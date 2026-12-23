@@ -493,6 +493,8 @@ class Discover : public QObject, public Discovery::Prompts {
     void checkDownloads();
     // Every folder a file downloaded by hand can be picked up from.
     QList<Discovery::HandFolder> handFolders() const;
+    // Folders that are never cleared of a file, though it was picked up there: a player's downloads can lie around them.
+    QStringList foldersInUse() const;
     // Takes what was picked up out of the browser's folder, for who asked for that in Settings.
     void clearPickedUp(const std::shared_ptr<Run>& run, const QString& gameRoot);
     void resumeIfReady(const std::shared_ptr<Run>& run);

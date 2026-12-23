@@ -385,36 +385,44 @@ class DiscoverInstallTest : public QObject {
         // The one of an older version lies there under the name; the right one is the second copy.
         QVERIFY(put(downloads + "/lantern+1.jar", "old lantern"));
         QVERIFY(put(downloads + "/lantern+1 (1).jar", "the lantern"));
-        Discovery::HandLook look = Discovery::findByHand(wanted("lantern+1.jar", 11, "the lantern"), flat, {});
+        Discovery::HandLook look = Discovery::findByHand(wanted("lantern+1.jar", 11, "the lantern"), flat, {}, {});
         QCOMPARE(look.found.size(), 1);
         QCOMPARE(look.found.first().path, QFileInfo(downloads + "/lantern+1 (1).jar").absoluteFilePath());
-        QVERIFY(!look.found.first().shared);
+        QVERIFY(!look.found.first().keep);
         // A pack does not say how big it is; then the name has to be nearly the one.
-        QCOMPARE(Discovery::findByHand(wanted("lantern+1.jar", 0, "the lantern"), flat, look.sums).found.size(), 1);
-        QCOMPARE(Discovery::findByHand(wanted("compass.jar", 0, "the lantern"), flat, {}).found.size(), 0);
+        QCOMPARE(Discovery::findByHand(wanted("lantern+1.jar", 0, "the lantern"), flat, {}, look.sums).found.size(), 1);
+        QCOMPARE(Discovery::findByHand(wanted("compass.jar", 0, "the lantern"), flat, {}, {}).found.size(), 0);
 
         // Without a hash only its own name counts, never the size by itself.
-        QCOMPARE(Discovery::findByHand(wanted("compass.jar", 11, {}), flat, {}).found.size(), 0);
-        QCOMPARE(Discovery::findByHand(wanted("lantern+1.jar", 500, {}), flat, {}).found.size(), 0);
-        QCOMPARE(Discovery::findByHand(wanted("lantern+1.jar", 11, {}), flat, {}).found.size(), 1);
+        QCOMPARE(Discovery::findByHand(wanted("compass.jar", 11, {}), flat, {}, {}).found.size(), 0);
+        QCOMPARE(Discovery::findByHand(wanted("lantern+1.jar", 500, {}), flat, {}, {}).found.size(), 0);
+        QCOMPARE(Discovery::findByHand(wanted("lantern+1.jar", 11, {}), flat, {}, {}).found.size(), 1);
 
         // Folders inside it only when asked to, and the shared folder always.
         QVERIFY(put(downloads + "/Mods/compass.jar", "the compass"));
-        QCOMPARE(Discovery::findByHand(wanted("compass.jar", 11, "the compass"), flat, {}).found.size(), 0);
-        QCOMPARE(Discovery::findByHand(wanted("compass.jar", 11, "the compass"), deep, {}).found.size(), 1);
+        QCOMPARE(Discovery::findByHand(wanted("compass.jar", 11, "the compass"), flat, {}, {}).found.size(), 0);
+        QCOMPARE(Discovery::findByHand(wanted("compass.jar", 11, "the compass"), deep, {}, {}).found.size(), 1);
         QVERIFY(put(shared + "/compass.jar", "the compass"));
-        look = Discovery::findByHand(wanted("compass.jar", 11, "the compass"), flat, {});
+        look = Discovery::findByHand(wanted("compass.jar", 11, "the compass"), flat, {}, {});
         QCOMPARE(look.found.size(), 1);
-        QVERIFY(look.found.first().shared);
+        QVERIFY(look.found.first().keep);
+        // What an instance uses stays too when its folder is somewhere below the downloads.
+        QVERIFY(QFile::remove(shared + "/compass.jar"));
+        look = Discovery::findByHand(wanted("compass.jar", 11, "the compass"), deep, { m_temp->filePath("elsewhere") }, {});
+        QCOMPARE(look.found.size(), 1);
+        QVERIFY(!look.found.first().keep);
+        look = Discovery::findByHand(wanted("compass.jar", 11, "the compass"), deep, { downloads + "/Mods" }, {});
+        QCOMPARE(look.found.size(), 1);
+        QVERIFY(look.found.first().keep);
 
         // A file that is not there yet, a folder that is gone, and one that is still being written.
         QVERIFY(put(downloads + "/map.jar", {}));
-        QCOMPARE(Discovery::findByHand(wanted("map.jar", 0, {}), { { downloads, false, false }, { m_temp->filePath("gone"), true, false }, { QString(), true, false } }, {}).found.size(), 0);
+        QCOMPARE(Discovery::findByHand(wanted("map.jar", 0, {}), { { downloads, false, false }, { m_temp->filePath("gone"), true, false }, { QString(), true, false } }, {}, {}).found.size(), 0);
         QVERIFY(put(downloads + "/map.jar", "the"));
-        look = Discovery::findByHand(wanted("map.jar", 7, "the map"), flat, {});
+        look = Discovery::findByHand(wanted("map.jar", 7, "the map"), flat, {}, {});
         QCOMPARE(look.found.size(), 0);
         QVERIFY(put(downloads + "/map.jar", "the map"));
-        QCOMPARE(Discovery::findByHand(wanted("map.jar", 7, "the map"), flat, look.sums).found.size(), 1);
+        QCOMPARE(Discovery::findByHand(wanted("map.jar", 7, "the map"), flat, {}, look.sums).found.size(), 1);
     }
 
 #ifdef Q_OS_WIN32
