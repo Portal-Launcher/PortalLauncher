@@ -848,6 +848,31 @@ class WardrobeTest : public QObject {
         QCOMPARE(with([](auto& f) { f.offline = true; f.launchProfile = "other"; f.busy = true; }), LaunchWear::Offline);
     }
 
+    void theWayBackLastsUntilAnotherSkinOfTheirOwn()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath("outfits.json");
+        {
+            OutfitStore store(file);
+            store.wore("From Juniper", "own");
+            store.wore("From Juniper 2", "own");
+            // Another cape on the same skin: nothing came from a profile, and the skin stayed.
+            store.wore("From Juniper 2", QString());
+            QCOMPARE(store.wayBack().skin, QString("From Juniper 2"));
+            QCOMPARE(store.wayBack().before, QString("own"));
+            QVERIFY(store.flush());
+        }
+        {
+            OutfitStore store(file);
+            QCOMPARE(store.wayBack().before, QString("own"));
+            store.wore("Mine", QString());
+            QVERIFY(store.wayBack().before.isEmpty());
+            QVERIFY(store.flush());
+        }
+        OutfitStore store(file);
+        QVERIFY(store.wayBack().skin.isEmpty());
+    }
+
     void aLaunchPlaysAsTheAccountTheLauncherWouldPick()
     {
         QCOMPARE(Wardrobe::launchProfile("named", "own", true, "default"), QString("named"));

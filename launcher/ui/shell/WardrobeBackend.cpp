@@ -98,6 +98,9 @@ WardrobeBackend::WardrobeBackend(App* app, QObject* parent) : QObject(parent), m
     connect(m_notes, &Wardrobe::SkinNotes::changed, this, [this] { scheduleRefresh(); });
     m_drafts = new Wardrobe::SkinDrafts(FS::PathCombine(APPLICATION->dataRoot(), "portal-wardrobe-edits.json"), this);
     m_history = new WardrobeHistory(FS::PathCombine(APPLICATION->dataRoot(), "portal-skin-history"), this);
+    connect(this, &WardrobeBackend::currentChanged, this, &WardrobeBackend::wayBackChanged);
+    connect(m_history, &WardrobeHistory::countChanged, this, &WardrobeBackend::wayBackChanged);
+    connect(m_history, &WardrobeHistory::stateChanged, this, &WardrobeBackend::wayBackChanged);
     m_skinsDir = QDir(APPLICATION->dataRoot()).absoluteFilePath(APPLICATION->settings()->get("SkinsDir").toString());
     m_blank = MinecraftAccount::createBlankMSA();
     m_current = QVariantMap{ { "skinId", QString() }, { "file", QUrl() }, { "slim", false }, { "capeId", QString() } };
@@ -1202,6 +1205,74 @@ bool WardrobeBackend::copyPhoto(const QImage& image)
     return true;
 }
 
+QString WardrobeBackend::keptLook(const QUrl& file) const
+{
+    const QString digest = digestOf(localPathOf(file));
+    return digest.isEmpty() ? QString() : savedWithPicture(digest);
+}
+
+QVariant WardrobeBackend::keepLook(const QUrl& file, const QString& name, bool slim, bool wear)
+{
+    if (wear && m_applying)
+        return none();
+    const QString path = localPathOf(file);
+    QVariant skin = none();
+    if (const QString have = keptLook(file); !have.isEmpty()) {
+        skin = skinById(have);
+    } else {
+        const Wardrobe::Check check = Wardrobe::checkFile(path);
+        if (!check.ok) {
+            fail(name, check.message);
+            return none();
+        }
+        const QString wanted = Wardrobe::nameProblem(name).isEmpty() ? name : tr("Skin");
+        QString problem;
+        // Whoever asks says what happened, in its own words.
+        const bool quiet = std::exchange(m_keepQuiet, true);
+        skin = keep(
+            wanted, [&path](const QString& target) { return QFile::copy(path, target); }, slim, QString(), QString(), QStringLiteral("player"), &problem);
+        m_keepQuiet = quiet;
+        if (isNone(skin)) {
+            fail(name, problem);
+            return none();
+        }
+    }
+    if (wear) {
+        // Trying on one after the other, the way back stays the one to their own skin.
+        const QString home = wayBack();
+        m_before = home.isEmpty() ? m_history->wearingKey() : home;
+        startWear(skin.toMap().value("skinId").toString(), slim, m_current.value("capeId").toString(), QString());
+        m_before.clear();
+    }
+    return skin;
+}
+
+void WardrobeBackend::saveLook(const QUrl& file, const QString& name)
+{
+    QFile from(localPathOf(file));
+    if (!from.open(QIODevice::ReadOnly))
+        return;
+    const QByteArray png = from.readAll();
+    QString target;
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested()) {
+        const QString dir = m_exportTo.isEmpty() ? FS::PathCombine(APPLICATION->dataRoot(), "exports") : m_exportTo;
+        FS::ensureFolderPathExists(dir);
+        target = QDir(dir).filePath(name + ".png");
+    }
+#endif
+    if (target.isEmpty()) {
+        const QString start = QDir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)).filePath(name + ".png");
+        target = QFileDialog::getSaveFileName(nullptr, tr("Export skin"), start, tr("PNG images (*.png)"));
+        if (target.isEmpty())
+            return;
+    }
+    if (KeptFile::save(target, png).isEmpty())
+        note(QStringLiteral("success"), tr("%1 is saved").arg(QFileInfo(target).fileName()), QDir::toNativeSeparators(QFileInfo(target).absolutePath()));
+    else
+        note(QStringLiteral("error"), tr("%1 was not exported").arg(name), tr("The file could not be written to %1.").arg(QDir::toNativeSeparators(target)));
+}
+
 void WardrobeBackend::exportSkin(const QString& skinId)
 {
     const QVariant skin = skinById(skinId);
@@ -1772,6 +1843,7 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
     job.capeId = capeId;
     job.outfitId = outfitId;
     job.forInstance = forInstance;
+    job.before = m_before;
     job.png = png;
     job.account = m_account;
     job.plan = Wardrobe::planWear(now, wanted);
@@ -1882,6 +1954,10 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
             PortalAccount::PlayLedger::count(QStringLiteral("wardrobe.skin"));
         if (job.plan.changeCape)
             PortalAccount::PlayLedger::count(QStringLiteral("wardrobe.cape"));
+    }
+    if (same && job.forInstance.isEmpty() && !job.plan.isEmpty()) {
+        m_store->wore(job.skinId, job.before);
+        emit wayBackChanged();
     }
     // What was sent is what the account wears now, whether or not its profile has been asked again yet.
     if (same) {
@@ -2027,6 +2103,15 @@ QVariant WardrobeBackend::keepFromHistory(const QString& key)
     else if (m_historyShown)
         refreshShelfDigests();
     return skin;
+}
+
+QString WardrobeBackend::wayBack() const
+{
+    const Wardrobe::OutfitStore::WayBack& way = m_store->wayBack();
+    if (way.before.isEmpty() || way.skin != m_current.value("skinId").toString() || way.before == m_history->wearingKey() ||
+        m_history->entry(way.before).toMap().isEmpty())
+        return {};
+    return way.before;
 }
 
 void WardrobeBackend::wearFromHistory(const QString& key)

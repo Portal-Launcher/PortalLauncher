@@ -81,6 +81,9 @@ class Service : public Account {
     // The service said with its first word that it has packs friends look after together, and calls for help.
     // It stays said while the line is away for a moment.
     bool looksAfterPacks() const { return m_looksAfterPacks; }
+    // The service knows one-press answers, skins and guest books on profiles, and "up for a game". What it said last holds
+    // until it says otherwise: without it none of that is offered.
+    bool social() const;
     // The live line was tried and did not open. It is tried again by itself.
     bool unreached() const { return signedIn() && !m_lineReady && m_lineFailures > 0; }
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
@@ -110,6 +113,9 @@ class Service : public Account {
     void send(QObject* ctx, const QByteArray& verb, const QString& path, const QByteArray& type, const QByteArray& body, const Callback& then);
     // A message on the live line that wants an answer. Fails at once when the line is down.
     void ask(QObject* ctx, QJsonObject message, const Callback& then = {});
+
+    // The account's profile as Mojang signs it now; empty when Mojang does not answer.
+    void signedProfile(QObject* ctx, std::function<void(const QJsonObject& profile)> then);
 
     // Accounts on or off, as the person chose. Off signs this launcher out.
     void setEnabled(bool enabled);
@@ -141,6 +147,7 @@ class Service : public Account {
     // `list`: people came or went, not only what they do.
     void peopleChanged(bool list);
     void lineChanged();
+    void socialChanged();
     // That account is not on this PC any more, and nothing here speaks for it.
     void accountDropped(const QString& id);
     // It would not open, or closed before it was up.

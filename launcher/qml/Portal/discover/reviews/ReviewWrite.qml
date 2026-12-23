@@ -4,7 +4,7 @@ import Portal.Backend
 import "../../friends"
 import "ReviewWords.js" as Words
 
-// The player's own answer about a project: three to choose from, then as much more as they like. What was begun stays
+// The player's own answer about a project: two to choose from, then as much more as they like. What was begun stays
 // while the launcher runs, and nothing is sent before Save.
 Item {
     id: write
@@ -30,7 +30,7 @@ Item {
 
     function begin(from) {
         filling = true
-        answer = from.answer || 0
+        answer = from.answer > 1 ? 3 : from.answer || 0
         tags = (from.tags || []).slice(0, 3)
         audience = from.audience || "friends"
         field.text = from.words || ""
@@ -178,6 +178,37 @@ Item {
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                     }
+                    // How it does. Views are only counted where everybody can read it.
+                    Row {
+                        objectName: "reviewSeen"
+                        visible: write.has && write.mine.audience !== "nobody"
+                        topPadding: 4
+                        spacing: 18
+
+                        Repeater {
+                            model: !write.has ? [] : [
+                                { icon: "eye", count: write.mine.seen, says: qsTr("%Ln views", "", write.mine.seen || 0) },
+                                { icon: "thumbs-up", count: write.mine.helpful || 0, says: qsTr("%Ln likes", "", write.mine.helpful || 0) },
+                                { icon: "thumbs-down", count: write.mine.nays || 0, says: qsTr("%Ln dislikes", "", write.mine.nays || 0) }
+                            ].filter(one => one.count !== undefined)
+
+                            Row {
+                                required property var modelData
+                                spacing: 7
+
+                                Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: modelData.icon
+                                    size: 15
+                                    color: Theme.textMuted
+                                }
+                                Label {
+                                    text: modelData.says
+                                    role: "small"
+                                }
+                            }
+                        }
+                    }
                     Label {
                         visible: write.mine.hidden === true
                         width: Math.min(parent.width, 720)
@@ -216,11 +247,11 @@ Item {
                 }
             }
 
-            // The three answers
+            // The two answers, of the same weight until one is pressed
             Label {
                 visible: write.allowed && (!write.has || write.editing)
                 width: parent.width
-                text: write.has ? qsTr("Change what you said") : qsTr("What did you think of it?")
+                text: write.has ? qsTr("Change what you said") : qsTr("Would you recommend it?")
                 role: "title"
             }
             Row {
@@ -230,16 +261,16 @@ Item {
                 spacing: 10
 
                 Repeater {
-                    model: [3, 2, 1]
+                    model: [3, 1]
 
                     Rectangle {
                         id: option
                         required property int modelData
-                        readonly property var said: Words.answer(modelData)
-                        readonly property bool on: write.answer === modelData
+                        readonly property var said: Words.choice(modelData)
+                        readonly property bool on: write.answer > 0 && (write.answer > 1) === (modelData > 1)
                         readonly property bool hot: near.hovered || activeFocus
 
-                        width: Math.min(190, (answers.width - 20) / 3)
+                        width: Math.min(230, (answers.width - 10) / 2)
                         height: 52
                         radius: Theme.radius
                         color: on ? Theme.accentWash : hot ? Theme.hover : Theme.raised

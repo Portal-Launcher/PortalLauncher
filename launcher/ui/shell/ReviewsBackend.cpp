@@ -37,6 +37,7 @@ constexpr int kPeopleKept = 100;
 const QString kWrote = QStringLiteral("reviews.wrote");
 const QString kAsked = QStringLiteral("reviews.asked");
 const QString kTold = QStringLiteral("reviews.told");
+const QString kWaiting = QStringLiteral("reviews.waiting");
 
 qint64 now()
 {
@@ -56,6 +57,14 @@ QString str(const QVariantMap& map, const char* key)
 QString project(const QVariantMap& review)
 {
     return str(review, "project");
+}
+
+QSet<QString> blockedNow()
+{
+    QSet<QString> out;
+    for (const PortalAccount::Request& one : service()->people().blocked())
+        out.insert(one.id);
+    return out;
 }
 
 // Friends and blocked people, in an order that only changes when they do.
@@ -78,7 +87,21 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
     : QObject(parent), m_library(library), m_discover(discover), m_store(store)
 {
     m_page.insert(QStringLiteral("state"), QStringLiteral("off"));
+    m_saidSoon.setSingleShot(true);
+    m_saidSoon.setInterval(1500);
+    connect(&m_saidSoon, &QTimer::timeout, this, &ReviewsBackend::sendSaid);
+    m_friendlySoon.setSingleShot(true);
+    m_friendlySoon.setInterval(60);
+    connect(&m_friendlySoon, &QTimer::timeout, this, &ReviewsBackend::askFriends);
+    m_seenSoon.setSingleShot(true);
+    m_seenSoon.setInterval(15000);
+    connect(&m_seenSoon, &QTimer::timeout, this, &ReviewsBackend::sendSeen);
     startOver();
+    connect(service(), &PortalAccount::Service::socialChanged, this, [this] {
+        emit accountChanged();
+        bump();
+        takeUpSaid();
+    });
     connect(service(), &PortalAccount::Service::stateChanged, this, [this] {
         if (service()->signedIn() != m_signedIn || service()->id() != m_account)
             startOver();
@@ -97,10 +120,7 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
         if (circle == m_circle)
             return;
         m_circle = std::move(circle);
-        QSet<QString> blocked;
-        for (const PortalAccount::Request& one : service()->people().blocked())
-            blocked.insert(one.id);
-        m_store->hide(blocked);
+        m_store->hide(blockedNow());
         othersMoved();
     });
     if (PeopleBackend* people = PeopleBackend::of(qobject_cast<Window*>(parent)))
@@ -192,8 +212,9 @@ void ReviewsBackend::startFor(Window* window)
 void ReviewsBackend::startOver()
 {
     m_signedIn = service()->signedIn();
-    // What it works out each night comes from the same service as the reviews: one that has the first has them too.
-    m_offered = !m_store->document().isEmpty();
+    // Whoever is signed in has them at once: a profile, or a pack's list of mods, may be the first page they open.
+    // Without an account, what the service works out each night says that it is there.
+    m_offered = m_signedIn || !m_store->document().isEmpty();
     m_account = service()->id();
     m_round++;
     m_sending = false;
@@ -203,20 +224,31 @@ void ReviewsBackend::startOver()
     m_kept.clear();
     m_people.clear();
     m_drafts.clear();
+    m_said.clear();
+    m_saidBefore.clear();
+    m_sayingNow = false;
+    m_sayingWhat = {};
+    m_friendly.clear();
+    m_friendlyWanted.clear();
     m_loved.clear();
     m_circleAt.clear();
     m_circle = circleNow();
+    m_seenToday.clear();
+    m_seenToTell.clear();
+    m_store->hide(blockedNow());
     m_store->liveChanged();
     emit accountChanged();
     bump();
     if (available() && service()->box().note(m_account, kWrote).toBool())
         loadMine();
+    takeUpSaid();
     if (!m_hit.isEmpty())
         open(m_hit);
 }
 
 void ReviewsBackend::othersMoved()
 {
+    m_friendly.clear();
     m_kept.clear();
     m_people.clear();
     m_loved.clear();
@@ -404,7 +436,7 @@ void ReviewsBackend::fetch(bool more)
     for (const QString& key : keys)
         query.addQueryItem(QStringLiteral("project"), key);
     if (answer > 0)
-        query.addQueryItem(QStringLiteral("answer"), QString::number(answer));
+        query.addQueryItem(QStringLiteral("answer"), answer == 1 ? QStringLiteral("no") : QStringLiteral("yes"));
     if (more) {
         query.addQueryItem(QStringLiteral("from"), m_page.value(QStringLiteral("next")).toString());
         m_page.insert(QStringLiteral("loadingMore"), true);
@@ -493,6 +525,165 @@ void ReviewsBackend::putInPage(const QVariantMap& review)
 
 // ---- writing ----
 
+void ReviewsBackend::say(const QVariantMap& hit, int answer)
+{
+    const QStringList keys = keysOf(hit);
+    if (keys.isEmpty() || !available())
+        return;
+    const QString key = keys.first();
+    const QVariantMap before = mine(hit);
+    const QVariantMap time = played(hit);
+    // Rated before and since deleted here: what they had played then still holds.
+    const int minutes = std::max(time.value(QStringLiteral("minutes")).toInt(), before.value(QStringLiteral("minutes")).toInt());
+    QJsonObject body{ { "project", key }, { "kind", str(hit, "type") }, { "answer", answer }, { "minutes", minutes }, { "version", str(time, "version") }, { "game", str(time, "game") } };
+    if (keys.size() > 1)
+        body.insert(QStringLiteral("twin"), keys.at(1));
+    if (!m_said.contains(key))
+        m_saidBefore.insert(key, before);
+    m_said.insert(key, body);
+    keepSaid();
+    QVariantMap shown = before;
+    if (answer == 0 && str(before, "words").isEmpty()) {
+        for (const QString& one : keys)
+            m_mine.remove(one);
+        bump();
+    } else {
+        shown.insert(QStringLiteral("project"), key);
+        shown.insert(QStringLiteral("kind"), str(hit, "type"));
+        if (answer > 0)
+            shown.insert(QStringLiteral("answer"), answer);
+        setMine(shown);
+    }
+    m_saidSoon.start();
+}
+
+bool ReviewsBackend::thumbs() const
+{
+    return available() && service()->social();
+}
+
+void ReviewsBackend::keepSaid()
+{
+    QJsonArray waiting = m_sayingWhat;
+    for (const QJsonObject& one : std::as_const(m_said))
+        waiting.append(one);
+    service()->box().setNote(m_account, kWaiting, waiting.isEmpty() ? QJsonValue() : QJsonValue(waiting));
+}
+
+// Pressed the last time, just before Portal was closed.
+void ReviewsBackend::takeUpSaid()
+{
+    if (!thumbs() || !m_said.isEmpty() || m_sayingNow)
+        return;
+    for (const QJsonValue& one : service()->box().note(m_account, kWaiting).toArray())
+        m_said.insert(one.toObject().value(QStringLiteral("project")).toString(), one.toObject());
+    if (!m_said.isEmpty())
+        m_saidSoon.start();
+}
+
+void ReviewsBackend::sendSaid()
+{
+    // As many as the service takes at once. The rest goes with the next round.
+    constexpr int kAtOnce = 50;
+    if (m_said.isEmpty() || m_sayingNow || !available())
+        return;
+    QJsonArray answers;
+    QHash<QString, QVariantMap> before;
+    for (const QString& key : m_said.keys().first(std::min<qsizetype>(kAtOnce, m_said.size()))) {
+        answers.append(m_said.take(key));
+        before.insert(key, m_saidBefore.take(key));
+    }
+    m_sayingNow = true;
+    m_sayingWhat = answers;
+    service()->call(this, "PUT", QStringLiteral("/reviews/answers"), { { "answers", answers } }, [this, before, account = m_account](const PortalAccount::Reply& reply) {
+        if (account != m_account)
+            return;
+        m_sayingNow = false;
+        m_sayingWhat = {};
+        keepSaid();
+        const auto putBack = [this, &before](const QString& key) {
+            // Pressed again since: that is on its way, and not to be undone by this.
+            if (m_said.contains(key))
+                return;
+            m_mine.remove(key);
+            if (const QVariantMap was = before.value(key); !was.isEmpty())
+                m_mine.insert(project(was), was);
+        };
+        if (!reply.ok) {
+            for (auto it = before.keyBegin(); it != before.keyEnd(); ++it)
+                putBack(*it);
+            bump();
+            refuse(reply);
+        } else {
+            for (const QJsonValue& one : reply.body.value(QStringLiteral("reviews")).toArray()) {
+                const QVariantMap review = one.toObject().toVariantMap();
+                if (!m_said.contains(project(review)))
+                    m_mine.insert(project(review), review);
+            }
+            bool own = false;
+            const QJsonArray refused_ = reply.body.value(QStringLiteral("refused")).toArray();
+            for (const QJsonValue& one : refused_) {
+                putBack(one.toObject().value(QStringLiteral("project")).toString());
+                own = own || one.toObject().value(QStringLiteral("why")).toString() == QLatin1String("own");
+            }
+            if (!refused_.isEmpty())
+                emit refused(own ? QStringLiteral("own") : QStringLiteral("too_early"), own ? tr("You make this one. Players rate it.") : tr("Play it for half an hour first."));
+            service()->box().setNote(m_account, kWrote, true);
+            m_people.remove(m_account);
+            m_kept.clear();
+            if (const QVariantMap now_ = mine(m_hit); !m_hit.isEmpty() && before.contains(str(m_page, "key"))) {
+                m_page.insert(QStringLiteral("mine"), now_);
+                emit pageChanged();
+            }
+            bump();
+        }
+        if (!m_said.isEmpty())
+            m_saidSoon.start();
+    });
+}
+
+QVariantMap ReviewsBackend::friendsSay(const QVariantMap& hit)
+{
+    if (!thumbs())
+        return {};
+    QVariantMap out;
+    for (const QString& key : keysOf(hit)) {
+        const auto known = m_friendly.constFind(key);
+        if (known == m_friendly.cend() || now() - known->at > kPersonFresh) {
+            m_friendlyWanted.insert(key);
+            // Reached from a binding.
+            QMetaObject::invokeMethod(&m_friendlySoon, qOverload<>(&QTimer::start), Qt::QueuedConnection);
+        }
+        if (known != m_friendly.cend() && !known->said.isEmpty())
+            out = known->said;
+    }
+    return out;
+}
+
+void ReviewsBackend::askFriends()
+{
+    constexpr int kAtOnce = 200;
+    if (m_friendlyWanted.isEmpty() || !available())
+        return;
+    const QStringList some = m_friendlyWanted.values().first(std::min<qsizetype>(kAtOnce, m_friendlyWanted.size()));
+    for (const QString& key : some) {
+        m_friendlyWanted.remove(key);
+        // Asked is as good as known for ten minutes: a service that does not answer is not asked by every row.
+        m_friendly[key].at = now();
+    }
+    service()->call(this, "POST", QStringLiteral("/reviews/friends"), { { "projects", QJsonArray::fromStringList(some) } }, [this, some, account = m_account](const PortalAccount::Reply& reply) {
+        if (account != m_account || !reply.ok)
+            return;
+        const QJsonObject said = reply.body.value(QStringLiteral("projects")).toObject();
+        for (const QString& key : some)
+            m_friendly[key].said = said.value(key).toObject().toVariantMap();
+        if (!said.isEmpty())
+            bump();
+    });
+    if (!m_friendlyWanted.isEmpty())
+        m_friendlySoon.start();
+}
+
 void ReviewsBackend::write(const QVariantMap& hit, const QVariantMap& review)
 {
     const QStringList keys = keysOf(hit);
@@ -563,23 +754,57 @@ void ReviewsBackend::remove(const QVariantMap& review)
     });
 }
 
-void ReviewsBackend::helpful(const QVariantMap& review, bool on)
+void ReviewsBackend::vote(const QVariantMap& review, int way)
 {
+    const int was = review.value(QStringLiteral("marked")).toBool() ? 1 : review.value(QStringLiteral("disliked")).toBool() ? -1 : 0;
+    if (way == was)
+        return;
+    const auto count = [&review](const char* key, int more) { return std::max(0, review.value(QLatin1String(key)).toInt() + more); };
     // Shown at once, and put back when the service says no.
-    QVariantMap marked = review;
-    marked.insert(QStringLiteral("marked"), on);
-    marked.insert(QStringLiteral("helpful"), std::max(0, review.value(QStringLiteral("helpful")).toInt() + (on ? 1 : -1)));
-    putInPage(marked);
-    service()->call(this, on ? "PUT" : "DELETE", QStringLiteral("/reviews/%1/helpful").arg(review.value(QStringLiteral("id")).toInt()), {}, [this, review, marked](const PortalAccount::Reply& reply) {
+    QVariantMap voted = review;
+    voted.insert(QStringLiteral("marked"), way > 0);
+    voted.insert(QStringLiteral("disliked"), way < 0);
+    voted.insert(QStringLiteral("helpful"), count("helpful", (way > 0) - (was > 0)));
+    voted.insert(QStringLiteral("nays"), count("nays", (way < 0) - (was < 0)));
+    putInPage(voted);
+    const QString path = QStringLiteral("/reviews/%1/%2").arg(review.value(QStringLiteral("id")).toInt()).arg(way < 0 || (way == 0 && was < 0) ? QStringLiteral("disliked") : QStringLiteral("helpful"));
+    service()->call(this, way == 0 ? "DELETE" : "PUT", path, {}, [this, review, voted](const PortalAccount::Reply& reply) {
         if (!reply.ok) {
             putInPage(review);
             refuse(reply);
             return;
         }
-        QVariantMap said = marked;
+        QVariantMap said = voted;
         said.insert(QStringLiteral("helpful"), reply.body.value(QStringLiteral("helpful")).toInt());
+        said.insert(QStringLiteral("nays"), reply.body.value(QStringLiteral("nays")).toInt());
         putInPage(said);
     });
+}
+
+void ReviewsBackend::saw(const QVariantMap& review)
+{
+    const int id = review.value(QStringLiteral("id")).toInt();
+    if (id <= 0 || !available() || m_seenToday.contains(id))
+        return;
+    m_seenToday.insert(id);
+    m_seenToTell.insert(id);
+    if (!m_seenSoon.isActive())
+        m_seenSoon.start();
+}
+
+void ReviewsBackend::sendSeen()
+{
+    // As many as the service takes at once.
+    constexpr int kAtOnce = 50;
+    if (m_seenToTell.isEmpty() || !available())
+        return;
+    QJsonArray ids;
+    for (auto it = m_seenToTell.begin(); it != m_seenToTell.end() && ids.size() < kAtOnce; it = m_seenToTell.erase(it))
+        ids.append(*it);
+    // One that does not arrive is a number too few and nothing else.
+    service()->call(this, "POST", QStringLiteral("/reviews/seen"), { { "ids", ids } }, [](const PortalAccount::Reply&) {});
+    if (!m_seenToTell.isEmpty())
+        m_seenSoon.start();
 }
 
 void ReviewsBackend::report(const QVariantMap& review, const QString& why, const QString& what)
@@ -816,6 +1041,35 @@ QVariantMap ReviewsBackend::person(const QString& id)
         settle();
     });
     return known;
+}
+
+QVariantMap ReviewsBackend::projectOf(const QVariantMap& review)
+{
+    const QString key = Discovery::keyFromReview(project(review));
+    const auto there = m_hits.constFind(key);
+    if (key.isEmpty() || there != m_hits.constEnd())
+        return key.isEmpty() ? QVariantMap() : there.value();
+    // Asked once: one its site no longer has stays without a name.
+    if (m_projectsAsked.contains(key))
+        return {};
+    m_projectsAsked.insert(key);
+    m_projectsWanted[str(review, "kind")].append(key);
+    if (m_projectsWanted.size() == 1 && m_projectsWanted.constBegin().value().size() == 1) {
+        QTimer::singleShot(0, this, [this] {
+            const QHash<QString, QStringList> wanted = std::exchange(m_projectsWanted, {});
+            for (auto it = wanted.constBegin(); it != wanted.constEnd(); ++it) {
+                m_store->resolve(this, it.value(), it.key(), [this](const QHash<QString, QVariantMap>& hits) {
+                    if (hits.isEmpty())
+                        return;
+                    m_hits.insert(hits);
+                    for (const QVariantMap& hit : hits)
+                        m_discover->know(hit);
+                    bump();
+                });
+            }
+        });
+    }
+    return {};
 }
 
 }  // namespace Portal

@@ -84,7 +84,7 @@ Item {
                     objectName: "reviewFilter"
                     visible: Reviews.available && (tab.rows.length > 1 || tab.answer > 0)
                     value: tab.answer
-                    options: [{ value: 0, label: qsTr("All") }, { value: 3, label: Words.answer(3).label }, { value: 2, label: Words.answer(2).label }, { value: 1, label: Words.answer(1).label }]
+                    options: [{ value: 0, label: qsTr("All") }, { value: 3, label: Words.answer(3).label }, { value: 1, label: Words.answer(1).label }]
                     onPicked: v => {
                         Reviews.show(v)
                         value = Qt.binding(() => tab.answer)
@@ -140,6 +140,13 @@ Item {
             width: list.width
             height: shown.implicitHeight
 
+            // On screen, all of it or as much as fits, for a second: it was there to be read.
+            Timer {
+                readonly property real top: parent.y - list.contentY
+                interval: 1000
+                running: tab.visible && Qt.application.state === Qt.ApplicationActive && !shown.own && top > -40 && (top + parent.height < list.height + 40 || top < list.height * 0.3)
+                onTriggered: Reviews.saw(parent.one)
+            }
             ReviewCard {
                 id: shown
                 x: tab.gutter

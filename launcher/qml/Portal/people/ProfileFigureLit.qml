@@ -2,7 +2,6 @@ import QtQuick
 import Portal
 import Portal.Backend
 import Portal.Skin
-import "../friends/Social.js" as Social
 
 // The player from the knees up, in the light of their own skin's colours. No frame and no tools on show: they stand in
 // the picture of the page. The figure turns under the pointer, the stick and the arrow keys, and rests when nobody
@@ -14,7 +13,6 @@ Item {
     property string name
     property color keyLight: Theme.accent
     property color fillLight: Theme.accent
-    property var skinOn: null
     // Your own, from your account on this PC: there without asking anybody, and right after a change.
     property var ownSkin: null
     property url capeFile
@@ -24,10 +22,10 @@ Item {
 
     readonly property var wearing: ownSkin || (player ? player.wearing : ({}))
     readonly property bool hasSkin: (wearing.file || "").toString().length > 0
-    readonly property url file: skinOn ? skinOn.file : hasSkin ? wearing.file : ""
-    readonly property bool slim: skinOn ? skinOn.slim === true : wearing.slim === true
+    readonly property url file: hasSkin ? wearing.file : ""
+    readonly property bool slim: wearing.slim === true
     readonly property url cape: capeFile.toString().length > 0 ? capeFile
-                               : skinOn ? (skinOn.capeFile || "") : player && player.cape.file ? player.cape.file : ""
+                               : player && player.cape.file ? player.cape.file : ""
 
     // A cape is on the back, so the figure turns round to show it, and back again after.
     onCapePickedChanged: capePicked ? view.turnTo(156, 10) : view.resetView()
@@ -99,25 +97,6 @@ Item {
         }
     }
 
-    // What is on the figure when that is not what they wear now.
-    Rectangle {
-        visible: lit.skinOn !== null
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 52
-        width: past.implicitWidth + 20
-        height: 26
-        radius: Theme.radiusSm
-        color: Theme.artPlateDown
-
-        Label {
-            id: past
-            anchors.centerIn: parent
-            text: lit.skinOn ? qsTr("Worn until %1").arg(Social.day(lit.skinOn.last)) : ""
-            role: "small"
-            color: Theme.onArt
-        }
-    }
     FocusRing {
         visible: lit.activeFocus
         anchors.margins: 6

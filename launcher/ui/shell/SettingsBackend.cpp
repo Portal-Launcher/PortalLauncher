@@ -542,17 +542,18 @@ QString Settings::appliedLanguage() const
 // (HKCU\Software\PortalLauncher\Update): one truth, read where it is kept.
 QString Settings::updateChannel() const
 {
-    return SelfUpdate::Service::get()->settings()->channel();
+    return SelfUpdate::Service::get()->following();
 }
 
 void Settings::setUpdateChannel(const QString& channel)
 {
-    const bool beta = channel == QLatin1String("beta");
-    SelfUpdate::Service::get()->settings()->setChannel(beta ? QStringLiteral("beta") : QStringLiteral("stable"));
-    // The classic window's updater reads the launcher's own copy.
+    SelfUpdate::Service* updates = SelfUpdate::Service::get();
+    if (channel != updates->following())
+        updates->follow(channel);
+    const bool beta = updates->following() != QLatin1String("stable");
     put("UpdaterBetaChannel", beta);
     if (ExternalUpdater* updater = APPLICATION->updater())
-        updater->setBetaAllowed(beta);
+        updater->setBetaAllowed(beta && updates->flow()->tester());
 }
 
 bool Settings::autoUpdate() const

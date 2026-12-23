@@ -286,7 +286,7 @@ class Together : public QObject {
     // The instances that could join a game, with what the library already read about each: an instance not
     // opened in this run still has its version and loader.
     QList<PortalAccount::Candidate> candidates() const;
-    static void widenNow();
+    static void widenNow(bool early);
     Q_INVOKABLE void settingTouched();
     void setBringing(const QString& what);
 

@@ -179,7 +179,9 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
             if (key.startsWith(undo) && m_forgetting.remove(key.mid(undo.size())))
                 emit packsChanged();
             else if (key == QLatin1String("together.widen"))
-                widenNow();
+                widenNow(false);
+            else if (key == QLatin1String("together.early"))
+                widenNow(true);
         });
     }
     connect(service, &Service::stateChanged, this, &Together::accountChanged);
@@ -423,6 +425,24 @@ const char* const kKept[] = { "language",    "updateChannel",   "doubleClickActi
                               "accent",      "reduceMotion",    "libraryView",         "libraryCovers",     "cardSize",            "consoleMode",
                               "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks", "tellWorldMods" };
 
+// The tests of Portal that following `wanted` brings and following `now` does not.
+QStringList missingTests(const QString& now, const QString& wanted)
+{
+    static const QString named = QStringLiteral("tests:");
+    if (now == QLatin1String("beta") || !wanted.startsWith(named))
+        return {};
+    QStringList there = wanted.mid(named.size()).split(QLatin1Char(','), Qt::SkipEmptyParts);
+    if (now.startsWith(named)) {
+        for (const QString& test : now.mid(named.size()).split(QLatin1Char(',')))
+            there.removeAll(test);
+    }
+    return there;
+}
+bool moreTests(const QString& now, const QString& wanted)
+{
+    return (wanted == QLatin1String("beta") && now != wanted) || !missingTests(now, wanted).isEmpty();
+}
+
 // What other people see of you, and which builds this PC takes. Another PC of the account may make these
 // stricter here without a word. Wider is only ever chosen on the PC it applies to: whoever holds a sign-in
 // somewhere else must not be able to switch on, from there, what is shown from here.
@@ -433,7 +453,7 @@ bool widens(const QByteArray& name, const QVariant& now, const QVariant& wanted)
     if (name == "discordDetail")
         return wanted.toString() == QLatin1String("pack") && now.toString() == QLatin1String("minecraft");
     if (name == "updateChannel")
-        return wanted.toString() == QLatin1String("beta") && now.toString() != QLatin1String("beta");
+        return moreTests(now.toString(), wanted.toString());
     return false;
 }
 
@@ -448,6 +468,8 @@ void Together::startKeeping()
     {
         keeping().sync = new PortalAccount::AccountSync(Service::get(), Service::get());
         keeping().sync->setEnabled(APPLICATION->settings()->get("PortalKeepSettings").toBool());
+        // Whether you test Portal is known once the account answered, which can be after its settings came.
+        connect(Service::get(), &Service::meChanged, keeping().sync, [] { askToWiden(); });
 
         PortalAccount::AccountSync::Source source;
         source.key = str("settings");
@@ -1110,14 +1132,22 @@ void Together::approveWebCode(const QString& typed)
 void Together::askToWiden()
 {
     Service* service = Service::get();
-    if (keeping().widen.isEmpty() || keeping().windows.isEmpty() || !service->signedIn())
+    // What waits is of the account it came with: somebody else who signs in here is not asked about it.
+    if (keeping().widen.isEmpty() || keeping().windows.isEmpty() || !service->signedIn() || keeping().widenFor != service->id())
         return;
     QJsonObject asked = service->box().note(service->id(), str("sync:asked")).toObject();
     QStringList what;
+    bool early = false;
     for (auto it = keeping().widen.begin(); it != keeping().widen.end();) {
         const QJsonValue wanted = it.value();
         if (asked.value(it.key()) == wanted) {
             it = keeping().widen.erase(it);
+            continue;
+        }
+        // Without the Tester badge it changes nothing, so there is nothing to ask. With it, it is asked then.
+        const bool builds = it.key() == QLatin1String("updateChannel");
+        if (builds && !service->me().value(str("tester")).toBool()) {
+            ++it;
             continue;
         }
         asked.insert(it.key(), wanted);
@@ -1129,27 +1159,50 @@ void Together::askToWiden()
             what.append(tr("Discord names what you play"));
         else if (it.key() == QLatin1String("tellWorldMods"))
             what.append(tr("friends you let into your world are told which mods it runs"));
-        else if (it.key() == QLatin1String("updateChannel"))
-            what.append(tr("beta versions of Portal are installed"));
+        else if (builds)
+            early = true;
         ++it;
     }
-    if (what.isEmpty())
+    if (what.isEmpty() && !early)
         return;
     service->box().setNote(service->id(), str("sync:asked"), asked);
     Together* one = keeping().windows.first();
-    if (one->m_app)
+    if (one->m_app && early) {
+        // Asked once, and gone after a few seconds: short enough to be read whole beside the button in a small window.
+        const QString now = keeping().settings ? keeping().settings->property("updateChannel").toString() : QString();
+        const QStringList tests = missingTests(now, keeping().widen.value(str("updateChannel")).toString());
+        const QString test = tests.size() == 1 && tests.first() != QLatin1String("beta") ? tests.first() : QString();
+        const QString ask = !test.isEmpty()                      ? tr("Test %1 here too?").arg(test.at(0).toUpper() + test.mid(1))
+                            : now.startsWith(QLatin1String("tests:")) ? tr("Test the same versions here?")
+                                                                 : tr("Get early versions here too?");
+        one->m_app->toastAction(str("info"), ask, tr("Your other PC does already."), tr("Turn on"), str("together.early"));
+    }
+    if (one->m_app && !what.isEmpty())
         one->m_app->toastAction(str("info"), tr("This PC shares less than your account does"),
                                 tr("On your account, %1. This PC keeps its own choice unless you say otherwise.").arg(QLocale().createSeparatedList(what)), tr("Do the same here"),
                                 str("together.widen"));
 }
 
-void Together::widenNow()
+// `early`: the versions of Portal, which are asked about on their own; else everything besides.
+void Together::widenNow(bool early)
 {
     if (!keeping().settings)
         return;
-    const QJsonObject wanted = std::exchange(keeping().widen, {});
+    QJsonObject wanted;
+    for (const QString& key : keeping().widen.keys()) {
+        if ((key == QLatin1String("updateChannel")) == early)
+            wanted.insert(key, keeping().widen.take(key));
+    }
     if (!Service::get()->signedIn() || Service::get()->id() != keeping().widenFor)
         return;
+    // "Here too": what this PC tests already stays.
+    const QString now = keeping().settings->property("updateChannel").toString();
+    const QString there = wanted.value(str("updateChannel")).toString();
+    if (!moreTests(now, there))
+        wanted.remove(str("updateChannel"));  // chosen in Settings while the question was up
+    const QStringList more = missingTests(now, there);
+    if (!more.isEmpty() && now.startsWith(QLatin1String("tests:")))
+        wanted.insert(str("updateChannel"), now + QLatin1Char(',') + more.join(QLatin1Char(',')));
     for (auto it = wanted.begin(); it != wanted.end(); ++it)
         keeping().settings->setProperty(it.key().toLatin1().constData(), it.value().toVariant());
 }

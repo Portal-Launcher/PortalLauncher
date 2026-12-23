@@ -33,31 +33,19 @@ FocusScope {
             return qsTr("A description has up to 4 lines. This one has %1.").arg(lines)
         if (words > 300)
             return qsTr("A description has up to 300 letters. This one has %1.").arg(words)
-        for (const link of draft.links) {
-            const name = link.name.trim()
-            if (name.length > 0 && !PeopleLinks.good(link.site, name))
-                return PeopleLinks.inAddress(name) ? qsTr("That isn't the address of somebody's page. Paste your own, or type your name there.")
-                                                   : qsTr("%1 is not a name on %2.").arg(name).arg(PeopleLinks.sites[link.site].name)
-        }
-        const twice = tidyLinks(draft.links).find((l, i, all) => all.findIndex(o => o.site === l.site) !== i)
-        if (twice)
-            return qsTr("%1 is there twice. There is room for one link to each site.").arg(PeopleLinks.sites[twice.site].name)
         return ""
     }
 
     function fresh() {
         const pins = saved.pins || {}
         return { as: saved.as || "", pronouns: saved.pronouns || "", words: saved.words || "", place: saved.place || "",
-                 likes: (saved.likes || []).slice(), links: (saved.links || []).map(l => ({ site: l.site, name: l.name })),
-                 pack: pins.pack || "", cape: pins.cape || "" }
-    }
-    function tidyLinks(links) {
-        return links.map(l => ({ site: l.site, name: l.name.trim() })).filter(l => l.name.length > 0)
+                 likes: (saved.likes || []).slice(), links: (saved.links || []).map(l => l.site),
+                 pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "" }
     }
     function called(key) {
         return key === "as" ? qsTr("the name you go by") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
              : key === "place" ? qsTr("your location") : key === "likes" ? qsTr("what you like to do") : key === "links" ? qsTr("your links")
-             : key === "pack" ? qsTr("the picture behind you") : qsTr("your cape")
+             : key === "pack" || key === "scene" ? qsTr("the picture behind you") : qsTr("your cape")
     }
     // The account has something newer: what was typed here goes on top of it.
     function meet() {
@@ -65,13 +53,24 @@ FocusScope {
             return
         const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
         const is = fresh()
+        // One that was turned on here and disconnected before Save is nobody's to show.
+        const there = draft.links.filter(site => (page.mine.connections || []).some(c => c.site === site))
+        if (there.length < draft.links.length)
+            set("links", there)
         if (same(is, was))
             return
         const next = Object.assign({}, is)
+        // An account that was connected or taken off meanwhile changes nothing you chose: a new one comes on at the end.
+        const links = draft.links.filter(site => is.links.indexOf(site) >= 0 || was.links.indexOf(site) < 0)
+                           .concat(is.links.filter(site => was.links.indexOf(site) < 0 && draft.links.indexOf(site) < 0))
         const both = clash.filter(key => !same(draft[key], is[key]))
         for (const key of Object.keys(was)) {
             if (same(draft[key], was[key]))
                 continue
+            if (key === "links") {
+                next.links = links
+                continue
+            }
             next[key] = draft[key]
             if (!same(was[key], is[key]) && !same(draft[key], is[key]) && both.indexOf(key) < 0)
                 both.push(key)
@@ -97,11 +96,10 @@ FocusScope {
             out.words = words
         if (JSON.stringify(draft.likes) !== JSON.stringify(was.likes))
             out.likes = draft.likes
-        const links = tidyLinks(draft.links)
-        if (JSON.stringify(links) !== JSON.stringify(was.links))
-            out.links = links
-        if (draft.pack !== was.pack || draft.cape !== was.cape)
-            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {})
+        if (JSON.stringify(draft.links) !== JSON.stringify(was.links))
+            out.links = draft.links
+        if (draft.pack !== was.pack || draft.cape !== was.cape || draft.scene !== was.scene)
+            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.scene !== was.scene ? { scene: draft.scene } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {})
         return out
     }
     function set(key, value) {
@@ -117,21 +115,6 @@ FocusScope {
         else if (draft.likes.length < 4)
             set("likes", draft.likes.concat([key]))
     }
-    function setLink(at, site, name) {
-        const links = draft.links.map(l => ({ site: l.site, name: l.name }))
-        links[at] = { site: site, name: name }
-        set("links", links)
-    }
-    function addLink() {
-        const used = draft.links.map(l => l.site)
-        const next = Object.keys(PeopleLinks.sites).find(site => used.indexOf(site) < 0) || "youtube"
-        set("links", draft.links.concat([{ site: next, name: "" }]))
-        Qt.callLater(() => { const row = linkRows.itemAt(linkRows.count - 1); if (row) row.take() })
-    }
-    function dropLink(at) {
-        set("links", draft.links.filter((l, i) => i !== at))
-    }
-
     function take() {
         goesBy.forceActiveFocus(Qt.TabFocusReason)
     }
@@ -354,101 +337,48 @@ FocusScope {
 
         Part {
             title: qsTr("Links")
-            note: qsTr("Where else people find you. You can paste the address of your page.")
+            note: qsTr("Accounts you signed in to, so everybody knows they are really yours.")
 
-            Column {
+            ProfileAccounts {
+                objectName: "editAccounts"
                 width: parent.width
-                spacing: 10
-
-                Repeater {
-                    id: linkRows
-                    model: form.draft.links.length
-
-                    Row {
-                        id: linkRow
-                        required property int index
-                        readonly property var link: form.draft.links[index] || ({ site: "youtube", name: "" })
-                        readonly property bool bad: link.name.trim().length > 0 && !PeopleLinks.good(link.site, link.name.trim())
-                        width: parent.width
-                        spacing: 8
-                        function take() { linkName.forceActiveFocus(Qt.TabFocusReason) }
-
-                        Select {
-                            objectName: "editLinkSite-" + linkRow.index
-                            width: 170
-                            implicitHeight: 40
-                            enabled: !form.muted
-                            model: PeopleLinks.siteOptions
-                            textRole: "label"
-                            currentIndex: PeopleLinks.siteOptions.findIndex(o => o.value === linkRow.link.site)
-                            Accessible.name: qsTr("Site")
-                            onActivated: at => {
-                                form.setLink(linkRow.index, PeopleLinks.siteOptions[at].value, linkRow.link.name)
-                                currentIndex = Qt.binding(() => PeopleLinks.siteOptions.findIndex(o => o.value === linkRow.link.site))
-                            }
-                        }
-                        Field {
-                            id: linkName
-                            objectName: "editLinkName-" + linkRow.index
-                            width: parent.width - 170 - 40 - 16
-                            maximumLength: 200
-                            text: linkRow.link.name
-                            invalid: linkRow.bad && !activeFocus
-                            placeholderText: qsTr("Your name there")
-                            onTextEdited: {
-                                const found = PeopleLinks.inAddress(text)
-                                form.setLink(linkRow.index, found && found.site ? found.site : linkRow.link.site, found && found.site ? found.name : text)
-                                text = Qt.binding(() => linkRow.link.name)
-                            }
-                        }
-                        IconButton {
-                            objectName: "editLinkDrop-" + linkRow.index
-                            anchors.verticalCenter: parent.verticalCenter
-                            iconName: "x"
-                            tip: qsTr("Take it off")
-                            onClicked: form.dropLink(linkRow.index)
-                        }
-                    }
-                }
-                Button {
-                    objectName: "editLinkAdd"
-                    visible: form.draft.links.length < 6
-                    enabled: !form.muted
-                    iconName: "plus"
-                    text: qsTr("Add a link")
-                    onClicked: form.addLink()
-                }
+                shown: form.draft.links
+                onChosen: sites => form.set("links", sites)
             }
         }
 
         Part {
-            here: form.page.packs.length > 0
             title: qsTr("The picture behind you")
-            note: qsTr("From the packs you play most.")
+            note: form.page.packs.length > 0 ? qsTr("A pack you play most, or one of Portal's own places.") : qsTr("One of Portal's own places. Packs you play join them.")
 
             Grid {
                 id: pictures
                 width: parent.width
-                columns: width < 520 ? 2 : form.page.packs.length === 4 ? 4 : 3
+                columns: width < 520 ? 2 : 4
                 spacing: 12
 
                 Repeater {
-                    model: form.page.packs.slice(0, 6)
+                    model: form.page.packs.slice(0, 4).concat(Scenes.names.map(name => ({ scene: name })))
 
                     Item {
                         id: choice
                         required property var modelData
                         required property int index
-                        readonly property var about: People.revision >= 0 ? People.pack(modelData.key) : ({})
-                        readonly property bool on: form.draft.pack.length > 0 ? form.draft.pack === modelData.key : index === 0
+                        readonly property string scene: modelData.scene || ""
+                        readonly property var about: scene.length === 0 && People.revision >= 0 ? People.pack(modelData.key) : ({})
+                        readonly property bool on: scene.length > 0 ? form.draft.scene === scene : form.draft.scene.length > 0 ? false : form.draft.pack.length > 0 ? form.draft.pack === modelData.key : index === 0
                         objectName: "editPicture-" + index
                         width: Math.floor((pictures.width - (pictures.columns - 1) * 12) / pictures.columns)
-                        height: Math.round(width * 0.56) + 26
+                        height: Math.round(width * 0.56) + (scene.length > 0 ? 0 : 26)
                         activeFocusOnTab: true
 
-                        function pick() { form.set("pack", modelData.key) }
+                        function pick() {
+                            form.set("scene", scene)
+                            if (scene.length === 0)
+                                form.set("pack", modelData.key)
+                        }
                         Accessible.role: Accessible.RadioButton
-                        Accessible.name: pictureName.text
+                        Accessible.name: scene.length > 0 ? Scenes.title(scene) : pictureName.text
                         Accessible.checked: on
                         Accessible.onPressAction: pick()
                         Keys.onReturnPressed: pick()
@@ -458,10 +388,10 @@ FocusScope {
                         Cover {
                             id: small
                             width: parent.width
-                            height: parent.height - 26
+                            height: parent.height - (choice.scene.length > 0 ? 0 : 26)
                             radius: Theme.radius
                             decodeSize: Qt.size(480, 270)
-                            source: String(choice.about.picture || "").length > 0 ? choice.about.picture : Scenes.picture(Scenes.suited(choice.modelData.key, choice.about.title || ""))
+                            source: choice.scene.length > 0 ? Scenes.picture(Scenes.names.indexOf(choice.scene)) : String(choice.about.picture || "").length > 0 ? choice.about.picture : Scenes.picture(Scenes.suited(choice.modelData.key, choice.about.title || ""))
                         }
                         Rectangle {
                             anchors.fill: small
@@ -476,6 +406,7 @@ FocusScope {
                             id: pictureName
                             y: small.height + 7
                             width: parent.width
+                            visible: choice.scene.length === 0
                             text: choice.about.title || qsTr("A pack")
                             role: "small"
                             color: choice.on ? Theme.text : Theme.textMuted

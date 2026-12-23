@@ -69,6 +69,19 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
     m_packsSoon.setSingleShot(true);
     m_packsSoon.setInterval(30);
     connect(&m_packsSoon, &QTimer::timeout, this, &PeopleBackend::lookUpPacks);
+    // Mojang goes on giving out the old profile for a minute after a change.
+    m_skinSoon.setSingleShot(true);
+    m_skinSoon.setInterval(75 * 1000);
+    connect(&m_skinSoon, &QTimer::timeout, this, [this] {
+        // Only for somebody who shows their skins; the service would not keep it either.
+        const QString who = m_mineKept.value(str("who")).toMap().value(str("skins")).toString();
+        if (!available() || who.isEmpty() || who == QLatin1String("nobody"))
+            return;
+        service()->signedProfile(this, [this](const QJsonObject& profile) {
+            if (!profile.isEmpty())
+                changeSkins({ { str("profile"), profile } }, {}, {});
+        });
+    });
 
     connect(Lifetime::LifeKeeper::get(), &Lifetime::LifeKeeper::changed, this, [this] {
         m_life.clear();
@@ -108,8 +121,23 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
             m_comparisons.remove(id);
             bump();
         }
-        if (kind == QLatin1String("badge"))
+        // A badge was given, or an account was connected in the browser.
+        if (kind == QLatin1String("badge") || kind == QLatin1String("links"))
             loadMine();
+        // The account says what a badge brings: with Tester, early versions of Portal.
+        if (kind == QLatin1String("badge"))
+            PortalAccount::Service::get()->refreshMe();
+        if (kind == QLatin1String("guest")) {
+            m_guests.remove(m_account);
+            m_latelyAt = 0;
+            loadMine();
+            bump();
+            emit guestCame();
+        }
+        if (kind == QLatin1String("friend") || kind == QLatin1String("friend.gone")) {
+            m_guests.remove(id);
+            m_latelyAt = 0;
+        }
         if (kind == QLatin1String("compare") || kind == QLatin1String("hello") || kind == QLatin1String("friend.gone"))
             emit comparesChanged();
     });
@@ -144,11 +172,17 @@ void PeopleBackend::startOver()
     m_follows.clear();
     m_followsAsking = false;
     m_capesTold.clear();
+    m_guests.clear();
+    m_lately.clear();
+    m_latelyAt = 0;
+    m_latelyAsking = false;
+    m_skinSoon.stop();
     m_minecraftAsked = false;
     setCheckingCreator(false);
     emit mineChanged();
     emit followsChanged();
     emit comparesChanged();
+    emit latelyChanged();
 }
 
 // Several answers in one turn redraw once.
@@ -497,6 +531,39 @@ void PeopleBackend::checkCreator()
     });
 }
 
+void PeopleBackend::connectSite(const QString& site)
+{
+    if (!available() || !m_connecting.isEmpty())
+        return;
+    m_connecting = site;
+    emit connectingChanged();
+    service()->call(this, "POST", str("/connect/") + QString::fromLatin1(QUrl::toPercentEncoding(site)), {}, [this, site](const Reply& reply) {
+        m_connecting.clear();
+        emit connectingChanged();
+        const QUrl url(reply.body.value(str("url")).toString(), QUrl::StrictMode);
+        const bool good = reply.ok && url.isValid() && url.scheme() == QLatin1String("https");
+        if (good)
+            m_app->openExternal(url.toString(QUrl::FullyEncoded));
+        emit connectAnswered(site, good                ? QString()
+                                   : reply.status == 0 ? tr("Portal could not be reached.")
+                                   : reply.message.isEmpty() ? tr("That did not work. Try again in a moment.")
+                                                             : reply.message);
+    });
+}
+
+void PeopleBackend::disconnectSite(const QString& site)
+{
+    if (!available())
+        return;
+    service()->call(this, "DELETE", str("/connect/") + QString::fromLatin1(QUrl::toPercentEncoding(site)), {}, [this, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        if (!reply.ok)
+            sayProblem(tr("The account is still connected"), reply);
+        loadMine();
+    });
+}
+
 // When this player's Minecraft profile was made. Mojang tells that to its owner alone, so it is asked with their own
 // sign-in, once, and only after they said that their page may be seen. Who sees it is a part of the page like any other.
 void PeopleBackend::tellMinecraft()
@@ -609,7 +676,19 @@ void PeopleBackend::showMine()
         for (const char* key : { "words", "as", "pronouns", "place", "links", "likes" }) {
             if (!change.contains(str(key)))
                 continue;
-            const QVariant value = change.value(str(key));
+            QVariant value = change.value(str(key));
+            // Links are sent as the sites in their order; who the player is there is known from what is connected.
+            if (qstrcmp(key, "links") == 0) {
+                QVariantList links;
+                const QVariantList connected = m_mineKept.value(str("connections")).toList();
+                for (const QVariant& site : value.toList()) {
+                    for (const QVariant& one : connected) {
+                        if (one.toMap().value(str("site")) == site)
+                            links.append(one);
+                    }
+                }
+                value = links;
+            }
             const bool list = value.canConvert<QVariantList>() && value.typeId() != QMetaType::QString;
             if (list ? value.toList().isEmpty() : value.toString().isEmpty())
                 profile.remove(str(key));
@@ -648,14 +727,18 @@ void PeopleBackend::sendChoice()
         pins.insert(change.value(str("pins")).toMap());
         body.insert(str("pins"), pins);
     }
-    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, sent = id](const Reply& reply) {
+    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, sent = id, change = change](const Reply& reply) {
         // Another account since, or signed out and in again: nobody waits for this one any more.
         if (sent != m_sending)
             return;
         m_sending = 0;
         m_saving.removeFirst();
         if (reply.ok) {
+            // From now on your skins are noted, beginning with the one you wear.
+            const bool noted = change.value(str("who")).toMap().contains(str("skins"));
             takeMine(reply.body.toVariantMap());
+            if (noted)
+                m_skinSoon.start(1000);
         } else {
             // Nobody knows whether it got there: until the account has been read again, what is here is only what was.
             m_mineKept.insert(str("state"), str("loading"));
@@ -778,24 +861,231 @@ void PeopleBackend::lookUpPacks()
 
 QUrl PeopleBackend::cape(const QString& hash)
 {
-    const auto known = m_capes.constFind(hash);
-    if (known != m_capes.cend())
-        return *known;
-    if (!m_capesAsked.contains(hash)) {
-        m_capesAsked.insert(hash);
-        QMetaObject::invokeMethod(
-            this,
-            [this, hash] {
-                PlayerWatch::instance()->wantCape(hash, this, [this, hash](const QString& file) {
-                    if (file.isEmpty())
+    texture(hash, true, m_capes, m_capesAsked);
+    return m_capes.value(hash);
+}
+
+QUrl PeopleBackend::skin(const QString& hash)
+{
+    texture(hash, false, m_skins, m_skinsAsked);
+    return m_skins.value(hash);
+}
+
+// A picture by the name Mojang's texture host gave it. One that is on this PC already is not fetched again.
+void PeopleBackend::texture(const QString& hash, bool cape, QHash<QString, QUrl>& into, QSet<QString>& asked)
+{
+    if (hash.isEmpty() || asked.contains(hash))
+        return;
+    asked.insert(hash);
+    auto* const table = &into;
+    auto* const once = &asked;
+    // A turn later: this is reached from a binding.
+    QMetaObject::invokeMethod(
+        this,
+        [this, hash, cape, table, once] {
+            const auto done = [this, hash, table, once](const QString& file) {
+                if (file.isEmpty()) {
+                    // The picture host did not answer: a few times more, for whoever is still looking.
+                    if (++m_textureTries[hash] > 4)
                         return;
-                    m_capes.insert(hash, QUrl::fromLocalFile(file));
-                    bump();
-                });
-            },
-            Qt::QueuedConnection);
+                    QTimer::singleShot(30 * 1000, this, [this, hash, once] {
+                        once->remove(hash);
+                        bump();
+                    });
+                    return;
+                }
+                table->insert(hash, QUrl::fromLocalFile(file));
+                bump();
+            };
+            if (cape)
+                PlayerWatch::instance()->wantCape(hash, this, done);
+            else
+                PlayerWatch::instance()->wantSkin(hash, this, done);
+        },
+        Qt::QueuedConnection);
+}
+
+// ---------------------------------------------------------------------------
+// Skins on your profile
+
+void PeopleBackend::changeSkins(const QJsonObject& body, const QString& problem, std::function<void()> then)
+{
+    if (!available())
+        return;
+    service()->call(this, "POST", str("/people/me/skins"), body, [this, problem, then, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        if (!reply.ok) {
+            if (!problem.isEmpty())
+                sayProblem(problem, reply);
+            return;
+        }
+        if (m_mineKept.contains(str("profile"))) {
+            QVariantMap profile = m_mineKept.value(str("profile")).toMap();
+            profile.insert(str("skins"), reply.body.value(str("skins")).toArray().toVariantList());
+            m_mineKept.insert(str("profile"), profile);
+            showMine();
+            emit mineChanged();
+        }
+        m_views.clear();
+        bump();
+        if (then)
+            then();
+    });
+}
+
+void PeopleBackend::addSkins(const QVariantList& skins)
+{
+    // The service looks each of them up at Mojang, and takes so many at once.
+    constexpr qsizetype kAtOnce = 20;
+    if (skins.isEmpty())
+        return;
+    QJsonArray add;
+    for (const QVariant& one : skins.first(std::min(kAtOnce, skins.size()))) {
+        const QVariantMap skin = one.toMap();
+        add.append(QJsonObject{ { str("hash"), skin.value(str("hash")).toString() }, { str("slim"), skin.value(str("slim")).toBool() } });
     }
-    return {};
+    changeSkins({ { str("add"), add } }, tr("Those skins were not added"), [this, rest = skins.mid(std::min(kAtOnce, skins.size())), count = add.size()] {
+        emit skinsAdded(static_cast<int>(count));
+        addSkins(rest);
+    });
+}
+
+void PeopleBackend::removeSkin(const QString& hash)
+{
+    changeSkins({ { str("remove"), hash } }, tr("That skin is still on your profile"), {});
+}
+
+void PeopleBackend::skinChanged()
+{
+    m_skinSoon.start(75 * 1000);
+}
+
+void PeopleBackend::reportSkin(const QString& id, const QString& hash, const QString& why)
+{
+    if (!available())
+        return;
+    service()->call(this, "POST", QStringLiteral("/people/%1/skins/%2/report").arg(PortalSocial::plainUuid(id), hash), { { str("why"), why } }, [this](const Reply& reply) {
+        if (reply.ok)
+            say(str("success"), tr("Reported"), tr("Somebody at Portal looks at it. The player is not told who reported them."));
+        else
+            sayProblem(tr("The report could not be sent"), reply);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Guest books
+
+QVariantMap PeopleBackend::guests(const QString& id)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (plain.isEmpty() || !available())
+        return { { str("state"), str("off") } };
+    const auto known = m_guests.constFind(plain);
+    if (known == m_guests.cend() || (!known->asking && now() - known->asked > kFreshMs))
+        ask(m_guests, plain, QStringLiteral("/people/%1/guests").arg(plain));
+    const Answer answer = m_guests.value(plain);
+    QVariantMap out = answer.body;
+    out.insert(str("state"), answer.state);
+    return out;
+}
+
+void PeopleBackend::takeGuests(const QString& id, const QVariantMap& body)
+{
+    Answer& answer = m_guests[id];
+    answer.state = str("ready");
+    answer.at = answer.asked = now();
+    answer.asking = false;
+    answer.body = body;
+    bump();
+}
+
+void PeopleBackend::writeGuest(const QString& id, const QString& words)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (!available())
+        return;
+    service()->call(this, "POST", QStringLiteral("/people/%1/guests").arg(plain), { { str("words"), words } }, [this, plain, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        if (!reply.ok) {
+            emit guestRefused(plain, reply.status == 0 ? tr("Portal could not be reached. Your line was not sent.") : reply.message);
+            return;
+        }
+        takeGuests(plain, reply.body.toVariantMap());
+        emit guestWritten(plain);
+    });
+}
+
+void PeopleBackend::removeGuest(const QString& id, int line)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (!available())
+        return;
+    service()->call(this, "DELETE", QStringLiteral("/people/%1/guests/%2").arg(plain).arg(line), {}, [this, plain, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        if (reply.ok)
+            takeGuests(plain, reply.body.toVariantMap());
+        else
+            sayProblem(tr("That line is still there"), reply);
+    });
+}
+
+void PeopleBackend::reportGuest(const QString& id, int line, const QString& why)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (!available())
+        return;
+    service()->call(this, "POST", QStringLiteral("/people/%1/guests/%2/report").arg(plain).arg(line), { { str("why"), why } }, [this, plain](const Reply& reply) {
+        if (!reply.ok) {
+            sayProblem(tr("The report could not be sent"), reply);
+            return;
+        }
+        const bool own = plain == m_account;
+        say(str("success"), tr("Reported"), own ? tr("The line is off your page, and somebody at Portal looks at it. Whoever wrote it is not told.") : tr("Somebody at Portal looks at it. Whoever wrote it is not told."));
+        ask(m_guests, plain, QStringLiteral("/people/%1/guests").arg(plain));
+    });
+}
+
+void PeopleBackend::readGuests()
+{
+    if (!available() || m_mineKept.value(str("newLines")).toInt() == 0)
+        return;
+    m_mineKept.insert(str("newLines"), 0);
+    showMine();
+    emit mineChanged();
+    service()->call(this, "GET", QStringLiteral("/people/%1/guests?seen=1").arg(m_account), {}, [this, account = m_account](const Reply& reply) {
+        if (account == m_account && reply.ok)
+            takeGuests(account, reply.body.toVariantMap());
+    });
+}
+
+// ---------------------------------------------------------------------------
+// What friends did lately
+
+void PeopleBackend::loadLately(bool again)
+{
+    if (!available() || m_latelyAsking || (!again && now() - m_latelyAt < kFreshMs))
+        return;
+    m_latelyAsking = true;
+    if (m_lately.isEmpty()) {
+        m_lately = { { str("state"), str("loading") } };
+        emit latelyChanged();
+    }
+    service()->call(this, "GET", str("/lately"), {}, [this, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        m_latelyAsking = false;
+        if (reply.ok) {
+            m_latelyAt = now();
+            m_lately = reply.body.toVariantMap();
+            m_lately.insert(str("state"), str("ready"));
+        } else {
+            m_lately.insert(str("state"), reply.status == 0 ? str("offline") : str("failed"));
+        }
+        emit latelyChanged();
+    });
 }
 
 namespace {

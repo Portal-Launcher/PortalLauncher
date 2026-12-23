@@ -15,6 +15,9 @@ Item {
     property real inset: 12
     // False where the page has its own place for the star and the site.
     property bool starred: true
+    // Something for an instance is marked when any instance has it, not only the one Discover was opened for.
+    property bool anywhere: false
+    readonly property bool held: anywhere && card.kind === "pick" && card.ownedCount > 0
 
     anchors.fill: parent
 
@@ -59,7 +62,7 @@ Item {
         }
     }
     Rectangle {
-        visible: tag.card.kind === "installed" || tag.card.kind === "update"
+        visible: tag.card.kind === "installed" || tag.card.kind === "update" || tag.held
         anchors.right: parent.right
         anchors.rightMargin: tag.inset
         y: tag.inset
