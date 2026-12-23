@@ -380,7 +380,7 @@ SettingsSection {
             objectName: "earlyVersionsRow"
             label: qsTr("Every early version")
             searchName: qsTr("Early versions")
-            answers: qsTr("beta updates; get new versions early; preview builds; test portal")
+            answers: qsTr("update channel; beta updates; get new versions early; preview builds; test portal")
             description: qsTr("Whatever came out last, from any test.")
             keywords: "release preview version beta stable tester test channel update"
             present: early.open

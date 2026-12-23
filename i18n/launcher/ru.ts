@@ -46416,7 +46416,7 @@ Are you sure?</source>
         <translation>Ранние версии</translation>
     </message>
     <message>
-        <source>beta updates; get new versions early; preview builds; test portal</source>
+        <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
         <translation>бета-обновления; получать новые версии раньше; предварительные сборки; тестировать portal; канал обновлений</translation>
     </message>
     <message>
