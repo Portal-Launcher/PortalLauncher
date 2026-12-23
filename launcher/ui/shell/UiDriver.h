@@ -46,6 +46,9 @@ class UiDriver : public QObject {
     // Called once the scene is loaded; `show` then starts the script.
     void attach(QQuickWindow* window);
     void show();
+    // Draws the interface again from its files, for a run that stays open: the folder that holds "Portal" (empty: the
+    // one it came from). Returns the new window, or nothing when it could not load.
+    void setReloader(std::function<QQuickWindow*(const QString& dir)> reload) { m_reload = std::move(reload); }
     // The window really closed (a "close" step that was let through): the run ends there.
     void windowClosed();
 
@@ -83,6 +86,9 @@ class UiDriver : public QObject {
 
     void run();
     void next();
+    // With PORTAL_UI_FOLLOW the end of a list of steps is not the end of the run: what they found is written down, and
+    // the next list is waited for.
+    void follow();
     void finish(bool timedOut = false, bool leave = true);
     void shot(const QString& name);
     // Waits until nothing on screen is loading, or the limit; says what was still on its way then.
@@ -102,6 +108,9 @@ class UiDriver : public QObject {
     QJsonArray m_results;
     QStringList m_warnings;
     int m_index = 0;
+    std::function<QQuickWindow*(const QString& dir)> m_reload;
+    // The folder new lists of steps arrive in, one file "next.json" at a time.
+    QString m_follow;
     // The last close step asked to leave the ending to the launcher.
     bool m_natural = false;
     // What the process had spent when a traceBegin step ran.

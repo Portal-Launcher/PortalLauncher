@@ -4,6 +4,7 @@
 #include "Application.h"
 #include "InstanceList.h"
 #include "minecraft/MinecraftInstance.h"
+#include "translations/TranslationsModel.h"
 
 #include <QAbstractNativeEventFilter>
 #include <QCoreApplication>
@@ -764,6 +765,8 @@ UiDriver::UiDriver(QQmlEngine* engine, QObject* parent) : QObject(parent)
         finish(true);
     });
 
+    m_follow = qEnvironmentVariable("PORTAL_UI_FOLLOW");
+
     QFile script(qEnvironmentVariable("PORTAL_UI_SCRIPT"));
     if (script.open(QIODevice::ReadOnly))
         m_steps = QJsonDocument::fromJson(script.readAll()).array();
@@ -1012,6 +1015,52 @@ void UiDriver::run()
     next();
 }
 
+void UiDriver::follow()
+{
+    QJsonArray warnings;
+    for (const QString& warning : std::as_const(m_warnings))
+        warnings.append(warning);
+    const QJsonObject doc{ { "steps", m_results }, { "qmlWarnings", warnings }, { "loaded", m_window != nullptr } };
+    // Under another name first: whoever waits for it never reads half of it.
+    const QString part = QDir(m_out).filePath(QStringLiteral("results.part"));
+    const QString whole = QDir(m_out).filePath(QStringLiteral("results.json"));
+    QFile file(part);
+    if (file.open(QIODevice::WriteOnly)) {
+        file.write(QJsonDocument(doc).toJson());
+        file.close();
+        QFile::remove(whole);
+        QFile::rename(part, whole);
+    }
+    m_results = {};
+    m_warnings.clear();
+    m_steps = {};
+    m_index = 0;
+
+    auto* poll = new QTimer(this);
+    poll->setInterval(150);
+    connect(poll, &QTimer::timeout, this, [this, poll] {
+        const QString path = QDir(m_follow).filePath(QStringLiteral("next.json"));
+        QFile next(path);
+        if (!next.exists() || !next.open(QIODevice::ReadOnly))
+            return;
+        const QJsonObject list = QJsonDocument::fromJson(next.readAll()).object();
+        next.close();
+        // Without both it is still being written; it is read again in a moment.
+        if (!list.contains("out") || !list.contains("steps") || !QFile::remove(path))
+            return;
+        poll->stop();
+        poll->deleteLater();
+        m_out = list["out"].toString();
+        QDir().mkpath(m_out);
+        m_steps = list["steps"].toArray();
+        // Without a window (the last files had a mistake in them) only a list that begins with "reload" can go on.
+        if (!m_window && m_steps.first().toObject()["do"].toString() != QLatin1String("reload"))
+            m_steps.prepend(QJsonObject{ { "do", "reload" } });
+        this->next();
+    });
+    poll->start();
+}
+
 QQuickItem* UiDriver::find(QQuickItem* root, const QString& name) const
 {
     if (!root)
@@ -1051,7 +1100,10 @@ void UiDriver::next()
     if (g_finished)
         return;
     if (m_index >= m_steps.size()) {
-        finish();
+        if (m_follow.isEmpty())
+            finish();
+        else
+            follow();
         return;
     }
     const QJsonObject step = m_steps.at(m_index++).toObject();
@@ -1060,9 +1112,35 @@ void UiDriver::next()
     // Any step that can close the window (a click on its close button, a key) can say so.
     if (step.contains("natural"))
         m_natural = step["natural"].toBool();
+    if (!m_window && what != "reload" && what != "quit") {
+        next();
+        return;
+    }
     auto proceed = [this, settle] { QTimer::singleShot(settle, m_window, [this] { next(); }); };
 
-    if (what == "wait") {
+    if (what == "quit") {
+        finish();
+    } else if (what == "reload") {
+        // `dir` is another folder of interface files, `lang` another language. The timers of steps belong to the window,
+        // so this one belongs to the driver, which outlives it.
+        QTimer::singleShot(0, this, [this, step] {
+            if (step.contains("lang"))
+                APPLICATION->translations()->selectLanguage(step["lang"].toString());
+            QQuickWindow* window = m_reload ? m_reload(step["dir"].toString()) : nullptr;
+            if (!window) {
+                m_warnings.append(QStringLiteral("The interface did not load again."));
+                m_window = nullptr;
+                m_index = static_cast<int>(m_steps.size());
+                if (m_follow.isEmpty())
+                    finish();
+                else
+                    follow();
+                return;
+            }
+            attach(window);
+            show();
+        });
+    } else if (what == "wait") {
         QTimer::singleShot(step["ms"].toInt(200), m_window, [this] { next(); });
     } else if (what == "stats") {
         note(step, stats(step));

@@ -316,6 +316,7 @@ bool Window::load()
 
     if (fromDisk) {
         m_engine->addImportPath(devDir);
+        m_sceneDir = QDir(devDir).absolutePath();
         m_engine->load(QUrl::fromLocalFile(QDir(devDir).filePath(QStringLiteral("Portal/shell/AppWindow.qml"))));
     } else {
         m_engine->addImportPath(QStringLiteral("qrc:/portal/qml"));
@@ -331,8 +332,10 @@ bool Window::load()
 
     m_app->setWindow(m_window);
 #ifdef LAUNCHER_UI_DRIVER
-    if (m_driver)
+    if (m_driver) {
         m_driver->attach(m_window);
+        m_driver->setReloader([this, devDir](const QString& dir) { return reloadScene(dir.isEmpty() ? devDir : dir); });
+    }
 #endif
 #ifdef Q_OS_WIN
     // Scripted runs get the frame too: closing with it in place is what once looped for a minute.
@@ -383,6 +386,35 @@ bool Window::load()
         Qt::DirectConnection);
     return true;
 }
+
+#ifdef LAUNCHER_UI_DRIVER
+QQuickWindow* Window::reloadScene(const QString& dir)
+{
+    // The scene goes, the backend stays: what it has read and drawn is still there for the new one.
+    delete m_frame;
+    m_frame = nullptr;
+    if (m_window) {
+        m_app->setWindow(nullptr);
+        disconnect(m_window, nullptr, this, nullptr);
+        delete m_window;
+        m_window = nullptr;
+    }
+    m_engine->clearSingletons();
+    m_engine->collectGarbage();
+    m_engine->clearComponentCache();
+    QStringList paths = m_engine->importPathList();
+    paths.removeAll(m_sceneDir);
+    m_sceneDir = QDir(dir).absolutePath();
+    paths.prepend(m_sceneDir);
+    m_engine->setImportPathList(paths);
+    m_engine->load(QUrl::fromLocalFile(QDir(dir).filePath(QStringLiteral("Portal/shell/AppWindow.qml"))));
+    const QList<QObject*> roots = m_engine->rootObjects();
+    m_window = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(roots.constLast());
+    if (m_window)
+        m_app->setWindow(m_window);
+    return m_window;
+}
+#endif
 
 WardrobeBackend* Window::wardrobe()
 {
