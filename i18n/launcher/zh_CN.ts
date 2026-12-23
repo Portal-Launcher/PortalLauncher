@@ -35106,7 +35106,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your other PC does already.</source>
-        <translation>你的另一台电脑已经打开了。</translation>
+        <translation>你的另一台电脑已经在测试了。</translation>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
