@@ -84,8 +84,9 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
 int pickVersion(const QVariantList& versions, const QString& type, const Target& target);
 
 // The same rows, newest first, and the one picked: the index of what is installed when that is the newer of the two, as a
-// beta is next to the last release; otherwise the picked one. Going back to an older build is never an update.
-int notOlder(const QVariantList& versions, const QString& installedId, int picked);
+// beta is next to the last release; otherwise the picked one. Going back to an older build is never an update. A build that
+// does not run on the target, as after the instance moved to another Minecraft version, does not count.
+int notOlder(const QVariantList& versions, const QString& installedId, int picked, const QString& type, const Target& target);
 
 struct Status {
     QString state = QStringLiteral("available");  // available, installed, update, incompatible
