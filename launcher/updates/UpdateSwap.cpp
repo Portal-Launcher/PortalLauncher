@@ -729,7 +729,7 @@ std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
     return off;
 }
 
-bool alreadyThere(Journal& journal, int at, const QString& loader)
+bool alreadyThere(Journal& journal, int at, const QString& loader, const QStringList& held, bool* isHeld)
 {
     SwapStep& step = journal.steps[at];
     if (!step.oldName.isEmpty() || loader.isEmpty())
@@ -747,6 +747,10 @@ bool alreadyThere(Journal& journal, int at, const QString& loader)
         return false;
     if (twin->enough && twin->on)
         return true;
+    if (!twin->enough && isHeld && held.contains(plainName(twin->fileName))) {
+        *isHeld = true;
+        return false;
+    }
     if (twin->enough) {
         const QString plain = plainName(twin->fileName);
         const QString copy = QDir(journal.newDir()).filePath(QStringLiteral("twin-") + plain);

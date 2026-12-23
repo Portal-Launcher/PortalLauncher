@@ -95,6 +95,8 @@ QString clauseFor(const QString& problem)
         return UpdateRun::tr("the old file is gone");
     if (problem == QLatin1String("needs"))
         return UpdateRun::tr("something it needs is not in yet");
+    if (problem == QLatin1String("held"))
+        return UpdateRun::tr("an older version of it is pinned");
     return UpdateRun::tr("it could not be put in place");
 }
 
@@ -819,13 +821,14 @@ void UpdateRun::swap()
     const Updates::Journal journal = m_journal;
     const Updates::FileOps fileOps = ops();
     const QString loader = item ? m_owner->targetOf(item).loader : QString();
+    const QStringList held = item ? m_owner->pinnedFiles(m_instanceId) : QStringList();
     auto* watcher = new QFutureWatcher<Placed>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
         const Placed result = watcher->result();
         watcher->deleteLater();
         swapped(result);
     });
-    watcher->setFuture(QtConcurrent::run([journal, fileOps, order, loader] {
+    watcher->setFuture(QtConcurrent::run([journal, fileOps, order, loader, held] {
         Placed out;
         out.journal = journal;
         // What did not go in, and what therefore does not either.
@@ -837,8 +840,14 @@ void UpdateRun::swap()
                 without.append(key);
                 continue;
             }
-            if (Updates::alreadyThere(out.journal, at, loader)) {
+            bool isHeld = false;
+            if (Updates::alreadyThere(out.journal, at, loader, held, &isHeld)) {
                 out.there.append(key);
+                continue;
+            }
+            if (isHeld) {
+                out.held.append(key);
+                without.append(key);
                 continue;
             }
             QList<int> on;
@@ -885,6 +894,9 @@ void UpdateRun::swapped(const Placed& placed)
         if (step.finished()) {
             item.state = QStringLiteral("done");
             item.problem.clear();
+        } else if (placed.held.contains(step.key)) {
+            item.state = QStringLiteral("failed");
+            item.problem = QStringLiteral("held");
         } else if (!placed.problems.contains(step.key)) {
             // It was its turn after something it needs, and that did not go in.
             item.state = QStringLiteral("staged");
@@ -1218,6 +1230,11 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         *fix = tr("The game would not start without that, so this was left as it was. Try again.");
         *fixLabel = tr("Try again");
         return tr("Something it needs is not in yet");
+    }
+    if (problem == QLatin1String("held")) {
+        *fix = tr("The updates that need it wait for a newer one. Unpin it, then try again.");
+        *fixLabel = tr("Try again");
+        return tr("An older version of it is pinned");
     }
     *fix = tr("Nothing was changed. Try again.");
     *fixLabel = tr("Try again");

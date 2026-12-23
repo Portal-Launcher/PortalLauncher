@@ -141,8 +141,9 @@ std::optional<Twin> twinOf(const QList<Runtime::ModFile>& there,
                            const QString& loader);
 // Looks for the twin of a staged library on the disk. True when it is good enough, so the library is not to be put in
 // beside it. One that is good enough but switched off is switched on by the step in its place. One that is too old
-// becomes the old file of the step, and is replaced.
-bool alreadyThere(Journal& journal, int step, const QString& loader);
+// becomes the old file of the step, and is replaced; `held` are the files somebody holds at their version, and with one
+// of those `isHeld` says so and nothing is changed.
+bool alreadyThere(Journal& journal, int step, const QString& loader, const QStringList& held = {}, bool* isHeld = nullptr);
 
 // After a run that stopped in the middle: a step caught between "out" and "done", or right before either was noted,
 // gets its old file back. One whose files cannot be moved right now stays as it is. Returns how many steps it put right.

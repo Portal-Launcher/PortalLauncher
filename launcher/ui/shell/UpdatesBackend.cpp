@@ -2336,6 +2336,17 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
     return true;
 }
 
+QStringList UpdatesBackend::pinnedFiles(const QString& instanceId)
+{
+    const Watch& watch = watchFor(instanceId);
+    QStringList files;
+    for (const ::Updates::Have& have : watch.haves) {
+        if (const QString pin = ::Updates::pinKey(have.key); !pin.isEmpty() && watch.pins.isPinned(pin))
+            files.append(have.fileName);
+    }
+    return files;
+}
+
 void UpdatesBackend::releasePicks(const QString& instanceId, const ::Updates::Journal& journal)
 {
     for (const ::Updates::SwapStep& step : journal.steps) {

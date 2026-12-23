@@ -215,6 +215,8 @@ class UpdatesBackend : public QObject {
     void publish(const QString& instanceId);
     void bump();
     void loadRuns(const QString& instanceId);
+    // The mods somebody pinned, by file name without ".disabled".
+    QStringList pinnedFiles(const QString& instanceId);
     // A version picked by hand was held there; once its run is undone the hold goes back to what it was.
     void releasePicks(const QString& instanceId, const ::Updates::Journal& journal);
     void nameUnknown(const QString& instanceId);

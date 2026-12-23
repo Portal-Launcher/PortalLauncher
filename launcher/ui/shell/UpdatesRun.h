@@ -106,6 +106,8 @@ class UpdateRun : public QObject {
         QHash<QString, Updates::FileProblem> problems;
         // Libraries the folder turned out to have already.
         QStringList there;
+        // Libraries that are there in a version that is too old, and that somebody holds at it.
+        QStringList held;
     };
 
     int indexOf(const QString& key) const;

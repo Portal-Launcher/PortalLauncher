@@ -17,6 +17,7 @@
 
 #include "InstanceTask.h"
 #include "SafeNames.h"
+#include "archive/ArchiveWriter.h"
 #include "discover/DiscoverHide.h"
 #include "modplatform/PackUpdateChecker.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
@@ -1475,6 +1476,61 @@ class UpdatesTest : public QObject {
         std::optional<Journal> loaded = Journal::load(journal.dir, bench.home());
         QVERIFY(loaded.has_value());
         QVERIFY(undo(*loaded, ops));
+        QCOMPARE(snapshot(bench.mods), before);
+    }
+
+    // A library that comes along is in the folder already, under another name and out of any list.
+    void aTwinInTheFolderIsUsedAsItIsThere()
+    {
+        const auto jar = [](const QString& path, const QString& id, const QString& version, const QByteArray& needs = {}) {
+            QDir().mkpath(QFileInfo(path).absolutePath());
+            QFile::remove(path);
+            MMCZip::ArchiveWriter zip(path);
+            QVERIFY(zip.open().has_value());
+            QVERIFY(zip.addFile(QStringLiteral("fabric.mod.json"), QByteArray("{\"schemaVersion\":1,\"id\":\"") + id.toUtf8() + "\",\"version\":\"" + version.toUtf8()
+                                                                      + "\",\"depends\":{" + needs + "}}")
+                        .has_value());
+            QVERIFY(zip.close().has_value());
+        };
+        Bench bench;
+        Journal& journal = bench.journal;
+        journal.steps[0].install.insert(QStringLiteral("needs"), QJsonArray{ QStringLiteral("library") });
+        jar(journal.steps.at(0).staged, QStringLiteral("sodium"), QStringLiteral("0.6.5"), "\"library\":\">=1.5.0\"");
+        SwapStep library;
+        library.key = QStringLiteral("library");
+        library.folder = bench.mods;
+        library.indexDir = bench.mods + QStringLiteral("/.index");
+        library.newName = QStringLiteral("library-2.0.jar");
+        library.staged = QDir(journal.newDir()).filePath(library.newName);
+        library.state = QStringLiteral("staged");
+        library.install.insert(QStringLiteral("along"), true);
+        jar(library.staged, QStringLiteral("library"), QStringLiteral("2.0.0"));
+        journal.steps.append(library);
+        const QString loader = QStringLiteral("fabric");
+        const QStringList held{ QStringLiteral("lib-by-hand.jar") };
+
+        // Too old and pinned: nothing is touched, and it is said.
+        const QString off = bench.mods + QStringLiteral("/lib-by-hand.jar.disabled");
+        jar(off, QStringLiteral("library"), QStringLiteral("1.4.0"));
+        bool isHeld = false;
+        QVERIFY(!alreadyThere(journal, 2, loader, held, &isHeld));
+        QVERIFY(isHeld);
+        QVERIFY(journal.steps.at(2).oldName.isEmpty());
+
+        // New enough: it is switched on, pinned or not, and undo switches it off again.
+        QVERIFY(QFile::remove(off));
+        jar(off, QStringLiteral("library"), QStringLiteral("1.60.0"));
+        const auto before = snapshot(bench.mods);
+        isHeld = false;
+        QVERIFY(!alreadyThere(journal, 2, loader, held, &isHeld));
+        QVERIFY(!isHeld);
+        QVERIFY(journal.steps.at(2).woken());
+        const FileOps ops = FileOps::real([](const SwapStep&) { return true; });
+        QCOMPARE(swapOne(journal, 2, ops), FileProblem::None);
+        QCOMPARE(read(bench.mods + QStringLiteral("/lib-by-hand.jar")), before.value(QStringLiteral("lib-by-hand.jar.disabled")));
+        QVERIFY(!QFileInfo::exists(off));
+        QVERIFY(!QFileInfo::exists(bench.mods + QStringLiteral("/library-2.0.jar")));
+        QVERIFY(undo(journal, ops));
         QCOMPARE(snapshot(bench.mods), before);
     }
 
