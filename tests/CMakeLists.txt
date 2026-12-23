@@ -95,6 +95,12 @@ ecm_add_test(ReleaseChecksum_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 ecm_add_test(SelfUpdate_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME SelfUpdate)
 
+# A Mac with the updater in it has another one for the classic window
+if(NOT (APPLE AND Launcher_ENABLE_UPDATER))
+    ecm_add_test(ClassicUpdater_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME ClassicUpdater)
+endif()
+
 ecm_add_test(LauncherScanner_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME LauncherScanner)
 
