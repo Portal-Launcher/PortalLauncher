@@ -5,8 +5,10 @@
 #include <QPointer>
 #include <QString>
 
+#include <functional>
 #include <memory>
 #include <stop_token>
+#include <utility>
 
 #include "SelfUpdate.h"
 
@@ -44,6 +46,9 @@ class EnginePort : public QObject, public Port {
     bool complete(const QString& staging) const override;
     void discard(const QString& path) override;
     void quit() override;
+    bool closeWaits() const override { return m_closeWaits && m_closeWaits(); }
+    // What says so: the window, by the rule its close asks by.
+    void setCloseWaits(std::function<bool()> waits) { m_closeWaits = std::move(waits); }
     qint64 now() const override;
     QString startup() const override;
     QString language() const override;
@@ -69,6 +74,7 @@ class EnginePort : public QObject, public Port {
     std::stop_source m_checkStop;
     qint64 m_endingAt = 0;
     int m_run = 0;
+    std::function<bool()> m_closeWaits;
     std::function<void(const Progress&)> m_progress;
     std::function<void(const QString&, bool)> m_done;
     QPointer<PortalSettings::UpdateProbe> m_probe;
