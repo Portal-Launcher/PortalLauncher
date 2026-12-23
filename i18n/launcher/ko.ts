@@ -43927,6 +43927,10 @@ Currently installed version: %1</source>
         <source>Close the game first: its files are in use while you play.</source>
         <translation>먼저 게임을 종료하세요. 플레이하는 동안에는 게임 파일이 사용 중이에요.</translation>
     </message>
+    <message>
+        <source>Let the downloads finish first: Portal closes for the repair.</source>
+        <translation>먼저 다운로드가 끝날 때까지 기다려 주세요. 복구하려면 Portal이 닫혀야 해요.</translation>
+    </message>
 </context>
 <context>
     <name>SequentialTask</name>

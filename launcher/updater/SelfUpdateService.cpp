@@ -292,6 +292,12 @@ bool Service::repair(QString* why)
             *why = tr("Close the game first: its files are in use while you play.");
         return false;
     }
+    // The installer waits a minute for Portal to close, and a download can keep it open for longer.
+    if (m_port->closeWaits()) {
+        if (why)
+            *why = tr("Let the downloads finish first: Portal closes for the repair.");
+        return false;
+    }
     // It waits for this Portal to close, checks every file, and opens Portal again once it is done.
     if (!startInstaller(
             { QStringLiteral("--repair"), QStringLiteral("--pid"), QString::number(m_flow->places().pid), QStringLiteral("--relaunch") })) {
@@ -303,6 +309,11 @@ bool Service::repair(QString* why)
     // The installer checks every file, Portal's own too, so it closes to let them be replaced.
     m_port->quit();
     return true;
+}
+
+void Service::setCloseWaits(std::function<bool()> waits)
+{
+    m_port->setCloseWaits(std::move(waits));
 }
 
 QStringList Service::lastStart() const

@@ -44229,6 +44229,10 @@ Version actuellement installée&#xa0;: %1</translation>
         <source>Close the game first: its files are in use while you play.</source>
         <translation>Fermez d’abord le jeu&#xa0;: ses fichiers sont utilisés pendant que vous jouez.</translation>
     </message>
+    <message>
+        <source>Let the downloads finish first: Portal closes for the repair.</source>
+        <translation>Laissez d’abord les téléchargements se terminer&#xa0;: Portal se ferme pour la réparation.</translation>
+    </message>
 </context>
 <context>
     <name>SequentialTask</name>
