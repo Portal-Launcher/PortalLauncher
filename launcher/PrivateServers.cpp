@@ -166,6 +166,57 @@ void Store::read() const
         if (const qint64 when = since.value(address).toInteger(); when > 0)
             m_since.insert(address, when);
     }
+    for (const QJsonValue& one : root.value(QStringLiteral("waiting")).toArray()) {
+        const Waiting wait{ one[QStringLiteral("instance")].toString(), key(one[QStringLiteral("address")].toString()) };
+        if (!wait.instance.isEmpty() && m_keys.contains(wait.address))
+            m_waiting.append(wait);
+    }
+}
+
+bool Store::write(const QSet<QString>& keys, const QHash<QString, qint64>& since, const QList<Waiting>& waiting, QString* error)
+{
+    QJsonObject times;
+    for (auto it = since.cbegin(); it != since.cend(); ++it)
+        times.insert(it.key(), it.value());
+    QJsonObject all{ { QStringLiteral("version"), 1 },
+                     { QStringLiteral("servers"), QJsonArray::fromStringList(sorted(keys)) },
+                     { QStringLiteral("since"), times } };
+    QJsonArray waits;
+    for (const Waiting& one : waiting)
+        waits.append(QJsonObject{ { QStringLiteral("instance"), one.instance }, { QStringLiteral("address"), one.address } });
+    if (!waits.isEmpty())
+        all.insert(QStringLiteral("waiting"), waits);
+    if (const auto written = FS::write(m_file, QJsonDocument(all).toJson()); !written) {
+        if (error)
+            *error = written.error();
+        return false;
+    }
+    m_keys = keys;
+    m_since = since;
+    m_waiting = waiting;
+    return true;
+}
+
+QList<Store::Waiting> Store::waiting() const
+{
+    const QMutexLocker lock(&m_lock);
+    read();
+    return m_waiting;
+}
+
+bool Store::setWaiting(const QList<Waiting>& waiting)
+{
+    const QMutexLocker lock(&m_lock);
+    read();
+    if (!m_read || m_damaged)
+        return false;
+    QList<Waiting> next;
+    for (const Waiting& one : waiting) {
+        const Waiting wait{ one.instance, key(one.address) };
+        if (m_keys.contains(wait.address) && !next.contains(wait))
+            next.append(wait);
+    }
+    return next == m_waiting || write(m_keys, m_since, next, nullptr);
 }
 
 bool Store::contains(const QString& address) const
@@ -267,26 +318,17 @@ bool Store::set(const QString& address, bool on, QString* error)
         }
         QSet<QString> next = m_keys;
         QHash<QString, qint64> since = m_since;
+        QList<Waiting> waiting = m_waiting;
         if (on) {
             next.insert(wanted);
             since.insert(wanted, QDateTime::currentMSecsSinceEpoch());
         } else {
             next.remove(wanted);
             since.remove(wanted);
+            waiting.removeIf([&wanted](const Waiting& one) { return one.address == wanted; });
         }
-        QJsonObject times;
-        for (auto it = since.cbegin(); it != since.cend(); ++it)
-            times.insert(it.key(), it.value());
-        const QJsonObject all{ { QStringLiteral("version"), 1 },
-                               { QStringLiteral("servers"), QJsonArray::fromStringList(sorted(next)) },
-                               { QStringLiteral("since"), times } };
-        if (const auto written = FS::write(m_file, QJsonDocument(all).toJson()); !written) {
-            if (error)
-                *error = written.error();
+        if (!write(next, since, waiting, error))
             return false;
-        }
-        m_keys = next;
-        m_since = since;
         m_damaged = false;
         m_trouble.clear();
     }

@@ -29,6 +29,13 @@ ServerCopies::ServerCopies(Library* library) : QObject(library), m_library(libra
         if (!m_waiting.isEmpty())
             QTimer::singleShot(2000, this, &ServerCopies::lookAtWaiting);
     });
+    // What the last session did not get to, once it is known which instances there are.
+    for (const PrivateServers::Store::Waiting& one : PrivateServers::Store::get().waiting())
+        m_waiting.append({ one.instance, one.address });
+    if (!m_waiting.isEmpty()) {
+        connect(library, &Library::loadedChanged, this, &ServerCopies::lookAtWaiting);
+        QTimer::singleShot(0, this, &ServerCopies::lookAtWaiting);
+    }
 }
 
 ServerCopies* ServerCopies::of(Library* library)
@@ -110,9 +117,11 @@ void ServerCopies::takeOut(const QString& address, const QStringList& instanceId
             now.append(listOf(item));
         }
     }
-    if (!later.isEmpty())
+    if (!later.isEmpty()) {
+        keepWaiting();
         say(QStringLiteral("info"), tr("%1: after the game is closed").arg(later.join(QStringLiteral(", "))),
             tr("The game keeps its own server list while it runs. The server is taken out when it has closed."));
+    }
     if (!now.isEmpty())
         takeOutNow(address, now);
 }
@@ -123,6 +132,7 @@ void ServerCopies::takeOutNow(const QString& address, const QList<List>& lists)
     (void)QtConcurrent::run([self, address, lists] {
         int changed = 0;
         QStringList failed;
+        QStringList done;
         QString why;
         for (const List& list : lists) {
             QString problem;
@@ -133,12 +143,18 @@ void ServerCopies::takeOutNow(const QString& address, const QList<List>& lists)
                 failed.append(list.name);
                 why = problem;
             }
+            if (gone >= 0)
+                done.append(list.id);
         }
         QMetaObject::invokeMethod(
             qApp,
-            [self, changed, failed, why] {
+            [self, address, changed, failed, done, why] {
                 if (!self)
                     return;
+                self->m_waiting.removeIf([&](const Waiting& one) {
+                    return done.contains(one.id) && PrivateServers::key(one.address) == PrivateServers::key(address);
+                });
+                self->keepWaiting();
                 if (changed > 0)
                     say(QStringLiteral("success"), tr("Taken out of %n server list(s)", nullptr, changed),
                         tr("Each list as it was is in the backups folder of its instance."));
@@ -151,21 +167,33 @@ void ServerCopies::takeOutNow(const QString& address, const QList<List>& lists)
 
 void ServerCopies::lookAtWaiting()
 {
+    if (!m_library->loaded())
+        return;
     QList<Waiting> still;
     QHash<QString, QList<List>> ready;
-    for (const Waiting& one : std::as_const(m_waiting)) {
+    for (Waiting one : std::as_const(m_waiting)) {
         const InstanceItem* item = m_library->itemFor(one.id);
         // Not any more when the instance is gone or the server is no longer kept private.
         if (!item || !item->instance() || !PrivateServers::contains(one.address))
             continue;
-        if (busy(item))
-            still.append(one);
-        else
+        if (!busy(item) && !one.tried) {
+            one.tried = true;
             ready[one.address].append(listOf(item));
+        }
+        still.append(one);
     }
     m_waiting = still;
+    keepWaiting();
     for (auto it = ready.cbegin(); it != ready.cend(); ++it)
         takeOutNow(it.key(), it.value());
+}
+
+void ServerCopies::keepWaiting()
+{
+    QList<PrivateServers::Store::Waiting> all;
+    for (const Waiting& one : std::as_const(m_waiting))
+        all.append({ one.id, one.address });
+    PrivateServers::Store::get().setWaiting(all);
 }
 
 }  // namespace Portal

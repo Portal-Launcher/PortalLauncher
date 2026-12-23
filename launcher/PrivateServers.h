@@ -52,6 +52,15 @@ class Store : public QObject {
 
     // False when the file could not be read or written; then nothing has changed. `error` says why.
     bool set(const QString& address, bool on, QString* error = nullptr);
+    // Where a server is still to be taken out of the list of an instance, once its game is closed. Written down, because
+    // Portal can be closed before the game is. One that is not kept private any more leaves it as well.
+    struct Waiting {
+        QString instance;
+        QString address;
+        bool operator==(const Waiting& other) const = default;
+    };
+    QList<Waiting> waiting() const;
+    bool setWaiting(const QList<Waiting>& waiting);
     // Why the kept addresses are not known, in words for the person. Empty when all is well.
     QString trouble() const;
 
@@ -61,6 +70,7 @@ class Store : public QObject {
    private:
     // With m_lock held.
     void read() const;
+    bool write(const QSet<QString>& keys, const QHash<QString, qint64>& since, const QList<Waiting>& waiting, QString* error);
 
     const QString m_file;
     mutable QMutex m_lock;
@@ -68,6 +78,7 @@ class Store : public QObject {
     mutable bool m_damaged = false;
     mutable QSet<QString> m_keys;
     mutable QHash<QString, qint64> m_since;
+    mutable QList<Waiting> m_waiting;
     mutable QString m_trouble;
 };
 
