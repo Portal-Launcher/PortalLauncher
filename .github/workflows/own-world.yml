@@ -1,39 +1,38 @@
 name: Own worlds
 
-# A new single player world in real games, with each of Portal's helpers in them (tools/platform/own_world.py): vanilla
-# keeps its own short names, which the loaders replace, so a loader's world says nothing about vanilla's.
+# Portal's helper in the game (libraries/portal-agent) and a player's own worlds. Mojang's files are not like what javac
+# writes, so what the helper changes is given to the JVM's verifier for every release from 1.7.10 on, and in real games a
+# new single player world is made, played in and opened for a friend (tools/platform/own_world.py).
 on:
   workflow_dispatch:
     inputs:
-      from:
-        description: A release (2.3.0), or the id of a finished Build run, whose helpers go in
+      games:
+        description: Real games to play, as loader version; empty for the usual ones
         type: string
-        required: true
+        default: ''
   push:
-    branches: [own-world-start]
+    paths:
+      - libraries/portal-agent/**
+      - tools/platform/own_world.py
+      - .github/workflows/own-world.yml
+  # A new Minecraft may come with another name or shape
+  schedule:
+    - cron: '17 5 * * 1'
 
-permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  world:
-    name: ${{ matrix.game }}, ${{ matrix.with }}
+  every-game:
+    name: Every release
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        game: [vanilla 1.12.2, vanilla 1.21.11, forge 1.12.2]
-        with: [none, friends, all, stats, both]
-        exclude:
-          - { game: forge 1.12.2, with: none }
-          - { game: forge 1.12.2, with: friends }
-          - { game: forge 1.12.2, with: all }
-          - { game: forge 1.12.2, with: stats }
-    env:
-      GH_TOKEN: ${{ github.token }}
+    timeout-minutes: 30
+    outputs:
+      games: ${{ steps.games.outputs.games }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6
@@ -42,28 +41,64 @@ jobs:
           java-version: |
             8
             21
+            17
+            25
+      - name: Build it, and its own checks on each Java
+        run: libraries/portal-agent/tools/check.sh "$RUNNER_TEMP/agent" "$JAVA_HOME_8_X64/bin/java" "$JAVA_HOME_17_X64/bin/java" "$JAVA_HOME_21_X64/bin/java" "$JAVA_HOME_25_X64/bin/java"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: portal-agent
+          path: ${{ runner.temp }}/agent/portal-agent.jar
+      - id: games
+        env:
+          GAMES: ${{ inputs.games || 'vanilla 1.7.10, vanilla 1.8.9, vanilla 1.12.2, forge 1.12.2, vanilla 1.16.5, fabric 1.20.1, vanilla 1.21.1, neoforge 1.21.1, vanilla 1.21.11, fabric 1.21.11, vanilla 26.4.1' }}
+        run: echo "games=$(jq -cn --arg g "$GAMES" '$g | split(",") | map(gsub("^ +| +$"; ""))')" | tee -a "$GITHUB_OUTPUT"
+      - name: Every release
+        run: python3 libraries/portal-agent/tools/every_game.py --classes "$RUNNER_TEMP/agent" --java "$JAVA_HOME_25_X64/bin/java" --work "$RUNNER_TEMP/games"
+
+  world:
+    name: ${{ matrix.game }}
+    needs: every-game
+    if: ${{ !cancelled() && needs.every-game.outputs.games }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJSON(needs.every-game.outputs.games) }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+            25
+            21
       - name: A screen, and hands
         run: >-
           sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xauth openbox xdotool x11-xserver-utils
           imagemagick libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0 libgles2 libxxf86vm1 libxcursor1 libxrandr2 libopenal1 > /tmp/apt.log
-      - name: Portal's helpers, as people have them
+      - uses: actions/download-artifact@v8
+        with:
+          name: portal-agent
+          path: ${{ runner.temp }}/jars
+      - name: The stats agent
         run: |
-          bash tools/platform/fetch-package.sh "${{ inputs.from || '2.3.0' }}" "$RUNNER_TEMP/package"
-          jar=$(find "$RUNNER_TEMP/package/unpacked" -name portal-agent.jar | head -1)
-          test -n "$jar"
-          echo "JARS=$(dirname "$jar")" >> "$GITHUB_ENV"
+          libraries/portal-stats-agent/tools/check.sh "$RUNNER_TEMP/stats" > /tmp/stats.log || { tail -30 /tmp/stats.log; exit 1; }
+          cp "$RUNNER_TEMP/stats/portal-stats-agent.jar" "$RUNNER_TEMP/jars/"
       - name: Play
         env:
           GAME: ${{ matrix.game }}
-          WITH: ${{ matrix.with }}
         run: |
           xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" bash -c 'openbox & sleep 1; exec "$@"' play \
-            python3 tools/platform/own_world.py --loader "${GAME% *}" --version "${GAME#* }" --with "$WITH" --jars "$JARS" \
-            --javas "8=$JAVA_HOME_8_X64/bin/java,21=$JAVA_HOME_21_X64/bin/java" --work "$RUNNER_TEMP/w"
+            python3 tools/platform/own_world.py --loader "${GAME% *}" --version "${GAME#* }" --with both --jars "$RUNNER_TEMP/jars" \
+            --javas "8=$JAVA_HOME_8_X64/bin/java,17=$JAVA_HOME_17_X64/bin/java,21=$JAVA_HOME_21_X64/bin/java,25=$JAVA_HOME_25_X64/bin/java" --work "$RUNNER_TEMP/w"
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: ${{ matrix.game }} ${{ matrix.with }}
+          name: ${{ matrix.game }}
           path: |
             ${{ runner.temp }}/w/*.png
             ${{ runner.temp }}/w/*.log
