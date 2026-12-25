@@ -6465,456 +6465,1708 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Slow days</source>
-        <translation>慢日子</translation>
+        <source>Christmas and winter picks until January 3</source>
+        <translation>圣诞和冬季精选，截至 1 月 3 日</translation>
     </message>
     <message>
-        <source>Plant something, cook something, watch the seasons turn. Nothing here is in a hurry.</source>
-        <translation>种点什么，煮点什么，看四季流转。这里什么都不着急。</translation>
+        <source>Happy holidays</source>
+        <translation>节日快乐</translation>
     </message>
     <message>
-        <source>Farming, animals and fishing, with Stardew Valley&apos;s heart</source>
-        <translation>种田、养动物、钓鱼，带着《星露谷物语》的味道</translation>
+        <source>Farming modpacks</source>
+        <translation>农场整合包</translation>
     </message>
     <message>
-        <source>Seasons, and a kitchen worth growing things for</source>
-        <translation>四季更替，还有值得为它种菜的厨房</translation>
+        <source>Grow crops, cook and keep animals at your own speed.</source>
+        <translation>种田、做饭、养动物，节奏由你定。</translation>
     </message>
     <message>
-        <source>A small pack that is about the farm and little else</source>
-        <translation>一个小巧的整合包，专心种田</translation>
+        <source>Hundreds of quests about farming, cooking and building</source>
+        <translation>数百个任务，围绕种田、烹饪和建造</translation>
     </message>
     <message>
-        <source>Pretty places first, everything else second</source>
-        <translation>美景第一，其他都靠后</translation>
+        <source>Like Stardew Valley. Asks for a few extra mods at first start</source>
+        <translation>玩法类似“星露谷物语”。首次启动时会要求补装几个 Mod</translation>
     </message>
     <message>
-        <source>New crops, new recipes, and a reason to build the barn</source>
-        <translation>新作物、新食谱，还有建谷仓的理由</translation>
+        <source>Crops follow the seasons, and there is countryside to explore</source>
+        <translation>作物随季节变化，还有乡野可以探索</translation>
     </message>
     <message>
-        <source>Quests that send you out and a home that calls you back</source>
-        <translation>任务让你出门，家又唤你回来</translation>
+        <source>Slower progress, with adventures between harvests</source>
+        <translation>节奏更慢，农闲时去冒险</translation>
     </message>
     <message>
-        <source>A hike through the hills, and nothing chasing you</source>
-        <translation>在山间漫步，没有东西追着你跑</translation>
+        <source>The mods from Sniff&apos;s 100 days on a farm video</source>
+        <translation>Sniff“农场 100 天”视频里用的 Mod</translation>
     </message>
     <message>
-        <source>One story to follow</source>
-        <translation>跟着一个故事走</translation>
+        <source>Adventure modpacks</source>
+        <translation>冒险整合包</translation>
     </message>
     <message>
-        <source>For when you want to know what happens next, not only what to build next.</source>
-        <translation>适合想知道接下来会发生什么，而不只是接下来造什么的时候。</translation>
+        <source>Big worlds with quests, bosses and gear to earn.</source>
+        <translation>广阔的世界，有任务、Boss 和装备等你挑战。</translation>
     </message>
     <message>
-        <source>A role-playing world with its own lore and bosses</source>
-        <translation>有自己的传说和 Boss 的角色扮演世界</translation>
+        <source>A fantasy RPG with its own story and talent tree</source>
+        <translation>奇幻 RPG，有自己的剧情和天赋树</translation>
     </message>
     <message>
-        <source>Hand-made quests from the first day on</source>
-        <translation>从第一天起就有手工打造的任务</translation>
+        <source>Start with flint tools in a realistic medieval world</source>
+        <translation>在写实的中世纪世界里，从燧石工具起步</translation>
     </message>
     <message>
-        <source>A medieval age you climb one step at a time</source>
-        <translation>一步一步攀登的中世纪</translation>
+        <source>Follow quests through huge landscapes</source>
+        <translation>跟着任务走遍壮阔的山河</translation>
     </message>
     <message>
-        <source>Crash, survive the heat, and find out what happened</source>
-        <translation>坠毁，熬过酷热，查明发生了什么</translation>
+        <source>More than 250 quests, with dragons and new bosses</source>
+        <translation>超过 250 个任务，还有龙和新 Boss</translation>
     </message>
     <message>
-        <source>Your camp in Alaska is empty. Somebody was here</source>
-        <translation>你在阿拉斯加的营地空了。有人来过</translation>
+        <source>Tame and ride dragons, like in How to Train Your Dragon</source>
+        <translation>像“驯龙高手”那样驯龙、骑龙</translation>
     </message>
     <message>
-        <source>Hard exploring with a clear way forward</source>
-        <translation>艰难的探索，清晰的前路</translation>
+        <source>Magic dimensions, and a kingdom of your own to build</source>
+        <translation>探索魔法维度，建立自己的王国</translation>
     </message>
     <message>
-        <source>Gears and rails</source>
-        <translation>齿轮与铁轨</translation>
+        <source>More than 280 mods with new bosses, dungeons and quests</source>
+        <translation>超过 280 个 Mod，带来新 Boss、地牢和任务</translation>
     </message>
     <message>
-        <source>Built around Create: machines you can stand next to and watch turn.</source>
-        <translation>围绕 Create 打造：可以站在旁边看着转动的机器。</translation>
+        <source>Create modpacks</source>
+        <translation>Create 整合包</translation>
     </message>
     <message>
-        <source>Close to the plain game, with Create at its center</source>
-        <translation>接近原版，以 Create 为核心</translation>
+        <source>Machines, trains and factories built with the Create mod.</source>
+        <translation>用 Create Mod 打造机器、火车和工厂。</translation>
     </message>
     <message>
-        <source>A sky island that only grows as clever as you are</source>
-        <translation>你有多聪明，这座空岛就能长多大</translation>
+        <source>Vanilla with Create added, and an easy place to start</source>
+        <translation>原版加上 Create，适合入门</translation>
     </message>
     <message>
-        <source>Every machine leads to a harder one</source>
-        <translation>每台机器都通向更难的下一台</translation>
+        <source>Create with more of the world to explore</source>
+        <translation>Create 加上更多可探索的内容</translation>
     </message>
     <message>
-        <source>As much to find as there is to build</source>
-        <translation>可探索的和可建造的一样多</translation>
+        <source>From Shalz&apos;s video series, with trains and airships</source>
+        <translation>来自 Shalz 的系列视频，有火车和飞艇</translation>
     </message>
     <message>
-        <source>Your base is a train. Keep it moving</source>
-        <translation>你的基地是一列火车。别让它停下</translation>
+        <source>Live on a train while the tracks appear ahead of you</source>
+        <translation>住在火车上，铁轨在前方不断出现</translation>
     </message>
     <message>
-        <source>An odd, stubborn take on automation</source>
-        <translation>古怪又固执的自动化玩法</translation>
+        <source>Relaxed Create building in the snow</source>
+        <translation>在雪地里悠闲地玩 Create</translation>
     </message>
     <message>
-        <source>A city, a frozen world, and coal to find</source>
-        <translation>一座城市、一个冰封的世界，还有待寻找的煤</translation>
+        <source>Automation on a small, dead planet</source>
+        <translation>在一颗荒芜的小星球上搞自动化</translation>
     </message>
     <message>
-        <source>Leave the light on</source>
-        <translation>留一盏灯</translation>
+        <source>Horror modpacks</source>
+        <translation>恐怖整合包</translation>
     </message>
     <message>
-        <source>Horror packs, for one brave person or a group that screams.</source>
-        <translation>恐怖整合包，适合一位勇者，或一群会尖叫的人。</translation>
+        <source>Made to scare you, alone or with friends.</source>
+        <translation>专门用来吓你，一个人或和好友一起玩都行。</translation>
     </message>
     <message>
-        <source>Chapters and a story, down in the dark</source>
-        <translation>地底黑暗中的篇章与故事</translation>
+        <source>A horror story in chapters, with quests</source>
+        <translation>分章节的恐怖故事，带任务</translation>
     </message>
     <message>
-        <source>Rooms that go on, and something in them</source>
-        <translation>没有尽头的房间，里面还有东西</translation>
+        <source>Explore the Backrooms with a flashlight and voice chat</source>
+        <translation>带着手电筒和语音聊天探索后室</translation>
     </message>
     <message>
-        <source>Made to be played together, and hard</source>
-        <translation>为多人合作而生，而且很难</translation>
+        <source>A difficult campaign made for co-op</source>
+        <translation>为合作游玩打造的高难度战役</translation>
     </message>
     <message>
-        <source>The crash was the easy part</source>
-        <translation>坠机只是最轻松的部分</translation>
+        <source>The Cave Dweller, the Man from the Fog and Herobrine</source>
+        <translation>有 Cave Dweller、Man from the Fog 和 Herobrine</translation>
     </message>
     <message>
-        <source>The world was lost before you got there</source>
-        <translation>你到来之前，世界就已经沦陷</translation>
+        <source>Famous horror mods, and guns to defend yourself</source>
+        <translation>知名恐怖 Mod 合集，还有枪可以自卫</translation>
     </message>
     <message>
-        <source>You will hear it before you see it</source>
-        <translation>你会先听见它，再看见它</translation>
+        <source>One-block survival with monsters around you</source>
+        <translation>怪物环伺的单方块生存</translation>
     </message>
     <message>
-        <source>Still Minecraft</source>
-        <translation>依然是 Minecraft</translation>
+        <source>Vanilla, but better</source>
+        <translation>更好的原版</translation>
     </message>
     <message>
-        <source>The game you know, with the rough edges gone and a little more to find.</source>
-        <translation>你熟悉的游戏，磨平了棱角，又多了一点可以发现的东西。</translation>
+        <source>The Minecraft you know, with better looks and small new features.</source>
+        <translation>还是你熟悉的 Minecraft，画面更好，多了些小功能。</translation>
     </message>
     <message>
-        <source>Changes a lot, and you hardly notice which parts</source>
-        <translation>改了很多，你却几乎察觉不到</translation>
+        <source>Higher FPS, animated mobs and nicer menus</source>
+        <translation>帧率更高，生物有动画，菜单更好看</translation>
     </message>
     <message>
-        <source>Chosen one at a time, and it shows</source>
-        <translation>每个 Mod 都是精挑细选，看得出来</translation>
+        <source>More than 100 mods, with new biomes and jobs</source>
+        <translation>超过 100 个 Mod，带来新生物群系和职业</translation>
     </message>
     <message>
-        <source>Light, and you can still join a plain server</source>
-        <translation>轻量，仍然能加入原版服务器</translation>
+        <source>Hand-picked mods that all fit the normal game</source>
+        <translation>精心挑选的 Mod，都很贴合原版</translation>
     </message>
     <message>
-        <source>Survival you know, thought through again</source>
-        <translation>熟悉的生存，重新琢磨过一遍</translation>
+        <source>More than 75 new biomes and no quest book</source>
+        <translation>超过 75 种新生物群系，没有任务书</translation>
     </message>
     <message>
-        <source>Adds nothing new and makes everything nicer</source>
-        <translation>不加新东西，却让一切更舒服</translation>
+        <source>You can remove it later and keep playing your world</source>
+        <translation>以后可以移除它，继续玩原来的世界</translation>
     </message>
     <message>
-        <source>Today&apos;s game with the mood of the first one</source>
-        <translation>今天的游戏，最初的味道</translation>
+        <source>A new take on survival, built with custom mods</source>
+        <translation>用自制 Mod 打造的全新生存体验</translation>
     </message>
     <message>
-        <source>Small, careful, and full of atmosphere</source>
-        <translation>小巧、用心、氛围十足</translation>
+        <source>Hundreds of mods reworked to feel like one game</source>
+        <translation>数百个 Mod 经过调整，玩起来浑然一体</translation>
     </message>
     <message>
-        <source>A world worth walking</source>
-        <translation>值得走一走的世界</translation>
+        <source>New Minecraft that looks like the old beta</source>
+        <translation>新版 Minecraft，老 Beta 版的样子</translation>
     </message>
     <message>
-        <source>New land and new places, made to look like they were always there.</source>
-        <translation>新的土地和新的去处，看起来就像一直都在那里。</translation>
+        <source>Smooth animations everywhere. Needs a good PC</source>
+        <translation>处处都有流畅动画。需要配置较好的电脑</translation>
     </message>
     <message>
-        <source>Almost a hundred biomes, built from the game&apos;s own blocks</source>
-        <translation>将近一百种生物群系，全用游戏自带的方块构成</translation>
+        <source>Hard survival modpacks</source>
+        <translation>硬核生存整合包</translation>
     </message>
     <message>
-        <source>Real mountains, wide valleys, rivers that lead somewhere</source>
-        <translation>真正的高山、宽阔的山谷、通向某处的河流</translation>
+        <source>For players who find normal survival too easy.</source>
+        <translation>适合觉得普通生存太简单的玩家。</translation>
     </message>
     <message>
-        <source>Something behind the next hill</source>
-        <translation>下一座山后总有什么</translation>
+        <source>RLCraft remade for a newer Minecraft</source>
+        <translation>在更新的 Minecraft 版本上重制的 RLCraft</translation>
     </message>
     <message>
-        <source>Villages that differ from each other</source>
-        <translation>每座村庄都不一样</translation>
+        <source>Realistic survival with thirst, warmth and new combat</source>
+        <translation>写实生存，有口渴、体温和新的战斗方式</translation>
     </message>
     <message>
-        <source>The biomes you know, with more care</source>
-        <translation>你熟悉的生物群系，更加用心</translation>
+        <source>Stay warm and fed in the wild of Alaska</source>
+        <translation>在阿拉斯加的荒野里保暖、填饱肚子</translation>
     </message>
     <message>
-        <source>Small ruins that belong</source>
-        <translation>与周围浑然一体的小遗迹</translation>
+        <source>Crash on a desert planet with little water</source>
+        <translation>坠落在一颗缺水的沙漠星球上</translation>
     </message>
     <message>
-        <source>Villages for every kind of land</source>
-        <translation>每种地形都有自己的村庄</translation>
+        <source>Zombies that learn to break and place blocks</source>
+        <translation>僵尸会学着破坏和放置方块</translation>
     </message>
     <message>
-        <source>Make it a home</source>
-        <translation>把这里变成家</translation>
+        <source>Survive in a world overrun by parasites</source>
+        <translation>在寄生虫肆虐的世界里活下去</translation>
     </message>
     <message>
-        <source>Furniture, food and small things to look at.</source>
-        <translation>家具、食物和值得细看的小物件。</translation>
+        <source>Start on a raft in the middle of the ocean</source>
+        <translation>从大海中央的一只木筏开始</translation>
     </message>
     <message>
-        <source>A kitchen, and meals worth cooking</source>
-        <translation>一间厨房，和值得下厨的美食</translation>
+        <source>Cobblemon modpacks</source>
+        <translation>Cobblemon 整合包</translation>
     </message>
     <message>
-        <source>Jars, signs, weather vanes. A hundred small ideas</source>
-        <translation>罐子、告示牌、风向标。上百个小点子</translation>
+        <source>Catch, train and battle Pokémon in Minecraft.</source>
+        <translation>在 Minecraft 里捕捉、训练宝可梦并对战。</translation>
     </message>
     <message>
-        <source>Chairs, tables and shelves in every wood</source>
-        <translation>每种木材都有椅子、桌子和架子</translation>
+        <source>The official pack, and the best one to start with</source>
+        <translation>官方整合包，入门首选</translation>
     </message>
     <message>
-        <source>Pack the house and take it along</source>
-        <translation>把房子打包带走</translation>
+        <source>A full Pokémon adventure with all 1,025 of them</source>
+        <translation>完整的宝可梦冒险，1,025 种全都有</translation>
     </message>
     <message>
-        <source>A real camera, and pictures for the wall</source>
-        <translation>一台真正的相机，还有能挂上墙的照片</translation>
+        <source>Sail to new places as a Pokémon Ranger</source>
+        <translation>成为宝可梦巡护员，扬帆前往新的地方</translation>
     </message>
     <message>
-        <source>Sleep anywhere, in a bag or a hammock</source>
-        <translation>随处入睡，睡袋或吊床都行</translation>
+        <source>Cobblemon and the Create mod in one pack</source>
+        <translation>Cobblemon 和 Create Mod 合二为一</translation>
     </message>
     <message>
-        <source>Close your eyes</source>
-        <translation>闭上眼睛</translation>
+        <source>Pokémon cities, gyms and more than 1,500 trainers</source>
+        <translation>宝可梦城市、道馆和超过 1,500 名训练家</translation>
     </message>
     <message>
-        <source>What the game sounds and feels like when somebody cared about it.</source>
-        <translation>有人用心打磨之后，游戏该有的声音和氛围。</translation>
+        <source>Farm with your Pokémon. Asks for a few extra mods at first start</source>
+        <translation>和宝可梦一起种田。首次启动时会要求补装几个 Mod</translation>
     </message>
     <message>
-        <source>Wind, birds, caves. The air has a sound now</source>
-        <translation>风声、鸟鸣、洞穴。空气也有了声音</translation>
+        <source>Runs well on slower PCs</source>
+        <translation>配置较低的电脑也能流畅运行</translation>
     </message>
     <message>
-        <source>Caves echo, and walls muffle</source>
+        <source>Modpacks for more FPS</source>
+        <translation>提升帧率的整合包</translation>
+    </message>
+    <message>
+        <source>Normal Minecraft that runs faster.</source>
+        <translation>还是原来的 Minecraft，只是更流畅。</translation>
+    </message>
+    <message>
+        <source>Fast, with better graphics and OptiFine-style features</source>
+        <translation>运行快、画面更好，还有 OptiFine 式的功能</translation>
+    </message>
+    <message>
+        <source>More FPS and a few useful extras</source>
+        <translation>提升帧率，外加几个实用功能</translation>
+    </message>
+    <message>
+        <source>Only makes the game faster, and looks the same</source>
+        <translation>只让游戏更快，画面不变</translation>
+    </message>
+    <message>
+        <source>A replacement for OptiFine with shaders, zoom and capes</source>
+        <translation>OptiFine 的替代品，支持光影、缩放和披风</translation>
+    </message>
+    <message>
+        <source>Fast, with shaders, zoom and connected textures</source>
+        <translation>运行快，支持光影、缩放和连接纹理</translation>
+    </message>
+    <message>
+        <source>Christmas and winter modpacks</source>
+        <translation>圣诞和冬季整合包</translation>
+    </message>
+    <message>
+        <source>Cozy holiday worlds, and hard winters to survive.</source>
+        <translation>有温馨的节日世界，也有严酷的寒冬生存。</translation>
+    </message>
+    <message>
+        <source>A snowy world with holiday decorations everywhere</source>
+        <translation>到处都是节日装饰的雪白世界</translation>
+    </message>
+    <message>
+        <source>Relaxed winter survival with a little Christmas</source>
+        <translation>轻松的冬季生存，带点圣诞气氛</translation>
+    </message>
+    <message>
+        <source>Sleds, snow and quiet building</source>
+        <translation>雪橇、雪景和安静的建造</translation>
+    </message>
+    <message>
+        <source>Lots of decorations in a world full of snow</source>
+        <translation>白雪覆盖的世界，有大量装饰</translation>
+    </message>
+    <message>
+        <source>Your train crashes in Siberia. Stay warm</source>
+        <translation>火车在西伯利亚失事，想办法保暖</translation>
+    </message>
+    <message>
+        <source>Find shelter before the storms come</source>
+        <translation>在暴风雪来临前找到避难所</translation>
+    </message>
+    <message>
+        <source>Hard winter survival, with animals that attack</source>
+        <translation>严酷的冬季生存，还有会攻击你的动物</translation>
+    </message>
+    <message>
+        <source>Zombies that don&apos;t mind the cold</source>
+        <translation>不怕冷的僵尸</translation>
+    </message>
+    <message>
+        <source>Better world generation</source>
+        <translation>更好的世界生成</translation>
+    </message>
+    <message>
+        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
+        <translation>新的地形、村庄和遗迹等你探索。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>Almost 100 new biomes made with vanilla blocks</source>
+        <translation>近 100 种新生物群系，全用原版方块构成</translation>
+    </message>
+    <message>
+        <source>Huge mountains and deep oceans, with Terralith support</source>
+        <translation>巍峨高山和幽深海洋，支持 Terralith</translation>
+    </message>
+    <message>
+        <source>See the land from much farther away</source>
+        <translation>能看到远得多的地形</translation>
+    </message>
+    <message>
+        <source>Dungeons, taverns and other places to find</source>
+        <translation>可以发现地牢、酒馆和其他地点</translation>
+    </message>
+    <message>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>新的村庄、掠夺者前哨站和船只</translation>
+    </message>
+    <message>
+        <source>Quiet ruins with small stories in them</source>
+        <translation>安静的遗迹，藏着小故事</translation>
+    </message>
+    <message>
+        <source>Replaces mineshafts with much better ones</source>
+        <translation>把废弃矿井换成好得多的版本</translation>
+    </message>
+    <message>
+        <source>Bridges that cross rivers in the wild</source>
+        <translation>野外会出现横跨河流的桥</translation>
+    </message>
+    <message>
+        <source>Turns the End into strange alien land</source>
+        <translation>把末地变成奇异的外星景象</translation>
+    </message>
+    <message>
+        <source>A Nether that is twice as tall</source>
+        <translation>高度翻倍的下界</translation>
+    </message>
+    <message>
+        <source>Shows the name of each biome you enter</source>
+        <translation>进入生物群系时显示它的名称</translation>
+    </message>
+    <message>
+        <source>Dungeons and bosses</source>
+        <translation>地牢与 Boss</translation>
+    </message>
+    <message>
+        <source>Harder places to explore and better weapons for them. For NeoForge 1.21.1.</source>
+        <translation>更难的探索地点，以及更趁手的武器。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>Hard dungeons with big boss fights</source>
+        <translation>高难度地牢，有大型 Boss 战</translation>
+    </message>
+    <message>
+        <source>Huge buildings full of enemies and loot</source>
+        <translation>满是敌人和战利品的巨型建筑</translation>
+    </message>
+    <message>
+        <source>Bigger dungeons instead of small spawner rooms</source>
+        <translation>更大的地牢，取代刷怪笼小房间</translation>
+    </message>
+    <message>
+        <source>Five bosses, each with its own arena</source>
+        <translation>五个 Boss，各有自己的竞技场</translation>
+    </message>
+    <message>
+        <source>Strange creatures and a few bosses</source>
+        <translation>奇特的生物和几个 Boss</translation>
+    </message>
+    <message>
+        <source>Better sword fighting, with attack animations</source>
+        <translation>更好的剑战手感，带攻击动画</translation>
+    </message>
+    <message>
+        <source>Katanas, spears, glaives and other weapons</source>
+        <translation>武士刀、长矛、长柄刀等武器</translation>
+    </message>
+    <message>
+        <source>Treasures that give you special abilities</source>
+        <translation>能赋予你特殊能力的宝物</translation>
+    </message>
+    <message>
+        <source>Bigger Nether fortresses</source>
+        <translation>更大的下界要塞</translation>
+    </message>
+    <message>
+        <source>Strongholds with more rooms to search</source>
+        <translation>房间更多的要塞，值得慢慢搜</translation>
+    </message>
+    <message>
+        <source>Furniture and decoration</source>
+        <translation>家具与装饰</translation>
+    </message>
+    <message>
+        <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
+        <translation>布置房子需要的都在这里。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>More than 250 pieces of furniture</source>
+        <translation>超过 250 件家具</translation>
+    </message>
+    <message>
+        <source>Jars, signposts, weather vanes and much more</source>
+        <translation>罐子、路标、风向标等等</translation>
+    </message>
+    <message>
+        <source>Wardrobes, desks, couches and kitchen counters</source>
+        <translation>衣柜、书桌、沙发和厨房台面</translation>
+    </message>
+    <message>
+        <source>Many new versions of the blocks you build with</source>
+        <translation>为常用建筑方块增加许多新样式</translation>
+    </message>
+    <message>
+        <source>Windows, blinds and curtains</source>
+        <translation>窗户、百叶窗和窗帘</translation>
+    </message>
+    <message>
+        <source>Proper roofs in many materials</source>
+        <translation>像样的屋顶，多种材料可选</translation>
+    </message>
+    <message>
+        <source>Hang up your own pictures as paintings</source>
+        <translation>把自己的图片当画挂起来</translation>
+    </message>
+    <message>
+        <source>Improves lanterns, cauldrons and other vanilla blocks</source>
+        <translation>改进灯笼、炼药锅和其他原版方块</translation>
+    </message>
+    <message>
+        <source>Take photos with a camera and hang them up</source>
+        <translation>用相机拍照，再挂到墙上</translation>
+    </message>
+    <message>
+        <source>Farming and cooking</source>
+        <translation>种田与烹饪</translation>
+    </message>
+    <message>
+        <source>Built around Farmer&apos;s Delight, with add-ons for it. For NeoForge 1.21.1.</source>
+        <translation>以 Farmer&apos;s Delight 为核心，配上它的附属 Mod。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>A kitchen, new crops and proper meals</source>
+        <translation>厨房、新作物和像样的饭菜</translation>
+    </message>
+    <message>
+        <source>More meals and more kinds of knives</source>
+        <translation>更多菜肴和更多种类的刀</translation>
+    </message>
+    <message>
+        <source>New crops, and food to make with them</source>
+        <translation>新作物，以及用它们做的食物</translation>
+    </message>
+    <message>
+        <source>Seafood meals from ocean creatures</source>
+        <translation>用海洋生物做海鲜大餐</translation>
+    </message>
+    <message>
+        <source>Cabinets and shelves for the kitchen</source>
+        <translation>厨房用的橱柜和架子</translation>
+    </message>
+    <message>
+        <source>Villagers who work as cooks</source>
+        <translation>以厨师为职业的村民</translation>
+    </message>
+    <message>
+        <source>Seasons that change how crops grow</source>
+        <translation>四季变化会影响作物生长</translation>
+    </message>
+    <message>
+        <source>Right-click a crop to harvest and replant it</source>
+        <translation>右键点击作物，收割并自动补种</translation>
+    </message>
+    <message>
+        <source>More than 100 new fish and better fishing</source>
+        <translation>超过 100 种新鱼，钓鱼也更有趣</translation>
+    </message>
+    <message>
+        <source>Create and its add-ons</source>
+        <translation>Create 及其附属 Mod</translation>
+    </message>
+    <message>
+        <source>Create with add-ons that are worth having. For NeoForge 1.21.1.</source>
+        <translation>Create，加上值得一装的附属 Mod。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>The mod itself: moving machines made of gears and belts</source>
+        <translation>Mod 本体：用齿轮和传送带搭建会动的机器</translation>
+    </message>
+    <message>
+        <source>Build airships, planes and cars that really move</source>
+        <translation>建造真正能动的飞艇、飞机和汽车</translation>
+    </message>
+    <message>
+        <source>Drill for ore with your machines</source>
+        <translation>用机器钻取矿石</translation>
+    </message>
+    <message>
+        <source>Extra parts you often wish Create had</source>
+        <translation>补上 Create 里你常想要的零件</translation>
+    </message>
+    <message>
+        <source>Adds electricity and connects Create to other mods</source>
+        <translation>加入电力，并让 Create 与其他 Mod 联动</translation>
+    </message>
+    <message>
+        <source>Automatic enchanting with your machines</source>
+        <translation>用机器自动附魔</translation>
+    </message>
+    <message>
+        <source>Lamps, railings and other factory decoration</source>
+        <translation>灯具、栏杆和其他工厂装饰</translation>
+    </message>
+    <message>
+        <source>Seats and furniture for trains and factories</source>
+        <translation>火车和工厂用的座椅与家具</translation>
+    </message>
+    <message>
+        <source>Slabs, steps and panels that copy any block</source>
+        <translation>能伪装成任何方块的台阶、梯级和面板</translation>
+    </message>
+    <message>
+        <source>A jetpack made with Create</source>
+        <translation>用 Create 制作的喷气背包</translation>
+    </message>
+    <message>
+        <source>Machines and automation</source>
+        <translation>机器与自动化</translation>
+    </message>
+    <message>
+        <source>Factories, power and storage that sorts itself. For NeoForge 1.21.1.</source>
+        <translation>工厂、能源和自动分类的存储。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>Machines that get more metal out of every ore</source>
+        <translation>让每块矿石产出更多金属的机器</translation>
+    </message>
+    <message>
+        <source>Keep all your items in one searchable network</source>
+        <translation>把所有物品存进一个可搜索的网络</translation>
+    </message>
+    <message>
+        <source>Big machines, power lines and windmills</source>
+        <translation>大型机器、输电线和风车</translation>
+    </message>
+    <message>
+        <source>Build a rocket and fly to other planets</source>
+        <translation>造一枚火箭，飞往其他星球</translation>
+    </message>
+    <message>
+        <source>Chests and barrels with upgrades that sort items</source>
+        <translation>可升级的箱子和木桶，能自动分类物品</translation>
+    </message>
+    <message>
+        <source>Furnaces that get faster with each upgrade</source>
+        <translation>熔炉每升一级就烧得更快</translation>
+    </message>
+    <message>
+        <source>Computers and robots that you program</source>
+        <translation>可以编程的电脑和机器人</translation>
+    </message>
+    <message>
+        <source>Hammers that mine a whole wall at once</source>
+        <translation>一次挖掉整面墙的锤子</translation>
+    </message>
+    <message>
+        <source>Better sounds and weather</source>
+        <translation>更好的音效与天气</translation>
+    </message>
+    <message>
+        <source>Makes the world feel more alive and changes nothing else. For NeoForge 1.21.1.</source>
+        <translation>让世界更有生气，其他一概不变。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>Wind, birds and other sounds for each biome</source>
+        <translation>每种生物群系都有风声、鸟鸣等环境音</translation>
+    </message>
+    <message>
+        <source>Caves echo and walls block sound</source>
         <translation>洞穴有回声，墙壁能隔音</translation>
     </message>
     <message>
-        <source>Every floor sounds like what it is</source>
-        <translation>每种地面都有自己的脚步声</translation>
+        <source>Better rain, snow and sandstorms</source>
+        <translation>更好的雨、雪和沙尘暴</translation>
     </message>
     <message>
-        <source>Rain on glass is not rain on a roof</source>
-        <translation>雨打在玻璃上，和打在屋顶上不一样</translation>
+        <source>Many small effects you notice while playing</source>
+        <translation>许多游玩时会留意到的小特效</translation>
     </message>
     <message>
-        <source>Leaves come down in autumn colors</source>
-        <translation>落叶带着秋天的颜色</translation>
+        <source>Leaves fall from the trees</source>
+        <translation>树上会飘下落叶</translation>
     </message>
     <message>
-        <source>Rain, snow and sand you can see drift</source>
-        <translation>看得见飘动的雨、雪和沙</translation>
+        <source>Footsteps that match the ground you walk on</source>
+        <translation>脚步声随脚下的地面变化</translation>
     </message>
     <message>
-        <source>Better company</source>
-        <translation>更好的伙伴</translation>
+        <source>Bubbles float up and pop</source>
+        <translation>气泡上浮，然后破裂</translation>
     </message>
     <message>
-        <source>Animals and friends for the parts of the world that felt empty.</source>
-        <translation>给世界里空荡荡的角落添些动物和伙伴。</translation>
+        <source>More animals and mobs</source>
+        <translation>更多动物与生物</translation>
     </message>
     <message>
-        <source>Animals that act like animals</source>
-        <translation>动物终于像动物了</translation>
+        <source>New animals to find and better versions of old mobs. For NeoForge 1.21.1.</source>
+        <translation>发现新动物，老生物也有了更好的样子。适用于 NeoForge 1.21.1。</translation>
     </message>
     <message>
-        <source>Strange, funny, and all with something to give</source>
-        <translation>古怪、有趣，个个都有东西给你</translation>
+        <source>47 real animals, from deer to elephants</source>
+        <translation>47 种真实动物，从鹿到大象</translation>
     </message>
     <message>
-        <source>Frogs. In a band. In a swamp</source>
-        <translation>青蛙。组了乐队。在沼泽里</translation>
+        <source>Otters, red pandas and other small animals</source>
+        <translation>水獭、小熊猫和其他小动物</translation>
     </message>
     <message>
-        <source>Otters and jumping spiders you will like</source>
-        <translation>你会喜欢的水獭和跳蛛</translation>
+        <source>Fish and other life for empty oceans</source>
+        <translation>让空荡的海洋有鱼和其他生物</translation>
     </message>
     <message>
-        <source>The ones that lost the vote</source>
-        <translation>投票中落选的那些生物</translation>
+        <source>Mobs that lost the official votes, and a few others</source>
+        <translation>官方生物投票中落选的生物，外加几种别的</translation>
     </message>
     <message>
-        <source>Pretty on a small PC</source>
-        <translation>小电脑也能好看</translation>
+        <source>Frog people who play music in swamp villages</source>
+        <translation>在沼泽村庄里演奏音乐的蛙人</translation>
     </message>
     <message>
-        <source>Shadows and good light, for a computer that is not new.</source>
-        <translation>阴影和漂亮的光线，给不算新的电脑。</translation>
+        <source>A different creeper for each biome</source>
+        <translation>每种生物群系都有不同的苦力怕</translation>
     </message>
     <message>
-        <source>The most picture for the least work</source>
-        <translation>最少的负担，最好的画面</translation>
+        <source>More than 20 new kinds of endermen</source>
+        <translation>超过 20 种新末影人</translation>
     </message>
     <message>
-        <source>Very small, and it still has reflections</source>
-        <translation>非常小巧，倒影一样不少</translation>
+        <source>Nine new golems with their own abilities</source>
+        <translation>九种新傀儡，各有能力</translation>
     </message>
     <message>
-        <source>Made for speed first</source>
-        <translation>速度优先</translation>
+        <source>A trough that feeds your animals for you</source>
+        <translation>自动喂养动物的食槽</translation>
     </message>
     <message>
-        <source>The name is a joke about your computer. It works</source>
-        <translation>名字是在调侃你的电脑。真的管用</translation>
+        <source>Magic mods</source>
+        <translation>魔法 Mod</translation>
     </message>
     <message>
-        <source>Clean light at a low cost</source>
-        <translation>干净的光影，很低的开销</translation>
+        <source>Spells, rituals and magical dimensions. For NeoForge 1.21.1.</source>
+        <translation>法术、仪式和魔法维度。适用于 NeoForge 1.21.1。</translation>
     </message>
     <message>
-        <source>Another mood</source>
-        <translation>换种心情</translation>
+        <source>Classic RPG spells you find and cast from books</source>
+        <translation>经典 RPG 法术，找到法术书即可施放</translation>
     </message>
     <message>
-        <source>Not more real. More like something.</source>
-        <translation>不求更真实，只求更有味道。</translation>
+        <source>Design your own spells and automate with magic</source>
+        <translation>设计自己的法术，用魔法实现自动化</translation>
     </message>
     <message>
-        <source>As if somebody had painted it</source>
-        <translation>仿佛有人把它画了出来</translation>
+        <source>Summon spirits that work for you</source>
+        <translation>召唤为你干活的灵体</translation>
     </message>
     <message>
-        <source>Everything in soft colors</source>
-        <translation>一切都是柔和的色彩</translation>
+        <source>The classic dimension of floating islands</source>
+        <translation>经典的浮空岛维度</translation>
     </message>
     <message>
-        <source>Fantasy light, with colored lamps</source>
-        <translation>奇幻光影，配上彩色灯光</translation>
+        <source>A dark dimension lit by stars, with bosses</source>
+        <translation>星光照耀的黑暗维度，有 Boss</translation>
     </message>
     <message>
-        <source>An old computer&apos;s idea of a world</source>
-        <translation>老电脑想象中的世界</translation>
+        <source>Become a vampire, or hunt them</source>
+        <translation>成为吸血鬼，或者猎杀他们</translation>
     </message>
     <message>
-        <source>Somebody taped this in 1994</source>
-        <translation>像是有人在 1994 年录下来的</translation>
+        <source>Choose the enchantments you want</source>
+        <translation>自己挑选想要的附魔</translation>
     </message>
     <message>
-        <source>Fog, dread and long shadows</source>
-        <translation>迷雾、恐惧和长长的影子</translation>
+        <source>Explains what every enchantment does</source>
+        <translation>说明每种附魔的作用</translation>
     </message>
     <message>
-        <source>The same, and somehow new</source>
-        <translation>还是老样子，却焕然一新</translation>
+        <source>Mods to play with friends</source>
+        <translation>适合和好友一起玩的 Mod</translation>
     </message>
     <message>
-        <source>Packs that keep the look you know and redraw it with more care.</source>
-        <translation>保留你熟悉的样子，再更用心地重画一遍。</translation>
+        <source>Good for a shared world or a small server. For NeoForge 1.21.1.</source>
+        <translation>适合共享世界或小型服务器。适用于 NeoForge 1.21.1。</translation>
     </message>
     <message>
-        <source>The world from the trailers</source>
-        <translation>预告片里的那个世界</translation>
+        <source>Let friends join your world without a server</source>
+        <translation>无需服务器，好友就能加入你的世界</translation>
     </message>
     <message>
-        <source>Familiar shapes with their own hand</source>
-        <translation>熟悉的造型，自成一格的笔触</translation>
+        <source>Talk to players who are near you</source>
+        <translation>和附近的玩家语音聊天</translation>
     </message>
     <message>
-        <source>For people who do not like texture packs</source>
-        <translation>献给不喜欢材质包的人</translation>
+        <source>Teleport between waystones you have found</source>
+        <translation>在已发现的传送石碑之间传送</translation>
     </message>
     <message>
-        <source>The original, with twice the pixels</source>
-        <translation>还是原版，像素翻倍</translation>
+        <source>Wave, dance and make your own emotes</source>
+        <translation>挥手、跳舞，还能自制表情动作</translation>
     </message>
     <message>
-        <source>Look closely at anything</source>
-        <translation>凑近看什么都行</translation>
+        <source>Take pictures and show them to each other</source>
+        <translation>拍照并互相展示</translation>
     </message>
     <message>
-        <source>A hundred small repairs</source>
-        <translation>上百处细小的修补</translation>
+        <source>Play songs on real instruments</source>
+        <translation>用真正的乐器演奏歌曲</translation>
     </message>
     <message>
-        <source>Everything moves</source>
-        <translation>万物皆动</translation>
+        <source>Pick up and carry chests and animals</source>
+        <translation>搬起箱子和动物带着走</translation>
     </message>
     <message>
-        <source>Animals, food and hands that finally move the way they should.</source>
-        <translation>动物、食物和双手，终于动得像样了。</translation>
+        <source>Your items stay with your body when you die</source>
+        <translation>死亡后，物品会留在你的尸体上</translation>
     </message>
     <message>
-        <source>Every creature gets a body language</source>
-        <translation>每种生物都有了肢体语言</translation>
+        <source>Shows who is talking in chat by their face</source>
+        <translation>在聊天中用头像显示是谁在说话</translation>
     </message>
     <message>
-        <source>The same for you</source>
-        <translation>你自己也一样</translation>
+        <source>Pat your pets and your friends</source>
+        <translation>摸摸你的宠物和好友</translation>
     </message>
     <message>
-        <source>Food you can see being eaten</source>
-        <translation>吃东西时看得见食物变少</translation>
+        <source>Useful everyday mods</source>
+        <translation>实用的日常 Mod</translation>
     </message>
     <message>
-        <source>Things in your hand come alive</source>
-        <translation>手中的物品活了起来</translation>
+        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
+        <translation>地图、配方和更快的整理，适合任何世界。适用于 NeoForge 1.21.1。</translation>
     </message>
     <message>
-        <source>Running, sneaking and falling, done well</source>
-        <translation>奔跑、潜行、坠落，都做得很好</translation>
+        <source>Look up the recipe for anything</source>
+        <translation>查询任何物品的配方</translation>
     </message>
     <message>
-        <source>A new world without a mod</source>
-        <translation>没有 Mod 也有新世界</translation>
+        <source>Shows the name of what you look at</source>
+        <translation>显示你所看目标的名称</translation>
     </message>
     <message>
-        <source>New land and new places that work on a plain server too.</source>
-        <translation>新的土地和新的去处，在原版服务器上也能用。</translation>
+        <source>A minimap in the corner of your screen</source>
+        <translation>屏幕角落的小地图</translation>
     </message>
     <message>
-        <source>Almost a hundred biomes</source>
-        <translation>将近一百种生物群系</translation>
+        <source>A full map of everywhere you have been</source>
+        <translation>完整地图，记录你去过的所有地方</translation>
     </message>
     <message>
-        <source>Quiet ruins with a story in them</source>
-        <translation>藏着故事的宁静遗迹</translation>
+        <source>Move items around faster with the mouse</source>
+        <translation>用鼠标更快地移动物品</translation>
     </message>
     <message>
-        <source>Villages grown into cities</source>
-        <translation>村庄长成了城市</translation>
+        <source>Sorts your inventory and chests</source>
+        <translation>整理物品栏和箱子</translation>
     </message>
     <message>
-        <source>A village made of driftwood</source>
-        <translation>用漂流木搭成的村庄</translation>
+        <source>See inside a shulker box without placing it</source>
+        <translation>不用放下潜影盒就能查看里面的物品</translation>
     </message>
     <message>
-        <source>The End, as it could have been</source>
-        <translation>末地本该有的样子</translation>
+        <source>Shows how much hunger each food restores</source>
+        <translation>显示每种食物恢复多少饥饿值</translation>
     </message>
     <message>
-        <source>Cliffs, terraces and new biomes in the plain style</source>
-        <translation>悬崖、梯田和新的生物群系，保持原版风格</translation>
+        <source>A cleaner F3 screen you can customize</source>
+        <translation>更清爽的 F3 界面，可自定义</translation>
+    </message>
+    <message>
+        <source>Search your controls and find duplicate keys</source>
+        <translation>搜索按键设置，找出重复的按键</translation>
+    </message>
+    <message>
+        <source>Mods for more FPS</source>
+        <translation>提升帧率的 Mod</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
+        <translation>装进任何实例，都能运行得更流畅。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>Draws the world much faster</source>
+        <translation>大幅加快世界渲染</translation>
+    </message>
+    <message>
+        <source>Speeds up mobs, physics and the rest of the game</source>
+        <translation>加快生物、物理和游戏其他部分的运算</translation>
+    </message>
+    <message>
+        <source>Uses less memory</source>
+        <translation>减少内存占用</translation>
+    </message>
+    <message>
+        <source>Loads faster, uses less memory and fixes bugs</source>
+        <translation>加载更快，占用内存更少，还修复了错误</translation>
+    </message>
+    <message>
+        <source>Skips drawing things you can&apos;t see</source>
+        <translation>不渲染你看不到的东西</translation>
+    </message>
+    <message>
+        <source>Draws menus, text and items faster</source>
+        <translation>更快地渲染菜单、文字和物品</translation>
+    </message>
+    <message>
+        <source>Skips hidden sides of leaves and other blocks</source>
+        <translation>不渲染树叶等方块被遮住的面</translation>
+    </message>
+    <message>
+        <source>Many small speedups that add up</source>
+        <translation>许多小优化，积少成多</translation>
+    </message>
+    <message>
+        <source>Slows the game down while you&apos;re in another window</source>
+        <translation>切换到其他窗口时降低游戏帧率</translation>
+    </message>
+    <message>
+        <source>Joins XP orbs together so they don&apos;t cause lag</source>
+        <translation>合并经验球，避免造成卡顿</translation>
+    </message>
+    <message>
+        <source>Travel and camping</source>
+        <translation>旅行与露营</translation>
+    </message>
+    <message>
+        <source>More ways to get around and sleep outside. For NeoForge 1.21.1.</source>
+        <translation>更多出行方式，还能在野外过夜。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>Sailing ships with cannons</source>
+        <translation>装有大炮的帆船</translation>
+    </message>
+    <message>
+        <source>Simple aircraft you can build and fly</source>
+        <translation>可以自己建造和驾驶的简易飞行器</translation>
+    </message>
+    <message>
+        <source>More planes for Immersive Aircraft</source>
+        <translation>为 Immersive Aircraft 增加更多飞机</translation>
+    </message>
+    <message>
+        <source>A backpack with tanks, tools and upgrades</source>
+        <translation>带储罐、工具和升级的背包</translation>
+    </message>
+    <message>
+        <source>Glide down from high places</source>
+        <translation>从高处滑翔而下</translation>
+    </message>
+    <message>
+        <source>Tents, grills and other things for a camp</source>
+        <translation>帐篷、烤架和其他露营用品</translation>
+    </message>
+    <message>
+        <source>A compass that finds any biome</source>
+        <translation>能找到任何生物群系的指南针</translation>
+    </message>
+    <message>
+        <source>A compass that finds any structure</source>
+        <translation>能找到任何结构的指南针</translation>
+    </message>
+    <message>
+        <source>Fly an elytra like a real plane</source>
+        <translation>像驾驶真飞机一样用鞘翅飞行</translation>
+    </message>
+    <message>
+        <source>See what you&apos;re holding while you row</source>
+        <translation>划船时也能看到手里的物品</translation>
+    </message>
+    <message>
+        <source>Hidden gems</source>
+        <translation>冷门佳作</translation>
+    </message>
+    <message>
+        <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
+        <translation>还没多少玩家知道的好 Mod。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>Run your own cafe or restaurant</source>
+        <translation>经营自己的咖啡馆或餐厅</translation>
+    </message>
+    <message>
+        <source>Lots of new fish, and a better way to catch them</source>
+        <translation>大量新鱼，钓法也更好玩</translation>
+    </message>
+    <message>
+        <source>Send letters and packages by pigeon</source>
+        <translation>用鸽子寄送信件和包裹</translation>
+    </message>
+    <message>
+        <source>Paths appear where you walk often</source>
+        <translation>常走的地方会踩出小路</translation>
+    </message>
+    <message>
+        <source>A map that looks like a small model of your world</source>
+        <translation>像世界微缩模型一样的地图</translation>
+    </message>
+    <message>
+        <source>Leaf piles you can wade through and rake</source>
+        <translation>可以趟过、也能耙拢的落叶堆</translation>
+    </message>
+    <message>
+        <source>Many new birds for your world</source>
+        <translation>为你的世界增添许多新鸟类</translation>
+    </message>
+    <message>
+        <source>Bond with your horse and breed better ones</source>
+        <translation>和马培养感情，繁育更好的马</translation>
+    </message>
+    <message>
+        <source>Clothes you can design yourself</source>
+        <translation>可以自己设计的衣服</translation>
+    </message>
+    <message>
+        <source>High-five your friends. The strongest ones break blocks</source>
+        <translation>和好友击掌，力气够大还能击碎方块</translation>
+    </message>
+    <message>
+        <source>Christmas mods</source>
+        <translation>圣诞 Mod</translation>
+    </message>
+    <message>
+        <source>Trees, lights, presents and holiday food. For NeoForge 1.21.1.</source>
+        <translation>圣诞树、彩灯、礼物和节日美食。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>More than 250 decorations, from trees to garlands</source>
+        <translation>超过 250 种装饰，从圣诞树到花环</translation>
+    </message>
+    <message>
+        <source>Ride a sled, or let your wolves pull it</source>
+        <translation>坐上雪橇，也可以让狼来拉</translation>
+    </message>
+    <message>
+        <source>Build snowmen that help you, and fight a snowman boss</source>
+        <translation>堆出会帮忙的雪人，再挑战雪人 Boss</translation>
+    </message>
+    <message>
+        <source>Bake gingerbread and make Christmas tea</source>
+        <translation>烤姜饼，泡圣诞茶</translation>
+    </message>
+    <message>
+        <source>Wrap presents for your friends with Create machines</source>
+        <translation>用 Create 的机器给好友包装礼物</translation>
+    </message>
+    <message>
+        <source>Giant Christmas trees in the snow, with small gifts inside</source>
+        <translation>雪地里的巨型圣诞树，里面藏着小礼物</translation>
+    </message>
+    <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>日本新年的美食和装饰</translation>
+    </message>
+    <message>
+        <source>The kitchen that the holiday food is made in</source>
+        <translation>制作节日美食要用的厨房</translation>
+    </message>
+    <message>
+        <source>Winter mods</source>
+        <translation>冬季 Mod</translation>
+    </message>
+    <message>
+        <source>Deep snow, cold nights and northern lights. For NeoForge 1.21.1.</source>
+        <translation>厚厚的积雪、寒冷的夜晚和极光。适用于 NeoForge 1.21.1。</translation>
+    </message>
+    <message>
+        <source>Snow piles up and covers stairs, slabs and fences</source>
+        <translation>雪会越积越厚，盖住楼梯、台阶和栅栏</translation>
+    </message>
+    <message>
+        <source>Northern lights over cold places, and tools made from them</source>
+        <translation>寒冷地带上空的极光，还能用它制作工具</translation>
+    </message>
+    <message>
+        <source>Snowflakes in the air and frost on windows</source>
+        <translation>空中飘着雪花，窗户结了霜</translation>
+    </message>
+    <message>
+        <source>Snow under the trees too</source>
+        <translation>树下也会积雪</translation>
+    </message>
+    <message>
+        <source>Snow golems with new faces, hats and abilities</source>
+        <translation>雪傀儡有了新面孔、新帽子和新能力</translation>
+    </message>
+    <message>
+        <source>Dress warmly, or you freeze</source>
+        <translation>穿暖和点，不然会冻僵</translation>
+    </message>
+    <message>
+        <source>Small tents in the snow, with loot inside</source>
+        <translation>雪地里的小帐篷，里面有战利品</translation>
+    </message>
+    <message>
+        <source>New cold biomes, plants and enemies</source>
+        <translation>新的寒冷生物群系、植物和敌人</translation>
+    </message>
+    <message>
+        <source>Snow leopards you can tame</source>
+        <translation>可以驯服的雪豹</translation>
+    </message>
+    <message>
+        <source>Freeze mobs with a snowball</source>
+        <translation>用雪球冻住生物</translation>
+    </message>
+    <message>
+        <source>Best shaders to start with</source>
+        <translation>入门首选光影</translation>
+    </message>
+    <message>
+        <source>Popular shaders that look good everywhere. Install Iris, then use one shader at a time.</source>
+        <translation>到哪儿都好看的热门光影。先安装 Iris，然后一次只用一个光影。</translation>
+    </message>
+    <message>
+        <source>Keeps the Minecraft style, with great light and water</source>
+        <translation>保留 Minecraft 风格，光照和水面都很出色</translation>
+    </message>
+    <message>
+        <source>The same shader with a more realistic look</source>
+        <translation>同一款光影，风格更写实</translation>
+    </message>
+    <message>
+        <source>Bright and colorful, and a favorite for years</source>
+        <translation>明亮多彩，多年来广受喜爱</translation>
+    </message>
+    <message>
+        <source>Soft, natural light and beautiful skies</source>
+        <translation>柔和自然的光线和美丽的天空</translation>
+    </message>
+    <message>
+        <source>Fantasy colors, with lamps that cast colored light</source>
+        <translation>奇幻的色彩，灯会发出彩色的光</translation>
+    </message>
+    <message>
+        <source>A different mood for every place and weather</source>
+        <translation>每个地方、每种天气都有不同的氛围</translation>
+    </message>
+    <message>
+        <source>Like the Super Duper Graphics Pack that never came out</source>
+        <translation>就像那个从未推出的 Super Duper Graphics Pack</translation>
+    </message>
+    <message>
+        <source>The mod that loads all of these</source>
+        <translation>加载以上所有光影的 Mod</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>适合低配电脑的光影</translation>
+    </message>
+    <message>
+        <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
+        <translation>有阴影和更好的光照，又不会掉太多帧。一次只用一个。</translation>
+    </message>
+    <message>
+        <source>Turn each effect on or off to fit your PC</source>
+        <translation>每种效果都能单独开关，适配你的电脑</translation>
+    </message>
+    <message>
+        <source>Very light, and still has shadows and reflections</source>
+        <translation>非常轻量，但仍有阴影和反射</translation>
+    </message>
+    <message>
+        <source>Made for speed, with higher settings if you want them</source>
+        <translation>为速度而生，想要也能调高画质</translation>
+    </message>
+    <message>
+        <source>A fancier version of MakeUp that is still fast</source>
+        <translation>更华丽的 MakeUp，依然很快</translation>
+    </message>
+    <message>
+        <source>Vanilla with shadows and reflections added</source>
+        <translation>原版画面加上阴影和反射</translation>
+    </message>
+    <message>
+        <source>Colored light from torches and lamps</source>
+        <translation>火把和灯会发出彩色的光</translation>
+    </message>
+    <message>
+        <source>Improves the vanilla look instead of replacing it</source>
+        <translation>改善原版画面，而不是取而代之</translation>
+    </message>
+    <message>
+        <source>A classic that runs on almost any PC</source>
+        <translation>经典光影，几乎任何电脑都能运行</translation>
+    </message>
+    <message>
+        <source>Shaders with a special style</source>
+        <translation>风格独特的光影</translation>
+    </message>
+    <message>
+        <source>Make Minecraft look like a painting or an old video. Use one at a time.</source>
+        <translation>让 Minecraft 看起来像一幅画或一段老录像。一次只用一个。</translation>
+    </message>
+    <message>
+        <source>Looks painted, and runs well</source>
+        <translation>像画出来的一样，运行也流畅</translation>
+    </message>
+    <message>
+        <source>Brush strokes and drawn outlines</source>
+        <translation>有笔触和手绘轮廓线</translation>
+    </message>
+    <message>
+        <source>Soft pastel colors with several presets</source>
+        <translation>柔和的粉彩色调，有多种预设</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>像老式 VHS 录像带</translation>
+    </message>
+    <message>
+        <source>Looks like a PlayStation 1 game</source>
+        <translation>像 PlayStation 1 游戏</translation>
+    </message>
+    <message>
+        <source>Line graphics like a computer from the 80s</source>
+        <translation>像 80 年代电脑的线条图形</translation>
+    </message>
+    <message>
+        <source>Realistic shaders</source>
+        <translation>写实光影</translation>
+    </message>
+    <message>
+        <source>The most lifelike light, water and skies. You need a good graphics card. Use one at a time.</source>
+        <translation>最逼真的光照、水面和天空。需要一块好显卡。一次只用一个。</translation>
+    </message>
+    <message>
+        <source>High quality, with realistic light and clouds</source>
+        <translation>高画质，光照和云都很写实</translation>
+    </message>
+    <message>
+        <source>Realistic, with a good balance of looks and speed</source>
+        <translation>写实，画质与速度兼顾</translation>
+    </message>
+    <message>
+        <source>Realistic with a style of its own, up to 1.21.4</source>
+        <translation>写实又有自己的风格，最高支持 1.21.4</translation>
+    </message>
+    <message>
+        <source>Warm, foggy and a bit dreamy</source>
+        <translation>温暖、多雾，有点梦幻</translation>
+    </message>
+    <message>
+        <source>Looks like video from a body camera</source>
+        <translation>像执法记录仪拍下的画面</translation>
+    </message>
+    <message>
+        <source>Every torch and lamp casts sharp, colored shadows, up to 1.21.10</source>
+        <translation>每个火把和灯都会投下清晰的彩色阴影，最高支持 1.21.10</translation>
+    </message>
+    <message>
+        <source>Horror shaders</source>
+        <translation>恐怖光影</translation>
+    </message>
+    <message>
+        <source>Fog and darkness for horror packs and scary maps. Use one at a time.</source>
+        <translation>雾气和黑暗，适合恐怖整合包和惊悚地图。一次只用一个。</translation>
+    </message>
+    <message>
+        <source>A spooky version of Complementary</source>
+        <translation>阴森版的 Complementary</translation>
+    </message>
+    <message>
+        <source>The shader made for the Fear Nightfall modpack</source>
+        <translation>为 Fear Nightfall 整合包制作的光影</translation>
+    </message>
+    <message>
+        <source>A newer shader by the maker of Insanity</source>
+        <translation>Insanity 作者的较新作品</translation>
+    </message>
+    <message>
+        <source>Thick fog that hides what is coming</source>
+        <translation>浓雾会遮住正在靠近的东西</translation>
+    </message>
+    <message>
+        <source>Gives you a flashlight</source>
+        <translation>给你一支手电筒</translation>
+    </message>
+    <message>
+        <source>Old beta Minecraft, but eerie</source>
+        <translation>老 Beta 版 Minecraft，但透着诡异</translation>
+    </message>
+    <message>
+        <source>Winter shaders</source>
+        <translation>冬季光影</translation>
+    </message>
+    <message>
+        <source>Snow on the ground and lights in the sky. Use one shader at a time.</source>
+        <translation>地上有雪，天上有光。一次只用一个光影。</translation>
+    </message>
+    <message>
+        <source>Turn on winter in its settings with Euphoria Patches</source>
+        <translation>配合 Euphoria Patches，在设置里开启冬季效果</translation>
+    </message>
+    <message>
+        <source>Adds the winter setting to Complementary</source>
+        <translation>为 Complementary 加入冬季设置</translation>
+    </message>
+    <message>
+        <source>Covers the whole world in snow, up to 1.21.6</source>
+        <translation>让整个世界覆盖白雪，最高支持 1.21.6</translation>
+    </message>
+    <message>
+        <source>Northern lights every night</source>
+        <translation>每晚都有极光</translation>
+    </message>
+    <message>
+        <source>Northern lights and glowing fireflies</source>
+        <translation>极光和发光的萤火虫</translation>
+    </message>
+    <message>
+        <source>Northern lights and lamps in many colors</source>
+        <translation>极光和五颜六色的灯</translation>
+    </message>
+    <message>
+        <source>Loads all of these shaders</source>
+        <translation>加载以上所有光影</translation>
+    </message>
+    <message>
+        <source>Texture packs close to vanilla</source>
+        <translation>贴近原版的纹理包</translation>
+    </message>
+    <message>
+        <source>Fresh textures that still look like Minecraft. Use one at a time.</source>
+        <translation>焕然一新的纹理，依然是 Minecraft 的味道。一次只用一个。</translation>
+    </message>
+    <message>
+        <source>The original textures with twice the detail</source>
+        <translation>原版纹理，精细度翻倍</translation>
+    </message>
+    <message>
+        <source>Simple and colorful, like the trailers</source>
+        <translation>简洁多彩，就像预告片里那样</translation>
+    </message>
+    <message>
+        <source>Crisp pixel art with brighter colors</source>
+        <translation>清晰的像素画，色彩更明亮</translation>
+    </message>
+    <message>
+        <source>Every texture redrawn in a playful style</source>
+        <translation>所有纹理都以俏皮的风格重新绘制</translation>
+    </message>
+    <message>
+        <source>Many small fixes and improvements to vanilla</source>
+        <translation>对原版的许多小修正和改进</translation>
+    </message>
+    <message>
+        <source>Faithful with four times the detail</source>
+        <translation>四倍精细度的 Faithful</translation>
+    </message>
+    <message>
+        <source>Medieval and fantasy textures</source>
+        <translation>中世纪与奇幻纹理</translation>
+    </message>
+    <message>
+        <source>Good for castles, villages and RPG worlds. Use one at a time.</source>
+        <translation>适合城堡、村庄和 RPG 世界。一次只用一个。</translation>
+    </message>
+    <message>
+        <source>A medieval fantasy look for the whole game</source>
+        <translation>让整个游戏变成中世纪奇幻风格</translation>
+    </message>
+    <message>
+        <source>Made for kingdoms and villages</source>
+        <translation>为王国和村庄打造</translation>
+    </message>
+    <message>
+        <source>Detailed textures inspired by RPGs and magic</source>
+        <translation>精细的纹理，灵感来自 RPG 和魔法</translation>
+    </message>
+    <message>
+        <source>A warm, rustic take on classic Minecraft</source>
+        <translation>经典 Minecraft 的温暖乡村风</translation>
+    </message>
+    <message>
+        <source>The fantasy pack from the console edition</source>
+        <translation>来自主机版的奇幻纹理包</translation>
+    </message>
+    <message>
+        <source>Painted medieval textures, around since 2012</source>
+        <translation>手绘风中世纪纹理，2012 年就已问世</translation>
+    </message>
+    <message>
+        <source>A magical look that is still being finished</source>
+        <translation>充满魔法气息，仍在制作中</translation>
+    </message>
+    <message>
+        <source>Textures made for shaders</source>
+        <translation>为光影打造的纹理</translation>
+    </message>
+    <message>
+        <source>With a shader on, these get depth and real reflections. Use one texture pack at a time.</source>
+        <translation>开启光影后，纹理会有立体感和真实的反射。一次只用一个纹理包。</translation>
+    </message>
+    <message>
+        <source>Realistic textures in vanilla colors</source>
+        <translation>写实的纹理，原版的色彩</translation>
+    </message>
+    <message>
+        <source>Detailed, and still looks like vanilla</source>
+        <translation>细节丰富，看着仍像原版</translation>
+    </message>
+    <message>
+        <source>Keeps the 16x textures and adds depth</source>
+        <translation>保留 16x 纹理，增加立体感</translation>
+    </message>
+    <message>
+        <source>Extra detail with a pixel look</source>
+        <translation>更多细节，保留像素风</translation>
+    </message>
+    <message>
+        <source>Free sample of a realistic pack in 128x</source>
+        <translation>128x 写实纹理包的免费试用版</translation>
+    </message>
+    <message>
+        <source>Vanilla style with connected textures</source>
+        <translation>原版风格，带连接纹理</translation>
+    </message>
+    <message>
+        <source>A shader that supports these textures</source>
+        <translation>支持这些纹理的光影</translation>
+    </message>
+    <message>
+        <source>Connects textures, which Patrix and Vanilla Mashup need</source>
+        <translation>实现连接纹理，Patrix 和 Vanilla Mashup 需要它</translation>
+    </message>
+    <message>
+        <source>Loads the shader</source>
+        <translation>用来加载光影</translation>
+    </message>
+    <message>
+        <source>Animated mobs and 3D items</source>
+        <translation>生物动画与 3D 物品</translation>
+    </message>
+    <message>
+        <source>These all work together. The two mods are needed for the animations.</source>
+        <translation>这些都可以一起使用。动画需要其中的两个 Mod。</translation>
+    </message>
+    <message>
+        <source>New animations for mobs all over the game</source>
+        <translation>为游戏中的各种生物加入新动画</translation>
+    </message>
+    <message>
+        <source>Official add-ons with more details and variants</source>
+        <translation>官方扩展包，增加更多细节和变种</translation>
+    </message>
+    <message>
+        <source>The same style of animation for players</source>
+        <translation>给玩家用的同风格动画</translation>
+    </message>
+    <message>
+        <source>Food in 3D that you can see being eaten</source>
+        <translation>3D 食物，能看到它被一口口吃掉</translation>
+    </message>
+    <message>
+        <source>Buckets in 3D</source>
+        <translation>3D 桶</translation>
+    </message>
+    <message>
+        <source>Flowers and plants in 3D in your hand</source>
+        <translation>拿在手里的花和植物变成 3D</translation>
+    </message>
+    <message>
+        <source>Lets packs change the shape of mobs</source>
+        <translation>让资源包可以改变生物的外形</translation>
+    </message>
+    <message>
+        <source>Lets packs change the textures of mobs</source>
+        <translation>让资源包可以改变生物的纹理</translation>
+    </message>
+    <message>
+        <source>Small packs to combine</source>
+        <translation>可以搭配使用的小资源包</translation>
+    </message>
+    <message>
+        <source>Each one changes a single thing, so you can use them all.</source>
+        <translation>每个只改一样东西，所以可以全都用上。</translation>
+    </message>
+    <message>
+        <source>Fuller, bushier leaves</source>
+        <translation>更茂密蓬松的树叶</translation>
+    </message>
+    <message>
+        <source>Prettier crops, also with Farmer&apos;s Delight</source>
+        <translation>更漂亮的作物，也支持 Farmer&apos;s Delight</translation>
+    </message>
+    <message>
+        <source>Lanterns and chains in 3D</source>
+        <translation>3D 灯笼和锁链</translation>
+    </message>
+    <message>
+        <source>Rails in 3D</source>
+        <translation>3D 铁轨</translation>
+    </message>
+    <message>
+        <source>Ladders in 3D</source>
+        <translation>3D 梯子</translation>
+    </message>
+    <message>
+        <source>A square sun and moon in 3D</source>
+        <translation>3D 的方形太阳和月亮</translation>
+    </message>
+    <message>
+        <source>See armor trims in your inventory</source>
+        <translation>在物品栏里就能看到盔甲纹饰</translation>
+    </message>
+    <message>
+        <source>A different book for each enchantment</source>
+        <translation>每种附魔都有不同的附魔书</translation>
+    </message>
+    <message>
+        <source>Fire that doesn&apos;t cover your screen</source>
+        <translation>不会挡住屏幕的火焰</translation>
+    </message>
+    <message>
+        <source>Grass blocks are green on every side</source>
+        <translation>草方块每一面都是绿的</translation>
+    </message>
+    <message>
+        <source>Better-looking menus</source>
+        <translation>更好看的菜单</translation>
+    </message>
+    <message>
+        <source>New looks for the inventory and other screens. Use one at a time.</source>
+        <translation>为物品栏和其他界面换新样子。一次只用一个。</translation>
+    </message>
+    <message>
+        <source>The normal menus in dark mode</source>
+        <translation>原版菜单的深色模式</translation>
+    </message>
+    <message>
+        <source>Dark, with a different look for each block</source>
+        <translation>深色，每种方块的界面各不相同</translation>
+    </message>
+    <message>
+        <source>A small pixel scene in every menu</source>
+        <translation>每个菜单里都有一幅像素小景</translation>
+    </message>
+    <message>
+        <source>Menus in the colors of the block you open</source>
+        <translation>菜单颜色与你打开的方块一致</translation>
+    </message>
+    <message>
+        <source>Clean and modern, and covers many mods</source>
+        <translation>简洁现代，支持许多 Mod</translation>
+    </message>
+    <message>
+        <source>Menus covered in vines and flowers</source>
+        <translation>爬满藤蔓和鲜花的菜单</translation>
+    </message>
+    <message>
+        <source>Christmas textures</source>
+        <translation>圣诞纹理</translation>
+    </message>
+    <message>
+        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation>从前五个里选一个，再加上那些小的。大多适用于 1.21.1 至 1.21.11。</translation>
+    </message>
+    <message>
+        <source>Christmas in the normal Minecraft style</source>
+        <translation>原版风格的圣诞</translation>
+    </message>
+    <message>
+        <source>Candy canes, gift bundles and gingerbread cookies</source>
+        <translation>拐杖糖、礼物收纳袋和姜饼</translation>
+    </message>
+    <message>
+        <source>Christmas leaves, chests and signs</source>
+        <translation>圣诞风格的树叶、箱子和告示牌</translation>
+    </message>
+    <message>
+        <source>The festive pack from the console edition, with its music</source>
+        <translation>来自主机版的节日包，附带音乐</translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>让一切盖上白雪。搭配 Sodium 时还需要一个 Mod</translation>
+    </message>
+    <message>
+        <source>Santa hats for almost every mob</source>
+        <translation>几乎每种生物都戴上圣诞帽</translation>
+    </message>
+    <message>
+        <source>Frosty menus, with baubles for hearts</source>
+        <translation>结霜的菜单，生命值变成圣诞彩球</translation>
+    </message>
+    <message>
+        <source>Christmas chests, all year long</source>
+        <translation>全年都是圣诞箱子</translation>
+    </message>
+    <message>
+        <source>Needed for the Santa hats and some full packs</source>
+        <translation>圣诞帽和部分完整资源包需要它</translation>
+    </message>
+    <message>
+        <source>A new world without mods</source>
+        <translation>不用 Mod 的新世界</translation>
+    </message>
+    <message>
+        <source>Biomes, villages and dungeons that also work on a vanilla server. Made to be used together.</source>
+        <translation>生物群系、村庄和地牢，在原版服务器上也能用。专为搭配使用而做。</translation>
+    </message>
+    <message>
+        <source>Almost 100 new biomes</source>
+        <translation>近 100 种新生物群系</translation>
+    </message>
+    <message>
+        <source>Huge mountains, in the version made for Terralith</source>
+        <translation>巍峨高山，专为搭配 Terralith 制作的版本</translation>
+    </message>
+    <message>
+        <source>Small structures in a vanilla style</source>
+        <translation>原版风格的小型结构</translation>
+    </message>
+    <message>
+        <source>Villages that float on the ocean</source>
+        <translation>漂浮在海上的村庄</translation>
+    </message>
+    <message>
+        <source>Survival extras without mods</source>
+        <translation>不用 Mod 的生存增强</translation>
+    </message>
+    <message>
+        <source>Handy features for a world with friends. You can use them all together.</source>
+        <translation>和好友一起玩时的实用功能。可以全部一起使用。</translation>
+    </message>
+    <message>
+        <source>More than 30 small improvements</source>
+        <translation>超过 30 项小改进</translation>
+    </message>
+    <message>
+        <source>Mine a whole ore vein at once</source>
+        <translation>一次挖完整条矿脉</translation>
+    </message>
+    <message>
+        <source>Cut down a whole tree at once</source>
+        <translation>一次砍倒整棵树</translation>
+    </message>
+    <message>
+        <source>Travel quickly between waystones</source>
+        <translation>在传送石碑之间快速旅行</translation>
+    </message>
+    <message>
+        <source>Torches light the way while you hold them</source>
+        <translation>手持火把就能照亮前路</translation>
+    </message>
+    <message>
+        <source>More than 1,000 new advancements</source>
+        <translation>超过 1,000 个新进度</translation>
+    </message>
+    <message>
+        <source>More than 500 new stonecutter recipes</source>
+        <translation>超过 500 个新切石机配方</translation>
+    </message>
+    <message>
+        <source>Call your horse with a goat horn</source>
+        <translation>用山羊角召唤你的马</translation>
+    </message>
+    <message>
+        <source>Tougher mobs and dungeons</source>
+        <translation>更强的生物与地牢</translation>
+    </message>
+    <message>
+        <source>More danger and more reasons to go looking for it. You can use them all together.</source>
+        <translation>更多危险，也更值得去闯。可以全部一起使用。</translation>
+    </message>
+    <message>
+        <source>A longer and harder Ender Dragon fight</source>
+        <translation>更长、更难的末影龙之战</translation>
+    </message>
+    <message>
+        <source>Mobs get stronger the longer you play</source>
+        <translation>玩得越久，生物越强</translation>
+    </message>
+    <message>
+        <source>New looks for zombies, skeletons and more</source>
+        <translation>僵尸、骷髅等生物的新外观</translation>
+    </message>
+    <message>
+        <source>More than 30 underground dungeons</source>
+        <translation>超过 30 种地下地牢</translation>
+    </message>
+    <message>
+        <source>A better stronghold to search</source>
+        <translation>更值得搜索的要塞</translation>
+    </message>
+    <message>
+        <source>A better ancient city to sneak through</source>
+        <translation>更好的远古城市，等你悄悄潜入</translation>
+    </message>
+    <message>
+        <source>Bigger pillager outposts to raid</source>
+        <translation>更大的掠夺者前哨站，等你突袭</translation>
+    </message>
+    <message>
+        <source>Ocean monuments with new rooms and loot</source>
+        <translation>海底神殿有了新房间和新战利品</translation>
+    </message>
+    <message>
+        <source>Decoration without mods</source>
+        <translation>不用 Mod 的装饰</translation>
+    </message>
+    <message>
+        <source>Furniture and details for your builds. You can use them all together.</source>
+        <translation>为你的建筑添上家具和细节。可以全部一起使用。</translation>
+    </message>
+    <message>
+        <source>Furniture in a vanilla style</source>
+        <translation>原版风格的家具</translation>
+    </message>
+    <message>
+        <source>Hanging chains and ropes, also used as ziplines</source>
+        <translation>悬挂的锁链和绳索，还能当滑索用</translation>
+    </message>
+    <message>
+        <source>Hang banners like flags</source>
+        <translation>把旗帜像真旗一样挂起来</translation>
+    </message>
+    <message>
+        <source>Bed covers made from your banners</source>
+        <translation>用你的旗帜做成床罩</translation>
+    </message>
+    <message>
+        <source>Put any plant in a pot</source>
+        <translation>任何植物都能种进花盆</translation>
+    </message>
+    <message>
+        <source>Racks to show off tools and weapons</source>
+        <translation>展示工具和武器的架子</translation>
+    </message>
+    <message>
+        <source>Armor stands with arms</source>
+        <translation>有手臂的盔甲架</translation>
+    </message>
+    <message>
+        <source>More than 100 new paintings</source>
+        <translation>超过 100 幅新画</translation>
+    </message>
+    <message>
+        <source>Christmas without mods</source>
+        <translation>不用 Mod 的圣诞</translation>
+    </message>
+    <message>
+        <source>Use them all together on Minecraft 1.21.7 to 1.21.11.</source>
+        <translation>在 Minecraft 1.21.7 至 1.21.11 上全部一起使用。</translation>
+    </message>
+    <message>
+        <source>32 decorations to place around your house</source>
+        <translation>32 种装饰，可以摆在房子周围</translation>
+    </message>
+    <message>
+        <source>Wrap items as presents for your friends</source>
+        <translation>把物品包成礼物送给好友</translation>
+    </message>
+    <message>
+        <source>Snow instead of rain, even in the desert</source>
+        <translation>雨变成雪，连沙漠也下</translation>
+    </message>
+    <message>
+        <source>Ice castles to find in cold places</source>
+        <translation>寒冷地带可以找到冰雪城堡</translation>
+    </message>
+    <message>
+        <source>Snow golems that really hurt monsters</source>
+        <translation>真能伤到怪物的雪傀儡</translation>
     </message>
 </context>
 <context>

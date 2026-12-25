@@ -6523,456 +6523,1708 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Slow days</source>
-        <translation>Неспешные дни</translation>
+        <source>Christmas and winter picks until January 3</source>
+        <translation>Подборки к Рождеству и зиме до 3 января</translation>
     </message>
     <message>
-        <source>Plant something, cook something, watch the seasons turn. Nothing here is in a hurry.</source>
-        <translation>Посадите что-нибудь, приготовьте что-нибудь, посмотрите, как меняются сезоны. Здесь никто не спешит.</translation>
+        <source>Happy holidays</source>
+        <translation>С праздниками</translation>
     </message>
     <message>
-        <source>Farming, animals and fishing, with Stardew Valley&apos;s heart</source>
-        <translation>Ферма, животные и рыбалка в духе Stardew Valley</translation>
+        <source>Farming modpacks</source>
+        <translation>Сборки про ферму</translation>
     </message>
     <message>
-        <source>Seasons, and a kitchen worth growing things for</source>
-        <translation>Сезоны и кухня, ради которой стоит растить урожай</translation>
+        <source>Grow crops, cook and keep animals at your own speed.</source>
+        <translation>Растите урожай, готовьте и держите животных в своём темпе.</translation>
     </message>
     <message>
-        <source>A small pack that is about the farm and little else</source>
-        <translation>Небольшая сборка про ферму и почти ни про что больше</translation>
+        <source>Hundreds of quests about farming, cooking and building</source>
+        <translation>Сотни заданий про ферму, готовку и стройку</translation>
     </message>
     <message>
-        <source>Pretty places first, everything else second</source>
-        <translation>Сначала красивые места, всё остальное потом</translation>
+        <source>Like Stardew Valley. Asks for a few extra mods at first start</source>
+        <translation>В духе Stardew Valley. При первом запуске попросит скачать ещё несколько модов</translation>
     </message>
     <message>
-        <source>New crops, new recipes, and a reason to build the barn</source>
-        <translation>Новые культуры, новые рецепты и повод построить амбар</translation>
+        <source>Crops follow the seasons, and there is countryside to explore</source>
+        <translation>Урожай зависит от времени года, а вокруг — сельские просторы</translation>
     </message>
     <message>
-        <source>Quests that send you out and a home that calls you back</source>
-        <translation>Квесты зовут в путь, а дом зовёт обратно</translation>
+        <source>Slower progress, with adventures between harvests</source>
+        <translation>Развитие медленнее, а между урожаями — приключения</translation>
     </message>
     <message>
-        <source>A hike through the hills, and nothing chasing you</source>
-        <translation>Прогулка по холмам, и никто за вами не гонится</translation>
+        <source>The mods from Sniff&apos;s 100 days on a farm video</source>
+        <translation>Моды из видео Sniff про 100 дней на ферме</translation>
     </message>
     <message>
-        <source>One story to follow</source>
-        <translation>Одна история от начала до конца</translation>
+        <source>Adventure modpacks</source>
+        <translation>Приключенческие сборки</translation>
     </message>
     <message>
-        <source>For when you want to know what happens next, not only what to build next.</source>
-        <translation>Когда хочется узнать, что будет дальше, а не только что построить дальше.</translation>
+        <source>Big worlds with quests, bosses and gear to earn.</source>
+        <translation>Большие миры с заданиями, боссами и ценным снаряжением.</translation>
     </message>
     <message>
-        <source>A role-playing world with its own lore and bosses</source>
-        <translation>Ролевой мир со своей историей и боссами</translation>
+        <source>A fantasy RPG with its own story and talent tree</source>
+        <translation>Фэнтези-RPG со своим сюжетом и деревом талантов</translation>
     </message>
     <message>
-        <source>Hand-made quests from the first day on</source>
-        <translation>Квесты ручной работы с первого дня</translation>
+        <source>Start with flint tools in a realistic medieval world</source>
+        <translation>Начните с кремнёвых инструментов в реалистичном Средневековье</translation>
     </message>
     <message>
-        <source>A medieval age you climb one step at a time</source>
-        <translation>Средневековье, которое осваивают шаг за шагом</translation>
+        <source>Follow quests through huge landscapes</source>
+        <translation>Выполняйте задания среди огромных просторов</translation>
     </message>
     <message>
-        <source>Crash, survive the heat, and find out what happened</source>
-        <translation>Потерпеть крушение, пережить жару и узнать, что случилось</translation>
+        <source>More than 250 quests, with dragons and new bosses</source>
+        <translation>Больше 250 заданий, драконы и новые боссы</translation>
     </message>
     <message>
-        <source>Your camp in Alaska is empty. Somebody was here</source>
-        <translation>Ваш лагерь на Аляске пуст. Здесь кто-то был</translation>
+        <source>Tame and ride dragons, like in How to Train Your Dragon</source>
+        <translation>Приручайте драконов и летайте на них, как в «Как приручить дракона»</translation>
     </message>
     <message>
-        <source>Hard exploring with a clear way forward</source>
-        <translation>Трудные вылазки, но всегда ясно, куда идти</translation>
+        <source>Magic dimensions, and a kingdom of your own to build</source>
+        <translation>Магические измерения и собственное королевство</translation>
     </message>
     <message>
-        <source>Gears and rails</source>
-        <translation>Шестерёнки и рельсы</translation>
+        <source>More than 280 mods with new bosses, dungeons and quests</source>
+        <translation>Больше 280 модов: новые боссы, подземелья и задания</translation>
     </message>
     <message>
-        <source>Built around Create: machines you can stand next to and watch turn.</source>
-        <translation>Всё вокруг Create: машины, рядом с которыми можно стоять и смотреть, как они крутятся.</translation>
+        <source>Create modpacks</source>
+        <translation>Сборки с Create</translation>
     </message>
     <message>
-        <source>Close to the plain game, with Create at its center</source>
-        <translation>Почти обычная игра, а в центре — Create</translation>
+        <source>Machines, trains and factories built with the Create mod.</source>
+        <translation>Машины, поезда и фабрики на основе мода Create.</translation>
     </message>
     <message>
-        <source>A sky island that only grows as clever as you are</source>
-        <translation>Остров в небе, который растёт вместе с вашей смекалкой</translation>
+        <source>Vanilla with Create added, and an easy place to start</source>
+        <translation>Ванильная игра плюс Create — с неё легко начать</translation>
     </message>
     <message>
-        <source>Every machine leads to a harder one</source>
-        <translation>За каждой машиной ждёт машина посложнее</translation>
+        <source>Create with more of the world to explore</source>
+        <translation>Create и более интересный мир для исследования</translation>
     </message>
     <message>
-        <source>As much to find as there is to build</source>
-        <translation>Искать здесь так же интересно, как строить</translation>
+        <source>From Shalz&apos;s video series, with trains and airships</source>
+        <translation>Из серии видео Shalz, с поездами и дирижаблями</translation>
     </message>
     <message>
-        <source>Your base is a train. Keep it moving</source>
-        <translation>Ваша база — поезд. Не останавливайтесь</translation>
+        <source>Live on a train while the tracks appear ahead of you</source>
+        <translation>Живите в поезде, перед которым сами появляются рельсы</translation>
     </message>
     <message>
-        <source>An odd, stubborn take on automation</source>
-        <translation>Странный и упрямый взгляд на автоматизацию</translation>
+        <source>Relaxed Create building in the snow</source>
+        <translation>Спокойная стройка с Create среди снегов</translation>
     </message>
     <message>
-        <source>A city, a frozen world, and coal to find</source>
-        <translation>Город, замёрзший мир и уголь, который надо найти</translation>
+        <source>Automation on a small, dead planet</source>
+        <translation>Автоматизация на маленькой мёртвой планете</translation>
     </message>
     <message>
-        <source>Leave the light on</source>
-        <translation>Не гасите свет</translation>
+        <source>Horror modpacks</source>
+        <translation>Хоррор-сборки</translation>
     </message>
     <message>
-        <source>Horror packs, for one brave person or a group that screams.</source>
-        <translation>Страшные сборки — для одного смельчака или для компании, которая визжит.</translation>
+        <source>Made to scare you, alone or with friends.</source>
+        <translation>Чтобы пугаться в одиночку или с друзьями.</translation>
     </message>
     <message>
-        <source>Chapters and a story, down in the dark</source>
-        <translation>Главы и сюжет внизу, в темноте</translation>
+        <source>A horror story in chapters, with quests</source>
+        <translation>Страшная история по главам, с заданиями</translation>
     </message>
     <message>
-        <source>Rooms that go on, and something in them</source>
-        <translation>Комнаты без конца, и в них кто-то есть</translation>
+        <source>Explore the Backrooms with a flashlight and voice chat</source>
+        <translation>Исследуйте Закулисье с фонариком и голосовым чатом</translation>
     </message>
     <message>
-        <source>Made to be played together, and hard</source>
-        <translation>Для игры в компании, и будет трудно</translation>
+        <source>A difficult campaign made for co-op</source>
+        <translation>Сложная кампания для совместной игры</translation>
     </message>
     <message>
-        <source>The crash was the easy part</source>
-        <translation>Крушение было самой лёгкой частью</translation>
+        <source>The Cave Dweller, the Man from the Fog and Herobrine</source>
+        <translation>Cave Dweller, Man from the Fog и Херобрин</translation>
     </message>
     <message>
-        <source>The world was lost before you got there</source>
-        <translation>Мир погиб ещё до вашего прихода</translation>
+        <source>Famous horror mods, and guns to defend yourself</source>
+        <translation>Известные хоррор-моды и оружие для самозащиты</translation>
     </message>
     <message>
-        <source>You will hear it before you see it</source>
-        <translation>Сначала вы это услышите и только потом увидите</translation>
+        <source>One-block survival with monsters around you</source>
+        <translation>Выживание на одном блоке в окружении монстров</translation>
     </message>
     <message>
-        <source>Still Minecraft</source>
-        <translation>Всё ещё Minecraft</translation>
+        <source>Vanilla, but better</source>
+        <translation>Ванильная игра, только лучше</translation>
     </message>
     <message>
-        <source>The game you know, with the rough edges gone and a little more to find.</source>
-        <translation>Знакомая игра без шероховатостей, и находок в ней чуть больше.</translation>
+        <source>The Minecraft you know, with better looks and small new features.</source>
+        <translation>Привычный Minecraft, но красивее и с небольшими новинками.</translation>
     </message>
     <message>
-        <source>Changes a lot, and you hardly notice which parts</source>
-        <translation>Меняет многое, а что именно — почти не заметно</translation>
+        <source>Higher FPS, animated mobs and nicer menus</source>
+        <translation>Выше FPS, анимированные мобы и удобные меню</translation>
     </message>
     <message>
-        <source>Chosen one at a time, and it shows</source>
-        <translation>Отобрано поштучно, и это видно</translation>
+        <source>More than 100 mods, with new biomes and jobs</source>
+        <translation>Больше 100 модов, новые биомы и профессии</translation>
     </message>
     <message>
-        <source>Light, and you can still join a plain server</source>
-        <translation>Лёгкая, и с ней можно на обычный сервер</translation>
+        <source>Hand-picked mods that all fit the normal game</source>
+        <translation>Отобранные вручную моды, которые подходят к обычной игре</translation>
     </message>
     <message>
-        <source>Survival you know, thought through again</source>
-        <translation>Знакомое выживание, продуманное заново</translation>
+        <source>More than 75 new biomes and no quest book</source>
+        <translation>Больше 75 новых биомов и никакой книги заданий</translation>
     </message>
     <message>
-        <source>Adds nothing new and makes everything nicer</source>
-        <translation>Ничего нового, просто всё становится приятнее</translation>
+        <source>You can remove it later and keep playing your world</source>
+        <translation>Сборку можно потом убрать и играть в том же мире дальше</translation>
     </message>
     <message>
-        <source>Today&apos;s game with the mood of the first one</source>
-        <translation>Сегодняшняя игра с настроением самой первой</translation>
+        <source>A new take on survival, built with custom mods</source>
+        <translation>Новый взгляд на выживание с собственными модами</translation>
     </message>
     <message>
-        <source>Small, careful, and full of atmosphere</source>
-        <translation>Небольшая, продуманная и очень атмосферная</translation>
+        <source>Hundreds of mods reworked to feel like one game</source>
+        <translation>Сотни модов, переделанных в одну цельную игру</translation>
     </message>
     <message>
-        <source>A world worth walking</source>
-        <translation>Мир, по которому хочется гулять</translation>
+        <source>New Minecraft that looks like the old beta</source>
+        <translation>Новый Minecraft, похожий на старую бету</translation>
     </message>
     <message>
-        <source>New land and new places, made to look like they were always there.</source>
-        <translation>Новые земли и места, которые будто были здесь всегда.</translation>
+        <source>Smooth animations everywhere. Needs a good PC</source>
+        <translation>Плавные анимации повсюду. Нужен хороший ПК</translation>
     </message>
     <message>
-        <source>Almost a hundred biomes, built from the game&apos;s own blocks</source>
-        <translation>Почти сотня биомов из обычных блоков игры</translation>
+        <source>Hard survival modpacks</source>
+        <translation>Сборки для сложного выживания</translation>
     </message>
     <message>
-        <source>Real mountains, wide valleys, rivers that lead somewhere</source>
-        <translation>Настоящие горы, широкие долины и реки, которые куда-то ведут</translation>
+        <source>For players who find normal survival too easy.</source>
+        <translation>Для тех, кому обычное выживание даётся слишком легко.</translation>
     </message>
     <message>
-        <source>Something behind the next hill</source>
-        <translation>За следующим холмом что-то есть</translation>
+        <source>RLCraft remade for a newer Minecraft</source>
+        <translation>RLCraft, переделанный под более новый Minecraft</translation>
     </message>
     <message>
-        <source>Villages that differ from each other</source>
-        <translation>Деревни, непохожие друг на друга</translation>
+        <source>Realistic survival with thirst, warmth and new combat</source>
+        <translation>Реалистичное выживание: жажда, холод и новые бои</translation>
     </message>
     <message>
-        <source>The biomes you know, with more care</source>
-        <translation>Знакомые биомы, но с большей заботой</translation>
+        <source>Stay warm and fed in the wild of Alaska</source>
+        <translation>Не замёрзните и не голодайте в глуши Аляски</translation>
     </message>
     <message>
-        <source>Small ruins that belong</source>
-        <translation>Маленькие руины, которые здесь к месту</translation>
+        <source>Crash on a desert planet with little water</source>
+        <translation>Крушение на пустынной планете, где почти нет воды</translation>
     </message>
     <message>
-        <source>Villages for every kind of land</source>
-        <translation>Деревни для любой местности</translation>
+        <source>Zombies that learn to break and place blocks</source>
+        <translation>Зомби, которые учатся ломать и ставить блоки</translation>
     </message>
     <message>
-        <source>Make it a home</source>
-        <translation>Обживитесь</translation>
+        <source>Survive in a world overrun by parasites</source>
+        <translation>Выживите в мире, захваченном паразитами</translation>
     </message>
     <message>
-        <source>Furniture, food and small things to look at.</source>
-        <translation>Мебель, еда и мелочи, которые приятно разглядывать.</translation>
+        <source>Start on a raft in the middle of the ocean</source>
+        <translation>Начните на плоту посреди океана</translation>
     </message>
     <message>
-        <source>A kitchen, and meals worth cooking</source>
-        <translation>Кухня и блюда, которые хочется готовить</translation>
+        <source>Cobblemon modpacks</source>
+        <translation>Сборки с Cobblemon</translation>
     </message>
     <message>
-        <source>Jars, signs, weather vanes. A hundred small ideas</source>
-        <translation>Банки, вывески, флюгеры. Сотня маленьких идей</translation>
+        <source>Catch, train and battle Pokémon in Minecraft.</source>
+        <translation>Ловите покемонов, тренируйте их и устраивайте бои в Minecraft.</translation>
     </message>
     <message>
-        <source>Chairs, tables and shelves in every wood</source>
-        <translation>Стулья, столы и полки из любого дерева</translation>
+        <source>The official pack, and the best one to start with</source>
+        <translation>Официальная сборка, с неё лучше всего начать</translation>
     </message>
     <message>
-        <source>Pack the house and take it along</source>
-        <translation>Сложить дом и взять с собой</translation>
+        <source>A full Pokémon adventure with all 1,025 of them</source>
+        <translation>Большое приключение со всеми 1025 покемонами</translation>
     </message>
     <message>
-        <source>A real camera, and pictures for the wall</source>
-        <translation>Настоящая камера и фотографии на стену</translation>
+        <source>Sail to new places as a Pokémon Ranger</source>
+        <translation>Плывите в новые края в роли покемон-рейнджера</translation>
     </message>
     <message>
-        <source>Sleep anywhere, in a bag or a hammock</source>
-        <translation>Спите где угодно: в спальнике или в гамаке</translation>
+        <source>Cobblemon and the Create mod in one pack</source>
+        <translation>Cobblemon и мод Create в одной сборке</translation>
     </message>
     <message>
-        <source>Close your eyes</source>
-        <translation>Закройте глаза</translation>
+        <source>Pokémon cities, gyms and more than 1,500 trainers</source>
+        <translation>Города покемонов, стадионы и больше 1500 тренеров</translation>
     </message>
     <message>
-        <source>What the game sounds and feels like when somebody cared about it.</source>
-        <translation>Как звучит и ощущается игра, когда к ней отнеслись с душой.</translation>
+        <source>Farm with your Pokémon. Asks for a few extra mods at first start</source>
+        <translation>Ферма вместе с покемонами. При первом запуске попросит скачать ещё несколько модов</translation>
     </message>
     <message>
-        <source>Wind, birds, caves. The air has a sound now</source>
-        <translation>Ветер, птицы, пещеры. У воздуха появился звук</translation>
+        <source>Runs well on slower PCs</source>
+        <translation>Хорошо идёт на слабых ПК</translation>
     </message>
     <message>
-        <source>Caves echo, and walls muffle</source>
-        <translation>Пещеры отзываются эхом, а стены глушат звук</translation>
+        <source>Modpacks for more FPS</source>
+        <translation>Сборки для высокого FPS</translation>
     </message>
     <message>
-        <source>Every floor sounds like what it is</source>
-        <translation>Каждый пол звучит как надо</translation>
+        <source>Normal Minecraft that runs faster.</source>
+        <translation>Обычный Minecraft, только быстрее.</translation>
     </message>
     <message>
-        <source>Rain on glass is not rain on a roof</source>
-        <translation>Дождь по стеклу — не то же, что дождь по крыше</translation>
+        <source>Fast, with better graphics and OptiFine-style features</source>
+        <translation>Быстрая, с улучшенной графикой и функциями в духе OptiFine</translation>
     </message>
     <message>
-        <source>Leaves come down in autumn colors</source>
-        <translation>Листья опадают в осенних красках</translation>
+        <source>More FPS and a few useful extras</source>
+        <translation>Больше FPS и несколько полезных мелочей</translation>
     </message>
     <message>
-        <source>Rain, snow and sand you can see drift</source>
-        <translation>Видно, как ветер несёт дождь, снег и песок</translation>
+        <source>Only makes the game faster, and looks the same</source>
+        <translation>Только ускоряет игру, вид не меняется</translation>
     </message>
     <message>
-        <source>Better company</source>
-        <translation>Хорошая компания</translation>
+        <source>A replacement for OptiFine with shaders, zoom and capes</source>
+        <translation>Замена OptiFine с шейдерами, приближением и плащами</translation>
     </message>
     <message>
-        <source>Animals and friends for the parts of the world that felt empty.</source>
-        <translation>Животные и друзья для тех мест, где было пустовато.</translation>
+        <source>Fast, with shaders, zoom and connected textures</source>
+        <translation>Быстрая, с шейдерами, приближением и соединёнными текстурами</translation>
     </message>
     <message>
-        <source>Animals that act like animals</source>
-        <translation>Животные, которые ведут себя как животные</translation>
+        <source>Christmas and winter modpacks</source>
+        <translation>Рождественские и зимние сборки</translation>
     </message>
     <message>
-        <source>Strange, funny, and all with something to give</source>
-        <translation>Странные, смешные, и от каждого есть толк</translation>
+        <source>Cozy holiday worlds, and hard winters to survive.</source>
+        <translation>Уютные праздничные миры и суровые зимы, которые надо пережить.</translation>
     </message>
     <message>
-        <source>Frogs. In a band. In a swamp</source>
-        <translation>Лягушки. Собрали группу. На болоте</translation>
+        <source>A snowy world with holiday decorations everywhere</source>
+        <translation>Снежный мир, где всё украшено к празднику</translation>
     </message>
     <message>
-        <source>Otters and jumping spiders you will like</source>
-        <translation>Выдры и пауки-скакуны, которые вам понравятся</translation>
+        <source>Relaxed winter survival with a little Christmas</source>
+        <translation>Спокойное зимнее выживание с ноткой Рождества</translation>
     </message>
     <message>
-        <source>The ones that lost the vote</source>
-        <translation>Те, кто проиграл голосование</translation>
+        <source>Sleds, snow and quiet building</source>
+        <translation>Санки, снег и спокойная стройка</translation>
     </message>
     <message>
-        <source>Pretty on a small PC</source>
-        <translation>Красиво и на слабом ПК</translation>
+        <source>Lots of decorations in a world full of snow</source>
+        <translation>Множество украшений в заснеженном мире</translation>
     </message>
     <message>
-        <source>Shadows and good light, for a computer that is not new.</source>
-        <translation>Тени и хороший свет для компьютера не первой молодости.</translation>
+        <source>Your train crashes in Siberia. Stay warm</source>
+        <translation>Ваш поезд потерпел крушение в Сибири. Не замёрзните</translation>
     </message>
     <message>
-        <source>The most picture for the least work</source>
-        <translation>Самая красивая картинка за наименьшую нагрузку</translation>
+        <source>Find shelter before the storms come</source>
+        <translation>Найдите укрытие до начала бурь</translation>
     </message>
     <message>
-        <source>Very small, and it still has reflections</source>
-        <translation>Совсем маленький, а отражения есть</translation>
+        <source>Hard winter survival, with animals that attack</source>
+        <translation>Суровая зима, и звери нападают</translation>
     </message>
     <message>
-        <source>Made for speed first</source>
-        <translation>Скорость прежде всего</translation>
+        <source>Zombies that don&apos;t mind the cold</source>
+        <translation>Зомби, которым холод нипочём</translation>
     </message>
     <message>
-        <source>The name is a joke about your computer. It works</source>
-        <translation>Название — шутка про ваш компьютер. А шейдер работает</translation>
+        <source>Better world generation</source>
+        <translation>Улучшенная генерация мира</translation>
     </message>
     <message>
-        <source>Clean light at a low cost</source>
-        <translation>Чистый свет малой ценой</translation>
+        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
+        <translation>Новые земли, деревни и руины. Для NeoForge 1.21.1.</translation>
     </message>
     <message>
-        <source>Another mood</source>
-        <translation>Другое настроение</translation>
+        <source>Almost 100 new biomes made with vanilla blocks</source>
+        <translation>Почти 100 новых биомов из ванильных блоков</translation>
     </message>
     <message>
-        <source>Not more real. More like something.</source>
-        <translation>Не реалистичнее. Просто со своим характером.</translation>
+        <source>Huge mountains and deep oceans, with Terralith support</source>
+        <translation>Огромные горы и глубокие океаны, совместим с Terralith</translation>
     </message>
     <message>
-        <source>As if somebody had painted it</source>
-        <translation>Будто нарисовано кистью</translation>
+        <source>See the land from much farther away</source>
+        <translation>Видно гораздо дальше, чем обычно</translation>
     </message>
     <message>
-        <source>Everything in soft colors</source>
-        <translation>Всё в мягких тонах</translation>
+        <source>Dungeons, taverns and other places to find</source>
+        <translation>Подземелья, таверны и другие места</translation>
     </message>
     <message>
-        <source>Fantasy light, with colored lamps</source>
-        <translation>Сказочный свет и цветные фонари</translation>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>Новые деревни, аванпосты разбойников и корабли</translation>
     </message>
     <message>
-        <source>An old computer&apos;s idea of a world</source>
-        <translation>Мир глазами старого компьютера</translation>
+        <source>Quiet ruins with small stories in them</source>
+        <translation>Тихие руины с маленькими историями</translation>
     </message>
     <message>
-        <source>Somebody taped this in 1994</source>
-        <translation>Кто-то записал это на кассету в 1994-м</translation>
+        <source>Replaces mineshafts with much better ones</source>
+        <translation>Заменяет заброшенные шахты на куда более интересные</translation>
     </message>
     <message>
-        <source>Fog, dread and long shadows</source>
-        <translation>Туман, жуть и длинные тени</translation>
+        <source>Bridges that cross rivers in the wild</source>
+        <translation>Мосты через реки в дикой природе</translation>
     </message>
     <message>
-        <source>The same, and somehow new</source>
-        <translation>Всё то же, но будто новое</translation>
+        <source>Turns the End into strange alien land</source>
+        <translation>Превращает Энд в странный чужой мир</translation>
     </message>
     <message>
-        <source>Packs that keep the look you know and redraw it with more care.</source>
-        <translation>Наборы, которые сохраняют привычный вид, но рисуют его тщательнее.</translation>
+        <source>A Nether that is twice as tall</source>
+        <translation>Незер вдвое выше обычного</translation>
     </message>
     <message>
-        <source>The world from the trailers</source>
-        <translation>Мир из трейлеров</translation>
+        <source>Shows the name of each biome you enter</source>
+        <translation>Показывает название биома, в который вы вошли</translation>
     </message>
     <message>
-        <source>Familiar shapes with their own hand</source>
-        <translation>Знакомые формы, но свой почерк</translation>
+        <source>Dungeons and bosses</source>
+        <translation>Подземелья и боссы</translation>
     </message>
     <message>
-        <source>For people who do not like texture packs</source>
-        <translation>Для тех, кто не любит наборы текстур</translation>
+        <source>Harder places to explore and better weapons for them. For NeoForge 1.21.1.</source>
+        <translation>Опасные места и оружие, чтобы с ними справиться. Для NeoForge 1.21.1.</translation>
     </message>
     <message>
-        <source>The original, with twice the pixels</source>
-        <translation>Оригинал, но пикселей вдвое больше</translation>
+        <source>Hard dungeons with big boss fights</source>
+        <translation>Сложные подземелья и битвы с большими боссами</translation>
     </message>
     <message>
-        <source>Look closely at anything</source>
-        <translation>Любую вещь можно рассмотреть вблизи</translation>
+        <source>Huge buildings full of enemies and loot</source>
+        <translation>Огромные постройки, полные врагов и добычи</translation>
     </message>
     <message>
-        <source>A hundred small repairs</source>
-        <translation>Сотня мелких починок</translation>
+        <source>Bigger dungeons instead of small spawner rooms</source>
+        <translation>Большие подземелья вместо комнаток с рассадником</translation>
     </message>
     <message>
-        <source>Everything moves</source>
-        <translation>Всё движется</translation>
+        <source>Five bosses, each with its own arena</source>
+        <translation>Пять боссов, у каждого своя арена</translation>
     </message>
     <message>
-        <source>Animals, food and hands that finally move the way they should.</source>
-        <translation>Животные, еда и руки наконец двигаются как надо.</translation>
+        <source>Strange creatures and a few bosses</source>
+        <translation>Странные существа и несколько боссов</translation>
     </message>
     <message>
-        <source>Every creature gets a body language</source>
-        <translation>У каждого существа свой язык тела</translation>
+        <source>Better sword fighting, with attack animations</source>
+        <translation>Улучшенный бой на мечах с анимациями ударов</translation>
     </message>
     <message>
-        <source>The same for you</source>
-        <translation>То же самое, но для вас</translation>
+        <source>Katanas, spears, glaives and other weapons</source>
+        <translation>Катаны, копья, глефы и другое оружие</translation>
     </message>
     <message>
-        <source>Food you can see being eaten</source>
-        <translation>Видно, как еду едят</translation>
+        <source>Treasures that give you special abilities</source>
+        <translation>Сокровища, дающие особые способности</translation>
     </message>
     <message>
-        <source>Things in your hand come alive</source>
-        <translation>Вещи в руках оживают</translation>
+        <source>Bigger Nether fortresses</source>
+        <translation>Крепости Незера стали больше</translation>
     </message>
     <message>
-        <source>Running, sneaking and falling, done well</source>
-        <translation>Бег, подкрадывание и падение, сделанные как следует</translation>
+        <source>Strongholds with more rooms to search</source>
+        <translation>Крепости Энда, где больше комнат</translation>
     </message>
     <message>
-        <source>A new world without a mod</source>
-        <translation>Новый мир без единого мода</translation>
+        <source>Furniture and decoration</source>
+        <translation>Мебель и декор</translation>
     </message>
     <message>
-        <source>New land and new places that work on a plain server too.</source>
-        <translation>Новые земли и места, которые работают и на обычном сервере.</translation>
+        <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
+        <translation>Всё, чтобы обставить дом. Для NeoForge 1.21.1.</translation>
     </message>
     <message>
-        <source>Almost a hundred biomes</source>
-        <translation>Почти сотня биомов</translation>
+        <source>More than 250 pieces of furniture</source>
+        <translation>Больше 250 предметов мебели</translation>
     </message>
     <message>
-        <source>Quiet ruins with a story in them</source>
-        <translation>Тихие руины со своей историей</translation>
+        <source>Jars, signposts, weather vanes and much more</source>
+        <translation>Банки, указатели, флюгеры и многое другое</translation>
     </message>
     <message>
-        <source>Villages grown into cities</source>
-        <translation>Деревни, выросшие в города</translation>
+        <source>Wardrobes, desks, couches and kitchen counters</source>
+        <translation>Шкафы, столы, диваны и кухонные тумбы</translation>
     </message>
     <message>
-        <source>A village made of driftwood</source>
-        <translation>Деревня из плавника</translation>
+        <source>Many new versions of the blocks you build with</source>
+        <translation>Множество новых вариантов строительных блоков</translation>
     </message>
     <message>
-        <source>The End, as it could have been</source>
-        <translation>Энд, каким он мог бы быть</translation>
+        <source>Windows, blinds and curtains</source>
+        <translation>Окна, жалюзи и шторы</translation>
     </message>
     <message>
-        <source>Cliffs, terraces and new biomes in the plain style</source>
-        <translation>Скалы, террасы и новые биомы в привычном стиле</translation>
+        <source>Proper roofs in many materials</source>
+        <translation>Настоящие крыши из разных материалов</translation>
+    </message>
+    <message>
+        <source>Hang up your own pictures as paintings</source>
+        <translation>Вешайте на стены свои изображения как картины</translation>
+    </message>
+    <message>
+        <source>Improves lanterns, cauldrons and other vanilla blocks</source>
+        <translation>Улучшает фонари, котлы и другие ванильные блоки</translation>
+    </message>
+    <message>
+        <source>Take photos with a camera and hang them up</source>
+        <translation>Снимайте на фотоаппарат и вешайте снимки на стену</translation>
+    </message>
+    <message>
+        <source>Farming and cooking</source>
+        <translation>Ферма и кухня</translation>
+    </message>
+    <message>
+        <source>Built around Farmer&apos;s Delight, with add-ons for it. For NeoForge 1.21.1.</source>
+        <translation>Farmer&apos;s Delight и дополнения к нему. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>A kitchen, new crops and proper meals</source>
+        <translation>Кухня, новые культуры и настоящие блюда</translation>
+    </message>
+    <message>
+        <source>More meals and more kinds of knives</source>
+        <translation>Больше блюд и разных ножей</translation>
+    </message>
+    <message>
+        <source>New crops, and food to make with them</source>
+        <translation>Новые культуры и блюда из них</translation>
+    </message>
+    <message>
+        <source>Seafood meals from ocean creatures</source>
+        <translation>Блюда из морских обитателей</translation>
+    </message>
+    <message>
+        <source>Cabinets and shelves for the kitchen</source>
+        <translation>Кухонные шкафчики и полки</translation>
+    </message>
+    <message>
+        <source>Villagers who work as cooks</source>
+        <translation>Крестьяне, которые работают поварами</translation>
+    </message>
+    <message>
+        <source>Seasons that change how crops grow</source>
+        <translation>Времена года, от которых зависит рост урожая</translation>
+    </message>
+    <message>
+        <source>Right-click a crop to harvest and replant it</source>
+        <translation>Правый клик собирает урожай и сажает его заново</translation>
+    </message>
+    <message>
+        <source>More than 100 new fish and better fishing</source>
+        <translation>Больше 100 новых рыб и улучшенная рыбалка</translation>
+    </message>
+    <message>
+        <source>Create and its add-ons</source>
+        <translation>Create и дополнения к нему</translation>
+    </message>
+    <message>
+        <source>Create with add-ons that are worth having. For NeoForge 1.21.1.</source>
+        <translation>Create и дополнения, которые стоит поставить. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>The mod itself: moving machines made of gears and belts</source>
+        <translation>Сам мод: движущиеся машины из шестерён и ремней</translation>
+    </message>
+    <message>
+        <source>Build airships, planes and cars that really move</source>
+        <translation>Стройте дирижабли, самолёты и автомобили, которые правда движутся</translation>
+    </message>
+    <message>
+        <source>Drill for ore with your machines</source>
+        <translation>Бурите руду с помощью машин</translation>
+    </message>
+    <message>
+        <source>Extra parts you often wish Create had</source>
+        <translation>Детали, которых часто не хватает в Create</translation>
+    </message>
+    <message>
+        <source>Adds electricity and connects Create to other mods</source>
+        <translation>Добавляет электричество и связывает Create с другими модами</translation>
+    </message>
+    <message>
+        <source>Automatic enchanting with your machines</source>
+        <translation>Автоматическое зачаровывание с помощью машин</translation>
+    </message>
+    <message>
+        <source>Lamps, railings and other factory decoration</source>
+        <translation>Лампы, перила и другой декор для фабрик</translation>
+    </message>
+    <message>
+        <source>Seats and furniture for trains and factories</source>
+        <translation>Сиденья и мебель для поездов и фабрик</translation>
+    </message>
+    <message>
+        <source>Slabs, steps and panels that copy any block</source>
+        <translation>Плиты, ступеньки и панели, копирующие любой блок</translation>
+    </message>
+    <message>
+        <source>A jetpack made with Create</source>
+        <translation>Реактивный ранец на основе Create</translation>
+    </message>
+    <message>
+        <source>Machines and automation</source>
+        <translation>Машины и автоматизация</translation>
+    </message>
+    <message>
+        <source>Factories, power and storage that sorts itself. For NeoForge 1.21.1.</source>
+        <translation>Фабрики, энергия и хранилища, которые сортируют сами. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Machines that get more metal out of every ore</source>
+        <translation>Машины, которые получают больше металла из руды</translation>
+    </message>
+    <message>
+        <source>Keep all your items in one searchable network</source>
+        <translation>Все предметы в одной сети с поиском</translation>
+    </message>
+    <message>
+        <source>Big machines, power lines and windmills</source>
+        <translation>Большие машины, линии электропередачи и ветряки</translation>
+    </message>
+    <message>
+        <source>Build a rocket and fly to other planets</source>
+        <translation>Постройте ракету и летите на другие планеты</translation>
+    </message>
+    <message>
+        <source>Chests and barrels with upgrades that sort items</source>
+        <translation>Сундуки и бочки с улучшениями для сортировки</translation>
+    </message>
+    <message>
+        <source>Furnaces that get faster with each upgrade</source>
+        <translation>Печи, которые ускоряются с каждым улучшением</translation>
+    </message>
+    <message>
+        <source>Computers and robots that you program</source>
+        <translation>Компьютеры и роботы, которых программируете вы</translation>
+    </message>
+    <message>
+        <source>Hammers that mine a whole wall at once</source>
+        <translation>Молоты, которые выкапывают сразу целую стену</translation>
+    </message>
+    <message>
+        <source>Better sounds and weather</source>
+        <translation>Звуки и погода</translation>
+    </message>
+    <message>
+        <source>Makes the world feel more alive and changes nothing else. For NeoForge 1.21.1.</source>
+        <translation>Мир кажется живее, а всё остальное не меняется. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Wind, birds and other sounds for each biome</source>
+        <translation>Ветер, птицы и другие звуки для каждого биома</translation>
+    </message>
+    <message>
+        <source>Caves echo and walls block sound</source>
+        <translation>В пещерах есть эхо, а стены глушат звук</translation>
+    </message>
+    <message>
+        <source>Better rain, snow and sandstorms</source>
+        <translation>Улучшенные дождь, снег и песчаные бури</translation>
+    </message>
+    <message>
+        <source>Many small effects you notice while playing</source>
+        <translation>Много мелких эффектов, заметных в игре</translation>
+    </message>
+    <message>
+        <source>Leaves fall from the trees</source>
+        <translation>С деревьев падают листья</translation>
+    </message>
+    <message>
+        <source>Footsteps that match the ground you walk on</source>
+        <translation>Звук шагов зависит от поверхности</translation>
+    </message>
+    <message>
+        <source>Bubbles float up and pop</source>
+        <translation>Пузыри всплывают и лопаются</translation>
+    </message>
+    <message>
+        <source>More animals and mobs</source>
+        <translation>Больше животных и мобов</translation>
+    </message>
+    <message>
+        <source>New animals to find and better versions of old mobs. For NeoForge 1.21.1.</source>
+        <translation>Новые животные и улучшенные старые мобы. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>47 real animals, from deer to elephants</source>
+        <translation>47 настоящих животных, от оленей до слонов</translation>
+    </message>
+    <message>
+        <source>Otters, red pandas and other small animals</source>
+        <translation>Выдры, красные панды и другие зверьки</translation>
+    </message>
+    <message>
+        <source>Fish and other life for empty oceans</source>
+        <translation>Рыбы и другая живность для пустых океанов</translation>
+    </message>
+    <message>
+        <source>Mobs that lost the official votes, and a few others</source>
+        <translation>Мобы, проигравшие официальные голосования, и не только</translation>
+    </message>
+    <message>
+        <source>Frog people who play music in swamp villages</source>
+        <translation>Народ лягушек, играющих музыку в болотных деревнях</translation>
+    </message>
+    <message>
+        <source>A different creeper for each biome</source>
+        <translation>Свой крипер для каждого биома</translation>
+    </message>
+    <message>
+        <source>More than 20 new kinds of endermen</source>
+        <translation>Больше 20 новых видов эндерменов</translation>
+    </message>
+    <message>
+        <source>Nine new golems with their own abilities</source>
+        <translation>Девять новых големов со своими способностями</translation>
+    </message>
+    <message>
+        <source>A trough that feeds your animals for you</source>
+        <translation>Кормушка, которая сама кормит животных</translation>
+    </message>
+    <message>
+        <source>Magic mods</source>
+        <translation>Магические моды</translation>
+    </message>
+    <message>
+        <source>Spells, rituals and magical dimensions. For NeoForge 1.21.1.</source>
+        <translation>Заклинания, ритуалы и магические измерения. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Classic RPG spells you find and cast from books</source>
+        <translation>Классические RPG-заклинания из книг, которые вы находите</translation>
+    </message>
+    <message>
+        <source>Design your own spells and automate with magic</source>
+        <translation>Создавайте свои заклинания и автоматизируйте всё магией</translation>
+    </message>
+    <message>
+        <source>Summon spirits that work for you</source>
+        <translation>Призывайте духов, которые работают на вас</translation>
+    </message>
+    <message>
+        <source>The classic dimension of floating islands</source>
+        <translation>Классическое измерение с парящими островами</translation>
+    </message>
+    <message>
+        <source>A dark dimension lit by stars, with bosses</source>
+        <translation>Тёмное измерение под светом звёзд, с боссами</translation>
+    </message>
+    <message>
+        <source>Become a vampire, or hunt them</source>
+        <translation>Станьте вампиром или охотьтесь на них</translation>
+    </message>
+    <message>
+        <source>Choose the enchantments you want</source>
+        <translation>Выбирайте нужные чары сами</translation>
+    </message>
+    <message>
+        <source>Explains what every enchantment does</source>
+        <translation>Объясняет, что делает каждое зачарование</translation>
+    </message>
+    <message>
+        <source>Mods to play with friends</source>
+        <translation>Моды для игры с друзьями</translation>
+    </message>
+    <message>
+        <source>Good for a shared world or a small server. For NeoForge 1.21.1.</source>
+        <translation>Для общего мира или небольшого сервера. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Let friends join your world without a server</source>
+        <translation>Друзья заходят в ваш мир без сервера</translation>
+    </message>
+    <message>
+        <source>Talk to players who are near you</source>
+        <translation>Говорите с игроками, которые рядом</translation>
+    </message>
+    <message>
+        <source>Teleport between waystones you have found</source>
+        <translation>Телепортируйтесь между найденными путевыми камнями</translation>
+    </message>
+    <message>
+        <source>Wave, dance and make your own emotes</source>
+        <translation>Машите, танцуйте и создавайте свои эмоции</translation>
+    </message>
+    <message>
+        <source>Take pictures and show them to each other</source>
+        <translation>Делайте фото и показывайте их друг другу</translation>
+    </message>
+    <message>
+        <source>Play songs on real instruments</source>
+        <translation>Играйте мелодии на настоящих инструментах</translation>
+    </message>
+    <message>
+        <source>Pick up and carry chests and animals</source>
+        <translation>Поднимайте и носите сундуки и животных</translation>
+    </message>
+    <message>
+        <source>Your items stay with your body when you die</source>
+        <translation>После смерти вещи остаются при вашем теле</translation>
+    </message>
+    <message>
+        <source>Shows who is talking in chat by their face</source>
+        <translation>Показывает в чате лицо того, кто пишет</translation>
+    </message>
+    <message>
+        <source>Pat your pets and your friends</source>
+        <translation>Гладьте питомцев и друзей</translation>
+    </message>
+    <message>
+        <source>Useful everyday mods</source>
+        <translation>Полезные моды на каждый день</translation>
+    </message>
+    <message>
+        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
+        <translation>Карты, рецепты и быстрая сортировка для любого мира. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Look up the recipe for anything</source>
+        <translation>Найдите рецепт любого предмета</translation>
+    </message>
+    <message>
+        <source>Shows the name of what you look at</source>
+        <translation>Показывает название того, на что вы смотрите</translation>
+    </message>
+    <message>
+        <source>A minimap in the corner of your screen</source>
+        <translation>Мини-карта в углу экрана</translation>
+    </message>
+    <message>
+        <source>A full map of everywhere you have been</source>
+        <translation>Полная карта всех мест, где вы были</translation>
+    </message>
+    <message>
+        <source>Move items around faster with the mouse</source>
+        <translation>Быстрее перекладывайте предметы мышью</translation>
+    </message>
+    <message>
+        <source>Sorts your inventory and chests</source>
+        <translation>Сортирует инвентарь и сундуки</translation>
+    </message>
+    <message>
+        <source>See inside a shulker box without placing it</source>
+        <translation>Загляните в шалкеровый ящик, не ставя его</translation>
+    </message>
+    <message>
+        <source>Shows how much hunger each food restores</source>
+        <translation>Показывает, сколько голода утоляет еда</translation>
+    </message>
+    <message>
+        <source>A cleaner F3 screen you can customize</source>
+        <translation>Более понятный экран F3, который можно настроить</translation>
+    </message>
+    <message>
+        <source>Search your controls and find duplicate keys</source>
+        <translation>Поиск по управлению и повторяющимся клавишам</translation>
+    </message>
+    <message>
+        <source>Mods for more FPS</source>
+        <translation>Моды для высокого FPS</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
+        <translation>Добавьте их в любой экземпляр, чтобы игра шла лучше. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Draws the world much faster</source>
+        <translation>Намного быстрее отрисовывает мир</translation>
+    </message>
+    <message>
+        <source>Speeds up mobs, physics and the rest of the game</source>
+        <translation>Ускоряет мобов, физику и остальную игру</translation>
+    </message>
+    <message>
+        <source>Uses less memory</source>
+        <translation>Расходует меньше памяти</translation>
+    </message>
+    <message>
+        <source>Loads faster, uses less memory and fixes bugs</source>
+        <translation>Быстрее загрузка, меньше расход памяти и меньше багов</translation>
+    </message>
+    <message>
+        <source>Skips drawing things you can&apos;t see</source>
+        <translation>Не отрисовывает то, чего вы не видите</translation>
+    </message>
+    <message>
+        <source>Draws menus, text and items faster</source>
+        <translation>Быстрее отрисовывает меню, текст и предметы</translation>
+    </message>
+    <message>
+        <source>Skips hidden sides of leaves and other blocks</source>
+        <translation>Пропускает скрытые стороны листьев и других блоков</translation>
+    </message>
+    <message>
+        <source>Many small speedups that add up</source>
+        <translation>Много мелких ускорений, вместе заметных</translation>
+    </message>
+    <message>
+        <source>Slows the game down while you&apos;re in another window</source>
+        <translation>Замедляет игру, пока вы в другом окне</translation>
+    </message>
+    <message>
+        <source>Joins XP orbs together so they don&apos;t cause lag</source>
+        <translation>Объединяет сферы опыта, чтобы они не вызывали лагов</translation>
+    </message>
+    <message>
+        <source>Travel and camping</source>
+        <translation>Путешествия и походы</translation>
+    </message>
+    <message>
+        <source>More ways to get around and sleep outside. For NeoForge 1.21.1.</source>
+        <translation>Новые способы передвигаться и ночевать под открытым небом. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Sailing ships with cannons</source>
+        <translation>Парусные корабли с пушками</translation>
+    </message>
+    <message>
+        <source>Simple aircraft you can build and fly</source>
+        <translation>Простые летательные аппараты, которые можно построить</translation>
+    </message>
+    <message>
+        <source>More planes for Immersive Aircraft</source>
+        <translation>Больше самолётов для Immersive Aircraft</translation>
+    </message>
+    <message>
+        <source>A backpack with tanks, tools and upgrades</source>
+        <translation>Рюкзак с баками, инструментами и улучшениями</translation>
+    </message>
+    <message>
+        <source>Glide down from high places</source>
+        <translation>Планируйте вниз с высоты</translation>
+    </message>
+    <message>
+        <source>Tents, grills and other things for a camp</source>
+        <translation>Палатки, грили и другие вещи для лагеря</translation>
+    </message>
+    <message>
+        <source>A compass that finds any biome</source>
+        <translation>Компас, который находит любой биом</translation>
+    </message>
+    <message>
+        <source>A compass that finds any structure</source>
+        <translation>Компас, который находит любую постройку</translation>
+    </message>
+    <message>
+        <source>Fly an elytra like a real plane</source>
+        <translation>Летайте на элитрах, как на настоящем самолёте</translation>
+    </message>
+    <message>
+        <source>See what you&apos;re holding while you row</source>
+        <translation>Видно, что у вас в руках, пока вы гребёте</translation>
+    </message>
+    <message>
+        <source>Hidden gems</source>
+        <translation>Скрытые жемчужины</translation>
+    </message>
+    <message>
+        <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
+        <translation>Хорошие моды, о которых пока мало кто знает. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Run your own cafe or restaurant</source>
+        <translation>Откройте своё кафе или ресторан</translation>
+    </message>
+    <message>
+        <source>Lots of new fish, and a better way to catch them</source>
+        <translation>Много новой рыбы и рыбалка поинтереснее</translation>
+    </message>
+    <message>
+        <source>Send letters and packages by pigeon</source>
+        <translation>Отправляйте письма и посылки голубями</translation>
+    </message>
+    <message>
+        <source>Paths appear where you walk often</source>
+        <translation>Там, где вы часто ходите, появляются тропинки</translation>
+    </message>
+    <message>
+        <source>A map that looks like a small model of your world</source>
+        <translation>Карта в виде маленькой модели вашего мира</translation>
+    </message>
+    <message>
+        <source>Leaf piles you can wade through and rake</source>
+        <translation>Кучи листьев: ходите по ним и сгребайте граблями</translation>
+    </message>
+    <message>
+        <source>Many new birds for your world</source>
+        <translation>Много новых птиц для вашего мира</translation>
+    </message>
+    <message>
+        <source>Bond with your horse and breed better ones</source>
+        <translation>Подружитесь с лошадью и выводите лучших лошадей</translation>
+    </message>
+    <message>
+        <source>Clothes you can design yourself</source>
+        <translation>Одежда, которую можно придумать самому</translation>
+    </message>
+    <message>
+        <source>High-five your friends. The strongest ones break blocks</source>
+        <translation>Давайте друзьям пять. Самые сильные хлопки ломают блоки</translation>
+    </message>
+    <message>
+        <source>Christmas mods</source>
+        <translation>Рождественские моды</translation>
+    </message>
+    <message>
+        <source>Trees, lights, presents and holiday food. For NeoForge 1.21.1.</source>
+        <translation>Ёлки, огоньки, подарки и праздничная еда. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>More than 250 decorations, from trees to garlands</source>
+        <translation>Больше 250 украшений, от ёлок до гирлянд</translation>
+    </message>
+    <message>
+        <source>Ride a sled, or let your wolves pull it</source>
+        <translation>Катайтесь на санках или запрягите в них волков</translation>
+    </message>
+    <message>
+        <source>Build snowmen that help you, and fight a snowman boss</source>
+        <translation>Лепите снеговиков-помощников и сразитесь с боссом-снеговиком</translation>
+    </message>
+    <message>
+        <source>Bake gingerbread and make Christmas tea</source>
+        <translation>Пеките имбирные пряники и заваривайте рождественский чай</translation>
+    </message>
+    <message>
+        <source>Wrap presents for your friends with Create machines</source>
+        <translation>Упаковывайте подарки друзьям машинами Create</translation>
+    </message>
+    <message>
+        <source>Giant Christmas trees in the snow, with small gifts inside</source>
+        <translation>Гигантские ёлки в снегу с небольшими подарками внутри</translation>
+    </message>
+    <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>Еда и украшения для японского Нового года</translation>
+    </message>
+    <message>
+        <source>The kitchen that the holiday food is made in</source>
+        <translation>Кухня, на которой готовят праздничную еду</translation>
+    </message>
+    <message>
+        <source>Winter mods</source>
+        <translation>Зимние моды</translation>
+    </message>
+    <message>
+        <source>Deep snow, cold nights and northern lights. For NeoForge 1.21.1.</source>
+        <translation>Глубокий снег, холодные ночи и северное сияние. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Snow piles up and covers stairs, slabs and fences</source>
+        <translation>Снег копится и ложится на ступеньки, плиты и заборы</translation>
+    </message>
+    <message>
+        <source>Northern lights over cold places, and tools made from them</source>
+        <translation>Северное сияние над холодными краями и инструменты из него</translation>
+    </message>
+    <message>
+        <source>Snowflakes in the air and frost on windows</source>
+        <translation>Снежинки в воздухе и иней на окнах</translation>
+    </message>
+    <message>
+        <source>Snow under the trees too</source>
+        <translation>Снег есть и под деревьями</translation>
+    </message>
+    <message>
+        <source>Snow golems with new faces, hats and abilities</source>
+        <translation>Снежные големы с новыми лицами, шапками и способностями</translation>
+    </message>
+    <message>
+        <source>Dress warmly, or you freeze</source>
+        <translation>Одевайтесь теплее, иначе замёрзнете</translation>
+    </message>
+    <message>
+        <source>Small tents in the snow, with loot inside</source>
+        <translation>Маленькие палатки в снегу с добычей внутри</translation>
+    </message>
+    <message>
+        <source>New cold biomes, plants and enemies</source>
+        <translation>Новые холодные биомы, растения и враги</translation>
+    </message>
+    <message>
+        <source>Snow leopards you can tame</source>
+        <translation>Снежные барсы, которых можно приручить</translation>
+    </message>
+    <message>
+        <source>Freeze mobs with a snowball</source>
+        <translation>Замораживайте мобов снежками</translation>
+    </message>
+    <message>
+        <source>Best shaders to start with</source>
+        <translation>С каких шейдеров начать</translation>
+    </message>
+    <message>
+        <source>Popular shaders that look good everywhere. Install Iris, then use one shader at a time.</source>
+        <translation>Популярные шейдеры, которые красивы везде. Установите Iris и включайте шейдеры по одному.</translation>
+    </message>
+    <message>
+        <source>Keeps the Minecraft style, with great light and water</source>
+        <translation>Сохраняет стиль Minecraft, с отличным светом и водой</translation>
+    </message>
+    <message>
+        <source>The same shader with a more realistic look</source>
+        <translation>Тот же шейдер, но реалистичнее</translation>
+    </message>
+    <message>
+        <source>Bright and colorful, and a favorite for years</source>
+        <translation>Яркий и красочный, любимец игроков уже много лет</translation>
+    </message>
+    <message>
+        <source>Soft, natural light and beautiful skies</source>
+        <translation>Мягкий естественный свет и красивое небо</translation>
+    </message>
+    <message>
+        <source>Fantasy colors, with lamps that cast colored light</source>
+        <translation>Сказочные цвета и лампы с цветным светом</translation>
+    </message>
+    <message>
+        <source>A different mood for every place and weather</source>
+        <translation>Своё настроение для каждого места и погоды</translation>
+    </message>
+    <message>
+        <source>Like the Super Duper Graphics Pack that never came out</source>
+        <translation>В духе так и не вышедшего Super Duper Graphics Pack</translation>
+    </message>
+    <message>
+        <source>The mod that loads all of these</source>
+        <translation>Мод, который загружает все эти шейдеры</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>Шейдеры для слабых ПК</translation>
+    </message>
+    <message>
+        <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
+        <translation>Тени и красивый свет без большой потери FPS. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>Turn each effect on or off to fit your PC</source>
+        <translation>Включайте и отключайте эффекты под свой ПК</translation>
+    </message>
+    <message>
+        <source>Very light, and still has shadows and reflections</source>
+        <translation>Очень лёгкий, но с тенями и отражениями</translation>
+    </message>
+    <message>
+        <source>Made for speed, with higher settings if you want them</source>
+        <translation>Сделан ради скорости, но настройки можно поднять</translation>
+    </message>
+    <message>
+        <source>A fancier version of MakeUp that is still fast</source>
+        <translation>Более красивая версия MakeUp, по-прежнему быстрая</translation>
+    </message>
+    <message>
+        <source>Vanilla with shadows and reflections added</source>
+        <translation>Ванильный вид плюс тени и отражения</translation>
+    </message>
+    <message>
+        <source>Colored light from torches and lamps</source>
+        <translation>Цветной свет от факелов и ламп</translation>
+    </message>
+    <message>
+        <source>Improves the vanilla look instead of replacing it</source>
+        <translation>Улучшает ванильный вид, а не заменяет его</translation>
+    </message>
+    <message>
+        <source>A classic that runs on almost any PC</source>
+        <translation>Классика, которая идёт почти на любом ПК</translation>
+    </message>
+    <message>
+        <source>Shaders with a special style</source>
+        <translation>Шейдеры с особым стилем</translation>
+    </message>
+    <message>
+        <source>Make Minecraft look like a painting or an old video. Use one at a time.</source>
+        <translation>Minecraft как картина или старое видео. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>Looks painted, and runs well</source>
+        <translation>Выглядит как рисунок и хорошо идёт</translation>
+    </message>
+    <message>
+        <source>Brush strokes and drawn outlines</source>
+        <translation>Мазки кисти и нарисованные контуры</translation>
+    </message>
+    <message>
+        <source>Soft pastel colors with several presets</source>
+        <translation>Мягкие пастельные цвета и несколько пресетов</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>Похоже на старую кассету VHS</translation>
+    </message>
+    <message>
+        <source>Looks like a PlayStation 1 game</source>
+        <translation>Похоже на игру для PlayStation 1</translation>
+    </message>
+    <message>
+        <source>Line graphics like a computer from the 80s</source>
+        <translation>Графика из линий, как на компьютерах 80-х</translation>
+    </message>
+    <message>
+        <source>Realistic shaders</source>
+        <translation>Реалистичные шейдеры</translation>
+    </message>
+    <message>
+        <source>The most lifelike light, water and skies. You need a good graphics card. Use one at a time.</source>
+        <translation>Самые правдоподобные свет, вода и небо. Нужна хорошая видеокарта. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>High quality, with realistic light and clouds</source>
+        <translation>Высокое качество, реалистичные свет и облака</translation>
+    </message>
+    <message>
+        <source>Realistic, with a good balance of looks and speed</source>
+        <translation>Реалистичный, с хорошим балансом красоты и скорости</translation>
+    </message>
+    <message>
+        <source>Realistic with a style of its own, up to 1.21.4</source>
+        <translation>Реалистичный, но со своим стилем, до 1.21.4</translation>
+    </message>
+    <message>
+        <source>Warm, foggy and a bit dreamy</source>
+        <translation>Тёплый, туманный и немного мечтательный</translation>
+    </message>
+    <message>
+        <source>Looks like video from a body camera</source>
+        <translation>Похоже на запись с нагрудной камеры</translation>
+    </message>
+    <message>
+        <source>Every torch and lamp casts sharp, colored shadows, up to 1.21.10</source>
+        <translation>Каждый факел и лампа дают чёткие цветные тени, до 1.21.10</translation>
+    </message>
+    <message>
+        <source>Horror shaders</source>
+        <translation>Хоррор-шейдеры</translation>
+    </message>
+    <message>
+        <source>Fog and darkness for horror packs and scary maps. Use one at a time.</source>
+        <translation>Туман и темнота для хоррор-сборок и страшных карт. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>A spooky version of Complementary</source>
+        <translation>Жуткая версия Complementary</translation>
+    </message>
+    <message>
+        <source>The shader made for the Fear Nightfall modpack</source>
+        <translation>Шейдер, созданный для сборки Fear Nightfall</translation>
+    </message>
+    <message>
+        <source>A newer shader by the maker of Insanity</source>
+        <translation>Более новый шейдер от автора Insanity</translation>
+    </message>
+    <message>
+        <source>Thick fog that hides what is coming</source>
+        <translation>Густой туман, скрывающий то, что приближается</translation>
+    </message>
+    <message>
+        <source>Gives you a flashlight</source>
+        <translation>Даёт вам фонарик</translation>
+    </message>
+    <message>
+        <source>Old beta Minecraft, but eerie</source>
+        <translation>Старая бета Minecraft, только жуткая</translation>
+    </message>
+    <message>
+        <source>Winter shaders</source>
+        <translation>Зимние шейдеры</translation>
+    </message>
+    <message>
+        <source>Snow on the ground and lights in the sky. Use one shader at a time.</source>
+        <translation>Снег на земле и сияние в небе. Включайте шейдеры по одному.</translation>
+    </message>
+    <message>
+        <source>Turn on winter in its settings with Euphoria Patches</source>
+        <translation>С Euphoria Patches в настройках можно включить зиму</translation>
+    </message>
+    <message>
+        <source>Adds the winter setting to Complementary</source>
+        <translation>Добавляет зиму в настройки Complementary</translation>
+    </message>
+    <message>
+        <source>Covers the whole world in snow, up to 1.21.6</source>
+        <translation>Укрывает весь мир снегом, до 1.21.6</translation>
+    </message>
+    <message>
+        <source>Northern lights every night</source>
+        <translation>Северное сияние каждую ночь</translation>
+    </message>
+    <message>
+        <source>Northern lights and glowing fireflies</source>
+        <translation>Северное сияние и светящиеся светлячки</translation>
+    </message>
+    <message>
+        <source>Northern lights and lamps in many colors</source>
+        <translation>Северное сияние и разноцветные лампы</translation>
+    </message>
+    <message>
+        <source>Loads all of these shaders</source>
+        <translation>Загружает все эти шейдеры</translation>
+    </message>
+    <message>
+        <source>Texture packs close to vanilla</source>
+        <translation>Наборы текстур, близкие к ванильным</translation>
+    </message>
+    <message>
+        <source>Fresh textures that still look like Minecraft. Use one at a time.</source>
+        <translation>Свежие текстуры, но это всё тот же Minecraft. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>The original textures with twice the detail</source>
+        <translation>Оригинальные текстуры с удвоенной детализацией</translation>
+    </message>
+    <message>
+        <source>Simple and colorful, like the trailers</source>
+        <translation>Простые и яркие, как в трейлерах</translation>
+    </message>
+    <message>
+        <source>Crisp pixel art with brighter colors</source>
+        <translation>Чёткий пиксель-арт с более яркими цветами</translation>
+    </message>
+    <message>
+        <source>Every texture redrawn in a playful style</source>
+        <translation>Все текстуры перерисованы в игривом стиле</translation>
+    </message>
+    <message>
+        <source>Many small fixes and improvements to vanilla</source>
+        <translation>Много мелких исправлений и улучшений ванильной игры</translation>
+    </message>
+    <message>
+        <source>Faithful with four times the detail</source>
+        <translation>Faithful, но в четыре раза детальнее</translation>
+    </message>
+    <message>
+        <source>Medieval and fantasy textures</source>
+        <translation>Средневековые и фэнтезийные текстуры</translation>
+    </message>
+    <message>
+        <source>Good for castles, villages and RPG worlds. Use one at a time.</source>
+        <translation>Для замков, деревень и RPG-миров. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>A medieval fantasy look for the whole game</source>
+        <translation>Средневековое фэнтези для всей игры</translation>
+    </message>
+    <message>
+        <source>Made for kingdoms and villages</source>
+        <translation>Создан для королевств и деревень</translation>
+    </message>
+    <message>
+        <source>Detailed textures inspired by RPGs and magic</source>
+        <translation>Детальные текстуры в духе RPG и магии</translation>
+    </message>
+    <message>
+        <source>A warm, rustic take on classic Minecraft</source>
+        <translation>Тёплый деревенский вид классического Minecraft</translation>
+    </message>
+    <message>
+        <source>The fantasy pack from the console edition</source>
+        <translation>Фэнтезийный набор из консольной версии</translation>
+    </message>
+    <message>
+        <source>Painted medieval textures, around since 2012</source>
+        <translation>Рисованные средневековые текстуры, известны с 2012 года</translation>
+    </message>
+    <message>
+        <source>A magical look that is still being finished</source>
+        <translation>Волшебный стиль, работа над которым ещё идёт</translation>
+    </message>
+    <message>
+        <source>Textures made for shaders</source>
+        <translation>Текстуры для шейдеров</translation>
+    </message>
+    <message>
+        <source>With a shader on, these get depth and real reflections. Use one texture pack at a time.</source>
+        <translation>С шейдером у них появляются объём и настоящие отражения. Включайте наборы текстур по одному.</translation>
+    </message>
+    <message>
+        <source>Realistic textures in vanilla colors</source>
+        <translation>Реалистичные текстуры в ванильных цветах</translation>
+    </message>
+    <message>
+        <source>Detailed, and still looks like vanilla</source>
+        <translation>Детальные, но всё ещё похожи на ванильные</translation>
+    </message>
+    <message>
+        <source>Keeps the 16x textures and adds depth</source>
+        <translation>Сохраняет текстуры 16x и добавляет объём</translation>
+    </message>
+    <message>
+        <source>Extra detail with a pixel look</source>
+        <translation>Больше деталей в пиксельном стиле</translation>
+    </message>
+    <message>
+        <source>Free sample of a realistic pack in 128x</source>
+        <translation>Бесплатный образец реалистичного набора в 128x</translation>
+    </message>
+    <message>
+        <source>Vanilla style with connected textures</source>
+        <translation>Ванильный стиль с соединёнными текстурами</translation>
+    </message>
+    <message>
+        <source>A shader that supports these textures</source>
+        <translation>Шейдер, который поддерживает эти текстуры</translation>
+    </message>
+    <message>
+        <source>Connects textures, which Patrix and Vanilla Mashup need</source>
+        <translation>Соединяет текстуры, нужен для Patrix и Vanilla Mashup</translation>
+    </message>
+    <message>
+        <source>Loads the shader</source>
+        <translation>Загружает шейдер</translation>
+    </message>
+    <message>
+        <source>Animated mobs and 3D items</source>
+        <translation>Анимированные мобы и 3D-предметы</translation>
+    </message>
+    <message>
+        <source>These all work together. The two mods are needed for the animations.</source>
+        <translation>Всё это работает вместе. Для анимаций нужны оба мода.</translation>
+    </message>
+    <message>
+        <source>New animations for mobs all over the game</source>
+        <translation>Новые анимации для мобов по всей игре</translation>
+    </message>
+    <message>
+        <source>Official add-ons with more details and variants</source>
+        <translation>Официальные дополнения: больше деталей и вариантов</translation>
+    </message>
+    <message>
+        <source>The same style of animation for players</source>
+        <translation>Анимации в том же стиле для игроков</translation>
+    </message>
+    <message>
+        <source>Food in 3D that you can see being eaten</source>
+        <translation>Еда в 3D, и видно, как её едят</translation>
+    </message>
+    <message>
+        <source>Buckets in 3D</source>
+        <translation>Вёдра в 3D</translation>
+    </message>
+    <message>
+        <source>Flowers and plants in 3D in your hand</source>
+        <translation>Цветы и растения в руке в 3D</translation>
+    </message>
+    <message>
+        <source>Lets packs change the shape of mobs</source>
+        <translation>Позволяет наборам менять форму мобов</translation>
+    </message>
+    <message>
+        <source>Lets packs change the textures of mobs</source>
+        <translation>Позволяет наборам менять текстуры мобов</translation>
+    </message>
+    <message>
+        <source>Small packs to combine</source>
+        <translation>Небольшие наборы, которые сочетаются</translation>
+    </message>
+    <message>
+        <source>Each one changes a single thing, so you can use them all.</source>
+        <translation>Каждый меняет что-то одно, так что можно включить все.</translation>
+    </message>
+    <message>
+        <source>Fuller, bushier leaves</source>
+        <translation>Более густая и пышная листва</translation>
+    </message>
+    <message>
+        <source>Prettier crops, also with Farmer&apos;s Delight</source>
+        <translation>Красивые посевы, в том числе из Farmer&apos;s Delight</translation>
+    </message>
+    <message>
+        <source>Lanterns and chains in 3D</source>
+        <translation>Фонари и цепи в 3D</translation>
+    </message>
+    <message>
+        <source>Rails in 3D</source>
+        <translation>Рельсы в 3D</translation>
+    </message>
+    <message>
+        <source>Ladders in 3D</source>
+        <translation>Лестницы в 3D</translation>
+    </message>
+    <message>
+        <source>A square sun and moon in 3D</source>
+        <translation>Квадратные солнце и луна в 3D</translation>
+    </message>
+    <message>
+        <source>See armor trims in your inventory</source>
+        <translation>Отделка брони видна в инвентаре</translation>
+    </message>
+    <message>
+        <source>A different book for each enchantment</source>
+        <translation>Своя книга для каждого зачарования</translation>
+    </message>
+    <message>
+        <source>Fire that doesn&apos;t cover your screen</source>
+        <translation>Огонь, который не закрывает экран</translation>
+    </message>
+    <message>
+        <source>Grass blocks are green on every side</source>
+        <translation>Дёрн зелёный со всех сторон</translation>
+    </message>
+    <message>
+        <source>Better-looking menus</source>
+        <translation>Красивые меню</translation>
+    </message>
+    <message>
+        <source>New looks for the inventory and other screens. Use one at a time.</source>
+        <translation>Новый вид инвентаря и других экранов. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>The normal menus in dark mode</source>
+        <translation>Обычные меню в тёмной теме</translation>
+    </message>
+    <message>
+        <source>Dark, with a different look for each block</source>
+        <translation>Тёмный, со своим видом для каждого блока</translation>
+    </message>
+    <message>
+        <source>A small pixel scene in every menu</source>
+        <translation>Маленькая пиксельная сценка в каждом меню</translation>
+    </message>
+    <message>
+        <source>Menus in the colors of the block you open</source>
+        <translation>Меню в цветах блока, который вы открыли</translation>
+    </message>
+    <message>
+        <source>Clean and modern, and covers many mods</source>
+        <translation>Чистый современный вид, поддерживает много модов</translation>
+    </message>
+    <message>
+        <source>Menus covered in vines and flowers</source>
+        <translation>Меню, увитые лозами и цветами</translation>
+    </message>
+    <message>
+        <source>Christmas textures</source>
+        <translation>Рождественские текстуры</translation>
+    </message>
+    <message>
+        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation>Выберите один из первых пяти, затем добавьте маленькие. Большинство — для версий от 1.21.1 до 1.21.11.</translation>
+    </message>
+    <message>
+        <source>Christmas in the normal Minecraft style</source>
+        <translation>Рождество в обычном стиле Minecraft</translation>
+    </message>
+    <message>
+        <source>Candy canes, gift bundles and gingerbread cookies</source>
+        <translation>Леденцы-трости, мешки с подарками и имбирное печенье</translation>
+    </message>
+    <message>
+        <source>Christmas leaves, chests and signs</source>
+        <translation>Рождественские листья, сундуки и таблички</translation>
+    </message>
+    <message>
+        <source>The festive pack from the console edition, with its music</source>
+        <translation>Праздничный набор из консольной версии, с его музыкой</translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>Укрывает всё снегом. С Sodium нужен ещё один мод</translation>
+    </message>
+    <message>
+        <source>Santa hats for almost every mob</source>
+        <translation>Шапки Санты почти для всех мобов</translation>
+    </message>
+    <message>
+        <source>Frosty menus, with baubles for hearts</source>
+        <translation>Морозные меню и ёлочные шары вместо сердец</translation>
+    </message>
+    <message>
+        <source>Christmas chests, all year long</source>
+        <translation>Рождественские сундуки круглый год</translation>
+    </message>
+    <message>
+        <source>Needed for the Santa hats and some full packs</source>
+        <translation>Нужен для шапок Санты и некоторых полных наборов</translation>
+    </message>
+    <message>
+        <source>A new world without mods</source>
+        <translation>Новый мир без модов</translation>
+    </message>
+    <message>
+        <source>Biomes, villages and dungeons that also work on a vanilla server. Made to be used together.</source>
+        <translation>Биомы, деревни и подземелья, которые работают и на ванильном сервере. Рассчитаны на использование вместе.</translation>
+    </message>
+    <message>
+        <source>Almost 100 new biomes</source>
+        <translation>Почти 100 новых биомов</translation>
+    </message>
+    <message>
+        <source>Huge mountains, in the version made for Terralith</source>
+        <translation>Огромные горы, версия специально для Terralith</translation>
+    </message>
+    <message>
+        <source>Small structures in a vanilla style</source>
+        <translation>Небольшие постройки в ванильном стиле</translation>
+    </message>
+    <message>
+        <source>Villages that float on the ocean</source>
+        <translation>Деревни, плавающие в океане</translation>
+    </message>
+    <message>
+        <source>Survival extras without mods</source>
+        <translation>Дополнения для выживания без модов</translation>
+    </message>
+    <message>
+        <source>Handy features for a world with friends. You can use them all together.</source>
+        <translation>Удобные функции для мира с друзьями. Можно включить все вместе.</translation>
+    </message>
+    <message>
+        <source>More than 30 small improvements</source>
+        <translation>Больше 30 небольших улучшений</translation>
+    </message>
+    <message>
+        <source>Mine a whole ore vein at once</source>
+        <translation>Добывайте всю рудную жилу сразу</translation>
+    </message>
+    <message>
+        <source>Cut down a whole tree at once</source>
+        <translation>Срубайте дерево целиком</translation>
+    </message>
+    <message>
+        <source>Travel quickly between waystones</source>
+        <translation>Быстро перемещайтесь между путевыми камнями</translation>
+    </message>
+    <message>
+        <source>Torches light the way while you hold them</source>
+        <translation>Факелы светят, пока вы держите их в руке</translation>
+    </message>
+    <message>
+        <source>More than 1,000 new advancements</source>
+        <translation>Больше 1000 новых достижений</translation>
+    </message>
+    <message>
+        <source>More than 500 new stonecutter recipes</source>
+        <translation>Больше 500 новых рецептов для камнереза</translation>
+    </message>
+    <message>
+        <source>Call your horse with a goat horn</source>
+        <translation>Зовите лошадь козьим рогом</translation>
+    </message>
+    <message>
+        <source>Tougher mobs and dungeons</source>
+        <translation>Опасные мобы и подземелья</translation>
+    </message>
+    <message>
+        <source>More danger and more reasons to go looking for it. You can use them all together.</source>
+        <translation>Больше опасностей и поводов их искать. Можно включить все вместе.</translation>
+    </message>
+    <message>
+        <source>A longer and harder Ender Dragon fight</source>
+        <translation>Более долгая и сложная битва с Эндер-драконом</translation>
+    </message>
+    <message>
+        <source>Mobs get stronger the longer you play</source>
+        <translation>Чем дольше вы играете, тем сильнее мобы</translation>
+    </message>
+    <message>
+        <source>New looks for zombies, skeletons and more</source>
+        <translation>Новый вид зомби, скелетов и других мобов</translation>
+    </message>
+    <message>
+        <source>More than 30 underground dungeons</source>
+        <translation>Больше 30 подземелий</translation>
+    </message>
+    <message>
+        <source>A better stronghold to search</source>
+        <translation>Улучшенная крепость Энда</translation>
+    </message>
+    <message>
+        <source>A better ancient city to sneak through</source>
+        <translation>Улучшенный древний город, где лучше красться</translation>
+    </message>
+    <message>
+        <source>Bigger pillager outposts to raid</source>
+        <translation>Большие аванпосты разбойников для набегов</translation>
+    </message>
+    <message>
+        <source>Ocean monuments with new rooms and loot</source>
+        <translation>Подводные крепости с новыми комнатами и добычей</translation>
+    </message>
+    <message>
+        <source>Decoration without mods</source>
+        <translation>Декор без модов</translation>
+    </message>
+    <message>
+        <source>Furniture and details for your builds. You can use them all together.</source>
+        <translation>Мебель и детали для построек. Можно включить все вместе.</translation>
+    </message>
+    <message>
+        <source>Furniture in a vanilla style</source>
+        <translation>Мебель в ванильном стиле</translation>
+    </message>
+    <message>
+        <source>Hanging chains and ropes, also used as ziplines</source>
+        <translation>Подвесные цепи и верёвки, по которым можно съезжать</translation>
+    </message>
+    <message>
+        <source>Hang banners like flags</source>
+        <translation>Вывешивайте флаги, как настоящие</translation>
+    </message>
+    <message>
+        <source>Bed covers made from your banners</source>
+        <translation>Покрывала для кроватей из ваших флагов</translation>
+    </message>
+    <message>
+        <source>Put any plant in a pot</source>
+        <translation>Сажайте в горшок любое растение</translation>
+    </message>
+    <message>
+        <source>Racks to show off tools and weapons</source>
+        <translation>Стойки, чтобы выставить инструменты и оружие</translation>
+    </message>
+    <message>
+        <source>Armor stands with arms</source>
+        <translation>Стойки для брони с руками</translation>
+    </message>
+    <message>
+        <source>More than 100 new paintings</source>
+        <translation>Больше 100 новых картин</translation>
+    </message>
+    <message>
+        <source>Christmas without mods</source>
+        <translation>Рождество без модов</translation>
+    </message>
+    <message>
+        <source>Use them all together on Minecraft 1.21.7 to 1.21.11.</source>
+        <translation>Используйте все вместе в Minecraft от 1.21.7 до 1.21.11.</translation>
+    </message>
+    <message>
+        <source>32 decorations to place around your house</source>
+        <translation>32 украшения для вашего дома</translation>
+    </message>
+    <message>
+        <source>Wrap items as presents for your friends</source>
+        <translation>Упаковывайте предметы в подарки для друзей</translation>
+    </message>
+    <message>
+        <source>Snow instead of rain, even in the desert</source>
+        <translation>Снег вместо дождя, даже в пустыне</translation>
+    </message>
+    <message>
+        <source>Ice castles to find in cold places</source>
+        <translation>Ледяные замки в холодных краях</translation>
+    </message>
+    <message>
+        <source>Snow golems that really hurt monsters</source>
+        <translation>Снежные големы, которые правда ранят монстров</translation>
     </message>
 </context>
 <context>

@@ -256,6 +256,8 @@ When two people changed the same mod, both sides are shown and somebody chooses;
 
 **What you get.** Discover opens on a page that is new every day: five projects at the top with their own pictures, what is rising (grew at least twice as fast as others its size), what goes with a pack you play, collections with a cover and a line on why each project is in there (a whole one can go into favorites or an instance in one step), what is new and already loved, and quiet favorites. A section with nothing to say is left out. When a site cannot be reached, the sections it feeds stay as they were yesterday and are tried again half an hour later. Everything knows what you have: installed, update waiting, queued. The page is there at once from what was saved, also offline.
 
+Portal has 43 collections of its own, up to three of each kind a week. Six are for Christmas and winter (their ID starts with `xmas-`): they lead every page in the weeks of 21 and 28 December and are not there otherwise.
+
 **Where.** Discover, below the search, until you search or filter. The search is as it was.
 
 **Files.** `launcher/discover/FrontPicks.*`, `FrontPlan.*`, `launcher/ui/shell/StorefrontBackend.*`, `launcher/qml/Portal/discover/store/`. Service: `src/shelf.ts`, `src/rising.ts`. Website: the admin page's Discover tab, `src/js/_shelf.js`.
