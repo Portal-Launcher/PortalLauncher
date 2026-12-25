@@ -40329,6 +40329,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Местоположение</translation>
     </message>
     <message>
+        <source>Add a description</source>
+        <translation>Добавить описание</translation>
+    </message>
+    <message>
         <source>Change your description</source>
         <translation>Изменить описание</translation>
     </message>

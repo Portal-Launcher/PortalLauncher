@@ -2,8 +2,11 @@
 #include "HomeShade.h"
 
 #include <QImageReader>
+#include <QUrlQuery>
 
 #include <algorithm>
+
+#include "discover/DiscoverParse.h"
 
 namespace Portal::Home {
 
@@ -38,6 +41,19 @@ QColor colorBehindWords(const QString& path)
     if (full.isValid())
         reader.setScaledSize(full.scaled(96, 54, Qt::KeepAspectRatio).expandedTo(QSize(1, 1)));
     return colorBehindWords(reader.read());
+}
+
+QString pictureFile(const QUrl& picture, const std::function<QString(const QString&)>& kept)
+{
+    if (picture.scheme() == QLatin1String("qrc"))
+        return QLatin1Char(':') + picture.path();
+    if (picture.scheme() != QLatin1String("image"))
+        return picture.toLocalFile();
+    if (picture.host() == QLatin1String("discover"))
+        return kept(Discovery::remoteImageUrl(picture.path(QUrl::FullyEncoded).mid(1)));
+    if (picture.path() == QLatin1String("/file"))
+        return QUrlQuery(picture).queryItemValue(QStringLiteral("path"), QUrl::FullyDecoded);
+    return {};
 }
 
 }  // namespace Portal::Home

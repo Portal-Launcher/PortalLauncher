@@ -40049,6 +40049,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Localisation</translation>
     </message>
     <message>
+        <source>Add a description</source>
+        <translation>Ajouter une description</translation>
+    </message>
+    <message>
         <source>Change your description</source>
         <translation>Modifier votre description</translation>
     </message>

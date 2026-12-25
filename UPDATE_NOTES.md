@@ -62,6 +62,7 @@ After 2.3.1.
   location right on your banner and pick the background, cape and links under it, with the rest of your profile in view. You
   can also click a line to change it. "View as" is always on top, so you can check what a friend or everyone sees.
 - Profiles show the most played packs first, with friends, links and comments beside them.
+- The background picture on profiles is shown as it is, without a dark shadow over it or behind the words.
 - **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.

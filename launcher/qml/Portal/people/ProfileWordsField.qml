@@ -64,7 +64,7 @@ Item {
 
         background: Rectangle {
             radius: Theme.radius
-            color: Theme.alpha(Theme.obsidian, area.activeFocus ? 0.7 : area.hovered ? 0.55 : 0.4)
+            color: Theme.alpha(Theme.obsidian, area.activeFocus ? 0.78 : area.hovered ? 0.68 : 0.58)
             border.width: 1
             border.color: area.activeFocus ? Theme.accent : area.hovered ? Theme.onArtLineStrong : Theme.onArtLine
             Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -84,6 +84,8 @@ Item {
             anchors.rightMargin: 10
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 6
+            // Said when it matters: while writing, and when it is too long.
+            visible: area.activeFocus || field.tooLong
             text: field.lines > 4 ? qsTr("%1 of 4 lines").arg(field.lines) : qsTr("%1 of 300").arg(field.letters)
             role: "small"
             tabular: true

@@ -16,6 +16,8 @@ FocusScope {
 
     // ---- What is typed
 
+    // Nothing is written or picked while a save is on its way: it would be lost with the answer.
+    readonly property bool locked: muted || page !== null && page.finishing
     property var draft: fresh()
     // What it was begun from: only what differs from that was changed here, and only that is sent. Everything else is as
     // the account has it, also when the website or another PC changed it since.
@@ -242,7 +244,7 @@ FocusScope {
                                 border.color: choice.on ? Theme.accent : pictureOver.hovered ? Theme.onArtLineStrong : Theme.onArtRim
                                 FocusRing { visible: choice.activeFocus }
                             }
-                            Tip { text: choice.title; shown: pictureOver.hovered }
+                            Tip { text: choice.title; shown: pictureOver.hovered || choice.activeFocus }
                             HoverHandler { id: pictureOver; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: choice.pick() }
                         }

@@ -26,6 +26,9 @@ FocusScope {
     function openPlace(name) {
         if (place === name)
             return
+        // What was typed is kept, and is there again with the next Edit.
+        if (editing)
+            edit(false)
         place = name
         side.contentY = 0
     }
@@ -234,6 +237,8 @@ FocusScope {
     function edit(on, line) {
         toEdit = false
         finishing = false
+        if (on && !editing)
+            banner.hold()
         editing = on
         side.contentY = 0
         if (on) {
@@ -244,6 +249,8 @@ FocusScope {
             Qt.callLater(() => page.forceActiveFocus())
         }
     }
+    // What the counts and links show. While you write, the links you have picked so far.
+    readonly property var told: typed ? Object.assign({}, facts, { links: (mine.connections || []).filter(c => typed.links.indexOf(c.site) >= 0) }) : facts
     function openPrivacy() {
         page.navigate("settings", { section: "portal", row: "profile" })
     }
@@ -264,6 +271,8 @@ FocusScope {
         target: People
         // The choice did not get there: it is as it was, and the player sees that before anything is shown to anybody.
         function onRefused() { page.finishing = false }
+        // Signed out while it was on its way: what was typed is still there to be saved again.
+        function onAvailableChanged() { if (!People.available) page.finishing = false }
     }
 
     onPersonIdChanged: {
@@ -626,13 +635,13 @@ FocusScope {
                 active: page.editing
                 visible: active
                 width: parent.width
-                sourceComponent: ProfileEdit { page: here }
+                sourceComponent: ProfileEdit { page: here; enabled: !page.finishing }
             }
 
             // ---- Who they are, in a line or two
 
             Column {
-                visible: page.place === "overview" && !page.editing
+                visible: page.place === "overview" && (!page.editing || !body.wide)
                 width: parent.width
                 topPadding: height > 20 ? 20 : 0
                 spacing: 16
@@ -640,7 +649,7 @@ FocusScope {
                 ProfileFacts {
                     visible: !body.wide && any
                     width: parent.width
-                    profile: page.facts
+                    profile: page.told
                     lists: page.openLists
                     onListRequested: list => page.openFollows(list)
                     onCopyRequested: text => player.copy(text)
@@ -1091,7 +1100,7 @@ FocusScope {
                         id: besideFacts
                         visible: body.wide && any
                         width: parent.width
-                        profile: page.facts
+                        profile: page.told
                         lists: page.openLists
                         onListRequested: list => page.openFollows(list)
                         onCopyRequested: text => player.copy(text)
@@ -1169,6 +1178,46 @@ FocusScope {
         }
     }
 
+    // ---- While you pick a background further down than the card: a strip of the card, so you see what you pick
+
+    Rectangle {
+        id: strip
+        objectName: "personStrip"
+        readonly property bool wanted: page.editing && !page.versus && side.contentY > banner.y + banner.height - bar.height - 90
+        visible: opacity > 0
+        opacity: wanted ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+        y: bar.height - 4
+        width: parent.width - 1
+        height: 96
+        color: Theme.window
+        Accessible.ignored: true
+
+        HomeArt {
+            id: stripArt
+            x: body.x
+            width: body.width
+            height: 84
+            source: banner.picture
+            radius: Theme.radiusLg
+            zoom: 1
+            scrim: 0
+            side: 0
+            focusY: 0.4
+        }
+        Label {
+            id: stripName
+            x: body.x + 18
+            width: Math.min(implicitWidth, body.width - 36)
+            anchors.verticalCenter: stripArt.verticalCenter
+            text: page.name
+            role: "hero"
+            font.capitalization: Font.MixedCase
+            font.pixelSize: 38
+            color: Theme.onArt
+        }
+    }
+
     // ---- What was typed, and the two things to do with it
 
     Rectangle {
@@ -1207,7 +1256,7 @@ FocusScope {
             Button {
                 objectName: "personEditSave"
                 variant: "primary"
-                enabled: saveBar.dirty && !page.finishing && editor.item.wrong.length === 0
+                enabled: saveBar.dirty && !page.finishing && People.available && editor.item.wrong.length === 0
                 busy: page.finishing
                 text: qsTr("Save")
                 onClicked: page.save()

@@ -39768,6 +39768,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>所在地</translation>
     </message>
     <message>
+        <source>Add a description</source>
+        <translation>添加简介</translation>
+    </message>
+    <message>
         <source>Change your description</source>
         <translation>更改简介</translation>
     </message>
