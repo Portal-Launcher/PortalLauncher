@@ -898,7 +898,7 @@ FocusScope {
                             // while the library is small, else your week.
                             Loader {
                                 id: filler
-                                readonly property bool trying: page.shot === null && page.smallLibrary && page.picksRow !== null && page.picksRow.shown
+                                readonly property bool trying: page.shot === null && page.smallLibrary && page.picksRow !== null && page.picksRow.shown && !page.picksRow.missed
                                 // Not before the worlds have been read, or it would come and go.
                                 active: panels.filled && Feed.scanned !== false && page.shotsKnown
                                 visible: active
@@ -1045,8 +1045,14 @@ FocusScope {
                     readonly property var own: page.smallLibrary ? page.shelfInstances : []
                     x: page.gutter
                     width: page.usable
-                    height: Math.max(ownRow.visible ? 42 + Math.round(page.placeWidth * 9 / 16) + 56 : 0, picksRow.visible ? picksRow.height : 0)
-                    visible: page.smallLibrary && (own.length > 0 || picksRow.shown)
+                    height: Math.max(ownRow.visible ? 42 + Math.round(page.placeWidth * 9 / 16) + 56 : 0, picksRow.visible || shotsRow.active ? picksRow.height : 0)
+                    visible: page.smallLibrary && (own.length > 0 || picksRow.shown || shotsRow.active)
+                    // The keyboard stays here until there is something to go to.
+                    function waitForPicks() {
+                        few.forceActiveFocus()
+                        if (picksRow.section !== null)
+                            Qt.callLater(picksRow.enter)
+                    }
 
                     HomeSection {
                         visible: few.own.length > 0
@@ -1103,6 +1109,37 @@ FocusScope {
                         onInstallRequested: hit => page.installPick(hit)
                         onInstanceRequested: id => page.openInstance(Library.byId(id))
                         onDiscoverRequested: page.navigate("discover", { type: "modpack" })
+                        onSectionChanged: if (section !== null && few.activeFocus) Qt.callLater(enter)
+                        onLeaving: if (shotsRow.item && shotsRow.item.keyed) few.waitForPicks()
+                    }
+                    Loader {
+                        id: shotsRow
+                        active: picksRow.none && page.shotsKnown
+                        x: picksRow.x
+                        width: picksRow.width
+                        height: picksRow.height
+                        onLoaded: if (few.activeFocus) item.enter()
+                        sourceComponent: HomeShots {
+                            objectName: "homeShots"
+                            // Without the one that has a place of its own beside the hero, and the cover.
+                            shots: page.heroInstance === null ? [] : page.taken.screenshots.all.slice(0, across + 2).filter(s => !page.isCover(s) && (page.shot === null || s.shotId !== page.shot.shotId))
+                            across: picksRow.across
+                            cardWidth: picksRow.cardWidth
+                            between: picksRow.between
+                            placeOf: shot => page.placeOf(shot)
+                            Component.onCompleted: Qt.callLater(() => { if (shotsRow.active) picksRow.aside = true })
+                            onOpened: page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
+                            lost: picksRow.lost
+                            onHeldChanged: picksRow.held = held
+                            Component.onDestruction: if (picksRow) picksRow.held = false
+                            onRetried: keyed => {
+                                // The button goes away while it is looked for. The keyboard waits here for what comes.
+                                if (keyed)
+                                    few.waitForPicks()
+                                picksRow.again()
+                            }
+                            onArrived: card => page.reveal(card)
+                        }
                     }
                 }
 

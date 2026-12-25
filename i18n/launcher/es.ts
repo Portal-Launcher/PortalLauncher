@@ -14245,6 +14245,49 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
 </context>
 <context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>Capturas de pantalla</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>Packs para probar</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>Todas las capturas</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Captura de pantalla</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>No se pueden cargar los packs para probar</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>Los packs para probar aparecerán aquí cuando tengas conexión.</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>El sitio respondió con un error. Suele arreglarse en unos minutos.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
+    </message>
+</context>
+<context>
     <name>HomeWeek</name>
     <message>
         <source>%1 min</source>

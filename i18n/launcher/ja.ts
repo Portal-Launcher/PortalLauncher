@@ -14168,6 +14168,49 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>スクリーンショット</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>試してみたいパック</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>すべてのスクリーンショット</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>スクリーンショット</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>接続なし</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>パックを読み込めません</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>オンラインになると、試してみたいパックがここに表示されます。</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>サイトからエラーが返されました。たいていは数分で直ります。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+</context>
+<context>
     <name>HomeWeek</name>
     <message>
         <source>%1 min</source>
