@@ -173,6 +173,23 @@ Portal builds the same way Prism Launcher does: follow the upstream [build instr
 Free code signing on Windows provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 -->
 
+## Special thanks
+
+Portal is made by one person, but it stands on a lot of other people's work. Thank you to:
+
+- **[Prism Launcher](https://prismlauncher.org)** and everyone who has worked on it. Portal is a fork of Prism, and most of what it can do started there. It also uses Prism's metadata server for its lists of Minecraft, mod loader and Java versions.
+- **[PolyMC](https://github.com/PolyMC/PolyMC)** and **[MultiMC](https://multimc.org)**, which Prism grew out of.
+- **[Modrinth](https://modrinth.com)** for its mods and modpacks, and for Shared Instances, which keeps friends on the same pack.
+- **[CurseForge](https://www.curseforge.com)** for its mods and modpacks.
+- **[Cloudflare](https://www.cloudflare.com)**, where Portal's service runs and stores accounts, friends and saved packs.
+- **[Crafty](https://crafty.gg)** for the names, skins and capes players had before they joined Portal.
+- **[Fabric](https://fabricmc.net)**, **[Forge](https://minecraftforge.net)**, **[NeoForge](https://neoforged.net)** and **[Quilt](https://quiltmc.org)**, and everyone who makes mods, modpacks, resource packs and shaders. Without them there would be nothing to launch.
+- **[Qt](https://www.qt.io)**, which Portal's window is built with, **[Lucide](https://lucide.dev)** for the icons, and **[PackSquash](https://github.com/ComunidadAylas/PackSquash)** for making resource packs smaller.
+- **[GitHub](https://github.com)**, which builds and hosts every download.
+- **Everyone who tests early versions, reports bugs and shares ideas** on [Discord](https://discord.gg/rP5Zq6z3tA) and GitHub.
+
+Being listed here doesn't mean they endorse Portal or are affiliated with it. The libraries Portal uses and their licenses are on the [credits page](https://portallauncher.com/credits) and in [COPYING.md](COPYING.md).
+
 ## License
 
 The launcher code is licensed GPL-3.0-only, the same as the Prism Launcher code it is built on. All upstream copyright notices are kept. The Portal name, logo and banner belong to Portal Launcher and are not covered by the upstream license.
