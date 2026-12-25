@@ -77,7 +77,7 @@ Item {
     readonly property bool mineSlim: outfitSkin ? outfit.slim === true : Wardrobe.current.slim === true
     readonly property var mineCape: Wardrobe.capes.length > 0 ? Wardrobe.capeById(outfitSkin ? outfit.capeId : Wardrobe.current.capeId) : null
 
-    readonly property Item firstButton: join.visible ? join : find.visible ? find : inviteButton
+    readonly property Item firstButton: join.visible ? join : find.visible ? find : inviteButton.visible ? inviteButton : more
     function focusFirst() {
         firstButton.forceActiveFocus(Qt.TabFocusReason)
     }
@@ -188,7 +188,16 @@ Item {
         }
     }
     // They turn to you as you come.
-    onSteppingChanged: them.turnTo(stepping ? -34 : -18, 4)
+    onSteppingChanged: {
+        them.turnTo(stepping ? -34 : -18, 4)
+        if (stepping)
+            stroll.restart()
+    }
+    // You walk up and then stand there: nothing keeps moving for as long as the pointer rests or the game runs.
+    Timer {
+        id: stroll
+        interval: 3500
+    }
 
     // You, made once there is somebody to join and drawn only while you stand there.
     Loader {
@@ -214,8 +223,7 @@ Item {
             interactive: false
             turntable: false
             lookEnabled: false
-            // They keep walking on the spot only as long as the button is pointed at.
-            attended: lead.stepping
+            attended: stroll.running
             restAfter: 1200
             paused: Theme.reduceMotion || !lead.stepping || !Window.active
             floor: false

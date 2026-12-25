@@ -15,8 +15,16 @@ Column {
 
     signal navigate(string page, var args)
 
-    readonly property var items: Friends.requests.map(r => ({ key: "r:" + r.userId, person: r, invite: null }))
-                                        .concat(Friends.invites.map(v => ({ key: "i:" + v.inviteId, person: null, invite: v })))
+    // The pack of a link that was just pasted.
+    property string foundPack: ""
+    // Invites that are opened up, by their id: they stay so when the list changes.
+    property var opened: ({})
+    // First what is going on already or was just asked for, so it is never behind "Show more".
+    readonly property var items: {
+        const packs = Friends.invites.map(v => ({ key: "i:" + v.inviteId, person: null, invite: v }))
+        const now = p => p.invite.state !== "pending" || (foundPack.length > 0 && p.invite.packId === foundPack)
+        return packs.filter(now).concat(Friends.requests.map(r => ({ key: "r:" + r.userId, person: r, invite: null })), packs.filter(p => !now(p)))
+    }
     readonly property int shown: all || items.length <= limit ? items.length : limit
 
     visible: items.length > 0
@@ -131,7 +139,7 @@ Column {
             id: one
             required property var modelData
             readonly property var invite: modelData.invite
-            property bool open: false
+            readonly property bool open: invite !== null && waiting.opened[invite.inviteId] === true
             // Known by their Minecraft profile once they are a friend.
             readonly property var sender: invite && invite.fromId.length > 0 ? Friends.byId(invite.fromId) : null
 
@@ -168,7 +176,7 @@ Column {
                     yesName: qsTr("Install %1").arg(one.invite.pack)
                     noName: qsTr("Decline the invite to %1").arg(one.invite.pack)
                     openName: one.invite.from.length > 0 ? qsTr("%1 invited you to %2").arg(one.invite.from).arg(one.invite.pack) : line
-                    onOpened: one.open = true
+                    onOpened: waiting.opened = Object.assign({}, waiting.opened, { [one.invite.inviteId]: true })
                     onAgreed: Friends.acceptInvite(one.invite)
                     onRefused: Friends.declineInvite(one.invite)
                 }
