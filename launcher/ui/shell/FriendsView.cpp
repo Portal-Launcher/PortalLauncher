@@ -182,6 +182,15 @@ void FriendsView::setLead(const QString& userId)
     rebuild(true);
 }
 
+void FriendsView::setPeople(bool on)
+{
+    if (on == m_people)
+        return;
+    m_people = on;
+    emit peopleChanged();
+    rebuild(false);
+}
+
 void FriendsView::setLabel(const QString& label)
 {
     if (label == m_label)
@@ -201,7 +210,7 @@ void FriendsView::setFolded(const QString& section, bool value)
 QString FriendsView::title(const QString& section) const
 {
     if (section == QLatin1String("playing"))
-        return tr("In game now");
+        return m_people ? tr("Playing") : tr("In game now");
     if (section == QLatin1String("online"))
         return tr("Online");
     // With the presence socket down nobody can be called offline.
@@ -314,7 +323,17 @@ QList<FriendsView::Row> FriendsView::wanted()
                 return std::any_of(session.members.cbegin(), session.members.cend(),
                                    [this](const QVariant& member) { return member.toMap().value(QStringLiteral("userId")).toString() == m_lead; });
             });
-            out.append(sessions);
+            if (m_people) {
+                QHash<QString, Row> byId;
+                for (const Row& row : people)
+                    byId.insert(row.userId, row);
+                for (const Row& session : sessions) {
+                    for (const QVariant& member : session.members)
+                        out.append(byId.value(member.toMap().value(QStringLiteral("userId")).toString()));
+                }
+            } else {
+                out.append(sessions);
+            }
         } else {
             out.append(people);
         }

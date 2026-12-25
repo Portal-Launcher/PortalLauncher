@@ -14,6 +14,8 @@ Column {
     property bool showWorld: true
     // Over another page: the cards lift off it, and a visit that needs nothing from you makes no card.
     property bool floating: false
+    // Whoever's Join stands large beside it already: their invite is quiet then.
+    property string shownId: ""
 
     readonly property var visit: Together.visit
     readonly property string step: visit.step || ""
@@ -50,6 +52,8 @@ Column {
         if (!game)
             return ""
         const parts = []
+        if (game.name)
+            parts.push(game.name)
         if (game.minecraft)
             parts.push(qsTr("Minecraft %1").arg(game.minecraft))
         if (game.loaderName)
@@ -253,7 +257,7 @@ Column {
 
             Button {
                 objectName: "togetherInviteAccept"
-                variant: panel.lead === "invite" && index === 0 ? "primary" : "secondary"
+                variant: panel.lead === "invite" && index === 0 && modelData.from !== panel.shownId ? "primary" : "secondary"
                 size: "sm"
                 iconName: pack ? "package" : "play"
                 text: pack ? qsTr("Get the pack") : qsTr("Join")
