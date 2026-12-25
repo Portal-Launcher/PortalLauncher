@@ -10949,6 +10949,189 @@ Tem certeza de que quer fazer isso?</translation>
     </message>
 </context>
 <context>
+    <name>FriendBetween</name>
+    <message>
+        <source>You and %1</source>
+        <translation>Você e %1</translation>
+    </message>
+    <message>
+        <source>Shared pack, update ready</source>
+        <translation>Pack compartilhado, atualização pronta</translation>
+    </message>
+    <message numerus="yes">
+        <source>Shared pack, %Ln changes</source>
+        <translation>
+            <numerusform>Pack compartilhado, %Ln alteração</numerusform>
+            <numerusform>Pack compartilhado, %Ln alterações</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared pack</source>
+        <translation>Pack compartilhado</translation>
+    </message>
+    <message>
+        <source>Last played together %1</source>
+        <translation>Última vez que jogaram juntos: %1</translation>
+    </message>
+    <message>
+        <source>%1 knows them too</source>
+        <translation>%1 também conhece essa pessoa</translation>
+    </message>
+    <message>
+        <source>%1 know them too</source>
+        <comment>several people, as in &quot;Juniper and Novaa&quot;</comment>
+        <translation>%1 também conhecem essa pessoa</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Amizade desde %1</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>Avisar quando eu puder entrar no mundo</translation>
+    </message>
+    <message>
+        <source>Share a pack with them, and it shows up here.</source>
+        <translation>Compartilhe um pack com essa pessoa e ele aparece aqui.</translation>
+    </message>
+    <message>
+        <source>Recent activity</source>
+        <translation>Atividade recente</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>Só %1</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>Todos os amigos</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
+        <translation>Não é possível acessar o Portal agora. Isto carrega quando ele voltar.</translation>
+    </message>
+    <message>
+        <source>Nothing new.</source>
+        <translation>Nada de novo.</translation>
+    </message>
+    <message>
+        <source>Has a new skin</source>
+        <translation>Está de skin nova</translation>
+    </message>
+    <message>
+        <source>Recommends %1</source>
+        <translation>Recomenda %1</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t recommend %1</source>
+        <translation>Não recomenda %1</translation>
+    </message>
+    <message>
+        <source>Commented on your profile</source>
+        <translation>Comentou no seu perfil</translation>
+    </message>
+    <message>
+        <source>Packs you both have</source>
+        <translation>Packs que vocês dois têm</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>Comparar</translation>
+    </message>
+    <message>
+        <source>A pack no longer listed</source>
+        <translation>Um pack que não está mais listado</translation>
+    </message>
+    <message>
+        <source>%1, theirs %2</source>
+        <comment>&quot;54 hours, theirs 71&quot;: your time in a pack, and a friend&apos;s</comment>
+        <translation>%1, seu amigo %2</translation>
+    </message>
+</context>
+<context>
+    <name>FriendLead</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>Conta excluída</translation>
+    </message>
+    <message>
+        <source>You have this pack</source>
+        <translation>Você tem este pack</translation>
+    </message>
+    <message>
+        <source>You were invited</source>
+        <translation>Você recebeu um convite</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have this pack</source>
+        <translation>Você não tem este pack</translation>
+    </message>
+    <message>
+        <source>Their world is open to friends</source>
+        <translation>O mundo dessa pessoa está aberto para amigos</translation>
+    </message>
+    <message>
+        <source>In their own world. You can ask to join.</source>
+        <translation>No próprio mundo. Você pode pedir para entrar.</translation>
+    </message>
+    <message>
+        <source>You last played %1 together.</source>
+        <translation>A última vez que jogaram juntos foi em %1.</translation>
+    </message>
+    <message>
+        <source>%1 is playing %2</source>
+        <translation>%1 está jogando %2</translation>
+    </message>
+    <message>
+        <source>%1 is playing</source>
+        <translation>%1 está jogando</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Ausente</translation>
+    </message>
+    <message>
+        <source>In Portal</source>
+        <translation>No Portal</translation>
+    </message>
+    <message>
+        <source>Last online %1</source>
+        <translation>Online pela última vez %1</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Get this pack</source>
+        <translation>Pegar este pack</translation>
+    </message>
+    <message>
+        <source>Find this pack</source>
+        <translation>Encontrar este pack</translation>
+    </message>
+    <message>
+        <source>Opens %1 in Discover, at the version they play</source>
+        <translation>Abre %1 em Descobrir, na versão que a pessoa joga</translation>
+    </message>
+    <message>
+        <source>Search Discover for %1</source>
+        <translation>Pesquisar %1 no Descobrir</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>Convidar para um pack</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Perfil</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+</context>
+<context>
     <name>FriendNotesDialog</name>
     <message>
         <source>Your notes on %1</source>
@@ -10997,6 +11180,37 @@ Tem certeza de que quer fazer isso?</translation>
     <message>
         <source>Save</source>
         <translation>Salvar</translation>
+    </message>
+</context>
+<context>
+    <name>FriendPick</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>Conta excluída</translation>
+    </message>
+    <message>
+        <source>Can ask</source>
+        <translation>Dá para pedir</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>Dá para entrar</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Ausente</translation>
+    </message>
+    <message>
+        <source>In Portal</source>
+        <translation>No Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>Favorito</translation>
     </message>
 </context>
 <context>
@@ -11411,115 +11625,6 @@ Tem certeza de que quer fazer isso?</translation>
     </message>
 </context>
 <context>
-    <name>FriendRequests</name>
-    <message>
-        <source>Friend requests</source>
-        <translation>Solicitações de amizade</translation>
-    </message>
-    <message>
-        <source>Requests you sent</source>
-        <translation>Solicitações que você enviou</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>Enviou %1</translation>
-    </message>
-    <message>
-        <source>You asked %1</source>
-        <translation>Você enviou %1</translation>
-    </message>
-    <message>
-        <source>%1 wants to be friends</source>
-        <translation>%1 enviou uma solicitação de amizade</translation>
-    </message>
-    <message>
-        <source>Request sent to %1</source>
-        <translation>Solicitação enviada para %1</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>Recusar</translation>
-    </message>
-    <message>
-        <source>Decline %1</source>
-        <translation>Recusar %1</translation>
-    </message>
-    <message>
-        <source>Accept</source>
-        <translation>Aceitar</translation>
-    </message>
-    <message>
-        <source>Accept %1</source>
-        <translation>Aceitar %1</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Cancel request to %1</source>
-        <translation>Cancelar solicitação para %1</translation>
-    </message>
-    <message>
-        <source>Show fewer</source>
-        <translation>Mostrar menos</translation>
-    </message>
-    <message numerus="yes">
-        <source>Show %Ln more</source>
-        <translation>
-            <numerusform>Mostrar mais %Ln</numerusform>
-            <numerusform>Mostrar mais %Ln</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>FriendRow</name>
-    <message>
-        <source>Deleted account</source>
-        <translation>Conta excluída</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>Account deleted</source>
-        <translation>Conta excluída</translation>
-    </message>
-    <message>
-        <source>Deleted Modrinth account</source>
-        <translation>Conta do Modrinth excluída</translation>
-    </message>
-    <message>
-        <source>Away</source>
-        <translation>Ausente</translation>
-    </message>
-    <message>
-        <source>Online</source>
-        <translation>Online</translation>
-    </message>
-    <message>
-        <source>Last online %1</source>
-        <translation>Online pela última vez %1</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>Offline</translation>
-    </message>
-    <message>
-        <source>Favorite. %1</source>
-        <translation>Favorito. %1</translation>
-    </message>
-    <message>
-        <source>Invite to a pack</source>
-        <translation>Convidar para um pack</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>Mais</translation>
-    </message>
-</context>
-<context>
     <name>FriendSectionHeader</name>
     <message>
         <source>%1, %2</source>
@@ -11535,50 +11640,112 @@ Tem certeza de que quer fazer isso?</translation>
     </message>
 </context>
 <context>
-    <name>FriendTile</name>
+    <name>FriendWaiting</name>
     <message>
-        <source>Deleted account</source>
-        <translation>Conta excluída</translation>
+        <source>Decline</source>
+        <translation>Recusar</translation>
     </message>
     <message>
-        <source>Account deleted</source>
-        <translation>Conta excluída</translation>
+        <source>Friend request</source>
+        <translation>Solicitação de amizade</translation>
     </message>
     <message>
-        <source>Deleted Modrinth account</source>
-        <translation>Conta do Modrinth excluída</translation>
+        <source>Accept</source>
+        <translation>Aceitar</translation>
     </message>
     <message>
-        <source>Away</source>
-        <translation>Ausente</translation>
+        <source>Accept %1</source>
+        <translation>Aceitar %1</translation>
     </message>
     <message>
-        <source>Online</source>
-        <translation>Online</translation>
+        <source>Decline %1</source>
+        <translation>Recusar %1</translation>
     </message>
     <message>
-        <source>Last online %1</source>
-        <translation>Online pela última vez %1</translation>
+        <source>%1 wants to be friends</source>
+        <translation>%1 enviou uma solicitação de amizade</translation>
     </message>
     <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
+        <source>Invites you to %1</source>
+        <translation>Convida você para %1</translation>
     </message>
     <message>
-        <source>Offline</source>
-        <translation>Offline</translation>
+        <source>You are invited to this pack</source>
+        <translation>Você foi convidado para este pack</translation>
     </message>
     <message>
-        <source>Favorite. %1</source>
-        <translation>Favorito. %1</translation>
+        <source>Install</source>
+        <translation>Instalar</translation>
     </message>
     <message>
-        <source>More</source>
-        <translation>Mais</translation>
+        <source>Install %1</source>
+        <translation>Instalar %1</translation>
     </message>
     <message>
-        <source>Invite to a pack</source>
-        <translation>Convidar para um pack</translation>
+        <source>Decline the invite to %1</source>
+        <translation>Recusar o convite para %1</translation>
+    </message>
+    <message>
+        <source>%1 invited you to %2</source>
+        <translation>%1 convidou você para %2</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Mostrar menos</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>Mostrar mais %Ln</numerusform>
+            <numerusform>Mostrar mais %Ln</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FriendsBegin</name>
+    <message>
+        <source>Play with friends</source>
+        <translation>Jogue com amigos</translation>
+    </message>
+    <message>
+        <source>Add someone by their Minecraft name. If they don&apos;t use Portal yet, your request waits for them.</source>
+        <translation>Adicione alguém pelo nome no Minecraft. Se a pessoa ainda não usa o Portal, sua solicitação fica esperando por ela.</translation>
+    </message>
+    <message>
+        <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
+        <translation>Adicione alguém pelo nome de usuário do Modrinth. Você vai ver quando a pessoa estiver online e o que está jogando.</translation>
+    </message>
+    <message>
+        <source>Add friend</source>
+        <translation>Adicionar amigo</translation>
+    </message>
+    <message>
+        <source>Copy link to your profile</source>
+        <translation>Copiar link do seu perfil</translation>
+    </message>
+    <message>
+        <source>Join their world</source>
+        <translation>Entre no mundo deles</translation>
+    </message>
+    <message>
+        <source>One click, no server needed.</source>
+        <translation>Um clique, sem precisar de servidor.</translation>
+    </message>
+    <message>
+        <source>Play the same pack</source>
+        <translation>Joguem o mesmo pack</translation>
+    </message>
+    <message>
+        <source>When you change something, they get the update.</source>
+        <translation>Quando você muda algo, eles recebem a atualização.</translation>
+    </message>
+    <message>
+        <source>See their profile</source>
+        <translation>Veja o perfil deles</translation>
+    </message>
+    <message>
+        <source>Their skins, favorite packs and statistics.</source>
+        <translation>As skins, os packs favoritos e as estatísticas.</translation>
     </message>
 </context>
 <context>
@@ -11871,14 +12038,6 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Amigos</translation>
     </message>
     <message>
-        <source>Your Portal account</source>
-        <translation>Sua conta do Portal</translation>
-    </message>
-    <message>
-        <source>Your Modrinth account</source>
-        <translation>Sua conta Modrinth</translation>
-    </message>
-    <message>
         <source>Your Minecraft account, on Portal</source>
         <translation>Sua conta do Minecraft, no Portal</translation>
     </message>
@@ -11919,24 +12078,12 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Nenhum amigo corresponde a “%1”</translation>
     </message>
     <message>
-        <source>Only some of your friends are shown.</source>
-        <translation>Só uma parte dos seus amigos está aparecendo.</translation>
-    </message>
-    <message>
-        <source>If this is someone&apos;s Minecraft name, you can look them up.</source>
-        <translation>Se este é o nome de alguém no Minecraft, você pode procurar essa pessoa.</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>Ligar</translation>
     </message>
     <message>
         <source>Add friend</source>
         <translation>Adicionar amigo</translation>
-    </message>
-    <message>
-        <source>Check the spelling, or search by the pack someone is playing.</source>
-        <translation>Confira a grafia ou pesquise pelo pack que alguém está jogando.</translation>
     </message>
     <message>
         <source>Open %1&apos;s profile</source>
@@ -11953,22 +12100,6 @@ Tem certeza de que quer fazer isso?</translation>
     <message>
         <source>Portal can&apos;t be reached</source>
         <translation>Não é possível acessar o Portal</translation>
-    </message>
-    <message>
-        <source>No friends yet</source>
-        <translation>Nenhum amigo ainda</translation>
-    </message>
-    <message>
-        <source>Add someone by their Minecraft name. If they do not use Portal yet, your request waits for them. You will see when they are online and what they are playing.</source>
-        <translation>Adicione alguém pelo nome do Minecraft. Se a pessoa ainda não usa o Portal, sua solicitação fica esperando por ela. Você vai ver quando ela estiver online e o que está jogando.</translation>
-    </message>
-    <message>
-        <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
-        <translation>Adicione alguém pelo nome de usuário do Modrinth. Você vai ver quando a pessoa estiver online e o que está jogando.</translation>
-    </message>
-    <message>
-        <source>Shared with friends</source>
-        <translation>Compartilhado com amigos</translation>
     </message>
     <message>
         <source>From Modrinth</source>
@@ -12001,10 +12132,6 @@ Tem certeza de que quer fazer isso?</translation>
     <message>
         <source>Show more players</source>
         <translation>Mostrar mais jogadores</translation>
-    </message>
-    <message>
-        <source>Players you meet in your game show up here.</source>
-        <translation>Jogadores que você encontra no seu jogo aparecem aqui.</translation>
     </message>
     <message>
         <source>Not signed in to Modrinth</source>
@@ -12103,14 +12230,6 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Encontrar um jogador</translation>
     </message>
     <message>
-        <source>Show friends as cards</source>
-        <translation>Mostrar os amigos em cartões</translation>
-    </message>
-    <message>
-        <source>Show friends as a list</source>
-        <translation>Mostrar os amigos em lista</translation>
-    </message>
-    <message>
         <source>Search friends or any player</source>
         <translation>Pesquise amigos ou qualquer jogador</translation>
     </message>
@@ -12127,16 +12246,68 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Pode ser sua conexão ou os servidores do Portal. Seus amigos voltam a aparecer quando o Portal responder, e seus jogos continuam funcionando.</translation>
     </message>
     <message>
-        <source>Recent activity</source>
-        <translation>Atividade recente</translation>
-    </message>
-    <message>
         <source>Shared worlds</source>
         <translation>Mundos compartilhados</translation>
     </message>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>Ainda não está no Portal. A pessoa é adicionada aos seus amigos quando fizer login no Portal.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+    <message>
+        <source>Search friends</source>
+        <translation>Pesquisar amigos</translation>
+    </message>
+    <message>
+        <source>No friends yet.</source>
+        <translation>Nenhum amigo ainda.</translation>
+    </message>
+    <message>
+        <source>No friends yet. Players you meet in your game show up here too.</source>
+        <translation>Ainda não há amigos. Jogadores que você encontra no jogo também aparecem aqui.</translation>
+    </message>
+    <message>
+        <source>Requests you sent</source>
+        <translation>Solicitações que você enviou</translation>
+    </message>
+    <message>
+        <source>You asked %1</source>
+        <translation>Você enviou %1</translation>
+    </message>
+    <message>
+        <source>Cancel request to %1</source>
+        <translation>Cancelar solicitação para %1</translation>
+    </message>
+    <message>
+        <source>Seen %1</source>
+        <translation>Visto %1</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Adicionar</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>Vincular</translation>
+    </message>
+    <message>
+        <source>Add %1 as a friend</source>
+        <translation>Adicionar %1 aos amigos</translation>
+    </message>
+    <message>
+        <source>Link %1 to a friend</source>
+        <translation>Vincular %1 a um amigo</translation>
+    </message>
+    <message>
+        <source>Copied the link to your profile</source>
+        <translation>Link do seu perfil copiado</translation>
+    </message>
+    <message>
+        <source>People who open it have to sign in, and only see what your profile shows them.</source>
+        <translation>Quem abrir precisa fazer login e só vê o que o seu perfil mostra.</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -32356,6 +32527,10 @@ Tem certeza?</translation>
         <translation>No jogo agora</translation>
     </message>
     <message>
+        <source>Playing</source>
+        <translation>Jogando</translation>
+    </message>
+    <message>
         <source>Online</source>
         <translation>Online</translation>
     </message>
@@ -43916,32 +44091,6 @@ Atualizar agora?</translation>
     </message>
 </context>
 <context>
-    <name>RecentPlayerTile</name>
-    <message>
-        <source>Linked to %1</source>
-        <translation>Vinculado a %1</translation>
-    </message>
-    <message>
-        <source>Seen %1</source>
-        <translation>Visto %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln dia</numerusform>
-            <numerusform>%Ln dias</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Linked to %1. Seen in %2, %3.</source>
-        <translation>Vinculado a %1. Visto em %2, %3.</translation>
-    </message>
-    <message>
-        <source>Seen in %1, %2. Select to link them to a friend.</source>
-        <translation>Visto em %1, %2. Selecione para vincular a um amigo.</translation>
-    </message>
-</context>
-<context>
     <name>ReportDialog</name>
     <message>
         <source>It is mean or hateful</source>
@@ -45929,57 +46078,6 @@ Tem certeza?</numerusform>
     <message>
         <source>Servers</source>
         <translation>Servidores</translation>
-    </message>
-</context>
-<context>
-    <name>SessionCard</name>
-    <message>
-        <source>Their world is open to friends</source>
-        <translation>O mundo dessa pessoa está aberto para amigos</translation>
-    </message>
-    <message>
-        <source>In their own world. You can ask to join.</source>
-        <translation>No próprio mundo. Você pode pedir para entrar.</translation>
-    </message>
-    <message>
-        <source>Opens their profile</source>
-        <translation>Abre o perfil</translation>
-    </message>
-    <message>
-        <source>%1. Select to open their profile</source>
-        <translation>%1. Selecione para abrir o perfil</translation>
-    </message>
-    <message>
-        <source>Only install</source>
-        <translation>Só instalar</translation>
-    </message>
-    <message>
-        <source>Puts the pack in your library without joining</source>
-        <translation>Põe o pack na sua biblioteca sem entrar no jogo</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>Recusar</translation>
-    </message>
-    <message>
-        <source>Decline the invite to %1</source>
-        <translation>Recusar o convite para %1</translation>
-    </message>
-    <message>
-        <source>Find this pack</source>
-        <translation>Encontrar este pack</translation>
-    </message>
-    <message>
-        <source>Get this pack</source>
-        <translation>Pegar este pack</translation>
-    </message>
-    <message>
-        <source>Opens %1 in Discover, at the version they play</source>
-        <translation>Abre %1 em Descobrir, na versão que a pessoa joga</translation>
-    </message>
-    <message>
-        <source>Search Discover for %1</source>
-        <translation>Pesquisar %1 no Descobrir</translation>
     </message>
 </context>
 <context>

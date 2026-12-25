@@ -311,70 +311,56 @@ Item {
         }
     }
 
-    // Friends: the filter, who is playing as a wide picture, the people under it, packs on the right.
-    readonly property real friendsBase: Math.round(Math.max(288, Math.min(400, (width - gutter * 2) * 0.36)))
-    readonly property real friendsList: Math.min(width - gutter * 2 - friendsBase - 28, 940)
-    readonly property real friendsRail: Math.min(600, width - gutter * 2 - friendsList - 28)
-    readonly property bool friendsWide: friendsList >= 540
-    readonly property real friendsTop: friendsWide && height >= 560 ? 140 + 48 + 212 + 48 : 188
+    // Friends: the list with the search over it, and the picked one in their picture.
+    readonly property bool friendsSnug: width - gutter * 2 < 860
+    readonly property real friendsList: friendsSnug ? Math.max(248, Math.min(284, (width - gutter * 2) * 0.36)) : 324
+    readonly property real friendsSide: gutter + friendsList + (friendsSnug ? 18 : 24)
 
     Block {
         visible: skeleton.page === "friends"
-        x: skeleton.gutter + (skeleton.friendsWide ? 120 : 0)
-        y: 80
-        width: 260
+        x: skeleton.gutter
+        y: 72
+        width: skeleton.friendsList
         height: Theme.controlHeight
     }
     Panel {
-        visible: skeleton.page === "friends" && skeleton.friendsTop > 200
-        x: skeleton.gutter
-        y: 192
-        width: skeleton.friendsList
-        height: 204
+        visible: skeleton.page === "friends"
+        x: skeleton.friendsSide
+        y: 24
+        width: Math.min(1180, skeleton.width - skeleton.gutter - x)
+        height: Math.round(Math.max(290, Math.min(460, Math.min(skeleton.height * 0.5, width * 0.56))))
     }
     Repeater {
-        model: skeleton.page === "friends" ? 8 : 0
+        model: skeleton.page === "friends" ? 10 : 0
 
         Item {
             required property int index
 
             x: skeleton.gutter
-            y: skeleton.friendsTop + index * 62
+            y: 156 + index * 50
             width: skeleton.friendsList
-            height: 62
+            height: 50
             visible: y < skeleton.height
 
             Block {
-                y: 10
-                width: 42
-                height: 42
+                y: 6
+                width: 38
+                height: 38
             }
             Block {
-                x: 56
-                y: 15
-                width: 96 + (index * 53) % 70
-                height: 13
-                radius: Theme.radiusSm
-            }
-            Block {
-                x: 56
-                y: 36
-                width: 150 + (index * 31) % 90
+                x: 49
+                y: 11
+                width: 86 + (index * 53) % 70
                 height: 11
                 radius: Theme.radiusSm
             }
-        }
-    }
-    Repeater {
-        model: skeleton.page === "friends" ? 2 : 0
-
-        Panel {
-            required property int index
-
-            x: skeleton.gutter + skeleton.friendsList + 28
-            y: 188 + index * 134
-            width: skeleton.friendsRail
-            height: 118
+            Block {
+                x: 49
+                y: 30
+                width: 110 + (index * 31) % 80
+                height: 9
+                radius: Theme.radiusSm
+            }
         }
     }
 

@@ -10894,6 +10894,188 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
+    <name>FriendBetween</name>
+    <message>
+        <source>You and %1</source>
+        <translation>你和 %1</translation>
+    </message>
+    <message>
+        <source>Shared pack, update ready</source>
+        <translation>共享整合包，有更新</translation>
+    </message>
+    <message numerus="yes">
+        <source>Shared pack, %Ln changes</source>
+        <translation>
+            <numerusform>共享整合包，%Ln 项更改</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared pack</source>
+        <translation>共享整合包</translation>
+    </message>
+    <message>
+        <source>Last played together %1</source>
+        <translation>上次一起玩：%1</translation>
+    </message>
+    <message>
+        <source>%1 knows them too</source>
+        <translation>%1 也认识这位好友</translation>
+    </message>
+    <message>
+        <source>%1 know them too</source>
+        <comment>several people, as in &quot;Juniper and Novaa&quot;</comment>
+        <translation>%1 也认识这位好友</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>自 %1 起成为好友</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>可以加入对方的世界时通知我</translation>
+    </message>
+    <message>
+        <source>Share a pack with them, and it shows up here.</source>
+        <translation>与对方共享一个整合包，它就会显示在这里。</translation>
+    </message>
+    <message>
+        <source>Recent activity</source>
+        <translation>最近动态</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>只有%1</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>所有好友</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
+        <translation>目前无法连接到 Portal。恢复后会加载这里的内容。</translation>
+    </message>
+    <message>
+        <source>Nothing new.</source>
+        <translation>没有新动态。</translation>
+    </message>
+    <message>
+        <source>Has a new skin</source>
+        <translation>换了新皮肤</translation>
+    </message>
+    <message>
+        <source>Recommends %1</source>
+        <translation>推荐 %1 个</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t recommend %1</source>
+        <translation>不推荐 %1 个</translation>
+    </message>
+    <message>
+        <source>Commented on your profile</source>
+        <translation>评论了你的个人资料</translation>
+    </message>
+    <message>
+        <source>Packs you both have</source>
+        <translation>你们都有的整合包</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>对比</translation>
+    </message>
+    <message>
+        <source>A pack no longer listed</source>
+        <translation>已下架的整合包</translation>
+    </message>
+    <message>
+        <source>%1, theirs %2</source>
+        <comment>&quot;54 hours, theirs 71&quot;: your time in a pack, and a friend&apos;s</comment>
+        <translation>你 %1，对方 %2</translation>
+    </message>
+</context>
+<context>
+    <name>FriendLead</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>已删除的账户</translation>
+    </message>
+    <message>
+        <source>You have this pack</source>
+        <translation>你有这个整合包</translation>
+    </message>
+    <message>
+        <source>You were invited</source>
+        <translation>你收到了邀请</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have this pack</source>
+        <translation>你没有这个整合包</translation>
+    </message>
+    <message>
+        <source>Their world is open to friends</source>
+        <translation>对方的世界已对好友开放</translation>
+    </message>
+    <message>
+        <source>In their own world. You can ask to join.</source>
+        <translation>在对方自己的世界中。你可以请求加入。</translation>
+    </message>
+    <message>
+        <source>You last played %1 together.</source>
+        <translation>你们上次一起玩的是 %1。</translation>
+    </message>
+    <message>
+        <source>%1 is playing %2</source>
+        <translation>%1 正在玩 %2</translation>
+    </message>
+    <message>
+        <source>%1 is playing</source>
+        <translation>%1 正在玩</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>离开</translation>
+    </message>
+    <message>
+        <source>In Portal</source>
+        <translation>在 Portal 中</translation>
+    </message>
+    <message>
+        <source>Last online %1</source>
+        <translation>上次在线：%1</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>离线</translation>
+    </message>
+    <message>
+        <source>Get this pack</source>
+        <translation>获取这个整合包</translation>
+    </message>
+    <message>
+        <source>Find this pack</source>
+        <translation>查找这个整合包</translation>
+    </message>
+    <message>
+        <source>Opens %1 in Discover, at the version they play</source>
+        <translation>在“发现”中打开 %1，并定位到对方玩的版本</translation>
+    </message>
+    <message>
+        <source>Search Discover for %1</source>
+        <translation>在“发现”中搜索 %1</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>邀请加入整合包</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>个人资料</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+</context>
+<context>
     <name>FriendNotesDialog</name>
     <message>
         <source>Your notes on %1</source>
@@ -10942,6 +11124,37 @@ Are you sure you want to do this?</source>
     <message>
         <source>Save</source>
         <translation>保存</translation>
+    </message>
+</context>
+<context>
+    <name>FriendPick</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>已删除的账户</translation>
+    </message>
+    <message>
+        <source>Can ask</source>
+        <translation>可请求</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>可加入</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>离开</translation>
+    </message>
+    <message>
+        <source>In Portal</source>
+        <translation>在 Portal 中</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>收藏</translation>
     </message>
 </context>
 <context>
@@ -11356,114 +11569,6 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
-    <name>FriendRequests</name>
-    <message>
-        <source>Friend requests</source>
-        <translation>好友请求</translation>
-    </message>
-    <message>
-        <source>Requests you sent</source>
-        <translation>你发出的请求</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>%1 发来</translation>
-    </message>
-    <message>
-        <source>You asked %1</source>
-        <translation>你 %1 发出</translation>
-    </message>
-    <message>
-        <source>%1 wants to be friends</source>
-        <translation>%1 想和你成为好友</translation>
-    </message>
-    <message>
-        <source>Request sent to %1</source>
-        <translation>已向 %1 发送请求</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>拒绝</translation>
-    </message>
-    <message>
-        <source>Decline %1</source>
-        <translation>拒绝 %1</translation>
-    </message>
-    <message>
-        <source>Accept</source>
-        <translation>接受</translation>
-    </message>
-    <message>
-        <source>Accept %1</source>
-        <translation>接受 %1</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>Cancel request to %1</source>
-        <translation>取消发给 %1 的请求</translation>
-    </message>
-    <message>
-        <source>Show fewer</source>
-        <translation>收起</translation>
-    </message>
-    <message numerus="yes">
-        <source>Show %Ln more</source>
-        <translation>
-            <numerusform>再显示 %Ln 个</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>FriendRow</name>
-    <message>
-        <source>Deleted account</source>
-        <translation>已删除的账户</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1，%2</translation>
-    </message>
-    <message>
-        <source>Account deleted</source>
-        <translation>账户已删除</translation>
-    </message>
-    <message>
-        <source>Deleted Modrinth account</source>
-        <translation>已删除的 Modrinth 账户</translation>
-    </message>
-    <message>
-        <source>Away</source>
-        <translation>离开</translation>
-    </message>
-    <message>
-        <source>Online</source>
-        <translation>在线</translation>
-    </message>
-    <message>
-        <source>Last online %1</source>
-        <translation>上次在线：%1</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>离线</translation>
-    </message>
-    <message>
-        <source>Favorite. %1</source>
-        <translation>收藏。%1</translation>
-    </message>
-    <message>
-        <source>Invite to a pack</source>
-        <translation>邀请加入整合包</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>更多</translation>
-    </message>
-</context>
-<context>
     <name>FriendSectionHeader</name>
     <message>
         <source>%1, %2</source>
@@ -11479,50 +11584,111 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
-    <name>FriendTile</name>
+    <name>FriendWaiting</name>
     <message>
-        <source>Deleted account</source>
-        <translation>已删除的账户</translation>
+        <source>Decline</source>
+        <translation>拒绝</translation>
     </message>
     <message>
-        <source>Account deleted</source>
-        <translation>账户已删除</translation>
+        <source>Friend request</source>
+        <translation>好友请求</translation>
     </message>
     <message>
-        <source>Deleted Modrinth account</source>
-        <translation>已删除的 Modrinth 账户</translation>
+        <source>Accept</source>
+        <translation>接受</translation>
     </message>
     <message>
-        <source>Away</source>
-        <translation>离开</translation>
+        <source>Accept %1</source>
+        <translation>接受 %1</translation>
     </message>
     <message>
-        <source>Online</source>
-        <translation>在线</translation>
+        <source>Decline %1</source>
+        <translation>拒绝 %1</translation>
     </message>
     <message>
-        <source>Last online %1</source>
-        <translation>上次在线：%1</translation>
+        <source>%1 wants to be friends</source>
+        <translation>%1 想和你成为好友</translation>
     </message>
     <message>
-        <source>%1, %2</source>
-        <translation>%1，%2</translation>
+        <source>Invites you to %1</source>
+        <translation>邀请你加入 %1</translation>
     </message>
     <message>
-        <source>Offline</source>
-        <translation>离线</translation>
+        <source>You are invited to this pack</source>
+        <translation>你受邀加入这个整合包</translation>
     </message>
     <message>
-        <source>Favorite. %1</source>
-        <translation>收藏。%1</translation>
+        <source>Install</source>
+        <translation>安装</translation>
     </message>
     <message>
-        <source>More</source>
-        <translation>更多</translation>
+        <source>Install %1</source>
+        <translation>安装 %1</translation>
     </message>
     <message>
-        <source>Invite to a pack</source>
-        <translation>邀请加入整合包</translation>
+        <source>Decline the invite to %1</source>
+        <translation>拒绝加入 %1 的邀请</translation>
+    </message>
+    <message>
+        <source>%1 invited you to %2</source>
+        <translation>%1 邀请你加入 %2</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>收起</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>再显示 %Ln 个</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FriendsBegin</name>
+    <message>
+        <source>Play with friends</source>
+        <translation>和好友一起玩</translation>
+    </message>
+    <message>
+        <source>Add someone by their Minecraft name. If they don&apos;t use Portal yet, your request waits for them.</source>
+        <translation>用 Minecraft 名称添加好友。如果对方还没用 Portal，请求会一直等着对方。</translation>
+    </message>
+    <message>
+        <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
+        <translation>通过 Modrinth 用户名添加好友。你能看到对方何时在线、正在玩什么。</translation>
+    </message>
+    <message>
+        <source>Add friend</source>
+        <translation>添加好友</translation>
+    </message>
+    <message>
+        <source>Copy link to your profile</source>
+        <translation>复制你的个人资料链接</translation>
+    </message>
+    <message>
+        <source>Join their world</source>
+        <translation>加入好友的世界</translation>
+    </message>
+    <message>
+        <source>One click, no server needed.</source>
+        <translation>点一下就行，不需要服务器。</translation>
+    </message>
+    <message>
+        <source>Play the same pack</source>
+        <translation>玩同一个整合包</translation>
+    </message>
+    <message>
+        <source>When you change something, they get the update.</source>
+        <translation>你改动后，好友也会收到更新。</translation>
+    </message>
+    <message>
+        <source>See their profile</source>
+        <translation>查看好友的个人资料</translation>
+    </message>
+    <message>
+        <source>Their skins, favorite packs and statistics.</source>
+        <translation>皮肤、喜欢的整合包和统计。</translation>
     </message>
 </context>
 <context>
@@ -11815,14 +11981,6 @@ Are you sure you want to do this?</source>
         <translation>好友</translation>
     </message>
     <message>
-        <source>Your Portal account</source>
-        <translation>你的 Portal 账户</translation>
-    </message>
-    <message>
-        <source>Your Modrinth account</source>
-        <translation>你的 Modrinth 账户</translation>
-    </message>
-    <message>
         <source>Your Minecraft account, on Portal</source>
         <translation>你在 Portal 上的 Minecraft 账户</translation>
     </message>
@@ -11863,24 +12021,12 @@ Are you sure you want to do this?</source>
         <translation>没有与“%1”匹配的好友</translation>
     </message>
     <message>
-        <source>Only some of your friends are shown.</source>
-        <translation>只显示了部分好友。</translation>
-    </message>
-    <message>
-        <source>If this is someone&apos;s Minecraft name, you can look them up.</source>
-        <translation>如果这是某个人的 Minecraft 名称，你可以查找对方。</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>开启</translation>
     </message>
     <message>
         <source>Add friend</source>
         <translation>添加好友</translation>
-    </message>
-    <message>
-        <source>Check the spelling, or search by the pack someone is playing.</source>
-        <translation>检查一下拼写，或按对方正在玩的整合包搜索。</translation>
     </message>
     <message>
         <source>Open %1&apos;s profile</source>
@@ -11897,22 +12043,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Portal can&apos;t be reached</source>
         <translation>无法连接到 Portal</translation>
-    </message>
-    <message>
-        <source>No friends yet</source>
-        <translation>还没有好友</translation>
-    </message>
-    <message>
-        <source>Add someone by their Minecraft name. If they do not use Portal yet, your request waits for them. You will see when they are online and what they are playing.</source>
-        <translation>通过 Minecraft 名称添加好友。如果对方还没用 Portal，你的请求会一直为对方保留。你能看到对方何时在线、正在玩什么。</translation>
-    </message>
-    <message>
-        <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
-        <translation>通过 Modrinth 用户名添加好友。你能看到对方何时在线、正在玩什么。</translation>
-    </message>
-    <message>
-        <source>Shared with friends</source>
-        <translation>与好友分享</translation>
     </message>
     <message>
         <source>From Modrinth</source>
@@ -11945,10 +12075,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Show more players</source>
         <translation>显示更多玩家</translation>
-    </message>
-    <message>
-        <source>Players you meet in your game show up here.</source>
-        <translation>你在游戏中遇到的玩家会显示在这里。</translation>
     </message>
     <message>
         <source>Not signed in to Modrinth</source>
@@ -12047,14 +12173,6 @@ Are you sure you want to do this?</source>
         <translation>查找玩家</translation>
     </message>
     <message>
-        <source>Show friends as cards</source>
-        <translation>以卡片显示好友</translation>
-    </message>
-    <message>
-        <source>Show friends as a list</source>
-        <translation>以列表显示好友</translation>
-    </message>
-    <message>
         <source>Search friends or any player</source>
         <translation>搜索好友或任何玩家</translation>
     </message>
@@ -12071,16 +12189,68 @@ Are you sure you want to do this?</source>
         <translation>可能是你的网络连接有问题，也可能是 Portal 的服务器有问题。Portal 恢复响应后，你的好友会重新显示，游戏不受影响。</translation>
     </message>
     <message>
-        <source>Recent activity</source>
-        <translation>最近动态</translation>
-    </message>
-    <message>
         <source>Shared worlds</source>
         <translation>共享世界</translation>
     </message>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>对方还没用 Portal。对方登录 Portal 后会添加到你的好友中。</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <source>Search friends</source>
+        <translation>搜索好友</translation>
+    </message>
+    <message>
+        <source>No friends yet.</source>
+        <translation>还没有好友。</translation>
+    </message>
+    <message>
+        <source>No friends yet. Players you meet in your game show up here too.</source>
+        <translation>还没有好友。你在游戏中遇到的玩家也会显示在这里。</translation>
+    </message>
+    <message>
+        <source>Requests you sent</source>
+        <translation>你发出的请求</translation>
+    </message>
+    <message>
+        <source>You asked %1</source>
+        <translation>你 %1 发出</translation>
+    </message>
+    <message>
+        <source>Cancel request to %1</source>
+        <translation>取消发给 %1 的请求</translation>
+    </message>
+    <message>
+        <source>Seen %1</source>
+        <translation>%1见过</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>添加</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>关联</translation>
+    </message>
+    <message>
+        <source>Add %1 as a friend</source>
+        <translation>添加 %1 为好友</translation>
+    </message>
+    <message>
+        <source>Link %1 to a friend</source>
+        <translation>将 %1 关联到好友</translation>
+    </message>
+    <message>
+        <source>Copied the link to your profile</source>
+        <translation>已复制你的个人资料链接</translation>
+    </message>
+    <message>
+        <source>People who open it have to sign in, and only see what your profile shows them.</source>
+        <translation>打开链接的人需要登录，而且只能看到你的个人资料向其展示的内容。</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -32129,6 +32299,10 @@ Are you sure?</source>
         <translation>正在游戏</translation>
     </message>
     <message>
+        <source>Playing</source>
+        <translation>正在游戏</translation>
+    </message>
+    <message>
         <source>Online</source>
         <translation>在线</translation>
     </message>
@@ -43624,31 +43798,6 @@ Update now?</source>
     </message>
 </context>
 <context>
-    <name>RecentPlayerTile</name>
-    <message>
-        <source>Linked to %1</source>
-        <translation>已关联到 %1</translation>
-    </message>
-    <message>
-        <source>Seen %1</source>
-        <translation>%1见过</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln 天</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Linked to %1. Seen in %2, %3.</source>
-        <translation>已关联到 %1。%3在 %2 中见过。</translation>
-    </message>
-    <message>
-        <source>Seen in %1, %2. Select to link them to a friend.</source>
-        <translation>%2在 %1 中见过。选择以将其关联到好友。</translation>
-    </message>
-</context>
-<context>
     <name>ReportDialog</name>
     <message>
         <source>It is mean or hateful</source>
@@ -45616,57 +45765,6 @@ Are you sure?</source>
     <message>
         <source>Servers</source>
         <translation>服务器</translation>
-    </message>
-</context>
-<context>
-    <name>SessionCard</name>
-    <message>
-        <source>Their world is open to friends</source>
-        <translation>对方的世界已对好友开放</translation>
-    </message>
-    <message>
-        <source>In their own world. You can ask to join.</source>
-        <translation>在对方自己的世界中。你可以请求加入。</translation>
-    </message>
-    <message>
-        <source>Opens their profile</source>
-        <translation>打开对方的资料</translation>
-    </message>
-    <message>
-        <source>%1. Select to open their profile</source>
-        <translation>%1。选择以打开对方的资料</translation>
-    </message>
-    <message>
-        <source>Only install</source>
-        <translation>仅安装</translation>
-    </message>
-    <message>
-        <source>Puts the pack in your library without joining</source>
-        <translation>将整合包放入你的游戏库，但不加入</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>拒绝</translation>
-    </message>
-    <message>
-        <source>Decline the invite to %1</source>
-        <translation>拒绝加入 %1 的邀请</translation>
-    </message>
-    <message>
-        <source>Find this pack</source>
-        <translation>查找这个整合包</translation>
-    </message>
-    <message>
-        <source>Get this pack</source>
-        <translation>获取这个整合包</translation>
-    </message>
-    <message>
-        <source>Opens %1 in Discover, at the version they play</source>
-        <translation>在“发现”中打开 %1，并定位到对方玩的版本</translation>
-    </message>
-    <message>
-        <source>Search Discover for %1</source>
-        <translation>在“发现”中搜索 %1</translation>
     </message>
 </context>
 <context>

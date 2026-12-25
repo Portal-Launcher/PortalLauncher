@@ -110,6 +110,11 @@ QtObject {
                 text: host.text
                 role: "small"
                 color: Theme.text
+                // A sentence or two stays near what it is about instead of running across the window.
+                width: Math.min(Math.ceil(implicitWidth), 340)
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.25
             }
         }
 

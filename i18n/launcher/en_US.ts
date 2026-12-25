@@ -452,10 +452,20 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
-    <name>FriendRequests</name>
+    <name>FriendBetween</name>
+    <message numerus="yes">
+        <source>Shared pack, %Ln changes</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FriendWaiting</name>
     <message numerus="yes">
         <source>Show %Ln more</source>
-        <translation>
+        <translation type="unfinished">
             <numerusform>Show %Ln more</numerusform>
             <numerusform>Show %Ln more</numerusform>
         </translation>
@@ -2297,16 +2307,6 @@ Do you wish to proceed?</numerusform>
         <translation>
             <numerusform>%Ln hour ago</numerusform>
             <numerusform>%Ln hours ago</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>RecentPlayerTile</name>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln day</numerusform>
-            <numerusform>%Ln days</numerusform>
         </translation>
     </message>
 </context>

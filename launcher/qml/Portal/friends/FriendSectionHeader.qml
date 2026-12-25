@@ -1,7 +1,7 @@
 import QtQuick
 import Portal
 
-// "In game now 2", "Online 3", "Offline 5". Click to fold the section away.
+// "Playing 2", "Online 3", "Offline 5". Click to fold the section away.
 Item {
     id: header
 
@@ -15,7 +15,7 @@ Item {
 
     signal toggled()
 
-    implicitHeight: 48
+    implicitHeight: 42
 
     Accessible.role: foldable ? Accessible.Button : Accessible.Heading
     Accessible.name: qsTr("%1, %2").arg(title).arg(count)
@@ -34,19 +34,19 @@ Item {
 
     Row {
         id: row
-        x: 10
+        x: 8
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 10
-        spacing: 10
+        anchors.bottomMargin: 8
+        spacing: 8
 
         Label {
             text: header.title
-            role: "heading"
+            role: "title"
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
             text: header.count
-            role: "heading"
+            role: "title"
             font.weight: Font.Normal
             tabular: true
             color: Theme.textDim
@@ -54,8 +54,9 @@ Item {
         }
         Icon {
             visible: header.foldable || header.glyph.length > 0
+            opacity: !header.foldable || header.folded || header.current || hover.hovered ? 1 : 0
             name: header.foldable ? "chevron-down" : header.glyph
-            size: 16
+            size: 14
             color: hover.hovered && header.foldable ? Theme.text : Theme.textDim
             rotation: header.foldable && header.folded ? -90 : 0
             anchors.verticalCenter: parent.verticalCenter

@@ -3,11 +3,11 @@ import Portal
 import Portal.Backend
 import "Social.js" as Social
 
-// Friends on the left: requests first, then who is in game, online and
-// offline. Packs on the right: invites first, then everything you share or
-// joined. Friends go by Minecraft name through the Portal account; shared packs
-// are kept on Modrinth and need a Modrinth session. Without the Portal service
-// built in, both run on Modrinth as before.
+// Friends on the left: what waits for an answer, then who is playing, online and offline. The one who is picked fills
+// the right: the pack they are in with them standing in it and the way to join, what you two have together, what they
+// did lately and the packs you both play. Under it is everything you share. Friends go by Minecraft name through the
+// Portal account; shared packs are kept on Modrinth and need a Modrinth session. Without the Portal service built in,
+// both run on Modrinth as before.
 Item {
     id: page
 
@@ -15,96 +15,83 @@ Item {
 
     readonly property int gutter: 28
     readonly property real usable: Math.max(200, width - gutter * 2)
-    // On a wide window the packs column grows a little and the list stops growing:
-    // a friend's name and their Join should stay within one glance of each other.
-    readonly property real railBase: Math.round(Math.max(288, Math.min(400, usable * 0.36)))
-    readonly property real listWidth: Math.min(usable - railBase - 28, 940)
-    readonly property real railWidth: Math.min(600, usable - listWidth - 28)
-    // Where the right column starts, and where the page's content ends.
-    readonly property real railX: gutter + listWidth + 28
-    readonly property real contentRight: railX + railWidth
+    readonly property bool snug: usable < 860
+    readonly property int gap: snug ? 18 : 24
+    // The list is as wide as a name and what they play need, whatever the window.
+    readonly property real listWidth: snug ? Math.max(248, Math.min(284, usable * 0.36)) : 324
+    readonly property real sideX: gutter + listWidth + gap
+    readonly property real sideWidth: Math.min(1180, width - gutter - sideX)
+    readonly property int leadHeight: Math.round(Math.max(290, Math.min(460, Math.min(height * 0.5, sideWidth * 0.56))))
     readonly property bool hasFriends: Friends.count > 0
-    // Name, filter and Add friend share one line where they fit; else the filter goes below the name.
-    readonly property bool oneLine: listWidth >= 540
-    // The first card is a wide picture where there is room for one.
-    readonly property bool leads: listWidth >= 480 && height >= 560
-    readonly property int leadHeight: Math.round(Math.max(212, Math.min(300, listWidth * 0.36))) + 15
-    // Friends stand side by side as people. Whoever has very many can have them in lines instead, two on a line where
-    // there is room for two.
-    property bool compact: Library.pref("friends.compact", false) === true
-    onCompactChanged: Library.setPref("friends.compact", compact)
-    readonly property int columns: compact ? (listWidth >= 640 ? 2 : 1) : Math.max(2, Math.floor((listWidth + 20) / 166))
-    readonly property int cellHeight: compact ? 62 : 178
-    // The column beside the friends: what they did, or what you share with them. What waits for an answer is above both.
-    property string side: "lately"
-    // Where each group starts, for the column a friend stands in, and the pack the big card is an invite to.
-    property var starts: ({})
-    property string leadInvite: ""
-    function readRows() {
-        const found = {}
-        const kindRole = Qt.UserRole + 2
-        for (let i = 0; i < view.rows.rowCount(); i++) {
-            const at = view.rows.index(i, 0)
-            if (view.rows.data(at, kindRole) === "header")
-                found[view.rows.data(at, kindRole + 1)] = i
-        }
-        starts = found
-        const first = leads ? view.rows.get(1) : null
-        leadInvite = first && first.kind === "session" ? first.inviteId : ""
-    }
-    onLeadsChanged: Qt.callLater(page.readRows)
-    Connections {
-        target: view.rows
-        function onRowsInserted() { page.readRows() }
-        function onRowsRemoved() { page.readRows() }
-        function onRowsMoved() { page.readRows() }
-        function onModelReset() { page.readRows() }
-        function onDataChanged() { Qt.callLater(page.readRows) }
-    }
-    // Which column the row stands in; 0 for everything that has a line of its own.
-    function columnOf(index, kind, section) {
-        return columns > 1 && kind === "friend" && starts[section] !== undefined ? (index - starts[section] - 1) % columns : 0
-    }
     // True while the list is driven from the keyboard; shows the focus ring.
     property bool keyNav: false
-    property int recentRows: 2
+    property int recentShown: 4
 
-    // One violet action on the page, the one that matters most right now: join
-    // the friend worth joining, answer a pack invite, send or apply an update,
-    // accept a friend request, then share or add. Everything else is quiet.
     // Friends through the Portal account, by Minecraft name. Otherwise through Modrinth.
     // Portal's own friends, and every state on the way to them: where this build has the Portal account,
     // nobody without friends on screen is sent to Modrinth for them.
     readonly property bool portal: Friends.source === "portal" || (Together.available && !Friends.signedIn)
     readonly property string joinId: Social.bestJoin(Friends.all, f => Library.byId(f.instanceId))
-    readonly property string primaryKey: {
-        if (!Friends.signedIn)
-            return ""
+
+    // ---- The friend who is picked
+
+    property string pickedId: ""
+    // Chosen by the player, not by the page: then it stays, whoever comes online.
+    property bool byHand: false
+    readonly property var picked: Friends.all.length >= 0 && pickedId.length > 0 ? Friends.byId(pickedId) : null
+
+    // Whoever is worth joining most, else the first in the list.
+    function bestPick() {
         if (joinId.length > 0)
-            return "join:" + joinId
-        const invite = Friends.invites.find(v => v.state !== "installing")
-        if (invite)
-            return "invite:" + invite.inviteId
-        const pack = Sharing.packs.find(p => p.role === "owner" ? p.changeCount > 0 : p.updateAvailable)
-        if (pack)
-            return "pack:" + pack.packId
-        if (Friends.requests.length > 0)
-            return "request:" + Friends.requests[0].userId
-        return hasFriends && Sharing.packs.length === 0 && Library.count > 0 ? "share" : "add"
-    }
-    readonly property string requestPrimary: primaryKey.startsWith("request:") ? primaryKey.substring(8) : ""
-    // How many different packs there are a Join for, so a card can say why its Join is the violet one.
-    readonly property int joinableCount: {
-        const seen = {}
-        for (const f of Friends.all) {
-            if (f.presence !== "playing")
-                continue
-            if (f.instanceId.length > 0 && Library.byId(f.instanceId))
-                seen["i:" + f.instanceId] = true
-            else if (f.inviteId.length > 0)
-                seen["v:" + f.inviteId] = true
+            return joinId
+        for (let i = 0; i < view.rows.count; i++) {
+            const r = view.rows.get(i)
+            if (r.kind === "friend")
+                return r.userId
         }
-        return Object.keys(seen).length
+        return Friends.all.length > 0 ? Friends.all[0].userId : ""
+    }
+    function pick(userId, hand) {
+        if (hand)
+            byHand = true
+        if (pickedId === userId)
+            return
+        pickedId = userId
+        side.contentY = 0
+    }
+    // Somebody is always in the picture. It changes by itself only when that friend is gone, or nobody chose yet and
+    // the page is not being looked at.
+    function settle() {
+        if (!Friends.signedIn || !hasFriends) {
+            pickedId = ""
+            byHand = false
+        } else if (!Friends.byId(pickedId)) {
+            byHand = false
+            pickedId = bestPick()
+        }
+    }
+    Connections {
+        target: Friends
+        function onChanged() { page.settle() }
+        function onSessionChanged() {
+            page.pickedId = ""
+            page.settle()
+        }
+    }
+
+    // What takes asking for, such as a profile, waits until the keys rest on somebody.
+    property string knownId: ""
+    onPickedIdChanged: knownId.length === 0 ? knownId = pickedId : rest.restart()
+    Timer {
+        id: rest
+        interval: 160
+        onTriggered: page.knownId = page.pickedId
+    }
+    readonly property var knownPerson: Friends.all.length >= 0 && knownId.length > 0 ? Friends.byId(knownId) : null
+    PlayerProfile {
+        id: player
+        uuid: page.knownPerson ? page.knownPerson.minecraftUuid || "" : ""
+        watching: page.visible && !page.covered
     }
 
     // The friend whose profile lies over the page, if any.
@@ -125,13 +112,14 @@ Item {
         profileId = userId
     }
 
-    // Back to the list, with the keyboard on the friend whose profile it was when it came from there.
     // The page was asked for again while it shows: the list, not a profile.
     function showTop() {
         if (profileId.length > 0)
             closeProfile()
+        side.contentY = 0
     }
 
+    // Back to the list, with the keyboard on the friend whose profile it was when it came from there.
     function closeProfile() {
         const id = profileId
         const byKey = profileByKey
@@ -140,6 +128,7 @@ Item {
             if (byKey) {
                 page.landOn(id, true)
             } else {
+                page.pick(id, true)
                 const at = view.indexOfUser(id)
                 if (at >= 0)
                     list.currentIndex = at
@@ -156,10 +145,6 @@ Item {
         profileId = all[(at + delta + all.length) % all.length].userId
     }
 
-    function inRow(r, userId) {
-        return r.kind === "friend" ? r.userId === userId : r.kind === "session" && r.members.some(m => m.userId === userId)
-    }
-
     // Where to land when the page is opened from somewhere else: on one friend
     // (Home, the command palette) or on the field that adds one.
     property var args: ({})
@@ -172,13 +157,9 @@ Item {
         if (!Friends.signedIn)
             return
         if (a.add === true) {
-            if (page.hasFriends)
-                addPopup.open()
-            else
-                lonelyForm.focusField()
+            addPopup.open()
         } else if (a.invite === true) {
-            side = "shared"
-            rail.contentY = Math.max(0, Math.min(rail.contentHeight - rail.height, inviteLink.y - 60))
+            side.contentY = Math.max(0, Math.min(side.contentHeight - side.height, shared.y + inviteLink.y - 60))
             inviteLink.focusField()
         } else if (a.profile !== undefined) {
             openProfile(String(a.profile), false)
@@ -187,17 +168,18 @@ Item {
         }
     }
 
-    // Puts the keyboard on a friend's row and brings it into view. A friend in a
+    // Picks a friend, puts the keyboard on their row and brings it into view. A friend in a
     // folded group is found by unfolding the groups once.
     function landOn(userId, unfold) {
-        for (let i = 0; i < view.rows.count; i++) {
-            const r = view.rows.get(i)
-            if (page.inRow(r, userId)) {
-                list.goTo(i)
-                page.keyNav = true
-                list.forceActiveFocus()
-                return
-            }
+        if (!Friends.byId(userId))
+            return
+        pick(userId, true)
+        const at = view.indexOfUser(userId)
+        if (at >= 0) {
+            list.goTo(at)
+            page.keyNav = true
+            list.forceActiveFocus()
+            return
         }
         if (!unfold)
             return
@@ -213,14 +195,19 @@ Item {
             Qt.callLater(() => page.landOn(userId, false))
     }
 
-    onVisibleChanged: {
+    function looked() {
         ShareFlow.friendsVisible = visible
         Friends.pageShown = visible
+        // Come back to: whoever is worth joining now, unless the player chose somebody.
+        if (visible && !byHand && Friends.signedIn && hasFriends)
+            pickedId = bestPick()
+        if (visible && Friends.source === "portal")
+            People.loadLately()
     }
+    onVisibleChanged: looked()
     Component.onCompleted: {
-        ShareFlow.friendsVisible = visible
-        Friends.pageShown = visible
-        readRows()
+        settle()
+        looked()
         Qt.callLater(page.offerFriend)
     }
 
@@ -232,12 +219,8 @@ Item {
         if (name.length === 0 || !Friends.signedIn)
             return
         ShareFlow.pendingFriend = ""
-        if (page.hasFriends) {
-            addPopup.open()
-            addPopup.fill(name)
-        } else {
-            lonelyForm.fill(name)
-        }
+        addPopup.open()
+        addPopup.fill(name)
     }
     // At shutdown the singleton can already be gone.
     Component.onDestruction: {
@@ -257,39 +240,29 @@ Item {
     function probe() {
         const win = page.Window.window
         const item = win ? win.activeFocusItem : null
-        const minecraft = { profiles: Friends.all.map(f => ({ userId: f.userId, name: f.minecraftName || "", uuid: f.minecraftUuid || "" })), recent: Friends.recentPlayers, matches: view.matchCount }
-        const profile = profileLoader.item ? profileLoader.item.probe() : null
+        const out = {
+            minecraft: { profiles: Friends.all.map(f => ({ userId: f.userId, name: f.minecraftName || "", uuid: f.minecraftUuid || "" })), recent: Friends.recentPlayers, matches: view.matchCount },
+            profile: profileLoader.item ? profileLoader.item.probe() : null,
+            picked: pickedId, lead: page.picked ? lead.probe() : null, between: page.picked ? between.probe() : null, focus: ""
+        }
         if (!item)
-            return { focus: "", minecraft: minecraft, profile: profile }
+            return out
         const at = item.mapToItem(page, 0, 0)
-        return {
-            minecraft: minecraft,
-            profile: profile,
+        return Object.assign(out, {
             focus: item.objectName.length > 0 ? item.objectName : String(item.Accessible.name) + " " + String(item).split("(")[0],
             y: Math.round(at.y), h: Math.round(item.height), top: header.height, bottom: page.height,
-            listY: Math.round(list.contentY), railY: Math.round(rail.contentY)
-        }
+            listY: Math.round(list.contentY), sideY: Math.round(side.contentY)
+        })
     }
-
-    // Friends from Modrinth have neither of the two: everything stands in one column, as before.
-    readonly property bool latelyOn: sideTabs.visible && side === "lately"
-    readonly property bool sharedOn: !sideTabs.visible || side === "shared"
-    readonly property bool peopleOn: !sideTabs.visible || side === "lately"
 
     function rowAt(index) {
         return index >= 0 && index < view.rows.count ? view.rows.get(index) : null
     }
 
-    function showRowMenu(index, anchor, x, y) {
-        const r = rowAt(index)
-        if (!r || (r.kind !== "friend" && r.kind !== "session"))
-            return
-        showMenuFor(r.userId, anchor, x, y)
-    }
-
     function showMenuFor(userId, anchor, x, y) {
         rowMenu.friend = Friends.byId(userId)
-        rowMenu.popup(anchor, x, y)
+        if (rowMenu.friend)
+            rowMenu.popup(anchor, x, y)
     }
 
     // The pack itself when it is known, else whatever goes by that name.
@@ -299,12 +272,10 @@ Item {
         page.navigate("discover", { type: "modpack", query: title })
     }
 
-    function showInviteMenu(index, anchor) {
-        const r = rowAt(index)
-        if (!r || (r.kind !== "friend" && r.kind !== "session"))
-            return
-        inviteMenu.friend = Friends.byId(r.userId)
-        inviteMenu.popup(anchor, 0, anchor.height + 4)
+    function showInviteMenu(userId, anchor, x, y) {
+        inviteMenu.friend = Friends.byId(userId)
+        if (inviteMenu.friend)
+            inviteMenu.popup(anchor, x, y)
     }
 
     function askRemove(index) {
@@ -319,33 +290,39 @@ Item {
         const r = rowAt(index)
         if (!r)
             return
-        if (r.kind === "header") {
+        if (r.kind === "header")
             view.setFolded(r.section, !r.folded)
-            return
-        }
-        const f = Friends.byId(r.userId)
-        if (r.kind === "friend")
-            page.openProfile(r.userId, true)
-        else if (Friends.canJoin(f))
-            Friends.join(f.userId)
         else
-            page.find(r.name, r.publicPack)
+            page.openProfile(r.userId, true)
     }
 
     // J on a row: join what they are playing, when that can be done.
     function joinRow(index) {
         const r = rowAt(index)
-        if (!r || (r.kind !== "friend" && r.kind !== "session"))
-            return
-        const f = Friends.byId(r.userId)
-        if (Friends.canJoin(f))
-            Friends.join(f.userId)
+        if (r && r.kind === "friend" && Friends.canJoin(Friends.byId(r.userId)))
+            Friends.join(r.userId)
+    }
+
+    // Someone you met in a game: the friend they are, or one to ask. Friends from Modrinth are linked to them by hand.
+    function openMet(met) {
+        const known = Friends.byId(met.friendId || "") || (page.portal ? Friends.all.find(f => f.minecraftUuid === met.uuid || f.name.toLowerCase() === met.name.toLowerCase()) : null)
+        if (known) {
+            page.landOn(known.userId, true)
+        } else if (page.portal) {
+            People.open(met.uuid, met.name)
+        } else {
+            minecraftDialog.friendId = met.friendId || ""
+            minecraftDialog.playerName = met.name
+            minecraftDialog.playerUuid = met.uuid
+            minecraftDialog.open()
+        }
     }
 
     FriendsView {
         id: view
         search: search.text
         lead: page.joinId
+        people: true
     }
 
     Menu {
@@ -648,264 +625,212 @@ Item {
         ]
     }
 
-    // Header
+    Menu {
+        id: accountMenu
+        MenuItem {
+            enabled: false
+            text: page.portal ? qsTr("Your Minecraft account, on Portal") : qsTr("Signed in to Modrinth")
+        }
+        MenuItem {
+            objectName: "accountProfile"
+            visible: page.portal
+            enabled: visible
+            text: qsTr("Your profile")
+            iconName: "user-round"
+            onTriggered: People.open(People.myId, People.myName)
+        }
+        MenuItem {
+            objectName: "findPlayerButton"
+            text: qsTr("Find a player")
+            iconName: "user-search"
+            onTriggered: People.findPlayer()
+        }
+        MenuItem {
+            objectName: "accountFollows"
+            visible: page.portal
+            enabled: visible
+            text: qsTr("Who you follow")
+            iconName: "users"
+            onTriggered: followsLists.open()
+        }
+        MenuItem {
+            objectName: "accountSettings"
+            visible: page.portal
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Account settings")
+            iconName: "settings"
+            onTriggered: page.navigate("settings", { section: "portal" })
+        }
+        MenuItem {
+            visible: page.portal
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Open my account on the website")
+            iconName: "external-link"
+            onTriggered: Together.openWebsite()
+        }
+        MenuItem {
+            visible: Friends.packsSignedIn
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Open my Modrinth profile")
+            iconName: "external-link"
+            onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(Friends.packsMe.name))
+        }
+        MenuSeparator {}
+        MenuItem {
+            objectName: "modrinthConnect"
+            visible: page.portal && !Friends.packsSignedIn
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: qsTr("Connect Modrinth for shared packs")
+            iconName: "link"
+            onTriggered: Together.connectModrinth()
+        }
+        MenuItem {
+            visible: Friends.packsSignedIn
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            text: page.portal ? qsTr("Disconnect Modrinth") : qsTr("Sign out of Modrinth")
+            iconName: "log-out"
+            onTriggered: page.portal ? Together.disconnectModrinth() : Friends.signOut()
+        }
+    }    LazyDialog {
+        id: followsLists
+        dialog: FollowsDialog {
+            id: followsDialog
+            onChooseRequested: page.navigate("settings", { section: "portal", row: "profile" })
+        }
+    }
+
+    // ---- Left: the friends
+
     Item {
         id: header
-        width: parent.width
-        height: Friends.signedIn && page.hasFriends ? page.oneLine ? (labels.visible ? 132 : 92) : (labels.visible ? 176 : 138) : 84
+        x: page.gutter
+        width: page.listWidth
+        height: search.y + search.height + (labels.visible ? 46 : 10)
         z: 2
-        visible: !page.covered
-
-        Rectangle {
-            anchors.fill: parent
-            color: Theme.window
-        }
-        Rectangle {
-            anchors.bottom: parent.bottom
-            width: parent.width
-            height: 1
-            color: Theme.line
-            opacity: Friends.signedIn && ((list.visible && !list.atYBeginning) || !rail.atYBeginning) ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.fast }
-            }
-        }
+        visible: Friends.signedIn && !page.covered
 
         Label {
             id: title
-            x: page.gutter
             y: 20
+            width: Math.min(implicitWidth, parent.width - 90)
             text: qsTr("Friends")
             role: "display"
         }
-        // Who you are on Modrinth, in the page's top corner where the packs
-        // column ends. Adding people belongs to the list, beside its filter.
-        Button {
+        IconButton {
             id: accountButton
-            objectName: "modrinthAccount"
-            // The least used control on the page: Tab reaches it last, after both columns.
-            readonly property bool keysAfterPage: true
-            readonly property int keysAfterPageOrder: 1
-            visible: Friends.signedIn
-            // Its arrow ends where the column does, its padding hanging over.
-            x: page.contentRight - width + rightPadding
-            y: 28
-            variant: "ghost"
-            text: page.portal ? Together.name : Friends.me.name
-            trailingIconName: "chevron-down"
-            tip: page.portal ? qsTr("Your Portal account") : qsTr("Your Modrinth account")
-            leftPadding: 40
-            rightPadding: 12
-            onClicked: accountMenu.popup(accountButton, accountButton.width - accountMenu.width, accountButton.height + 6)
-
-            FriendAvatar {
-                x: 10
-                anchors.verticalCenter: parent.verticalCenter
-                size: 22
-                visible: !page.portal
-                name: Friends.me.name || ""
-                image: Friends.me.avatar ? String(Friends.me.avatar) : ""
-            }
-            PersonFace {
-                x: 10
-                anchors.verticalCenter: parent.verticalCenter
-                size: 22
-                visible: page.portal
-                name: Together.name
-                uuid: Together.uuid
-            }
-
-            Menu {
-                id: accountMenu
-                MenuItem {
-                    enabled: false
-                    text: page.portal ? qsTr("Your Minecraft account, on Portal") : qsTr("Signed in to Modrinth")
-                }
-                MenuItem {
-                    objectName: "accountProfile"
-                    visible: page.portal
-                    enabled: visible
-                    text: qsTr("Your profile")
-                    iconName: "user-round"
-                    onTriggered: People.open(People.myId, People.myName)
-                }
-                MenuItem {
-                    objectName: "accountFollows"
-                    visible: page.portal
-                    enabled: visible
-                    text: qsTr("Who you follow")
-                    iconName: "users"
-                    onTriggered: followsLists.open()
-                }
-                MenuItem {
-                    objectName: "accountSettings"
-                    visible: page.portal
-                    height: visible ? implicitHeight : 0
-                    enabled: visible
-                    text: qsTr("Account settings")
-                    iconName: "settings"
-                    onTriggered: page.navigate("settings", { section: "portal" })
-                }
-                MenuItem {
-                    visible: page.portal
-                    height: visible ? implicitHeight : 0
-                    enabled: visible
-                    text: qsTr("Open my account on the website")
-                    iconName: "external-link"
-                    onTriggered: Together.openWebsite()
-                }
-                MenuItem {
-                    visible: Friends.packsSignedIn
-                    height: visible ? implicitHeight : 0
-                    enabled: visible
-                    text: qsTr("Open my Modrinth profile")
-                    iconName: "external-link"
-                    onTriggered: App.openExternal("https://modrinth.com/user/" + encodeURIComponent(Friends.packsMe.name))
-                }
-                MenuSeparator {}
-                MenuItem {
-                    objectName: "modrinthConnect"
-                    visible: page.portal && !Friends.packsSignedIn
-                    height: visible ? implicitHeight : 0
-                    enabled: visible
-                    text: qsTr("Connect Modrinth for shared packs")
-                    iconName: "link"
-                    onTriggered: Together.connectModrinth()
-                }
-                MenuItem {
-                    visible: Friends.packsSignedIn
-                    height: visible ? implicitHeight : 0
-                    enabled: visible
-                    text: page.portal ? qsTr("Disconnect Modrinth") : qsTr("Sign out of Modrinth")
-                    iconName: "log-out"
-                    onTriggered: page.portal ? Together.disconnectModrinth() : Friends.signOut()
-                }
-            }
+            objectName: "friendsAccount"
+            anchors.right: addButton.left
+            anchors.rightMargin: 4
+            anchors.verticalCenter: addButton.verticalCenter
+            iconName: "ellipsis"
+            tip: qsTr("More")
+            onClicked: accountMenu.popup(accountButton, 0, accountButton.height + 6)
         }
-
-        // Ends where every row action in the list ends, level with the filter.
         Button {
             id: addButton
             objectName: "addFriendButton"
-            visible: Friends.signedIn && page.hasFriends
-            x: page.gutter + page.listWidth - width
-            anchors.verticalCenter: search.verticalCenter
-            variant: page.primaryKey === "add" && page.hasFriends && !addPopup.opened ? "primary" : "secondary"
+            // Its icon alone where the words have no room beside the name of the page.
+            readonly property bool words: title.implicitWidth + 12 + accountButton.width + 4 + besideWords + addWord.implicitWidth + 30 <= header.width
+            anchors.right: parent.right
+            y: 24
             iconName: "user-plus"
-            text: qsTr("Add friend")
-            size: page.oneLine ? "lg" : "md"
+            text: words ? addWord.text : ""
+            tip: words ? "" : addWord.text
             onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
 
+            Label {
+                id: addWord
+                visible: false
+                text: qsTr("Add friend")
+                role: "strong"
+            }
             AddFriendPopup {
                 id: addPopup
-                x: addButton.width - width
+                x: Math.max(-header.x - addButton.x + 12, addButton.width - width)
                 y: addButton.height + 8
             }
         }
-
-        // Anybody who plays Minecraft, on Portal or not: their skin, cape and the names Portal has seen.
-        Button {
-            id: findButton
-            objectName: "findPlayerButton"
-            readonly property bool words: page.listWidth >= 760
-            visible: Friends.signedIn
-            x: (addButton.visible ? addButton.x - 8 : page.gutter + page.listWidth) - width
-            y: addButton.visible ? addButton.y : 22
-            size: page.oneLine ? "lg" : "md"
-            iconName: "user-search"
-            text: words || !addButton.visible ? qsTr("Find a player") : ""
-            tip: words || !addButton.visible ? "" : qsTr("Find a player")
-            Accessible.name: qsTr("Find a player")
-            onClicked: People.findPlayer()
-        }
-
-        IconButton {
-            id: compactButton
-            objectName: "friendsCompact"
-            visible: addButton.visible
-            x: findButton.x - width - 8
-            anchors.verticalCenter: addButton.verticalCenter
-            iconName: page.compact ? "layout-grid" : "layout-list"
-            tip: page.compact ? qsTr("Show friends as cards") : qsTr("Show friends as a list")
-            onClicked: page.compact = !page.compact
-        }
-
         SearchField {
             id: search
             objectName: "friendSearch"
-            // Nobody to filter yet, so the field stays out of the empty page.
-            visible: Friends.signedIn && page.hasFriends
-            large: page.oneLine
-            x: page.oneLine ? title.x + title.width + 22 : page.gutter
-            y: page.oneLine ? 22 : 86
-            width: compactButton.x - x - 8
-            // How many there are, said where it is of use.
-            placeholderText: qsTr("Search friends or any player")
-            Keys.onDownPressed: {
-                list.forceActiveFocus()
-                list.currentIndex = Math.min(1, list.count - 1)
+            y: 72
+            width: parent.width
+            placeholderText: page.portal ? qsTr("Search friends or any player") : qsTr("Search friends")
+            Keys.onDownPressed: page.enterList()
+            onAccepted: {
+                if (view.matchCount === 0 && lookUp.visible)
+                    People.lookUp(lookUp.typed)
+                else
+                    page.enterList()
+            }
+        }
+        // Once there is something to choose from: favourites and the player's own labels. One line that is walked
+        // sideways, so many labels never push the list down.
+        ListView {
+            id: labels
+            objectName: "friendLabels"
+            readonly property var names: (Friends.notes.favorites > 0 ? ["*"] : []).concat(Friends.notes.labels)
+            // The label that was chosen is gone from everybody: back to everybody, not to an empty list.
+            onNamesChanged: if (view.label.length > 0 && !names.includes(view.label)) view.label = ""
+
+            visible: page.hasFriends && names.length > 0
+            y: search.y + search.height + 8
+            width: parent.width
+            height: 32
+            orientation: ListView.Horizontal
+            spacing: 6
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: names
+
+            delegate: Chip {
+                required property string modelData
+                objectName: "labelFilter-" + modelData
+                quiet: true
+                iconName: modelData === "*" ? "star" : ""
+                text: modelData === "*" ? qsTr("Favorites") : modelData
+                checked: view.label === modelData
+                onActiveFocusChanged: if (activeFocus) labels.positionViewAtIndex(labels.names.indexOf(modelData), ListView.Contain)
+                onClicked: {
+                    view.label = view.label === modelData ? "" : modelData
+                    checked = Qt.binding(() => view.label === modelData)
+                }
             }
         }
     }
 
-    // Under the filter once there is something to choose from: favourites and the player's own labels. One line that
-    // is walked sideways, so many labels never push the list down.
-    ListView {
-        id: labels
-        objectName: "friendLabels"
-        readonly property var names: (Friends.notes.favorites > 0 ? ["*"] : []).concat(Friends.notes.labels)
-        // The label that was chosen is gone from everybody: back to everybody, not to an empty list.
-        onNamesChanged: if (view.label.length > 0 && !names.includes(view.label)) view.label = ""
-
-        visible: Friends.signedIn && page.hasFriends && names.length > 0 && !page.covered
-        // On a line of their own under the filter.
-        x: page.oneLine ? page.gutter : page.gutter
-        y: page.oneLine ? 84 : 128
-        z: 3
-        width: page.gutter + page.listWidth - x
-        height: 32
-        orientation: ListView.Horizontal
-        spacing: 6
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        model: names
-
-        delegate: Chip {
-            required property string modelData
-            objectName: "labelFilter-" + modelData
-            quiet: true
-            iconName: modelData === "*" ? "star" : ""
-            text: modelData === "*" ? qsTr("Favorites") : modelData
-            checked: view.label === modelData
-            onActiveFocusChanged: if (activeFocus) labels.positionViewAtIndex(labels.names.indexOf(modelData), ListView.Contain)
-            onClicked: {
-                view.label = view.label === modelData ? "" : modelData
-                checked = Qt.binding(() => view.label === modelData)
-            }
-        }
+    // Down from the search: onto the first friend it found, who comes into the picture.
+    function enterList() {
+        const at = list.nextFriend(-1, 1)
+        if (at < 0)
+            return
+        page.keyNav = true
+        list.forceActiveFocus()
+        list.show(at)
     }
 
-    // Left column: people
     ListView {
         id: list
         objectName: "friendsList"
-        visible: Friends.signedIn && page.hasFriends && !page.covered
-        x: page.gutter - 10
+        visible: Friends.signedIn && !page.covered
+        x: page.gutter - 8
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
-        width: page.listWidth + 20
+        width: page.listWidth + 16
         clip: true
-        topMargin: 2
         bottomMargin: 28
         model: view.rows
         reuseItems: true
         cacheBuffer: 400
-        // A friend beside another counts as standing under them: the last line in view must have all of its friends.
-        displayMarginEnd: page.columns > 1 ? page.cellHeight : 0
         boundsBehavior: Flickable.StopAtBounds
-        activeFocusOnTab: true
-        focus: true
+        activeFocusOnTab: page.hasFriends
+        // It moves between its own rows with a controller too, and hands Right on to the picture.
+        readonly property bool padArrows: true
         keyNavigationEnabled: false
         highlightFollowsCurrentItem: false
 
@@ -917,12 +842,10 @@ Item {
         SmoothWheel {
             flickable: list
         }
-
         ScrollGuard {
             flickable: list
             snapRest: false
         }
-
         ScrollBar.vertical: ScrollBar {}
 
         // Rows travel to their new place when someone's status changes.
@@ -951,150 +874,97 @@ Item {
             NumberAnimation { properties: "y"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
 
-        // True when the keyboard is on `item` or inside it.
-        function holds(item, focused) {
-            for (let p = focused; p; p = p.parent) {
-                if (p === item)
-                    return true
+        // The next friend that way, over the headings; -1 past the end.
+        function nextFriend(from, by) {
+            for (let i = from + by; i >= 0 && i < list.count; i += by) {
+                if (page.rowAt(i).kind === "friend")
+                    return i
             }
-            return false
+            return -1
         }
-
-        // Right goes from a row onto its own buttons (Join, Invite, a face on a card), Left and Right
-        // walk them, Left from the first and Up or Down come back to the rows. The last one's Right
-        // is not taken, so the keyboard goes on to the packs beside the list. A controller's arrows
-        // go to the button alone, so the buttons call this themselves (keyList on the row).
-        function walkStops(event) {
-            const focused = list.Window.activeFocusItem
-            const row = list.itemAtIndex(list.currentIndex)
-            const stops = row ? row.padStops() : []
-            const at = stops.findIndex(s => list.holds(s, focused))
-            if (event.key === Qt.Key_Left) {
-                if (at > 0)
-                    stops[at - 1].forceActiveFocus(Qt.TabFocusReason)
-                else
-                    list.forceActiveFocus()
-                event.accepted = true
-            } else if (event.key === Qt.Key_Right) {
-                if (at >= 0 && at < stops.length - 1) {
-                    stops[at + 1].forceActiveFocus(Qt.TabFocusReason)
-                    event.accepted = true
-                } else if (list.rowAcross(list.currentIndex, 1) >= 0) {
-                    list.forceActiveFocus()
-                    list.goTo(list.rowAcross(list.currentIndex, 1))
-                    event.accepted = true
-                }
-            } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
-                list.forceActiveFocus()
-                list.rowKey(event)
-            }
+        function goTo(index) {
+            list.currentIndex = index
+            // The name of a group comes into view with the first of it.
+            const above = page.rowAt(index - 1)
+            if (above && above.kind === "header")
+                list.positionViewAtIndex(index - 1, ListView.Contain)
+            list.positionViewAtIndex(index, ListView.Contain)
+        }
+        // Going over the list with the keys shows each friend, as a click does.
+        function show(index) {
+            list.goTo(index)
+            const row = page.rowAt(index)
+            if (row && row.kind === "friend")
+                page.pick(row.userId, true)
         }
 
         Keys.onPressed: event => {
             const focused = list.Window.activeFocusItem
-            if (focused && focused !== list) {
-                // Enter, Space and the letters belong to the button that has the keyboard; the menu
-                // key it did not take is the row's.
-                if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down)
-                    list.walkStops(event)
-                else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)))
-                    list.rowKey(event)
+            // Enter, the arrows and the letters belong to whatever inside the list has the keyboard.
+            if (focused && focused !== list)
                 return
-            }
-            list.rowKey(event)
-        }
-
-        // The row above (-1) or below (1) in the same column; past the end of a group, whatever comes next.
-        function rowBeside(from, by) {
-            const here = page.rowAt(from)
-            const to = Math.max(0, Math.min(list.count - 1, from + by))
-            if (!here || here.kind !== "friend" || page.columns < 2)
-                return to
-            const column = page.columnOf(from, here.kind, here.section)
-            for (let i = from + by; i >= 0 && i < list.count; i += by) {
-                const row = page.rowAt(i)
-                if (row.kind !== "friend")
-                    return by > 0 && i > from + 1 ? from + 1 : i
-                if (page.columnOf(i, row.kind, row.section) === column)
-                    return i
-            }
-            return by > 0 ? Math.min(list.count - 1, from + 1) : 0
-        }
-        // The one in the other column of the same line, or -1.
-        function rowAcross(from, by) {
-            const here = page.rowAt(from)
-            const there = page.rowAt(from + by)
-            if (page.columns < 2 || !here || !there || here.kind !== "friend" || there.kind !== "friend" || here.section !== there.section)
-                return -1
-            return page.columnOf(from + by, there.kind, there.section) === page.columnOf(from, here.kind, here.section) + by ? from + by : -1
-        }
-        function menuHere() {
-            const item = list.itemAtIndex(list.currentIndex)
-            if (item)
-                page.showRowMenu(list.currentIndex, item.face, item.face.width - 230, 50)
-        }
-        function goTo(index) {
-            list.currentIndex = index
-            const row = page.rowAt(index)
-            // The right one of a line hangs on the left one, which is what has the height.
-            const line = row ? index - page.columnOf(index, row.kind, row.section) : index
-            list.positionViewAtIndex(line, ListView.Contain)
-        }
-
-        function rowKey(event) {
             const last = list.count - 1
             page.keyNav = true
-            if (event.key === Qt.Key_Left) {
-                const across = list.rowAcross(list.currentIndex, -1)
-                if (across >= 0) {
-                    list.goTo(across)
-                    event.accepted = true
-                }
-                return
-            }
-            if (event.key === Qt.Key_Right) {
-                const row = list.itemAtIndex(list.currentIndex)
-                const stops = row ? row.padStops() : []
-                if (stops.length > 0) {
-                    stops[0].forceActiveFocus(Qt.TabFocusReason)
-                    event.accepted = true
-                }
-                return
-            }
             if (event.key === Qt.Key_Down) {
-                list.currentIndex = list.rowBeside(list.currentIndex, 1)
-            } else if (event.key === Qt.Key_Up) {
-                if (list.currentIndex <= 0) {
-                    search.forceActiveFocus()
-                    event.accepted = true
+                if (list.currentIndex >= last)
                     return
-                }
-                list.currentIndex = list.rowBeside(list.currentIndex, -1)
+                list.show(list.currentIndex + 1)
+            } else if (event.key === Qt.Key_Up) {
+                if (list.currentIndex <= 0)
+                    search.forceActiveFocus()
+                else
+                    list.show(list.currentIndex - 1)
+            } else if (event.key === Qt.Key_Right && page.picked) {
+                lead.focusFirst()
             } else if (event.key === Qt.Key_Home) {
-                list.currentIndex = 0
+                list.show(0)
             } else if (event.key === Qt.Key_End) {
-                list.currentIndex = last
+                list.show(last)
             } else if (event.key === Qt.Key_PageDown) {
-                list.currentIndex = Math.min(last, list.currentIndex + 8)
+                list.show(Math.min(last, list.currentIndex + 8))
             } else if (event.key === Qt.Key_PageUp) {
-                list.currentIndex = Math.max(0, list.currentIndex - 8)
+                list.show(Math.max(0, list.currentIndex - 8))
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                page.activate(list.currentIndex)
+                if (!event.isAutoRepeat)
+                    page.activate(list.currentIndex)
             } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
-                list.menuHere()
+                const row = page.rowAt(list.currentIndex)
+                if (row && row.kind === "friend")
+                    page.showMenuFor(row.userId, list.itemAtIndex(list.currentIndex), 60, 46)
             } else if (event.key === Qt.Key_Delete) {
                 page.askRemove(list.currentIndex)
             } else if (event.key === Qt.Key_J) {
                 page.joinRow(list.currentIndex)
             } else if (event.key === Qt.Key_I) {
-                const item = list.itemAtIndex(list.currentIndex)
-                if (item)
-                    page.showInviteMenu(list.currentIndex, item.face)
+                const row = page.rowAt(list.currentIndex)
+                if (row && row.kind === "friend")
+                    page.showInviteMenu(row.userId, list.itemAtIndex(list.currentIndex), 60, 46)
             } else {
                 return
             }
-            list.goTo(list.currentIndex)
             event.accepted = true
+        }
+
+        header: Column {
+            x: 8
+            width: page.listWidth
+            topPadding: 2
+            bottomPadding: visibleChildren.length > 0 ? 6 : 0
+            spacing: 8
+
+            // A friend at the door, the way into a friend's world, invites, and your own world.
+            TogetherPanel {
+                objectName: "togetherPanel"
+                visible: any
+                width: parent.width
+            }
+            FriendWaiting {
+                objectName: "friendWaiting"
+                width: parent.width
+                portal: page.portal
+                limit: page.height < 640 ? 1 : 2
+                onNavigate: (name, args) => page.navigate(name, args)
+            }
         }
 
         delegate: Item {
@@ -1114,15 +984,9 @@ Item {
             required property string playing
             required property string instanceId
             required property string inviteId
-            required property string server
-            required property int since
             required property double lastSeen
             required property double flashAt
-            required property var members
             required property string world
-            required property string detail
-            required property string artId
-            required property string publicPack
             required property bool idle
             required property bool gone
             required property string nick
@@ -1131,32 +995,15 @@ Item {
 
             readonly property bool current: ListView.isCurrentItem && list.activeFocus && page.keyNav
 
-            function padStops() {
-                const item = friendSlot.item || sessionSlot.item
-                return item ? item.padStops() : []
-            }
-            // The keyboard came onto a button in this row from somewhere else: the row is the current one.
-            function entered() {
-                list.currentIndex = slot.index
-                page.keyNav = true
-            }
-
             width: list.width
-            readonly property bool lead: kind === "session" && index === 1 && page.leads
-            readonly property int column: page.columnOf(index, kind, section)
-            // What a menu opened from the keyboard hangs on: the row itself, wherever it stands.
-            readonly property Item face: friendSlot.item || sessionSlot.item || slot
-            // The right one of two friends on a line takes no height of its own and hangs beside the left one.
-            height: kind === "header" ? (index > 0 ? 72 : 48) : kind === "session" ? (lead ? page.leadHeight : 112) : column > 0 ? 0 : page.cellHeight
+            height: kind === "header" ? (index > 0 ? 46 : 38) : 50
 
             ListView.onReused: opacity = 1
 
             Loader {
                 active: slot.kind === "header"
-                // A new group has air above its name.
-                y: parent.height - 48
                 width: parent.width
-                height: 48
+                height: parent.height
                 sourceComponent: FriendSectionHeader {
                     title: slot.name
                     count: slot.count
@@ -1169,402 +1016,315 @@ Item {
                 }
             }
             Loader {
-                id: sessionSlot
-                active: slot.kind === "session"
+                active: slot.kind === "friend"
                 width: parent.width
                 height: parent.height
-                sourceComponent: SessionCard {
-                    lead: slot.lead
-                    objectName: "session-" + slot.userId
-                    title: slot.name
-                    members: slot.members
-                    instanceId: slot.instanceId
-                    inviteId: slot.inviteId
-                    server: slot.server
-                    world: slot.world
-                    detail: slot.detail
-                    artId: slot.artId
-                    publicPack: slot.publicPack
-                    since: slot.since
-                    flashAt: slot.flashAt
-                    current: slot.current
-                    primaryJoin: slot.members.some(m => page.primaryKey === "join:" + m.userId)
-                    joinable: page.joinableCount
-                    menuUserId: rowMenu.opened && rowMenu.friend !== null && slot.members.some(m => m.userId === rowMenu.friend.userId) ? rowMenu.friend.userId : ""
-                    onPicked: {
-                        list.currentIndex = slot.index
-                        list.forceActiveFocus()
-                        page.keyNav = false
-                    }
-                    onActivated: {
-                        list.currentIndex = slot.index
-                        page.activate(slot.index)
-                    }
-                    keyList: list
-                    onFocusEntered: slot.entered()
-                    onMemberMenuRequested: (userId, anchor, x, y) => page.showMenuFor(userId, anchor, x, y)
-                    onMemberProfileRequested: userId => page.openProfile(userId, false)
-                    onFindRequested: page.find(slot.name, slot.publicPack)
-                }
-            }
-            Loader {
-                id: friendSlot
-                active: slot.kind === "friend"
-                // A figure's card ends where the headings do; a line's words do, and its hover reaches past them.
-                readonly property int inset: page.compact ? 0 : 6
-                x: inset + slot.column * width
-                y: slot.column > 0 ? -page.cellHeight : 0
-                width: Math.floor((parent.width - inset * 2) / page.columns)
-                height: page.cellHeight
-                sourceComponent: page.compact ? friendLine : friendFigure
-            }
-            Component {
-                id: friendLine
-                FriendRow {
+                sourceComponent: FriendPick {
                     objectName: "friend-" + slot.userId
-                    grouped: true
-                    primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
+                    nick: slot.nick
                     minecraftName: slot.minecraftName
                     minecraftUuid: slot.minecraftUuid
                     avatar: slot.avatar
                     presence: slot.presence
                     playing: slot.playing
-                    instanceId: slot.instanceId
-                    inviteId: slot.inviteId
-                    server: slot.server
                     world: slot.world
-                    detail: slot.detail
                     idle: slot.idle
                     gone: slot.gone
-                    nick: slot.nick
                     favorite: slot.favorite
                     bell: slot.bell
-                    since: slot.since
                     lastSeen: slot.lastSeen
                     flashAt: slot.flashAt
+                    joinable: slot.presence === "playing" && ((slot.world.length > 0 && Together.canJoinWorlds) || slot.inviteId.length > 0
+                              || (slot.instanceId.length > 0 && Library.revision >= 0 && Library.byId(slot.instanceId) !== null))
+                    chosen: slot.userId === page.pickedId
                     current: slot.current
-                    menuOpen: (rowMenu.opened && rowMenu.friend !== null && rowMenu.friend.userId === slot.userId)
-                              || (inviteMenu.opened && inviteMenu.friend !== null && inviteMenu.friend.userId === slot.userId)
+                    menuOpen: rowMenu.opened && rowMenu.friend !== null && rowMenu.friend.userId === slot.userId
                     onPicked: {
                         list.currentIndex = slot.index
                         list.forceActiveFocus()
                         page.keyNav = false
+                        page.pick(slot.userId, true)
                     }
-                    onActivated: {
-                        list.currentIndex = slot.index
-                        page.activate(slot.index)
-                    }
-                    keyList: list
-                    onFocusEntered: slot.entered()
-                    onMenuRequested: (anchor, x, y) => page.showRowMenu(slot.index, anchor, x, y)
-                    onInviteRequested: anchor => page.showInviteMenu(slot.index, anchor)
                     onProfileRequested: page.openProfile(slot.userId, false)
-                }
-            }
-            Component {
-                id: friendFigure
-                FriendTile {
-                    objectName: "friend-" + slot.userId
-                    grouped: true
-                    primaryJoin: page.primaryKey === "join:" + slot.userId
-                    userId: slot.userId
-                    name: slot.name
-                    minecraftName: slot.minecraftName
-                    minecraftUuid: slot.minecraftUuid
-                    avatar: slot.avatar
-                    presence: slot.presence
-                    playing: slot.playing
-                    instanceId: slot.instanceId
-                    inviteId: slot.inviteId
-                    server: slot.server
-                    world: slot.world
-                    detail: slot.detail
-                    idle: slot.idle
-                    gone: slot.gone
-                    nick: slot.nick
-                    favorite: slot.favorite
-                    bell: slot.bell
-                    since: slot.since
-                    lastSeen: slot.lastSeen
-                    flashAt: slot.flashAt
-                    current: slot.current
-                    menuOpen: (rowMenu.opened && rowMenu.friend !== null && rowMenu.friend.userId === slot.userId)
-                              || (inviteMenu.opened && inviteMenu.friend !== null && inviteMenu.friend.userId === slot.userId)
-                    onPicked: {
-                        list.currentIndex = slot.index
-                        list.forceActiveFocus()
-                        page.keyNav = false
-                    }
-                    onActivated: {
-                        list.currentIndex = slot.index
-                        page.activate(slot.index)
-                    }
-                    keyList: list
-                    onFocusEntered: slot.entered()
-                    onMenuRequested: (anchor, x, y) => page.showRowMenu(slot.index, anchor, x, y)
-                    onInviteRequested: anchor => page.showInviteMenu(slot.index, anchor)
-                    onProfileRequested: page.openProfile(slot.userId, false)
+                    onMenuRequested: (x, y) => page.showMenuFor(slot.userId, slot, x, y)
                 }
             }
         }
-    }
 
-    LazyDialog {
-        id: followsLists
-        dialog: FollowsDialog {
-            id: followsDialog
-            onChooseRequested: page.navigate("settings", { section: "portal", row: "profile" })
-        }
-    }
+        footer: Column {
+            id: foot
+            x: 8
+            width: page.listWidth
+            spacing: 6
 
-    // Signed in, friends exist, but the filter matches nobody.
-    EmptyState {
-        visible: Friends.signedIn && page.hasFriends && view.matchCount === 0 && !page.covered
-        x: page.gutter
-        anchors.top: header.bottom
-        anchors.bottom: parent.bottom
-        width: page.listWidth
-        quiet: true
-        title: search.text.length === 0 ? qsTr("No friends to show") : view.label.length > 0 ? qsTr("No friends here match \"%1\"").arg(search.text) : qsTr("No friends match \"%1\"").arg(search.text)
-        readonly property string typed: search.text.trim()
-        readonly property bool stranger: page.portal && view.label.length === 0 && /^[A-Za-z0-9_]{3,16}$/.test(typed)
-        id: nobody
-        detail: view.label.length > 0 ? qsTr("Only some of your friends are shown.") : stranger ? qsTr("If this is someone's Minecraft name, you can look them up.") : qsTr("Check the spelling, or search by the pack someone is playing.")
-
-        Button {
-            objectName: "searchLookUp"
-            visible: nobody.stranger
-            variant: "primary"
-            iconName: "user-round"
-            text: qsTr("Open %1's profile").arg(nobody.typed)
-            onClicked: People.lookUp(nobody.typed)
-        }
-        Button {
-            objectName: "searchAdd"
-            visible: nobody.stranger
-            iconName: "user-plus"
-            text: qsTr("Add as a friend")
-            onClicked: {
-                addPopup.open()
-                addPopup.fill(nobody.typed)
-            }
-        }
-        Button {
-            iconName: "x"
-            text: qsTr("Show everybody")
-            onClicked: {
-                view.label = ""
-                search.clear()
-            }
-        }
-    }
-
-    // The first list after signing in is on its way: the shape of a few rows, not "No friends yet",
-    // which used to show for the second or two Modrinth took to answer.
-    Column {
-        id: waiting
-        objectName: "friendsLoading"
-        visible: Friends.signedIn && Friends.loading && !Friends.unreached && !page.hasFriends && !page.covered
-        x: page.gutter - 10
-        anchors.top: header.bottom
-        anchors.topMargin: 16
-        width: page.listWidth + 20
-
-        Accessible.role: Accessible.StaticText
-        Accessible.name: qsTr("Loading your friends")
-
-        Repeater {
-            model: 6
-
-            Item {
-                required property int index
-
-                width: waiting.width
-                height: 62
-                opacity: 1 - index * 0.14
-
-                Skeleton {
-                    x: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 42
-                    height: 42
-                    radius: Theme.radius
-                }
-                Skeleton {
-                    x: 66
-                    y: 16
-                    width: 110 + (parent.index * 37) % 90
-                    height: 11
-                }
-                Skeleton {
-                    x: 66
-                    y: 37
-                    width: 64 + (parent.index * 53) % 60
-                    height: 9
-                }
-            }
-        }
-    }
-
-    // Signed in, and nobody could be asked who the friends are.
-    EmptyState {
-        objectName: "friendsUnreached"
-        visible: Friends.signedIn && Friends.unreached && !page.hasFriends && !page.covered
-        x: page.gutter
-        anchors.top: header.bottom
-        anchors.bottom: parent.bottom
-        width: page.listWidth
-        iconName: "cloud-off"
-        title: qsTr("Portal can't be reached")
-        detail: qsTr("It could be your connection or Portal's servers. Your friends show up again when Portal answers, and your games keep working.")
-
-        Button {
-            objectName: "friendsRetry"
-            iconName: "rotate-cw"
-            text: qsTr("Try again")
-            onClicked: Friends.reconnect()
-        }
-    }
-
-    // Signed in, no friends yet.
-    Item {
-        id: lonely
-        visible: Friends.signedIn && !page.hasFriends && !Friends.loading && !Friends.unreached && !page.covered
-        x: page.gutter - 10
-        anchors.top: header.bottom
-        anchors.bottom: parent.bottom
-        width: page.listWidth + 20
-
-        // The picture needs room; a short window gets the plain icon.
-        EmptyState {
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: parent.width
-            art: height >= 430
-            iconName: "user-plus"
-            title: qsTr("No friends yet")
-            detail: page.portal ? qsTr("Add someone by their Minecraft name. If they do not use Portal yet, your request waits for them. You will see when they are online and what they are playing.")
-                                : qsTr("Add someone by their Modrinth username. You will see when they are online and what they are playing.")
-
-            // Fixed height, so the answer line appearing does not move the page.
-            Item {
-                width: 380
-                height: 84
-
-                AddFriendForm {
-                    id: lonelyForm
-                    width: parent.width
-                    primary: page.primaryKey === "add"
-                }
-            }
-        }
-    }
-
-    // Right column: packs
-    Flickable {
-        id: rail
-        objectName: "packRail"
-        // Read column by column: the list first, then this column top to bottom.
-        readonly property bool keysAfterPage: true
-        visible: Friends.signedIn && !page.covered
-        // Ten pixels to spare at the left, for the hover of a row that reaches past the column.
-        x: page.railX - 10
-        anchors.top: header.bottom
-        anchors.bottom: parent.bottom
-        width: page.railWidth + page.gutter + 10
-        contentHeight: railColumn.height + 28
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        SmoothWheel {
-            flickable: rail
-        }
-
-        ScrollGuard {
-            flickable: rail
-            snapRest: false
-        }
-
-        ScrollBar.vertical: ScrollBar {}
-
-        Column {
-            id: railColumn
-            x: 10
-            // What comes first stands level with the first heading of the list.
-            topPadding: 15
-            width: page.railWidth
-            spacing: 10
-
-            // A friend at the door, the way into a friend's world, invites, and your own world.
-            TogetherPanel {
-                objectName: "togetherPanel"
-                width: railColumn.width
-            }
-
-            Repeater {
-                model: Friends.invites
-
-                PackInviteCard {
-                    required property var modelData
-                    // The big card on the left is this invite already, with every answer to it.
-                    visible: !(modelData.inviteId === page.leadInvite && modelData.state === "pending")
-                    width: railColumn.width
-                    invite: modelData
-                    primary: page.primaryKey === "invite:" + modelData.inviteId
-                    onOpenRequested: id => page.navigate("instance", { id: id })
-                }
-            }
-
-            FriendRequests {
-                width: railColumn.width
-                primaryId: page.requestPrimary
-                portal: page.portal
-                onOpened: (id, name) => page.navigate("person", { id: id, name: name })
-            }
-
-            Item { width: 1; height: 6; visible: sideTabs.visible && sideTabs.y > 40 }
-            Tabs {
-                id: sideTabs
-                objectName: "friendsSide"
-                readonly property int sharedCount: Sharing.packs.length + SharedWorlds.ids.length
-                visible: page.portal && page.hasFriends
-                width: railColumn.width
-                tabs: [{ key: "lately", label: qsTr("Recent activity") }, sharedCount > 0 ? { key: "shared", label: qsTr("Shared with friends"), count: sharedCount } : { key: "shared", label: qsTr("Shared with friends") }]
-                current: page.side
-                onPicked: key => page.side = key
-            }
-            LatelyShelf {
-                objectName: "lately"
-                visible: page.latelyOn && Friends.social
-                width: railColumn.width
-                onNavigate: (name, args) => page.navigate(name, args)
-            }
-
-            // Worlds that go on whoever is there.
-            Item {
-                visible: page.sharedOn && SharedWorlds.ids.length > 0
-                width: parent.width
-                // Air above a heading, none where it starts the column.
-                height: (y > 16 ? 22 : 0) + 28
-
-                SectionHeading {
+            component Heading: Item {
+                property string title: ""
+                property int count: 0
+                width: foot.width
+                height: 46
+                Label {
+                    id: headingName
                     anchors.bottom: parent.bottom
-                    width: parent.width
-                    title: qsTr("Shared worlds")
-                    count: SharedWorlds.ids.length
+                    anchors.bottomMargin: 8
+                    width: Math.min(implicitWidth, parent.width - 30)
+                    text: parent.title
+                    role: "title"
+                    Accessible.role: Accessible.Heading
+                }
+                Label {
+                    visible: parent.count > 0
+                    anchors.left: headingName.right
+                    anchors.leftMargin: 8
+                    anchors.baseline: headingName.baseline
+                    text: parent.count
+                    role: "title"
+                    font.weight: Font.Normal
+                    tabular: true
+                    color: Theme.textDim
                 }
             }
-            Repeater {
-                model: SharedWorlds.ids
+            component Quiet: Label {
+                width: foot.width
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+            }
 
-                SharedWorldCard {
-                    required property string modelData
-                    visible: page.sharedOn
-                    width: railColumn.width
-                    worldId: modelData
+            // The first list after signing in is on its way: the shape of a few rows, not "No friends yet".
+            Repeater {
+                model: Friends.loading && !Friends.unreached && !page.hasFriends ? 6 : 0
+
+                Item {
+                    required property int index
+                    objectName: "friendsLoading"
+                    width: foot.width
+                    height: 44
+                    opacity: 1 - index * 0.14
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: index === 0 ? qsTr("Loading your friends") : ""
+                    Accessible.ignored: index > 0
+
+                    Skeleton { y: 3; width: 38; height: 38; radius: Theme.radius }
+                    Skeleton { x: 49; y: 9; width: 100 + (parent.index * 37) % 70; height: 10 }
+                    Skeleton { x: 49; y: 28; width: 60 + (parent.index * 53) % 60; height: 8 }
                 }
+            }
+
+            // The search found none of your friends, or it could also be somebody else's name.
+            Column {
+                objectName: "friendsNobody"
+                visible: page.hasFriends && (view.matchCount === 0 || lookUp.visible)
+                width: parent.width
+                topPadding: 10
+                spacing: 12
+
+                Quiet {
+                    visible: view.matchCount === 0
+                    text: search.text.length === 0 ? qsTr("No friends to show") : view.label.length > 0 ? qsTr("No friends here match \"%1\"").arg(search.text) : qsTr("No friends match \"%1\"").arg(search.text)
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    Button {
+                        id: lookUpButton
+                        objectName: "searchLookUp"
+                        visible: lookUp.visible
+                        iconName: "user-round"
+                        text: qsTr("Open %1's profile").arg(lookUp.typed)
+                        onClicked: People.lookUp(lookUp.typed)
+                    }
+                    Button {
+                        objectName: "searchAdd"
+                        visible: lookUp.visible
+                        iconName: "user-plus"
+                        text: qsTr("Add as a friend")
+                        onClicked: {
+                            addPopup.open()
+                            addPopup.fill(lookUp.typed)
+                        }
+                    }
+                    Button {
+                        visible: view.matchCount === 0
+                        text: qsTr("Show everybody")
+                        onClicked: {
+                            view.label = ""
+                            search.clear()
+                        }
+                    }
+                }
+            }
+
+            Quiet {
+                visible: !page.hasFriends && !Friends.loading && !Friends.unreached
+                topPadding: 8
+                text: Friends.recentPlayers.length > 0 ? qsTr("No friends yet.") : qsTr("No friends yet. Players you meet in your game show up here too.")
+            }
+
+            // The ones you asked.
+            Heading {
+                visible: Friends.outgoing.length > 0 && search.text.length === 0
+                title: qsTr("Requests you sent")
+                count: Friends.outgoing.length
+            }
+            Repeater {
+                model: search.text.length === 0 ? Friends.outgoing : []
+
+                Item {
+                    id: sent
+                    required property var modelData
+                    objectName: "sent-" + modelData.userId
+                    width: foot.width
+                    height: 44
+
+                    FriendAvatar {
+                        id: sentFace
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 34
+                        name: sent.modelData.name
+                        image: String(sent.modelData.avatar)
+                        minecraftUuid: page.portal ? sent.modelData.userId : ""
+                        bust: page.portal
+                        opacity: 0.7
+                    }
+                    Column {
+                        x: 46
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: cancelSent.x - x - 6
+                        Label {
+                            width: parent.width
+                            text: sent.modelData.name
+                            role: "strong"
+                            color: Theme.textMuted
+                        }
+                        Label {
+                            width: parent.width
+                            text: qsTr("You asked %1").arg(Social.ago(sent.modelData.sentAt))
+                            role: "small"
+                            color: Theme.textDim
+                        }
+                    }
+                    Button {
+                        id: cancelSent
+                        objectName: "requestCancel-" + sent.modelData.userId
+                        anchors.right: parent.right
+                        anchors.rightMargin: -rightPadding + 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        variant: "ghost"
+                        text: qsTr("Cancel")
+                        Accessible.name: qsTr("Cancel request to %1").arg(sent.modelData.name)
+                        onClicked: Friends.cancelRequest(sent.modelData.userId)
+                    }
+                }
+            }
+
+            // Minecraft players seen in your game.
+            Heading {
+                visible: metRows.count > 0
+                title: qsTr("Played with recently")
+            }
+            Repeater {
+                id: metRows
+                // Whoever is a friend already is in the list above.
+                readonly property var people: search.text.length > 0 ? [] : Friends.recentPlayers.filter(p => !(p.friendId && Friends.byId(p.friendId)) && !(page.portal && Friends.all.some(f => f.minecraftUuid === p.uuid)))
+                model: people.slice(0, page.recentShown)
+
+                Item {
+                    id: met
+                    required property var modelData
+                    objectName: "recent-player-" + modelData.uuid
+                    width: foot.width
+                    height: 48
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.name
+                    Accessible.description: qsTr("Seen %1").arg(Social.ago(modelData.lastSeen))
+                    Accessible.onPressAction: page.openMet(modelData)
+                    Keys.onReturnPressed: page.openMet(modelData)
+                    Keys.onEnterPressed: page.openMet(modelData)
+                    Keys.onSpacePressed: page.openMet(modelData)
+                    Keys.onMenuPressed: menu(40, 40)
+                    function menu(x, y) {
+                        playerMenu.player = modelData
+                        playerMenu.popup(met, x, y)
+                    }
+
+                    HoverHandler {
+                        id: overMet
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    TapHandler {
+                        onTapped: page.openMet(met.modelData)
+                    }
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: eventPoint => met.menu(eventPoint.position.x, eventPoint.position.y)
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: -8
+                        anchors.rightMargin: -8
+                        radius: Theme.radius
+                        color: overMet.hovered ? Theme.raised : "transparent"
+                        FocusRing {
+                            anchors.margins: 0
+                            visible: met.activeFocus
+                        }
+                    }
+                    FriendAvatar {
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 38
+                        name: met.modelData.name
+                        minecraftUuid: met.modelData.uuid
+                        bust: true
+                    }
+                    Column {
+                        x: 49
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: addMet.x - x - 8
+                        spacing: 1
+                        Label {
+                            width: parent.width
+                            text: met.modelData.name
+                            role: "strong"
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
+                        Label {
+                            width: parent.width
+                            text: Social.ago(met.modelData.lastSeen)
+                            color: Theme.textMuted
+                        }
+                    }
+                    Button {
+                        id: addMet
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        text: page.portal ? qsTr("Add") : qsTr("Link")
+                        Accessible.name: page.portal ? qsTr("Add %1 as a friend").arg(met.modelData.name) : qsTr("Link %1 to a friend").arg(met.modelData.name)
+                        onClicked: {
+                            if (page.portal) {
+                                addPopup.open()
+                                addPopup.fill(met.modelData.name, met.modelData.uuid || "")
+                            } else {
+                                page.openMet(met.modelData)
+                            }
+                        }
+                    }
+                }
+            }
+            Button {
+                visible: metRows.people.length > page.recentShown
+                x: -leftPadding + 2
+                text: qsTr("Show more players")
+                variant: "ghost"
+                size: "sm"
+                onClicked: page.recentShown += 8
             }
 
             // Modrinth friends brought over who are not on Portal yet: here, so they are not simply gone. They
@@ -1574,13 +1334,13 @@ Item {
                 objectName: "friendsFromModrinth"
                 property bool all: false
                 readonly property int shown: all ? Together.waitingFor.length : Math.min(5, Together.waitingFor.length)
-                visible: page.peopleOn && page.portal && Together.waitingFor.length > 0
-                width: railColumn.width
+                visible: page.portal && Together.waitingFor.length > 0 && search.text.length === 0
+                width: foot.width
                 spacing: 2
 
                 Item {
                     width: parent.width
-                    height: waitingRail.y > 16 ? 54 : 32
+                    height: 46
 
                     SectionHeading {
                         anchors.bottom: parent.bottom
@@ -1654,244 +1414,297 @@ Item {
                     onClicked: waitingRail.all = !waitingRail.all
                 }
             }
+        }
+    }
+    // A name that could be anybody's in Minecraft, and is not a friend's.
+    QtObject {
+        id: lookUp
+        readonly property string typed: search.text.trim()
+        readonly property bool visible: page.portal && view.label.length === 0 && /^[A-Za-z0-9_]{3,16}$/.test(typed)
+                                        && !Friends.all.some(f => f.name.toLowerCase() === typed.toLowerCase() || (f.minecraftName || "").toLowerCase() === typed.toLowerCase())
+    }
 
-            Item {
-                visible: page.sharedOn
+    // ---- Right: the friend who is picked, and under them everything you share
+
+    Flickable {
+        id: side
+        objectName: "friendsSide"
+        // Read column by column: the list first, then this column top to bottom.
+        readonly property bool keysAfterPage: true
+        visible: Friends.signedIn && !page.covered
+        x: page.sideX - 10
+        width: page.width - x
+        height: parent.height
+        contentHeight: sideColumn.height + 32
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        SmoothWheel {
+            flickable: side
+        }
+        ScrollGuard {
+            flickable: side
+            snapRest: false
+        }
+        ScrollBar.vertical: ScrollBar {}
+
+        Column {
+            id: sideColumn
+            x: 10
+            topPadding: 24
+            width: page.sideWidth
+            spacing: 26
+
+            FriendLead {
+                id: lead
+                objectName: "friendLead"
+                visible: page.picked !== null
                 width: parent.width
-                height: (y > 16 ? 22 : 0) + 28
-
-                Label {
-                    id: shareWord
-                    visible: false
-                    text: qsTr("Share an instance")
-                    role: "strong"
-                    font.weight: Font.Medium
-                }
-                SectionHeading {
-                    id: packsHeading
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    title: qsTr("Shared packs")
-                    count: Sharing.packs.length
-
-                    Button {
-                        objectName: "shareInstanceButton"
-                        // The name of the part comes first: with no room for both, the button is its icon.
-                        readonly property bool roomy: packsHeading.nameWidth + 16 + 23 + 13 + shareWord.implicitWidth <= packsHeading.width
-                        visible: Sharing.packs.length > 0
-                        variant: roomy ? "ghost" : "secondary"
-                        iconName: "plus"
-                        text: roomy ? shareWord.text : ""
-                        tip: roomy ? "" : shareWord.text
-                        onClicked: ShareFlow.share(null)
+                height: page.leadHeight
+                person: page.picked
+                player: page.knownId === page.pickedId ? player : null
+                met: page.knownId === page.pickedId && player.met.length > 0 ? player.met[0] : null
+                portal: page.portal
+                onProfileRequested: page.openProfile(page.pickedId, false)
+                onInviteRequested: anchor => page.showInviteMenu(page.pickedId, anchor, 0, anchor.height + 6)
+                onMenuRequested: anchor => page.showMenuFor(page.pickedId, anchor, 0, anchor.height + 6)
+                onFindRequested: page.find(page.picked.playing, page.picked.publicPack)
+                Keys.onPressed: event => {
+                    // Left from the first button is back in the list.
+                    if (event.key === Qt.Key_Left && firstButton.activeFocus) {
+                        list.forceActiveFocus()
+                        event.accepted = true
                     }
                 }
             }
-
-            // A link a friend sent over chat comes in here and lands at the top, with the other invites.
-            InviteLinkField {
-                id: inviteLink
-                visible: page.sharedOn
-                width: railColumn.width
-                onOpenRequested: id => page.navigate("instance", { id: id })
-                onFound: rail.contentY = 0
+            FriendBetween {
+                id: between
+                objectName: "friendBetween"
+                visible: page.picked !== null && !page.picked.gone
+                width: parent.width
+                person: page.knownPerson
+                player: player
+                portal: page.portal
+                onNavigate: (name, args) => page.navigate(name, args)
+                onBellRequested: on => page.setBell(page.knownPerson, on)
             }
 
-            Repeater {
-                model: Sharing.packs
+            Skeleton {
+                visible: !page.hasFriends && Friends.loading && !Friends.unreached
+                width: parent.width
+                height: page.leadHeight
+                radius: Theme.radiusLg
+            }
+            // Nobody could be asked who the friends are.
+            EmptyState {
+                objectName: "friendsUnreached"
+                visible: Friends.unreached && !page.hasFriends
+                width: parent.width
+                height: page.leadHeight
+                iconName: "cloud-off"
+                title: qsTr("Portal can't be reached")
+                detail: qsTr("It could be your connection or Portal's servers. Your friends show up again when Portal answers, and your games keep working.")
 
-                SharedPackCard {
-                    required property var modelData
-                    visible: page.sharedOn
-                    width: railColumn.width
-                    pack: modelData
-                    primary: page.primaryKey === "pack:" + modelData.packId
-                    onOpenRequested: id => page.navigate("instance", { id: id })
+                Button {
+                    objectName: "friendsRetry"
+                    iconName: "rotate-cw"
+                    text: qsTr("Try again")
+                    onClicked: Friends.reconnect()
+                }
+            }
+            FriendsBegin {
+                id: begin
+                objectName: "friendsBegin"
+                visible: !page.hasFriends && !Friends.loading && !Friends.unreached
+                width: parent.width
+                height: implicitHeight
+                leadHeight: page.leadHeight
+                portal: page.portal
+                onAddRequested: addPopup.open()
+                onLinkRequested: {
+                    player.copy("https://portallauncher.com/player/" + People.myId)
+                    App.toast("success", qsTr("Copied the link to your profile"), qsTr("People who open it have to sign in, and only see what your profile shows them."))
                 }
             }
 
-            // The note that says which pack an instance belongs to cannot be read. It still plays.
-            Repeater {
-                model: Sharing.damaged
+            Column {
+                id: shared
+                objectName: "sharedWithFriends"
+                width: parent.width
+                spacing: 12
 
+                // Worlds that go on whoever is there.
+                Item {
+                    visible: SharedWorlds.ids.length > 0
+                    width: parent.width
+                    // Air above a heading, none where it starts the column.
+                    height: (y > 16 ? 22 : 0) + 28
+
+                    SectionHeading {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        title: qsTr("Shared worlds")
+                        count: SharedWorlds.ids.length
+                    }
+                }
+                Flow {
+                    readonly property real tile: shared.width >= 660 ? Math.floor((shared.width - 14) / 2) : shared.width
+                    visible: SharedWorlds.ids.length > 0
+                    width: parent.width
+                    spacing: 14
+
+                    Repeater {
+                        model: SharedWorlds.ids
+
+                        SharedWorldCard {
+                            required property string modelData
+                            width: parent.tile
+                            worldId: modelData
+                        }
+                    }
+                }
+
+                Item {
+                    width: parent.width
+                    height: (y > 16 ? 22 : 0) + 28
+
+                    Label {
+                        id: shareWord
+                        visible: false
+                        text: qsTr("Share an instance")
+                        role: "strong"
+                        font.weight: Font.Medium
+                    }
+                    SectionHeading {
+                        id: packsHeading
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        title: qsTr("Shared packs")
+                        count: Sharing.packs.length
+
+                        Button {
+                            objectName: "shareInstanceButton"
+                            // The name of the part comes first: with no room for both, the button is its icon.
+                            readonly property bool roomy: packsHeading.nameWidth + 16 + 23 + 13 + shareWord.implicitWidth <= packsHeading.width
+                            visible: Sharing.packs.length > 0
+                            variant: roomy ? "ghost" : "secondary"
+                            iconName: "plus"
+                            text: roomy ? shareWord.text : ""
+                            tip: roomy ? "" : shareWord.text
+                            onClicked: ShareFlow.share(null)
+                        }
+                    }
+                }
+
+                // A link a friend sent over chat comes in here and lands at the top, with the other invites.
+                InviteLinkField {
+                    id: inviteLink
+                    width: shared.width
+                    onOpenRequested: id => page.navigate("instance", { id: id })
+                    onFound: list.contentY = list.originY
+                }
+
+                Flow {
+                    readonly property real tile: shared.width >= 660 ? Math.floor((shared.width - 14) / 2) : shared.width
+                    visible: Sharing.packs.length > 0
+                    width: parent.width
+                    spacing: 14
+
+                    Repeater {
+                        model: Sharing.packs
+
+                        SharedPackCard {
+                            required property var modelData
+                            width: parent.tile
+                            pack: modelData
+                            primary: false
+                            onOpenRequested: id => page.navigate("instance", { id: id })
+                        }
+                    }
+                }
+
+                // The note that says which pack an instance belongs to cannot be read. It still plays.
+                Repeater {
+                    model: Sharing.damaged
+
+                    Rectangle {
+                        id: damaged
+
+                        required property var modelData
+
+                        objectName: "packDamaged-" + modelData.instanceId
+                        width: shared.width
+                        height: damagedColumn.height + 28
+                        radius: Theme.radiusLg
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.line
+
+                        Column {
+                            id: damagedColumn
+                            x: 14
+                            y: 14
+                            width: parent.width - 28
+                            spacing: 10
+
+                            Label {
+                                width: parent.width
+                                text: damaged.modelData.name
+                                role: "strong"
+                            }
+                            Label {
+                                width: parent.width
+                                text: qsTr("The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.")
+                                role: "small"
+                                color: Theme.textMuted
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                lineHeight: 1.3
+                            }
+                            Button {
+                                size: "sm"
+                                text: qsTr("Unlink the pack")
+                                onClicked: Sharing.forget(damaged.modelData.instanceId)
+                            }
+                        }
+                    }
+                }
+
+                // Nothing shared: the heading above already names the place, so it says what sharing does
+                // and offers it. A picture and a second title here made the rail a stack of posters under a list of people.
                 Rectangle {
-                    id: damaged
-
-                    required property var modelData
-
-                    objectName: "packDamaged-" + modelData.instanceId
-                    visible: page.sharedOn
-                    width: railColumn.width
-                    height: damagedColumn.height + 28
-                    radius: Theme.radiusLg
-                    color: Theme.surface
-                    border.width: 1
-                    border.color: Theme.line
+                    objectName: "nothingShared"
+                    visible: Sharing.packs.length === 0
+                    width: parent.width
+                    height: emptyColumn.height
+                    color: "transparent"
 
                     Column {
-                        id: damagedColumn
-                        x: 14
-                        y: 14
-                        width: parent.width - 28
-                        spacing: 10
+                        id: emptyColumn
+                        width: parent.width
+                        spacing: 14
 
                         Label {
                             width: parent.width
-                            text: damaged.modelData.name
-                            role: "strong"
-                        }
-                        Label {
-                            width: parent.width
-                            text: qsTr("The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.")
-                            role: "small"
+                            text: Library.count > 0 ? qsTr("Share an instance and friends get the same mods you have. When you change something, they get the update.")
+                                                    : qsTr("Once you have an instance, share it here and friends get the same mods you have.")
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
                             lineHeight: 1.3
                         }
                         Button {
+                            objectName: "shareFirstButton"
+                            visible: Library.count > 0
+                            variant: "secondary"
                             size: "sm"
-                            text: qsTr("Unlink the pack")
-                            onClicked: Sharing.forget(damaged.modelData.instanceId)
+                            iconName: "send"
+                            text: qsTr("Share an instance")
+                            onClicked: ShareFlow.share(null)
                         }
                     }
                 }
-            }
 
-            // Nothing shared: the heading above already names the place, so it says what sharing does
-            // and offers it. A picture and a second title here made the rail a stack of posters under a list of people.
-            Rectangle {
-                objectName: "nothingShared"
-                visible: page.sharedOn && Sharing.packs.length === 0
-                width: parent.width
-                height: emptyColumn.height
-                color: "transparent"
-
-                Column {
-                    id: emptyColumn
-                    width: parent.width
-                    spacing: 14
-
-                    Label {
-                        width: parent.width
-                        text: Library.count > 0 ? qsTr("Share an instance and friends get the same mods you have. When you change something, they get the update.")
-                                                : qsTr("Once you have an instance, share it here and friends get the same mods you have.")
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                        lineHeight: 1.3
-                    }
-                    Button {
-                        objectName: "shareFirstButton"
-                        visible: Library.count > 0
-                        variant: page.primaryKey === "share" ? "primary" : "secondary"
-                        size: "sm"
-                        iconName: "send"
-                        text: qsTr("Share an instance")
-                        onClicked: ShareFlow.share(null)
-                    }
-                }
-            }
-
-            // Minecraft players seen in your game, as a wall of figures. The section
-            // only appears once there is somebody in it.
-            Column {
-                id: recent
-                objectName: "recentPlayers"
-                visible: page.peopleOn && Friends.recentPlayers.length > 0
-                width: parent.width
-                spacing: 4
-
-                readonly property int columns: Math.max(3, Math.floor((width + 6) / 86))
-                readonly property real tileWidth: Math.floor((width - (columns - 1) * 6) / columns)
-
-                Item {
-                    width: parent.width
-                    height: 58
-
-                    SectionHeading {
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 6
-                        width: parent.width
-                        title: qsTr("Played with recently")
-                        count: Friends.recentPlayers.length
-                    }
-                }
-                Grid {
-                    columns: recent.columns
-                    columnSpacing: 6
-                    rowSpacing: 6
-
-                    Repeater {
-                        model: Friends.recentPlayers.slice(0, recent.columns * page.recentRows)
-
-                        RecentPlayerTile {
-                            required property var modelData
-                            objectName: "recent-player-" + modelData.uuid
-                            width: recent.tileWidth
-                            id: met
-                            player: modelData
-                            onMenuRequested: (x, y) => {
-                                playerMenu.player = modelData
-                                playerMenu.popup(met, x, y)
-                            }
-                            onActivated: {
-                                // Someone already linked opens their friend's profile; anyone else is offered to a friend.
-                                if (modelData.friendId && Friends.byId(modelData.friendId)) {
-                                    page.openProfile(modelData.friendId, false)
-                                    return
-                                }
-                                // On Portal a player is their Minecraft name: a friend already, or one to ask.
-                                if (page.portal) {
-                                    const known = Friends.all.find(f => f.minecraftUuid === modelData.uuid || f.name.toLowerCase() === modelData.name.toLowerCase())
-                                    if (known) {
-                                        page.openProfile(known.userId, false)
-                                    } else {
-                                        addPopup.open()
-                                        addPopup.fill(modelData.name, modelData.uuid || "")
-                                    }
-                                    return
-                                }
-                                minecraftDialog.friendId = modelData.friendId
-                                minecraftDialog.playerName = modelData.name
-                                minecraftDialog.playerUuid = modelData.uuid
-                                minecraftDialog.open()
-                            }
-                        }
-                    }
-                }
-                Button {
-                    visible: Friends.recentPlayers.length > recent.columns * page.recentRows
-                    text: qsTr("Show more players")
-                    variant: "ghost"
-                    size: "sm"
-                    onClicked: page.recentRows += 3
-                }
-            }
-
-            // Until then, one quiet line under the name says what will come here.
-            Column {
-                visible: page.peopleOn && Friends.recentPlayers.length === 0
-                width: parent.width
-                spacing: 8
-
-                Item {
-                    width: parent.width
-                    height: 22 + 28
-
-                    SectionHeading {
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        title: qsTr("Played with recently")
-                    }
-                }
-                Label {
-                    width: parent.width
-                    text: qsTr("Players you meet in your game show up here.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
             }
         }
     }
