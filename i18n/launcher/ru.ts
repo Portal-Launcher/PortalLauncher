@@ -29928,97 +29928,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>PeopleLinks</name>
-    <message>
-        <source>Building</source>
-        <translation>Строительство</translation>
-    </message>
-    <message>
-        <source>building</source>
-        <translation>строительство</translation>
-    </message>
-    <message>
-        <source>Redstone</source>
-        <translation>Редстоун</translation>
-    </message>
-    <message>
-        <source>redstone</source>
-        <translation>редстоун</translation>
-    </message>
-    <message>
-        <source>Exploring</source>
-        <translation>Исследование мира</translation>
-    </message>
-    <message>
-        <source>exploring</source>
-        <translation>исследование мира</translation>
-    </message>
-    <message>
-        <source>Fighting</source>
-        <translation>Сражения</translation>
-    </message>
-    <message>
-        <source>fighting</source>
-        <translation>сражения</translation>
-    </message>
-    <message>
-        <source>Farming</source>
-        <translation>Фермерство</translation>
-    </message>
-    <message>
-        <source>farming</source>
-        <translation>фермерство</translation>
-    </message>
-    <message>
-        <source>Speedrunning</source>
-        <translation>Спидраны</translation>
-    </message>
-    <message>
-        <source>speedrunning</source>
-        <translation>спидраны</translation>
-    </message>
-    <message>
-        <source>Making mods</source>
-        <translation>Создание модов</translation>
-    </message>
-    <message>
-        <source>making mods</source>
-        <translation>создание модов</translation>
-    </message>
-    <message>
-        <source>Running servers</source>
-        <translation>Свои серверы</translation>
-    </message>
-    <message>
-        <source>running servers</source>
-        <translation>свои серверы</translation>
-    </message>
-    <message>
-        <source>Roleplay</source>
-        <translation>Ролевая игра</translation>
-    </message>
-    <message>
-        <source>roleplay</source>
-        <translation>ролевая игра</translation>
-    </message>
-    <message>
-        <source>Collecting</source>
-        <translation>Коллекционирование</translation>
-    </message>
-    <message>
-        <source>collecting</source>
-        <translation>коллекционирование</translation>
-    </message>
-    <message>
-        <source>Into %1</source>
-        <translation>Увлечения: %1</translation>
-    </message>
-    <message>
-        <source>Into %1 and %2</source>
-        <translation>Увлечения: %1 и %2</translation>
-    </message>
-</context>
-<context>
     <name>PeopleWords</name>
     <message>
         <source>Under an hour</source>
@@ -40369,10 +40278,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>ваше местоположение</translation>
     </message>
     <message>
-        <source>what you like to do</source>
-        <translation>ваши увлечения</translation>
-    </message>
-    <message>
         <source>your links</source>
         <translation>ваши ссылки</translation>
     </message>
@@ -40383,6 +40288,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>Сейчас нельзя изменить то, что вы написали</translation>
+    </message>
+    <message>
+        <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
+        <translation>Команда Portal удалила это из вашего профиля. Фон и плащ по-прежнему можно менять.</translation>
     </message>
     <message>
         <source>About you</source>
@@ -40403,10 +40312,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>your background</source>
         <translation>ваш фон</translation>
-    </message>
-    <message>
-        <source>Portal staff removed it from your profile. You can still change what you like to do, your background and your cape.</source>
-        <translation>Команда Portal удалила это из вашего профиля. Увлечения, фон и плащ по-прежнему можно менять.</translation>
     </message>
     <message>
         <source>Your Minecraft name is always shown above it.</source>
@@ -40435,14 +40340,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Location</source>
         <translation>Местоположение</translation>
-    </message>
-    <message>
-        <source>What you like to do</source>
-        <translation>Ваши увлечения</translation>
-    </message>
-    <message>
-        <source>Pick up to 4.</source>
-        <translation>Выберите до 4.</translation>
     </message>
     <message>
         <source>Links</source>
@@ -49880,10 +49777,6 @@ Are you sure?</source>
         <translation>Ваши имена на других сайтах.</translation>
     </message>
     <message>
-        <source>What you like to do</source>
-        <translation>Ваши увлечения</translation>
-    </message>
-    <message>
         <source>Hours of Minecraft</source>
         <translation>Часы в Minecraft</translation>
     </message>
@@ -49966,6 +49859,10 @@ Are you sure?</source>
     <message>
         <source>As everyone</source>
         <translation>Глазами всех</translation>
+    </message>
+    <message>
+        <source>Your name, description, location and links. You can also edit them on portallauncher.com.</source>
+        <translation>Имя, описание, местоположение и ваши ссылки. Изменить их можно и на portallauncher.com.</translation>
     </message>
     <message>
         <source>Edit profile</source>
@@ -50194,10 +50091,6 @@ Are you sure?</source>
     <message>
         <source>Profile details</source>
         <translation>Данные профиля</translation>
-    </message>
-    <message>
-        <source>Your name, description, location, what you like to do and your links. You can also edit them on portallauncher.com.</source>
-        <translation>Имя, описание, где вы находитесь, чем любите заниматься и ваши ссылки. Изменить их можно и на portallauncher.com.</translation>
     </message>
     <message>
         <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>

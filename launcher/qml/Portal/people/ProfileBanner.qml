@@ -39,12 +39,13 @@ Item {
     readonly property string picture: scene.length > 0 && Scenes.names.indexOf(scene) >= 0 ? Scenes.picture(Scenes.names.indexOf(scene)) : known && String(about.picture || "").length > 0 ? String(about.picture)
         : Scenes.picture(Scenes.suited(known ? pack.key : uuid, known ? about.title || "" : ""))
 
-    // How far the dark reaches: to the end of the badges, which are dark things themselves, and of the facts.
+    // How far the dark reaches: to the end of the badges, which are dark things themselves, of their words
+    // and of the facts.
     readonly property real darkTo: {
         if (narrow || width <= 0)
             return 0.34
         const badges = badgeRow.width > 0 ? (hero.under ? 0 : badgeRow.x) + badgeRow.width : 0
-        return Math.max(0.34, Math.min(0.62, (pad + Math.max(badges, factGrid.visible ? factGrid.width : 0)) / width))
+        return Math.max(0.34, Math.min(0.62, (pad + Math.max(badges, factGrid.visible ? factGrid.width : 0, wordsShown.visible ? wordsShown.contentWidth : 0)) / width))
     }
 
     implicitHeight: over + Math.max(narrow ? 440 : Math.min(400, Math.max(330, width * 0.34)), block.height + pad * 2 + (narrow ? 200 : 20))
@@ -90,7 +91,10 @@ Item {
         id: figure
         x: banner.narrow ? Math.round((banner.width - width) / 2) : banner.width - width - Math.round(banner.width * 0.02)
         width: banner.figureWidth
-        height: banner.narrow ? Math.max(200, art.y + block.y + 20) : banner.height - 1
+        // As high as the card, but never so high that the arms no longer fit in the width: then they stand lower.
+        readonly property real most: Math.round(banner.figureWidth * 1.3)
+        height: banner.narrow ? Math.max(200, art.y + block.y + 20) : Math.min(banner.height - 1, most)
+        y: banner.narrow ? 0 : banner.height - 1 - height
         name: banner.name
     }
     // Their legs go into the dark at the foot of the picture, where the words are in a narrow window.
@@ -209,6 +213,7 @@ Item {
             }
         }
         Label {
+            id: wordsShown
             objectName: "personWordsShown"
             visible: text.length > 0
             width: Math.min(parent.width, 560)
@@ -260,6 +265,7 @@ Item {
                         name: fact.modelData.icon
                         size: 15
                         color: Theme.onArtMuted
+                        Accessible.ignored: true
                     }
                     Label {
                         id: factText

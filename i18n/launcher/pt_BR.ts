@@ -29713,97 +29713,6 @@ Tem certeza?</translation>
     </message>
 </context>
 <context>
-    <name>PeopleLinks</name>
-    <message>
-        <source>Building</source>
-        <translation>Construção</translation>
-    </message>
-    <message>
-        <source>building</source>
-        <translation>construção</translation>
-    </message>
-    <message>
-        <source>Redstone</source>
-        <translation>Redstone</translation>
-    </message>
-    <message>
-        <source>redstone</source>
-        <translation>redstone</translation>
-    </message>
-    <message>
-        <source>Exploring</source>
-        <translation>Exploração</translation>
-    </message>
-    <message>
-        <source>exploring</source>
-        <translation>exploração</translation>
-    </message>
-    <message>
-        <source>Fighting</source>
-        <translation>Combate</translation>
-    </message>
-    <message>
-        <source>fighting</source>
-        <translation>combate</translation>
-    </message>
-    <message>
-        <source>Farming</source>
-        <translation>Plantio</translation>
-    </message>
-    <message>
-        <source>farming</source>
-        <translation>plantio</translation>
-    </message>
-    <message>
-        <source>Speedrunning</source>
-        <translation>Speedrun</translation>
-    </message>
-    <message>
-        <source>speedrunning</source>
-        <translation>speedrun</translation>
-    </message>
-    <message>
-        <source>Making mods</source>
-        <translation>Criação de mods</translation>
-    </message>
-    <message>
-        <source>making mods</source>
-        <translation>criação de mods</translation>
-    </message>
-    <message>
-        <source>Running servers</source>
-        <translation>Gestão de servidores</translation>
-    </message>
-    <message>
-        <source>running servers</source>
-        <translation>gestão de servidores</translation>
-    </message>
-    <message>
-        <source>Roleplay</source>
-        <translation>Roleplay</translation>
-    </message>
-    <message>
-        <source>roleplay</source>
-        <translation>roleplay</translation>
-    </message>
-    <message>
-        <source>Collecting</source>
-        <translation>Coleções</translation>
-    </message>
-    <message>
-        <source>collecting</source>
-        <translation>coleções</translation>
-    </message>
-    <message>
-        <source>Into %1</source>
-        <translation>Curte %1</translation>
-    </message>
-    <message>
-        <source>Into %1 and %2</source>
-        <translation>Curte %1 e %2</translation>
-    </message>
-</context>
-<context>
     <name>PeopleWords</name>
     <message>
         <source>Under an hour</source>
@@ -40089,10 +39998,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>sua localização</translation>
     </message>
     <message>
-        <source>what you like to do</source>
-        <translation>o que você gosta de fazer</translation>
-    </message>
-    <message>
         <source>your links</source>
         <translation>seus links</translation>
     </message>
@@ -40103,6 +40008,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>Você não pode mudar seu texto no momento</translation>
+    </message>
+    <message>
+        <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
+        <translation>A equipe do Portal removeu isso do seu perfil. Você ainda pode mudar seu fundo e sua capa.</translation>
     </message>
     <message>
         <source>About you</source>
@@ -40123,10 +40032,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>your background</source>
         <translation>seu fundo</translation>
-    </message>
-    <message>
-        <source>Portal staff removed it from your profile. You can still change what you like to do, your background and your cape.</source>
-        <translation>A equipe do Portal removeu isso do seu perfil. Você ainda pode mudar o que gosta de fazer, seu fundo e sua capa.</translation>
     </message>
     <message>
         <source>Your Minecraft name is always shown above it.</source>
@@ -40155,14 +40060,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Location</source>
         <translation>Localização</translation>
-    </message>
-    <message>
-        <source>What you like to do</source>
-        <translation>O que você gosta de fazer</translation>
-    </message>
-    <message>
-        <source>Pick up to 4.</source>
-        <translation>Escolha até 4.</translation>
     </message>
     <message>
         <source>Links</source>
@@ -49561,10 +49458,6 @@ Tem certeza?</numerusform>
         <translation>Seus nomes em outros sites.</translation>
     </message>
     <message>
-        <source>What you like to do</source>
-        <translation>O que você gosta de fazer</translation>
-    </message>
-    <message>
         <source>Hours of Minecraft</source>
         <translation>Horas de Minecraft</translation>
     </message>
@@ -49647,6 +49540,10 @@ Tem certeza?</numerusform>
     <message>
         <source>As everyone</source>
         <translation>Como todos</translation>
+    </message>
+    <message>
+        <source>Your name, description, location and links. You can also edit them on portallauncher.com.</source>
+        <translation>Seu nome, descrição, localização e links. Você também pode editá-los em portallauncher.com.</translation>
     </message>
     <message>
         <source>Edit profile</source>
@@ -49875,10 +49772,6 @@ Tem certeza?</numerusform>
     <message>
         <source>Profile details</source>
         <translation>Detalhes do perfil</translation>
-    </message>
-    <message>
-        <source>Your name, description, location, what you like to do and your links. You can also edit them on portallauncher.com.</source>
-        <translation>Seu nome, descrição, localização, o que você gosta de fazer e seus links. Você também pode editá-los em portallauncher.com.</translation>
     </message>
     <message>
         <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>

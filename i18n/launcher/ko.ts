@@ -29498,97 +29498,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>PeopleLinks</name>
-    <message>
-        <source>Building</source>
-        <translation>건축</translation>
-    </message>
-    <message>
-        <source>building</source>
-        <translation>건축</translation>
-    </message>
-    <message>
-        <source>Redstone</source>
-        <translation>레드스톤</translation>
-    </message>
-    <message>
-        <source>redstone</source>
-        <translation>레드스톤</translation>
-    </message>
-    <message>
-        <source>Exploring</source>
-        <translation>탐험</translation>
-    </message>
-    <message>
-        <source>exploring</source>
-        <translation>탐험</translation>
-    </message>
-    <message>
-        <source>Fighting</source>
-        <translation>전투</translation>
-    </message>
-    <message>
-        <source>fighting</source>
-        <translation>전투</translation>
-    </message>
-    <message>
-        <source>Farming</source>
-        <translation>농사</translation>
-    </message>
-    <message>
-        <source>farming</source>
-        <translation>농사</translation>
-    </message>
-    <message>
-        <source>Speedrunning</source>
-        <translation>스피드런</translation>
-    </message>
-    <message>
-        <source>speedrunning</source>
-        <translation>스피드런</translation>
-    </message>
-    <message>
-        <source>Making mods</source>
-        <translation>모드 제작</translation>
-    </message>
-    <message>
-        <source>making mods</source>
-        <translation>모드 제작</translation>
-    </message>
-    <message>
-        <source>Running servers</source>
-        <translation>서버 운영</translation>
-    </message>
-    <message>
-        <source>running servers</source>
-        <translation>서버 운영</translation>
-    </message>
-    <message>
-        <source>Roleplay</source>
-        <translation>롤플레이</translation>
-    </message>
-    <message>
-        <source>roleplay</source>
-        <translation>롤플레이</translation>
-    </message>
-    <message>
-        <source>Collecting</source>
-        <translation>수집</translation>
-    </message>
-    <message>
-        <source>collecting</source>
-        <translation>수집</translation>
-    </message>
-    <message>
-        <source>Into %1</source>
-        <translation>좋아하는 활동: %1</translation>
-    </message>
-    <message>
-        <source>Into %1 and %2</source>
-        <translation>좋아하는 활동: %1, %2</translation>
-    </message>
-</context>
-<context>
     <name>PeopleWords</name>
     <message>
         <source>Under an hour</source>
@@ -39809,10 +39718,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>지역</translation>
     </message>
     <message>
-        <source>what you like to do</source>
-        <translation>좋아하는 활동</translation>
-    </message>
-    <message>
         <source>your links</source>
         <translation>링크</translation>
     </message>
@@ -39823,6 +39728,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>지금은 내가 쓴 글을 바꿀 수 없어요</translation>
+    </message>
+    <message>
+        <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
+        <translation>Portal 스태프가 프로필에서 삭제했어요. 배경과 망토는 계속 바꿀 수 있어요.</translation>
     </message>
     <message>
         <source>About you</source>
@@ -39843,10 +39752,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>your background</source>
         <translation>배경</translation>
-    </message>
-    <message>
-        <source>Portal staff removed it from your profile. You can still change what you like to do, your background and your cape.</source>
-        <translation>Portal 스태프가 프로필에서 삭제했어요. 좋아하는 활동, 배경, 망토는 계속 바꿀 수 있어요.</translation>
     </message>
     <message>
         <source>Your Minecraft name is always shown above it.</source>
@@ -39875,14 +39780,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Location</source>
         <translation>지역</translation>
-    </message>
-    <message>
-        <source>What you like to do</source>
-        <translation>좋아하는 활동</translation>
-    </message>
-    <message>
-        <source>Pick up to 4.</source>
-        <translation>4개까지 고르세요.</translation>
     </message>
     <message>
         <source>Links</source>
@@ -49242,10 +49139,6 @@ Are you sure?</source>
         <translation>다른 사이트에서 쓰는 이름이에요.</translation>
     </message>
     <message>
-        <source>What you like to do</source>
-        <translation>좋아하는 활동</translation>
-    </message>
-    <message>
         <source>Hours of Minecraft</source>
         <translation>Minecraft 플레이 시간</translation>
     </message>
@@ -49328,6 +49221,10 @@ Are you sure?</source>
     <message>
         <source>As everyone</source>
         <translation>모두에게</translation>
+    </message>
+    <message>
+        <source>Your name, description, location and links. You can also edit them on portallauncher.com.</source>
+        <translation>닉네임, 소개, 지역, 링크예요. portallauncher.com에서도 수정할 수 있어요.</translation>
     </message>
     <message>
         <source>Edit profile</source>
@@ -49556,10 +49453,6 @@ Are you sure?</source>
     <message>
         <source>Profile details</source>
         <translation>프로필 세부 정보</translation>
-    </message>
-    <message>
-        <source>Your name, description, location, what you like to do and your links. You can also edit them on portallauncher.com.</source>
-        <translation>닉네임, 소개, 지역, 좋아하는 활동, 링크예요. portallauncher.com에서도 수정할 수 있어요.</translation>
     </message>
     <message>
         <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>

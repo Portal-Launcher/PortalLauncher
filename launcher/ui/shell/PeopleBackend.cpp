@@ -762,7 +762,7 @@ void PeopleBackend::showMine()
         }
         QVariantMap profile = m_mine.value(str("profile")).toMap();
         // What is taken away is not sent back empty: it is not there at all.
-        for (const char* key : { "words", "as", "pronouns", "place", "links", "likes" }) {
+        for (const char* key : { "words", "as", "pronouns", "place", "links" }) {
             if (!change.contains(str(key)))
                 continue;
             QVariant value = change.value(str(key));
