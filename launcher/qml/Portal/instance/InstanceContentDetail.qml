@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
+import "../Dates.js" as Dates
 
 // What opens under a row of the content list: what the file is in full, what
 // is wrong with it and what to do about that, the update that is waiting and
@@ -516,7 +517,7 @@ Item {
         }
         Fact {
             label: qsTr("Added")
-            value: panel.item && panel.item.added > 0 ? Qt.locale().toString(new Date(panel.item.added), "d MMM yyyy") : ""
+            value: panel.item && panel.item.added > 0 ? Dates.say(panel.item.added, "dayYear") : ""
         }
         Fact {
             label: qsTr("From")

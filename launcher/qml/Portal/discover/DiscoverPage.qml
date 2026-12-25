@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Dates.js" as Dates
 
 // Discover: find modpacks, mods, resource packs, shaders and data packs on
 // Modrinth and CurseForge and install them without leaving the window.
@@ -1254,7 +1255,7 @@ FocusScope {
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Showing saved results from %1. Modrinth and CurseForge can't be reached right now.").arg(Qt.formatDate(new Date(Storefront.savedAt), "d MMM"))
+                text: qsTr("Showing saved results from %1. Modrinth and CurseForge can't be reached right now.").arg(Dates.say(Storefront.savedAt, "day"))
                 role: "small"
                 color: Theme.textMuted
             }

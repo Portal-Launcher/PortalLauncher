@@ -21,6 +21,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "DateText.h"
 #include "FileSystem.h"
 #include "ShellApp.h"
 #include "WardrobeHistory.h"
@@ -2084,7 +2085,7 @@ QVariant WardrobeBackend::keepFromHistory(const QString& key)
     QString wanted = entry.value("name").toString().trimmed();
     if (wanted.isEmpty() || !Wardrobe::nameProblem(wanted).isEmpty()) {
         const qint64 seen = static_cast<qint64>(entry.value("lastSeen").toDouble());
-        wanted = seen > 0 ? tr("Worn %1").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(seen).date(), QStringLiteral("d MMM yyyy")))
+        wanted = seen > 0 ? tr("Worn %1").arg(DateText::say(QDateTime::fromMSecsSinceEpoch(seen), DateText::Style::DayYear))
                           : tr("Worn before");
     }
     const QString capeId = entry.value("capeId").toString();

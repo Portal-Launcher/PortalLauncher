@@ -39,6 +39,7 @@ After 2.3.1.
 - The language list only has the languages Portal is translated into.
 - Older translations were read again in all eight languages, and mistakes in them corrected.
 - Big numbers in Japanese, Korean and Chinese are written the way people count there.
+- Dates are written the way each language writes them.
 - Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
 - A profile that is closed to you shows how many people that player follows, not only their followers. (service)
 
@@ -57,6 +58,8 @@ After 2.3.1.
 
 - Say it the way the rest of Portal says it now: Delete, Save, Pin, Comments, Shared worlds, Can host. The translators'
   words are in `i18n/README.md`.
+- Dates: use `Dates.say` (`launcher/qml/Portal/Dates.js`) and `DateText` (`launcher/ui/shell/DateText.h`), never a fixed
+  "d MMM yyyy". A new language needs its line in both.
 - The website's account, sign-in, connect, invite, status and admin pages are still English only.
 
 ### Profiles (`launcher/qml/Portal/people/`)

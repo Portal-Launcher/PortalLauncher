@@ -5,6 +5,7 @@ import "StatsWords.js" as Words
 import "../people"
 import "../people/PeopleWords.js" as PeopleWords
 import "../Format.js" as Format
+import "../Dates.js" as Dates
 
 // Every instance together: how much and when you play, what you play most and on which versions,
 // what you did in all the worlds and servers, and who you played with. Calm and read at a glance;
@@ -772,7 +773,7 @@ Item {
             anchors.baseline: title.baseline
             visible: (page.play.first || 0) > 0
             // When the play history begins; the counters of older play are said under Played.
-            text: qsTr("Sessions since %1").arg(new Date(page.play.first || 0).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
+            text: qsTr("Sessions since %1").arg(Dates.say(page.play.first || 0, "monthYear"))
             role: "meta"
             color: Theme.textDim
         }

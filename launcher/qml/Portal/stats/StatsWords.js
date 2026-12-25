@@ -1,5 +1,6 @@
 .pragma library
 .import "../BigNumbers.js" as BigNumbers
+.import "../Dates.js" as Dates
 
 // Words and units for the statistics views: times, distances and counts the way people say them,
 // and readable names for what the game counts.
@@ -164,7 +165,7 @@ function date(ms) {
         return ""
     const d = new Date(ms)
     const thisYear = d.getFullYear() === new Date().getFullYear()
-    return d.toLocaleDateString(Qt.locale(), thisYear ? "MMM d" : "MMM d, yyyy")
+    return Dates.say(d, thisYear ? "day" : "dayYear")
 }
 
 function longDate(ms) {
@@ -172,15 +173,15 @@ function longDate(ms) {
         return ""
     const d = new Date(ms)
     const thisYear = d.getFullYear() === new Date().getFullYear()
-    return d.toLocaleDateString(Qt.locale(), thisYear ? "dddd, MMMM d" : "dddd, MMMM d, yyyy")
+    return Dates.say(d, thisYear ? "weekday" : "weekdayYear")
 }
 
 function month(ms) {
-    return new Date(ms).toLocaleDateString(Qt.locale(), "MMMM")
+    return Dates.say(ms, "month")
 }
 
 function shortMonth(ms) {
-    return new Date(ms).toLocaleDateString(Qt.locale(), "MMM")
+    return Dates.say(ms, "shortMonth")
 }
 
 // Today, Yesterday, or the date.
@@ -209,7 +210,7 @@ function bucketTitle(kind, start, isLast) {
     if (isLast)
         return qsTr("This month")
     const d = new Date(start)
-    return d.toLocaleDateString(Qt.locale(), d.getFullYear() === new Date().getFullYear() ? "MMMM" : "MMMM yyyy")
+    return Dates.monthTitle(d, d.getFullYear() !== new Date().getFullYear())
 }
 
 // ---- what the game counts

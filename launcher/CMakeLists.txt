@@ -1783,6 +1783,7 @@ SET(LAUNCHER_SOURCES
     wardrobe/SkinHistory.cpp
     wardrobe/SkinHistory.h
     ui/shell/WardrobeHistory.cpp
+    ui/shell/DateText.h
     ui/shell/WardrobeHistory.h
 )
 

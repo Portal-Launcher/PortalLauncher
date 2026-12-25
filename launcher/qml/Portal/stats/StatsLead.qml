@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "StatsWords.js" as Words
+import "../Dates.js" as Dates
 
 // What Statistics opens on: all the time played, over a picture of the pack that has most of it
 // lately. It opens that pack's own statistics.
@@ -25,7 +26,7 @@ T.AbstractButton {
     readonly property real before: life ? (life.total || 0) - (life.dated || 0) : play.before !== undefined ? play.before : Math.max(0, (play.total || 0) - (play.seconds || 0))
     readonly property string about: life && before >= 3600 ? qsTr("%1 of it timed by Portal").arg(Words.span(life.dated))
         : before >= 3600 && (play.first || 0) > 0
-        ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
+        ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(Dates.say(play.first, "monthYear"))
         : (play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(play.sessions)) : ""
     readonly property string spoken: [qsTr("Played"), parts[0] + " " + parts[1], about].filter(t => t.length > 0).join(", ")
 
