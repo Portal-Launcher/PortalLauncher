@@ -502,7 +502,8 @@ void SnowField::updatePolish()
         rest();
         return;
     }
-    m_clock.start(std::max(1, int((every - 0.5F) * 1000 / rate)));
+    // The next picture is asked for at once: the window makes one each time the screen shows one. Of those in between, none.
+    m_clock.start(every < 2 ? 0 : int((every - 1) * 1000 / rate) + 1);
 }
 
 // So many of the page's pixels that one of the snow's is a whole number of the screen's.
