@@ -1,0 +1,129 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "../discover/store"
+
+// Packs to play next, from Discover's front page, for a library that is too small to fill the
+// place Keep playing has. The section is Discover's own, with its reason, so what stands here is
+// what stands there today.
+Item {
+    id: picks
+
+    // Asked for only while it is on: a library that has grown never calls for it.
+    property bool on: false
+    // How many stand side by side, how wide each is and what is between them: the page's own places, so packs of
+    // your own can stand in the first of them.
+    property int across: 4
+    property real cardWidth: 298
+    property real between: 16
+    // The first pack stands elsewhere on the page, and is left out of the row.
+    property bool leads: false
+    readonly property var lead: section ? section.items[0] : null
+    // Of words under each name.
+    property int lines: 1
+
+    readonly property int stamp: Storefront.revision >= 0 ? Storefront.stampOf("modpack") : 0
+    readonly property var section: {
+        if (!on || stamp < 0)
+            return null
+        const sections = Storefront.page("modpack").sections
+        // What goes with your own pack first, then what is there for everybody.
+        for (const key of ["because", "fresh", "quiet", "rising"]) {
+            const found = sections.find(s => s.key === key && s.items.length > across && s.items[0].hit)
+            if (found)
+                return found
+        }
+        return null
+    }
+    // The place is kept while the first page is on its way, and given up when there is none to be had.
+    readonly property bool loading: on && section === null && !patience.spent && Storefront.state === "loading"
+    readonly property bool shown: section !== null || loading
+
+    signal opened(var hit, var origin)
+    signal installRequested(var hit, Item anchor)
+    signal instanceRequested(string instanceId)
+    signal discoverRequested()
+
+    function load() {
+        if (on)
+            Storefront.load("modpack")
+    }
+    onOnChanged: Qt.callLater(load)
+    Component.onCompleted: Qt.callLater(load)
+
+    // Without a connection the sites take long to say so. A page that comes later still takes its place.
+    Timer {
+        id: patience
+        property bool spent: false
+        interval: 5000
+        running: picks.loading
+        onTriggered: spent = true
+    }
+
+    // With one line, as high as a pack of your own beside them.
+    implicitHeight: heading.height + Math.round(cardWidth * 9 / 16) + 56 + (lines - 1) * 18
+
+    HomeSection {
+        id: heading
+        width: parent.width
+        // What it goes with is said where there is room for it.
+        title: picks.section && picks.section.key === "because" && picks.across > 2 ? picks.section.title : qsTr("Packs to try")
+
+        Button {
+            objectName: "homeDiscoverLink"
+            visible: picks.section !== null
+            size: "sm"
+            variant: "ghost"
+            text: qsTr("Discover")
+            trailingIconName: "arrow-right"
+            onClicked: picks.discoverRequested()
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+            Accessible.onPressAction: clicked()
+        }
+        HomeArrow {
+            visible: picks.across > 1 && rail.count > picks.across
+            iconName: "chevron-left"
+            tip: qsTr("Previous")
+            enabled: rail.contentX > rail.originX + 1
+            onClicked: rail.turn(-1)
+        }
+        HomeArrow {
+            visible: picks.across > 1 && rail.count > picks.across
+            iconName: "chevron-right"
+            tip: qsTr("Next")
+            enabled: rail.contentX < rail.originX + rail.contentWidth - rail.width - 1
+            onClicked: rail.turn(1)
+        }
+    }
+
+    Row {
+        y: heading.height
+        spacing: picks.between
+        visible: picks.loading
+
+        Repeater {
+            model: picks.loading ? picks.across : 0
+
+            Skeleton {
+                width: picks.cardWidth
+                height: Math.round(width * 9 / 16)
+                radius: Theme.radiusLg
+            }
+        }
+    }
+
+    StoreRail {
+        id: rail
+        objectName: "homePicks"
+        y: heading.height - bleed
+        width: parent.width + bleed * 2
+        height: parent.height - y
+        front: picks
+        items: !picks.section ? [] : picks.leads ? picks.section.items.slice(1) : picks.section.items
+        cardWidth: picks.cardWidth
+        across: picks.across
+        spacing: picks.between
+        lines: picks.lines
+    }
+}

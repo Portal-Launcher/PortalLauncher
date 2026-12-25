@@ -121,7 +121,7 @@ StoreItem {
         role: "small"
         color: card.noted && card.why !== "" ? Theme.text : Theme.textMuted
         wrapMode: Text.WordWrap
-        maximumLineCount: card.noted && card.why !== "" ? card.lines : 2
+        maximumLineCount: card.noted && card.why !== "" ? card.lines : Math.min(2, card.lines)
         lineHeight: 1.15
     }
     FocusRing {

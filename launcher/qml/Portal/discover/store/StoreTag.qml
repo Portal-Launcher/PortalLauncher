@@ -39,6 +39,8 @@ Item {
             height: 24
             glyphSize: 14
             onArt: true
+            // Seen only on what is pointed at or has the keyboard, where Ctrl+D does the same.
+            focusPolicy: Qt.NoFocus
             hit: tag.hit
         }
     }
