@@ -65,7 +65,7 @@ struct Snowman {
     int lift = 0;  // under 0 it is still coming up out of the snow
     int hat = 0;   // how far the hat is off the head
     int looks = 0, leans = 0;  // to the left, ahead or to the right
-    int arm = 0;    // up, in one of two places, when it waves
+    int arm = 0;    // up, in one of three places, when it waves
     int scarf = 0;  // which way the wind has it, in one of two places
     bool blinks = false, startled = false;
     bool operator==(const Snowman&) const = default;
