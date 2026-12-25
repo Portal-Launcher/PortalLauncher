@@ -13831,10 +13831,6 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>%1 cambió %2 desde que jugaste. Al pulsar Jugar se descargan primero, unos %3.</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>Al pulsar Jugar, primero se descargan %1.</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>Jugando ahora</translation>
     </message>
@@ -13871,6 +13867,10 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>Jugado %1</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>Al pulsar Jugar, primero se descargan unos %1.</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>Sin jugar todavía</translation>
     </message>
@@ -13891,6 +13891,13 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     <message>
         <source>Shared with you</source>
         <translation>Compartido contigo</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -13987,6 +13994,30 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>El servicio de amigos de Portal no funciona para nadie ahora mismo. Portal se reconecta automáticamente.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Unirse</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Jugar</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>Dejar de mostrar primero</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>Mostrar siempre primero</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>Acerca de este mundo</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Abrir %1</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14130,6 +14161,15 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>%1 está jugando</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>%1 jugó %2</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>Creativo</translation>
     </message>
@@ -14160,6 +14200,10 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     <message>
         <source>%1, in %2</source>
         <translation>%1, en %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Offline</source>

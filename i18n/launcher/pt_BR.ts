@@ -13831,10 +13831,6 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>%1 mudou %2 desde a sua última partida. Ao jogar, eles são baixados antes: cerca de %3.</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>Ao jogar, %1 são baixados antes.</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>Jogando agora</translation>
     </message>
@@ -13871,6 +13867,10 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>Jogado %1</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>Ao jogar, cerca de %1 são baixados antes.</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>Ainda não jogada</translation>
     </message>
@@ -13891,6 +13891,13 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     <message>
         <source>Shared with you</source>
         <translation>Compartilhado com você</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -13987,6 +13994,30 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>O serviço de amigos do Portal está fora do ar para todos agora. O Portal se reconecta automaticamente.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Entrar</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Jogar</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>Parar de mostrar primeiro</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>Mostrar sempre primeiro</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>Sobre este mundo</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Abrir %1</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14130,6 +14161,15 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>%1 está jogando</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>%1 jogou %2</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>Criativo</translation>
     </message>
@@ -14160,6 +14200,10 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     <message>
         <source>%1, in %2</source>
         <translation>%1, em %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Offline</source>

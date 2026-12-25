@@ -13759,10 +13759,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>마지막 플레이 뒤로 %1 님이 %2을(를) 바꿨어요. 플레이하면 먼저 다운로드해요(약 %3).</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>플레이하면 먼저 %1을(를) 다운로드해요.</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>플레이 중</translation>
     </message>
@@ -13799,6 +13795,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1 플레이</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>플레이하면 먼저 약 %1을(를) 다운로드해요.</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>아직 플레이 안 함</translation>
     </message>
@@ -13819,6 +13819,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Shared with you</source>
         <translation>나에게 공유됨</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>새 스크린샷 %Ln장</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -13912,6 +13918,30 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>지금 Portal 친구 서비스 전체에 장애가 있어요. Portal이 자동으로 다시 연결해요.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>참가</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>플레이</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>맨 앞 고정 해제</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>항상 맨 앞에 표시</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>이 세계 정보</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1 열기</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14055,6 +14085,15 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>%1 님이 플레이 중</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>%1 님이 %2 플레이함</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>크리에이티브</translation>
     </message>
@@ -14085,6 +14124,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>%1, in %2</source>
         <translation>%1, %2에 있음</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Offline</source>

@@ -13759,10 +13759,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>你上次游玩后，%1 更改了 %2。开始游戏时会先下载这些内容，约 %3。</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>开始游戏时会先下载 %1。</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>正在游戏</translation>
     </message>
@@ -13799,6 +13795,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1 玩过</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>开始游戏时会先下载约 %1。</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>还没玩过</translation>
     </message>
@@ -13819,6 +13819,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Shared with you</source>
         <translation>分享给你的</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln 张新截图</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -13912,6 +13918,30 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>Portal 的好友服务目前出现故障，所有人都无法使用。Portal 会自动重新连接。</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>加入</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>开始游戏</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>不再总是排在最前</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>总是排在最前</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>关于这个世界</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>打开 %1</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14055,6 +14085,15 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>%1 正在玩</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>%1 %2玩过</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>创造模式</translation>
     </message>
@@ -14085,6 +14124,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>%1, in %2</source>
         <translation>%1，位于 %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
     </message>
     <message>
         <source>Offline</source>
