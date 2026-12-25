@@ -56,6 +56,7 @@ class Settings : public QObject {
     Q_PROPERTY(QColor accent READ accent WRITE setAccent NOTIFY changed)
     Q_PROPERTY(int uiScale READ uiScale WRITE setUiScale NOTIFY changed)
     Q_PROPERTY(bool reduceMotion READ reduceMotion WRITE setReduceMotion NOTIFY changed)
+    Q_PROPERTY(bool snow READ snow WRITE setSnow NOTIFY changed)
     Q_PROPERTY(bool controller READ controller WRITE setController NOTIFY changed)
     Q_PROPERTY(QString libraryView READ libraryView WRITE setLibraryView NOTIFY changed)
     Q_PROPERTY(bool libraryCovers READ libraryCovers WRITE setLibraryCovers NOTIFY changed)
@@ -172,6 +173,8 @@ class Settings : public QObject {
     void setUiScale(int percent);
     bool reduceMotion() const;
     void setReduceMotion(bool on);
+    bool snow() const;
+    void setSnow(bool on);
     bool controller() const;
     void setController(bool on);
     QString libraryView() const;

@@ -6,6 +6,7 @@ import "../friends"
 import "../friends/WorldWords.js" as WorldWords
 import "../discover/store"
 import "../instance/InstanceWords.js" as InstanceWords
+import "Winter.js" as Winter
 
 // Home: one click back into the game, and a glance at what changed since
 // last time. The instance you played last leads. Beside it is what else can put
@@ -552,7 +553,7 @@ FocusScope {
     function reveal(item) {
         const p = item.mapToItem(flick.contentItem, 0, 0)
         const top = p.y - 20 - (item.revealAbove || 0)
-        const bottom = p.y + item.height + 20
+        const bottom = p.y + item.height + (snowing ? 60 : 20)    // above the snow
         const last = Math.max(0, flick.contentHeight - flick.height)
         let y = flick.contentY
         if (top < y)
@@ -577,7 +578,7 @@ FocusScope {
     function probe() {
         const win = page.Window.window
         const item = win ? win.activeFocusItem : null
-        const out = { scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
+        const out = { snow: snowFront.item ? snowFront.item.probe() : null, scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
         if (item) {
             const target = focusTarget(item)
             const p = target.mapToItem(flick, 0, 0)
@@ -747,12 +748,31 @@ FocusScope {
         }
     }
 
+    // In winter it snows. Most of it falls behind what is on the page, so it is never in the way of the words.
+    // Scripted runs set `watched`, as their window is never the active one, and let it snow for a while (`snowed`).
+    property bool watched: Window.active
+    function snowed(seconds) {
+        snowFront.item.pass(seconds)
+    }
+    // Looked at again whenever Portal is, so a launcher left open does not snow on after January 15.
+    property bool winter: Winter.now()
+    onWatchedChanged: winter = Winter.now()
+    readonly property bool snowing: Settings.snow && !Theme.reduceMotion && winter
+    Loader {
+        id: snowBehind
+        anchors.fill: parent
+        active: snowFront.item !== null
+        sourceComponent: SnowField {
+            of: snowFront.item
+        }
+    }
+
     Flickable {
         id: flick
         objectName: "homeScroll"
         anchors.fill: parent
         contentWidth: width
-        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44
+        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44 + (page.snowing ? 40 : 0)    // the last row can be brought up over the snow
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
@@ -1494,6 +1514,36 @@ FocusScope {
                 }
 
             }
+        }
+    }
+    // It rests while nobody looks: with a game or another window in front, and when the pointer has been still for a while.
+    Loader {
+        id: snowFront
+        anchors.fill: parent
+        active: page.snowing
+        sourceComponent: SnowField {
+            objectName: "homeSnow"
+            enabled: false
+            dark: Theme.dark
+            running: page.visible && page.watched && !Pace.asleep && !rest.quiet
+        }
+    }
+    Timer {
+        id: rest
+        property bool quiet: false
+        property double from: 0
+        interval: 5000
+        repeat: true
+        running: snowFront.active && page.visible && !quiet
+        onRunningChanged: from = Date.now()
+        onTriggered: quiet = Pace.quiet(120000) && Date.now() - from > 120000
+    }
+    Connections {
+        target: Pace
+        enabled: rest.quiet
+        function onLastInputChanged() {
+            rest.quiet = false
+            page.winter = Winter.now()
         }
     }
 }

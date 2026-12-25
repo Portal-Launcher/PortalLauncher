@@ -4,7 +4,7 @@
 // All of them are made from Portal's own portal, not from a new one: the hexagon, the seams, the blotches, the five
 // cracks and the vortex are those of shaders/vortex.frag, with its numbers, given a third dimension.
 
-const int OBSIDIAN = 1, PORTAL = 2, QUARTZ = 3, SPARK = 4, TINT = 5, CRACKED = 6;
+const int OBSIDIAN = 1, PORTAL = 2, QUARTZ = 3, SPARK = 4, TINT = 5, CRACKED = 6, GOLD = 7;
 const float A_OUT = 30., A_IN = 22.5, TAU = 6.2831853;
 
 vec4 at;            // along the side, out from the middle, depth, which side: in art pixels
@@ -282,6 +282,55 @@ void map_lock(vec3 q) {
     bow = max(bow, s.x > 0. ? -6.8 + 4. * up - s.y : -99.);
     put(bow * .9, TINT, vec4(s, 94.), VIOLET * 1.3, .2);
 }
+// Christmas: a chest wrapped as a present. From the front a line of light under its lid; turned round, the lid has come
+// off, and what was in there rises.
+float fir(vec2 c) {
+    ivec2 i = ivec2(floor(c)); if (i.x < 0 || i.x > 6 || i.y < 0 || i.y > 8) return 0.;
+    return float(int[9](8, 28, 62, 28, 62, 127, 62, 127, 8)[i.y] >> (6 - i.x) & 1);
+}
+void map_christmas(vec3 q) {
+    const vec3 RED = vec3(.400, .010, .022), WINE = vec3(.125, .004, .018), AMBER = vec3(.95, .50, .085), OLD = vec3(.52, .20, .022);
+    float open_ = 1. - apart(), up = smoothstep(0., .8, open_);
+    vec3 k = turnY(leant(q, .44), .66) + vec3(0., mix(1.6, 6.4, up), 0.);    // shut it is lower than open, and stands in the middle both times
+    // the chest: a darker frame, and firs on each side of the ribbon
+    vec3 b = k - vec3(0, -7.4, 0); vec2 f = abs(b.x) > abs(b.z) ? b.zy : b.xy;
+    bool edge = abs(f.x) > 12.6 || abs(f.y) > 7.4;
+    float hollow = -box(k - vec3(0, 3., 0), vec3(12.2, 4.4, 12.2), .1);    // its walls stand above what fills it
+    put(max(cut_(b, vec3(14.6, 9.4, 14.6), 1.), hollow), TINT, vec4(b, 101.), edge ? WINE : mix(RED * .62, vec3(.62, .045, .050), fir(vec2(3.5 + abs(f.x) - 7.9, 4.6 - f.y))), .24);
+    put(max(min(cut_(b, vec3(3., 9.7, 15.3), .5), cut_(b, vec3(15.3, 9.7, 3.), .5)), hollow), GOLD, vec4(b, 102.), abs(f.x) > 1.9 ? OLD : AMBER, .26);
+    // it is full of light; while it is shut the light stands in the gap under the lid, even all round
+    power = 1.35; put(cut_(k - vec3(0, -.9, 0), vec3(12.4, 1.4, 12.4), .1), PORTAL, vec4(k.xz * 1.35, k.y, 0.), PALE, 0.);
+    float full = 1. - smoothstep(.0, .35, up);
+    if (full > .02) put(max(box(k - vec3(0, 1. + 2.5 * full, 0), vec3(12.9, 2.5 * full, 12.9), .1), 11.7 - max(abs(k.x), abs(k.z))), SPARK, vec4(k, 0.), mix(vec3(.30, .05, .95), vec3(.95, .42, 1.), smoothstep(12.5, 0., min(abs(k.x), abs(k.z)))), 0.);
+    // the lid
+    vec3 l = k - vec3(0, 10.3 + 6.9 * up, 0); l = turnY(turnZ(l, .20 * up), .34 * up); vec2 g = abs(l.x) > abs(l.z) ? l.zy : l.xy;
+    bool top = l.y > 4.5; vec2 a = abs(l.xz);
+    put(cut_(l, vec3(15.6, 4.9, 15.6), 1.2), TINT, vec4(l, 103.), (top ? max(a.x, a.y) > 13.6 : abs(l.y) > 3.4 || abs(g.x) > 13.6) ? WINE * 1.5 : RED, .20);
+    float band = top ? min(a.x, a.y) : abs(g.x);
+    put(min(cut_(l, vec3(3., 5.3, 16.3), .5), cut_(l, vec3(16.3, 5.3, 3.), .5)), GOLD, vec4(l, 104.), band > 1.9 ? OLD : AMBER, .26);
+    // its clasp hangs over the edge
+    vec3 c = l - vec3(0, -4.6, 16.9);
+    put(cut_(c, vec3(2.7, 4., 1.3), .7), GOLD, vec4(c, 105.), abs(c.x) < 1. && abs(c.y + .6) < 1.6 ? OLD * .25 : AMBER, .2);
+    // the bow, broadside to the corner that looks at you
+    vec3 w = turnY(l - vec3(0, 6.6, 0), -.66), s = vec3(abs(w.x), w.yz);
+    vec3 e = turnZ(s - vec3(1.6, 1., 0), .52) - vec3(5.6, 0, 0);
+    put(max(cut_(e, vec3(5.8, 3.7, 2.7), 1.9), -cut_(e - vec3(.3, 0, 0), vec3(3.5, 1.6, 9.), .9)), GOLD, vec4(e, 106.), abs(e.z) > 1.7 ? OLD : AMBER, .22);
+    e = turnZ(turnY(s - vec3(2., -.4, 1.6), -.55), -.12) - vec3(4.6, 0, 0);
+    put(cut_(e, vec3(5., .8, 1.9), .3), GOLD, vec4(e, 107.), OLD * 1.3, .26);
+    // a smaller pair across it, so that it is a bow from the side as well
+    s = vec3(abs(w.z), w.y, w.x); e = turnZ(s - vec3(1.6, .6, 0), .30) - vec3(4.4, 0, 0);
+    put(max(cut_(e, vec3(4.4, 2.9, 2.2), 1.5), -cut_(e - vec3(.3, 0, 0), vec3(2.5, 1.1, 9.), .7)), GOLD, vec4(e, 109.), abs(e.z) > 1.4 ? OLD : AMBER, .22);
+    put(cut_(w - vec3(0, 1.4, 0), vec3(2.6, 2.5, 3.2), 1.), GOLD, vec4(w, 108.), AMBER, .2);
+    // snow out of the light: through the gap, round the lid and up, once round with the badge
+    for (int i = 0; i < 5; i++) {
+        float n = float(i), h = fract(turn * 2. + n * .2 + .1), out_ = smoothstep(0., .4, h), a = (n < 4. ? n : 1.5) * 1.5707963 + .12;
+        vec3 d = k - vec3(sin(a) * mix(9., 21.5, out_), 5.5 + 3. * out_ + 15. * smoothstep(.25, 1., h), cos(a) * mix(9., 21.5, out_));
+        float s = (1.25 + .6 * hash12(vec2(n, 4.))) * sin(3.1415927 * h) * smoothstep(.35, .75, open_);
+        vec3 c = turnY(d, .5 * n + turn * TAU), l_ = abs(c); float side = l_.y > max(l_.x, l_.z) ? 1.25 : l_.x > l_.z ? .55 : .85;    // lit from above, like the rest
+        if (s > .05) put(box(c, vec3(s), .15), SPARK, vec4(d, 0.), (i % 2 == 0 ? vec3(.42, .24, .92) : vec3(.90, .40, .74)) * side, 0.);
+    }
+    M.x *= .92;
+}
 vec2 map_parts(vec3 p) {
     float S = .0355; vec3 q = p / S; M = vec2(1e3, 0.);
 #if WHICH == 2
@@ -300,6 +349,8 @@ vec2 map_parts(vec3 p) {
     map_guide(q);
 #elif WHICH == 9
     map_lock(q);
+#elif WHICH == 10
+    map_christmas(q);
 #endif
     return vec2(M.x * S * .8, M.y);
 }

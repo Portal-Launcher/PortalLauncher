@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../home/Winter.js" as Winter
 
 SettingsSection {
     id: pane
@@ -123,6 +124,16 @@ SettingsSection {
             store: Settings
             settingKey: "reduceMotion"
             switchName: "reduceMotionSwitch"
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Snow on Home")
+            description: qsTr("It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.")
+            keywords: "snow winter christmas holiday season flakes"
+            present: Winter.now()
+            store: Settings
+            settingKey: "snow"
+            switchName: "snowSwitch"
         }
     }
 

@@ -36,6 +36,7 @@
 #include "ShellLibrary.h"
 #include "ShellSetup.h"
 #include "ShellStore.h"
+#include "SnowField.h"
 #include "WardrobeBackend.h"
 #include "SyncBackend.h"
 #include "Gamepad.h"
@@ -121,6 +122,7 @@ void registerBackend()
     qmlRegisterSingletonType<WardrobeBackend>(uri, 1, 0, "Wardrobe", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wardrobe() : nullptr); });
     qmlRegisterSingletonType<SettingsSyncBackend>(uri, 1, 0, "SettingsSync", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->sync() : nullptr); });
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
+    qmlRegisterType<SnowField>(uri, 1, 0, "SnowField");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
     WorldSpaceView::registerTypes(uri);
