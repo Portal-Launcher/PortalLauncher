@@ -15,7 +15,10 @@ Item {
     readonly property bool tooLong: lines > 4 || letters > 300
 
     implicitHeight: area.height
-    function take() { area.forceActiveFocus(Qt.TabFocusReason) }
+    function take() {
+        area.forceActiveFocus(Qt.TabFocusReason)
+        area.cursorPosition = area.length
+    }
 
     T.TextArea {
         id: area

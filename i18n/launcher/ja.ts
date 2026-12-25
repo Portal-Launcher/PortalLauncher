@@ -39740,6 +39740,42 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>In %1</source>
         <translation>%1をプレイ</translation>
     </message>
+    <message>
+        <source>Add a nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation type="unfinished">ニックネーム</translation>
+    </message>
+    <message>
+        <source>Add pronouns</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation type="unfinished">代名詞</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation type="unfinished">場所</translation>
+    </message>
+    <message>
+        <source>Change your description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change your location</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ProfileCapeTile</name>
@@ -39799,16 +39835,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>マント</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation type="unfinished">マント</translation>
+    </message>
+    <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>今は書いた内容を変更できません</translation>
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
         <translation>Portalのスタッフがプロフィールから削除しました。背景とマントは引き続き変更できます。</translation>
-    </message>
-    <message>
-        <source>About you</source>
-        <translation>自分について</translation>
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
@@ -39825,34 +39861,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>your background</source>
         <translation>背景</translation>
-    </message>
-    <message>
-        <source>Your Minecraft name is always shown above it.</source>
-        <translation>この上に、いつもMinecraftの名前が表示されます。</translation>
-    </message>
-    <message>
-        <source>Nickname</source>
-        <translation>ニックネーム</translation>
-    </message>
-    <message>
-        <source>Pronouns</source>
-        <translation>代名詞</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>自己紹介</translation>
-    </message>
-    <message>
-        <source>%1 of 4 lines</source>
-        <translation>%1/4行</translation>
-    </message>
-    <message>
-        <source>%1 of 300</source>
-        <translation>%1/300文字</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>場所</translation>
     </message>
     <message>
         <source>Links</source>
@@ -39873,10 +39881,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>One of Portal&apos;s scenes. Packs you play also show up here.</source>
         <translation>Portalの風景から選べます。プレイしているパックもここに表示されます。</translation>
-    </message>
-    <message>
-        <source>Cape on your profile</source>
-        <translation>プロフィールのマント</translation>
     </message>
     <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
@@ -40341,16 +40345,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>統計</translation>
     </message>
     <message>
-        <source>You may have more hours to add</source>
-        <translation>追加できるプレイ時間がほかにもあるかもしれません</translation>
-    </message>
-    <message>
         <source>Previous skins</source>
         <translation>以前のスキン</translation>
-    </message>
-    <message>
-        <source>Your top statistics</source>
-        <translation>自分の主な統計</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40577,6 +40573,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>おすすめ：%1件、おすすめしない：%2件</translation>
     </message>
     <message>
+        <source>Most played</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation type="unfinished">すべて表示</translation>
+    </message>
+    <message>
         <source>hours since %1</source>
         <translation>時間（%1から）</translation>
     </message>
@@ -40599,14 +40603,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>All reviews</source>
         <translation>すべてのレビュー</translation>
-    </message>
-    <message>
-        <source>Everything you play</source>
-        <translation>すべて見る</translation>
-    </message>
-    <message>
-        <source>Everything they play</source>
-        <translation>すべて見る</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -40687,14 +40683,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing public on Portal</source>
         <translation>Portalで公開しているものはありません</translation>
-    </message>
-    <message>
-        <source>What you play</source>
-        <translation>プレイしているパック</translation>
-    </message>
-    <message>
-        <source>What they play</source>
-        <translation>プレイしているパック</translation>
     </message>
     <message>
         <source>View as</source>
@@ -40986,6 +40974,25 @@ HTTPステータス：%2</translation>
     <message>
         <source>Report this skin?</source>
         <translation>このスキンを報告しますか？</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWordsField</name>
+    <message>
+        <source>Add a description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation type="unfinished">%1/4行</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation type="unfinished">%1/300文字</translation>
     </message>
 </context>
 <context>

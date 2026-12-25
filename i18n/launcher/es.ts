@@ -40020,6 +40020,42 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <source>In %1</source>
         <translation>En %1</translation>
     </message>
+    <message>
+        <source>Add a nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation type="unfinished">Apodo</translation>
+    </message>
+    <message>
+        <source>Add pronouns</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation type="unfinished">Pronombres</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation type="unfinished">Ubicación</translation>
+    </message>
+    <message>
+        <source>Change your description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change your location</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ProfileCapeTile</name>
@@ -40079,16 +40115,16 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>tu capa</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation type="unfinished">Capa</translation>
+    </message>
+    <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>Ahora mismo no puedes cambiar lo que escribiste</translation>
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
         <translation>El equipo de Portal lo quitó de tu perfil. Aún puedes cambiar tu fondo y tu capa.</translation>
-    </message>
-    <message>
-        <source>About you</source>
-        <translation>Sobre ti</translation>
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
@@ -40105,34 +40141,6 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>your background</source>
         <translation>tu fondo</translation>
-    </message>
-    <message>
-        <source>Your Minecraft name is always shown above it.</source>
-        <translation>Tu nombre de Minecraft siempre aparece encima.</translation>
-    </message>
-    <message>
-        <source>Nickname</source>
-        <translation>Apodo</translation>
-    </message>
-    <message>
-        <source>Pronouns</source>
-        <translation>Pronombres</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>Descripción</translation>
-    </message>
-    <message>
-        <source>%1 of 4 lines</source>
-        <translation>%1 de 4 líneas</translation>
-    </message>
-    <message>
-        <source>%1 of 300</source>
-        <translation>%1 de 300</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>Ubicación</translation>
     </message>
     <message>
         <source>Links</source>
@@ -40153,10 +40161,6 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>One of Portal&apos;s scenes. Packs you play also show up here.</source>
         <translation>Una de las escenas de Portal. Los packs a los que juegas también aparecen aquí.</translation>
-    </message>
-    <message>
-        <source>Cape on your profile</source>
-        <translation>Capa en tu perfil</translation>
     </message>
     <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
@@ -40621,16 +40625,8 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Estadísticas</translation>
     </message>
     <message>
-        <source>You may have more hours to add</source>
-        <translation>Puede que tengas más horas por añadir</translation>
-    </message>
-    <message>
         <source>Previous skins</source>
         <translation>Skins anteriores</translation>
-    </message>
-    <message>
-        <source>Your top statistics</source>
-        <translation>Tus mejores estadísticas</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40857,6 +40853,14 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Recomienda %1, no recomienda %2</translation>
     </message>
     <message>
+        <source>Most played</source>
+        <translation type="unfinished">Más jugadas</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>hours since %1</source>
         <translation>horas desde %1</translation>
     </message>
@@ -40879,14 +40883,6 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>All reviews</source>
         <translation>Todas las reseñas</translation>
-    </message>
-    <message>
-        <source>Everything you play</source>
-        <translation>Todo lo que juegas</translation>
-    </message>
-    <message>
-        <source>Everything they play</source>
-        <translation>Todo lo que juega</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -40967,14 +40963,6 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>Nothing public on Portal</source>
         <translation>Nada público en Portal</translation>
-    </message>
-    <message>
-        <source>What you play</source>
-        <translation>A qué juegas</translation>
-    </message>
-    <message>
-        <source>What they play</source>
-        <translation>A qué juega</translation>
     </message>
     <message>
         <source>View as</source>
@@ -41266,6 +41254,25 @@ Estado de HTTP: %2</translation>
     <message>
         <source>Report this skin?</source>
         <translation>¿Denunciar esta skin?</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWordsField</name>
+    <message>
+        <source>Add a description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation type="unfinished">Descripción</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation type="unfinished">%1 de 4 líneas</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation type="unfinished">%1 de 300</translation>
     </message>
 </context>
 <context>

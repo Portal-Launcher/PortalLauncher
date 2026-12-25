@@ -40020,6 +40020,42 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <source>In %1</source>
         <translation>In %1</translation>
     </message>
+    <message>
+        <source>Add a nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation type="unfinished">Spitzname</translation>
+    </message>
+    <message>
+        <source>Add pronouns</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation type="unfinished">Pronomen</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation type="unfinished">Ort</translation>
+    </message>
+    <message>
+        <source>Change your description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change your location</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ProfileCapeTile</name>
@@ -40079,16 +40115,16 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>deinen Umhang</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation type="unfinished">Umhang</translation>
+    </message>
+    <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>Du kannst deine Texte gerade nicht ändern</translation>
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
         <translation>Das Portal-Team hat das aus deinem Profil entfernt. Deinen Hintergrund und deinen Umhang kannst du weiterhin ändern.</translation>
-    </message>
-    <message>
-        <source>About you</source>
-        <translation>Über dich</translation>
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
@@ -40105,34 +40141,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>your background</source>
         <translation>deinen Hintergrund</translation>
-    </message>
-    <message>
-        <source>Your Minecraft name is always shown above it.</source>
-        <translation>Dein Minecraft-Name wird immer darüber angezeigt.</translation>
-    </message>
-    <message>
-        <source>Nickname</source>
-        <translation>Spitzname</translation>
-    </message>
-    <message>
-        <source>Pronouns</source>
-        <translation>Pronomen</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>Beschreibung</translation>
-    </message>
-    <message>
-        <source>%1 of 4 lines</source>
-        <translation>%1 von 4 Zeilen</translation>
-    </message>
-    <message>
-        <source>%1 of 300</source>
-        <translation>%1 von 300</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>Ort</translation>
     </message>
     <message>
         <source>Links</source>
@@ -40153,10 +40161,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>One of Portal&apos;s scenes. Packs you play also show up here.</source>
         <translation>Eine von Portals Szenen. Pakete, die du spielst, erscheinen auch hier.</translation>
-    </message>
-    <message>
-        <source>Cape on your profile</source>
-        <translation>Umhang in deinem Profil</translation>
     </message>
     <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
@@ -40621,16 +40625,8 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Statistiken</translation>
     </message>
     <message>
-        <source>You may have more hours to add</source>
-        <translation>Vielleicht kannst du noch mehr Stunden hinzufügen</translation>
-    </message>
-    <message>
         <source>Previous skins</source>
         <translation>Frühere Skins</translation>
-    </message>
-    <message>
-        <source>Your top statistics</source>
-        <translation>Deine Top-Statistiken</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40857,6 +40853,14 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Empfohlen: %1, nicht empfohlen: %2</translation>
     </message>
     <message>
+        <source>Most played</source>
+        <translation type="unfinished">Meistgespielt</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation type="unfinished">Alle anzeigen</translation>
+    </message>
+    <message>
         <source>hours since %1</source>
         <translation>Stunden seit %1</translation>
     </message>
@@ -40879,14 +40883,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>All reviews</source>
         <translation>Alle Bewertungen</translation>
-    </message>
-    <message>
-        <source>Everything you play</source>
-        <translation>Alles, was du spielst</translation>
-    </message>
-    <message>
-        <source>Everything they play</source>
-        <translation>Alles Gespielte</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -40967,14 +40963,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Nothing public on Portal</source>
         <translation>Nichts Öffentliches auf Portal</translation>
-    </message>
-    <message>
-        <source>What you play</source>
-        <translation>Was du spielst</translation>
-    </message>
-    <message>
-        <source>What they play</source>
-        <translation>Was gespielt wird</translation>
     </message>
     <message>
         <source>View as</source>
@@ -41266,6 +41254,25 @@ HTTP-Status: %2</translation>
     <message>
         <source>Report this skin?</source>
         <translation>Diesen Skin melden?</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWordsField</name>
+    <message>
+        <source>Add a description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation type="unfinished">Beschreibung</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation type="unfinished">%1 von 4 Zeilen</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation type="unfinished">%1 von 300</translation>
     </message>
 </context>
 <context>
