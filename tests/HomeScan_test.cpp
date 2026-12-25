@@ -343,6 +343,8 @@ class HomeScanTest : public QObject {
         QCOMPARE(worldBetween(worlds, 900'000, 1'100'000)->name, QString("Late"));
         // Saved while the game was closing.
         QCOMPARE(worldBetween(worlds, 900'000, 950'000)->name, QString("Late"));
+        // Left an hour before the game was closed, for a server say.
+        QVERIFY(!worldBetween(worlds, 900'000, 4'700'000));
         // Two in one visit, and a visit that was all on a server.
         QVERIFY(!worldBetween(worlds, 400'000, 1'100'000));
         QVERIFY(!worldBetween(worlds, 5'000'000, 6'000'000));

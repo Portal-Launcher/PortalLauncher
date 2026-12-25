@@ -155,7 +155,8 @@ const WorldEntry* worldBetween(const QList<WorldEntry>& worlds, qint64 from, qin
             return nullptr;
         found = &world;
     }
-    return found;
+    // Left long before the game was closed: the rest of the time went somewhere else, a server most likely.
+    return found && found->lastPlayed >= to - slackMs ? found : nullptr;
 }
 
 }  // namespace Portal::Home

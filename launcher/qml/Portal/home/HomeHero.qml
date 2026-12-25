@@ -117,7 +117,8 @@ FocusScope {
     implicitHeight: 360
     // What the pills, the name and the buttons need. Home gives the hero at least
     // this, so a long name on a short window never runs into the pills.
-    readonly property real neededHeight: pad + (pills.width > 0 ? 24 + 14 : 0) + block.height + pad
+    // The pills and the quiet line over the buttons can come at any time, so there is always room for them: Play stays where it is.
+    readonly property real neededHeight: pad + 24 + 14 + block.height + (quiet.visible ? 0 : quiet.room) + pad
 
     // A different instance fades in instead of popping.
     onInstanceChanged: appear.restart()
@@ -446,8 +447,10 @@ FocusScope {
 
         // One quiet line for what is different since last time. Hidden when nothing is.
         Item {
+            id: quiet
+            readonly property int room: 34
             width: parent.width
-            height: visible ? 34 : 0
+            height: visible ? room : 0
             visible: hero.friendsText.length > 0 || hero.pendingText.length > 0
 
             Row {
