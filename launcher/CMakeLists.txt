@@ -1592,6 +1592,8 @@ SET(LAUNCHER_SOURCES
     home/HomeRecorder.h
     home/HomeScan.cpp
     home/HomeScan.h
+    home/HomeShade.cpp
+    home/HomeShade.h
     home/HomeSessions.cpp
     home/HomeSessions.h
     ui/shell/HomeFeed.cpp

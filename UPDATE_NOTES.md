@@ -63,7 +63,8 @@ After 2.3.1.
 - Your week is on Home only when there is room for it. It is always in Statistics.
 - Updates and low disk space are in the bell now. Home says it too when less than 2 GB is left.
 - With nobody online, friends take one line on Home.
-- The banner on Home is darkened in its picture's own colour and only behind the words. "Continue in ..." shows a larger
+- The banner on Home is darkened in its picture's own colour and only behind the words. Portal's own scenes and your
+  screenshots do it too. "Continue in ..." shows a larger
   picture of the world.
 - Play stays in the same place when an update or an invite shows up.
 - **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
@@ -131,6 +132,8 @@ After 2.3.1.
   soon after it. Somebody who was on a server first and in the world at the end still gets the whole time under the world.
 - Quick play's lists count rows (`model: rows.length`) so that a server answering does not draw them anew.
 - Open: a world kept first stays noted after its pack is deleted. A new one with the same folder names would start out first.
+- The banner's dark takes its colour from the left of the picture that is showing (`HomeShade`, `Feed.colorOf`), whatever
+  picture that is.
 - The banner shows a screenshot of a world only when Portal is sure where it was taken (`placeKey`). For a world still
   called "New World" that is often not the case, and the banner then stays as it is.
 - Home and an instance's own page can show the screenshots of the same pack at once. They share one book of stars and
