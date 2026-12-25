@@ -56,10 +56,10 @@ constexpr float kGusts = 37, kFirstGust = 24;
 constexpr float kHeap = 120, kCleared = 0.6F;
 
 // The snowman, from its foot up: w is lit, m is between and s in the shade.
-constexpr std::array<const char*, 4> kBody = { " wwmmss ", "wwwwwmss", "wwwwwwms", " mmmmms " };
+constexpr std::array<const char*, 4> kBody = { "wwwmmsss", "wwwwwmss", "wwwwwwms", " mmmmms " };
 constexpr std::array<const char*, 3> kHead = { " wwwwms ", " wwwwws ", " mmmmss " };
 constexpr int kTall = 11;
-constexpr QRgb kHat = 0xff352b61, kShine = 0xff6252a0, kScarf = 0xff9146eb, kFold = 0xff6a2cbe, kEye = 0xff20183c;
+constexpr QRgb kHatDark = 0xff4d4083, kHatLight = 0xff352b61, kShine = 0xff6252a0, kScarf = 0xff9146eb, kFold = 0xff6a2cbe, kEye = 0xff20183c;
 constexpr QRgb kCarrot = 0xfff08c3c, kTip = 0xffd66c2c, kStick = 0xff8a685c, kCheek = 0xfff0bee8;
 
 // The pale stone and the violet of Portal's pictures, from the lit edge to deep inside.
@@ -411,13 +411,13 @@ void Pile::live(float dt, std::optional<QPointF> pointer, float draught, float g
     // A little too far, and back.
     const float still = std::min(1.0F, m_age / 0.45F) - 1;
     man.lift = m_fright > 0.12F ? 1 : int(std::lround(float(kTall) * (2.7F * still * still * still + 1.7F * still * still)));
-    man.hat = m_fright > 0 || (m_age > 0.3F && m_age < 0.6F) ? 1 : 0;
+    man.hat = m_fright > 0 ? 2 : m_age > 0.3F && m_age < 0.6F ? 1 : 0;
     man.startled = m_fright > 0;
     // Alone, it looks around now and then.
     const float turn = pointer ? 0.5F + std::clamp(to / 28, -1.0F, 1.0F) : hashed(int(m_time / 2.9F), 5) * 1.2F - 0.1F;
     man.looks = turn < 0.07F ? -1 : turn > 0.93F ? 1 : 0;
     man.leans = by ? man.looks : 0;
-    man.arm = waves ? 1 + int(m_time * 6) % 2 : 0;
+    man.arm = waves ? std::array{ 1, 2, 3, 2 }[size_t(m_time * 5.5F) % 4] : 0;
     man.scarf = std::abs(gusty) > 0.3F ? int(std::copysign(1.0F + float(int(m_time * 5) % 2), gusty)) : 0;
     man.blinks = m_fright <= 0 && std::fmod(m_time, 5.3F) < 0.14F;
 }
@@ -610,13 +610,21 @@ void Drift::stand(const Snowman& man, const std::array<QRgb*, size_t(kRows)>& ro
             dot(k + aside, row, look[size_t(m_dark || !side ? tone : tone == 2 ? 4 : 3)]);
         }
     };
-    dot(-1, 3, kStick);
-    dot(-2, 4, kStick);
-    dot(8, 3, kStick);
-    dot(9, 4, kStick);
-    if (man.arm > 0) {
-        dot(man.arm == 1 ? 9 : 10, 5, kStick);
-        dot(man.arm == 1 ? 9 : 11, 6, kStick);
+    // What is under it has its shadow.
+    if (foot > 0 && man.lift >= 0) {
+        for (int x = std::max(0, left); x < std::min(left + 8, int(m_drawn.size() / 2)); x++)
+            rows[size_t(foot - 1)][x] = look[m_dark ? 2 : 4];
+    }
+    // Its arms. The one on the side the scarf blows to hangs down, and it waves with the other.
+    const int wind = man.scarf > 0 ? 1 : man.scarf < 0 ? -1 : 0, waving = wind > 0 ? -1 : 1;
+    for (const int side : { -1, 1 }) {
+        const auto arm = [&](int out, int row) { dot(side > 0 ? 7 + out : -out, row, kStick); };
+        arm(1, 3);
+        arm(2, side == wind ? 2 : 4);
+        if (side == waving && man.arm > 0) {
+            arm(man.arm == 1 ? 2 : 3, 5);
+            arm(1 + man.arm, 6);
+        }
     }
     for (int row = 0; row < int(kBody.size()); row++)
         line(kBody[size_t(row)], row, 0);
@@ -630,13 +638,15 @@ void Drift::stand(const Snowman& man, const std::array<QRgb*, size_t(kRows)>& ro
         dot(5, 3, kScarf);
         dot(5, 2, kFold);
     } else {
-        const int way = man.scarf > 0 ? 1 : -1, from = way > 0 ? 7 : 0, up = std::abs(man.scarf) - 1;
-        dot(from, 4, kScarf);
-        dot(from + way, 4 + up, kScarf);
-        dot(from + 2 * way, 5 - up, kFold);
+        const auto tail = [&](int out, int row, QRgb ink) { dot(wind > 0 ? 7 + out : -out, row, ink); };
+        tail(0, 4, kScarf);
+        tail(1, 4, kScarf);
+        tail(2, std::abs(man.scarf) == 1 ? 4 : 5, kScarf);
+        tail(3, 5, kFold);
     }
     const int face = man.leans + man.looks;
-    for (int k : { 2, 5 }) {
+    // Looking aside, the eye further off is closer to the other one.
+    for (const int k : { man.looks < 0 ? 3 : 2, man.looks > 0 ? 4 : 5 }) {
         dot(k + face, 6, man.blinks ? look[m_dark ? 3 : 5] : kEye);
         if (man.startled)
             dot(k + face, 7, kEye);
@@ -653,11 +663,14 @@ void Drift::stand(const Snowman& man, const std::array<QRgb*, size_t(kRows)>& ro
         dot(from + face + 2 * man.looks, 5, kTip);
     }
     const int brim = 8 + man.hat;
+    const QRgb hat = m_dark ? kHatDark : kHatLight;
+    for (int k = 2; k < 6 && man.startled; k++)
+        dot(k + man.leans, 8, look[1]);
     for (int k = 0; k < 8; k++)
-        dot(k + man.leans, brim, kHat);
+        dot(k + man.leans, brim, hat);
     for (int k = 2; k < 6; k++) {
         dot(k + man.leans, brim + 1, k > 3 ? kFold : kScarf);
-        dot(k + man.leans, brim + 2, k == 2 ? kShine : kHat);
+        dot(k + man.leans, brim + 2, k == 2 ? kShine : hat);
     }
 }
 
@@ -1023,7 +1036,7 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
             brush.colour(QColor(tone(behind.red(), before.red()), tone(behind.green(), before.green()), tone(behind.blue(), before.blue())), alpha);
             if (f.hat) {
                 const float x = f.x * cell, y = f.y * cell;
-                brush.colour(QColor::fromRgb(kHat), alpha);
+                brush.colour(QColor::fromRgb(snow->m_dark ? kHatDark : kHatLight), alpha);
                 brush.block(x - 4 * cell, y - cell, 8 * cell, cell);
                 brush.block(x - 2 * cell, y - 3 * cell, 4 * cell, cell);
                 brush.colour(QColor::fromRgb(kScarf), alpha);
