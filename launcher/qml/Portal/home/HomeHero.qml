@@ -70,7 +70,8 @@ FocusScope {
     property url chipView
     // The dark behind the words, in the picture's own colour.
     readonly property color shade: {
-        const from = instance !== null ? instance.coverColor : Theme.obsidian
+        // One of Portal's own scenes has the pack's colour, which is not the scene's.
+        const from = instance !== null && String(instance.cover).length > 0 ? instance.coverColor : Theme.obsidian
         return from.a === 0 || from.hsvHue < 0 ? Theme.obsidian : Qt.hsva(from.hsvHue, Math.min(0.85, 0.35 + from.hsvSaturation), 0.17, 1)
     }
     readonly property string why: {
