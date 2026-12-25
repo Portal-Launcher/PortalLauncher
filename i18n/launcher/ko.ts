@@ -13952,28 +13952,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>세계나 서버 안에서 바로 게임을 시작해요</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>플레이한 세계와 서버가 여기에 표시돼요. 클릭 한 번이면 게임으로 들어가요.</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>확인 필요</translation>
     </message>
     <message>
-        <source>No friends online right now.</source>
-        <translation>지금 온라인인 친구가 없어요.</translation>
-    </message>
-    <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>지금 Portal 친구 서비스 전체에 장애가 있어요. Portal이 자동으로 다시 연결해요.</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>대기 중인 항목 없음</translation>
-    </message>
-    <message>
-        <source>No updates, invites or problems.</source>
-        <translation>업데이트, 초대, 문제가 없어요.</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -13984,8 +13968,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>모든 친구</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>외 %1명 온라인</translation>
+        <source>No friends online</source>
+        <translation>온라인 친구 없음</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -14046,6 +14030,41 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Open Friends</source>
         <translation>친구 열기</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>해 볼 만한 팩</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>간단히 보기</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>%1개 더</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>이어서 플레이</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>해 볼 만한 팩</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>탐색</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>이전</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>다음</translation>
     </message>
 </context>
 <context>
@@ -14114,14 +14133,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1, %2에 있음</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>%1에 있음</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1ms</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>오프라인</translation>
     </message>
@@ -14147,6 +14158,17 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Library</source>
         <translation>라이브러리</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>최신 스크린샷</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -14184,24 +14206,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>최근 7일 동안 플레이 기록 없음</translation>
-    </message>
-    <message>
-        <source>Your last seven days</source>
-        <translation>최근 7일</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>일별 플레이 시간, 최근 7일 동안 %1</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>가장 많이 플레이함, 최근 7일 동안 %1</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>최근 7일간 플레이</translation>
     </message>
     <message>
         <source>About the same as the week before</source>
@@ -14216,20 +14222,20 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>지난주보다 %1 적음</translation>
     </message>
     <message>
-        <source>All statistics</source>
-        <translation>전체 통계</translation>
-    </message>
-    <message>
         <source>Nothing played</source>
         <translation>플레이 기록 없음</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>외 %1개</translation>
+        <source>Last seven days</source>
+        <translation>최근 7일</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>가장 많이 플레이: %1</translation>
+        <source>Statistics</source>
+        <translation>통계</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>외 %1개</translation>
     </message>
 </context>
 <context>

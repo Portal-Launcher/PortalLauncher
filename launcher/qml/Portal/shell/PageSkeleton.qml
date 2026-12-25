@@ -200,8 +200,15 @@ Item {
         }
     }
 
-    // Home: the hero, then the row of cards under its heading.
-    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.44, (width - gutter * 2) * 0.38)))
+    // Home: the hero with its two panels, then the row of cards under its heading.
+    // The page's own arithmetic (HomePage.qml): the panels stand beside the hero, side by side under it, or one under the other.
+    readonly property real homeUsable: width - gutter * 2
+    readonly property bool homeBeside: homeUsable >= 1100
+    readonly property bool homePaired: !homeBeside && homeUsable >= 620
+    readonly property real homeSide: homeBeside ? Math.round(Math.max(340, Math.min(400, homeUsable * 0.28))) : homePaired ? Math.floor((homeUsable - gap) / 2) : homeUsable
+    readonly property real heroHeight: Math.round(homeBeside ? Math.max(408, Math.min(560, height - 24 - 166 - Math.round(shelfWidth * 9 / 16))) : Math.max(320, Math.min(460, height * 0.44)))
+    readonly property real homePanel: homeBeside ? Math.floor((heroHeight - gap) / 2) : 196
+    readonly property real homeTop: 24 + heroHeight + (homeBeside ? 0 : gap + homePanel + (homePaired ? 0 : gap + homePanel))
     // The shelf's own arithmetic, one card more than fits at the edge.
     readonly property real shelfWidth: Math.floor((width - gutter * 2 - (columns - 1) * gap - 36) / columns)
 
@@ -209,13 +216,24 @@ Item {
         visible: skeleton.page === "home"
         x: skeleton.gutter
         y: 24
-        width: skeleton.width - skeleton.gutter * 2
+        width: skeleton.homeUsable - (skeleton.homeBeside ? skeleton.gap + skeleton.homeSide : 0)
         height: skeleton.heroHeight
+    }
+    Repeater {
+        model: skeleton.page === "home" ? 2 : 0
+
+        Panel {
+            required property int index
+            x: skeleton.homeBeside ? skeleton.width - skeleton.gutter - width : skeleton.gutter + (skeleton.homePaired ? index * (width + skeleton.gap) : 0)
+            y: 24 + (skeleton.homeBeside ? 0 : skeleton.heroHeight + skeleton.gap) + (skeleton.homePaired ? 0 : index * (height + skeleton.gap))
+            width: skeleton.homeSide
+            height: skeleton.homePanel
+        }
     }
     Block {
         visible: skeleton.page === "home"
         x: skeleton.gutter
-        y: 24 + skeleton.heroHeight + 35
+        y: skeleton.homeTop + 35
         width: 132
         height: 22
         radius: Theme.radiusSm
@@ -228,7 +246,7 @@ Item {
 
             nth: index
             x: skeleton.gutter + index * (skeleton.shelfWidth + skeleton.gap)
-            y: 24 + skeleton.heroHeight + 74
+            y: skeleton.homeTop + 74
             width: skeleton.shelfWidth
             height: Math.round(skeleton.shelfWidth * 9 / 16) + 56
             visible: y < skeleton.height

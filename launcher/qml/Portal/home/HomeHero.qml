@@ -14,6 +14,8 @@ FocusScope {
     property var targets: []
     // What Play has to do first, or null when the instance is ready.
     property var pending: null
+    // The newest picture taken in the world or on the server the button beside Play goes to, "" without one.
+    property url glimpse
     // Friends who are playing this instance right now.
     property var friends: []
 
@@ -39,6 +41,9 @@ FocusScope {
         }
         return targets.length > 0 ? targets[0] : null
     }
+
+    // Which one the button beside Play goes to, and nothing when the hero is too narrow for it.
+    readonly property string offered: chipTarget !== null && chip.room >= 150 ? chipTarget.entryId : ""
 
     function megabytes(bytes) {
         const mb = bytes / 1e6
@@ -177,6 +182,45 @@ FocusScope {
             scrimTone: Theme.obsidian
         }
     }
+    // Point at the way back into a world, and the banner shows it. Read the first time it is asked for.
+    Loader {
+        id: glimpsed
+        readonly property bool wanted: String(hero.glimpse).length > 0 && chip.visible && (chip.hovered || chip.visualFocus)
+        // The one that has been shown stays until the way back leads elsewhere, so it fades out and not away.
+        property url held
+        property bool started: false
+        onWantedChanged: {
+            if (wanted) {
+                held = hero.glimpse
+                started = true
+            }
+        }
+        Connections {
+            target: hero
+            function onGlimpseChanged() {
+                glimpsed.started = false
+                if (glimpsed.wanted) {
+                    glimpsed.held = hero.glimpse
+                    glimpsed.started = true
+                }
+            }
+        }
+        anchors.fill: parent
+        active: started
+        visible: opacity > 0
+        // Not before it has been read, or the banner would go dark in between.
+        opacity: wanted && item !== null && item.ready ? 1 : 0
+        sourceComponent: HomeArt {
+            source: glimpsed.held
+            scrim: art.scrim
+            panX: art.panX
+            panY: art.panY
+        }
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.slow; easing.type: Easing.InOutQuad }
+        }
+    }
     // The words stand down the left side, so that is where any picture gets dark.
     Rectangle {
         anchors.fill: parent
@@ -184,8 +228,8 @@ FocusScope {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.84) }
-            GradientStop { position: 0.4; color: Theme.alpha(Theme.obsidian, 0.58) }
-            GradientStop { position: 0.76; color: Theme.alpha(Theme.obsidian, 0) }
+            GradientStop { position: 0.36; color: Theme.alpha(Theme.obsidian, 0.58) }
+            GradientStop { position: 0.66; color: Theme.alpha(Theme.obsidian, 0) }
         }
     }
 
@@ -460,6 +504,15 @@ FocusScope {
                 tip: qsTr("More")
                 onClicked: hero.menuRequested(more, 0, more.height + 6)
                 Accessible.onPressAction: clicked()
+
+                // The same edge as the button beside it: on a dark picture the plate alone is not seen.
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: more.hovered || more.visualFocus ? Theme.onArtLineStrong : Theme.onArtLine
+                }
             }
         }
     }
