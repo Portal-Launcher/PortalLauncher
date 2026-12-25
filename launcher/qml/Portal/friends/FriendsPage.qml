@@ -178,7 +178,7 @@ Item {
         if (at >= 0) {
             list.goTo(at)
             page.keyNav = true
-            list.forceActiveFocus()
+            grip.forceActiveFocus()
             return
         }
         if (!unfold)
@@ -504,7 +504,7 @@ Item {
         const win = page.Window.window
         const item = win ? win.activeFocusItem : null
         if (page.keyNav && list.visible && (item === null || item === win.contentItem))
-            list.forceActiveFocus()
+            grip.forceActiveFocus()
     }
     Connections {
         target: rowMenu
@@ -810,7 +810,7 @@ Item {
         if (at < 0)
             return
         page.keyNav = true
-        list.forceActiveFocus()
+        grip.forceActiveFocus()
         list.show(at)
     }
 
@@ -828,16 +828,25 @@ Item {
         reuseItems: true
         cacheBuffer: 400
         boundsBehavior: Flickable.StopAtBounds
-        activeFocusOnTab: page.hasFriends
-        // It moves between its own rows with a controller too, and hands Right on to the picture.
-        readonly property bool padArrows: true
         keyNavigationEnabled: false
         highlightFollowsCurrentItem: false
 
-        onActiveFocusChanged: if (activeFocus) page.keyNav = true
-
-        Accessible.role: Accessible.List
-        Accessible.name: qsTr("Friends")
+        // What has the keyboard for the rows, at the place of the one it is on. The list itself could not: the buttons
+        // over and under the friends are in it too.
+        Item {
+            id: grip
+            objectName: "friendsKeys"
+            // It moves between the rows with a controller too, and hands Right on to the picture.
+            readonly property bool padArrows: true
+            y: list.currentItem ? list.currentItem.y : 0
+            width: list.width
+            height: list.currentItem ? list.currentItem.height : 1
+            focus: true
+            activeFocusOnTab: page.hasFriends
+            onActiveFocusChanged: if (activeFocus) page.keyNav = true
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Friends")
+        }
 
         SmoothWheel {
             flickable: list
@@ -901,7 +910,7 @@ Item {
         Keys.onPressed: event => {
             const focused = list.Window.activeFocusItem
             // Enter, the arrows and the letters belong to whatever inside the list has the keyboard.
-            if (focused && focused !== list)
+            if (focused && focused !== grip)
                 return
             const last = list.count - 1
             page.keyNav = true
@@ -945,7 +954,17 @@ Item {
             event.accepted = true
         }
 
+        // What waits on top can come in after the friends: a list that stands at its beginning stays there.
+        property real headWas: 0
+        function headMoved(now) {
+            const atTop = list.contentY <= list.originY + 2 || list.contentY <= 2 - list.headWas
+            list.headWas = now
+            if (atTop && !list.moving)
+                Qt.callLater(list.positionViewAtBeginning)
+        }
+
         header: Column {
+            onHeightChanged: list.headMoved(height)
             x: 8
             width: page.listWidth
             topPadding: 2
@@ -993,12 +1012,20 @@ Item {
             required property bool favorite
             required property bool bell
 
-            readonly property bool current: ListView.isCurrentItem && list.activeFocus && page.keyNav
+            readonly property bool current: ListView.isCurrentItem && grip.activeFocus && page.keyNav
 
             width: list.width
             height: kind === "header" ? (index > 0 ? 46 : 38) : 50
 
             ListView.onReused: opacity = 1
+            // A list hands the keyboard to the row it goes to. It stays with the grip.
+            onActiveFocusChanged: {
+                if (!activeFocus)
+                    return
+                const shown = page.keyNav
+                grip.forceActiveFocus()
+                page.keyNav = shown
+            }
 
             Loader {
                 active: slot.kind === "header"
@@ -1043,7 +1070,7 @@ Item {
                     menuOpen: rowMenu.opened && rowMenu.friend !== null && rowMenu.friend.userId === slot.userId
                     onPicked: {
                         list.currentIndex = slot.index
-                        list.forceActiveFocus()
+                        grip.forceActiveFocus()
                         page.keyNav = false
                         page.pick(slot.userId, true)
                     }
@@ -1472,7 +1499,7 @@ Item {
                 Keys.onPressed: event => {
                     // Left from the first button is back in the list.
                     if (event.key === Qt.Key_Left && firstButton.activeFocus) {
-                        list.forceActiveFocus()
+                        grip.forceActiveFocus()
                         event.accepted = true
                     }
                 }
