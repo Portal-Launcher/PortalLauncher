@@ -144,11 +144,14 @@ class PeopleBackend : public QObject {
 
     // The comments on somebody's profile: { state, open, mayWrite, lines: [{ id, by, words, at, mayRemove }] }.
     Q_INVOKABLE QVariantMap guests(const QString& id);
-    Q_INVOKABLE void writeGuest(const QString& id, const QString& words);
+    // `to` is the comment it answers, 0 for one of its own.
+    Q_INVOKABLE void writeGuest(const QString& id, const QString& words, int to = 0);
     Q_INVOKABLE void removeGuest(const QString& id, int line);
     Q_INVOKABLE void reportGuest(const QString& id, int line, const QString& why);
     // The comments on your own profile are on the screen: none of them is new any more.
     Q_INVOKABLE void readGuests();
+    // Answers to what this player wrote on somebody else's profile were on the screen.
+    Q_INVOKABLE void readAnswers(const QString& id);
 
     // Your skins as others see them on your profile. Older ones by { hash, slim }; Mojang's picture host has to know them.
     Q_INVOKABLE void addSkins(const QVariantList& skins);

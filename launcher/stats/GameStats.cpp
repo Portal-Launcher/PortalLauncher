@@ -460,6 +460,9 @@ QList<Count> distances(const QHash<QString, double>& custom)
         way.chop(7);
         if (way == QLatin1String("fall"))
             continue;
+        // Swimming is one thing to a player, and four counters to the game: at the surface, under it, diving, and fast.
+        if (way == QLatin1String("walk_on_water") || way == QLatin1String("walk_under_water") || way == QLatin1String("dive"))
+            way = QStringLiteral("swim");
         // A mod's way of moving keeps its namespace, so it is never taken for one of the game's own.
         if (spaceOf(id) != QLatin1String("minecraft"))
             way = spaceOf(id) + QLatin1Char(':') + way;

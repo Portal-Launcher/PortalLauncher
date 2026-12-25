@@ -80,6 +80,18 @@ QtObject {
         button: qsTr("Read"), page: "person", args: { id: "me", book: true } }]
     onGuestsChanged: Notices.publish("guests", guests)
 
+    // Somebody answered what the player wrote on a friend's profile: one line for each profile.
+    readonly property var answers: {
+        const pages = {}
+        for (const one of People.available ? (People.mine || {}).newAnswers || [] : [])
+            (pages[one.page.id] = pages[one.page.id] || []).push(one)
+        return Object.values(pages).map(all => ({ key: "answers." + all[0].page.id, stamp: String(all[0].id), act: "see", weight: "soon",
+            title: all.length === 1 ? qsTr("%1 replied to your comment").arg(all[0].by.name) : qsTr("%n new replies to your comments", "", all.length),
+            detail: all[0].by.id === all[0].page.id && all.length === 1 ? qsTr("On their profile.") : qsTr("On %1's profile.").arg(all[0].page.name), icon: "notebook-pen",
+            button: qsTr("Read"), page: "person", args: { id: all[0].page.id, name: all[0].page.name, book: true } }))
+    }
+    onAnswersChanged: Notices.publish("answers", answers)
+
     // Comments and the lists of followers came later than the rest of the profile. They open for friends like everything
     // else, and stay shut for whoever keeps all they wrote, or their friends, to themselves.
     readonly property var late: People.available && People.mine && People.mine.state === "ready" && People.mine.saving !== true && People.life.tell !== true ? (People.mine.ask || []).concat(People.mine.askLists || []).filter(part => part !== "skins") : []
