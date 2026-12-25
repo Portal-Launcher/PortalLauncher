@@ -28139,6 +28139,24 @@ Your own files are never modified.</source>
         <translation>내 프로필에 새 댓글 %1개</translation>
     </message>
     <message>
+        <source>%1 replied to your comment</source>
+        <translation>%1 님이 내 댓글에 답글을 남겼어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>내 댓글에 새 답글 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On their profile.</source>
+        <translation>상대방 프로필에서.</translation>
+    </message>
+    <message>
+        <source>On %1&apos;s profile.</source>
+        <translation>%1 님의 프로필에서.</translation>
+    </message>
+    <message>
         <source>You can turn that off in Settings.</source>
         <translation>설정에서 끌 수 있어요.</translation>
     </message>
@@ -40358,8 +40376,20 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 님과 그 친구들이 볼 수 있어요.</translation>
     </message>
     <message>
+        <source>You and your friends can see it.</source>
+        <translation>나와 내 친구들이 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">취소</translation>
+    </message>
+    <message>
         <source>Post</source>
         <translation>게시</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>%1 님에게 답글</translation>
     </message>
     <message>
         <source>No comments yet. Your friends can write one here.</source>
@@ -40370,12 +40400,22 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>답글</translation>
     </message>
     <message>
-        <source>Comment on their profile</source>
-        <translation>상대방 프로필에 댓글 쓰기</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>더 보기</translation>
+    </message>
+    <message>
+        <source>No comments yet. You and your friends can write one here.</source>
+        <translation>아직 댓글이 없어요. 나와 친구가 여기에 댓글을 쓸 수 있어요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>답글 %Ln개 모두 보기</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Write a reply</source>
+        <translation>답글 쓰기</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -56369,10 +56409,6 @@ Are you sure?</source>
         <translation>수영</translation>
     </message>
     <message>
-        <source>On water</source>
-        <translation>물 위 걷기</translation>
-    </message>
-    <message>
         <source>Broken</source>
         <translation>부서짐</translation>
     </message>
@@ -56391,6 +56427,10 @@ Are you sure?</source>
     <message>
         <source>On horseback</source>
         <translation>말 타고</translation>
+    </message>
+    <message>
+        <source>On a camel</source>
+        <translation>낙타 타고</translation>
     </message>
     <message>
         <source>On a pig</source>

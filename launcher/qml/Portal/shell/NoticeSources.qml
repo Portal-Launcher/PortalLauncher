@@ -86,7 +86,7 @@ QtObject {
         for (const one of People.available ? (People.mine || {}).newAnswers || [] : [])
             (pages[one.page.id] = pages[one.page.id] || []).push(one)
         return Object.values(pages).map(all => ({ key: "answers." + all[0].page.id, stamp: String(all[0].id), act: "see", weight: "soon",
-            title: all.length === 1 ? qsTr("%1 replied to your comment").arg(all[0].by.name) : qsTr("%n new replies to your comments", "", all.length),
+            title: all.length === 1 ? qsTr("%1 replied to your comment").arg(all[0].by.name) : qsTr("%Ln new replies to your comments", "", all.length),
             detail: all[0].by.id === all[0].page.id && all.length === 1 ? qsTr("On their profile.") : qsTr("On %1's profile.").arg(all[0].page.name), icon: "notebook-pen",
             button: qsTr("Read"), page: "person", args: { id: all[0].page.id, name: all[0].page.name, book: true } }))
     }
