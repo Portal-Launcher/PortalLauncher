@@ -263,7 +263,7 @@ Item {
                         unit: tab.resting ? "" : Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[1]
                         // The week is not over, so it is set beside a usual week, not called above or below it.
                         detail: tab.resting ? (tab.bestMonth && tab.bestMonth.seconds >= 60
-                                               ? qsTr("Most in %1, %2").arg(new Date(tab.bestMonth.start).toLocaleDateString(Qt.locale(), "MMMM")).arg(Words.span(tab.bestMonth.seconds)) : "")
+                                               ? qsTr("Most in %1, %2").arg(Words.month(tab.bestMonth.start)).arg(Words.span(tab.bestMonth.seconds)) : "")
                               : tab.weekAverage >= 60 ? qsTr("A usual week is %1").arg(Words.span(tab.weekAverage)) : ""
                     }
                     StatsTile {

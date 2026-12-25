@@ -1,4 +1,5 @@
 .pragma library
+.import "../Dates.js" as Dates
 
 function packProjectKey(pack) {
     if (!pack || !pack.project)
@@ -56,7 +57,7 @@ function bytes(n) {
 }
 
 function day(ms) {
-    return Qt.locale().toString(new Date(ms), "ddd d MMM yyyy, HH:mm")
+    return Dates.say(ms, "timeYear")
 }
 
 function backupReason(reason) {
@@ -84,7 +85,7 @@ function workingSetName(when) {
         return qsTr("yesterday's working mods")
     if (days < 7)
         return qsTr("%1's working mods").arg(Qt.locale().dayName(new Date(when).getDay(), 0))
-    return qsTr("the working mods from %1").arg(Qt.locale().toString(new Date(when), "d MMM"))
+    return qsTr("the working mods from %1").arg(Dates.say(when, "day"))
 }
 
 function channel(name) {

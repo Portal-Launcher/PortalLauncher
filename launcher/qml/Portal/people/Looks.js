@@ -1,5 +1,6 @@
 .pragma library
 .import "PeopleWords.js" as PeopleWords
+.import "../Dates.js" as Dates
 
 // The skins of somebody, newest first, out of what the service noted and what this PC has seen. A skin has no name;
 // its date is its title. One of theirs both know is listed once, by the service's date.
@@ -44,7 +45,7 @@ function when(one) {
     if (same && from.getMonth() === until.getMonth())
         return PeopleWords.month(one.until)
     // The year once, and not at all while it is this one: a row of skins is read at a glance.
-    const short_ = (d, year) => d.toLocaleDateString(Qt.locale(), year ? "MMM yyyy" : "MMM")
+    const short_ = (d, year) => Dates.say(d, year ? "shortMonthYear" : "shortMonth")
     const said = until.getFullYear() !== new Date().getFullYear()
     return qsTr("%1 to %2").arg(short_(from, !same)).arg(short_(until, said || !same))
 }

@@ -22,6 +22,7 @@
 
 #include "ActivityLedger.h"
 #include "Application.h"
+#include "DateText.h"
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
 #include "DesktopServices.h"
@@ -2562,7 +2563,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
     refreshLoadouts();
 
     record(tr("Went back to mods that worked"),
-           tr("%1, %2 changes").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))).arg(done),
+           tr("%1, %2 changes").arg(DateText::say(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), DateText::Style::Time)).arg(done),
            [this, left = std::make_shared<QList<Swap>>(swaps), on, off] {
                QStringList failed;
                for (qsizetype i = left->size() - 1; i >= 0; i--) {

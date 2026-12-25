@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
+import "../Dates.js" as Dates
 
 // After a crash: the last set of mods that closed the game cleanly, and what
 // going back to it would change. The files are put back, and History can undo it.
@@ -56,7 +57,7 @@ Rectangle {
                 }
                 Label {
                     width: parent.width
-                    text: card.snapshot ? qsTr("Saved %1, the last time the game closed without crashing. It changes %2.").arg(Qt.locale().toString(new Date(card.snapshot.when), "ddd d MMM, HH:mm")).arg(qsTr("%Ln mods", "", card.diff.length)) : ""
+                    text: card.snapshot ? qsTr("Saved %1, the last time the game closed without crashing. It changes %2.").arg(Dates.say(card.snapshot.when, "time")).arg(qsTr("%Ln mods", "", card.diff.length)) : ""
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

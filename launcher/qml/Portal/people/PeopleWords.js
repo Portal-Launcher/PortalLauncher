@@ -1,5 +1,6 @@
 .pragma library
 .import "../BigNumbers.js" as BigNumbers
+.import "../Dates.js" as Dates
 
 // How a life in Minecraft is said: what a player is good at in sizes a person can picture, the firsts, the badges.
 
@@ -29,11 +30,11 @@ function dated(ms) {
 }
 
 function month(ms) {
-    return dated(ms).toLocaleDateString(Qt.locale(), "MMMM yyyy")
+    return Dates.say(dated(ms), "monthYear")
 }
 
 function day(ms) {
-    return dated(ms).toLocaleDateString(Qt.locale(), "MMM d, yyyy")
+    return Dates.say(dated(ms), "dayYear")
 }
 
 // Roads people know, in kilometres. A distance is said with the longest one it covers that is not on the page yet.
