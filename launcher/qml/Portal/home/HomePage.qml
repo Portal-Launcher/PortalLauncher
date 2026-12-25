@@ -52,7 +52,7 @@ FocusScope {
             if (w.id === undefined || w.state === "offered" || w.state === "over" || !w.instanceId || Library.byId(w.instanceId) === null)
                 continue
             shared.push({ entryId: "shared:" + id, kind: "shared", instanceId: w.instanceId, name: w.name, folder: w.folder, icon: String(w.picture),
-                          gameMode: "", keptFirst: false, lastPlayed: w.state === "played" ? Date.now() : w.lastAt, shared: w })
+                          gameMode: "", keptFirst: false, lastPlayed: w.state === "played" ? 8.64e15 : w.lastAt, shared: w })
         }
         if (shared.length === 0)
             return own
@@ -60,7 +60,39 @@ FocusScope {
         const kept = rest.filter(e => e.keptFirst === true)
         return kept.concat(rest.filter(e => e.keptFirst !== true).concat(shared).sort((a, b) => b.lastPlayed - a.lastPlayed))
     }
+    // The shared world an entry of your own is while somebody here has it open: it goes the way of the shared one.
+    function sharedOf(entry) {
+        if (entry.kind === "server" || !entry.folder)
+            return null
+        for (const id of SharedWorlds.ids) {
+            const w = SharedWorlds.world(id)
+            if (w.id !== undefined && w.state !== "over" && w.state !== "offered" && w.instanceId === entry.instanceId && w.folder === entry.folder)
+                return w
+        }
+        return null
+    }
+    // Once a shared world has been played, its folder is taken out of the instance again.
+    property string sharedPlaces: ""
+    Connections {
+        target: SharedWorlds
+        function onChanged() {
+            const now = []
+            for (const id of SharedWorlds.ids) {
+                const w = SharedWorlds.world(id)
+                if (w.id !== undefined && w.instanceId)
+                    now.push([w.instanceId, id, w.folder, w.state].join("\n"))
+            }
+            const key = now.join("\n\n")
+            if (key === page.sharedPlaces)
+                return
+            page.sharedPlaces = key
+            new Set(now.map(p => p.split("\n")[0])).forEach(id => Feed.worldsMoved(id))
+        }
+    }
     function playEntry(entry) {
+        const mine = entry.shared ? null : sharedOf(entry)
+        if (mine !== null)
+            entry = { shared: mine }
         if (!entry.shared) {
             Feed.play(entry)
             return
@@ -122,8 +154,9 @@ FocusScope {
     readonly property int panelHeight: 58 + rowHeight * 3
     // What stands under the hero: a heading, a row of pictures with their words, and the room around them.
     // What needs a decision is left out: it can come at any moment, and Play must not move from under the pointer.
+    // It goes by the width of the page alone: what is read later (worlds, which packs are left for the row) changes nothing.
     // With a few packs that can be your own screenshots, which are larger; nobody knows yet, so there is room for them.
-    readonly property real rowUnder: 32 + 42 + Math.round((!fewPacks ? (shelf ? shelf.cardWidth : 220) : beside ? Math.max(shotWidth, placeWidth) : placeWidth) * 9 / 16) + 56 + (fewPacks ? 18 : 0) + 36
+    readonly property real rowUnder: 32 + 42 + Math.round((fewPacks && beside ? Math.max(shotWidth, placeWidth) : placeWidth) * 9 / 16) + 56 + (fewPacks ? 18 : 0) + 36
     // Beside the panels the hero has what that row leaves of the window; alone it is held lower, so they still show under it.
     readonly property real heroHeight: Math.round(beside ? Math.max(panelHeight * 2 + gap, Math.min(680, height - 24 - rowUnder)) : Math.max(280, Math.min(460, height * 0.41)))
 
@@ -161,8 +194,7 @@ FocusScope {
         visits
         return heroInstance ? Feed.lastVisit(heroInstance.instanceId) : ({})
     }
-    property real shotsSeen: 0
-    readonly property int newShots: !shotsKnown || !(visit.end > Date.now() - 86400000) || shotsSeen >= visit.end ? 0
+    readonly property int newShots: !shotsKnown || !(visit.end > Date.now() - 86400000) || Feed.shotsSeen >= visit.end ? 0
         : taken.screenshots.all.filter(s => s.taken >= visit.start && s.taken <= visit.end + 5000).length
 
     // The best picture from a world or server of the pack that leads. Only one whose place is certain counts.
@@ -813,7 +845,7 @@ FocusScope {
                             visit: page.visit
                             poster: page.poster !== null ? page.poster.file : ""
                             onOpened: page.openInstance(page.heroInstance)
-                            onQuickPlay: entry => Feed.play(entry)
+                            onQuickPlay: entry => page.playEntry(entry)
                             chipView: {
                                 if (!chipTarget || chipTarget.kind === "server" || !page.shotsKnown)
                                     return ""
@@ -822,7 +854,7 @@ FocusScope {
                             }
                             newShots: page.newShots
                             onShotsRequested: {
-                                page.shotsSeen = Date.now()
+                                Feed.shotsSeen = Date.now()
                                 page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
                             }
                             onMenuRequested: (anchor, x, y) => page.showMenu(page.heroInstance, anchor, x, y)
@@ -903,7 +935,8 @@ FocusScope {
                                     interactive: false
                                     keyNavigationEnabled: true
                                     activeFocusOnTab: true
-                                    model: rows
+                                    // A number and not the rows, so that a server answering changes a row and does not draw them all anew.
+                                    model: rows.length
 
                                     Accessible.role: Accessible.List
                                     Accessible.name: qsTr("Quick play")
@@ -922,13 +955,13 @@ FocusScope {
 
                                     delegate: HomeWorldCard {
                                         id: worldCard
-                                        required property var modelData
                                         required property int index
+                                        readonly property var modelData: worldList.rows[index] || null
                                         objectName: "homeWorldCard" + index
                                         width: page.spread ? (worldList.width - worldList.spacing) / 2 : worldList.width
                                         height: page.spread ? worldList.height : worldList.each
                                         entry: modelData
-                                        known: page.heroInstance !== null && modelData.instanceId === page.heroInstance.instanceId ? page.taken : null
+                                        known: page.heroInstance !== null && modelData !== null && modelData.instanceId === page.heroInstance.instanceId ? page.taken : null
                                         current: worldList.activeFocus && ListView.isCurrentItem
                                         onActivated: page.playEntry(modelData)
 
@@ -951,7 +984,8 @@ FocusScope {
                                     interactive: false
                                     keyNavigationEnabled: true
                                     activeFocusOnTab: true
-                                    model: rows
+                                    // A number and not the rows, so that a server answering changes a row and does not draw them all anew.
+                                    model: rows.length
 
                                     Accessible.role: Accessible.List
                                     Accessible.name: qsTr("Quick play")
@@ -971,8 +1005,8 @@ FocusScope {
 
                                     delegate: HomeQuickRow {
                                         id: worldRow
-                                        required property var modelData
                                         required property int index
+                                        readonly property var modelData: quickList.rows[index] || null
                                         objectName: "homeQuickRow" + index
 
                                         TapHandler {
