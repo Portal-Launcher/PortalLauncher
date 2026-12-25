@@ -11,9 +11,9 @@ Column {
 
     property var profile: ({})
     property real friendsSince: 0      // the two of you
-    property bool own: false           // the counts of followers open the lists
+    property var lists: []             // which of the counts open a list of people
 
-    signal listRequested(bool followers)
+    signal listRequested(string list)
     signal copyRequested(string text)
 
     // Everything in the first row stands on one line.
@@ -38,11 +38,11 @@ Column {
             model: {
                 const out = []
                 const c = facts.counts
-                if (c.friends > 0)
+                if (c.friends !== undefined)
                     out.push({ key: "friends", n: c.friends, about: c.friends === 1 ? qsTr("friend") : qsTr("friends") })
-                if (c.followers > 0)
+                if (c.followers !== undefined)
                     out.push({ key: "followers", n: c.followers, about: c.followers === 1 ? qsTr("follower") : qsTr("followers") })
-                if (c.following > 0)
+                if (c.following !== undefined)
                     out.push({ key: "following", n: c.following, about: qsTr("following") })
                 return out
             }
@@ -50,7 +50,7 @@ Column {
             Item {
                 id: count
                 required property var modelData
-                readonly property bool opens: facts.own && modelData.key !== "friends"
+                readonly property bool opens: facts.lists.indexOf(modelData.key) >= 0
                 objectName: "personCount-" + modelData.key
                 width: number.implicitWidth + 7 + word.implicitWidth + line.apart
                 height: 30
@@ -58,7 +58,7 @@ Column {
 
                 function open() {
                     if (opens)
-                        facts.listRequested(modelData.key === "followers")
+                        facts.listRequested(modelData.key)
                 }
                 Accessible.role: opens ? Accessible.Button : Accessible.StaticText
                 Accessible.name: PeopleWords.whole(modelData.n) + " " + modelData.about

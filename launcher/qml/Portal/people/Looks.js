@@ -26,7 +26,7 @@ function list(said, seen, fileOf) {
     for (const one of out.slice().sort((a, b) => (b.seen ? 1 : 0) - (a.seen ? 1 : 0))) {
         if (one.now && worn) {
             one.now = false
-            one.title = qsTr("Until lately")
+            one.title = qsTr("Recently")
         }
         worn = worn || one.now
     }
@@ -35,7 +35,7 @@ function list(said, seen, fileOf) {
 
 function when(one) {
     if (one.own)
-        return qsTr("From earlier")
+        return qsTr("Older skin")
     if (!one.until)
         return qsTr("Now")
     const from = PeopleWords.dated(one.from)

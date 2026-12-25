@@ -462,7 +462,7 @@ void PlayerWatch::ask(const QString& plain)
     m_asking = plain;
     m_askedAt.insert(plain, now());
     setStatus(plain, QStringLiteral("asking"));
-    m_source->get(this, QUrl(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/") + plain), ProfileBytes,
+    m_source->get(this, QUrl(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(plain)), ProfileBytes,
                   [this, plain](const MojangSource::Reply& reply) { answered(plain, reply); });
 }
 
@@ -535,6 +535,9 @@ void PlayerWatch::answered(const QString& plain, const MojangSource::Reply& repl
         next();
         return;
     }
+
+    if (!profile.signature.isEmpty())
+        emit signedProfile(plain, profile.value, profile.signature);
 
     const QString skinUrl = profile.skinUrl.isEmpty() ? PortalSocial::defaultSkinUrl(profile.slim) : profile.skinUrl;
     fetchTexture(skinUrl, false, [this, plain, profile, skinUrl](const Picture& skin) {

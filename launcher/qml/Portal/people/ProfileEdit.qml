@@ -420,8 +420,8 @@ FocusScope {
 
         Part {
             here: form.page.capes.length > 0
-            title: qsTr("The cape you wear here")
-            note: qsTr("Pick one to always wear it on your profile, or none to wear what is on your account.")
+            title: qsTr("Cape on your profile")
+            note: qsTr("Pick a cape to show on your profile, or none to show the one you're wearing.")
 
             Flow {
                 id: capeRow
@@ -435,7 +435,7 @@ FocusScope {
                         required property var modelData
                         objectName: "editCape-" + modelData.hash
                         hash: modelData.hash
-                        name: modelData.name || qsTr("A cape")
+                        said: modelData.name || ""
                         on: form.draft.cape === modelData.hash
                         onPicked: form.set("cape", on ? "" : modelData.hash)
                     }
@@ -445,8 +445,8 @@ FocusScope {
 
         Part {
             here: form.page.names.length > 0
-            title: qsTr("Names you had")
-            note: qsTr("One you take out is gone for good, at once.")
+            title: qsTr("Previous names")
+            note: qsTr("Deleting a name can't be undone.")
 
             Column {
                 id: oldNames
@@ -473,8 +473,8 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             size: "sm"
                             variant: "ghost"
-                            text: qsTr("Take it out")
-                            Accessible.name: qsTr("Take out %1").arg(oldName.modelData.name)
+                            text: qsTr("Delete")
+                            Accessible.name: qsTr("Delete %1").arg(oldName.modelData.name)
                             onClicked: People.change({ forgetName: oldName.modelData.name })
                         }
                         Rectangle {

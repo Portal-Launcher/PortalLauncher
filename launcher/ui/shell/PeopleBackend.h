@@ -97,6 +97,13 @@ class PeopleBackend : public QObject {
     Q_INVOKABLE void dropFollower(const QString& id);
     // `seen`: the list is on screen, so the new ones are no longer new the next time.
     Q_INVOKABLE void loadFollows(bool seen);
+    // Somebody's friends, followers, or whom they follow, as far as each of them lets you see it:
+    // { state, open, people: [{ id, name, badges, relation, follows }], hidden, next, more }.
+    Q_INVOKABLE QVariantMap circle(const QString& id, const QString& list);
+    // The next page of that list. `more` is true while it is on its way.
+    Q_INVOKABLE void moreCircle(const QString& id, const QString& list);
+    // Asks for it again.
+    Q_INVOKABLE void reloadCircle(const QString& id, const QString& list);
 
     // "on" or "".
     Q_INVOKABLE QString comparing(const QString& id) const;
@@ -230,6 +237,7 @@ class PeopleBackend : public QObject {
     Answers m_comparisons;
     Answers m_views;
     Answers m_guests;
+    Answers m_circles;  // by "<id>/people/<list>"
     QVariantMap m_lately;
     qint64 m_latelyAt = 0;
     bool m_latelyAsking = false;
@@ -239,6 +247,8 @@ class PeopleBackend : public QObject {
     QList<QPair<int, QVariantMap>> m_saving;  // choices on their way, in order
     int m_choice = 0;
     int m_sending = 0;  // the one the account is asked about right now
+    // Hands on what Mojang signed about somebody whose profile was opened, so that Portal can write down what changed.
+    void tellSeen(const QString& plain, const QString& value, const QString& signature);
     void showMine();
     void sendChoice();
     QVariantMap m_looking;

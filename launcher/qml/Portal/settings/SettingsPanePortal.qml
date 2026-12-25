@@ -735,11 +735,13 @@ SettingsSection {
             { key: "hours", label: qsTr("Hours of Minecraft"), counted: true, note: qsTr("How long you have played, year by year.") },
             { key: "stats", label: qsTr("Statistics and firsts"), counted: true, note: qsTr("What you are known for, and the days of your first times.") },
             { key: "packs", label: qsTr("Packs you play"), counted: true, note: qsTr("Your most played ones. Only packs from Modrinth and CurseForge, never your own.") },
-            { key: "skins", late: true, label: qsTr("Skins"), note: qsTr("Each skin you put on is noted with its day, and people can wear it or keep a copy. Only you turns the noting off.") },
+            { key: "skins", late: true, label: qsTr("Skins"), note: qsTr("Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.") },
             { key: "guests", late: true, open: false, label: qsTr("Comments"), note: qsTr("Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.") },
-            { key: "capes", label: qsTr("Capes"), note: qsTr("The capes you own.") },
-            { key: "names", label: qsTr("Names you had"), note: qsTr("Minecraft names from before, and until when.") },
-            { key: "friends", label: qsTr("Friends in common, and how many you have"), note: qsTr("Names only of who is a friend of both of you, never your whole list.") },
+            { key: "capes", label: qsTr("Capes"), note: qsTr("The capes Portal has seen on you.") },
+            { key: "names", label: qsTr("Previous names"), note: qsTr("Your old Minecraft names, and when you changed them.") },
+            { key: "friends", label: qsTr("Friends"), note: qsTr("Who your friends are, and how many you have.") },
+            { key: "followers", label: qsTr("Followers"), note: qsTr("Who follows you. How many you have always shows.") },
+            { key: "following", label: qsTr("Following"), note: qsTr("Who you follow. How many you follow always shows.") },
             { key: "joined", label: qsTr("When you joined Minecraft and Portal"), note: qsTr("By the month for strangers, by the day for friends.") },
             { key: "badges", label: qsTr("Badges"), note: qsTr("The badge of Portal's own staff always shows.") }
         ]
