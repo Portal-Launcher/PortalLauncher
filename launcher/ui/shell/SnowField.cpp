@@ -44,7 +44,7 @@ constexpr float kFirst = 0.3F;
 // Seconds in which most of what is missing falls while nobody looks.
 constexpr float kFill = 90;
 // Flakes that come down in a second, for every column of the page, and how fast they do on average.
-constexpr float kFalling = 0.034F;
+constexpr float kFalling = 0.026F;
 constexpr float kPace = 11.0F;
 // What fell while nobody looked comes in at so many seconds of it in one.
 constexpr float kCatchUp = 150;
@@ -141,7 +141,7 @@ float Pile::ground(float x) const
 void Pile::drop(const Flake& flake)
 {
     const int wide = flake.loose ? 2 : 3;
-    const float amount = flake.size * (flake.loose ? 0.9F : 2.1F);
+    const float amount = flake.size * (flake.loose ? 0.9F : 2.7F);
     for (int k = -wide; k <= wide; k++) {
         const int i = int(std::lround(flake.x)) + k;
         if (i < 0 || i >= columns())
@@ -170,7 +170,7 @@ void Pile::add(float y)
     flake.vy = (5 + 12 * close) * (0.85F + 0.3F * random());
     flake.size = 0.67F + close * 0.8F;
     flake.sway = random() * 6.28F;
-    flake.alpha = close > 0.74F ? 0.8F : close > 0.4F ? 0.55F : 0.4F;
+    flake.alpha = close > 0.74F ? 0.62F : close > 0.4F ? 0.48F : 0.36F;
     flake.depth = close;
     m_flakes.push_back(flake);
 }
@@ -330,6 +330,19 @@ bool Drift::paint(const Pile& pile, bool dark)
         m_now[size_t(count + i)] = std::clamp(int(std::lround(mean * 0.85F + over)), 0, kRows);
         sum += top(i + around + 1) - top(i - around);
     }
+    // No single pixel, and no two, sticks out of a bank or is missing from it.
+    const auto even = [count](int* line) {
+        for (int wide = 1; wide <= 2; wide++) {
+            for (int i = 1; i + wide < count; i++) {
+                const int before = line[i - 1], after = line[i + wide];
+                if (line[i] != line[i + wide - 1] || (line[i] > before) != (line[i] > after) || line[i] == before || line[i] == after)
+                    continue;
+                std::fill(line + i, line + i + wide, line[i] > before ? std::max(before, after) : std::min(before, after));
+            }
+        }
+    };
+    even(m_now.data());
+    even(m_now.data() + count);
     if (m_now == m_drawn && dark == m_dark && m_picture.width() == count)
         return false;
     std::swap(m_now, m_drawn);
@@ -618,7 +631,8 @@ void SnowField::updatePolish()
         return;
     }
     // The next picture is asked for at once: the window makes one each time the screen shows one. Of those in between, none.
-    m_clock.start(every < 2 ? 0 : int((every - 1) * 1000 / rate) + 1);
+    // Asked for well after the one before it, so that it never comes a picture too early.
+    m_clock.start(every < 2 ? 0 : int((every - 0.6F) * 1000 / rate));
 }
 
 // Gives the snow this page's size. One of its pixels is a whole number of the screen's.

@@ -1,6 +1,7 @@
 pragma Singleton
 
 import QtQuick
+import Portal
 import Portal.Backend
 
 // Whether it is the time of the year for snow, and whether it snows: every winter, from December 1 to January 15.
