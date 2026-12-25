@@ -379,7 +379,7 @@ void Pile::build(float dt)
     m_greets = 2.2F;
     for (int k = -11; k <= 11; k++) {
         float& top = m_top[size_t(at + k)];
-        top = std::min(top, 4 + 0.1F * float(std::abs(k)));
+        top = std::min(top, 4 - 0.15F * float(std::max(0, std::abs(k) - 4)));
     }
     for (int k = 0; k < 26; k++)
         toss(float(at) + (random() - 0.5F) * 18, m_height - 6 - 9 * random(), (random() - 0.5F) * 60, -(10 + 26 * random()), false);
@@ -396,7 +396,7 @@ void Pile::live(float dt, std::optional<QPointF> pointer, float draught, float g
     m_fright = std::max(0.0F, m_fright - dt);
     // It is not snowed in.
     for (int i = man.x - 4; i <= man.x + 4; i++)
-        m_top[size_t(i)] = std::min(m_top[size_t(i)], 5.0F);
+        m_top[size_t(i)] = std::min(m_top[size_t(i)], 4.0F);
     const float to = pointer ? float(pointer->x()) - float(man.x) : 0;
     const bool by = pointer && std::abs(to) < 40 && float(pointer->y()) > m_height - 46;
     if (by && m_age > 1) {
@@ -413,9 +413,12 @@ void Pile::live(float dt, std::optional<QPointF> pointer, float draught, float g
     man.lift = m_fright > 0.12F ? 1 : int(std::lround(float(kTall) * (2.7F * still * still * still + 1.7F * still * still)));
     man.hat = m_fright > 0 ? 2 : m_age > 0.3F && m_age < 0.6F ? 1 : 0;
     man.startled = m_fright > 0;
-    // Alone, it looks around now and then.
-    const float turn = pointer ? 0.5F + std::clamp(to / 28, -1.0F, 1.0F) : hashed(int(m_time / 2.9F), 5) * 1.2F - 0.1F;
-    man.looks = turn < 0.07F ? -1 : turn > 0.93F ? 1 : 0;
+    // It looks after a pointer close to it. Otherwise it faces you, and looks around now and then.
+    const float turn = hashed(int(m_time / 2.9F), 5);
+    if (pointer && std::abs(to) < 62)
+        man.looks = std::abs(to) < 12 ? 0 : to < 0 ? -1 : 1;
+    else
+        man.looks = turn < 0.14F ? -1 : turn > 0.86F ? 1 : 0;
     man.leans = by ? man.looks : 0;
     man.arm = waves ? std::array{ 1, 2, 3, 2 }[size_t(m_time * 5.5F) % 4] : 0;
     man.scarf = std::abs(gusty) > 0.3F ? int(std::copysign(1.0F + float(int(m_time * 5) % 2), gusty)) : 0;
@@ -657,8 +660,9 @@ void Drift::stand(const Snowman& man, const std::array<QRgb*, size_t(kRows)>& ro
     }
     for (int row = 0; row < int(kBody.size()); row++)
         line(kBody[size_t(row)], row, 0);
-    dot(3 + man.looks, 1, kEye);
-    dot(3 + man.looks, 3, kEye);
+    // The scarf's end hangs right of the buttons.
+    dot(3 + std::min(man.looks, 0), 1, kEye);
+    dot(3 + std::min(man.looks, 0), 3, kEye);
     for (int row = 0; row < int(kHead.size()); row++)
         line(kHead[size_t(row)], row + 5, man.leans);
     for (int k = 1; k < 7; k++)

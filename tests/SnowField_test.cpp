@@ -151,6 +151,13 @@ class SnowFieldTest : public QObject {
         run(pile, 0.5F, QPointF(x + 60, 100));
         QCOMPARE(pile.snowman()->looks, 1);
         QVERIFY(drift.paint(pile, true));
+        // With the pointer far away it mostly faces you.
+        int faces = 0;
+        for (int i = 0; i < 60; i++) {
+            run(pile, 0.5F, QPointF(x - 150, 100));
+            faces += pile.snowman()->looks == 0;
+        }
+        QVERIFY(faces > 30);
         // It waves at who comes close, and is startled by who rushes past.
         pile.step(1.0F / 60, std::nullopt);
         run(pile, 0.5F, QPointF(x + 30, 240));
