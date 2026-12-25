@@ -26,6 +26,7 @@
 #include <QQuickWindow>
 #include <QTimer>
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -33,15 +34,19 @@
 // The snow on Home in winter: what falls, what lies along the bottom of the page, and what the pointer does to it.
 namespace Portal::Snow {
 
-// The page's own pixels to one of the snow's. Everything in Pile is counted in snow pixels.
+// The page's own pixels to one of the snow's, give or take what makes it whole pixels of the screen. Everything in Pile
+// is counted in snow pixels.
 constexpr int kPixel = 3;
 // How high the picture of the pile is. It never grows that far.
 constexpr int kRows = 48;
-constexpr int kMostFlakes = 640;
+// In the air at most: what falls, and what the pointer has thrown up.
+constexpr int kMostFlakes = 1600;
+constexpr int kMostPowder = 900;
 
 struct Flake {
     float x = 0, y = 0, vx = 0, vy = 0;
     float size = 1, sway = 0, alpha = 1;
+    float depth = 0;     // from far behind to close by: the colour goes by it
     bool front = false;  // before the page's cards, not behind them
     bool loose = false;  // thrown up by the pointer
 };
@@ -55,6 +60,8 @@ class Pile {
     void step(float dt, std::optional<QPointF> pointer);
     // What falls while nobody looks.
     void away(float seconds);
+    // The same, but it comes in over a moment, for a page that is seen the whole time.
+    void later(float seconds) { m_due = std::clamp(m_due + seconds, 0.0F, 270.0F); }
     // One point for one snow pixel, the bottom row last. False, and nothing drawn, when it looks as it did.
     bool paint(QImage& image, bool dark);
 
@@ -69,12 +76,14 @@ class Pile {
     float random();
     float ground(float x) const;
     void drop(const Flake& flake);
+    float often() const;
     void fall(float dt);
     void add(float y);
     void sweep(float dt, QPointF to);
     void settle(float dt);
 
-    float m_width = 0, m_height = 0, m_time = 0, m_owed = 0, m_dust = 0;
+    float m_width = 0, m_height = 0, m_time = 0, m_owed = 0, m_dust = 0, m_due = 0;
+    int m_powder = 0;
     uint32_t m_seed = 0x2f6e2b1;
     std::vector<float> m_top, m_full;
     std::vector<Flake> m_flakes;
@@ -118,11 +127,13 @@ class SnowField : public QQuickItem {
     QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) override;
     void geometryChange(const QRectF& now, const QRectF& before) override;
     void itemChange(ItemChange change, const ItemChangeData& data) override;
+    void updatePolish() override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
    private:
-    void tick();
+    void measure();
     void wake();
+    void rest();
 
     Portal::Snow::Pile m_pile;
     QImage m_picture;
@@ -133,6 +144,8 @@ class SnowField : public QQuickItem {
     QPointer<QQuickWindow> m_window;
     std::optional<QPointF> m_pointer;
     float m_shown = 0;  // the flakes fade in and out as it starts and stops
+    float m_cell = Portal::Snow::kPixel;
+    qint64 m_rested = 0;
     double m_cost = 0;
-    bool m_running = false, m_dark = true, m_stale = true, m_ready = false;
+    bool m_running = false, m_dark = true, m_stale = true, m_ready = false, m_going = false;
 };

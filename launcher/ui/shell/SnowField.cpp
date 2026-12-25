@@ -21,6 +21,7 @@
 #include <QEvent>
 #include <QMouseEvent>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QSGGeometryNode>
 #include <QSGRendererInterface>
 #include <QSGSimpleTextureNode>
@@ -42,8 +43,11 @@ constexpr float kBroom = 9;
 constexpr float kFirst = 0.34F;
 // Seconds in which most of what is missing falls while nobody looks.
 constexpr float kFill = 90;
-// Flakes that come down in a second, for every column of the page.
+// Flakes that come down in a second, for every column of the page, and how fast they do on average.
 constexpr float kFalling = 0.045F;
+constexpr float kPace = 14.5F;
+// What fell while nobody looked comes in at so many seconds of it in one.
+constexpr float kCatchUp = 150;
 
 // The pale stone and the violet of Portal's pictures, from the lit edge to deep inside.
 constexpr std::array<QRgb, 7> kDark = { 0xfffbf9ff, 0xffe6defa, 0xffcabcee, 0xffa797d9, 0xff8272bd, 0xff61529b, 0xff483b7a };
@@ -89,23 +93,39 @@ void Pile::resize(float width, float height)
     m_width = width;
     m_height = height;
     const size_t before = m_top.size();
+    // A page that gets wider has as much snow in the new part as at its edge.
+    float share = kFirst;
+    if (before > 0) {
+        float lies = 0, fits = 0;
+        for (size_t i = before - std::min<size_t>(before, 12); i < before; i++) {
+            lies += m_top[i];
+            fits += m_full[i];
+        }
+        share = std::clamp(lies / std::max(fits, 0.1F), 0.0F, 1.0F);
+    }
     const size_t columns = size_t(std::max(0.0F, std::ceil(width))) + 1;
     m_top.resize(columns);
     m_full.resize(columns);
     for (size_t i = 0; i < columns; i++) {
-        // Where it drifts: long soft banks, higher towards the sides.
+        // Where it drifts: long soft banks, a little higher towards the sides, and low enough for the words above them.
         const float x = float(i) / 100.0F;
         const float side = std::abs(float(i) / float(columns) - 0.5F) * 2;
-        m_full[i] = 9 + 3.6F * std::sin(x * 2.1F + 0.8F) + 2.4F * std::sin(x * 4.7F + 2.2F) + 1.1F * std::sin(x * 11.3F) + 5 * smooth(0.55F, 1, side);
+        m_full[i] = 8 + 2.4F * std::sin(x * 2.1F + 0.8F) + 1.6F * std::sin(x * 4.7F + 2.2F) + 0.8F * std::sin(x * 11.3F) + 2 * smooth(0.55F, 1, side);
         if (i >= before)
-            m_top[i] = m_full[i] * kFirst;
+            m_top[i] = m_full[i] * share;
     }
     m_last.reset();
     m_drawn.clear();
     // It is snowing already when the page opens: as many as would be on their way down by now.
     if (before == 0)
-        for (int n = std::min(int(width * kFalling * height / 14.5F), kMostFlakes); n > 0; n--)
+        for (int n = int(often() * height / kPace); n > 0; n--)
             add(random() * height);
+}
+
+// Flakes a second. On a very large page they stand a little further apart, and as evenly from top to bottom.
+float Pile::often() const
+{
+    return std::min(m_width * kFalling, float(kMostFlakes) * 0.9F * kPace / std::max(1.0F, m_height));
 }
 
 float Pile::ground(float x) const
@@ -117,7 +137,7 @@ float Pile::ground(float x) const
 void Pile::drop(const Flake& flake)
 {
     const int wide = flake.loose ? 2 : 3;
-    const float amount = flake.size * (flake.loose ? 0.55F : 1.9F);
+    const float amount = flake.size * (flake.loose ? 0.9F : 1.9F);
     for (int k = -wide; k <= wide; k++) {
         const int i = int(std::lround(flake.x)) + k;
         if (i < 0 || i >= columns())
@@ -129,8 +149,8 @@ void Pile::drop(const Flake& flake)
 
 void Pile::fall(float dt)
 {
-    m_owed = std::min(m_owed + dt * m_width * kFalling, 40.0F);
-    while (m_owed > 1 && m_flakes.size() < size_t(kMostFlakes)) {
+    m_owed = std::min(m_owed + dt * often(), 40.0F);
+    while (m_owed > 1 && int(m_flakes.size()) - m_powder < kMostFlakes) {
         m_owed--;
         add(-2);
     }
@@ -142,11 +162,12 @@ void Pile::add(float y)
     Flake flake;
     flake.x = random() * (m_width + 60) - 30;
     flake.y = y;
-    flake.vy = (9 + 11 * close) * (0.85F + 0.3F * random());
-    flake.size = close > 0.84F ? 1.34F : close > 0.4F ? 1.0F : 0.67F;
+    flake.vy = (7 + 15 * close) * (0.85F + 0.3F * random());
+    flake.size = close > 0.93F ? 1.67F : close > 0.5F ? 1.0F : 0.67F;
     flake.sway = random() * 6.28F;
-    flake.alpha = 0.4F + 0.5F * close;
-    flake.front = close > 0.78F;
+    flake.alpha = 0.5F + 0.45F * close;
+    flake.depth = close;
+    flake.front = close > 0.93F;
     m_flakes.push_back(flake);
 }
 
@@ -156,6 +177,11 @@ void Pile::step(float dt, std::optional<QPointF> pointer)
         return;
     dt = std::min(dt, kLongestStep);
     m_time += dt;
+    if (m_due > 0) {
+        const float now = std::min(m_due, dt * kCatchUp);
+        m_due -= now;
+        away(now);
+    }
     fall(dt);
     if (pointer)
         sweep(dt, *pointer);
@@ -163,22 +189,25 @@ void Pile::step(float dt, std::optional<QPointF> pointer)
         m_last.reset();
     const float wind = 3.2F * std::sin(m_time * 0.11F) + 2.2F * std::sin(m_time * 0.37F + 1.3F);
     size_t kept = 0;
+    m_powder = 0;
     for (size_t n = 0; n < m_flakes.size(); n++) {
         Flake flake = m_flakes[n];
         if (flake.loose) {
             flake.vy += 95 * dt;
             flake.vx *= 1 - 1.6F * dt;
             flake.x += flake.vx * dt;
+            flake.alpha -= 0.85F * dt;
         } else {
             flake.x += (wind * (0.5F + 0.5F * flake.alpha) + 4.5F * std::sin(m_time * 1.15F + flake.sway)) * dt;
         }
         flake.y += flake.vy * dt;
-        if (flake.x < -40 || flake.x > m_width + 40)
+        if (flake.x < -40 || flake.x > m_width + 40 || flake.alpha < 0.06F)
             continue;
         if (flake.vy > 0 && flake.y >= ground(flake.x)) {
             drop(flake);
             continue;
         }
+        m_powder += flake.loose ? 1 : 0;
         m_flakes[kept++] = flake;
     }
     m_flakes.resize(kept);
@@ -248,16 +277,19 @@ void Pile::sweep(float dt, QPointF to)
                     m_top[size_t(i)] = std::min(m_top[size_t(i)] + taken * 0.34F * float(7 - k) / 28, float(kRows - 4));
             }
         }
-        m_dust = std::min(m_dust + taken * 0.42F, 60.0F);
-        while (m_dust > 0.6F && m_flakes.size() < size_t(kMostFlakes)) {
+        // The more is in the air, the less is added: it thins out over a long sweep and never stops halfway.
+        m_dust = std::min(m_dust + taken * 0.2F * (1 - float(m_powder) / float(kMostPowder)), 8.0F);
+        while (m_dust > 0.6F && m_powder < kMostPowder) {
             m_dust -= 0.6F;
+            m_powder++;
             Flake flake;
             flake.x = cx + (random() - 0.5F) * kBroom * 1.4F;
-            flake.y = std::min(ground(flake.x), cy + 3) - 1 - 7 * random();
+            flake.y = std::min(ground(flake.x), cy + 3) - 1 - 5 * random();
             flake.vx = speed * (0.25F + 0.4F * random()) + (random() - 0.5F) * 34;
-            flake.vy = -(12 + 34 * random() + std::abs(speed) * 0.1F);
+            flake.vy = -(8 + 26 * random() + std::abs(speed) * 0.05F);
             flake.size = random() > 0.6F ? 1.0F : 0.67F;
-            flake.alpha = 0.95F;
+            flake.alpha = 0.9F;
+            flake.depth = 0.8F;
             flake.front = flake.loose = true;
             m_flakes.push_back(flake);
         }
@@ -284,9 +316,10 @@ bool Pile::paint(QImage& image, bool dark)
     for (int i = -around; i <= around; i++)
         sum += at(i);
     for (int i = 0; i < count; i++) {
-        const float wave = 1.13F + 0.17F * std::sin(float(i) * 0.043F + 1.1F) + 0.07F * std::sin(float(i) * 0.117F);
+        const float mean = sum / (2 * around + 1);
+        const float over = std::min(mean * 0.4F, 1.5F + 1.2F * std::sin(float(i) * 0.043F + 1.1F) + 0.5F * std::sin(float(i) * 0.117F));
         now[size_t(i)] = std::clamp(int(std::lround(at(i))), 0, kRows);
-        now[size_t(count + i)] = std::clamp(int(std::lround(sum / (2 * around + 1) * wave)), 0, kRows);
+        now[size_t(count + i)] = std::clamp(int(std::lround(mean + over)), 0, kRows);
         sum += at(i + around + 1) - at(i - around);
     }
     if (now == m_drawn && dark == m_drawnDark && image.width() == count)
@@ -360,9 +393,12 @@ SnowField::SnowField(QQuickItem* parent) : QQuickItem(parent)
 {
     setFlag(ItemHasContents, true);
     m_clock.setTimerType(Qt::PreciseTimer);
-    // Sixty-odd steps a second. What falls slowly looks no better at 144, and costs twice as much there.
-    m_clock.setInterval(15);
-    connect(&m_clock, &QTimer::timeout, this, &SnowField::tick);
+    m_clock.setSingleShot(true);
+    // It moves on right before a picture of the window is made (updatePolish), so it is never between two of them.
+    connect(&m_clock, &QTimer::timeout, this, [this] {
+        polish();
+        update();
+    });
 }
 
 SnowField::~SnowField()
@@ -379,6 +415,11 @@ void SnowField::setRunning(bool on)
         return;
     m_running = on;
     emit runningChanged();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (!on)
+        m_rested = now;
+    else if (m_ready && m_rested > 0)
+        m_pile.later(float(double(now - m_rested) / 1000.0));
     wake();
 }
 
@@ -401,7 +442,7 @@ void SnowField::setOf(SnowField* field)
     if (field) {
         field->m_behind = this;
         // From here on it has no snow of its own.
-        m_clock.stop();
+        rest();
         m_ready = false;
         m_picture = QImage();
     }
@@ -411,21 +452,40 @@ void SnowField::setOf(SnowField* field)
 
 void SnowField::wake()
 {
-    if (m_of || !m_ready || (!m_running && m_shown <= 0) || m_clock.isActive())
+    if (m_of || !m_ready || (!m_running && m_shown <= 0) || m_going)
         return;
+    m_going = true;
     m_since.start();
-    m_clock.start();
+    polish();
+    update();
 }
 
-void SnowField::tick()
+void SnowField::rest()
 {
+    m_going = false;
+    m_clock.stop();
+}
+
+void SnowField::updatePolish()
+{
+    if (!m_going || m_clock.isActive())
+        return;
     // Without a graphics card everything is drawn by the processor, which has better things to do.
     if (window() && window()->rendererInterface()->graphicsApi() == QSGRendererInterface::Software) {
-        m_clock.stop();
+        rest();
         setOpacity(0);
         return;
     }
-    const float dt = std::min(float(m_since.nsecsElapsed()) / 1e9F, 0.05F);
+    // One step for every picture up to about 100 a second, and for every second, third... on a faster screen: what falls
+    // slowly looks no better there.
+    const qreal shows = window() && window()->screen() ? window()->screen()->refreshRate() : 60;
+    const float rate = float(std::clamp(shows, 24.0, 1000.0));
+    const float every = std::max(1.0F, std::floor(rate / 60 + 0.2F));
+    float dt = float(m_since.nsecsElapsed()) / 1e9F;
+    // As long as the pictures before it are shown, not as long as it happened to take to get here.
+    if (const float pictures = std::round(dt * rate); pictures >= 1)
+        dt = pictures / rate;
+    dt = std::min(dt, 0.05F);
     m_since.restart();
     m_shown = std::clamp(m_shown + (m_running ? dt : -dt) / 0.7F, 0.0F, 1.0F);
     QElapsedTimer work;
@@ -437,8 +497,19 @@ void SnowField::tick()
     update();
     if (m_behind)
         m_behind->update();
-    if (!m_running && m_shown <= 0)
-        m_clock.stop();
+    if (!m_running && (m_shown <= 0 || !isVisible())) {
+        m_shown = 0;
+        rest();
+        return;
+    }
+    m_clock.start(std::max(1, int((every - 0.5F) * 1000 / rate)));
+}
+
+// So many of the page's pixels that one of the snow's is a whole number of the screen's.
+void SnowField::measure()
+{
+    const double ratio = window() ? window()->effectiveDevicePixelRatio() : 1.0;
+    m_cell = float(std::max(1.0, std::round(kPixel * ratio)) / ratio);
 }
 
 void SnowField::geometryChange(const QRectF& now, const QRectF& before)
@@ -454,7 +525,8 @@ void SnowField::geometryChange(const QRectF& now, const QRectF& before)
             m_pile.away(float(double(QDateTime::currentMSecsSinceEpoch() - was.at) / 1000.0));
         }
     }
-    m_pile.resize(float(now.width()) / kPixel, float(now.height()) / kPixel);
+    measure();
+    m_pile.resize(float(now.width()) / m_cell, float(now.height()) / m_cell);
     m_pile.paint(m_picture, m_dark);
     m_stale = true;
     wake();
@@ -470,6 +542,11 @@ void SnowField::itemChange(ItemChange change, const ItemChangeData& data)
         m_pointer.reset();
         if (m_window)
             m_window->installEventFilter(this);
+    } else if (change == ItemDevicePixelRatioHasChanged && m_ready) {
+        measure();
+        m_pile.resize(float(width()) / m_cell, float(height()) / m_cell);
+        m_stale = m_pile.paint(m_picture, m_dark) || m_stale;
+        update();
     }
     QQuickItem::itemChange(change, data);
 }
@@ -482,7 +559,7 @@ bool SnowField::eventFilter(QObject* watched, QEvent* event)
     if (event->type() == QEvent::MouseMove) {
         const QPointF at = mapFromScene(static_cast<QMouseEvent*>(event)->position());
         if (contains(at))
-            m_pointer = at / kPixel;
+            m_pointer = at / m_cell;
         else
             m_pointer.reset();
     } else if (event->type() == QEvent::Leave) {
@@ -507,7 +584,11 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
         node = new SnowNode;
         m_stale = true;
     }
-    const float w = float(width()), h = float(height());
+    const float w = float(width()), h = float(height()), cell = snow->m_cell;
+    // On whole pixels of the screen, wherever the page begins.
+    const float ratio = float(window()->effectiveDevicePixelRatio());
+    const QPointF corner = mapToScene(QPointF(0, h)) * ratio;
+    const float left = float(std::round(corner.x()) - corner.x()) / ratio, low = float(std::round(corner.y()) - corner.y()) / ratio;
     if (!m_of) {
         if (m_stale) {
             node->pile.setTexture(window()->createTextureFromImage(m_picture, QQuickWindow::TextureHasAlphaChannel));
@@ -518,8 +599,8 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
                 node->piled = true;
             }
         }
-        node->pile.setRect(0, h - kRows * kPixel, w, kRows * kPixel);
-        node->pile.setSourceRect(0, 0, w / kPixel, kRows);
+        node->pile.setRect(left, h + low - float(kRows) * cell, w, float(kRows) * cell);
+        node->pile.setSourceRect(0, 0, w / cell, kRows);
     }
     const bool front = !m_of;
     const auto& flakes = snow->m_pile.flakes();
@@ -527,15 +608,21 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
     if (node->geometry.vertexCount() != count * 6)
         node->geometry.allocate(count * 6);
     QSGGeometry::ColoredPoint2D* v = node->geometry.vertexDataAsColoredPoint2D();
-    const QColor ink = snow->m_dark ? QColor(0xf1, 0xec, 0xff) : QColor(0xa9, 0x9a, 0xd4);
+    // Small and violet far behind, larger and white close by.
+    const QColor behind = snow->m_dark ? QColor(0x96, 0x87, 0xce) : QColor(0xcc, 0xc2, 0xe9);
+    const QColor before = snow->m_dark ? QColor(0xf7, 0xf3, 0xff) : QColor(0x94, 0x83, 0xc7);
+    const auto snap = [ratio](float at, float by) { return std::round((at - by) * ratio) / ratio + by; };
     for (const Flake& f : flakes) {
         if (count == 0 || f.front != front)
             continue;
-        const float half = f.size * kPixel / 2;
-        const float x0 = std::clamp(f.x * kPixel - half, 0.0F, w), x1 = std::clamp(f.x * kPixel + half, 0.0F, w);
-        const float y0 = std::clamp(f.y * kPixel - half, 0.0F, h), y1 = std::clamp(f.y * kPixel + half, 0.0F, h);
+        const float side = std::max(1.0F, std::round(f.size * cell * ratio)) / ratio;
+        const float x = snap(f.x * cell - side / 2, left), y = snap(f.y * cell - side / 2 - h, low) + h;
+        const float x0 = std::clamp(x, 0.0F, w), x1 = std::clamp(x + side, 0.0F, w);
+        const float y0 = std::clamp(y, 0.0F, h), y1 = std::clamp(y + side, 0.0F, h);
         const float a = f.alpha * snow->m_shown;
-        const auto r = uchar(float(ink.red()) * a), g = uchar(float(ink.green()) * a), b = uchar(float(ink.blue()) * a), o = uchar(255 * a);
+        const float close = std::min(1.0F, f.depth * 1.25F);
+        const auto mix = [close, a](int from, int to) { return uchar((float(from) + float(to - from) * close) * a); };
+        const auto r = mix(behind.red(), before.red()), g = mix(behind.green(), before.green()), b = mix(behind.blue(), before.blue()), o = uchar(255 * a);
         v[0].set(x0, y0, r, g, b, o);
         v[1].set(x1, y0, r, g, b, o);
         v[2].set(x0, y1, r, g, b, o);
@@ -556,10 +643,10 @@ QVariantMap SnowField::probe() const
         sum += m_pile.top(i);
     }
     return { { "running", m_running },
-             { "ticking", m_clock.isActive() },
+             { "ticking", m_going },
              { "flakes", int(m_pile.flakes().size()) },
-             { "highest", most * kPixel },
-             { "average", m_pile.columns() > 0 ? sum * kPixel / float(m_pile.columns()) : 0 },
+             { "highest", most * m_cell },
+             { "average", m_pile.columns() > 0 ? sum * m_cell / float(m_pile.columns()) : 0 },
              { "stepMs", m_cost } };
 }
 
