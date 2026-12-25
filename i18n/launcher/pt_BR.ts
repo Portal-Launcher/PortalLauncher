@@ -40022,39 +40022,39 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     </message>
     <message>
         <source>Add a nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar apelido</translation>
     </message>
     <message>
         <source>Nickname</source>
-        <translation type="unfinished">Apelido</translation>
+        <translation>Apelido</translation>
     </message>
     <message>
         <source>Add pronouns</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar pronomes</translation>
     </message>
     <message>
         <source>Pronouns</source>
-        <translation type="unfinished">Pronomes</translation>
+        <translation>Pronomes</translation>
     </message>
     <message>
         <source>Change your nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>Mudar seu apelido</translation>
     </message>
     <message>
         <source>Add a location</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar localização</translation>
     </message>
     <message>
         <source>Location</source>
-        <translation type="unfinished">Localização</translation>
+        <translation>Localização</translation>
     </message>
     <message>
         <source>Change your description</source>
-        <translation type="unfinished"></translation>
+        <translation>Mudar sua descrição</translation>
     </message>
     <message>
         <source>Change your location</source>
-        <translation type="unfinished"></translation>
+        <translation>Mudar sua localização</translation>
     </message>
 </context>
 <context>
@@ -40116,7 +40116,7 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     </message>
     <message>
         <source>Cape</source>
-        <translation type="unfinished">Capa</translation>
+        <translation>Capa</translation>
     </message>
     <message>
         <source>You can&apos;t change what you wrote right now</source>
@@ -40854,11 +40854,11 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     </message>
     <message>
         <source>Most played</source>
-        <translation type="unfinished">Mais jogadas</translation>
+        <translation>Mais jogados</translation>
     </message>
     <message>
         <source>Show all</source>
-        <translation type="unfinished"></translation>
+        <translation>Mostrar tudo</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -41260,19 +41260,19 @@ Status HTTP: %2</translation>
     <name>ProfileWordsField</name>
     <message>
         <source>Add a description</source>
-        <translation type="unfinished"></translation>
+        <translation>Adicionar descrição</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation type="unfinished">Descrição</translation>
+        <translation>Descrição</translation>
     </message>
     <message>
         <source>%1 of 4 lines</source>
-        <translation type="unfinished">%1 de 4 linhas</translation>
+        <translation>%1 de 4 linhas</translation>
     </message>
     <message>
         <source>%1 of 300</source>
-        <translation type="unfinished">%1 de 300</translation>
+        <translation>%1 de 300</translation>
     </message>
 </context>
 <context>

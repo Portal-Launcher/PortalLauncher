@@ -17,7 +17,6 @@ Item {
     implicitHeight: area.height
     function take() {
         area.forceActiveFocus(Qt.TabFocusReason)
-        area.cursorPosition = area.length
     }
 
     T.TextArea {
@@ -46,6 +45,8 @@ Item {
         Accessible.role: Accessible.EditableText
         Accessible.name: qsTr("Description")
 
+        // Reached with the keyboard, one goes on writing at the end.
+        onActiveFocusChanged: if (activeFocus && (focusReason === Qt.TabFocusReason || focusReason === Qt.BacktabFocusReason)) cursorPosition = length
         Component.onCompleted: text = field.value
         readonly property string outside: field.value
         onOutsideChanged: if (outside !== text) text = outside

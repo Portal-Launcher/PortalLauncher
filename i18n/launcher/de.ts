@@ -40022,39 +40022,39 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     </message>
     <message>
         <source>Add a nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>Spitznamen hinzufügen</translation>
     </message>
     <message>
         <source>Nickname</source>
-        <translation type="unfinished">Spitzname</translation>
+        <translation>Spitzname</translation>
     </message>
     <message>
         <source>Add pronouns</source>
-        <translation type="unfinished"></translation>
+        <translation>Pronomen hinzufügen</translation>
     </message>
     <message>
         <source>Pronouns</source>
-        <translation type="unfinished">Pronomen</translation>
+        <translation>Pronomen</translation>
     </message>
     <message>
         <source>Change your nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>Spitznamen ändern</translation>
     </message>
     <message>
         <source>Add a location</source>
-        <translation type="unfinished"></translation>
+        <translation>Ort hinzufügen</translation>
     </message>
     <message>
         <source>Location</source>
-        <translation type="unfinished">Ort</translation>
+        <translation>Ort</translation>
     </message>
     <message>
         <source>Change your description</source>
-        <translation type="unfinished"></translation>
+        <translation>Beschreibung ändern</translation>
     </message>
     <message>
         <source>Change your location</source>
-        <translation type="unfinished"></translation>
+        <translation>Ort ändern</translation>
     </message>
 </context>
 <context>
@@ -40116,7 +40116,7 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     </message>
     <message>
         <source>Cape</source>
-        <translation type="unfinished">Umhang</translation>
+        <translation>Umhang</translation>
     </message>
     <message>
         <source>You can&apos;t change what you wrote right now</source>
@@ -40854,11 +40854,11 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     </message>
     <message>
         <source>Most played</source>
-        <translation type="unfinished">Meistgespielt</translation>
+        <translation>Meistgespielt</translation>
     </message>
     <message>
         <source>Show all</source>
-        <translation type="unfinished">Alle anzeigen</translation>
+        <translation>Alle anzeigen</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -41260,19 +41260,19 @@ HTTP-Status: %2</translation>
     <name>ProfileWordsField</name>
     <message>
         <source>Add a description</source>
-        <translation type="unfinished"></translation>
+        <translation>Beschreibung hinzufügen</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation type="unfinished">Beschreibung</translation>
+        <translation>Beschreibung</translation>
     </message>
     <message>
         <source>%1 of 4 lines</source>
-        <translation type="unfinished">%1 von 4 Zeilen</translation>
+        <translation>%1 von 4 Zeilen</translation>
     </message>
     <message>
         <source>%1 of 300</source>
-        <translation type="unfinished">%1 von 300</translation>
+        <translation>%1 von 300</translation>
     </message>
 </context>
 <context>
