@@ -17,6 +17,8 @@ FocusScope {
     property var pending: null
     // The newest picture taken in the world or on the server the button beside Play goes to, "" without one.
     property url glimpse
+    // A picture from the game to show in place of the pack's own, "" to show that one.
+    property url poster
     // Friends who are playing this instance right now.
     property var friends: []
 
@@ -150,7 +152,7 @@ FocusScope {
         anchors.fill: parent
         readonly property bool pictured: hero.instance !== null && String(hero.instance.cover).length > 0
         readonly property bool small: hero.instance !== null && !pictured && String(hero.instance.posterMark).startsWith("file:")
-        source: !hero.instance || small ? "" : pictured ? hero.instance.cover : Scenes.picture(Scenes.of(hero.instance))
+        source: !hero.instance || small ? "" : String(hero.poster).length > 0 ? hero.poster : pictured ? hero.instance.cover : Scenes.picture(Scenes.of(hero.instance))
         // Portal's own scenes hold what they show in the middle; a pack's picture usually a little lower.
         focusY: pictured ? 0.62 : 0.5
         scrim: 0.6

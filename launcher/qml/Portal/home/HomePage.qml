@@ -84,8 +84,24 @@ FocusScope {
     // Beside the panels the hero has what that row leaves of the window; alone it is held lower, so they still show under it.
     readonly property real heroHeight: Math.round(beside ? Math.max(panelHeight * 2 + gap, Math.min(560, height - 24 - rowUnder)) : Math.max(320, Math.min(460, height * 0.44)))
 
-    // Whether the pack that leads has this picture as its cover already.
+    // A pack without a cover of its own shows its newest screenshot. When that one was taken in a menu, the banner
+    // takes the best one from the game instead.
+    readonly property var poster: {
+        if (heroInstance === null || !shotsKnown || heroInstance.coverChosen)
+            return null
+        const all = taken.screenshots.all
+        const stars = taken.screenshots.favorites
+        const cover = decodeURIComponent(String(heroInstance.cover))
+        const now = all.find(s => cover.indexOf(s.name) >= 0)
+        if (!now || now.placeKey.length > 0 || stars[now.shotId] === true)
+            return null
+        return all.find(s => stars[s.shotId] === true) || all.find(s => s.placeKey.length > 0) || null
+    }
+
+    // Whether the banner of the pack that leads shows this picture already.
     function isCover(shot) {
+        if (poster !== null)
+            return shot.shotId === poster.shotId
         const cover = decodeURIComponent(String(heroInstance.cover))
         return cover.indexOf(shot.name) >= 0 || cover.indexOf(shot.shotId) >= 0 || taken.screenshots.samePicture(shot.file, heroInstance.cover)
     }
@@ -101,9 +117,11 @@ FocusScope {
         return found ? found.file : ""
     }
 
-    // Where a picture was taken. A server goes by the name the player gave it.
+    // Where a picture was taken. A server goes by the name the player gave it. Nothing when they are all from one
+    // place: the same name under every picture says nothing.
+    readonly property bool onePlace: bestShots.every(s => s.placeKey === bestShots[0].placeKey)
     function placeOf(shot) {
-        if (!shot)
+        if (!shot || onePlace)
             return ""
         const server = entries.find(e => e.kind === "server" && taken.screenshots.serverKey(e.address) === shot.placeKey)
         // What the game calls one that nobody named says nothing.
@@ -685,6 +703,7 @@ FocusScope {
                             pending: page.heroInstance ? (Feed.pending[page.heroInstance.instanceId] || null) : null
                             friends: page.friendsIn(page.heroInstance)
                             glimpse: page.glimpseOf(chipTarget)
+                            poster: page.poster !== null ? page.poster.file : ""
                             visit: {
                                 page.visits
                                 return page.heroInstance ? Feed.lastVisit(page.heroInstance.instanceId) : ({})
