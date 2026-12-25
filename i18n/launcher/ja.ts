@@ -27813,6 +27813,14 @@ Your own files are never modified.</source>
         <translation>新しく着たスキンは、プロフィールに追加されます。どちらも「設定」でオフにできます。</translation>
     </message>
     <message>
+        <source>Your profile now shows who your friends and followers are</source>
+        <translation>プロフィールに、フレンドとフォロワーが誰かが表示されるようになりました</translation>
+    </message>
+    <message>
+        <source>You can choose who sees each list in Settings.</source>
+        <translation>それぞれのリストを誰が見られるかは、「設定」で選べます。</translation>
+    </message>
+    <message>
         <source>You have a new badge: %1</source>
         <translation>新しいバッジをもらいました：%1</translation>
     </message>

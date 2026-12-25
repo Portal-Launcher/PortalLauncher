@@ -28012,6 +28012,14 @@ Tus propios archivos nunca se modifican.</translation>
         <translation>Cada skin nueva que te pones se añade a tu perfil. Puedes desactivar cualquiera de las dos cosas en Ajustes.</translation>
     </message>
     <message>
+        <source>Your profile now shows who your friends and followers are</source>
+        <translation>Tu perfil ahora muestra quiénes son tus amigos y seguidores</translation>
+    </message>
+    <message>
+        <source>You can choose who sees each list in Settings.</source>
+        <translation>En Ajustes puedes elegir quién ve cada lista.</translation>
+    </message>
+    <message>
         <source>You have a new badge: %1</source>
         <translation>Tienes una insignia nueva: %1</translation>
     </message>

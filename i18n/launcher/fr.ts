@@ -28012,6 +28012,14 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
         <translation>Chaque nouveau skin que vous portez est ajouté à votre profil. Vous pouvez désactiver l’un ou l’autre dans les Paramètres.</translation>
     </message>
     <message>
+        <source>Your profile now shows who your friends and followers are</source>
+        <translation>Votre profil montre maintenant qui sont vos amis et vos abonnés</translation>
+    </message>
+    <message>
+        <source>You can choose who sees each list in Settings.</source>
+        <translation>Dans les paramètres, vous pouvez choisir qui voit chaque liste.</translation>
+    </message>
+    <message>
         <source>You have a new badge: %1</source>
         <translation>Vous avez un nouveau badge&#xa0;: %1</translation>
     </message>
