@@ -17,6 +17,8 @@ FocusScope {
     property var pending: null
     // The newest picture taken in the world or on the server the button beside Play goes to, "" without one.
     property url glimpse
+    // A picture from the game to show in place of the pack's own, "" to show that one.
+    property url poster
     // Friends who are playing this instance right now.
     property var friends: []
 
@@ -71,7 +73,7 @@ FocusScope {
     // The dark behind the words, in the picture's own colour.
     readonly property color shade: {
         // One of Portal's own scenes has the pack's colour, which is not the scene's.
-        const from = instance !== null && String(instance.cover).length > 0 ? instance.coverColor : Theme.obsidian
+        const from = instance !== null && String(instance.cover).length > 0 && String(poster).length === 0 ? instance.coverColor : Theme.obsidian
         return from.a === 0 || from.hsvHue < 0 ? Theme.obsidian : Qt.hsva(from.hsvHue, Math.min(0.85, 0.35 + from.hsvSaturation), 0.17, 1)
     }
     readonly property string why: {
@@ -161,7 +163,7 @@ FocusScope {
         anchors.fill: parent
         readonly property bool pictured: hero.instance !== null && String(hero.instance.cover).length > 0
         readonly property bool small: hero.instance !== null && !pictured && String(hero.instance.posterMark).startsWith("file:")
-        source: !hero.instance || small ? "" : pictured ? hero.instance.cover : Scenes.picture(Scenes.of(hero.instance))
+        source: !hero.instance || small ? "" : String(hero.poster).length > 0 ? hero.poster : pictured ? hero.instance.cover : Scenes.picture(Scenes.of(hero.instance))
         // Portal's own scenes hold what they show in the middle; a pack's picture usually a little lower.
         focusY: pictured ? 0.62 : 0.5
         scrim: 0.6
