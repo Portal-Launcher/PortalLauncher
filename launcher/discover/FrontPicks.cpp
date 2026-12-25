@@ -172,10 +172,10 @@ Picks picksFor(const QString& type, const QJsonObject& document, const QDate& da
     }
     // The page has room for three. Another one leads each day, so all of them have their turn.
     QList<Collection> own = out.weekly ? QList<Collection>() : ownCollections(type);
-    if (const QString star = holidayStar(day); !own.isEmpty() && !star.isEmpty()) {
+    if (const QString holiday = holidayStar(day); !own.isEmpty() && !holiday.isEmpty()) {
         // Christmas and winter have the page to themselves.
-        const auto& words = isForChristmas(star) ? christmasWords : winterWords;
-        own = holidayCollections(type, star);
+        const auto& words = isForChristmas(holiday) ? christmasWords : winterWords;
+        own = holidayCollections(type, holiday);
         out.weekTitle = ours(QString::fromLatin1(words[0]));
         out.weekText = ours(QString::fromLatin1(words[1]));
     } else {

@@ -3220,6 +3220,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <source>There is nothing to compare here yet.</source>
         <translation>这里还没有可以对比的内容。</translation>
     </message>
+    <message>
+        <source>Only your hours can be compared so far. Blocks mined and other numbers come from worlds you each play on your own PC.</source>
+        <translation>目前只能比较游戏时长。挖掘的方块等数据来自各自在自己电脑上玩的世界。</translation>
+    </message>
+    <message>
+        <source>Only your hours are here so far. Blocks mined and other numbers come from worlds on your PC.</source>
+        <translation>目前只有你的游戏时长。挖掘的方块等数据来自你电脑上的世界。</translation>
+    </message>
+    <message>
+        <source>Only %1&apos;s hours are here so far. Blocks mined and other numbers come from worlds on their PC.</source>
+        <translation>目前只有 %1 的游戏时长。挖掘的方块等数据来自对方电脑上的世界。</translation>
+    </message>
 </context>
 <context>
     <name>CompareYears</name>
@@ -6661,19 +6673,19 @@ Are you sure?</source>
     <name>Discovery::Front</name>
     <message>
         <source>Merry Christmas</source>
-        <translation type="unfinished"></translation>
+        <translation>圣诞快乐</translation>
     </message>
     <message>
         <source>ZambieD&apos;s picks for today</source>
-        <translation type="unfinished"></translation>
+        <translation>ZambieD 的今日精选</translation>
     </message>
     <message>
         <source>ZambieD&apos;s winter picks</source>
-        <translation type="unfinished"></translation>
+        <translation>ZambieD 的冬季精选</translation>
     </message>
     <message>
         <source>Until January 3</source>
-        <translation type="unfinished"></translation>
+        <translation>截至 1 月 3 日</translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6949,11 +6961,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Christmas modpacks</source>
-        <translation type="unfinished"></translation>
+        <translation>圣诞整合包</translation>
     </message>
     <message>
         <source>Snowy worlds with holiday decorations.</source>
-        <translation type="unfinished"></translation>
+        <translation>有节日装饰的雪景世界。</translation>
     </message>
     <message>
         <source>A snowy world with holiday decorations everywhere</source>
@@ -6965,7 +6977,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sleds, snow and holiday decorations</source>
-        <translation type="unfinished"></translation>
+        <translation>雪橇、雪和节日装饰</translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
@@ -6973,11 +6985,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Winter modpacks</source>
-        <translation type="unfinished"></translation>
+        <translation>冬季整合包</translation>
     </message>
     <message>
         <source>Quiet snowy worlds, and hard winters to survive.</source>
-        <translation type="unfinished"></translation>
+        <translation>宁静的雪景世界，还有难熬的寒冬。</translation>
     </message>
     <message>
         <source>Sleds, snow and quiet building</source>
@@ -6997,7 +7009,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Survive in a ruined world of extreme heat and cold</source>
-        <translation type="unfinished"></translation>
+        <translation>在酷热与严寒的废墟世界中生存</translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -8177,7 +8189,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation type="unfinished"></translation>
+        <translation>从前四个中选一个，再加上小的。大多适用于 1.21.1 至 1.21.11。</translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8213,11 +8225,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Winter textures</source>
-        <translation type="unfinished"></translation>
+        <translation>冬季纹理</translation>
     </message>
     <message>
         <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
-        <translation type="unfinished"></translation>
+        <translation>从前三个中选一个，再加上小的。适用于 1.21 至 1.21.11。</translation>
     </message>
     <message>
         <source>Covers everything in snow. With Sodium it needs one more mod</source>
@@ -8225,23 +8237,23 @@ Are you sure?</source>
     </message>
     <message>
         <source>White and blue grass, trees and flowers</source>
-        <translation type="unfinished"></translation>
+        <translation>白蓝相间的草、树和花</translation>
     </message>
     <message>
         <source>Snowy grass and plants, even where no snow lies</source>
-        <translation type="unfinished"></translation>
+        <translation>没有积雪的地方，草和植物也披上雪</translation>
     </message>
     <message>
         <source>Winter sweaters for your dogs</source>
-        <translation type="unfinished"></translation>
+        <translation>给狗狗穿的冬季毛衣</translation>
     </message>
     <message>
         <source>Snow on your hotbar</source>
-        <translation type="unfinished"></translation>
+        <translation>快捷栏上的积雪</translation>
     </message>
     <message>
         <source>Snowy menus and inventories</source>
-        <translation type="unfinished"></translation>
+        <translation>雪景菜单和物品栏</translation>
     </message>
     <message>
         <source>A new world without mods</source>
@@ -8417,23 +8429,23 @@ Are you sure?</source>
     </message>
     <message>
         <source>Winter without mods</source>
-        <translation type="unfinished"></translation>
+        <translation>无需 Mod 的冬季</translation>
     </message>
     <message>
         <source>Use them all together on Minecraft 1.21.4 to 1.21.10.</source>
-        <translation type="unfinished"></translation>
+        <translation>在 Minecraft 1.21.4 至 1.21.10 中一起使用。</translation>
     </message>
     <message>
         <source>Igloos in many sizes, with rooms hidden below</source>
-        <translation type="unfinished"></translation>
+        <translation>大小各异的雪屋，下面藏着房间</translation>
     </message>
     <message>
         <source>Old ruins in the snow, with loot inside</source>
-        <translation type="unfinished"></translation>
+        <translation>雪中的古老废墟，里面有战利品</translation>
     </message>
     <message>
         <source>See your breath in cold places</source>
-        <translation type="unfinished"></translation>
+        <translation>在寒冷的地方能看到呼出的白气</translation>
     </message>
 </context>
 <context>
@@ -49819,6 +49831,34 @@ Are you sure?</source>
         <translation>
             <numerusform>另有 %Ln 个仅在原电脑上</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Everyone with a Portal account can see your profile, except your statistics.</source>
+        <translation>所有拥有 Portal 账户的人都能看到你的个人资料，但看不到你的统计。</translation>
+    </message>
+    <message>
+        <source>Who sees your statistics</source>
+        <translation>谁能看到你的统计</translation>
+    </message>
+    <message>
+        <source>compare statistics; hide my statistics; hide my hours; show friends my stats</source>
+        <translation>比较统计; 隐藏我的统计; 隐藏游戏时长; 给好友看我的统计</translation>
+    </message>
+    <message>
+        <source>Your hours and your statistics have different settings below.</source>
+        <translation>你的游戏时长和统计在下方有不同的设置。</translation>
+    </message>
+    <message>
+        <source>Only you see your hours, blocks mined and other numbers. Friends can&apos;t compare with you.</source>
+        <translation>只有你能看到你的游戏时长、挖掘的方块等数据。好友无法与你比较。</translation>
+    </message>
+    <message>
+        <source>Your hours, blocks mined and other numbers. Friends can compare theirs with yours.</source>
+        <translation>你的游戏时长、挖掘的方块等数据。好友可以拿自己的来比较。</translation>
+    </message>
+    <message>
+        <source>your statistics</source>
+        <translation>你的统计</translation>
     </message>
 </context>
 <context>

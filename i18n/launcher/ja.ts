@@ -3220,6 +3220,18 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <source>There is nothing to compare here yet.</source>
         <translation>ここにはまだ比べるものがありません。</translation>
     </message>
+    <message>
+        <source>Only your hours can be compared so far. Blocks mined and other numbers come from worlds you each play on your own PC.</source>
+        <translation>今のところ比べられるのはプレイ時間だけです。掘ったブロックなどの数字は、それぞれが自分のPCで遊んだワールドから集められます。</translation>
+    </message>
+    <message>
+        <source>Only your hours are here so far. Blocks mined and other numbers come from worlds on your PC.</source>
+        <translation>自分の側はまだプレイ時間だけです。掘ったブロックなどの数字は、自分のPCにあるワールドから集められます。</translation>
+    </message>
+    <message>
+        <source>Only %1&apos;s hours are here so far. Blocks mined and other numbers come from worlds on their PC.</source>
+        <translation>%1はまだプレイ時間だけです。掘ったブロックなどの数字は、本人のPCにあるワールドから集められます。</translation>
+    </message>
 </context>
 <context>
     <name>CompareYears</name>
@@ -6661,19 +6673,19 @@ Are you sure?</source>
     <name>Discovery::Front</name>
     <message>
         <source>Merry Christmas</source>
-        <translation type="unfinished"></translation>
+        <translation>メリークリスマス</translation>
     </message>
     <message>
         <source>ZambieD&apos;s picks for today</source>
-        <translation type="unfinished"></translation>
+        <translation>ZambieDが選んだ今日のおすすめ</translation>
     </message>
     <message>
         <source>ZambieD&apos;s winter picks</source>
-        <translation type="unfinished"></translation>
+        <translation>ZambieDが選んだ冬のおすすめ</translation>
     </message>
     <message>
         <source>Until January 3</source>
-        <translation type="unfinished"></translation>
+        <translation>1月3日まで</translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6949,11 +6961,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Christmas modpacks</source>
-        <translation type="unfinished"></translation>
+        <translation>クリスマスのModパック</translation>
     </message>
     <message>
         <source>Snowy worlds with holiday decorations.</source>
-        <translation type="unfinished"></translation>
+        <translation>クリスマスの飾りがある雪の世界。</translation>
     </message>
     <message>
         <source>A snowy world with holiday decorations everywhere</source>
@@ -6965,7 +6977,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sleds, snow and holiday decorations</source>
-        <translation type="unfinished"></translation>
+        <translation>そり、雪、クリスマスの飾り</translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
@@ -6973,11 +6985,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Winter modpacks</source>
-        <translation type="unfinished"></translation>
+        <translation>冬のModパック</translation>
     </message>
     <message>
         <source>Quiet snowy worlds, and hard winters to survive.</source>
-        <translation type="unfinished"></translation>
+        <translation>静かな雪の世界と、生き抜くのが大変な冬。</translation>
     </message>
     <message>
         <source>Sleds, snow and quiet building</source>
@@ -6997,7 +7009,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Survive in a ruined world of extreme heat and cold</source>
-        <translation type="unfinished"></translation>
+        <translation>猛暑と極寒の荒れ果てた世界で生き残る</translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -8177,7 +8189,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation type="unfinished"></translation>
+        <translation>最初の4つから1つ選び、小さなものを追加します。ほとんどが1.21.1から1.21.11用です。</translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8213,11 +8225,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Winter textures</source>
-        <translation type="unfinished"></translation>
+        <translation>冬のテクスチャ</translation>
     </message>
     <message>
         <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
-        <translation type="unfinished"></translation>
+        <translation>最初の3つから1つ選び、小さなものを追加します。1.21から1.21.11用です。</translation>
     </message>
     <message>
         <source>Covers everything in snow. With Sodium it needs one more mod</source>
@@ -8225,23 +8237,23 @@ Are you sure?</source>
     </message>
     <message>
         <source>White and blue grass, trees and flowers</source>
-        <translation type="unfinished"></translation>
+        <translation>白と青の草、木、花</translation>
     </message>
     <message>
         <source>Snowy grass and plants, even where no snow lies</source>
-        <translation type="unfinished"></translation>
+        <translation>雪が積もっていない場所でも草や植物が雪化粧</translation>
     </message>
     <message>
         <source>Winter sweaters for your dogs</source>
-        <translation type="unfinished"></translation>
+        <translation>犬に着せる冬のセーター</translation>
     </message>
     <message>
         <source>Snow on your hotbar</source>
-        <translation type="unfinished"></translation>
+        <translation>ホットバーに積もる雪</translation>
     </message>
     <message>
         <source>Snowy menus and inventories</source>
-        <translation type="unfinished"></translation>
+        <translation>雪の積もったメニューとインベントリ</translation>
     </message>
     <message>
         <source>A new world without mods</source>
@@ -8417,23 +8429,23 @@ Are you sure?</source>
     </message>
     <message>
         <source>Winter without mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Modなしで冬</translation>
     </message>
     <message>
         <source>Use them all together on Minecraft 1.21.4 to 1.21.10.</source>
-        <translation type="unfinished"></translation>
+        <translation>Minecraft 1.21.4から1.21.10で、全部一緒に使えます。</translation>
     </message>
     <message>
         <source>Igloos in many sizes, with rooms hidden below</source>
-        <translation type="unfinished"></translation>
+        <translation>地下に隠し部屋がある、さまざまな大きさのイグルー</translation>
     </message>
     <message>
         <source>Old ruins in the snow, with loot inside</source>
-        <translation type="unfinished"></translation>
+        <translation>戦利品が眠る、雪の中の古い遺跡</translation>
     </message>
     <message>
         <source>See your breath in cold places</source>
-        <translation type="unfinished"></translation>
+        <translation>寒い場所で息が白くなる</translation>
     </message>
 </context>
 <context>
@@ -49820,6 +49832,34 @@ Are you sure?</source>
         <translation>
             <numerusform>ほか%Ln個は元のPCにのみあります</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Everyone with a Portal account can see your profile, except your statistics.</source>
+        <translation>Portalアカウントを持つ全員が、統計以外のプロフィールを見られます。</translation>
+    </message>
+    <message>
+        <source>Who sees your statistics</source>
+        <translation>統計を見られる人</translation>
+    </message>
+    <message>
+        <source>compare statistics; hide my statistics; hide my hours; show friends my stats</source>
+        <translation>統計を比べる; 統計を隠す; プレイ時間を隠す; フレンドに統計を見せる</translation>
+    </message>
+    <message>
+        <source>Your hours and your statistics have different settings below.</source>
+        <translation>プレイ時間と統計は、下で別々に設定されています。</translation>
+    </message>
+    <message>
+        <source>Only you see your hours, blocks mined and other numbers. Friends can&apos;t compare with you.</source>
+        <translation>プレイ時間や掘ったブロックなどの数字は自分だけに表示されます。フレンドは比較できません。</translation>
+    </message>
+    <message>
+        <source>Your hours, blocks mined and other numbers. Friends can compare theirs with yours.</source>
+        <translation>プレイ時間や掘ったブロックなどの数字です。フレンドは自分の数字と比べられます。</translation>
+    </message>
+    <message>
+        <source>your statistics</source>
+        <translation>自分の統計</translation>
     </message>
 </context>
 <context>

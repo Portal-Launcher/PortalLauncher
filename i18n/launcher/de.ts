@@ -3225,6 +3225,18 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <source>There is nothing to compare here yet.</source>
         <translation>Hier gibt es noch nichts zu vergleichen.</translation>
     </message>
+    <message>
+        <source>Only your hours can be compared so far. Blocks mined and other numbers come from worlds you each play on your own PC.</source>
+        <translation>Bisher lassen sich nur eure Stunden vergleichen. Abgebaute Blöcke und andere Zahlen kommen aus Welten, die ihr auf eurem eigenen PC spielt.</translation>
+    </message>
+    <message>
+        <source>Only your hours are here so far. Blocks mined and other numbers come from worlds on your PC.</source>
+        <translation>Von dir sind bisher nur die Stunden da. Abgebaute Blöcke und andere Zahlen kommen aus Welten auf deinem PC.</translation>
+    </message>
+    <message>
+        <source>Only %1&apos;s hours are here so far. Blocks mined and other numbers come from worlds on their PC.</source>
+        <translation>Von %1 sind bisher nur die Stunden da. Abgebaute Blöcke und andere Zahlen kommen aus Welten auf dem eigenen PC.</translation>
+    </message>
 </context>
 <context>
     <name>CompareYears</name>
@@ -6690,19 +6702,19 @@ Bist du sicher?</numerusform>
     <name>Discovery::Front</name>
     <message>
         <source>Merry Christmas</source>
-        <translation type="unfinished"></translation>
+        <translation>Frohe Weihnachten</translation>
     </message>
     <message>
         <source>ZambieD&apos;s picks for today</source>
-        <translation type="unfinished"></translation>
+        <translation>ZambieDs Auswahl für heute</translation>
     </message>
     <message>
         <source>ZambieD&apos;s winter picks</source>
-        <translation type="unfinished"></translation>
+        <translation>ZambieDs Winterauswahl</translation>
     </message>
     <message>
         <source>Until January 3</source>
-        <translation type="unfinished"></translation>
+        <translation>Bis 3. Januar</translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6978,11 +6990,11 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>Christmas modpacks</source>
-        <translation type="unfinished"></translation>
+        <translation>Weihnachts-Modpakete</translation>
     </message>
     <message>
         <source>Snowy worlds with holiday decorations.</source>
-        <translation type="unfinished"></translation>
+        <translation>Verschneite Welten mit Weihnachtsdeko.</translation>
     </message>
     <message>
         <source>A snowy world with holiday decorations everywhere</source>
@@ -6994,7 +7006,7 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>Sleds, snow and holiday decorations</source>
-        <translation type="unfinished"></translation>
+        <translation>Schlitten, Schnee und Weihnachtsdeko</translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
@@ -7002,11 +7014,11 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>Winter modpacks</source>
-        <translation type="unfinished"></translation>
+        <translation>Winter-Modpakete</translation>
     </message>
     <message>
         <source>Quiet snowy worlds, and hard winters to survive.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ruhige Schneewelten und harte Winter zum Überleben.</translation>
     </message>
     <message>
         <source>Sleds, snow and quiet building</source>
@@ -7026,7 +7038,7 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>Survive in a ruined world of extreme heat and cold</source>
-        <translation type="unfinished"></translation>
+        <translation>Überleb in einer zerstörten Welt mit extremer Hitze und Kälte</translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -8206,7 +8218,7 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nimm eins der ersten vier und dann die kleinen dazu. Die meisten sind für 1.21.1 bis 1.21.11.</translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8242,11 +8254,11 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>Winter textures</source>
-        <translation type="unfinished"></translation>
+        <translation>Wintertexturen</translation>
     </message>
     <message>
         <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nimm eins der ersten drei und dann die kleinen dazu. Für 1.21 bis 1.21.11.</translation>
     </message>
     <message>
         <source>Covers everything in snow. With Sodium it needs one more mod</source>
@@ -8254,23 +8266,23 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>White and blue grass, trees and flowers</source>
-        <translation type="unfinished"></translation>
+        <translation>Gras, Bäume und Blumen in Weiß und Blau</translation>
     </message>
     <message>
         <source>Snowy grass and plants, even where no snow lies</source>
-        <translation type="unfinished"></translation>
+        <translation>Verschneites Gras und Pflanzen, auch wo kein Schnee liegt</translation>
     </message>
     <message>
         <source>Winter sweaters for your dogs</source>
-        <translation type="unfinished"></translation>
+        <translation>Winterpullover für deine Hunde</translation>
     </message>
     <message>
         <source>Snow on your hotbar</source>
-        <translation type="unfinished"></translation>
+        <translation>Schnee auf deiner Schnellleiste</translation>
     </message>
     <message>
         <source>Snowy menus and inventories</source>
-        <translation type="unfinished"></translation>
+        <translation>Verschneite Menüs und Inventare</translation>
     </message>
     <message>
         <source>A new world without mods</source>
@@ -8446,23 +8458,23 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>Winter without mods</source>
-        <translation type="unfinished"></translation>
+        <translation>Winter ohne Mods</translation>
     </message>
     <message>
         <source>Use them all together on Minecraft 1.21.4 to 1.21.10.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nutz sie alle zusammen mit Minecraft 1.21.4 bis 1.21.10.</translation>
     </message>
     <message>
         <source>Igloos in many sizes, with rooms hidden below</source>
-        <translation type="unfinished"></translation>
+        <translation>Iglus in vielen Größen, mit versteckten Räumen darunter</translation>
     </message>
     <message>
         <source>Old ruins in the snow, with loot inside</source>
-        <translation type="unfinished"></translation>
+        <translation>Alte Ruinen im Schnee, mit Beute darin</translation>
     </message>
     <message>
         <source>See your breath in cold places</source>
-        <translation type="unfinished"></translation>
+        <translation>Sieh deinen Atem an kalten Orten</translation>
     </message>
 </context>
 <context>
@@ -50142,6 +50154,34 @@ Bist du sicher?</numerusform>
             <numerusform>%Ln weitere nur auf dem PC, von dem sie stammt</numerusform>
             <numerusform>%Ln weitere nur auf dem PC, von dem sie stammen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Everyone with a Portal account can see your profile, except your statistics.</source>
+        <translation>Alle mit einem Portal-Konto können dein Profil sehen, aber nicht deine Statistiken.</translation>
+    </message>
+    <message>
+        <source>Who sees your statistics</source>
+        <translation>Wer deine Statistiken sieht</translation>
+    </message>
+    <message>
+        <source>compare statistics; hide my statistics; hide my hours; show friends my stats</source>
+        <translation>Statistiken vergleichen; Statistiken verbergen; Stunden verbergen; Freunden Statistiken zeigen</translation>
+    </message>
+    <message>
+        <source>Your hours and your statistics have different settings below.</source>
+        <translation>Deine Stunden und deine Statistiken haben unten verschiedene Einstellungen.</translation>
+    </message>
+    <message>
+        <source>Only you see your hours, blocks mined and other numbers. Friends can&apos;t compare with you.</source>
+        <translation>Nur du siehst deine Stunden, abgebauten Blöcke und anderen Zahlen. Freunde können sich nicht mit dir vergleichen.</translation>
+    </message>
+    <message>
+        <source>Your hours, blocks mined and other numbers. Friends can compare theirs with yours.</source>
+        <translation>Deine Stunden, abgebauten Blöcke und anderen Zahlen. Freunde können ihre mit deinen vergleichen.</translation>
+    </message>
+    <message>
+        <source>your statistics</source>
+        <translation>deine Statistiken</translation>
     </message>
 </context>
 <context>
