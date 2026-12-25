@@ -29892,6 +29892,18 @@ Are you sure?</source>
         <translation>加入 Portal 满一年时自动颁发，之后每年更新。</translation>
     </message>
     <message>
+        <source>Christmas</source>
+        <translation>圣诞节</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day.</source>
+        <translation>在圣诞节当天打开过 Portal。</translation>
+    </message>
+    <message>
+        <source>Open Portal on December 25, by New York time. You can get it every year.</source>
+        <translation>在纽约时间 12 月 25 日打开 Portal。每年都有机会获得。</translation>
+    </message>
+    <message>
         <source>Curator</source>
         <translation>鉴赏家</translation>
     </message>
@@ -30034,18 +30046,6 @@ Are you sure?</source>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
         <translation>在 Modrinth 上有一个下载量超过 10,000 次的 Mod 或整合包，连接该账户，然后点击“检查”。</translation>
-    </message>
-    <message>
-        <source>Christmas 2026</source>
-        <translation>2026 年圣诞节</translation>
-    </message>
-    <message>
-        <source>Opened Portal on Christmas Day 2026.</source>
-        <translation>在 2026 年圣诞节当天打开过 Portal。</translation>
-    </message>
-    <message>
-        <source>For everyone who opened Portal on December 25, 2026.</source>
-        <translation>颁发给所有在 2026 年 12 月 25 日打开过 Portal 的玩家。</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -46533,14 +46533,6 @@ Are you sure?</source>
         <translation>内容直接出现在原位，不再滑动和淡入淡出。看着更舒服，对性能较弱的显卡也更友好。</translation>
     </message>
     <message>
-        <source>Snow on Home</source>
-        <translation>首页下雪</translation>
-    </message>
-    <message>
-        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
-        <translation>首页会一直下雪到 1 月 15 日。把指针移过积雪就能扫开它。开启“减少动态效果”也会关闭下雪。</translation>
-    </message>
-    <message>
         <source>Using %1</source>
         <translation>正在使用 %1</translation>
     </message>
@@ -46579,6 +46571,14 @@ Are you sure?</source>
     <message>
         <source>Choose a folder</source>
         <translation>选择文件夹</translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation>下雪</translation>
+    </message>
+    <message>
+        <source>It snows on Home, Friends, Statistics and profiles until January 15. Move your mouse through the snow to clear it. The snowflake at the top turns it on and off too.</source>
+        <translation>1 月 15 日之前，首页、好友、统计和个人资料页面会下雪。用鼠标划过积雪即可扫开。也可以用顶部的雪花按钮打开或关闭。</translation>
     </message>
     <message>
         <source>Choose a file</source>
@@ -58510,6 +58510,14 @@ Are you sure?</source>
     <message>
         <source>Search or jump to anything</source>
         <translation>搜索或跳转到任意内容</translation>
+    </message>
+    <message>
+        <source>Turn off the snow</source>
+        <translation>关闭下雪</translation>
+    </message>
+    <message>
+        <source>Turn on the snow</source>
+        <translation>打开下雪</translation>
     </message>
     <message>
         <source>The internet isn&apos;t responding</source>

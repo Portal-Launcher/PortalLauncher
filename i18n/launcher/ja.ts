@@ -29893,6 +29893,18 @@ Are you sure?</source>
         <translation>Portalを始めて1年たつと自動でもらえます。その後は毎年更新されます。</translation>
     </message>
     <message>
+        <source>Christmas</source>
+        <translation>クリスマス</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day.</source>
+        <translation>クリスマスにPortalを開きました。</translation>
+    </message>
+    <message>
+        <source>Open Portal on December 25, by New York time. You can get it every year.</source>
+        <translation>ニューヨーク時間の12月25日にPortalを開いてください。毎年もらえる機会があります。</translation>
+    </message>
+    <message>
         <source>Curator</source>
         <translation>キュレーター</translation>
     </message>
@@ -30035,18 +30047,6 @@ Are you sure?</source>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
         <translation>10,000回を超えてダウンロードされたModかパックをModrinthに持ち、そのアカウントを連携して「確認」を押してください。</translation>
-    </message>
-    <message>
-        <source>Christmas 2026</source>
-        <translation>2026年のクリスマス</translation>
-    </message>
-    <message>
-        <source>Opened Portal on Christmas Day 2026.</source>
-        <translation>2026年のクリスマスにPortalを開きました。</translation>
-    </message>
-    <message>
-        <source>For everyone who opened Portal on December 25, 2026.</source>
-        <translation>2026年12月25日にPortalを開いた全員がもらえるバッジです。</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -46534,14 +46534,6 @@ Are you sure?</source>
         <translation>スライドやフェードをせず、その場で表示されます。目にやさしく、性能の低いグラフィックチップにも負担をかけません。</translation>
     </message>
     <message>
-        <source>Snow on Home</source>
-        <translation>ホームの雪</translation>
-    </message>
-    <message>
-        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
-        <translation>1月15日まで、ホームに雪が降ります。ポインターを雪の上で動かすと、雪をどけられます。「動きを減らす」をオンにすると、雪も降らなくなります。</translation>
-    </message>
-    <message>
         <source>Using %1</source>
         <translation>%1を使用中</translation>
     </message>
@@ -46580,6 +46572,14 @@ Are you sure?</source>
     <message>
         <source>Choose a folder</source>
         <translation>フォルダーを選択</translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation>雪</translation>
+    </message>
+    <message>
+        <source>It snows on Home, Friends, Statistics and profiles until January 15. Move your mouse through the snow to clear it. The snowflake at the top turns it on and off too.</source>
+        <translation>1月15日まで、ホーム、フレンド、統計、プロフィールに雪が降ります。マウスを雪の中で動かすと、雪を払えます。上にある雪の結晶のボタンでもオンとオフを切り替えられます。</translation>
     </message>
     <message>
         <source>Choose a file</source>
@@ -58511,6 +58511,14 @@ Are you sure?</source>
     <message>
         <source>Search or jump to anything</source>
         <translation>検索してどこへでも移動</translation>
+    </message>
+    <message>
+        <source>Turn off the snow</source>
+        <translation>雪をオフにする</translation>
+    </message>
+    <message>
+        <source>Turn on the snow</source>
+        <translation>雪をオンにする</translation>
     </message>
     <message>
         <source>The internet isn&apos;t responding</source>

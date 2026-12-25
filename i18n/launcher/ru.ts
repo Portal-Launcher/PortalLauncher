@@ -30323,6 +30323,18 @@ Are you sure?</source>
         <translation>Выдаётся автоматически через год в Portal и обновляется каждый год.</translation>
     </message>
     <message>
+        <source>Christmas</source>
+        <translation>Рождество</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day.</source>
+        <translation>Запуск Portal 25 декабря.</translation>
+    </message>
+    <message>
+        <source>Open Portal on December 25, by New York time. You can get it every year.</source>
+        <translation>Откройте Portal 25 декабря по времени Нью-Йорка. Получить его можно каждый год.</translation>
+    </message>
+    <message>
         <source>Curator</source>
         <translation>Куратор</translation>
     </message>
@@ -30465,18 +30477,6 @@ Are you sure?</source>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
         <translation>Подключите учётную запись Modrinth, где у вашего мода или сборки больше 10&#xa0;000 загрузок, и нажмите «Проверить».</translation>
-    </message>
-    <message>
-        <source>Christmas 2026</source>
-        <translation>Рождество 2026</translation>
-    </message>
-    <message>
-        <source>Opened Portal on Christmas Day 2026.</source>
-        <translation>Запуск Portal 25 декабря 2026 года.</translation>
-    </message>
-    <message>
-        <source>For everyone who opened Portal on December 25, 2026.</source>
-        <translation>Для всех, кто открыл Portal 25 декабря 2026 года.</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -47170,14 +47170,6 @@ Are you sure?</source>
         <translation>Элементы появляются на месте, без сдвигов и затуханий. Легче для глаз и для слабых видеокарт.</translation>
     </message>
     <message>
-        <source>Snow on Home</source>
-        <translation>Снег на главной</translation>
-    </message>
-    <message>
-        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
-        <translation>До 15 января на главной идёт снег. Проведите по нему указателем, чтобы его расчистить. «Меньше анимации» тоже отключает снег.</translation>
-    </message>
-    <message>
         <source>Using %1</source>
         <translation>Используется «%1»</translation>
     </message>
@@ -47216,6 +47208,14 @@ Are you sure?</source>
     <message>
         <source>Choose a folder</source>
         <translation>Выберите папку</translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation>Снег</translation>
+    </message>
+    <message>
+        <source>It snows on Home, Friends, Statistics and profiles until January 15. Move your mouse through the snow to clear it. The snowflake at the top turns it on and off too.</source>
+        <translation>До 15 января снег идёт на главной, в друзьях, в статистике и в профилях. Проведите мышью по снегу, чтобы смахнуть его. Снежинка вверху тоже включает и выключает снег.</translation>
     </message>
     <message>
         <source>Choose a file</source>
@@ -59351,6 +59351,14 @@ Are you sure?</source>
     <message>
         <source>Search or jump to anything</source>
         <translation>Поиск и быстрый переход куда угодно</translation>
+    </message>
+    <message>
+        <source>Turn off the snow</source>
+        <translation>Выключить снег</translation>
+    </message>
+    <message>
+        <source>Turn on the snow</source>
+        <translation>Включить снег</translation>
     </message>
     <message>
         <source>The internet isn&apos;t responding</source>

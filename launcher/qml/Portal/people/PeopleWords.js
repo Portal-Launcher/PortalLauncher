@@ -142,8 +142,8 @@ const badges = {
              how: QT_TR_NOOP("Given automatically after a year on Portal, and updated every year.") },
     creator: { by: "self", name: QT_TR_NOOP("Creator"), says: QT_TR_NOOP("Makes mods or packs that other people play."), since: QT_TR_NOOP("Creator since %1"),
                how: QT_TR_NOOP("Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.") },
-    christmas: { by: "date", name: QT_TR_NOOP("Christmas 2026"), says: QT_TR_NOOP("Opened Portal on Christmas Day 2026."), since: QT_TR_NOOP("Since %1"),
-                 how: QT_TR_NOOP("For everyone who opened Portal on December 25, 2026.") },
+    christmas: { by: "date", name: QT_TR_NOOP("Christmas"), says: QT_TR_NOOP("Opened Portal on Christmas Day."), since: QT_TR_NOOP("Since %1"),
+                 how: QT_TR_NOOP("Open Portal on December 25, by New York time. You can get it every year.") },
     maker: { by: "team", name: QT_TR_NOOP("Contributor"), says: QT_TR_NOOP("Made a part of Portal: code, art or words."), since: QT_TR_NOOP("Since %1"),
              how: QT_TR_NOOP("Make something that becomes a part of Portal.") },
     guide: { by: "team", name: QT_TR_NOOP("Curator"), says: QT_TR_NOOP("Makes collections for Discover."), since: QT_TR_NOOP("Since %1"),
@@ -181,9 +181,6 @@ function badgeGiven(id, until) {
         return qsTr("Portal team only")
     if (id === "early")
         return until > 0 && until <= Date.now() ? qsTr("No longer given") : qsTr("For now")
-    // Midnight in New York after that day, by which the service gave it.
-    if (id === "christmas" && Date.now() >= Date.UTC(2026, 11, 26, 5))
-        return qsTr("No longer given")
     return known.by === "team" ? qsTr("Given by the Portal team") : known.by === "self" ? qsTr("Ask for it here") : qsTr("Given automatically")
 }
 

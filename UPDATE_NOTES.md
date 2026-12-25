@@ -38,9 +38,9 @@ After 2.3.1.
 - Home says when Play has to download something first, and about how much.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
   that world or server.
-- **Snow on Home.** Until January 15 it snows on Home and piles up along the bottom. Move the pointer through it to clear it.
-  You can turn it off in Settings, Appearance.
-- **Christmas 2026 badge.** For everyone who opened Portal on December 25, 2026, by New York time. (service)
+- **Snow in winter.** From December 1 to January 15 it snows on Home, Statistics and profiles and piles up along the bottom.
+  Move the mouse through it to clear it. On Friends it only falls. The snowflake beside the notifications turns it off.
+- **Christmas badge.** Open Portal on December 25, by New York time, and it is yours. You can get it every year. (service)
 - **Christmas and winter collections in Discover,** picked by ZambieD. The Christmas ones are there on December 25, the
   winter ones from December 26 to January 3. On these days Discover shows only them. Click the name to open the profile.
 - **Choose who sees your statistics.** Settings, Account, "Who sees your statistics": everyone, friends only or only you.
@@ -172,20 +172,26 @@ After 2.3.1.
 - The branches `feature-upgrades` and `bug-hunt` change the same files. Whoever merges them keeps this layout and brings
   their fixes into it.
 
-### Snow (`launcher/ui/shell/SnowField.h`, `launcher/qml/Portal/home/Winter.js`)
+### Snow (`launcher/ui/shell/SnowField.h`, `launcher/qml/Portal/controls/WinterSnow.qml`, `Winter.qml`)
 
-- It comes back every winter, from December 1 to January 15, by the PC's own date. The switch in Settings is only there then.
-- `Pile` is the snow itself and knows nothing of windows (`tests/SnowField_test.cpp`). `SnowField` draws it: one before the
-  page with the pile, one behind it with most of the flakes, so that words stay easy to read.
+- It comes back every winter, from December 1 to January 15, by the PC's own date. The button and the switch in Settings,
+  Appearance are only there then, and not with Reduce motion.
+- A page gets it with one `WinterSnow {}` before its content, and with its name in `snowHere` (`Main.qml`) for the button.
+  Library, instances, Discover, Wardrobe and Settings have none on purpose: people work there. With `lies: false` it only falls.
+- All pages share one snow (`scene()` in `SnowField.cpp`), so it is still there on the next page. Only the page that is
+  looked at moves it on.
+- `Pile` is the snow itself and knows nothing of windows, `Drift` is the picture of it (`tests/SnowField_test.cpp`). What
+  falls is behind the page's content, what lies there and what the mouse throws up is before it.
 - It takes no clicks and no hovers from what lies under it. It rests with a game or another window in front, after two
-  minutes without the pointer, with Reduce motion, and without a graphics card.
-- It moves once for every picture of the window (`updatePolish`), and once for every second one on a 144 Hz screen.
-- The banks stay under 50 pixels, so that they don't cover the names of the last row.
+  minutes without the mouse, with Reduce motion, and without a graphics card.
+- It moves some 30 times a second, and with every picture of the screen while somebody is in it (`updatePolish`).
+- Not tried on a 144 Hz screen.
 
 ### The Christmas badge
 
-- The service gives it with the first call a signed-in launcher makes on that day, by its own clock (`cameByChristmas` in
-  `src/people.ts`). The PC's clock and time zone don't matter. It cannot be had afterwards, but the owner can give it.
+- The service gives it with the first call a signed-in launcher makes on December 25 in New York, every year, by its own
+  clock (`cameByChristmas` in `src/people.ts`). The PC's clock and time zone don't matter. It keeps the date of the first
+  time, and the owner can give it too.
 - Launchers up to 2.3.1 show it as "A badge", since they don't have its picture.
 
 ### Discover's collections (`launcher/discover/FrontPicks.cpp`)

@@ -30108,6 +30108,18 @@ Bist du sicher?</translation>
         <translation>Wird nach einem Jahr auf Portal automatisch vergeben und jedes Jahr aktualisiert.</translation>
     </message>
     <message>
+        <source>Christmas</source>
+        <translation>Weihnachten</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day.</source>
+        <translation>Hat Portal am 25. Dezember geöffnet.</translation>
+    </message>
+    <message>
+        <source>Open Portal on December 25, by New York time. You can get it every year.</source>
+        <translation>Öffne Portal am 25. Dezember nach New Yorker Zeit. Das geht jedes Jahr.</translation>
+    </message>
+    <message>
         <source>Curator</source>
         <translation>Kurator</translation>
     </message>
@@ -30250,18 +30262,6 @@ Bist du sicher?</translation>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
         <translation>Hab auf Modrinth einen Mod oder ein Paket mit mehr als 10.000 Downloads, verbinde das Konto und klicke auf „Prüfen“.</translation>
-    </message>
-    <message>
-        <source>Christmas 2026</source>
-        <translation>Weihnachten 2026</translation>
-    </message>
-    <message>
-        <source>Opened Portal on Christmas Day 2026.</source>
-        <translation>Hat Portal am 25. Dezember 2026 geöffnet.</translation>
-    </message>
-    <message>
-        <source>For everyone who opened Portal on December 25, 2026.</source>
-        <translation>Für alle, die Portal am 25. Dezember 2026 geöffnet haben.</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -46852,14 +46852,6 @@ Bist du sicher?</numerusform>
         <translation>Dinge erscheinen direkt, statt zu gleiten und einzublenden. Schont die Augen und schwache Grafikchips.</translation>
     </message>
     <message>
-        <source>Snow on Home</source>
-        <translation>Schnee auf der Startseite</translation>
-    </message>
-    <message>
-        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
-        <translation>Bis zum 15. Januar schneit es auf der Startseite. Beweg den Mauszeiger durch den Schnee, um ihn wegzuräumen. „Bewegung reduzieren“ schaltet ihn ebenfalls aus.</translation>
-    </message>
-    <message>
         <source>Using %1</source>
         <translation>Verwendet %1</translation>
     </message>
@@ -46898,6 +46890,14 @@ Bist du sicher?</numerusform>
     <message>
         <source>Choose a folder</source>
         <translation>Ordner wählen</translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation>Schnee</translation>
+    </message>
+    <message>
+        <source>It snows on Home, Friends, Statistics and profiles until January 15. Move your mouse through the snow to clear it. The snowflake at the top turns it on and off too.</source>
+        <translation>Bis zum 15. Januar schneit es auf „Start“, „Freunde“, „Statistiken“ und in Profilen. Fahr mit der Maus durch den Schnee, um ihn wegzufegen. Mit der Schneeflocke oben schaltest du ihn auch ein und aus.</translation>
     </message>
     <message>
         <source>Choose a file</source>
@@ -58931,6 +58931,14 @@ Bist du sicher?</numerusform>
     <message>
         <source>Search or jump to anything</source>
         <translation>Alles suchen oder direkt hinspringen</translation>
+    </message>
+    <message>
+        <source>Turn off the snow</source>
+        <translation>Schnee ausschalten</translation>
+    </message>
+    <message>
+        <source>Turn on the snow</source>
+        <translation>Schnee einschalten</translation>
     </message>
     <message>
         <source>The internet isn&apos;t responding</source>
