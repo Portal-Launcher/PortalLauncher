@@ -64,12 +64,19 @@ After 2.3.1.
 - Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
 - Profiles no longer show how many people somebody follows. Only you see who you follow, under "Friends and followers" in
   the menu of your profile. (service) (website)
+- **Your profile is the page others see.** Edit profile no longer opens a form: you type your nickname, description and
+  location right on your banner and pick the background, cape and links under it, with the rest of your profile in view. You
+  can also click a line to change it. "View as" is always on top, so you can check what a friend or everyone sees.
+- Profiles show the most played packs first, with friends, links and comments beside them.
+- The shadow over the background of a profile takes its colour from the picture. You can turn it off when you choose your
+  background, and others see it that way too. (service)
 - **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.
 - Updates and low disk space are in the bell now. Home says it too when less than 2 GB is left.
 - With nobody online, friends take one line on Home.
-- The banner on Home is darkened in its picture's own colour and only behind the words. "Continue in ..." shows a larger
+- The banner on Home is darkened in its picture's own colour and only behind the words. Portal's own scenes and your
+  screenshots do it too. "Continue in ..." shows a larger
   picture of the world.
 - Play stays in the same place when an update or an invite shows up.
 - **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
@@ -113,6 +120,12 @@ After 2.3.1.
 
 ### Profiles (`launcher/qml/Portal/people/`)
 
+- Your own profile and everybody else's are one page, `ProfilePage.qml`. Keep them the same: what only you need goes into the
+  editing. The lines are written in `ProfileBanner.qml`, what is picked is in `ProfileEdit.qml`, which also holds the draft.
+- The website still edits a profile with a form.
+- "Background shadow" is kept as `pins.shadow` in the service, which is online. The website keeps the choice when it saves a
+  profile, but does not show or offer it yet.
+- Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
@@ -155,6 +168,8 @@ After 2.3.1.
   soon after it. Somebody who was on a server first and in the world at the end still gets the whole time under the world.
 - Quick play's lists count rows (`model: rows.length`) so that a server answering does not draw them anew.
 - Open: a world kept first stays noted after its pack is deleted. A new one with the same folder names would start out first.
+- The banner's dark takes its colour from the left of the picture that is showing (`HomeShade`, `Feed.colorOf`), whatever
+  picture that is.
 - The banner shows a screenshot of a world only when Portal is sure where it was taken (`placeKey`). For a world still
   called "New World" that is often not the case, and the banner then stays as it is.
 - Home and an instance's own page can show the screenshots of the same pack at once. They share one book of stars and
