@@ -197,6 +197,27 @@ class HomeScanTest : public QObject {
         QCOMPARE(scan.worlds[0].name, QString("Good"));
     }
 
+    void aWorldThatIsKeptFirstIsThereHoweverOldItIs()
+    {
+        QTemporaryDir dir;
+        const QString saves = dir.path() + "/saves";
+        const qint64 base = 1'750'000'000'000;
+        for (int i = 0; i < 9; i++) {
+            makeWorld(saves, QString("folder%1").arg(i), QString("World %1").arg(i), base + i * 100'000, 0);
+            QFile level(saves + QString("/folder%1/level.dat").arg(i));
+            QVERIFY(level.open(QIODevice::ReadWrite));
+            QVERIFY(level.setFileTime(QDateTime::fromMSecsSinceEpoch(base + i * 100'000), QFileDevice::FileModificationTime));
+        }
+
+        const Scan plain = scanInstance(dir.path());
+        QCOMPARE(plain.worlds.size(), worldsPerInstance);
+        // Kept since the last look, with nothing else changed: the old result does not hold.
+        const Scan kept = scanInstance(dir.path(), &plain, { "folder0" });
+        QCOMPARE(kept.worlds.size(), worldsPerInstance + 1);
+        QCOMPARE(kept.worlds.last().folder, QString("folder0"));
+        QCOMPARE(kept.worlds.first().folder, QString("folder8"));
+    }
+
     void theCacheIsUsedUntilSomethingChanges()
     {
         QTemporaryDir dir;

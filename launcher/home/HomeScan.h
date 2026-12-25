@@ -38,7 +38,8 @@ constexpr int worldsPerInstance = 4;
 
 // Reads <gameRoot>/saves and <gameRoot>/servers.dat. `cached` is a result from an
 // earlier call for the same instance; when nothing changed since it is returned as is.
-Scan scanInstance(const QString& gameRoot, const Scan* cached = nullptr);
+// The folders in `keep` are in the result however long ago they were played.
+Scan scanInstance(const QString& gameRoot, const Scan* cached = nullptr, const QStringList& keep = {});
 
 // The server list of a servers.dat file, entries without an address left out. Empty
 // for a missing or unreadable file.
