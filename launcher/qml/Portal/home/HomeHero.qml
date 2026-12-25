@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "Shade.js" as Shade
 import "../stats/StatsWords.js" as Words
 
 // Jump back in: the instance you played last, as wide art with the way back
@@ -71,10 +72,13 @@ FocusScope {
     // Where the way back into a world leads, as a small picture; empty shows its icon.
     property url chipView
     // The dark behind the words, in the picture's own colour.
-    readonly property color shade: {
-        // One of Portal's own scenes has the pack's colour, which is not the scene's.
-        const from = instance !== null && String(instance.cover).length > 0 && String(poster).length === 0 ? instance.coverColor : Theme.obsidian
-        return from.a === 0 || from.hsvHue < 0 ? Theme.obsidian : Qt.hsva(from.hsvHue, Math.min(0.85, 0.35 + from.hsvSaturation), 0.17, 1)
+    property color shade: {
+        // Asked again once the picture shows, and once it has been read.
+        const there = art.ready || !art.ready
+        return Shade.of(there && Feed.picturesRead >= 0 ? Feed.colorOf(glimpsed.shown ? glimpsed.held : art.source) : Theme.obsidian, Theme.obsidian)
+    }
+    Behavior on shade {
+        ColorAnimation { duration: Theme.slow }
     }
     readonly property string why: {
         if (!instance)
@@ -223,7 +227,8 @@ FocusScope {
         active: started
         visible: opacity > 0
         // Not before it has been read, or the banner would go dark in between.
-        opacity: wanted && item !== null && item.ready ? 1 : 0
+        readonly property bool shown: wanted && item !== null && item.ready
+        opacity: shown ? 1 : 0
         sourceComponent: HomeArt {
             source: glimpsed.held
             scrim: art.scrim
