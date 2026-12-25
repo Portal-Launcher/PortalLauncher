@@ -23,7 +23,8 @@ class Friends;
 //
 // Who is in game is not listed person by person: everyone playing the same thing is one
 // "session" row, named for what they play, with the people in members ({ userId, name, avatar,
-// minecraftName, minecraftUuid }) and the first of them in userId. Its count is how many.
+// minecraftName, minecraftUuid }) and the first of them in userId. Its count is how many. With `people` on,
+// the same people stand in the same order as "friend" rows.
 class FriendsView : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
@@ -31,6 +32,9 @@ class FriendsView : public QAbstractListModel {
     Q_PROPERTY(QString label READ label WRITE setLabel NOTIFY labelChanged)
     // The friend whose game stands first among the ones being played: the one most worth joining.
     Q_PROPERTY(QString lead READ lead WRITE setLead NOTIFY leadChanged)
+    // Everybody has a row of their own, also those in game: whoever plays together stands together, and there are no
+    // "session" rows.
+    Q_PROPERTY(bool people READ people WRITE setPeople NOTIFY peopleChanged)
     Q_PROPERTY(QVariantMap folded READ folded NOTIFY foldedChanged)
     Q_PROPERTY(QAbstractItemModel* rows READ rows CONSTANT)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -83,6 +87,8 @@ class FriendsView : public QAbstractListModel {
     void setLabel(const QString& label);
     QString lead() const { return m_lead; }
     void setLead(const QString& userId);
+    bool people() const { return m_people; }
+    void setPeople(bool on);
     QVariantMap folded() const { return m_folded; }
     QAbstractItemModel* rows() { return this; }
     int count() const { return static_cast<int>(m_rows.size()); }
@@ -105,6 +111,7 @@ class FriendsView : public QAbstractListModel {
     void searchChanged();
     void labelChanged();
     void leadChanged();
+    void peopleChanged();
     void foldedChanged();
     void countChanged();
     void settledChanged();
@@ -159,6 +166,7 @@ class FriendsView : public QAbstractListModel {
     QString m_label;
     QString m_lead;
     QStringList m_words;
+    bool m_people = false;
     QVariantMap m_folded;
     QList<Row> m_rows;
     QHash<QString, QString> m_lastPresence;

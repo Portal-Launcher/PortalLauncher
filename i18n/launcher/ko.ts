@@ -10894,6 +10894,216 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
+    <name>FriendBetween</name>
+    <message>
+        <source>You and %1</source>
+        <translation>나와 %1 님</translation>
+    </message>
+    <message>
+        <source>Shared pack, update ready</source>
+        <translation>공유 팩, 업데이트 있음</translation>
+    </message>
+    <message numerus="yes">
+        <source>Shared pack, %Ln changes</source>
+        <translation>
+            <numerusform>공유 팩, 변경 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared pack</source>
+        <translation>공유 팩</translation>
+    </message>
+    <message>
+        <source>Last played together %1</source>
+        <translation>마지막으로 함께 플레이: %1</translation>
+    </message>
+    <message>
+        <source>%1 knows them too</source>
+        <translation>%1 님도 아는 사이예요</translation>
+    </message>
+    <message>
+        <source>%1 know them too</source>
+        <comment>several people, as in &quot;Juniper and Novaa&quot;</comment>
+        <translation>%1 님도 아는 사이예요</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>%1부터 친구</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>참가할 수 있게 되면 알림 받기</translation>
+    </message>
+    <message>
+        <source>Share a pack with them, and it shows up here.</source>
+        <translation>이 친구와 팩을 공유하면 여기에 표시돼요.</translation>
+    </message>
+    <message>
+        <source>Recent activity</source>
+        <translation>최근 활동</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>%1만</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>모든 친구</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
+        <translation>지금은 Portal에 연결할 수 없어요. 다시 연결되면 불러와요.</translation>
+    </message>
+    <message>
+        <source>Nothing new.</source>
+        <translation>새 소식이 없어요.</translation>
+    </message>
+    <message>
+        <source>%1 has a new skin</source>
+        <translation>%1 님이 새 스킨을 입었어요</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 님이 %2을(를) 추천해요</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 님이 %2을(를) 추천하지 않아요</translation>
+    </message>
+    <message>
+        <source>%1 commented on your profile</source>
+        <translation>%1 님이 내 프로필에 댓글을 남겼어요</translation>
+    </message>
+    <message>
+        <source>Has a new skin</source>
+        <translation>새 스킨을 입었어요</translation>
+    </message>
+    <message>
+        <source>Recommends %1</source>
+        <translation>추천 %1개</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t recommend %1</source>
+        <translation>비추천 %1개</translation>
+    </message>
+    <message>
+        <source>Commented on your profile</source>
+        <translation>내 프로필에 댓글을 남겼어요</translation>
+    </message>
+    <message>
+        <source>Show more</source>
+        <translation>더 보기</translation>
+    </message>
+    <message>
+        <source>Packs you both have</source>
+        <translation>둘 다 가지고 있는 팩</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>비교</translation>
+    </message>
+    <message>
+        <source>A pack no longer listed</source>
+        <translation>더 이상 목록에 없는 팩</translation>
+    </message>
+    <message>
+        <source>%1, theirs %2</source>
+        <comment>&quot;54 hours, theirs 71&quot;: your time in a pack, and a friend&apos;s</comment>
+        <translation>나 %1, 친구 %2</translation>
+    </message>
+</context>
+<context>
+    <name>FriendLead</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>삭제된 계정</translation>
+    </message>
+    <message>
+        <source>You have this pack</source>
+        <translation>이 팩이 있어요</translation>
+    </message>
+    <message>
+        <source>You were invited</source>
+        <translation>초대를 받았어요</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have this pack</source>
+        <translation>이 팩이 없어요</translation>
+    </message>
+    <message>
+        <source>Their world is open to friends</source>
+        <translation>친구에게 세계가 공개되어 있어요</translation>
+    </message>
+    <message>
+        <source>Their world is open. If you need their mods, Portal offers to install them.</source>
+        <translation>월드가 열려 있어요. 필요한 모드가 있으면 Portal이 설치를 제안해요.</translation>
+    </message>
+    <message>
+        <source>In their own world. You can ask to join.</source>
+        <translation>자기 세계에 있어요. 참가를 요청할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>You can ask to join. If you need their mods, Portal offers to install them.</source>
+        <translation>참가를 요청할 수 있어요. 필요한 모드가 있으면 Portal이 설치를 제안해요.</translation>
+    </message>
+    <message>
+        <source>You last played %1 together.</source>
+        <translation>마지막으로 함께 플레이한 것은 %1이에요.</translation>
+    </message>
+    <message>
+        <source>%1 is playing %2</source>
+        <translation>%1 님이 %2 플레이 중</translation>
+    </message>
+    <message>
+        <source>%1 is playing</source>
+        <translation>%1 님이 플레이 중</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>자리 비움</translation>
+    </message>
+    <message>
+        <source>In Portal</source>
+        <translation>Portal에서</translation>
+    </message>
+    <message>
+        <source>Last online %1</source>
+        <translation>마지막 접속 %1</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>오프라인</translation>
+    </message>
+    <message>
+        <source>Get this pack</source>
+        <translation>이 팩 받기</translation>
+    </message>
+    <message>
+        <source>Find this pack</source>
+        <translation>이 팩 찾기</translation>
+    </message>
+    <message>
+        <source>Opens %1 in Discover, at the version they play</source>
+        <translation>탐색에서 친구가 플레이하는 버전으로 %1을(를) 열어요</translation>
+    </message>
+    <message>
+        <source>Search Discover for %1</source>
+        <translation>탐색에서 %1 검색</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>팩에 초대</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>프로필</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>더 보기</translation>
+    </message>
+</context>
+<context>
     <name>FriendNotesDialog</name>
     <message>
         <source>Your notes on %1</source>
@@ -10942,6 +11152,37 @@ Are you sure you want to do this?</source>
     <message>
         <source>Save</source>
         <translation>저장</translation>
+    </message>
+</context>
+<context>
+    <name>FriendPick</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>삭제된 계정</translation>
+    </message>
+    <message>
+        <source>Can ask</source>
+        <translation>요청 가능</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>참가 가능</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>자리 비움</translation>
+    </message>
+    <message>
+        <source>In Portal</source>
+        <translation>Portal에서</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>즐겨찾기</translation>
     </message>
 </context>
 <context>
@@ -11356,114 +11597,6 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
-    <name>FriendRequests</name>
-    <message>
-        <source>Friend requests</source>
-        <translation>친구 요청</translation>
-    </message>
-    <message>
-        <source>Requests you sent</source>
-        <translation>보낸 요청</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>%1 요청함</translation>
-    </message>
-    <message>
-        <source>You asked %1</source>
-        <translation>%1 요청 보냄</translation>
-    </message>
-    <message>
-        <source>%1 wants to be friends</source>
-        <translation>%1 님이 친구가 되고 싶어 해요</translation>
-    </message>
-    <message>
-        <source>Request sent to %1</source>
-        <translation>%1 님에게 요청을 보냈어요</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>거절</translation>
-    </message>
-    <message>
-        <source>Decline %1</source>
-        <translation>%1 님 거절</translation>
-    </message>
-    <message>
-        <source>Accept</source>
-        <translation>수락</translation>
-    </message>
-    <message>
-        <source>Accept %1</source>
-        <translation>%1 님 수락</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
-        <source>Cancel request to %1</source>
-        <translation>%1 님에게 보낸 요청 취소</translation>
-    </message>
-    <message>
-        <source>Show fewer</source>
-        <translation>간단히 보기</translation>
-    </message>
-    <message numerus="yes">
-        <source>Show %Ln more</source>
-        <translation>
-            <numerusform>%Ln개 더 보기</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>FriendRow</name>
-    <message>
-        <source>Deleted account</source>
-        <translation>삭제된 계정</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>Account deleted</source>
-        <translation>삭제된 계정</translation>
-    </message>
-    <message>
-        <source>Deleted Modrinth account</source>
-        <translation>삭제된 Modrinth 계정</translation>
-    </message>
-    <message>
-        <source>Away</source>
-        <translation>자리 비움</translation>
-    </message>
-    <message>
-        <source>Online</source>
-        <translation>온라인</translation>
-    </message>
-    <message>
-        <source>Last online %1</source>
-        <translation>마지막 접속 %1</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>오프라인</translation>
-    </message>
-    <message>
-        <source>Favorite. %1</source>
-        <translation>즐겨찾기. %1</translation>
-    </message>
-    <message>
-        <source>Invite to a pack</source>
-        <translation>팩에 초대</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>더 보기</translation>
-    </message>
-</context>
-<context>
     <name>FriendSectionHeader</name>
     <message>
         <source>%1, %2</source>
@@ -11479,50 +11612,111 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
-    <name>FriendTile</name>
+    <name>FriendWaiting</name>
     <message>
-        <source>Deleted account</source>
-        <translation>삭제된 계정</translation>
+        <source>Decline</source>
+        <translation>거절</translation>
     </message>
     <message>
-        <source>Account deleted</source>
-        <translation>삭제된 계정</translation>
+        <source>Friend request</source>
+        <translation>친구 요청</translation>
     </message>
     <message>
-        <source>Deleted Modrinth account</source>
-        <translation>삭제된 Modrinth 계정</translation>
+        <source>Accept</source>
+        <translation>수락</translation>
     </message>
     <message>
-        <source>Away</source>
-        <translation>자리 비움</translation>
+        <source>Accept %1</source>
+        <translation>%1 님 수락</translation>
     </message>
     <message>
-        <source>Online</source>
-        <translation>온라인</translation>
+        <source>Decline %1</source>
+        <translation>%1 님 거절</translation>
     </message>
     <message>
-        <source>Last online %1</source>
-        <translation>마지막 접속 %1</translation>
+        <source>%1 wants to be friends</source>
+        <translation>%1 님이 친구가 되고 싶어 해요</translation>
     </message>
     <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
+        <source>Invites you to %1</source>
+        <translation>%1에 초대했어요</translation>
     </message>
     <message>
-        <source>Offline</source>
-        <translation>오프라인</translation>
+        <source>You are invited to this pack</source>
+        <translation>이 팩에 초대받았어요</translation>
     </message>
     <message>
-        <source>Favorite. %1</source>
-        <translation>즐겨찾기. %1</translation>
+        <source>Install</source>
+        <translation>설치</translation>
     </message>
     <message>
-        <source>More</source>
-        <translation>더 보기</translation>
+        <source>Install %1</source>
+        <translation>%1 설치</translation>
     </message>
     <message>
-        <source>Invite to a pack</source>
-        <translation>팩에 초대</translation>
+        <source>Decline the invite to %1</source>
+        <translation>%1 초대 거절</translation>
+    </message>
+    <message>
+        <source>%1 invited you to %2</source>
+        <translation>%1 님이 %2에 초대했어요</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>간단히 보기</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>%Ln개 더 보기</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FriendsBegin</name>
+    <message>
+        <source>Play with friends</source>
+        <translation>친구와 함께 플레이</translation>
+    </message>
+    <message>
+        <source>Add someone by their Minecraft name. If they don&apos;t use Portal yet, your request waits for them.</source>
+        <translation>Minecraft 이름으로 추가하세요. 아직 Portal을 쓰지 않는 사람이라면 요청이 기다리고 있을 거예요.</translation>
+    </message>
+    <message>
+        <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
+        <translation>Modrinth 사용자 이름으로 친구를 추가하세요. 친구가 온라인일 때와 무엇을 플레이하는지 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Add friend</source>
+        <translation>친구 추가</translation>
+    </message>
+    <message>
+        <source>Copy link to your profile</source>
+        <translation>내 프로필 링크 복사</translation>
+    </message>
+    <message>
+        <source>Join their world</source>
+        <translation>친구의 월드에 참가</translation>
+    </message>
+    <message>
+        <source>One click, no server needed.</source>
+        <translation>클릭 한 번이면 돼요. 서버는 필요 없어요.</translation>
+    </message>
+    <message>
+        <source>Play the same pack</source>
+        <translation>같은 팩으로 플레이</translation>
+    </message>
+    <message>
+        <source>When you change something, they get the update.</source>
+        <translation>내가 무언가 바꾸면 친구도 업데이트를 받아요.</translation>
+    </message>
+    <message>
+        <source>See their profile</source>
+        <translation>친구의 프로필 보기</translation>
+    </message>
+    <message>
+        <source>Their skins, favorite packs and statistics.</source>
+        <translation>스킨, 좋아하는 팩, 통계.</translation>
     </message>
 </context>
 <context>
@@ -11815,14 +12009,6 @@ Are you sure you want to do this?</source>
         <translation>친구</translation>
     </message>
     <message>
-        <source>Your Portal account</source>
-        <translation>내 Portal 계정</translation>
-    </message>
-    <message>
-        <source>Your Modrinth account</source>
-        <translation>내 Modrinth 계정</translation>
-    </message>
-    <message>
         <source>Your Minecraft account, on Portal</source>
         <translation>Portal에서 쓰는 내 Minecraft 계정</translation>
     </message>
@@ -11863,24 +12049,12 @@ Are you sure you want to do this?</source>
         <translation>&quot;%1&quot;와(과) 일치하는 친구가 없어요</translation>
     </message>
     <message>
-        <source>Only some of your friends are shown.</source>
-        <translation>친구 중 일부만 표시되고 있어요.</translation>
-    </message>
-    <message>
-        <source>If this is someone&apos;s Minecraft name, you can look them up.</source>
-        <translation>누군가의 Minecraft 이름이라면 찾아볼 수 있어요.</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>켜기</translation>
     </message>
     <message>
         <source>Add friend</source>
         <translation>친구 추가</translation>
-    </message>
-    <message>
-        <source>Check the spelling, or search by the pack someone is playing.</source>
-        <translation>철자를 확인하거나 친구가 플레이 중인 팩으로 검색해 보세요.</translation>
     </message>
     <message>
         <source>Open %1&apos;s profile</source>
@@ -11897,22 +12071,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Portal can&apos;t be reached</source>
         <translation>Portal에 연결할 수 없어요</translation>
-    </message>
-    <message>
-        <source>No friends yet</source>
-        <translation>아직 친구 없음</translation>
-    </message>
-    <message>
-        <source>Add someone by their Minecraft name. If they do not use Portal yet, your request waits for them. You will see when they are online and what they are playing.</source>
-        <translation>Minecraft 이름으로 친구를 추가하세요. 아직 Portal을 쓰지 않으면 요청이 기다려요. 친구가 온라인일 때와 무엇을 플레이하는지 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
-        <translation>Modrinth 사용자 이름으로 친구를 추가하세요. 친구가 온라인일 때와 무엇을 플레이하는지 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Shared with friends</source>
-        <translation>친구와 공유</translation>
     </message>
     <message>
         <source>From Modrinth</source>
@@ -11945,10 +12103,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Show more players</source>
         <translation>플레이어 더 보기</translation>
-    </message>
-    <message>
-        <source>Players you meet in your game show up here.</source>
-        <translation>게임에서 만난 플레이어가 여기 표시돼요.</translation>
     </message>
     <message>
         <source>Not signed in to Modrinth</source>
@@ -12047,14 +12201,6 @@ Are you sure you want to do this?</source>
         <translation>플레이어 찾기</translation>
     </message>
     <message>
-        <source>Show friends as cards</source>
-        <translation>친구를 카드로 보기</translation>
-    </message>
-    <message>
-        <source>Show friends as a list</source>
-        <translation>친구를 목록으로 보기</translation>
-    </message>
-    <message>
         <source>Search friends or any player</source>
         <translation>친구 또는 플레이어 검색</translation>
     </message>
@@ -12071,16 +12217,68 @@ Are you sure you want to do this?</source>
         <translation>인터넷 연결이나 Portal 서버의 문제일 수 있어요. Portal이 응답하면 친구가 다시 표시되고, 게임은 계속할 수 있어요.</translation>
     </message>
     <message>
-        <source>Recent activity</source>
-        <translation>최근 활동</translation>
-    </message>
-    <message>
         <source>Shared worlds</source>
         <translation>공유 세계</translation>
     </message>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>아직 Portal을 쓰지 않아요. Portal에 로그인하면 친구에 추가돼요.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>더 보기</translation>
+    </message>
+    <message>
+        <source>Search friends</source>
+        <translation>친구 검색</translation>
+    </message>
+    <message>
+        <source>No friends yet.</source>
+        <translation>아직 친구가 없어요.</translation>
+    </message>
+    <message>
+        <source>No friends yet. Players you meet in your game show up here too.</source>
+        <translation>아직 친구가 없어요. 게임에서 만난 플레이어도 여기에 표시돼요.</translation>
+    </message>
+    <message>
+        <source>Requests you sent</source>
+        <translation>보낸 요청</translation>
+    </message>
+    <message>
+        <source>You asked %1</source>
+        <translation>%1 요청 보냄</translation>
+    </message>
+    <message>
+        <source>Cancel request to %1</source>
+        <translation>%1 님에게 보낸 요청 취소</translation>
+    </message>
+    <message>
+        <source>Seen %1</source>
+        <translation>%1 봄</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>추가</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>연결</translation>
+    </message>
+    <message>
+        <source>Add %1 as a friend</source>
+        <translation>%1 님을 친구로 추가</translation>
+    </message>
+    <message>
+        <source>Link %1 to a friend</source>
+        <translation>%1 님을 친구와 연결</translation>
+    </message>
+    <message>
+        <source>Copied the link to your profile</source>
+        <translation>내 프로필 링크를 복사했어요</translation>
+    </message>
+    <message>
+        <source>People who open it have to sign in, and only see what your profile shows them.</source>
+        <translation>링크를 연 사람은 로그인해야 하고, 내 프로필이 보여 주는 것만 볼 수 있어요.</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -21373,8 +21571,8 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
         <translation>%1 님의 세계에 참가하는 중</translation>
     </message>
     <message>
-        <source>%1&apos;s world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
-        <translation>%1 님의 세계가 친구에게 공개돼 있어요. Portal이 게임을 시작하고 접속시켜 줘요. 두 PC가 직접 연결되므로 서로의 인터넷 주소를 볼 수 있어요.</translation>
+        <source>Portal starts the game. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
+        <translation>Portal이 게임을 시작해요. 두 PC가 직접 연결되므로 서로의 인터넷 주소를 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other&apos;s internet address.</source>
@@ -21748,37 +21946,6 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     <message>
         <source>Use system regional standards</source>
         <translation>시스템 지역 표준 사용</translation>
-    </message>
-</context>
-<context>
-    <name>LatelyShelf</name>
-    <message>
-        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
-        <translation>지금은 Portal에 연결할 수 없어요. 다시 연결되면 불러와요.</translation>
-    </message>
-    <message>
-        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
-        <translation>새 소식이 없어요. 친구가 새 스킨을 입거나 무언가를 추천하면 여기에 나타나요.</translation>
-    </message>
-    <message>
-        <source>%1 has a new skin</source>
-        <translation>%1 님이 새 스킨을 입었어요</translation>
-    </message>
-    <message>
-        <source>%1 recommends %2</source>
-        <translation>%1 님이 %2을(를) 추천해요</translation>
-    </message>
-    <message>
-        <source>%1 doesn&apos;t recommend %2</source>
-        <translation>%1 님이 %2을(를) 추천하지 않아요</translation>
-    </message>
-    <message>
-        <source>%1 commented on your profile</source>
-        <translation>%1 님이 내 프로필에 댓글을 남겼어요</translation>
-    </message>
-    <message>
-        <source>Show more</source>
-        <translation>더 보기</translation>
     </message>
 </context>
 <context>
@@ -23641,6 +23808,10 @@ Reason:
     <message>
         <source>Skin, %1</source>
         <translation>스킨, %1</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>숨김</translation>
     </message>
 </context>
 <context>
@@ -27968,12 +28139,16 @@ Your own files are never modified.</source>
         <translation>내 프로필에 새 댓글 %1개</translation>
     </message>
     <message>
-        <source>Friends can now see your skins and comment on your profile</source>
-        <translation>이제 친구가 내 스킨을 보고 프로필에 댓글을 쓸 수 있어요</translation>
+        <source>You can turn that off in Settings.</source>
+        <translation>설정에서 끌 수 있어요.</translation>
     </message>
     <message>
-        <source>Each new skin you wear is added to your profile. You can turn either off in Settings.</source>
-        <translation>새로 착용하는 스킨이 프로필에 추가돼요. 둘 다 설정에서 끌 수 있어요.</translation>
+        <source>Everyone can now see your previous names, skins and capes</source>
+        <translation>이제 누구나 내 이전 이름, 스킨, 망토를 볼 수 있어요</translation>
+    </message>
+    <message>
+        <source>You can hide any previous name or skin on your profile.</source>
+        <translation>이전 이름이나 스킨은 프로필에서 하나씩 숨길 수 있어요.</translation>
     </message>
     <message>
         <source>Your profile now shows who your friends and followers are</source>
@@ -27990,6 +28165,10 @@ Your own files are never modified.</source>
     <message>
         <source>Read</source>
         <translation>읽기</translation>
+    </message>
+    <message>
+        <source>Friends can now comment on your profile</source>
+        <translation>이제 친구가 내 프로필에 댓글을 쓸 수 있어요</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -32128,6 +32307,10 @@ Are you sure?</source>
     <message>
         <source>In game now</source>
         <translation>지금 게임 중</translation>
+    </message>
+    <message>
+        <source>Playing</source>
+        <translation>플레이 중</translation>
     </message>
     <message>
         <source>Online</source>
@@ -39947,6 +40130,30 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Portal 스태프가 프로필에서 삭제했어요. 배경과 망토는 계속 바꿀 수 있어요.</translation>
     </message>
     <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>숨긴 이름을 빼고 누구나 내 이전 이름을 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>숨김</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>표시</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>숨기기</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>%1 표시</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>%1 숨기기</translation>
+    </message>
+    <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
         <translation>다른 곳에서도 바꾼 항목이 있어요: %1. 여기서 저장하면 여기 있는 내용으로 바뀌어요.</translation>
     </message>
@@ -39991,20 +40198,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>이전 이름</translation>
     </message>
     <message>
-        <source>Deleting a name can&apos;t be undone.</source>
-        <translation>삭제한 이름은 되돌릴 수 없어요.</translation>
-    </message>
-    <message>
         <source>Background shadow</source>
         <translation>배경 그림자</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>삭제</translation>
-    </message>
-    <message>
-        <source>Delete %1</source>
-        <translation>%1 삭제</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -40343,24 +40538,44 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>이름</translation>
     </message>
     <message>
-        <source>Now</source>
-        <translation>지금</translation>
+        <source>Previous names</source>
+        <translation>이전 이름</translation>
     </message>
     <message>
-        <source>Until %1</source>
-        <translation>%1까지</translation>
+        <source>Hidden</source>
+        <translation>숨김</translation>
+    </message>
+    <message>
+        <source>Changed to this name: %1</source>
+        <translation>이 이름으로 바꾼 날: %1</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>표시</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>숨기기</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>%1 표시</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>%1 숨기기</translation>
+    </message>
+    <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>숨긴 이름을 빼고 누구나 내 이전 이름을 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>Mojang은 더 이상 예전 이름을 알려 주지 않아요. Portal은 플레이어가 이름을 바꾸는 것을 볼 때 추가하므로, 더 오래된 이름은 빠져 있을 수 있고 날짜가 실제보다 늦을 수 있어요.</translation>
     </message>
     <message>
         <source>Seen on this PC %1</source>
         <translation>이 PC에서 %1에 확인</translation>
-    </message>
-    <message>
-        <source>Date unknown</source>
-        <translation>날짜 알 수 없음</translation>
-    </message>
-    <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>Mojang은 더 이상 예전 이름을 알려 주지 않아요. Portal은 플레이어가 이름을 바꾸는 것을 볼 때 추가하므로, 더 오래된 이름은 빠져 있을 수 있어요.</translation>
     </message>
 </context>
 <context>
@@ -40447,10 +40662,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>통계</translation>
-    </message>
-    <message>
-        <source>Previous skins</source>
-        <translation>이전 스킨</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40645,6 +40856,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>이 페이지를 친구에게 공개할까요?</translation>
     </message>
     <message>
+        <source>They would see what you wrote, your badges and the friends you share.</source>
+        <translation>친구는 내가 쓴 글, 배지, 함께 아는 친구를 볼 수 있게 돼요.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
+        <translation>친구는 내가 쓴 글, 플레이 시간, 첫 순간, 통계, 팩과 함께 배지와 함께 아는 친구를 볼 수 있게 돼요.</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes are always public.</source>
+        <translation>이전 이름, 스킨, 망토는 항상 공개돼 있어요.</translation>
+    </message>
+    <message>
         <source>Show my friends</source>
         <translation>친구에게 공개</translation>
     </message>
@@ -40659,6 +40882,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>아직 친구에게 보이는 것이 없어요</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>Portal을 쓰지 않거나 프로필의 나머지를 비공개로 해 둔 플레이어예요. 스킨, 망토, 이름은 옷장에 있어요.</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep their profile private. You can still see their skin, cape and names.</source>
@@ -40699,10 +40926,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>%1 with a date, %2 from before or elsewhere</source>
         <translation>날짜가 있는 기록 %1, 그 전이나 다른 곳에서 %2</translation>
-    </message>
-    <message>
-        <source>See the wardrobe</source>
-        <translation>옷장 보기</translation>
     </message>
     <message>
         <source>All reviews</source>
@@ -40767,14 +40990,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You hear about what they make public. They can see that you follow them.</source>
         <translation>상대방이 모두에게 공개한 소식을 받아 봐요. 내가 팔로우하는 것은 상대방도 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
-        <translation>친구는 내가 쓴 글, 배지, 망토, 이전 이름, 함께 아는 친구를 볼 수 있게 돼요.</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>친구는 내가 쓴 글, 플레이 시간, 첫 순간, 통계, 팩과 함께 배지, 망토, 이전 이름, 함께 아는 친구를 볼 수 있게 돼요.</translation>
     </message>
     <message>
         <source>Choose who sees it</source>
@@ -40859,6 +41074,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Block %1?</source>
         <translation>%1 님을 차단할까요?</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>이전 이름, 스킨, 망토는 계속 공개돼요.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -40976,12 +41195,36 @@ HTTP 상태: %2</translation>
         <translation>먼저 Minecraft 계정으로 로그인하세요.</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>표시</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>숨기기</translation>
+    </message>
+    <message>
+        <source>Everyone will see this skin on your profile</source>
+        <translation>누구나 내 프로필에서 이 스킨을 보게 돼요</translation>
+    </message>
+    <message>
+        <source>Nobody else will see this skin on your profile</source>
+        <translation>다른 사람은 내 프로필에서 이 스킨을 볼 수 없게 돼요</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>더 보기</translation>
     </message>
     <message>
         <source>Skins</source>
         <translation>스킨</translation>
+    </message>
+    <message>
+        <source>Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.</source>
+        <translation>새로 착용하는 스킨이 모두 여기에 추가되고, 누구나 볼 수 있어요. 예전 스킨을 숨기려면 클릭하고 &apos;숨기기&apos;를 고르세요.</translation>
+    </message>
+    <message>
+        <source>Everyone can see your capes. Portal adds a cape when it sees you wear it.</source>
+        <translation>내 망토는 누구나 볼 수 있어요. Portal은 내가 착용한 것을 확인한 망토를 추가해요.</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
@@ -41026,14 +41269,6 @@ HTTP 상태: %2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>옷장에 사본을 저장해요</translation>
-    </message>
-    <message>
-        <source>Portal isn&apos;t saving your skins. You can turn that on in Settings, under Your profile.</source>
-        <translation>Portal이 스킨을 저장하지 않고 있어요. 설정의 &apos;내 프로필&apos;에서 켤 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Every new skin you wear is added here. You can delete any of them.</source>
-        <translation>새로 착용하는 스킨이 모두 여기에 추가돼요. 어떤 것이든 삭제할 수 있어요.</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -43640,31 +43875,6 @@ Update now?</source>
     </message>
 </context>
 <context>
-    <name>RecentPlayerTile</name>
-    <message>
-        <source>Linked to %1</source>
-        <translation>%1 님과 연결됨</translation>
-    </message>
-    <message>
-        <source>Seen %1</source>
-        <translation>%1 봄</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln일</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Linked to %1. Seen in %2, %3.</source>
-        <translation>%1 님과 연결됨. %2에서 봄, %3.</translation>
-    </message>
-    <message>
-        <source>Seen in %1, %2. Select to link them to a friend.</source>
-        <translation>%1에서 봄, %2. 선택하면 친구와 연결해요.</translation>
-    </message>
-</context>
-<context>
     <name>ReportDialog</name>
     <message>
         <source>It is mean or hateful</source>
@@ -45632,57 +45842,6 @@ Are you sure?</source>
     <message>
         <source>Servers</source>
         <translation>서버</translation>
-    </message>
-</context>
-<context>
-    <name>SessionCard</name>
-    <message>
-        <source>Their world is open to friends</source>
-        <translation>친구에게 세계가 공개되어 있어요</translation>
-    </message>
-    <message>
-        <source>In their own world. You can ask to join.</source>
-        <translation>자기 세계에 있어요. 참가를 요청할 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Opens their profile</source>
-        <translation>프로필을 열어요</translation>
-    </message>
-    <message>
-        <source>%1. Select to open their profile</source>
-        <translation>%1. 선택하면 프로필을 열어요</translation>
-    </message>
-    <message>
-        <source>Only install</source>
-        <translation>설치만 하기</translation>
-    </message>
-    <message>
-        <source>Puts the pack in your library without joining</source>
-        <translation>참가하지 않고 팩을 라이브러리에 넣어요</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>거절</translation>
-    </message>
-    <message>
-        <source>Decline the invite to %1</source>
-        <translation>%1 초대 거절</translation>
-    </message>
-    <message>
-        <source>Find this pack</source>
-        <translation>이 팩 찾기</translation>
-    </message>
-    <message>
-        <source>Get this pack</source>
-        <translation>이 팩 받기</translation>
-    </message>
-    <message>
-        <source>Opens %1 in Discover, at the version they play</source>
-        <translation>탐색에서 친구가 플레이하는 버전으로 %1을(를) 열어요</translation>
-    </message>
-    <message>
-        <source>Search Discover for %1</source>
-        <translation>탐색에서 %1 검색</translation>
     </message>
 </context>
 <context>
@@ -49347,18 +49506,6 @@ Are you sure?</source>
         <translation>가장 많이 플레이한 팩이에요. Modrinth와 CurseForge의 팩만 보이고, 내가 만든 팩은 보이지 않아요.</translation>
     </message>
     <message>
-        <source>Skins</source>
-        <translation>스킨</translation>
-    </message>
-    <message>
-        <source>Capes</source>
-        <translation>망토</translation>
-    </message>
-    <message>
-        <source>Your old Minecraft names, and when Portal saw them change.</source>
-        <translation>예전 Minecraft 이름과 Portal이 변경을 확인한 날짜예요.</translation>
-    </message>
-    <message>
         <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
         <translation>내가 팔로우하는 사람의 팔로워 목록에 내가 나올지 정해요. 누구를 팔로우하는지는 내 프로필에 나오지 않아요.</translation>
     </message>
@@ -49401,6 +49548,18 @@ Are you sure?</source>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
         <translation>나만 볼 수 있어요. 플레이 통계를 계정에 보관하지 않고 있어요.</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>아직 아무도 내 프로필을 볼 수 없고, 이름, 스킨, 망토만 보여요. 볼 수 있는 사람을 고른 다음 &apos;내 프로필 공개&apos;를 누르세요.</translation>
+    </message>
+    <message>
+        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
+        <translation>Portal 친구만 내 프로필을 볼 수 있어요. 이름, 스킨, 망토는 항상 공개돼 있어요.</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>나만 내 프로필을 볼 수 있어요. 이름, 스킨, 망토, 팔로워 수는 항상 공개돼 있어요.</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49563,24 +49722,12 @@ Are you sure?</source>
         <translation>주요 통계와, 무언가를 처음 한 날짜예요.</translation>
     </message>
     <message>
-        <source>Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.</source>
-        <translation>현재 스킨과 이전 스킨이에요. 다른 사람이 착용하거나 사본을 저장할 수 있어요. 새 스킨을 저장하지 않으려면 &apos;나만&apos;을 고르세요.</translation>
-    </message>
-    <message>
         <source>Comments</source>
         <translation>댓글</translation>
     </message>
     <message>
         <source>Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.</source>
         <translation>친구가 내 프로필에 댓글을 쓸 수 있고, 나는 어떤 댓글이든 삭제할 수 있어요. 댓글을 끄려면 &apos;나만&apos;을 고르세요.</translation>
-    </message>
-    <message>
-        <source>The capes Portal has seen on you.</source>
-        <translation>Portal이 확인한 내 망토예요.</translation>
-    </message>
-    <message>
-        <source>Previous names</source>
-        <translation>이전 이름</translation>
     </message>
     <message>
         <source>Who your friends are, and how many you have.</source>
@@ -49607,20 +49754,8 @@ Are you sure?</source>
         <translation>Portal 스태프 배지는 항상 표시돼요.</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet. Choose who can, then press Show my profile.</source>
-        <translation>아직 아무도 내 프로필을 볼 수 없어요. 볼 수 있는 사람을 고른 다음 &apos;내 프로필 공개&apos;를 누르세요.</translation>
-    </message>
-    <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
         <translation>Portal 계정이 있는 모두가 내 프로필 전체를 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Only your friends on Portal can see your profile.</source>
-        <translation>Portal 친구만 내 프로필을 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
-        <translation>나만 내 프로필을 볼 수 있어요. Minecraft 이름과 스킨, 팔로워 수는 항상 공개돼 있어요.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -49629,6 +49764,18 @@ Are you sure?</source>
     <message>
         <source>Show my profile</source>
         <translation>내 프로필 공개</translation>
+    </message>
+    <message>
+        <source>Names, skins and capes</source>
+        <translation>이름, 스킨, 망토</translation>
+    </message>
+    <message>
+        <source>Everyone can always see your previous names, skins and capes. You can hide any previous name or skin in the wardrobe on your profile.</source>
+        <translation>이전 이름, 스킨, 망토는 항상 누구나 볼 수 있어요. 이전 이름이나 스킨은 프로필의 옷장에서 하나씩 숨길 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Open your wardrobe</source>
+        <translation>내 옷장 열기</translation>
     </message>
     <message>
         <source>Preview your profile</source>

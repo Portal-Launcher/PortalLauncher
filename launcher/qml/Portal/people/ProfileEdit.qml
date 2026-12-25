@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 import "../friends"
 import "PeopleLinks.js" as PeopleLinks
+import "PeopleWords.js" as PeopleWords
 
 // Your profile, being written. The page stays as everybody sees it: the lines are written where they stand, on the
 // picture (ProfileBanner), and what is picked instead of typed is picked here, right under it. Nothing goes to anybody
@@ -145,7 +146,7 @@ FocusScope {
             out.push({ key: "names", label: qsTr("Previous names") })
         return out
     }
-    // The last old name was deleted: its place is gone.
+    // The names are gone when somebody else signs in: so is their place.
     onTabsChanged: if (!tabs.some(t => t.key === tab)) tab = "background"
 
     Rectangle {
@@ -182,7 +183,7 @@ FocusScope {
             text: form.tab === "background" ? (form.page.packs.length > 0 ? qsTr("Artwork from a pack you play, or one of Portal's scenes.") : qsTr("One of Portal's scenes. Packs you play also show up here."))
                 : form.tab === "cape" ? qsTr("Pick a cape to show on your profile, or none to show the one you're wearing.")
                 : form.tab === "links" ? qsTr("Accounts you signed in to, so people know they're yours.")
-                : qsTr("Deleting a name can't be undone.")
+                : qsTr("Everyone can see your previous names, except the ones you hide.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -329,7 +330,7 @@ FocusScope {
                         width: Math.min(640, parent.width)
 
                         Repeater {
-                            model: form.page.names
+                            model: form.page.names.slice().sort((a, b) => (b.until || 0) - (a.until || 0))    // the newest first, as on the page
 
                             Item {
                                 id: oldName
@@ -342,16 +343,26 @@ FocusScope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: oldName.modelData.name
                                     role: "strong"
+                                    opacity: oldName.modelData.off ? 0.55 : 1
+                                }
+                                Label {
+                                    anchors.right: hideName.left
+                                    anchors.rightMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: oldName.modelData.off ? qsTr("Hidden") : oldName.modelData.since > 0 ? PeopleWords.day(oldName.modelData.since) : ""
+                                    color: Theme.textMuted
                                 }
                                 Button {
-                                    objectName: "editForget-" + oldName.index
+                                    id: hideName
+                                    objectName: "editName-" + oldName.index
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     size: "sm"
                                     variant: "ghost"
-                                    text: qsTr("Delete")
-                                    Accessible.name: qsTr("Delete %1").arg(oldName.modelData.name)
-                                    onClicked: People.change({ forgetName: oldName.modelData.name })
+                                    iconName: oldName.modelData.off ? "eye" : "eye-off"
+                                    text: oldName.modelData.off ? qsTr("Show") : qsTr("Hide")
+                                    Accessible.name: (oldName.modelData.off ? qsTr("Show %1") : qsTr("Hide %1")).arg(oldName.modelData.name)
+                                    onClicked: People.change(oldName.modelData.off ? { showName: oldName.modelData.name } : { hideName: oldName.modelData.name })
                                 }
                                 Rectangle {
                                     anchors.bottom: parent.bottom

@@ -23,7 +23,11 @@ After 2.3.1.
 
 - **Look up any player.** Friends, "Search friends or any player": type any Minecraft name to see their skin, cape,
   previous names and Portal profile. They don't need Portal.
-- **Previous skins, capes and names on profiles.** Portal adds them when it sees a player change them.
+- **Previous names, skins and capes for every player.** Everyone can see them, like on NameMC. Previous names are on the
+  profile, with the day the player changed to each. Skins, capes and names are together in the profile's Wardrobe tab.
+  (service) (website)
+- **Hide a previous name or skin.** Press Hide on it in the wardrobe on your profile, and only you see it. Show brings it
+  back. Capes can't be hidden. (service)
 - **Followers.** Profiles show how many followers somebody has, and who they are. You choose who can see the list. Your
   friends and how many you have can be hidden completely.
 - **Cape names.** Every official cape says what it is called and how people got it.
@@ -50,11 +54,21 @@ After 2.3.1.
 
 ### Changed
 
+- **A new Friends page.** Your friends are in a list on the left. Pick one and you see them large in what they are playing,
+  with Join, their profile and everything else right there. Point at Join and you step in beside them, in the skin you would
+  wear in that pack.
+- Under it is what the two of you share: packs you both have with the hours of each, when you last played together, friends
+  you have in common, and what they did lately. "All friends" shows everybody's activity.
+- Longer hints next to a button take a few short lines instead of one across the window, and an invite to a world names the pack.
+- Friends in the list say "Can join" or "Can ask" when you can get into their world.
+- Without friends yet, the Friends page shows how to add one and copies the link to your profile.
 - **Clearer words everywhere.** About 1,900 texts in the launcher and on the website were rewritten to be shorter and
   easier to understand, in all nine languages.
 - The guestbook on profiles is now called **Comments**.
 - Where a player is from and since when they play, use Portal and are your friend now stand in the big card of their
   profile, with their name and badges.
+- You no longer choose who sees your skins, names and capes. They are always public, except the names and skins you hide.
+  (service) (website)
 - Skins on profiles have two buttons, **Wear it** and **Save**. Click a skin again to see it without a cape.
 - "Hold" is now **Pin** for mods, and "Worlds you keep going together" are **Shared worlds**.
 - The language list only has the languages Portal is translated into.
@@ -103,6 +117,7 @@ After 2.3.1.
 
 ### Removed
 
+- The switch between cards and rows on the Friends page. There is one list now.
 - Up for a game.
 - Interests on profiles ("Into building, redstone and farming"), in the launcher and on the website. What people had
   picked is deleted. (service)
@@ -126,6 +141,13 @@ After 2.3.1.
 - "Background shadow" is kept as `pins.shadow` in the service, which is online. The website keeps the choice when it saves a
   profile, but does not show or offer it yet.
 - Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
+- Names, skins and capes are always `everyone` in the service (`ALWAYS` in `people.ts`), whatever a launcher sends. Hiding is
+  `hideName`/`showName` and `hideSkin`/`showSkin` in `PATCH /people/me`. The launcher part needs that service.
+  **That service is not live yet (December 25, 2026).** It has to be before the next release, and the website with it.
+- A cape shows only after Portal has seen it worn, because Mojang names only the cape somebody wears. Owned capes that were
+  never worn are missing. The oldest name mostly has no date.
+  A date is when Portal or Crafty saw the change, so it can be late. For a player with an account, only their own launcher
+  adds skins and names, not the people who look them up.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
@@ -141,6 +163,15 @@ After 2.3.1.
 - The text scrolls inside its browser. At its end the browser itself moves up and "More like this" comes after it (`past`).
   Never place anything by the browser's scroll position: it is a frame or more late.
 - Tried with a mouse wheel in the lab. Not tried: a touchpad, a controller, and dragging the scroll bar.
+
+### Friends page (`launcher/qml/Portal/friends/`)
+
+- `FriendsPage.qml` has the list and who is picked (`pick`), `FriendLead.qml` the picture, `FriendBetween.qml` what is under
+  it, `FriendWaiting.qml` the requests and invites, `FriendsBegin.qml` the page without friends.
+- `FriendsView.people` gives everybody a row of their own. Without it, whoever plays the same thing is one "session" row.
+- The rows' keys belong to `grip`, not to the list: a `ListView` gives the keyboard to the row it goes to.
+- A friend whose Minecraft name isn't known (only with friends from Modrinth) has no figure in the picture.
+- Tried in the lab with a mouse and a keyboard. Not tried: a controller, and joining a real friend's world from here.
 
 ### Comparing with friends
 
