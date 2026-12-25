@@ -39742,39 +39742,39 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Add a nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>닉네임 추가</translation>
     </message>
     <message>
         <source>Nickname</source>
-        <translation type="unfinished">닉네임</translation>
+        <translation>닉네임</translation>
     </message>
     <message>
         <source>Add pronouns</source>
-        <translation type="unfinished"></translation>
+        <translation>대명사 추가</translation>
     </message>
     <message>
         <source>Pronouns</source>
-        <translation type="unfinished">성별 대명사</translation>
+        <translation>성별 대명사</translation>
     </message>
     <message>
         <source>Change your nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>닉네임 변경</translation>
     </message>
     <message>
         <source>Add a location</source>
-        <translation type="unfinished"></translation>
+        <translation>지역 추가</translation>
     </message>
     <message>
         <source>Location</source>
-        <translation type="unfinished">지역</translation>
+        <translation>지역</translation>
     </message>
     <message>
         <source>Change your description</source>
-        <translation type="unfinished"></translation>
+        <translation>소개 변경</translation>
     </message>
     <message>
         <source>Change your location</source>
-        <translation type="unfinished"></translation>
+        <translation>지역 변경</translation>
     </message>
 </context>
 <context>
@@ -39836,7 +39836,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Cape</source>
-        <translation type="unfinished">망토</translation>
+        <translation>망토</translation>
     </message>
     <message>
         <source>You can&apos;t change what you wrote right now</source>
@@ -40574,11 +40574,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Most played</source>
-        <translation type="unfinished">가장 많이 플레이함</translation>
+        <translation>가장 많이 플레이한 팩</translation>
     </message>
     <message>
         <source>Show all</source>
-        <translation type="unfinished">모두 보기</translation>
+        <translation>모두 보기</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -40980,19 +40980,19 @@ HTTP 상태: %2</translation>
     <name>ProfileWordsField</name>
     <message>
         <source>Add a description</source>
-        <translation type="unfinished"></translation>
+        <translation>소개 추가</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation type="unfinished"></translation>
+        <translation>소개</translation>
     </message>
     <message>
         <source>%1 of 4 lines</source>
-        <translation type="unfinished">%1/4줄</translation>
+        <translation>%1/4줄</translation>
     </message>
     <message>
         <source>%1 of 300</source>
-        <translation type="unfinished">%1/300자</translation>
+        <translation>%1/300자</translation>
     </message>
 </context>
 <context>

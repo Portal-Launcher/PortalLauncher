@@ -39741,39 +39741,39 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Add a nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>添加昵称</translation>
     </message>
     <message>
         <source>Nickname</source>
-        <translation type="unfinished">昵称</translation>
+        <translation>昵称</translation>
     </message>
     <message>
         <source>Add pronouns</source>
-        <translation type="unfinished"></translation>
+        <translation>添加人称代词</translation>
     </message>
     <message>
         <source>Pronouns</source>
-        <translation type="unfinished">人称代词</translation>
+        <translation>人称代词</translation>
     </message>
     <message>
         <source>Change your nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>更改昵称</translation>
     </message>
     <message>
         <source>Add a location</source>
-        <translation type="unfinished"></translation>
+        <translation>添加所在地</translation>
     </message>
     <message>
         <source>Location</source>
-        <translation type="unfinished">所在地</translation>
+        <translation>所在地</translation>
     </message>
     <message>
         <source>Change your description</source>
-        <translation type="unfinished"></translation>
+        <translation>更改简介</translation>
     </message>
     <message>
         <source>Change your location</source>
-        <translation type="unfinished"></translation>
+        <translation>更改所在地</translation>
     </message>
 </context>
 <context>
@@ -39835,7 +39835,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Cape</source>
-        <translation type="unfinished">披风</translation>
+        <translation>披风</translation>
     </message>
     <message>
         <source>You can&apos;t change what you wrote right now</source>
@@ -40573,11 +40573,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Most played</source>
-        <translation type="unfinished">玩得最多</translation>
+        <translation>玩得最多</translation>
     </message>
     <message>
         <source>Show all</source>
-        <translation type="unfinished">全部显示</translation>
+        <translation>全部显示</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -40979,19 +40979,19 @@ HTTP 状态码：%2</translation>
     <name>ProfileWordsField</name>
     <message>
         <source>Add a description</source>
-        <translation type="unfinished"></translation>
+        <translation>添加简介</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation type="unfinished">简介</translation>
+        <translation>简介</translation>
     </message>
     <message>
         <source>%1 of 4 lines</source>
-        <translation type="unfinished">%1/4 行</translation>
+        <translation>%1/4 行</translation>
     </message>
     <message>
         <source>%1 of 300</source>
-        <translation type="unfinished">%1/300</translation>
+        <translation>%1/300</translation>
     </message>
 </context>
 <context>

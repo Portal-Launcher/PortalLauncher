@@ -40022,39 +40022,39 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     </message>
     <message>
         <source>Add a nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouter un surnom</translation>
     </message>
     <message>
         <source>Nickname</source>
-        <translation type="unfinished">Surnom</translation>
+        <translation>Surnom</translation>
     </message>
     <message>
         <source>Add pronouns</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouter des pronoms</translation>
     </message>
     <message>
         <source>Pronouns</source>
-        <translation type="unfinished">Pronoms</translation>
+        <translation>Pronoms</translation>
     </message>
     <message>
         <source>Change your nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifier votre surnom</translation>
     </message>
     <message>
         <source>Add a location</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouter une localisation</translation>
     </message>
     <message>
         <source>Location</source>
-        <translation type="unfinished">Localisation</translation>
+        <translation>Localisation</translation>
     </message>
     <message>
         <source>Change your description</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifier votre description</translation>
     </message>
     <message>
         <source>Change your location</source>
-        <translation type="unfinished"></translation>
+        <translation>Modifier votre localisation</translation>
     </message>
 </context>
 <context>
@@ -40116,7 +40116,7 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     </message>
     <message>
         <source>Cape</source>
-        <translation type="unfinished">Cape</translation>
+        <translation>Cape</translation>
     </message>
     <message>
         <source>You can&apos;t change what you wrote right now</source>
@@ -40854,11 +40854,11 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     </message>
     <message>
         <source>Most played</source>
-        <translation type="unfinished">Les plus jouées</translation>
+        <translation>Les plus joués</translation>
     </message>
     <message>
         <source>Show all</source>
-        <translation type="unfinished">Tout afficher</translation>
+        <translation>Tout afficher</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -41260,19 +41260,19 @@ Status HTTP&#xa0;: %2</translation>
     <name>ProfileWordsField</name>
     <message>
         <source>Add a description</source>
-        <translation type="unfinished"></translation>
+        <translation>Ajouter une description</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation type="unfinished">Description</translation>
+        <translation>Description</translation>
     </message>
     <message>
         <source>%1 of 4 lines</source>
-        <translation type="unfinished">%1 lignes sur 4</translation>
+        <translation>%1 lignes sur 4</translation>
     </message>
     <message>
         <source>%1 of 300</source>
-        <translation type="unfinished">%1 sur 300</translation>
+        <translation>%1 sur 300</translation>
     </message>
 </context>
 <context>

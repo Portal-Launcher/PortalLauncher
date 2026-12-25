@@ -40302,39 +40302,39 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Add a nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>Добавить никнейм</translation>
     </message>
     <message>
         <source>Nickname</source>
-        <translation type="unfinished">Никнейм</translation>
+        <translation>Никнейм</translation>
     </message>
     <message>
         <source>Add pronouns</source>
-        <translation type="unfinished"></translation>
+        <translation>Местоимения</translation>
     </message>
     <message>
         <source>Pronouns</source>
-        <translation type="unfinished">Местоимения</translation>
+        <translation>Местоимения</translation>
     </message>
     <message>
         <source>Change your nickname</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменить никнейм</translation>
     </message>
     <message>
         <source>Add a location</source>
-        <translation type="unfinished"></translation>
+        <translation>Добавить местоположение</translation>
     </message>
     <message>
         <source>Location</source>
-        <translation type="unfinished">Местоположение</translation>
+        <translation>Местоположение</translation>
     </message>
     <message>
         <source>Change your description</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменить описание</translation>
     </message>
     <message>
         <source>Change your location</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменить местоположение</translation>
     </message>
 </context>
 <context>
@@ -40396,7 +40396,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Cape</source>
-        <translation type="unfinished">Плащ</translation>
+        <translation>Плащ</translation>
     </message>
     <message>
         <source>You can&apos;t change what you wrote right now</source>
@@ -41134,11 +41134,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Most played</source>
-        <translation type="unfinished">Дольше всего в игре</translation>
+        <translation>Чаще всего играет</translation>
     </message>
     <message>
         <source>Show all</source>
-        <translation type="unfinished">Показать все</translation>
+        <translation>Показать все</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -41540,19 +41540,19 @@ HTTP Status: %2</source>
     <name>ProfileWordsField</name>
     <message>
         <source>Add a description</source>
-        <translation type="unfinished"></translation>
+        <translation>Добавить описание</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation type="unfinished">Описание</translation>
+        <translation>Описание</translation>
     </message>
     <message>
         <source>%1 of 4 lines</source>
-        <translation type="unfinished">Строк: %1 из 4</translation>
+        <translation>Строк: %1 из 4</translation>
     </message>
     <message>
         <source>%1 of 300</source>
-        <translation type="unfinished">%1 из 300</translation>
+        <translation>%1 из 300</translation>
     </message>
 </context>
 <context>
