@@ -40300,6 +40300,42 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>In %1</source>
         <translation>В %1</translation>
     </message>
+    <message>
+        <source>Add a nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation type="unfinished">Никнейм</translation>
+    </message>
+    <message>
+        <source>Add pronouns</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation type="unfinished">Местоимения</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation type="unfinished">Местоположение</translation>
+    </message>
+    <message>
+        <source>Change your description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change your location</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ProfileCapeTile</name>
@@ -40359,16 +40395,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>ваш плащ</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation type="unfinished">Плащ</translation>
+    </message>
+    <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>Сейчас нельзя изменить то, что вы написали</translation>
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
         <translation>Команда Portal удалила это из вашего профиля. Фон и плащ по-прежнему можно менять.</translation>
-    </message>
-    <message>
-        <source>About you</source>
-        <translation>О вас</translation>
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
@@ -40385,34 +40421,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>your background</source>
         <translation>ваш фон</translation>
-    </message>
-    <message>
-        <source>Your Minecraft name is always shown above it.</source>
-        <translation>Ваше имя в Minecraft всегда показано выше.</translation>
-    </message>
-    <message>
-        <source>Nickname</source>
-        <translation>Никнейм</translation>
-    </message>
-    <message>
-        <source>Pronouns</source>
-        <translation>Местоимения</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>Описание</translation>
-    </message>
-    <message>
-        <source>%1 of 4 lines</source>
-        <translation>Строк: %1 из 4</translation>
-    </message>
-    <message>
-        <source>%1 of 300</source>
-        <translation>%1 из 300</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>Местоположение</translation>
     </message>
     <message>
         <source>Links</source>
@@ -40433,10 +40441,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>One of Portal&apos;s scenes. Packs you play also show up here.</source>
         <translation>Один из видов Portal. Здесь появятся и сборки, в которые вы играете.</translation>
-    </message>
-    <message>
-        <source>Cape on your profile</source>
-        <translation>Плащ в вашем профиле</translation>
     </message>
     <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
@@ -40901,16 +40905,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Статистика</translation>
     </message>
     <message>
-        <source>You may have more hours to add</source>
-        <translation>Возможно, есть ещё часы, которые можно добавить</translation>
-    </message>
-    <message>
         <source>Previous skins</source>
         <translation>Прежние скины</translation>
-    </message>
-    <message>
-        <source>Your top statistics</source>
-        <translation>Ваша главная статистика</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -41137,6 +41133,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Рекомендует: %1, не рекомендует: %2</translation>
     </message>
     <message>
+        <source>Most played</source>
+        <translation type="unfinished">Дольше всего в игре</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation type="unfinished">Показать все</translation>
+    </message>
+    <message>
         <source>hours since %1</source>
         <translation>ч с %1</translation>
     </message>
@@ -41159,14 +41163,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>All reviews</source>
         <translation>Все отзывы</translation>
-    </message>
-    <message>
-        <source>Everything you play</source>
-        <translation>Показать всё</translation>
-    </message>
-    <message>
-        <source>Everything they play</source>
-        <translation>Показать всё</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -41247,14 +41243,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing public on Portal</source>
         <translation>В Portal ничего не открыто для всех</translation>
-    </message>
-    <message>
-        <source>What you play</source>
-        <translation>Во что вы играете</translation>
-    </message>
-    <message>
-        <source>What they play</source>
-        <translation>Во что играет этот игрок</translation>
     </message>
     <message>
         <source>View as</source>
@@ -41546,6 +41534,25 @@ HTTP Status: %2</source>
     <message>
         <source>Report this skin?</source>
         <translation>Пожаловаться на этот скин?</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWordsField</name>
+    <message>
+        <source>Add a description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation type="unfinished">Описание</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation type="unfinished">Строк: %1 из 4</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation type="unfinished">%1 из 300</translation>
     </message>
 </context>
 <context>

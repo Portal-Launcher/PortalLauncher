@@ -1101,7 +1101,9 @@ FocusScope {
                     ProfileGuests {
                         id: guestBook
                         objectName: "personGuests"
-                        readonly property bool present: page.seenAs === "self" && said.state === "ready" && open && (lines.length > 0 || mayWrite || page.own)
+                        // Looked at as somebody else, they are there when that one may read them.
+                        readonly property bool forThem: page.seenAs === "self" || page.who.guests === "everyone" || page.seenAs === "friend" && page.who.guests === "friends"
+                        readonly property bool present: forThem && said.state === "ready" && open && (lines.length > 0 || mayWrite || page.own && page.seenAs === "self")
                         visible: page.place === "overview" && present
                         page: here
                         onVisibleChanged: if (visible && page.bookAsked) Qt.callLater(page.toBook)

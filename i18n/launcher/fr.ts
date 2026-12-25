@@ -40020,6 +40020,42 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <source>In %1</source>
         <translation>Dans %1</translation>
     </message>
+    <message>
+        <source>Add a nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation type="unfinished">Surnom</translation>
+    </message>
+    <message>
+        <source>Add pronouns</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation type="unfinished">Pronoms</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation type="unfinished">Localisation</translation>
+    </message>
+    <message>
+        <source>Change your description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change your location</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ProfileCapeTile</name>
@@ -40079,16 +40115,16 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>votre cape</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation type="unfinished">Cape</translation>
+    </message>
+    <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>Pour l’instant, impossible de modifier ce que vous avez écrit</translation>
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
         <translation>L’équipe de Portal l’a retiré de votre profil. Vous pouvez toujours changer votre arrière-plan et votre cape.</translation>
-    </message>
-    <message>
-        <source>About you</source>
-        <translation>À propos de vous</translation>
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
@@ -40105,34 +40141,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>your background</source>
         <translation>votre arrière-plan</translation>
-    </message>
-    <message>
-        <source>Your Minecraft name is always shown above it.</source>
-        <translation>Votre pseudo Minecraft est toujours affiché au-dessus.</translation>
-    </message>
-    <message>
-        <source>Nickname</source>
-        <translation>Surnom</translation>
-    </message>
-    <message>
-        <source>Pronouns</source>
-        <translation>Pronoms</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>Description</translation>
-    </message>
-    <message>
-        <source>%1 of 4 lines</source>
-        <translation>%1 lignes sur 4</translation>
-    </message>
-    <message>
-        <source>%1 of 300</source>
-        <translation>%1 sur 300</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>Localisation</translation>
     </message>
     <message>
         <source>Links</source>
@@ -40153,10 +40161,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>One of Portal&apos;s scenes. Packs you play also show up here.</source>
         <translation>L’un des décors de Portal. Les packs auxquels vous jouez apparaissent aussi ici.</translation>
-    </message>
-    <message>
-        <source>Cape on your profile</source>
-        <translation>Cape sur votre profil</translation>
     </message>
     <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
@@ -40621,16 +40625,8 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Statistiques</translation>
     </message>
     <message>
-        <source>You may have more hours to add</source>
-        <translation>Vous avez peut-être d’autres heures à ajouter</translation>
-    </message>
-    <message>
         <source>Previous skins</source>
         <translation>Anciens skins</translation>
-    </message>
-    <message>
-        <source>Your top statistics</source>
-        <translation>Vos statistiques principales</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40857,6 +40853,14 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Recommandés&#xa0;: %1, non recommandés&#xa0;: %2</translation>
     </message>
     <message>
+        <source>Most played</source>
+        <translation type="unfinished">Les plus jouées</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation type="unfinished">Tout afficher</translation>
+    </message>
+    <message>
         <source>hours since %1</source>
         <translation>heures depuis %1</translation>
     </message>
@@ -40879,14 +40883,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>All reviews</source>
         <translation>Tous les avis</translation>
-    </message>
-    <message>
-        <source>Everything you play</source>
-        <translation>Toutes vos parties</translation>
-    </message>
-    <message>
-        <source>Everything they play</source>
-        <translation>Toutes ses parties</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -40967,14 +40963,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Nothing public on Portal</source>
         <translation>Rien de public sur Portal</translation>
-    </message>
-    <message>
-        <source>What you play</source>
-        <translation>À quoi vous jouez</translation>
-    </message>
-    <message>
-        <source>What they play</source>
-        <translation>À quoi joue cette personne</translation>
     </message>
     <message>
         <source>View as</source>
@@ -41266,6 +41254,25 @@ Status HTTP&#xa0;: %2</translation>
     <message>
         <source>Report this skin?</source>
         <translation>Signaler ce skin&#xa0;?</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWordsField</name>
+    <message>
+        <source>Add a description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation type="unfinished">Description</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation type="unfinished">%1 lignes sur 4</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation type="unfinished">%1 sur 300</translation>
     </message>
 </context>
 <context>

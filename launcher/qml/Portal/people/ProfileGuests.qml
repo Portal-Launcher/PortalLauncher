@@ -44,7 +44,7 @@ ProfileSection {
     title: qsTr("Comments")
 
     // Seen is seen when it was on the screen, not when the page was opened.
-    readonly property bool fresh: page.own && (page.mine.newLines || 0) > 0 && visible && inSight
+    readonly property bool fresh: page.own && page.seenAs === "self" && (page.mine.newLines || 0) > 0 && visible && inSight
     property bool inSight: false
     onFreshChanged: if (fresh) Qt.callLater(People.readGuests)
 
@@ -139,7 +139,7 @@ ProfileSection {
         }
 
         Label {
-            visible: book.lines.length === 0 && book.page.own
+            visible: book.lines.length === 0 && book.page.own && book.page.seenAs === "self"
             width: parent.width
             text: qsTr("No comments yet. Your friends can write one here.")
             color: Theme.textMuted
@@ -192,7 +192,7 @@ ProfileSection {
                 Button {
                     id: back
                     objectName: "guestBack-" + line.index
-                    visible: book.page.own && line.modelData.by.id !== People.myId
+                    visible: book.page.own && book.page.seenAs === "self" && line.modelData.by.id !== People.myId
                     anchors.right: lineMore.left
                     anchors.rightMargin: 4
                     y: 17
@@ -208,6 +208,7 @@ ProfileSection {
                     anchors.right: parent.right
                     y: 18
                     extent: 30
+                    visible: book.page.seenAs === "self"
                     iconName: "ellipsis"
                     opacity: over.hovered || activeFocus ? 1 : 0.45
                     tip: qsTr("More")

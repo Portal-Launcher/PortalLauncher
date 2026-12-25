@@ -58,6 +58,10 @@ After 2.3.1.
 - Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
 - Profiles no longer show how many people somebody follows. Only you see who you follow, under "Friends and followers" in
   the menu of your profile. (service) (website)
+- **Your profile is the page others see.** Edit profile no longer opens a form: you type your nickname, description and
+  location right on your banner and pick the background, cape and links under it, with the rest of your profile in view. You
+  can also click a line to change it. "View as" is always on top, so you can check what a friend or everyone sees.
+- Profiles show the most played packs first, with friends, links and comments beside them.
 - **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.
@@ -101,6 +105,10 @@ After 2.3.1.
 
 ### Profiles (`launcher/qml/Portal/people/`)
 
+- Your own profile and everybody else's are one page, `ProfilePage.qml`. Keep them the same: what only you need goes into the
+  editing. The lines are written in `ProfileBanner.qml`, what is picked is in `ProfileEdit.qml`, which also holds the draft.
+- The website still edits a profile with a form.
+- Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The

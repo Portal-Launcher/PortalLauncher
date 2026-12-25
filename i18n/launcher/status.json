@@ -4,581 +4,581 @@
   "af": {
    "from": "prism",
    "percent": 1.5,
-   "total": 14511,
+   "total": 14512,
    "translated": 223
   },
   "ar": {
    "from": "prism",
    "percent": 16.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 2336
   },
   "az": {
    "from": "prism",
    "percent": 14.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 2043
   },
   "azb": {
    "from": "prism",
    "percent": 0.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 6
   },
   "be": {
    "from": "prism",
    "percent": 11.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 1612
   },
   "bg": {
    "from": "prism",
    "percent": 5.7,
-   "total": 14511,
+   "total": 14512,
    "translated": 830
   },
   "bn": {
    "from": "prism",
    "percent": 2.6,
-   "total": 14511,
+   "total": 14512,
    "translated": 375
   },
   "ca": {
    "from": "prism",
    "percent": 9.5,
-   "total": 14511,
+   "total": 14512,
    "translated": 1381
   },
   "ca@valencia": {
    "from": "prism",
    "percent": 0.5,
-   "total": 14511,
+   "total": 14512,
    "translated": 79
   },
   "ceb": {
    "from": "prism",
    "percent": 8.2,
-   "total": 14511,
+   "total": 14512,
    "translated": 1190
   },
   "ckb": {
    "from": "prism",
    "percent": 1.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 206
   },
   "cs": {
    "from": "prism",
    "percent": 15.9,
-   "total": 14511,
+   "total": 14512,
    "translated": 2312
   },
   "cy": {
    "from": "prism",
    "percent": 1.3,
-   "total": 14511,
+   "total": 14512,
    "translated": 186
   },
   "da": {
    "from": "prism",
    "percent": 13.3,
-   "total": 14511,
+   "total": 14512,
    "translated": 1931
   },
   "de": {
-   "percent": 100.0,
-   "total": 14511,
-   "translated": 14511
+   "percent": 99.9,
+   "total": 14512,
+   "translated": 14496
   },
   "de_CH": {
    "from": "prism",
    "percent": 3.9,
-   "total": 14511,
+   "total": 14512,
    "translated": 570
   },
   "efi": {
    "from": "prism",
    "percent": 0.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 0
   },
   "el": {
    "from": "prism",
    "percent": 8.3,
-   "total": 14511,
+   "total": 14512,
    "translated": 1201
   },
   "en@pirate": {
    "from": "prism",
    "percent": 6.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 876
   },
   "en@uwu": {
    "from": "prism",
    "percent": 7.8,
-   "total": 14511,
+   "total": 14512,
    "translated": 1137
   },
   "en_AU": {
    "from": "prism",
    "percent": 16.2,
-   "total": 14511,
+   "total": 14512,
    "translated": 2355
   },
   "en_CA": {
    "from": "prism",
    "percent": 15.8,
-   "total": 14511,
+   "total": 14512,
    "translated": 2294
   },
   "en_GB": {
    "from": "prism",
    "percent": 16.2,
-   "total": 14511,
+   "total": 14512,
    "translated": 2355
   },
   "en_NZ": {
    "from": "prism",
    "percent": 5.9,
-   "total": 14511,
+   "total": 14512,
    "translated": 862
   },
   "eo": {
    "from": "prism",
    "percent": 4.8,
-   "total": 14511,
+   "total": 14512,
    "translated": 701
   },
   "es": {
-   "percent": 100.0,
-   "total": 14511,
-   "translated": 14511
+   "percent": 99.9,
+   "total": 14512,
+   "translated": 14496
   },
   "es_AR": {
    "from": "prism",
    "percent": 6.6,
-   "total": 14511,
+   "total": 14512,
    "translated": 960
   },
   "es_UY": {
    "from": "prism",
    "percent": 12.8,
-   "total": 14511,
+   "total": 14512,
    "translated": 1856
   },
   "et": {
    "from": "prism",
    "percent": 10.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 1447
   },
   "eu": {
    "from": "prism",
    "percent": 2.2,
-   "total": 14511,
+   "total": 14512,
    "translated": 323
   },
   "fa": {
    "from": "prism",
    "percent": 10.8,
-   "total": 14511,
+   "total": 14512,
    "translated": 1561
   },
   "fi": {
    "from": "prism",
    "percent": 15.9,
-   "total": 14511,
+   "total": 14512,
    "translated": 2305
   },
   "fil": {
    "from": "prism",
    "percent": 7.5,
-   "total": 14511,
+   "total": 14512,
    "translated": 1093
   },
   "fr": {
-   "percent": 100.0,
-   "total": 14511,
-   "translated": 14511
+   "percent": 99.9,
+   "total": 14512,
+   "translated": 14496
   },
   "fr_CA": {
    "from": "prism",
    "percent": 9.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 1358
   },
   "fur": {
    "from": "prism",
    "percent": 11.5,
-   "total": 14511,
+   "total": 14512,
    "translated": 1672
   },
   "fy": {
    "from": "prism",
    "percent": 0.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 5
   },
   "ga": {
    "from": "prism",
    "percent": 16.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 2343
   },
   "gl": {
    "from": "prism",
    "percent": 7.6,
-   "total": 14511,
+   "total": 14512,
    "translated": 1096
   },
   "grc": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 8
   },
   "gv": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 14
   },
   "haw": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 18
   },
   "he": {
    "from": "prism",
    "percent": 11.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 1598
   },
   "hi": {
    "from": "prism",
    "percent": 2.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 351
   },
   "hr": {
    "from": "prism",
    "percent": 15.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 2236
   },
   "hu": {
    "from": "prism",
    "percent": 14.6,
-   "total": 14511,
+   "total": 14512,
    "translated": 2119
   },
   "hy": {
    "from": "prism",
    "percent": 0.6,
-   "total": 14511,
+   "total": 14512,
    "translated": 81
   },
   "id": {
    "from": "prism",
    "percent": 15.8,
-   "total": 14511,
+   "total": 14512,
    "translated": 2291
   },
   "is": {
    "from": "prism",
    "percent": 4.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 590
   },
   "it": {
    "from": "prism",
    "percent": 15.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 2240
   },
   "ja": {
-   "percent": 100.0,
-   "total": 14511,
-   "translated": 14511
+   "percent": 99.9,
+   "total": 14512,
+   "translated": 14496
   },
   "jam": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 16
   },
   "ka": {
    "from": "prism",
    "percent": 4.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 582
   },
   "kk": {
    "from": "prism",
    "percent": 2.3,
-   "total": 14511,
+   "total": 14512,
    "translated": 334
   },
   "km": {
    "from": "prism",
    "percent": 2.3,
-   "total": 14511,
+   "total": 14512,
    "translated": 328
   },
   "ko": {
-   "percent": 100.0,
-   "total": 14511,
-   "translated": 14511
+   "percent": 99.9,
+   "total": 14512,
+   "translated": 14496
   },
   "kxm": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 8
   },
   "lb": {
    "from": "prism",
    "percent": 1.3,
-   "total": 14511,
+   "total": 14512,
    "translated": 188
   },
   "lfn": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 9
   },
   "lo": {
    "from": "prism",
    "percent": 14.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 2030
   },
   "lt": {
    "from": "prism",
    "percent": 6.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 866
   },
   "lv": {
    "from": "prism",
    "percent": 4.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 637
   },
   "lzh": {
    "from": "prism",
    "percent": 0.7,
-   "total": 14511,
+   "total": 14512,
    "translated": 100
   },
   "mk": {
    "from": "prism",
    "percent": 15.9,
-   "total": 14511,
+   "total": 14512,
    "translated": 2312
   },
   "mn": {
    "from": "prism",
    "percent": 2.2,
-   "total": 14511,
+   "total": 14512,
    "translated": 324
   },
   "ms": {
    "from": "prism",
    "percent": 10.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 1464
   },
   "mt": {
    "from": "prism",
    "percent": 0.7,
-   "total": 14511,
+   "total": 14512,
    "translated": 104
   },
   "nan": {
    "from": "prism",
    "percent": 1.2,
-   "total": 14511,
+   "total": 14512,
    "translated": 171
   },
   "nb": {
    "from": "prism",
    "percent": 11.9,
-   "total": 14511,
+   "total": 14512,
    "translated": 1729
   },
   "nl": {
    "from": "prism",
    "percent": 15.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 2178
   },
   "nn": {
    "from": "prism",
    "percent": 4.3,
-   "total": 14511,
+   "total": 14512,
    "translated": 617
   },
   "pl": {
    "from": "prism",
    "percent": 15.9,
-   "total": 14511,
+   "total": 14512,
    "translated": 2309
   },
   "pt_BR": {
-   "percent": 100.0,
-   "total": 14511,
-   "translated": 14511
+   "percent": 99.9,
+   "total": 14512,
+   "translated": 14496
   },
   "pt_PT": {
    "from": "prism",
    "percent": 14.7,
-   "total": 14511,
+   "total": 14512,
    "translated": 2129
   },
   "ro": {
    "from": "prism",
    "percent": 14.5,
-   "total": 14511,
+   "total": 14512,
    "translated": 2103
   },
   "ru": {
-   "percent": 100.0,
-   "total": 14511,
-   "translated": 14511
+   "percent": 99.9,
+   "total": 14512,
+   "translated": 14496
   },
   "rue": {
    "from": "prism",
    "percent": 2.7,
-   "total": 14511,
+   "total": 14512,
    "translated": 387
   },
   "scn": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 12
   },
   "sk": {
    "from": "prism",
    "percent": 12.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 1806
   },
   "sl": {
    "from": "prism",
    "percent": 3.8,
-   "total": 14511,
+   "total": 14512,
    "translated": 555
   },
   "sq": {
    "from": "prism",
    "percent": 14.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 2092
   },
   "sr": {
    "from": "prism",
    "percent": 5.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 747
   },
   "sv": {
    "from": "prism",
    "percent": 16.2,
-   "total": 14511,
+   "total": 14512,
    "translated": 2355
   },
   "szl": {
    "from": "prism",
    "percent": 4.5,
-   "total": 14511,
+   "total": 14512,
    "translated": 660
   },
   "ta": {
    "from": "prism",
    "percent": 13.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 1891
   },
   "th": {
    "from": "prism",
    "percent": 7.6,
-   "total": 14511,
+   "total": 14512,
    "translated": 1105
   },
   "tok": {
    "from": "prism",
    "percent": 2.7,
-   "total": 14511,
+   "total": 14512,
    "translated": 386
   },
   "tr": {
    "from": "prism",
    "percent": 15.6,
-   "total": 14511,
+   "total": 14512,
    "translated": 2257
   },
   "tt": {
    "from": "prism",
    "percent": 4.8,
-   "total": 14511,
+   "total": 14512,
    "translated": 691
   },
   "udm": {
    "from": "prism",
    "percent": 0.0,
-   "total": 14511,
+   "total": 14512,
    "translated": 3
   },
   "uk": {
    "from": "prism",
    "percent": 15.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 2238
   },
   "ur": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 12
   },
   "uz": {
    "from": "prism",
    "percent": 14.7,
-   "total": 14511,
+   "total": 14512,
    "translated": 2133
   },
   "vec": {
    "from": "prism",
    "percent": 0.1,
-   "total": 14511,
+   "total": 14512,
    "translated": 14
   },
   "vi": {
    "from": "prism",
    "percent": 15.4,
-   "total": 14511,
+   "total": 14512,
    "translated": 2241
   },
   "zh_CN": {
-   "percent": 100.0,
-   "total": 14511,
-   "translated": 14511
+   "percent": 99.9,
+   "total": 14512,
+   "translated": 14496
   },
   "zh_Hant_HK": {
    "from": "prism",
    "percent": 4.9,
-   "total": 14511,
+   "total": 14512,
    "translated": 707
   },
   "zh_TW": {
    "from": "prism",
    "percent": 15.6,
-   "total": 14511,
+   "total": 14512,
    "translated": 2260
   }
  },
