@@ -72,7 +72,7 @@ Not in this release yet, a later one brings {them} back. Until then the newest b
 UPDATES = """
 ## Checking for updates
 
-Windows installs update themselves{linux}: the launcher checks once a day, or press Check now under Settings > General any time. Settings, instances and accounts all carry over.{mac}
+Windows installs update themselves{linux}: the launcher checks when it opens, or press Check now under Settings > General any time. Settings, instances and accounts all carry over.{mac}
 
 ## Checksums
 
