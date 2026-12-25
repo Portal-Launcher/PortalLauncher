@@ -1169,11 +1169,11 @@ void StorefrontBackend::finish(const RunPtr& run)
 
     // What is only known by its ID: the owner's picks and what is in the collections.
     const Discovery::Front::Picks picks = Discovery::Front::picksFor(type, m_document, QDate::currentDate(), PortalAccount::Service::address());
-    if (picks.weekly) {
+    if (picks.weekly || !picks.weekTitle.isEmpty()) {
         // A special week has a name of its own, and says what it is about.
         collections.title = picks.weekTitle.isEmpty() ? collections.title : tr("Collections: %1").arg(picks.weekTitle);
         collections.reason = !picks.weekText.isEmpty() ? picks.weekText : picks.weekTitle.isEmpty() ? tr("New ones every Monday") : QString();
-        collections.extra.insert(QStringLiteral("weekly"), true);
+        collections.extra.insert(QStringLiteral("weekly"), picks.weekly);
     }
     const auto missed = std::make_shared<bool>(false);
     resolve(this, picks.keys(type), [this, run, now, owned, type, picks, before, held, missed, rising, because, fresh, quiet, followed, downloads, kinds, collections, maker](const QHash<QString, QVariantMap>& known) mutable {

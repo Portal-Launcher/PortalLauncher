@@ -220,17 +220,9 @@ Item {
                 Accessible.role: Accessible.ListItem
                 Accessible.name: qsTr("%1, %2").arg(version.name).arg(version.channel)
 
-                Rectangle {
-                    x: 16
-                    y: 18
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: entry.channelColor
-                }
                 Label {
                     id: number
-                    x: 34
+                    x: 18
                     y: 12
                     width: Math.min(implicitWidth, 240)
                     text: entry.version.number
@@ -247,17 +239,19 @@ Item {
                 }
                 Label {
                     id: tag
-                    x: parent.width - slot.width - 32 - width
-                    anchors.baseline: number.baseline
-                    text: entry.version.channel === "release" && entry.index === 0 && (versions.channel === "all" || versions.channel === "release") ? qsTr("Latest") : entry.version.channel
+                    x: parent.width - slot.width - 36 - width
+                    // On one line with the button beside it.
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: entry.version.channel === "release" && entry.index === 0 && (versions.channel === "all" || versions.channel === "release") ? qsTr("Latest")
+                        : entry.version.channel === "release" ? qsTr("Release") : entry.version.channel === "beta" ? qsTr("Beta") : qsTr("Alpha")
                     role: "meta"
                     color: entry.channelColor
                 }
 
                 Label {
-                    x: 34
+                    x: 18
                     y: 38
-                    width: parent.width - x - slot.width - 40
+                    width: Math.max(0, tag.x - x - 12)
                     textFormat: Text.StyledText
                     role: "meta"
                     color: Theme.textDim

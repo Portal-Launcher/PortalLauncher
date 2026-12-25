@@ -45,20 +45,52 @@ QJsonObject weekOf(const QJsonObject& document, const QDate& day)
     return from.isValid() && day >= from ? next : document.value(QStringLiteral("week")).toObject();
 }
 
-// The weeks of Christmas and New Year, as the service plans them.
-bool isHolidays(const QDate& day)
+// What is for Christmas is there on December 25 alone, and what is for winter from the day after to January 3, as the
+// service has them. The highlighted one of the day; empty for the rest of the year.
+QString holidayStar(const QDate& day)
 {
-    return (day.month() == 12 && day.day() >= 21) || (day.month() == 1 && day.day() <= 3);
+    if (day.month() == 12 && day.day() == 25)
+        return QStringLiteral("xmas-mods");
+    return (day.month() == 12 && day.day() > 25) || (day.month() == 1 && day.day() <= 3) ? QStringLiteral("xmas-winter") : QString();
 }
 
-bool isForHolidays(const Collection& one)
+bool isForHolidays(const QString& id)
 {
-    return one.id.startsWith(QLatin1String("xmas-"));
+    return id.startsWith(QLatin1String("xmas-")) || id.startsWith(QLatin1String("winter-"));
 }
 
-// What the service calls the weeks of Christmas and New Year (2026).
-[[maybe_unused]] const char* const holidayWords[] = { QT_TRANSLATE_NOOP("Discovery::Front", "Happy holidays"),
-                                                      QT_TRANSLATE_NOOP("Discovery::Front", "Christmas and winter picks until January 3") };
+bool isForChristmas(const QString& id)
+{
+    static const QStringList ids{ QStringLiteral("xmas-mods"), QStringLiteral("xmas-packs"), QStringLiteral("xmas-textures"), QStringLiteral("xmas-data") };
+    return ids.contains(id);
+}
+
+// All of a holiday's collections, whatever they are for: the highlighted one, then those for this page.
+QList<Collection> holidayCollections(const QString& type, const QString& star)
+{
+    QList<Collection> out;
+    QStringList kinds{ type };
+    for (const char* kind : { "modpack", "mod", "resourcepack", "shader", "datapack" }) {
+        if (type != QLatin1String(kind))
+            kinds.append(QLatin1String(kind));
+    }
+    for (const QString& kind : std::as_const(kinds)) {
+        for (Collection one : ownCollections(kind)) {
+            if (!isForHolidays(one.id) || isForChristmas(one.id) != isForChristmas(star))
+                continue;
+            one.kind = kind;
+            one.by = QStringLiteral("ZambieD");
+            one.byId = QStringLiteral("0a096e2acdd74737aaeefde876360886");
+            one.byStaff = true;
+            out.insert(one.id == star ? 0 : out.size(), one);
+        }
+    }
+    return out;
+}
+
+// What Christmas and the days after it are called, here and by the service.
+const char* const christmasWords[] = { QT_TRANSLATE_NOOP("Discovery::Front", "Merry Christmas"), QT_TRANSLATE_NOOP("Discovery::Front", "ZambieD's picks for today") };
+const char* const winterWords[] = { QT_TRANSLATE_NOOP("Discovery::Front", "ZambieD's winter picks"), QT_TRANSLATE_NOOP("Discovery::Front", "Until January 3") };
 
 QString shot(const char* path)
 {
@@ -140,11 +172,17 @@ Picks picksFor(const QString& type, const QJsonObject& document, const QDate& da
     }
     // The page has room for three. Another one leads each day, so all of them have their turn.
     QList<Collection> own = out.weekly ? QList<Collection>() : ownCollections(type);
-    // Those for Christmas lead while it is near, and are not there for the rest of the year.
-    const auto rest = std::stable_partition(own.begin(), own.end(), [](const Collection& one) { return isForHolidays(one); });
-    std::rotate(rest, rest + (rest == own.end() ? 0 : day.toJulianDay() % (own.end() - rest)), own.end());
-    if (!isHolidays(day))
-        own.erase(own.begin(), rest);
+    if (const QString holiday = holidayStar(day); !own.isEmpty() && !holiday.isEmpty()) {
+        // Christmas and winter have the page to themselves.
+        const auto& words = isForChristmas(holiday) ? christmasWords : winterWords;
+        own = holidayCollections(type, holiday);
+        out.weekTitle = ours(QString::fromLatin1(words[0]));
+        out.weekText = ours(QString::fromLatin1(words[1]));
+    } else {
+        own.removeIf([](const Collection& one) { return isForHolidays(one.id); });
+        if (!own.isEmpty())
+            std::rotate(own.begin(), own.begin() + day.toJulianDay() % own.size(), own.end());
+    }
     for (const Collection& one : std::as_const(own)) {
         if (!named.contains(one.id))
             out.collections.append(one);
@@ -178,9 +216,11 @@ Collection collectionFrom(const QJsonObject& object, const QString& service)
     one.byStaff = by.value(QStringLiteral("staff")).toBool();
     // A cover somebody uploaded is kept by the service itself.
     one.cover = imageUrl(cover.startsWith(QLatin1Char('/')) ? (service.isEmpty() ? QString() : service + cover) : cover);
-    const bool own = one.byId.isEmpty();
-    if (own) {
+    if (one.byId.isEmpty())
         one.by = QStringLiteral("Portal");
+    // Those for Christmas and winter have a maker, and are part of the launcher too.
+    const bool own = one.byId.isEmpty() || isForHolidays(one.id);
+    if (own) {
         one.title = ours(one.title);
         one.text = ours(one.text);
     }
@@ -260,14 +300,17 @@ QList<Collection> ownCollections(const QString& type)
                 { "BYN9yKrV", Words::tr("Only makes the game faster, and looks the same") },
                 { "paoFU4Vl", Words::tr("A replacement for OptiFine with shaders, zoom and capes") },
                 { "MNW3LUwK", Words::tr("Fast, with shaders, zoom and connected textures") } } },
-            { "xmas-packs", Words::tr("Christmas and winter modpacks"), Words::tr("Cozy holiday worlds, and hard winters to survive."), by, {}, {}, shot("6ekak1Su/images/b4eae036e4b73a7046a8ecf60f268017e3dedac4.png"),
+            { "xmas-packs", Words::tr("Christmas modpacks"), Words::tr("Snowy worlds with holiday decorations."), by, {}, {}, shot("6ekak1Su/images/b4eae036e4b73a7046a8ecf60f268017e3dedac4.png"),
               { { "Sxz6jXVF", Words::tr("A snowy world with holiday decorations everywhere") },
                 { "knlS3mwQ", Words::tr("Relaxed winter survival with a little Christmas") },
-                { "En9BqjIO", Words::tr("Sleds, snow and quiet building") },
-                { "6ekak1Su", Words::tr("Lots of decorations in a world full of snow") },
+                { "En9BqjIO", Words::tr("Sleds, snow and holiday decorations") },
+                { "6ekak1Su", Words::tr("Lots of decorations in a world full of snow") } } },
+            { "winter-packs", Words::tr("Winter modpacks"), Words::tr("Quiet snowy worlds, and hard winters to survive."), by, {}, {}, shot("En9BqjIO/images/4d460d66a3095b013f8c9f0ed8364351eb806e5d.png"),
+              { { "En9BqjIO", Words::tr("Sleds, snow and quiet building") },
                 { "bwm9wBOK", Words::tr("Your train crashes in Siberia. Stay warm") },
                 { "2DkXelqF", Words::tr("Find shelter before the storms come") },
                 { "xwDvlaZl", Words::tr("Hard winter survival, with animals that attack") },
+                { "YZ19RdHE", Words::tr("Survive in a ruined world of extreme heat and cold") },
                 { "5Rf6PLOA", Words::tr("Zombies that don't mind the cold") } } },
         };
     }
@@ -426,7 +469,6 @@ QList<Collection> ownCollections(const QString& type)
                 { "AsUUCoXX", Words::tr("Bake gingerbread and make Christmas tea") },
                 { "93UfVKfq", Words::tr("Wrap presents for your friends with Create machines") },
                 { "vks2kfb2", Words::tr("Giant Christmas trees in the snow, with small gifts inside") },
-                { "7IxJ2L3l", Words::tr("Food and decorations for Japanese New Year") },
                 { "R2OftAxM", Words::tr("The kitchen that the holiday food is made in") } } },
             { "xmas-winter", Words::tr("Winter mods"), Words::tr("Deep snow, cold nights and northern lights. For NeoForge 1.21.1."), by, {}, {}, shot("5M97aUS6/images/a4f4de22f38f3bb1c6423e6c3343a7bda80a1e95.png"),
               { { "iJNje1E8", Words::tr("Snow piles up and covers stairs, slabs and fences") },
@@ -438,7 +480,9 @@ QList<Collection> ownCollections(const QString& type)
                 { "dxqKAraL", Words::tr("Small tents in the snow, with loot inside") },
                 { "l0h5MtkA", Words::tr("New cold biomes, plants and enemies") },
                 { "dC08F5P8", Words::tr("Snow leopards you can tame") },
-                { "ETKe9DNz", Words::tr("Freeze mobs with a snowball") } } },
+                { "ETKe9DNz", Words::tr("Freeze mobs with a snowball") },
+                { "R2OftAxM", Words::tr("The kitchen that the holiday food is made in") },
+                { "7IxJ2L3l", Words::tr("Food and decorations for Japanese New Year") } } },
         };
     }
     if (type == QLatin1String("shader")) {
@@ -546,17 +590,23 @@ QList<Collection> ownCollections(const QString& type)
                 { "lewweaHO", Words::tr("Menus in the colors of the block you open") },
                 { "G5rf50k2", Words::tr("Clean and modern, and covers many mods") },
                 { "IUJGdLaw", Words::tr("Menus covered in vines and flowers") } } },
-            { "xmas-textures", Words::tr("Christmas textures"), Words::tr("Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11."), by, {}, {}, shot("GVW3MpmB/images/2e0bbb3cbe783845b6148a9d23e12804a29d8384.png"),
+            { "xmas-textures", Words::tr("Christmas textures"), Words::tr("Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11."), by, {}, {}, shot("GVW3MpmB/images/2e0bbb3cbe783845b6148a9d23e12804a29d8384.png"),
               { { "GVW3MpmB", Words::tr("Christmas in the normal Minecraft style") },
                 { "BXBRe04Q", Words::tr("Candy canes, gift bundles and gingerbread cookies") },
                 { "Llt3fMqo", Words::tr("Christmas leaves, chests and signs") },
                 { "pE8Ji9UH", Words::tr("The festive pack from the console edition, with its music") },
-                { "PFPUNiJp", Words::tr("Covers everything in snow. With Sodium it needs one more mod") },
                 { "DjNTMDAN", Words::tr("Santa hats for almost every mob") },
                 { "6HjegJsz", Words::tr("Frosty menus, with baubles for hearts") },
                 { "xyvNPcNe", Words::tr("Christmas chests, all year long") },
                 { "4I1XuqiY", Words::tr("Needed for the Santa hats and some full packs"), "mod" },
                 { "BVzZfTc1", Words::tr("Needed for the Santa hats and some full packs"), "mod" } } },
+            { "winter-textures", Words::tr("Winter textures"), Words::tr("Pick one of the first three, then add the small ones. For 1.21 to 1.21.11."), by, {}, {}, shot("4he19j3A/images/87c3ff39604433a2f7962ee461a99b82334d510a.jpeg"),
+              { { "PFPUNiJp", Words::tr("Covers everything in snow. With Sodium it needs one more mod") },
+                { "kqygRbcY", Words::tr("White and blue grass, trees and flowers") },
+                { "4he19j3A", Words::tr("Snowy grass and plants, even where no snow lies") },
+                { "VgQ6I3po", Words::tr("Winter sweaters for your dogs") },
+                { "CJsIL8D4", Words::tr("Snow on your hotbar") },
+                { "ScxwaXQI", Words::tr("Snowy menus and inventories") } } },
         };
     }
     if (type == QLatin1String("datapack")) {
@@ -604,6 +654,13 @@ QList<Collection> ownCollections(const QString& type)
                 { "foXnssaG", Words::tr("Snow instead of rain, even in the desert") },
                 { "sir8eKb9", Words::tr("Ice castles to find in cold places") },
                 { "bFQOsc16", Words::tr("Snow golems that really hurt monsters") } } },
+            { "winter-data", Words::tr("Winter without mods"), Words::tr("Use them all together on Minecraft 1.21.4 to 1.21.10."), by, {}, {}, shot("r5cwIwhb/images/fca33b65d6e464515d692232de217b5cfbf631cd.png"),
+              { { "foXnssaG", Words::tr("Snow instead of rain, even in the desert") },
+                { "r5cwIwhb", Words::tr("Igloos in many sizes, with rooms hidden below") },
+                { "EwggGT9A", Words::tr("Old ruins in the snow, with loot inside") },
+                { "sir8eKb9", Words::tr("Ice castles to find in cold places") },
+                { "bFQOsc16", Words::tr("Snow golems that really hurt monsters") },
+                { "SuBeKGGE", Words::tr("See your breath in cold places") } } },
         };
     }
     return {};

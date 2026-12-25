@@ -3220,6 +3220,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <source>There is nothing to compare here yet.</source>
         <translation>여기에는 아직 비교할 것이 없어요.</translation>
     </message>
+    <message>
+        <source>Only your hours can be compared so far. Blocks mined and other numbers come from worlds you each play on your own PC.</source>
+        <translation>아직은 플레이 시간만 비교할 수 있어요. 캔 블록 같은 수치는 각자 자기 PC에서 플레이한 세계에서 가져와요.</translation>
+    </message>
+    <message>
+        <source>Only your hours are here so far. Blocks mined and other numbers come from worlds on your PC.</source>
+        <translation>내 쪽은 아직 플레이 시간만 있어요. 캔 블록 같은 수치는 내 PC에 있는 세계에서 가져와요.</translation>
+    </message>
+    <message>
+        <source>Only %1&apos;s hours are here so far. Blocks mined and other numbers come from worlds on their PC.</source>
+        <translation>%1 님은 아직 플레이 시간만 있어요. 캔 블록 같은 수치는 %1 님 PC에 있는 세계에서 가져와요.</translation>
+    </message>
 </context>
 <context>
     <name>CompareYears</name>
@@ -6660,12 +6672,20 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Happy holidays</source>
-        <translation>즐거운 연말 보내세요</translation>
+        <source>Merry Christmas</source>
+        <translation>메리 크리스마스</translation>
     </message>
     <message>
-        <source>Christmas and winter picks until January 3</source>
-        <translation>1월 3일까지 만나는 크리스마스와 겨울 추천</translation>
+        <source>ZambieD&apos;s picks for today</source>
+        <translation>ZambieD가 고른 오늘의 추천</translation>
+    </message>
+    <message>
+        <source>ZambieD&apos;s winter picks</source>
+        <translation>ZambieD가 고른 겨울 추천</translation>
+    </message>
+    <message>
+        <source>Until January 3</source>
+        <translation>1월 3일까지</translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6762,6 +6782,10 @@ Are you sure?</source>
     <message>
         <source>Automation on a small, dead planet</source>
         <translation>작고 황폐한 행성에서 하는 자동화</translation>
+    </message>
+    <message>
+        <source>Horror modpacks</source>
+        <translation>공포 모드 팩</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6936,12 +6960,12 @@ Are you sure?</source>
         <translation>빠르고, 셰이더, 확대, 연결된 텍스처를 지원해요</translation>
     </message>
     <message>
-        <source>Christmas and winter modpacks</source>
-        <translation>크리스마스와 겨울 모드 팩</translation>
+        <source>Christmas modpacks</source>
+        <translation>크리스마스 모드팩</translation>
     </message>
     <message>
-        <source>Cozy holiday worlds, and hard winters to survive.</source>
-        <translation>아늑한 연말 세계부터 살아남기 힘든 겨울까지 있어요.</translation>
+        <source>Snowy worlds with holiday decorations.</source>
+        <translation>크리스마스 장식이 있는 눈 덮인 세계.</translation>
     </message>
     <message>
         <source>A snowy world with holiday decorations everywhere</source>
@@ -6952,12 +6976,24 @@ Are you sure?</source>
         <translation>크리스마스 분위기를 살짝 더한 느긋한 겨울 서바이벌</translation>
     </message>
     <message>
-        <source>Sleds, snow and quiet building</source>
-        <translation>썰매와 눈, 그리고 조용한 건축</translation>
+        <source>Sleds, snow and holiday decorations</source>
+        <translation>썰매, 눈, 크리스마스 장식</translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
         <translation>눈 가득한 세계와 수많은 장식</translation>
+    </message>
+    <message>
+        <source>Winter modpacks</source>
+        <translation>겨울 모드팩</translation>
+    </message>
+    <message>
+        <source>Quiet snowy worlds, and hard winters to survive.</source>
+        <translation>조용한 눈의 세계와 살아남기 힘든 겨울.</translation>
+    </message>
+    <message>
+        <source>Sleds, snow and quiet building</source>
+        <translation>썰매와 눈, 그리고 조용한 건축</translation>
     </message>
     <message>
         <source>Your train crashes in Siberia. Stay warm</source>
@@ -6970,6 +7006,10 @@ Are you sure?</source>
     <message>
         <source>Hard winter survival, with animals that attack</source>
         <translation>동물이 공격해 오는 혹독한 겨울 서바이벌</translation>
+    </message>
+    <message>
+        <source>Survive in a ruined world of extreme heat and cold</source>
+        <translation>극심한 더위와 추위가 있는 폐허에서 살아남기</translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -6998,6 +7038,10 @@ Are you sure?</source>
     <message>
         <source>Dungeons, taverns and other places to find</source>
         <translation>던전과 선술집 등 찾아다닐 장소</translation>
+    </message>
+    <message>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>새로운 마을, 약탈자 전초기지, 배</translation>
     </message>
     <message>
         <source>Quiet ruins with small stories in them</source>
@@ -7070,6 +7114,10 @@ Are you sure?</source>
     <message>
         <source>Strongholds with more rooms to search</source>
         <translation>뒤져 볼 방이 더 많은 요새</translation>
+    </message>
+    <message>
+        <source>Furniture and decoration</source>
+        <translation>가구와 장식</translation>
     </message>
     <message>
         <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
@@ -7266,6 +7314,10 @@ Are you sure?</source>
     <message>
         <source>Many small effects you notice while playing</source>
         <translation>플레이하다 보면 눈에 띄는 소소한 효과</translation>
+    </message>
+    <message>
+        <source>Leaves fall from the trees</source>
+        <translation>나무에서 떨어지는 나뭇잎</translation>
     </message>
     <message>
         <source>Footsteps that match the ground you walk on</source>
@@ -7632,10 +7684,6 @@ Are you sure?</source>
         <translation>눈 속의 거대한 크리스마스트리와 그 안의 작은 선물</translation>
     </message>
     <message>
-        <source>Food and decorations for Japanese New Year</source>
-        <translation>일본 새해 음식과 장식</translation>
-    </message>
-    <message>
         <source>The kitchen that the holiday food is made in</source>
         <translation>크리스마스 음식을 만드는 주방</translation>
     </message>
@@ -7688,6 +7736,10 @@ Are you sure?</source>
         <translation>눈덩이로 몹을 얼려요</translation>
     </message>
     <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>일본 새해 음식과 장식</translation>
+    </message>
+    <message>
         <source>Best shaders to start with</source>
         <translation>처음 쓰기 좋은 셰이더</translation>
     </message>
@@ -7726,6 +7778,10 @@ Are you sure?</source>
     <message>
         <source>The mod that loads all of these</source>
         <translation>이 셰이더를 모두 불러오는 모드</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>느린 PC를 위한 셰이더</translation>
     </message>
     <message>
         <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
@@ -7782,6 +7838,10 @@ Are you sure?</source>
     <message>
         <source>Soft pastel colors with several presets</source>
         <translation>부드러운 파스텔 색감과 여러 프리셋</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>오래된 VHS 테이프 같은 화면</translation>
     </message>
     <message>
         <source>Looks like a PlayStation 1 game</source>
@@ -8128,8 +8188,8 @@ Are you sure?</source>
         <translation>크리스마스 텍스처</translation>
     </message>
     <message>
-        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation>처음 다섯 개 중 하나를 고르고 작은 팩을 더하세요. 대부분 1.21.1~1.21.11용이에요.</translation>
+        <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation>처음 네 개 중 하나를 고르고 작은 것들을 더하세요. 대부분 1.21.1부터 1.21.11까지 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8148,10 +8208,6 @@ Are you sure?</source>
         <translation>콘솔 에디션의 크리스마스 팩, 음악도 들어 있어요</translation>
     </message>
     <message>
-        <source>Covers everything in snow. With Sodium it needs one more mod</source>
-        <translation>모든 것을 눈으로 덮어요. Sodium을 쓰면 모드가 하나 더 필요해요</translation>
-    </message>
-    <message>
         <source>Santa hats for almost every mob</source>
         <translation>거의 모든 몹이 쓰는 산타 모자</translation>
     </message>
@@ -8166,6 +8222,38 @@ Are you sure?</source>
     <message>
         <source>Needed for the Santa hats and some full packs</source>
         <translation>산타 모자와 일부 전체 팩에 필요해요</translation>
+    </message>
+    <message>
+        <source>Winter textures</source>
+        <translation>겨울 텍스처</translation>
+    </message>
+    <message>
+        <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
+        <translation>처음 세 개 중 하나를 고르고 작은 것들을 더하세요. 1.21부터 1.21.11까지 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>모든 것을 눈으로 덮어요. Sodium을 쓰면 모드가 하나 더 필요해요</translation>
+    </message>
+    <message>
+        <source>White and blue grass, trees and flowers</source>
+        <translation>하얗고 파란 풀, 나무, 꽃</translation>
+    </message>
+    <message>
+        <source>Snowy grass and plants, even where no snow lies</source>
+        <translation>눈이 쌓이지 않은 곳에서도 눈 덮인 풀과 식물</translation>
+    </message>
+    <message>
+        <source>Winter sweaters for your dogs</source>
+        <translation>개에게 입히는 겨울 스웨터</translation>
+    </message>
+    <message>
+        <source>Snow on your hotbar</source>
+        <translation>핫바에 쌓인 눈</translation>
+    </message>
+    <message>
+        <source>Snowy menus and inventories</source>
+        <translation>눈 덮인 메뉴와 보관함</translation>
     </message>
     <message>
         <source>A new world without mods</source>
@@ -8340,28 +8428,24 @@ Are you sure?</source>
         <translation>괴물에게 진짜 피해를 주는 눈 골렘</translation>
     </message>
     <message>
-        <source>Horror modpacks</source>
-        <translation>공포 모드 팩</translation>
+        <source>Winter without mods</source>
+        <translation>모드 없이 즐기는 겨울</translation>
     </message>
     <message>
-        <source>New villages, pillager outposts and ships</source>
-        <translation>새로운 마을, 약탈자 전초기지, 배</translation>
+        <source>Use them all together on Minecraft 1.21.4 to 1.21.10.</source>
+        <translation>Minecraft 1.21.4부터 1.21.10까지 모두 함께 쓰세요.</translation>
     </message>
     <message>
-        <source>Furniture and decoration</source>
-        <translation>가구와 장식</translation>
+        <source>Igloos in many sizes, with rooms hidden below</source>
+        <translation>아래에 숨겨진 방이 있는 여러 크기의 이글루</translation>
     </message>
     <message>
-        <source>Leaves fall from the trees</source>
-        <translation>나무에서 떨어지는 나뭇잎</translation>
+        <source>Old ruins in the snow, with loot inside</source>
+        <translation>전리품이 있는 눈 속의 오래된 폐허</translation>
     </message>
     <message>
-        <source>Shaders for slower PCs</source>
-        <translation>느린 PC를 위한 셰이더</translation>
-    </message>
-    <message>
-        <source>Looks like an old VHS tape</source>
-        <translation>오래된 VHS 테이프 같은 화면</translation>
+        <source>See your breath in cold places</source>
+        <translation>추운 곳에서 입김이 보여요</translation>
     </message>
 </context>
 <context>
@@ -29953,6 +30037,18 @@ Are you sure?</source>
         <translation>Modrinth에 다운로드 10,000회를 넘긴 모드나 팩이 있어야 해요. 그 계정을 연결한 다음 확인을 누르세요.</translation>
     </message>
     <message>
+        <source>Christmas 2026</source>
+        <translation>2026년 크리스마스</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day 2026.</source>
+        <translation>2026년 크리스마스에 Portal을 열었어요.</translation>
+    </message>
+    <message>
+        <source>For everyone who opened Portal on December 25, 2026.</source>
+        <translation>2026년 12월 25일에 Portal을 연 모든 분을 위한 배지예요.</translation>
+    </message>
+    <message>
         <source>Contributor</source>
         <translation>기여자</translation>
     </message>
@@ -39899,6 +39995,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>삭제한 이름은 되돌릴 수 없어요.</translation>
     </message>
     <message>
+        <source>Background shadow</source>
+        <translation>배경 그림자</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <translation>삭제</translation>
     </message>
@@ -46449,6 +46549,14 @@ Are you sure?</source>
         <translation>화면이 움직이거나 서서히 나타나는 효과 없이 바로 표시돼요. 눈이 편하고, 느린 그래픽 칩에도 부담이 적어요.</translation>
     </message>
     <message>
+        <source>Snow on Home</source>
+        <translation>홈 화면의 눈</translation>
+    </message>
+    <message>
+        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
+        <translation>1월 15일까지 홈에 눈이 내려요. 포인터를 눈 위로 움직이면 눈을 치울 수 있어요. ‘움직임 줄이기’를 켜도 눈이 꺼져요.</translation>
+    </message>
+    <message>
         <source>Using %1</source>
         <translation>%1 적용됨</translation>
     </message>
@@ -49759,6 +49867,34 @@ Are you sure?</source>
         <translation>
             <numerusform>원래 PC에만 있는 파일 %Ln개</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Everyone with a Portal account can see your profile, except your statistics.</source>
+        <translation>Portal 계정이 있는 모두가 통계를 뺀 내 프로필을 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Who sees your statistics</source>
+        <translation>내 통계 공개 대상</translation>
+    </message>
+    <message>
+        <source>compare statistics; hide my statistics; hide my hours; show friends my stats</source>
+        <translation>통계 비교; 통계 숨기기; 플레이 시간 숨기기; 친구에게 통계 보여 주기</translation>
+    </message>
+    <message>
+        <source>Your hours and your statistics have different settings below.</source>
+        <translation>플레이 시간과 통계가 아래에서 서로 다르게 설정되어 있어요.</translation>
+    </message>
+    <message>
+        <source>Only you see your hours, blocks mined and other numbers. Friends can&apos;t compare with you.</source>
+        <translation>플레이 시간, 캔 블록 같은 수치는 나만 볼 수 있어요. 친구는 나와 비교할 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Your hours, blocks mined and other numbers. Friends can compare theirs with yours.</source>
+        <translation>플레이 시간, 캔 블록 같은 수치예요. 친구가 자기 기록과 비교할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>your statistics</source>
+        <translation>내 통계</translation>
     </message>
 </context>
 <context>
