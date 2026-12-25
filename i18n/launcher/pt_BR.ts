@@ -12825,6 +12825,14 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>Todas as capturas de tela</translation>
     </message>
     <message>
+        <source>Screenshot</source>
+        <translation>Captura de tela</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>Sem conexão</translation>
     </message>

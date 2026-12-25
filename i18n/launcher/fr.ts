@@ -12825,6 +12825,14 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>Toutes les captures d’écran</translation>
     </message>
     <message>
+        <source>Screenshot</source>
+        <translation>Capture d’écran</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>Pas de connexion</translation>
     </message>

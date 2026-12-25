@@ -5,7 +5,7 @@ import "../Format.js" as Format
 
 // What stands in the place of the packs to try when they could not be had: your own screenshots, and in the
 // places left what is wrong with a way to try again. As high as the packs would be, so nothing moves.
-Item {
+FocusScope {
     id: row
 
     property var shots: []
@@ -16,11 +16,25 @@ Item {
     // Where a picture was taken, by its entry.
     property var placeOf: shot => ""
 
+    // Whether it is the internet that is missing, or the site that does not answer.
+    property bool lost: true
+    // Somebody is about to press something here.
+    readonly property bool held: over.hovered || activeFocus
+
+    // Try again gets the keyboard.
+    function enter() {
+        retry.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    HoverHandler {
+        id: over
+    }
+
     readonly property int coverHeight: Math.round(cardWidth * 9 / 16)
     readonly property var taken: shots.slice(0, across)
 
     signal opened()
-    signal retried()
+    signal retried(bool focused)
     signal arrived(Item card)
 
     HomeSection {
@@ -62,8 +76,8 @@ Item {
             activeFocusOnTab: true
             onActiveFocusChanged: if (activeFocus) row.arrived(card)
             Accessible.role: Accessible.Button
-            Accessible.name: title.text
-            Accessible.description: place.length > 0 ? when : ""
+            Accessible.name: qsTr("Screenshot")
+            Accessible.description: place.length > 0 ? qsTr("%1, %2").arg(place).arg(Format.agoInside(modelData.taken)) : when
             Accessible.onPressAction: row.opened()
             Keys.onReturnPressed: event => { if (!event.isAutoRepeat) row.opened() }
             Keys.onEnterPressed: event => { if (!event.isAutoRepeat) row.opened() }
@@ -116,7 +130,6 @@ Item {
     HomePanel {
         id: note
         objectName: "homePicksNote"
-        readonly property bool line: Storefront.problem === "" || Storefront.problem === "offline"
         visible: row.taken.length < row.across
         x: row.taken.length * (row.cardWidth + row.between)
         y: heading.height
@@ -131,13 +144,13 @@ Item {
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: note.line ? qsTr("No connection") : qsTr("Can't load packs to try")
+                text: row.lost ? qsTr("No connection") : qsTr("Can't load packs to try")
                 role: "strong"
             }
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: note.line ? qsTr("Packs to try show up here when you're online.") : qsTr("The site answered with an error. It usually clears up within minutes.")
+                text: row.lost ? qsTr("Packs to try show up here when you're online.") : qsTr("The site answered with an error. It usually clears up within minutes.")
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
@@ -148,12 +161,13 @@ Item {
                 height: 8
             }
             Button {
+                id: retry
                 objectName: "homePicksRetry"
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: "sm"
                 iconName: "refresh-cw"
                 text: qsTr("Try again")
-                onClicked: row.retried()
+                onClicked: row.retried(activeFocus)
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
                 Accessible.onPressAction: clicked()

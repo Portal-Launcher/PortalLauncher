@@ -12825,6 +12825,14 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>Todas las capturas</translation>
     </message>
     <message>
+        <source>Screenshot</source>
+        <translation>Captura de pantalla</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>Sin conexión</translation>
     </message>
