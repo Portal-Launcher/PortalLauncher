@@ -5,20 +5,36 @@ import "../friends"
 import "../Format.js" as Format
 import "PeopleLinks.js" as PeopleLinks
 
-// The comments on a profile, by friends, the newest first. Whose page it is deletes any of them; whoever wrote one
-// deletes their own.
+// The comments on a profile, by friends and by whose page it is, the newest first. An answer stands under its comment,
+// the oldest first. Whose page it is deletes any of them; whoever wrote one deletes their own.
 ProfileSection {
     id: book
 
     required property var page
     readonly property var said: page.facts.guests === true || page.own ? (People.revision >= 0 ? People.guests(page.personId) : ({})) : ({})
     readonly property var lines: said.lines || []
-    readonly property bool mayWrite: said.mayWrite === true && !page.own
+    // The comments, each with its answers.
+    readonly property var threads: {
+        const under = {}
+        for (const line of lines)
+            if (line.to > 0)
+                (under[line.to] = under[line.to] || []).unshift(line)
+        return lines.filter(line => !(line.to > 0)).map(line => ({ line: line, answers: under[line.id] || [] }))
+    }
+    // Looked at as somebody else, it is only looked at.
+    readonly property bool mayWrite: said.mayWrite === true && page.seenAs === "self"
     readonly property bool open: said.open === true
     readonly property int most: 200
-    property bool sending: false
+    readonly property int fewAnswers: 3
+    // What is on its way: "" for nothing, "own" for a comment, "answer" for an answer.
+    property string sending: ""
     property string problem: ""
+    property string answerProblem: ""
     property int shown: 6
+    // The comments whose answers are all shown, and the one that is being answered: { under, to, name }.
+    property var unfolded: ({})
+    property var answering: null
+    property string answerText: ""
 
     // A comment begun for one person is never left standing on the page of the next; it waits on theirs.
     property var drafts: ({})
@@ -29,9 +45,11 @@ ProfileSection {
         if (whose.length > 0)
             drafts[whose] = field.text
         whose = page.personId
-        sending = false
+        sending = ""
         problem = ""
         shown = 6
+        unfolded = ({})
+        answering = null
         field.text = drafts[whose] || ""
     }
     Component.onCompleted: turnTo()
@@ -47,28 +65,164 @@ ProfileSection {
     readonly property bool fresh: page.own && page.seenAs === "self" && (page.mine.newLines || 0) > 0 && visible && inSight
     property bool inSight: false
     onFreshChanged: if (fresh) Qt.callLater(People.readGuests)
+    // The same for an answer to what you wrote on somebody else's.
+    readonly property bool answered: !page.own && visible && inSight && ((People.mine || {}).newAnswers || []).some(one => one.page.id === page.personId)
+    onAnsweredChanged: if (answered) Qt.callLater(People.readAnswers, page.personId)
 
     // Whoever came to answer can type at once.
     function write() {
         if (mayWrite)
             field.forceActiveFocus(Qt.OtherFocusReason)
     }
+    function answer(under, line) {
+        answerProblem = ""
+        answerText = ""
+        answering = { under: under, to: line.id, name: line.by.id === People.myId ? "" : line.by.name }
+    }
+    function ask(line, from) {
+        lineMenu.build().line = line
+        lineMenu.popup(from, 0, from.height + 4)
+    }
+    function send(words, to) {
+        sending = to > 0 ? "answer" : "own"
+        problem = ""
+        answerProblem = ""
+        People.writeGuest(page.personId, words, to)
+    }
 
     Connections {
         target: People
         function onGuestWritten(id) {
-            delete book.drafts[id]
-            if (id !== book.whose)
+            if (id !== book.whose) {
+                delete book.drafts[id]
                 return
-            book.sending = false
-            book.problem = ""
-            field.clear()
+            }
+            if (book.sending === "answer") {
+                book.unfolded = Object.assign({}, book.unfolded, { [book.answering ? book.answering.under : 0]: true })
+                book.answering = null
+            } else {
+                delete book.drafts[id]
+                field.clear()
+            }
+            book.sending = ""
         }
         function onGuestRefused(id, message) {
             if (id !== book.whose)
                 return
-            book.sending = false
-            book.problem = message
+            if (book.sending === "answer")
+                book.answerProblem = message
+            else
+                book.problem = message
+            book.sending = ""
+        }
+    }
+
+    // What is under a field that is written in: who reads it or what went wrong, and the button that posts it.
+    component Foot: Item {
+        id: foot
+        // The comments it is in (ProfileGuests): a part like this one reaches nothing outside itself.
+        required property var guests
+        property string text
+        property alias send: send
+        property string problem
+        property bool busy: false
+        property bool cancels: false
+        readonly property int letters: PeopleLinks.letters(text.trim()).length
+        readonly property bool ready: letters > 0 && letters <= foot.guests.most && foot.guests.sending === ""
+        signal posted()
+        signal cancelled()
+
+        width: parent ? parent.width : 0
+        height: visible ? 34 : 0
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - (foot.cancels ? cancel.width + 8 : 0) - send.width - 12
+            text: foot.problem.length > 0 ? foot.problem
+                : foot.letters > foot.guests.most ? qsTr("Too long by %1").arg(foot.letters - foot.guests.most)
+                : foot.guests.page.own ? qsTr("You and your friends can see it.")
+                : qsTr("%1 and their friends can see it.").arg(foot.guests.page.name)
+            role: "small"
+            color: foot.problem.length > 0 || foot.letters > foot.guests.most ? Theme.warning : Theme.textDim
+        }
+        Button {
+            id: cancel
+            visible: foot.cancels
+            anchors.right: send.left
+            anchors.rightMargin: 8
+            size: "sm"
+            variant: "ghost"
+            text: qsTr("Cancel")
+            onClicked: foot.cancelled()
+        }
+        Button {
+            id: send
+            anchors.right: parent.right
+            size: "sm"
+            variant: "primary"
+            busy: foot.busy
+            enabled: foot.ready
+            text: qsTr("Post")
+            onClicked: foot.posted()
+        }
+    }
+
+    // One comment or one answer.
+    component Said: Item {
+        id: line
+        required property var guests
+        required property var said
+        property string mark
+        readonly property bool small: said.to > 0
+        signal replied()
+        signal moreAsked(var from)
+        width: parent ? parent.width : 0
+        height: words.y + words.height
+
+        HoverHandler { id: over }
+        PersonCard {
+            width: Math.min(implicitWidth, parent.width - (back.visible ? back.width + 70 : 60))
+            uuid: line.said.by.id
+            name: line.said.by.name
+            badges: line.said.by.badges || []
+            line: Format.agoInside(line.said.at)
+        }
+        Label {
+            id: words
+            x: 50
+            y: 46
+            width: parent.width - x - 44
+            text: line.said.words
+            textFormat: Text.PlainText
+            font.pixelSize: 15
+            wrapMode: Text.Wrap
+            elide: Text.ElideNone
+            lineHeight: 1.3
+        }
+        Button {
+            id: back
+            objectName: "guestBack-" + line.mark
+            visible: line.guests.mayWrite
+            anchors.right: more.left
+            anchors.rightMargin: 4
+            y: 4
+            size: "sm"
+            variant: "ghost"
+            text: qsTr("Reply")
+            Accessible.name: line.said.by.id === People.myId ? text : qsTr("Reply to %1").arg(line.said.by.name)
+            onClicked: line.replied()
+        }
+        IconButton {
+            id: more
+            objectName: "guestMore-" + line.mark
+            anchors.right: parent.right
+            y: 5
+            extent: 30
+            visible: line.guests.page.seenAs === "self"
+            iconName: "ellipsis"
+            opacity: over.hovered || activeFocus ? 1 : 0.45
+            tip: qsTr("More")
+            onClicked: line.moreAsked(more)
         }
     }
 
@@ -105,34 +259,14 @@ ProfileSection {
                         Accessible.name: placeholderText
                         onTextChanged: if (length > book.most * 2) remove(book.most * 2, length)
                     }
-                    Item {
+                    Foot {
+                        guests: book
                         visible: field.length > 0 || book.problem.length > 0
-                        width: parent.width
-                        height: visible ? 34 : 0
-                        readonly property int letters: PeopleLinks.letters(field.text.trim()).length
-
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - send.width - 12
-                            text: book.problem.length > 0 ? book.problem : parent.letters > book.most ? qsTr("Too long by %1").arg(parent.letters - book.most) : qsTr("%1 and their friends can see it.").arg(book.page.name)
-                            role: "small"
-                            color: book.problem.length > 0 || parent.letters > book.most ? Theme.warning : Theme.textDim
-                        }
-                        Button {
-                            id: send
-                            objectName: "guestSend"
-                            anchors.right: parent.right
-                            size: "sm"
-                            variant: "primary"
-                            busy: book.sending
-                            enabled: parent.letters > 0 && parent.letters <= book.most && !book.sending
-                            text: qsTr("Post")
-                            onClicked: {
-                                book.sending = true
-                                book.problem = ""
-                                People.writeGuest(book.page.personId, field.text.trim())
-                            }
-                        }
+                        text: field.text
+                        problem: book.problem
+                        busy: book.sending === "own"
+                        send.objectName: "guestSend"
+                        onPosted: book.send(field.text.trim(), 0)
                     }
                 }
             }
@@ -141,86 +275,140 @@ ProfileSection {
         Label {
             visible: book.lines.length === 0 && book.page.own && book.page.seenAs === "self"
             width: parent.width
-            text: qsTr("No comments yet. Your friends can write one here.")
+            text: book.mayWrite ? qsTr("No comments yet. You and your friends can write one here.") : qsTr("No comments yet. Your friends can write one here.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
         }
         Repeater {
-            model: book.lines.slice(0, book.shown)
+            model: book.threads.slice(0, book.shown)
 
             Item {
-                id: line
+                id: thread
                 required property var modelData
                 required property int index
+                readonly property int under: modelData.line.id
+                readonly property bool whole: book.unfolded[under] === true || modelData.answers.length <= book.fewAnswers
+                readonly property bool answering: book.answering !== null && book.answering.under === under
                 objectName: "guestLine-" + index
                 width: parent.width
-                height: words.height + 26
+                height: parts.height + 26
 
-                HoverHandler { id: over }
                 Rectangle {
-                    visible: line.index > 0 || book.mayWrite
+                    visible: thread.index > 0 || book.mayWrite
                     width: parent.width
                     height: 1
                     color: Theme.line
                 }
-                PersonCard {
-                    id: who
-                    y: 13
-                    width: Math.min(implicitWidth, parent.width - (back.visible ? back.width + 70 : 60))
-                    uuid: line.modelData.by.id
-                    name: line.modelData.by.name
-                    badges: line.modelData.by.badges || []
-                    line: Format.agoInside(line.modelData.at)
-                }
                 Column {
-                    id: words
-                    x: 50
+                    id: parts
                     y: 13
-                    width: parent.width - x - 44
-                    Item { width: 1; height: 46 }
-                    Label {
-                        width: parent.width
-                        text: line.modelData.words
-                        textFormat: Text.PlainText
-                        font.pixelSize: 15
-                        wrapMode: Text.Wrap
-                        elide: Text.ElideNone
-                        lineHeight: 1.3
+                    width: parent.width
+
+                    Said {
+                        guests: book
+                        said: thread.modelData.line
+                        mark: String(thread.index)
+                        onReplied: book.answer(thread.under, said)
+                        onMoreAsked: from => book.ask(said, from)
                     }
-                }
-                // A comment is answered where its writer reads it: on their own profile.
-                Button {
-                    id: back
-                    objectName: "guestBack-" + line.index
-                    visible: book.page.own && book.page.seenAs === "self" && line.modelData.by.id !== People.myId
-                    anchors.right: lineMore.left
-                    anchors.rightMargin: 4
-                    y: 17
-                    size: "sm"
-                    variant: "ghost"
-                    text: qsTr("Reply")
-                    tip: qsTr("Comment on their profile")
-                    onClicked: App.go("person", { id: line.modelData.by.id, name: line.modelData.by.name, book: true })
-                }
-                IconButton {
-                    id: lineMore
-                    objectName: "guestMore-" + line.index
-                    anchors.right: parent.right
-                    y: 18
-                    extent: 30
-                    visible: book.page.seenAs === "self"
-                    iconName: "ellipsis"
-                    opacity: over.hovered || activeFocus ? 1 : 0.45
-                    tip: qsTr("More")
-                    onClicked: {
-                        lineMenu.build().line = line.modelData
-                        lineMenu.popup(lineMore, 0, lineMore.height + 4)
+                    // The answers hang from the comment by a line of their own.
+                    Item {
+                        visible: thread.modelData.answers.length > 0 || thread.answering
+                        width: parent.width
+                        height: visible ? answers.height + 14 : 0
+
+                        Rectangle {
+                            x: 18
+                            y: 14
+                            width: 2
+                            height: answers.height
+                            color: Theme.line
+                        }
+                        Column {
+                            id: answers
+                            x: 50
+                            y: 14
+                            width: parent.width - x
+                            spacing: 14
+
+                            Button {
+                                objectName: "guestAnswers-" + thread.index
+                                visible: !thread.whole
+                                x: -10
+                                size: "sm"
+                                variant: "ghost"
+                                text: qsTr("Show all %n replies", "", thread.modelData.answers.length)
+                                onClicked: book.unfolded = Object.assign({}, book.unfolded, { [thread.under]: true })
+                            }
+                            Repeater {
+                                model: thread.whole ? thread.modelData.answers : thread.modelData.answers.slice(-2)
+
+                                Said {
+                                    required property var modelData
+                                    required property int index
+                                    guests: book
+                                    said: modelData
+                                    mark: thread.index + "-" + index
+                                    onReplied: book.answer(thread.under, said)
+                                    onMoreAsked: from => book.ask(said, from)
+                                }
+                            }
+                            Loader {
+                                active: thread.answering
+                                visible: active
+                                width: parent.width
+                                sourceComponent: Row {
+                                    spacing: 12
+
+                                    PersonFace {
+                                        id: answerFace
+                                        size: 30
+                                        uuid: People.myId
+                                        name: People.myName
+                                    }
+                                    Column {
+                                        width: parent.width - answerFace.width - 12
+                                        spacing: 8
+
+                                        ShareTextArea {
+                                            id: answerField
+                                            objectName: "guestAnswerField"
+                                            width: parent.width
+                                            implicitHeight: Math.max(44, contentHeight + topPadding + bottomPadding)
+                                            placeholderText: book.answering && book.answering.name.length > 0 ? qsTr("Reply to %1").arg(book.answering.name) : qsTr("Write a reply")
+                                            Accessible.name: placeholderText
+                                            // Kept outside: a new list of comments builds this anew.
+                                            text: book.answerText
+                                            onTextChanged: {
+                                                if (length > book.most * 2)
+                                                    remove(book.most * 2, length)
+                                                book.answerText = text
+                                            }
+                                            Component.onCompleted: {
+                                                cursorPosition = length
+                                                forceActiveFocus(Qt.OtherFocusReason)
+                                            }
+                                        }
+                                        Foot {
+                                            guests: book
+                                            text: answerField.text
+                                            problem: book.answerProblem
+                                            busy: book.sending === "answer"
+                                            cancels: true
+                                            send.objectName: "guestAnswerSend"
+                                            onCancelled: book.answering = null
+                                            onPosted: book.send(answerField.text.trim(), book.answering.to)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
         Button {
-            visible: book.lines.length > book.shown
+            visible: book.threads.length > book.shown
             x: -10
             variant: "ghost"
             text: qsTr("Show more")

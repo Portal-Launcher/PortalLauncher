@@ -1054,6 +1054,23 @@ class LifetimeTest : public QObject {
         QCOMPARE(traitsOf(place).value("counted"), 3600.0);
     }
 
+    // The owner of a world finds the same distances the game counted: nothing is left out, and nothing is in twice.
+    void everyWayOfMovingCountsOnce()
+    {
+        GameStats::Place place;
+        place.kind = QStringLiteral("world");
+        place.mode = QStringLiteral("survival");
+        place.custom = { { "minecraft:walk_one_cm", 7635 }, { "minecraft:sprint_one_cm", 8468 }, { "minecraft:crouch_one_cm", 40 },
+                         { "minecraft:swim_one_cm", 3766 }, { "minecraft:walk_under_water_one_cm", 3239 }, { "minecraft:walk_on_water_one_cm", 1140 },
+                         { "minecraft:horse_one_cm", 100 }, { "minecraft:camel_one_cm", 20 }, { "minecraft:nautilus_one_cm", 3 },
+                         { "minecraft:fly_one_cm", 12391 }, { "minecraft:fall_one_cm", 900 } };
+        const QHash<QString, double> counts = traitsOf(place);
+        QCOMPARE(counts.value("walked"), 16143.0);
+        QCOMPARE(counts.value("swum"), 8145.0);
+        QCOMPARE(counts.value("ridden"), 123.0);
+        QVERIFY(!counts.contains("flown"));
+    }
+
     // What an hour brings is worked out from the hours that have counts, and those are hours: hidden with them.
     void theTimeTheCountsTookGoesWithTheHours()
     {
