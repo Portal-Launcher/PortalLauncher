@@ -13,7 +13,7 @@ function list(said, seen, fileOf) {
         const file = String(fileOf(one.hash) || "")
         if (file.length > 0)
             have[file] = true
-        out.push({ key: "p:" + one.hash, hash: one.hash, file: file, slim: one.slim === true, title: when(one), now: !one.own && !one.until, own: one.own === true,
+        out.push({ key: "p:" + one.hash, hash: one.hash, file: file, slim: one.slim === true, title: when(one), now: !one.own && !one.until && one.from > 0, own: one.own === true,
                    hidden: one.hidden === true, off: one.off === true, seen: false })
     }
     for (const one of seen || []) {
@@ -35,7 +35,7 @@ function list(said, seen, fileOf) {
 }
 
 function when(one) {
-    if (one.own)
+    if (one.own || !one.until && !(one.from > 0))
         return qsTr("Older skin")
     if (!one.until)
         return qsTr("Now")

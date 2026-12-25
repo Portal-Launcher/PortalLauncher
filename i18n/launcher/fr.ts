@@ -40679,12 +40679,12 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Tout le monde peut voir vos anciens noms, sauf ceux que vous masquez.</translation>
     </message>
     <message>
-        <source>Seen on this PC %1</source>
-        <translation>Vu sur ce PC %1</translation>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>Mojang ne partage plus les anciens noms. Portal ajoute un nom quand il voit un joueur en changer, il peut donc en manquer de plus anciens et une date peut être postérieure au changement.</translation>
     </message>
     <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>Mojang ne partage plus les anciens noms. Portal ajoute un nom quand il voit un joueur en changer, il peut donc en manquer de plus anciens.</translation>
+        <source>Seen on this PC %1</source>
+        <translation>Vu sur ce PC %1</translation>
     </message>
 </context>
 <context>
@@ -41183,6 +41183,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Block %1?</source>
         <translation>Bloquer %1&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>Vos anciens noms, vos skins et vos capes restent publics.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>

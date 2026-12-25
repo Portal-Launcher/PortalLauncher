@@ -33,6 +33,9 @@ Item {
     property real scrolled: 0
     property real roomHigh: 900
 
+    // Where the names begin, for the way here from the first page.
+    readonly property real namesAt: lists.y + names.y
+
     signal changed()
 
     function show(key) {
@@ -185,7 +188,7 @@ Item {
             Flow {
                 id: ways
                 // One you wear now is in the game for everybody to see; one Portal's staff has to look at is not yours to show.
-                readonly property bool mayHide: place.mineToChange && People.available && place.look !== null && place.look.hash.length > 0 && !place.look.own
+                readonly property bool mayHide: place.mineToChange && People.available && place.look !== null && place.look.hash.length > 0
                                                 && (place.look.off ? true : !place.look.now && !place.look.hidden)
                 width: parent.width
                 spacing: 8
@@ -218,12 +221,7 @@ Item {
                     iconName: place.look && place.look.off ? "eye" : "eye-off"
                     text: place.look && place.look.off ? qsTr("Show") : qsTr("Hide")
                     tip: place.look && place.look.off ? qsTr("Everyone will see this skin on your profile") : qsTr("Nobody else will see this skin on your profile")
-                    onClicked: {
-                        if (place.look.off)
-                            People.addSkins([{ hash: place.look.hash, slim: place.look.slim }])
-                        else
-                            People.removeSkin(place.look.hash)
-                    }
+                    onClicked: People.change(place.look.off ? { showSkin: place.look.hash } : { hideSkin: place.look.hash })
                 }
                 Button {
                     id: lookMore
@@ -343,6 +341,8 @@ Item {
         }
 
         ProfileNames {
+            id: names
+            objectName: "wardrobeNames"
             visible: count > 1
             width: parent.width
             own: place.own
@@ -350,7 +350,7 @@ Item {
             said: place.page.names
             current: place.who
             since: place.page.facts.nameSince || 0
-            told: place.page.shown
+            told: place.page.heard
             changing: place.mineToChange
         }
     }

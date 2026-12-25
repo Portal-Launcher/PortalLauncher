@@ -40679,12 +40679,12 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Todos podem ver seus nomes anteriores, menos os que você ocultar.</translation>
     </message>
     <message>
-        <source>Seen on this PC %1</source>
-        <translation>Visto neste PC %1</translation>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>A Mojang não informa mais os nomes antigos. O Portal adiciona um nome quando vê um jogador trocá-lo, então os mais antigos podem faltar e uma data pode ser posterior à mudança.</translation>
     </message>
     <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>A Mojang não informa mais os nomes antigos. O Portal adiciona um nome quando vê um jogador trocá-lo, então os mais antigos podem faltar.</translation>
+        <source>Seen on this PC %1</source>
+        <translation>Visto neste PC %1</translation>
     </message>
 </context>
 <context>
@@ -41183,6 +41183,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Block %1?</source>
         <translation>Bloquear %1?</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>Seus nomes, skins e capas anteriores continuam públicos.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
