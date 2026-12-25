@@ -24,6 +24,7 @@
 #include "ShellStore.h"
 #include "home/HomeRecorder.h"
 #include "home/HomeSessions.h"
+#include "home/HomeShade.h"
 #include "minecraft/AssetsUtils.h"
 #include "minecraft/Component.h"
 #include "minecraft/LaunchProfile.h"
@@ -691,6 +692,32 @@ void Feed::setShotsSeen(double when)
     m_shotsSeen = when;
     m_library->store()->setValue(shotsSeenKey, when);
     emit shotsSeenChanged();
+}
+
+QColor Feed::colorOf(const QUrl& picture)
+{
+    const QString path = picture.scheme() == QLatin1String("qrc") ? QLatin1Char(':') + picture.path() : picture.toLocalFile();
+    if (path.isEmpty())
+        return QColor(Qt::transparent);
+    const auto known = m_pictureColors.constFind(picture);
+    if (known != m_pictureColors.cend())
+        return *known;
+    m_pictureColors.insert(picture, QColor(Qt::transparent));
+    QPointer<Feed> self(this);
+    (void)QtConcurrent::run([self, picture, path] {
+        const QColor color = Home::colorBehindWords(path);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, picture, color] {
+                if (!self || color.alpha() == 0)
+                    return;
+                self->m_pictureColors.insert(picture, color);
+                self->m_picturesRead++;
+                emit self->picturesReadChanged();
+            },
+            Qt::QueuedConnection);
+    });
+    return QColor(Qt::transparent);
 }
 
 // A world was moved in or out of the instance by something other than its game.

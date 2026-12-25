@@ -72,9 +72,15 @@ FocusScope {
     property url chipView
     // The dark behind the words, in the picture's own colour.
     readonly property color shade: {
-        // One of Portal's own scenes has the pack's colour, which is not the scene's.
-        const from = instance !== null && String(instance.cover).length > 0 && String(poster).length === 0 ? instance.coverColor : Theme.obsidian
-        return from.a === 0 || from.hsvHue < 0 ? Theme.obsidian : Qt.hsva(from.hsvHue, Math.min(0.85, 0.35 + from.hsvSaturation), 0.17, 1)
+        // Asked again once the picture has been read.
+        const from = Feed.picturesRead >= 0 ? Feed.colorOf(glimpsed.shown ? glimpsed.held : art.source) : Theme.obsidian
+        if (from.a === 0 || from.hsvHue < 0)
+            return Theme.obsidian
+        // A picture that is nearly grey stays nearly grey.
+        return Qt.hsva(from.hsvHue, Math.min(0.8, from.hsvSaturation + 0.25 * Math.min(1, from.hsvSaturation / 0.15)), 0.165, 1)
+    }
+    Behavior on shade {
+        ColorAnimation { duration: Theme.slow }
     }
     readonly property string why: {
         if (!instance)
@@ -223,7 +229,8 @@ FocusScope {
         active: started
         visible: opacity > 0
         // Not before it has been read, or the banner would go dark in between.
-        opacity: wanted && item !== null && item.ready ? 1 : 0
+        readonly property bool shown: wanted && item !== null && item.ready
+        opacity: shown ? 1 : 0
         sourceComponent: HomeArt {
             source: glimpsed.held
             scrim: art.scrim
