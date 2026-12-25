@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 import "../Format.js" as Format
 
-// The newest picture from the game you play, with where and when it was taken. It opens
+// A picture from the game you play, with where and when it was taken. It opens
 // the pack's screenshots.
 Item {
     id: tile
@@ -15,8 +15,8 @@ Item {
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Newest screenshot")
-    Accessible.description: where.text
+    Accessible.name: qsTr("Screenshot")
+    Accessible.description: place.length > 0 ? qsTr("%1, %2").arg(place).arg(where.text) : where.text
     Accessible.onPressAction: tile.opened()
     Keys.onReturnPressed: tile.opened()
     Keys.onEnterPressed: tile.opened()
@@ -64,7 +64,7 @@ Item {
         width: parent.width - 32
         anchors.bottom: where.top
         anchors.bottomMargin: 2
-        text: qsTr("Newest screenshot")
+        text: tile.place.length > 0 ? tile.place : qsTr("Screenshot")
         role: "strong"
         color: Theme.onArt
     }
@@ -74,7 +74,7 @@ Item {
         width: parent.width - 32
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
-        text: !tile.shot ? "" : tile.place.length > 0 ? qsTr("%1, %2").arg(tile.place).arg(Format.agoInside(tile.shot.taken)) : Format.ago(tile.shot.taken)
+        text: tile.shot ? Format.ago(tile.shot.taken) : ""
         role: "small"
         color: Theme.onArtMuted
     }

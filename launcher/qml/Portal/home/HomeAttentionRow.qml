@@ -5,8 +5,7 @@ import "../Format.js" as Format
 import "../instance/InstanceWords.js" as InstanceWords
 
 // One thing that wants a decision, with the one action that settles it.
-// item.kind: crash, crashes, invite, invites, updates (mod updates), update and
-// updatePacks (a modpack has a newer version), disk, account (Play cannot start until somebody signs in),
+// item.kind: crash, crashes, invite, invites, disk (nearly full), account (Play cannot start until somebody signs in),
 // portalCrash (Portal itself closed unexpectedly last time).
 HomeRow {
     id: row
@@ -17,14 +16,9 @@ HomeRow {
 
     readonly property string kind: item ? item.kind : ""
     readonly property var invite: kind === "invite" ? item.invite : null
-    readonly property var instance: kind === "crash" || kind === "update" ? Library.byId(item.instanceId) : null
-    readonly property bool working: {
-        if (kind !== "updates")
-            return (invite !== null && invite.state === "installing") || javaWorking
-        const r = Updates.revision
-        return item.ids.some(id => Updates.runFor(id) !== null)
-    }
-    readonly property real progress: kind === "updates" ? 0 : invite ? invite.progress : javaWorking ? Math.max(0, java.progress) : 0
+    readonly property var instance: kind === "crash" ? Library.byId(item.instanceId) : null
+    readonly property bool working: (invite !== null && invite.state === "installing") || javaWorking
+    readonly property real progress: invite ? invite.progress : javaWorking ? Math.max(0, java.progress) : 0
 
     // A crash: the same reading of it as the instance's Overview, and the same first way out (CrashLadder).
     // The page keeps one reader per crashed instance, so a row made again does not read the files again.
@@ -45,9 +39,6 @@ HomeRow {
         case "crashes":
         case "portalCrash": return "triangle-alert"
         case "invites": return "mail"
-        case "updates":
-        case "update":
-        case "updatePacks": return "arrow-up"
         case "disk": return "hard-drive"
         case "account": return "log-in"
         default: return "mail"
@@ -70,11 +61,6 @@ HomeRow {
             return String(invite.from || "").length > 0 ? qsTr("%1 invited you to %2").arg(invite.from).arg(invite.pack)
                                                        : qsTr("You are invited to %1").arg(invite.pack)
         case "invites": return qsTr("%1 pack invites waiting").arg(item.count)
-        case "updates": return item.instances === 1
-                ? qsTr("%Ln mod updates", "", item.updates)
-                : qsTr("%1 in %2 instances").arg(qsTr("%Ln updates", "", item.updates)).arg(item.instances)
-        case "update": return instance ? qsTr("%1 has a pack update").arg(instance.name) : ""
-        case "updatePacks": return qsTr("%1 packs have an update").arg(item.count)
         case "disk": return qsTr("%1 left on %2").arg(gigabytes(item.freeBytes)).arg(item.drive)
         case "account": return item.block.title
         default: return ""
@@ -108,9 +94,6 @@ HomeRow {
                 known.push(qsTr("%Ln mods", "", invite.modCount))
             return known.length > 0 ? known.join(", ") : qsTr("A shared pack")
         case "invites": return item.names
-        case "updates": return working ? qsTr("Updating now; the queue has each file") : (item.names || "")
-        case "update": return item.version ? qsTr("Version %1 is ready.").arg(item.version) : qsTr("A newer version of the pack is out.")
-        case "updatePacks": return item.names
         case "disk":
             // How much could be given back is only known when something measured it.
             return item.reclaimableBytes > 0 ? qsTr("Old logs, crash reports and unused game versions take %1.").arg(gigabytes(item.reclaimableBytes))
@@ -124,11 +107,8 @@ HomeRow {
         case "crash": return javaWorking ? qsTr("Cancel") : javaFailed ? qsTr("Try again") : way !== null ? way.label : qsTr("See what went wrong")
         case "portalCrash": return qsTr("See what happened")
         case "crashes":
-        case "updatePacks":
         case "invites": return qsTr("Review")
         case "invite": return invite.state === "installed" ? qsTr("Open") : invite.state === "failed" ? qsTr("Try again") : qsTr("Join pack")
-        case "update": return qsTr("Update")
-        case "updates": return qsTr("Update all")
         case "disk": return qsTr("Free up space")
         case "account": return item.block.fixLabel
         default: return ""

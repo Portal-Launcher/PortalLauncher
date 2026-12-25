@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../stats/StatsWords.js" as Words
 
 // Jump back in: the instance you played last, as wide art with the way back
 // into the game on top of it. Play is the one big action; one shortcut into a
@@ -60,22 +61,21 @@ FocusScope {
         }
         return qsTr("Play downloads %1 first.").arg(megabytes(pending.bytes))
     }
-    // Why this one is up here, in what is known: when it was played, and how much of the week it had.
-    readonly property var days: {
-        Stats.revision
-        return instance ? Stats.recentDays(instance.instanceId, 7) : []
-    }
-    readonly property int weekSeconds: days.reduce((sum, s) => sum + s, 0)
+    // What the last visit was: { start, end, seconds, world }, empty when Portal did not see it.
+    property var visit: ({})
     readonly property string why: {
         if (!instance)
             return ""
-        const week = weekSeconds >= 600 ? Format.playtime(weekSeconds) : ""
         if (instance.running)
-            return week.length > 0 ? qsTr("Playing now, %1 in the last seven days").arg(week) : qsTr("Playing now")
+            return qsTr("Playing now")
         if (!(instance.lastPlayed > 0))
             return qsTr("Ready for its first game")
-        const when = qsTr("Played %1").arg(Format.agoInside(instance.lastPlayed))
-        return week.length > 0 ? qsTr("%1, %2 in the last seven days").arg(when).arg(week) : when
+        if (!(visit.seconds >= 60))
+            return qsTr("Played %1").arg(Format.agoInside(instance.lastPlayed))
+        const when = Format.ago(visit.end)
+        const long = Words.span(visit.seconds)
+        return visit.world.length > 0 ? qsTr("%1, %2 in %3", "when, how long and in which world: Yesterday, 2 h in Brass works").arg(when).arg(long).arg(visit.world)
+                                      : qsTr("%1, %2 played", "when and how long: Yesterday, 2 h played").arg(when).arg(long)
     }
     readonly property string friendsText: {
         if (friends.length === 0)
@@ -285,28 +285,16 @@ FocusScope {
         width: parent.width - hero.pad * 2
         spacing: 0
 
-        // Why it leads, with the seven days it says it about.
-        Row {
+        // What you did here last.
+        Label {
+            objectName: "homeLastTime"
+            width: Math.min(implicitWidth, block.width)
             height: 32
-            spacing: 10
-
-            DayBars {
-                visible: hero.weekSeconds >= 600
-                height: 22
-                barWidth: 4
-                days: hero.days
-                // The hero is dark in both looks, so its ink is too.
-                ink: Theme.mix(Theme.accent, Theme.onArt, 0.25)
-                y: 1
-            }
-            Label {
-                width: Math.min(implicitWidth, block.width - 60)
-                text: hero.why
-                role: "strong"
-                font.pixelSize: 14
-                color: Theme.onArt
-                y: 4
-            }
+            text: hero.why
+            role: "strong"
+            font.pixelSize: 15
+            color: Theme.onArt
+            topPadding: 4
         }
 
         // The name opens the instance. An arrow after the last line shows it is a link.
@@ -392,10 +380,9 @@ FocusScope {
                 const inst = hero.instance
                 if (!inst)
                     return ""
-                const parts = [inst.mcVersion, inst.loader]
-                if (inst.modCount > 0)
-                    parts.push(qsTr("%Ln mods", "", inst.modCount))
-                if (inst.playtime >= 60)
+                const parts = [inst.mcVersion]
+                // Less than an hour says nothing yet.
+                if (inst.playtime >= 3600)
                     parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))
                 return parts.join("    ")
             }
