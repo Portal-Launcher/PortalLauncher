@@ -50,6 +50,14 @@ class SnowFieldTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void itSnowsFromTheStart()
+    {
+        const Pile pile = page();
+        const auto& flakes = pile.flakes();
+        QVERIFY(flakes.size() > 100);
+        QVERIFY(std::any_of(flakes.begin(), flakes.end(), [](const auto& flake) { return flake.y > 200; }));
+    }
+
     void growsAndStops()
     {
         Pile pile = page();
