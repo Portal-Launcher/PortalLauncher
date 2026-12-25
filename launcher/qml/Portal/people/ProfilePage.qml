@@ -6,6 +6,7 @@ import "../friends"
 import "../discover/reviews"
 import "../friends/Social.js" as Social
 import "Looks.js" as Looks
+import "Compare.js" as Compare
 
 // Somebody's profile, or your own, laid over whatever page is open: who they are, what they have made of Minecraft and
 // what the two of you have together. The service sends only what this player may see, so a part that is not here was not
@@ -80,7 +81,7 @@ FocusScope {
     readonly property var here: page
     readonly property bool stranger: !own && !isFriend || seenAs === "everyone"
     // A friend who hides their hours and statistics, or has none yet, is nobody to compare with.
-    readonly property bool comparable: comparing === "on" && (!!facts.hours || (facts.best || []).length > 0 || (facts.firsts || []).length > 0)
+    readonly property bool comparable: comparing === "on" && (!!facts.hours || !!facts.stats || (facts.best || []).length > 0 || (facts.firsts || []).length > 0)
     readonly property string comparing: People.compares.length >= 0 ? People.comparing(personId) : ""
 
     // Your own hours come from this PC's record, which knows the last hour played; everybody else gets the card.
@@ -94,6 +95,8 @@ FocusScope {
         const roads = {}
         return ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n, roads)).filter(t => t !== null).slice(0, 4)
     }
+    // Everything counted, in the order of the comparison.
+    readonly property var counts: Compare.countsOf((record && record.card && record.card.stats) || facts.stats || {})
     readonly property var firsts: (record && record.card && record.card.firsts) || facts.firsts || []
     readonly property var packs: {
         const all = ((record && record.card && record.card.packs) || facts.packs || []).slice()
@@ -124,7 +127,7 @@ FocusScope {
         // One of them alone is a line, not a sentence.
         return said.length === 1 ? said[0].replace(/[.\u3002]$/, "") : said.join(" ")
     }
-    readonly property bool bare: shown && !life && traits.length === 0 && firsts.length === 0 && packs.length === 0 && capes.length === 0
+    readonly property bool bare: shown && !life && traits.length === 0 && counts.length === 0 && firsts.length === 0 && packs.length === 0 && capes.length === 0
 
     // ---- The light of the page, out of the colours of their skin
 
@@ -879,7 +882,7 @@ FocusScope {
                 // ---- A life in Minecraft
 
                 ProfileSection {
-                    visible: page.place === "overview" && (page.life !== null || page.firsts.length > 0)
+                    visible: page.place === "overview" && (page.life !== null || page.firsts.length > 0 || page.counts.length > 0)
                     title: qsTr("Statistics")
 
                     Row {
@@ -924,6 +927,14 @@ FocusScope {
                         since: page.life && page.life.since ? page.life.since : 0
                         firsts: page.firsts
                         byMonth: page.stranger
+                    }
+                    Item { width: 1; height: 22; visible: lifeCounts.visible && (lifeLine.visible || page.life !== null) }
+                    LifeCounts {
+                        id: lifeCounts
+                        objectName: "personCounts"
+                        width: parent.width
+                        visible: page.counts.length > 0
+                        counts: page.counts
                     }
                     Item { width: 1; height: 14; visible: page.moreHours }
                     Button {

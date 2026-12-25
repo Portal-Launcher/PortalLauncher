@@ -37,6 +37,18 @@ const counts = {
 const kClose = 1.03
 const firstKeys = ["world", "diamonds", "nether", "end", "dragon", "elytra", "wither", "beacon", "netherite"]
 
+// One player's counts as a profile writes them, in the order they have here: [{ key, number, label }].
+function countsOf(stats) {
+    const out = []
+    for (const group of groups)
+        for (const key of group.keys) {
+            const one = PeopleWords.trait(key, stats[key] || 0)
+            if (one)
+                out.push({ key: key, number: one.number, label: one.label })
+        }
+    return out
+}
+
 function packsOfBoth(a, b) {
     const theirs = {}
     for (const pack of b.packs || [])

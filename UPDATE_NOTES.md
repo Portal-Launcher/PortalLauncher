@@ -43,6 +43,8 @@ After 2.3.1.
 - **Christmas 2026 badge.** For everyone who opened Portal on December 25, 2026, by New York time. (service)
 - **Christmas and winter collections in Discover,** picked by ZambieD. The Christmas ones are there on December 25, the
   winter ones from December 26 to January 3. On these days Discover shows only them. Click the name to open the profile.
+- **All statistics on profiles.** A profile shows everything somebody counted: blocks mined and placed, how far they
+  walked and flew, monsters killed and more.
 - **Choose who sees your statistics.** Settings, Account, "Who sees your statistics": everyone, friends only or only you.
   Your profile can stay open while your statistics don't.
 - **More collections in Discover,** such as "Hidden gems" and "Machines and automation".
@@ -84,6 +86,7 @@ After 2.3.1.
 - "Reviews" on a mod's page could cover the install button.
 - In the list of versions, "Latest" and "Release" line up with the install button, and the dots are gone.
 - Comparing said that a friend shows no statistics when only their hours were there. It says now what is missing and why.
+- Friends' statistics were missing in the launcher for up to three days, although the website had them. (service)
 - "Compare" was on profiles that show you nothing to compare.
 - A short review on a profile had a box that was much too big.
 - Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
@@ -112,6 +115,9 @@ After 2.3.1.
 
 ### Profiles (`launcher/qml/Portal/people/`)
 
+- The numbers under Statistics are `LifeCounts.qml`. A launcher sends its summary every three days; when that has no
+  numbers yet, the service takes them from the account's own statistics (`src/lived.ts`, which counts like `Traits.cpp`:
+  change both together). There, a world that was copied counts once for each copy.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
