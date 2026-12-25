@@ -6465,456 +6465,1708 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Slow days</source>
-        <translation>느긋한 날들</translation>
+        <source>Christmas and winter picks until January 3</source>
+        <translation>1월 3일까지 만나는 크리스마스와 겨울 추천</translation>
     </message>
     <message>
-        <source>Plant something, cook something, watch the seasons turn. Nothing here is in a hurry.</source>
-        <translation>심고, 요리하고, 바뀌는 계절을 바라보세요. 여기서는 아무도 서두르지 않아요.</translation>
+        <source>Happy holidays</source>
+        <translation>즐거운 연말 보내세요</translation>
     </message>
     <message>
-        <source>Farming, animals and fishing, with Stardew Valley&apos;s heart</source>
-        <translation>농사, 동물, 낚시, 그리고 Stardew Valley의 감성</translation>
+        <source>Farming modpacks</source>
+        <translation>농사 모드 팩</translation>
     </message>
     <message>
-        <source>Seasons, and a kitchen worth growing things for</source>
-        <translation>계절, 그리고 농사지을 맛 나는 부엌</translation>
+        <source>Grow crops, cook and keep animals at your own speed.</source>
+        <translation>농작물을 키우고 요리하고 동물을 돌보며 느긋하게 즐겨요.</translation>
     </message>
     <message>
-        <source>A small pack that is about the farm and little else</source>
-        <translation>농장에 집중한 작은 팩</translation>
+        <source>Hundreds of quests about farming, cooking and building</source>
+        <translation>농사, 요리, 건축 퀘스트 수백 개</translation>
     </message>
     <message>
-        <source>Pretty places first, everything else second</source>
-        <translation>예쁜 곳이 먼저, 나머지는 그다음</translation>
+        <source>Like Stardew Valley. Asks for a few extra mods at first start</source>
+        <translation>Stardew Valley 같은 팩. 처음 실행할 때 추가 모드 몇 개가 필요해요</translation>
     </message>
     <message>
-        <source>New crops, new recipes, and a reason to build the barn</source>
-        <translation>새 작물, 새 요리법, 그리고 헛간을 지을 이유</translation>
+        <source>Crops follow the seasons, and there is countryside to explore</source>
+        <translation>계절에 맞춰 자라는 농작물과 탐험할 시골 풍경</translation>
     </message>
     <message>
-        <source>Quests that send you out and a home that calls you back</source>
-        <translation>밖으로 이끄는 퀘스트와 다시 부르는 집</translation>
+        <source>Slower progress, with adventures between harvests</source>
+        <translation>천천히 성장하고, 수확 사이사이 모험을 떠나요</translation>
     </message>
     <message>
-        <source>A hike through the hills, and nothing chasing you</source>
-        <translation>쫓아오는 것 하나 없는 언덕길 산책</translation>
+        <source>The mods from Sniff&apos;s 100 days on a farm video</source>
+        <translation>Sniff의 농장 100일 영상에 나온 모드 모음</translation>
     </message>
     <message>
-        <source>One story to follow</source>
-        <translation>따라갈 이야기 하나</translation>
+        <source>Adventure modpacks</source>
+        <translation>모험 모드 팩</translation>
     </message>
     <message>
-        <source>For when you want to know what happens next, not only what to build next.</source>
-        <translation>다음에 뭘 지을지만이 아니라, 다음에 무슨 일이 일어날지 궁금할 때를 위한 팩이에요.</translation>
+        <source>Big worlds with quests, bosses and gear to earn.</source>
+        <translation>퀘스트와 보스, 좋은 장비가 기다리는 넓은 세계예요.</translation>
     </message>
     <message>
-        <source>A role-playing world with its own lore and bosses</source>
-        <translation>고유한 이야기와 보스가 있는 롤플레잉 세계</translation>
+        <source>A fantasy RPG with its own story and talent tree</source>
+        <translation>고유한 스토리와 특성 트리가 있는 판타지 RPG</translation>
     </message>
     <message>
-        <source>Hand-made quests from the first day on</source>
-        <translation>첫날부터 이어지는 손수 만든 퀘스트</translation>
+        <source>Start with flint tools in a realistic medieval world</source>
+        <translation>사실적인 중세 세계에서 부싯돌 도구로 시작해요</translation>
     </message>
     <message>
-        <source>A medieval age you climb one step at a time</source>
-        <translation>한 걸음씩 올라가는 중세 시대</translation>
+        <source>Follow quests through huge landscapes</source>
+        <translation>광활한 풍경 속에서 퀘스트를 따라가요</translation>
     </message>
     <message>
-        <source>Crash, survive the heat, and find out what happened</source>
-        <translation>추락하고, 더위를 견디고, 무슨 일이 있었는지 알아내기</translation>
+        <source>More than 250 quests, with dragons and new bosses</source>
+        <translation>퀘스트 250개 이상, 드래곤과 새로운 보스</translation>
     </message>
     <message>
-        <source>Your camp in Alaska is empty. Somebody was here</source>
-        <translation>비어 있는 알래스카 야영지. 누군가 다녀갔어요</translation>
+        <source>Tame and ride dragons, like in How to Train Your Dragon</source>
+        <translation>&apos;드래곤 길들이기&apos;처럼 드래곤을 길들이고 타요</translation>
     </message>
     <message>
-        <source>Hard exploring with a clear way forward</source>
-        <translation>갈 길이 뚜렷한 어려운 탐험</translation>
+        <source>Magic dimensions, and a kingdom of your own to build</source>
+        <translation>마법 차원을 탐험하고 나만의 왕국을 세워요</translation>
     </message>
     <message>
-        <source>Gears and rails</source>
-        <translation>톱니바퀴와 철로</translation>
+        <source>More than 280 mods with new bosses, dungeons and quests</source>
+        <translation>새로운 보스, 던전, 퀘스트를 담은 모드 280개 이상</translation>
     </message>
     <message>
-        <source>Built around Create: machines you can stand next to and watch turn.</source>
-        <translation>Create를 중심으로 한 팩이에요. 바로 옆에 서서 돌아가는 기계를 구경해 보세요.</translation>
+        <source>Create modpacks</source>
+        <translation>Create 모드 팩</translation>
     </message>
     <message>
-        <source>Close to the plain game, with Create at its center</source>
-        <translation>Create를 중심에 둔, 원래 게임에 가까운 팩</translation>
+        <source>Machines, trains and factories built with the Create mod.</source>
+        <translation>Create 모드로 기계와 기차, 공장을 만들어요.</translation>
     </message>
     <message>
-        <source>A sky island that only grows as clever as you are</source>
-        <translation>내가 아는 만큼만 자라는 하늘섬</translation>
+        <source>Vanilla with Create added, and an easy place to start</source>
+        <translation>바닐라에 Create를 더한 팩. 입문용으로 좋아요</translation>
     </message>
     <message>
-        <source>Every machine leads to a harder one</source>
-        <translation>기계 하나를 만들면 더 어려운 기계로</translation>
+        <source>Create with more of the world to explore</source>
+        <translation>Create에 탐험할 거리를 더했어요</translation>
     </message>
     <message>
-        <source>As much to find as there is to build</source>
-        <translation>지을 것만큼 찾을 것도 많아요</translation>
+        <source>From Shalz&apos;s video series, with trains and airships</source>
+        <translation>Shalz의 영상 시리즈에 나온 팩. 기차와 비행선이 있어요</translation>
     </message>
     <message>
-        <source>Your base is a train. Keep it moving</source>
-        <translation>기지가 곧 기차. 멈추지 마세요</translation>
+        <source>Live on a train while the tracks appear ahead of you</source>
+        <translation>눈앞에 선로가 저절로 깔리는 기차에서 살아가요</translation>
     </message>
     <message>
-        <source>An odd, stubborn take on automation</source>
-        <translation>별나고 고집스러운 자동화</translation>
+        <source>Relaxed Create building in the snow</source>
+        <translation>눈 속에서 느긋하게 즐기는 Create 건축</translation>
     </message>
     <message>
-        <source>A city, a frozen world, and coal to find</source>
-        <translation>얼어붙은 세계의 도시, 그리고 찾아야 할 석탄</translation>
+        <source>Automation on a small, dead planet</source>
+        <translation>작고 황폐한 행성에서 하는 자동화</translation>
     </message>
     <message>
-        <source>Leave the light on</source>
-        <translation>불은 켜 두세요</translation>
+        <source>Horror modpacks</source>
+        <translation>공포 모드 팩</translation>
     </message>
     <message>
-        <source>Horror packs, for one brave person or a group that screams.</source>
-        <translation>용감한 한 사람, 또는 함께 소리 지를 친구들을 위한 공포 팩이에요.</translation>
+        <source>Made to scare you, alone or with friends.</source>
+        <translation>혼자든 친구와 함께든 제대로 무서워요.</translation>
     </message>
     <message>
-        <source>Chapters and a story, down in the dark</source>
-        <translation>어두운 땅속에서 펼쳐지는 여러 장의 이야기</translation>
+        <source>A horror story in chapters, with quests</source>
+        <translation>퀘스트와 함께 챕터별로 이어지는 공포 이야기</translation>
     </message>
     <message>
-        <source>Rooms that go on, and something in them</source>
-        <translation>끝없이 이어지는 방, 그리고 그 안의 무언가</translation>
+        <source>Explore the Backrooms with a flashlight and voice chat</source>
+        <translation>손전등과 음성 채팅으로 백룸을 탐험해요</translation>
     </message>
     <message>
-        <source>Made to be played together, and hard</source>
-        <translation>함께, 어렵게 즐기도록 만든 팩</translation>
+        <source>A difficult campaign made for co-op</source>
+        <translation>협동 플레이용으로 만든 어려운 캠페인</translation>
     </message>
     <message>
-        <source>The crash was the easy part</source>
-        <translation>추락은 쉬운 부분이었어요</translation>
+        <source>The Cave Dweller, the Man from the Fog and Herobrine</source>
+        <translation>Cave Dweller, Man from the Fog, 히로빈이 나와요</translation>
     </message>
     <message>
-        <source>The world was lost before you got there</source>
-        <translation>도착하기 전에 이미 멸망한 세계</translation>
+        <source>Famous horror mods, and guns to defend yourself</source>
+        <translation>유명한 공포 모드와 몸을 지킬 총</translation>
     </message>
     <message>
-        <source>You will hear it before you see it</source>
-        <translation>보이기 전에 소리가 먼저 들릴 거예요</translation>
+        <source>One-block survival with monsters around you</source>
+        <translation>괴물에 둘러싸인 원블록 서바이벌</translation>
     </message>
     <message>
-        <source>Still Minecraft</source>
-        <translation>그래도 Minecraft</translation>
+        <source>Vanilla, but better</source>
+        <translation>더 나은 바닐라</translation>
     </message>
     <message>
-        <source>The game you know, with the rough edges gone and a little more to find.</source>
-        <translation>거친 부분은 다듬고 찾을 거리를 조금 더한, 익숙한 그 게임이에요.</translation>
+        <source>The Minecraft you know, with better looks and small new features.</source>
+        <translation>익숙한 Minecraft에 더 좋은 그래픽과 소소한 새 기능을 더했어요.</translation>
     </message>
     <message>
-        <source>Changes a lot, and you hardly notice which parts</source>
-        <translation>많이 바뀌는데 어디가 바뀌었는지 모를 정도</translation>
+        <source>Higher FPS, animated mobs and nicer menus</source>
+        <translation>더 높은 FPS, 생동감 있는 몹, 깔끔한 메뉴</translation>
     </message>
     <message>
-        <source>Chosen one at a time, and it shows</source>
-        <translation>하나하나 고른 티가 나요</translation>
+        <source>More than 100 mods, with new biomes and jobs</source>
+        <translation>새로운 생물 군계와 직업을 더한 모드 100개 이상</translation>
     </message>
     <message>
-        <source>Light, and you can still join a plain server</source>
-        <translation>가벼워서 모드 없는 서버에도 참가할 수 있어요</translation>
+        <source>Hand-picked mods that all fit the normal game</source>
+        <translation>원래 게임에 잘 어울리는 모드만 골랐어요</translation>
     </message>
     <message>
-        <source>Survival you know, thought through again</source>
-        <translation>처음부터 다시 생각한 익숙한 서바이벌</translation>
+        <source>More than 75 new biomes and no quest book</source>
+        <translation>새로운 생물 군계 75개 이상, 퀘스트 북은 없어요</translation>
     </message>
     <message>
-        <source>Adds nothing new and makes everything nicer</source>
-        <translation>새로 더하는 것 없이 모든 게 더 좋아져요</translation>
+        <source>You can remove it later and keep playing your world</source>
+        <translation>나중에 팩을 빼도 세계를 계속 플레이할 수 있어요</translation>
     </message>
     <message>
-        <source>Today&apos;s game with the mood of the first one</source>
-        <translation>첫 버전의 분위기로 즐기는 지금의 게임</translation>
+        <source>A new take on survival, built with custom mods</source>
+        <translation>전용 모드로 새롭게 만든 서바이벌</translation>
     </message>
     <message>
-        <source>Small, careful, and full of atmosphere</source>
-        <translation>작고 세심하고 분위기 가득</translation>
+        <source>Hundreds of mods reworked to feel like one game</source>
+        <translation>모드 수백 개를 하나의 게임처럼 다듬었어요</translation>
     </message>
     <message>
-        <source>A world worth walking</source>
-        <translation>걸어 볼 만한 세계</translation>
+        <source>New Minecraft that looks like the old beta</source>
+        <translation>옛날 베타처럼 보이는 최신 Minecraft</translation>
     </message>
     <message>
-        <source>New land and new places, made to look like they were always there.</source>
-        <translation>늘 그 자리에 있던 것 같은 새로운 땅과 장소예요.</translation>
+        <source>Smooth animations everywhere. Needs a good PC</source>
+        <translation>모든 것이 부드럽게 움직여요. 좋은 PC가 필요해요</translation>
     </message>
     <message>
-        <source>Almost a hundred biomes, built from the game&apos;s own blocks</source>
-        <translation>게임의 원래 블록으로 만든 거의 백 가지 생물 군계</translation>
+        <source>Hard survival modpacks</source>
+        <translation>어려운 서바이벌 모드 팩</translation>
     </message>
     <message>
-        <source>Real mountains, wide valleys, rivers that lead somewhere</source>
-        <translation>진짜 같은 산, 넓은 골짜기, 어딘가로 이어지는 강</translation>
+        <source>For players who find normal survival too easy.</source>
+        <translation>일반 서바이벌이 너무 쉬운 플레이어를 위한 팩이에요.</translation>
     </message>
     <message>
-        <source>Something behind the next hill</source>
-        <translation>다음 언덕 너머의 무언가</translation>
+        <source>RLCraft remade for a newer Minecraft</source>
+        <translation>더 최신 Minecraft로 다시 만든 RLCraft</translation>
     </message>
     <message>
-        <source>Villages that differ from each other</source>
-        <translation>저마다 다른 마을</translation>
+        <source>Realistic survival with thirst, warmth and new combat</source>
+        <translation>갈증, 체온, 새로운 전투가 있는 현실적인 서바이벌</translation>
     </message>
     <message>
-        <source>The biomes you know, with more care</source>
-        <translation>더 정성 들인 익숙한 생물 군계</translation>
+        <source>Stay warm and fed in the wild of Alaska</source>
+        <translation>알래스카 야생에서 추위와 배고픔을 견뎌요</translation>
     </message>
     <message>
-        <source>Small ruins that belong</source>
-        <translation>풍경에 어울리는 작은 폐허</translation>
+        <source>Crash on a desert planet with little water</source>
+        <translation>물이 부족한 사막 행성에 불시착해요</translation>
     </message>
     <message>
-        <source>Villages for every kind of land</source>
-        <translation>모든 지형에 어울리는 마을</translation>
+        <source>Zombies that learn to break and place blocks</source>
+        <translation>블록을 부수고 놓는 법을 배우는 좀비</translation>
     </message>
     <message>
-        <source>Make it a home</source>
-        <translation>집다운 집으로</translation>
+        <source>Survive in a world overrun by parasites</source>
+        <translation>기생체가 뒤덮은 세계에서 살아남아요</translation>
     </message>
     <message>
-        <source>Furniture, food and small things to look at.</source>
-        <translation>가구, 음식, 그리고 구경할 만한 작은 것들이에요.</translation>
+        <source>Start on a raft in the middle of the ocean</source>
+        <translation>바다 한가운데 뗏목에서 시작해요</translation>
     </message>
     <message>
-        <source>A kitchen, and meals worth cooking</source>
-        <translation>부엌, 그리고 요리할 맛 나는 음식들</translation>
+        <source>Cobblemon modpacks</source>
+        <translation>Cobblemon 모드 팩</translation>
     </message>
     <message>
-        <source>Jars, signs, weather vanes. A hundred small ideas</source>
-        <translation>유리병, 표지판, 풍향계. 작은 아이디어 백 가지</translation>
+        <source>Catch, train and battle Pokémon in Minecraft.</source>
+        <translation>Minecraft에서 포켓몬을 잡고 키우고 배틀해요.</translation>
     </message>
     <message>
-        <source>Chairs, tables and shelves in every wood</source>
-        <translation>모든 나무로 만드는 의자, 탁자, 선반</translation>
+        <source>The official pack, and the best one to start with</source>
+        <translation>공식 팩. 처음이라면 이 팩이 가장 좋아요</translation>
     </message>
     <message>
-        <source>Pack the house and take it along</source>
-        <translation>집을 싸서 들고 다니기</translation>
+        <source>A full Pokémon adventure with all 1,025 of them</source>
+        <translation>포켓몬 1,025마리가 모두 나오는 본격 모험</translation>
     </message>
     <message>
-        <source>A real camera, and pictures for the wall</source>
-        <translation>진짜 카메라, 그리고 벽에 걸 사진</translation>
+        <source>Sail to new places as a Pokémon Ranger</source>
+        <translation>포켓몬 레인저가 되어 새로운 곳으로 항해해요</translation>
     </message>
     <message>
-        <source>Sleep anywhere, in a bag or a hammock</source>
-        <translation>침낭이나 해먹에서, 어디서든 잠자기</translation>
+        <source>Cobblemon and the Create mod in one pack</source>
+        <translation>Cobblemon과 Create 모드를 한 팩에 담았어요</translation>
     </message>
     <message>
-        <source>Close your eyes</source>
-        <translation>눈을 감아 보세요</translation>
+        <source>Pokémon cities, gyms and more than 1,500 trainers</source>
+        <translation>포켓몬 도시와 체육관, 트레이너 1,500명 이상</translation>
     </message>
     <message>
-        <source>What the game sounds and feels like when somebody cared about it.</source>
-        <translation>누군가 정성을 들이면 게임이 이렇게 들리고 느껴져요.</translation>
+        <source>Farm with your Pokémon. Asks for a few extra mods at first start</source>
+        <translation>포켓몬과 함께 농사지어요. 처음 실행할 때 추가 모드 몇 개가 필요해요</translation>
     </message>
     <message>
-        <source>Wind, birds, caves. The air has a sound now</source>
-        <translation>바람, 새, 동굴. 이제 공기에도 소리가 있어요</translation>
+        <source>Runs well on slower PCs</source>
+        <translation>느린 PC에서도 잘 돌아가요</translation>
     </message>
     <message>
-        <source>Caves echo, and walls muffle</source>
-        <translation>동굴은 울리고 벽은 소리를 막아요</translation>
+        <source>Modpacks for more FPS</source>
+        <translation>FPS를 높이는 모드 팩</translation>
     </message>
     <message>
-        <source>Every floor sounds like what it is</source>
-        <translation>바닥마다 제 소리가 나요</translation>
+        <source>Normal Minecraft that runs faster.</source>
+        <translation>더 빠르게 돌아가는 원래 그대로의 Minecraft예요.</translation>
     </message>
     <message>
-        <source>Rain on glass is not rain on a roof</source>
-        <translation>유리에 내리는 비와 지붕에 내리는 비는 달라요</translation>
+        <source>Fast, with better graphics and OptiFine-style features</source>
+        <translation>빠르고, 더 좋은 그래픽과 OptiFine 같은 기능이 있어요</translation>
     </message>
     <message>
-        <source>Leaves come down in autumn colors</source>
-        <translation>가을빛으로 떨어지는 나뭇잎</translation>
+        <source>More FPS and a few useful extras</source>
+        <translation>더 높은 FPS와 몇 가지 유용한 기능</translation>
     </message>
     <message>
-        <source>Rain, snow and sand you can see drift</source>
-        <translation>흩날리는 게 보이는 비, 눈, 모래</translation>
+        <source>Only makes the game faster, and looks the same</source>
+        <translation>겉모습은 그대로, 게임만 빨라져요</translation>
     </message>
     <message>
-        <source>Better company</source>
-        <translation>더 좋은 길동무</translation>
+        <source>A replacement for OptiFine with shaders, zoom and capes</source>
+        <translation>셰이더, 확대, 망토를 지원하는 OptiFine 대체 팩</translation>
     </message>
     <message>
-        <source>Animals and friends for the parts of the world that felt empty.</source>
-        <translation>허전했던 곳을 채워 주는 동물과 친구들이에요.</translation>
+        <source>Fast, with shaders, zoom and connected textures</source>
+        <translation>빠르고, 셰이더, 확대, 연결된 텍스처를 지원해요</translation>
     </message>
     <message>
-        <source>Animals that act like animals</source>
-        <translation>동물다운 동물들</translation>
+        <source>Christmas and winter modpacks</source>
+        <translation>크리스마스와 겨울 모드 팩</translation>
     </message>
     <message>
-        <source>Strange, funny, and all with something to give</source>
-        <translation>이상하고 재미있고, 저마다 줄 것이 있는 친구들</translation>
+        <source>Cozy holiday worlds, and hard winters to survive.</source>
+        <translation>아늑한 연말 세계부터 살아남기 힘든 겨울까지 있어요.</translation>
     </message>
     <message>
-        <source>Frogs. In a band. In a swamp</source>
-        <translation>개구리. 밴드. 늪에서</translation>
+        <source>A snowy world with holiday decorations everywhere</source>
+        <translation>곳곳이 크리스마스 장식으로 꾸며진 눈 세상</translation>
     </message>
     <message>
-        <source>Otters and jumping spiders you will like</source>
-        <translation>좋아하게 될 수달과 깡충거미</translation>
+        <source>Relaxed winter survival with a little Christmas</source>
+        <translation>크리스마스 분위기를 살짝 더한 느긋한 겨울 서바이벌</translation>
     </message>
     <message>
-        <source>The ones that lost the vote</source>
-        <translation>투표에서 떨어진 친구들</translation>
+        <source>Sleds, snow and quiet building</source>
+        <translation>썰매와 눈, 그리고 조용한 건축</translation>
     </message>
     <message>
-        <source>Pretty on a small PC</source>
-        <translation>작은 PC에서도 예쁘게</translation>
+        <source>Lots of decorations in a world full of snow</source>
+        <translation>눈 가득한 세계와 수많은 장식</translation>
     </message>
     <message>
-        <source>Shadows and good light, for a computer that is not new.</source>
-        <translation>새것이 아닌 컴퓨터를 위한 그림자와 좋은 빛이에요.</translation>
+        <source>Your train crashes in Siberia. Stay warm</source>
+        <translation>시베리아에서 기차가 사고를 당했어요. 추위를 견뎌요</translation>
     </message>
     <message>
-        <source>The most picture for the least work</source>
-        <translation>가장 적은 부담으로 가장 좋은 화면</translation>
+        <source>Find shelter before the storms come</source>
+        <translation>폭풍이 오기 전에 피난처를 찾아요</translation>
     </message>
     <message>
-        <source>Very small, and it still has reflections</source>
-        <translation>아주 작은데 반사까지 돼요</translation>
+        <source>Hard winter survival, with animals that attack</source>
+        <translation>동물이 공격해 오는 혹독한 겨울 서바이벌</translation>
     </message>
     <message>
-        <source>Made for speed first</source>
-        <translation>무엇보다 속도가 먼저</translation>
+        <source>Zombies that don&apos;t mind the cold</source>
+        <translation>추위를 타지 않는 좀비</translation>
     </message>
     <message>
-        <source>The name is a joke about your computer. It works</source>
-        <translation>이름은 컴퓨터를 두고 하는 농담. 그래도 잘 돌아가요</translation>
+        <source>Better world generation</source>
+        <translation>더 멋진 세계 생성</translation>
     </message>
     <message>
-        <source>Clean light at a low cost</source>
-        <translation>가볍게 돌아가는 깔끔한 빛</translation>
+        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
+        <translation>새로운 땅과 마을, 폐허를 탐험해요. NeoForge 1.21.1용.</translation>
     </message>
     <message>
-        <source>Another mood</source>
-        <translation>색다른 분위기</translation>
+        <source>Almost 100 new biomes made with vanilla blocks</source>
+        <translation>바닐라 블록으로 만든 새로운 생물 군계 약 100개</translation>
     </message>
     <message>
-        <source>Not more real. More like something.</source>
-        <translation>더 진짜 같은 게 아니라, 더 특별하게요.</translation>
+        <source>Huge mountains and deep oceans, with Terralith support</source>
+        <translation>거대한 산과 깊은 바다. Terralith도 지원해요</translation>
     </message>
     <message>
-        <source>As if somebody had painted it</source>
-        <translation>누가 그린 그림처럼</translation>
+        <source>See the land from much farther away</source>
+        <translation>훨씬 먼 곳의 땅까지 보여요</translation>
     </message>
     <message>
-        <source>Everything in soft colors</source>
-        <translation>모든 것이 부드러운 색으로</translation>
+        <source>Dungeons, taverns and other places to find</source>
+        <translation>던전과 선술집 등 찾아다닐 장소</translation>
     </message>
     <message>
-        <source>Fantasy light, with colored lamps</source>
-        <translation>색색의 등불이 있는 판타지 빛</translation>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>새로운 마을, 약탈자 전초기지, 배</translation>
     </message>
     <message>
-        <source>An old computer&apos;s idea of a world</source>
-        <translation>옛날 컴퓨터가 상상한 세계</translation>
+        <source>Quiet ruins with small stories in them</source>
+        <translation>작은 이야기가 담긴 고요한 폐허</translation>
     </message>
     <message>
-        <source>Somebody taped this in 1994</source>
-        <translation>1994년에 누가 녹화한 비디오처럼</translation>
+        <source>Replaces mineshafts with much better ones</source>
+        <translation>폐광을 훨씬 멋지게 바꿔요</translation>
     </message>
     <message>
-        <source>Fog, dread and long shadows</source>
-        <translation>안개, 두려움, 긴 그림자</translation>
+        <source>Bridges that cross rivers in the wild</source>
+        <translation>야생의 강을 가로지르는 다리</translation>
     </message>
     <message>
-        <source>The same, and somehow new</source>
-        <translation>똑같은데 어딘가 새로운</translation>
+        <source>Turns the End into strange alien land</source>
+        <translation>엔드를 낯선 외계 땅으로 바꿔요</translation>
     </message>
     <message>
-        <source>Packs that keep the look you know and redraw it with more care.</source>
-        <translation>익숙한 모습은 그대로, 더 정성 들여 다시 그린 팩이에요.</translation>
+        <source>A Nether that is twice as tall</source>
+        <translation>높이가 두 배인 네더</translation>
     </message>
     <message>
-        <source>The world from the trailers</source>
-        <translation>예고편 속 그 세계</translation>
+        <source>Shows the name of each biome you enter</source>
+        <translation>들어간 생물 군계의 이름을 보여 줘요</translation>
     </message>
     <message>
-        <source>Familiar shapes with their own hand</source>
-        <translation>익숙한 모양에 고유한 손길</translation>
+        <source>Dungeons and bosses</source>
+        <translation>던전과 보스</translation>
     </message>
     <message>
-        <source>For people who do not like texture packs</source>
-        <translation>텍스처 팩을 싫어하는 사람을 위해</translation>
+        <source>Harder places to explore and better weapons for them. For NeoForge 1.21.1.</source>
+        <translation>더 어려운 곳을 탐험하고 더 좋은 무기를 써요. NeoForge 1.21.1용.</translation>
     </message>
     <message>
-        <source>The original, with twice the pixels</source>
-        <translation>픽셀이 두 배인 원작</translation>
+        <source>Hard dungeons with big boss fights</source>
+        <translation>큰 보스전이 있는 어려운 던전</translation>
     </message>
     <message>
-        <source>Look closely at anything</source>
-        <translation>무엇이든 가까이서 들여다보기</translation>
+        <source>Huge buildings full of enemies and loot</source>
+        <translation>적과 전리품이 가득한 거대한 건물</translation>
     </message>
     <message>
-        <source>A hundred small repairs</source>
-        <translation>작은 손질 백 가지</translation>
+        <source>Bigger dungeons instead of small spawner rooms</source>
+        <translation>작은 스포너 방 대신 더 큰 던전</translation>
     </message>
     <message>
-        <source>Everything moves</source>
-        <translation>모든 것이 움직여요</translation>
+        <source>Five bosses, each with its own arena</source>
+        <translation>저마다 전용 전투장이 있는 보스 다섯</translation>
     </message>
     <message>
-        <source>Animals, food and hands that finally move the way they should.</source>
-        <translation>드디어 제대로 움직이는 동물, 음식, 그리고 손이에요.</translation>
+        <source>Strange creatures and a few bosses</source>
+        <translation>기묘한 생물과 보스 몇몇</translation>
     </message>
     <message>
-        <source>Every creature gets a body language</source>
-        <translation>모든 생물에게 생긴 몸짓</translation>
+        <source>Better sword fighting, with attack animations</source>
+        <translation>공격 애니메이션을 더한 더 나은 검 전투</translation>
     </message>
     <message>
-        <source>The same for you</source>
-        <translation>플레이어에게도 똑같이</translation>
+        <source>Katanas, spears, glaives and other weapons</source>
+        <translation>카타나, 창, 글레이브 등 다양한 무기</translation>
     </message>
     <message>
-        <source>Food you can see being eaten</source>
-        <translation>먹는 모습이 보이는 음식</translation>
+        <source>Treasures that give you special abilities</source>
+        <translation>특별한 능력을 주는 보물</translation>
     </message>
     <message>
-        <source>Things in your hand come alive</source>
-        <translation>손에 든 것이 살아 움직여요</translation>
+        <source>Bigger Nether fortresses</source>
+        <translation>더 큰 네더 요새</translation>
     </message>
     <message>
-        <source>Running, sneaking and falling, done well</source>
-        <translation>제대로 만든 달리기, 웅크리기, 떨어지기</translation>
+        <source>Strongholds with more rooms to search</source>
+        <translation>뒤져 볼 방이 더 많은 요새</translation>
     </message>
     <message>
-        <source>A new world without a mod</source>
-        <translation>모드 없이 만나는 새로운 세계</translation>
+        <source>Furniture and decoration</source>
+        <translation>가구와 장식</translation>
     </message>
     <message>
-        <source>New land and new places that work on a plain server too.</source>
-        <translation>모드 없는 서버에서도 되는 새로운 땅과 장소예요.</translation>
+        <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
+        <translation>집을 완성하는 데 필요한 건 다 있어요. NeoForge 1.21.1용.</translation>
     </message>
     <message>
-        <source>Almost a hundred biomes</source>
-        <translation>거의 백 가지 생물 군계</translation>
+        <source>More than 250 pieces of furniture</source>
+        <translation>가구 250개 이상</translation>
     </message>
     <message>
-        <source>Quiet ruins with a story in them</source>
-        <translation>이야기를 품은 조용한 폐허</translation>
+        <source>Jars, signposts, weather vanes and much more</source>
+        <translation>항아리, 이정표, 풍향계 등 다양한 소품</translation>
     </message>
     <message>
-        <source>Villages grown into cities</source>
-        <translation>도시로 자란 마을</translation>
+        <source>Wardrobes, desks, couches and kitchen counters</source>
+        <translation>옷장, 책상, 소파, 주방 조리대</translation>
     </message>
     <message>
-        <source>A village made of driftwood</source>
-        <translation>떠내려온 나무로 지은 마을</translation>
+        <source>Many new versions of the blocks you build with</source>
+        <translation>건축 블록의 다양한 새 디자인</translation>
     </message>
     <message>
-        <source>The End, as it could have been</source>
-        <translation>이럴 수도 있었던 디 엔드</translation>
+        <source>Windows, blinds and curtains</source>
+        <translation>창문, 블라인드, 커튼</translation>
     </message>
     <message>
-        <source>Cliffs, terraces and new biomes in the plain style</source>
-        <translation>원래 스타일 그대로의 절벽, 계단식 지형, 새 생물 군계</translation>
+        <source>Proper roofs in many materials</source>
+        <translation>여러 재료로 만드는 제대로 된 지붕</translation>
+    </message>
+    <message>
+        <source>Hang up your own pictures as paintings</source>
+        <translation>내 사진을 그림으로 걸어요</translation>
+    </message>
+    <message>
+        <source>Improves lanterns, cauldrons and other vanilla blocks</source>
+        <translation>랜턴, 가마솥 등 바닐라 블록을 개선해요</translation>
+    </message>
+    <message>
+        <source>Take photos with a camera and hang them up</source>
+        <translation>카메라로 사진을 찍어 벽에 걸어요</translation>
+    </message>
+    <message>
+        <source>Farming and cooking</source>
+        <translation>농사와 요리</translation>
+    </message>
+    <message>
+        <source>Built around Farmer&apos;s Delight, with add-ons for it. For NeoForge 1.21.1.</source>
+        <translation>Farmer&apos;s Delight와 그 애드온 모음이에요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>A kitchen, new crops and proper meals</source>
+        <translation>주방과 새로운 농작물, 제대로 된 요리</translation>
+    </message>
+    <message>
+        <source>More meals and more kinds of knives</source>
+        <translation>더 많은 요리와 다양한 칼</translation>
+    </message>
+    <message>
+        <source>New crops, and food to make with them</source>
+        <translation>새로운 농작물과 그걸로 만드는 음식</translation>
+    </message>
+    <message>
+        <source>Seafood meals from ocean creatures</source>
+        <translation>바다 생물로 만드는 해산물 요리</translation>
+    </message>
+    <message>
+        <source>Cabinets and shelves for the kitchen</source>
+        <translation>주방에 놓는 수납장과 선반</translation>
+    </message>
+    <message>
+        <source>Villagers who work as cooks</source>
+        <translation>요리사로 일하는 주민</translation>
+    </message>
+    <message>
+        <source>Seasons that change how crops grow</source>
+        <translation>농작물 성장에 영향을 주는 계절</translation>
+    </message>
+    <message>
+        <source>Right-click a crop to harvest and replant it</source>
+        <translation>농작물을 우클릭하면 수확하고 다시 심어요</translation>
+    </message>
+    <message>
+        <source>More than 100 new fish and better fishing</source>
+        <translation>새로운 물고기 100종 이상과 더 나은 낚시</translation>
+    </message>
+    <message>
+        <source>Create and its add-ons</source>
+        <translation>Create와 애드온</translation>
+    </message>
+    <message>
+        <source>Create with add-ons that are worth having. For NeoForge 1.21.1.</source>
+        <translation>Create와 함께 쓸 만한 애드온이에요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>The mod itself: moving machines made of gears and belts</source>
+        <translation>본편 모드. 톱니바퀴와 벨트로 움직이는 기계를 만들어요</translation>
+    </message>
+    <message>
+        <source>Build airships, planes and cars that really move</source>
+        <translation>실제로 움직이는 비행선, 비행기, 자동차를 만들어요</translation>
+    </message>
+    <message>
+        <source>Drill for ore with your machines</source>
+        <translation>기계로 광석을 시추해요</translation>
+    </message>
+    <message>
+        <source>Extra parts you often wish Create had</source>
+        <translation>Create에 있었으면 했던 추가 부품</translation>
+    </message>
+    <message>
+        <source>Adds electricity and connects Create to other mods</source>
+        <translation>전기를 추가하고 Create를 다른 모드와 연결해요</translation>
+    </message>
+    <message>
+        <source>Automatic enchanting with your machines</source>
+        <translation>기계로 하는 자동 마법 부여</translation>
+    </message>
+    <message>
+        <source>Lamps, railings and other factory decoration</source>
+        <translation>램프, 난간 등 공장 장식</translation>
+    </message>
+    <message>
+        <source>Seats and furniture for trains and factories</source>
+        <translation>기차와 공장에 놓는 좌석과 가구</translation>
+    </message>
+    <message>
+        <source>Slabs, steps and panels that copy any block</source>
+        <translation>어떤 블록이든 따라 하는 반 블록, 계단, 패널</translation>
+    </message>
+    <message>
+        <source>A jetpack made with Create</source>
+        <translation>Create로 만드는 제트팩</translation>
+    </message>
+    <message>
+        <source>Machines and automation</source>
+        <translation>기계와 자동화</translation>
+    </message>
+    <message>
+        <source>Factories, power and storage that sorts itself. For NeoForge 1.21.1.</source>
+        <translation>공장과 전력, 저절로 정리되는 저장고를 만들어요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Machines that get more metal out of every ore</source>
+        <translation>광석 하나에서 금속을 더 많이 얻는 기계</translation>
+    </message>
+    <message>
+        <source>Keep all your items in one searchable network</source>
+        <translation>모든 아이템을 검색되는 네트워크 하나에 보관해요</translation>
+    </message>
+    <message>
+        <source>Big machines, power lines and windmills</source>
+        <translation>대형 기계, 송전선, 풍차</translation>
+    </message>
+    <message>
+        <source>Build a rocket and fly to other planets</source>
+        <translation>로켓을 만들어 다른 행성으로 날아가요</translation>
+    </message>
+    <message>
+        <source>Chests and barrels with upgrades that sort items</source>
+        <translation>업그레이드하면 아이템을 정리하는 상자와 통</translation>
+    </message>
+    <message>
+        <source>Furnaces that get faster with each upgrade</source>
+        <translation>업그레이드할수록 빨라지는 화로</translation>
+    </message>
+    <message>
+        <source>Computers and robots that you program</source>
+        <translation>직접 프로그래밍하는 컴퓨터와 로봇</translation>
+    </message>
+    <message>
+        <source>Hammers that mine a whole wall at once</source>
+        <translation>벽 전체를 한 번에 캐는 망치</translation>
+    </message>
+    <message>
+        <source>Better sounds and weather</source>
+        <translation>더 나은 소리와 날씨</translation>
+    </message>
+    <message>
+        <source>Makes the world feel more alive and changes nothing else. For NeoForge 1.21.1.</source>
+        <translation>세계에 생동감을 더하고 다른 건 바꾸지 않아요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Wind, birds and other sounds for each biome</source>
+        <translation>생물 군계마다 다른 바람, 새 등의 소리</translation>
+    </message>
+    <message>
+        <source>Caves echo and walls block sound</source>
+        <translation>동굴에서는 소리가 울리고 벽은 소리를 막아요</translation>
+    </message>
+    <message>
+        <source>Better rain, snow and sandstorms</source>
+        <translation>더 멋진 비, 눈, 모래 폭풍</translation>
+    </message>
+    <message>
+        <source>Many small effects you notice while playing</source>
+        <translation>플레이하다 보면 눈에 띄는 소소한 효과</translation>
+    </message>
+    <message>
+        <source>Leaves fall from the trees</source>
+        <translation>나무에서 잎이 떨어져요</translation>
+    </message>
+    <message>
+        <source>Footsteps that match the ground you walk on</source>
+        <translation>밟는 땅에 따라 달라지는 발소리</translation>
+    </message>
+    <message>
+        <source>Bubbles float up and pop</source>
+        <translation>거품이 떠올라 터져요</translation>
+    </message>
+    <message>
+        <source>More animals and mobs</source>
+        <translation>더 많은 동물과 몹</translation>
+    </message>
+    <message>
+        <source>New animals to find and better versions of old mobs. For NeoForge 1.21.1.</source>
+        <translation>새로운 동물을 만나고 기존 몹도 더 멋져져요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>47 real animals, from deer to elephants</source>
+        <translation>사슴부터 코끼리까지 실제 동물 47종</translation>
+    </message>
+    <message>
+        <source>Otters, red pandas and other small animals</source>
+        <translation>수달, 레서판다 등 작은 동물</translation>
+    </message>
+    <message>
+        <source>Fish and other life for empty oceans</source>
+        <translation>텅 빈 바다를 채우는 물고기와 바다 생물</translation>
+    </message>
+    <message>
+        <source>Mobs that lost the official votes, and a few others</source>
+        <translation>공식 투표에서 떨어진 몹과 그 밖의 몇몇 몹</translation>
+    </message>
+    <message>
+        <source>Frog people who play music in swamp villages</source>
+        <translation>늪 마을에서 음악을 연주하는 개구리 종족</translation>
+    </message>
+    <message>
+        <source>A different creeper for each biome</source>
+        <translation>생물 군계마다 다른 크리퍼</translation>
+    </message>
+    <message>
+        <source>More than 20 new kinds of endermen</source>
+        <translation>새로운 엔더맨 20종 이상</translation>
+    </message>
+    <message>
+        <source>Nine new golems with their own abilities</source>
+        <translation>저마다 능력이 있는 새로운 골렘 아홉 종</translation>
+    </message>
+    <message>
+        <source>A trough that feeds your animals for you</source>
+        <translation>동물에게 알아서 먹이를 주는 여물통</translation>
+    </message>
+    <message>
+        <source>Magic mods</source>
+        <translation>마법 모드</translation>
+    </message>
+    <message>
+        <source>Spells, rituals and magical dimensions. For NeoForge 1.21.1.</source>
+        <translation>주문과 의식, 마법 차원을 더해요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Classic RPG spells you find and cast from books</source>
+        <translation>책에서 찾아 시전하는 정통 RPG 주문</translation>
+    </message>
+    <message>
+        <source>Design your own spells and automate with magic</source>
+        <translation>나만의 주문을 만들고 마법으로 자동화해요</translation>
+    </message>
+    <message>
+        <source>Summon spirits that work for you</source>
+        <translation>나를 위해 일하는 정령을 소환해요</translation>
+    </message>
+    <message>
+        <source>The classic dimension of floating islands</source>
+        <translation>떠 있는 섬으로 이루어진 추억의 차원</translation>
+    </message>
+    <message>
+        <source>A dark dimension lit by stars, with bosses</source>
+        <translation>별빛이 비추는 어두운 차원과 보스</translation>
+    </message>
+    <message>
+        <source>Become a vampire, or hunt them</source>
+        <translation>뱀파이어가 되거나 뱀파이어를 사냥해요</translation>
+    </message>
+    <message>
+        <source>Choose the enchantments you want</source>
+        <translation>원하는 마법 부여를 직접 골라요</translation>
+    </message>
+    <message>
+        <source>Explains what every enchantment does</source>
+        <translation>모든 마법 부여의 효과를 설명해 줘요</translation>
+    </message>
+    <message>
+        <source>Mods to play with friends</source>
+        <translation>친구와 함께하는 모드</translation>
+    </message>
+    <message>
+        <source>Good for a shared world or a small server. For NeoForge 1.21.1.</source>
+        <translation>함께하는 세계나 작은 서버에 좋아요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Let friends join your world without a server</source>
+        <translation>서버 없이 친구를 내 세계에 초대해요</translation>
+    </message>
+    <message>
+        <source>Talk to players who are near you</source>
+        <translation>가까이 있는 플레이어와 대화해요</translation>
+    </message>
+    <message>
+        <source>Teleport between waystones you have found</source>
+        <translation>발견한 웨이스톤 사이를 순간이동해요</translation>
+    </message>
+    <message>
+        <source>Wave, dance and make your own emotes</source>
+        <translation>손 흔들고 춤추고, 나만의 감정 표현도 만들어요</translation>
+    </message>
+    <message>
+        <source>Take pictures and show them to each other</source>
+        <translation>사진을 찍어 서로 보여 줘요</translation>
+    </message>
+    <message>
+        <source>Play songs on real instruments</source>
+        <translation>진짜 악기로 노래를 연주해요</translation>
+    </message>
+    <message>
+        <source>Pick up and carry chests and animals</source>
+        <translation>상자와 동물을 들어서 옮겨요</translation>
+    </message>
+    <message>
+        <source>Your items stay with your body when you die</source>
+        <translation>죽으면 아이템이 시체에 남아 있어요</translation>
+    </message>
+    <message>
+        <source>Shows who is talking in chat by their face</source>
+        <translation>채팅에서 말한 사람의 얼굴을 보여 줘요</translation>
+    </message>
+    <message>
+        <source>Pat your pets and your friends</source>
+        <translation>반려동물과 친구를 쓰다듬어요</translation>
+    </message>
+    <message>
+        <source>Useful everyday mods</source>
+        <translation>늘 유용한 모드</translation>
+    </message>
+    <message>
+        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
+        <translation>지도와 제작법, 빠른 정리로 어느 세계든 편해져요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Look up the recipe for anything</source>
+        <translation>무엇이든 제작법을 찾아봐요</translation>
+    </message>
+    <message>
+        <source>Shows the name of what you look at</source>
+        <translation>바라보는 대상의 이름을 보여 줘요</translation>
+    </message>
+    <message>
+        <source>A minimap in the corner of your screen</source>
+        <translation>화면 구석에 표시되는 미니맵</translation>
+    </message>
+    <message>
+        <source>A full map of everywhere you have been</source>
+        <translation>가 본 곳을 모두 담은 전체 지도</translation>
+    </message>
+    <message>
+        <source>Move items around faster with the mouse</source>
+        <translation>마우스로 아이템을 더 빠르게 옮겨요</translation>
+    </message>
+    <message>
+        <source>Sorts your inventory and chests</source>
+        <translation>보관함과 상자를 정리해 줘요</translation>
+    </message>
+    <message>
+        <source>See inside a shulker box without placing it</source>
+        <translation>셜커 상자를 놓지 않고 안을 볼 수 있어요</translation>
+    </message>
+    <message>
+        <source>Shows how much hunger each food restores</source>
+        <translation>음식마다 허기를 얼마나 채우는지 보여 줘요</translation>
+    </message>
+    <message>
+        <source>A cleaner F3 screen you can customize</source>
+        <translation>원하는 대로 바꿀 수 있는 깔끔한 F3 화면</translation>
+    </message>
+    <message>
+        <source>Search your controls and find duplicate keys</source>
+        <translation>조작 키를 검색하고 겹치는 키를 찾아요</translation>
+    </message>
+    <message>
+        <source>Mods for more FPS</source>
+        <translation>FPS를 높이는 모드</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
+        <translation>어떤 인스턴스든 넣으면 더 잘 돌아가요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Draws the world much faster</source>
+        <translation>세계를 훨씬 빠르게 그려요</translation>
+    </message>
+    <message>
+        <source>Speeds up mobs, physics and the rest of the game</source>
+        <translation>몹, 물리 등 게임 전반의 속도를 높여요</translation>
+    </message>
+    <message>
+        <source>Uses less memory</source>
+        <translation>메모리를 덜 써요</translation>
+    </message>
+    <message>
+        <source>Loads faster, uses less memory and fixes bugs</source>
+        <translation>더 빨리 불러오고, 메모리를 덜 쓰고, 버그를 고쳐요</translation>
+    </message>
+    <message>
+        <source>Skips drawing things you can&apos;t see</source>
+        <translation>보이지 않는 것은 그리지 않아요</translation>
+    </message>
+    <message>
+        <source>Draws menus, text and items faster</source>
+        <translation>메뉴, 글자, 아이템을 더 빠르게 그려요</translation>
+    </message>
+    <message>
+        <source>Skips hidden sides of leaves and other blocks</source>
+        <translation>잎 같은 블록의 가려진 면을 그리지 않아요</translation>
+    </message>
+    <message>
+        <source>Many small speedups that add up</source>
+        <translation>조금씩 모여 큰 차이를 만드는 여러 최적화</translation>
+    </message>
+    <message>
+        <source>Slows the game down while you&apos;re in another window</source>
+        <translation>다른 창을 보는 동안 게임 속도를 낮춰요</translation>
+    </message>
+    <message>
+        <source>Joins XP orbs together so they don&apos;t cause lag</source>
+        <translation>경험 구슬을 합쳐 렉을 막아요</translation>
+    </message>
+    <message>
+        <source>Travel and camping</source>
+        <translation>여행과 캠핑</translation>
+    </message>
+    <message>
+        <source>More ways to get around and sleep outside. For NeoForge 1.21.1.</source>
+        <translation>이동 방법이 늘어나고 야외에서 잘 수 있어요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Sailing ships with cannons</source>
+        <translation>대포가 달린 범선</translation>
+    </message>
+    <message>
+        <source>Simple aircraft you can build and fly</source>
+        <translation>직접 만들어 타는 간단한 비행기</translation>
+    </message>
+    <message>
+        <source>More planes for Immersive Aircraft</source>
+        <translation>Immersive Aircraft에 비행기를 더 추가해요</translation>
+    </message>
+    <message>
+        <source>A backpack with tanks, tools and upgrades</source>
+        <translation>탱크, 도구, 업그레이드를 갖춘 배낭</translation>
+    </message>
+    <message>
+        <source>Glide down from high places</source>
+        <translation>높은 곳에서 활공해 내려와요</translation>
+    </message>
+    <message>
+        <source>Tents, grills and other things for a camp</source>
+        <translation>텐트, 그릴 등 캠핑용품</translation>
+    </message>
+    <message>
+        <source>A compass that finds any biome</source>
+        <translation>어떤 생물 군계든 찾아 주는 나침반</translation>
+    </message>
+    <message>
+        <source>A compass that finds any structure</source>
+        <translation>어떤 구조물이든 찾아 주는 나침반</translation>
+    </message>
+    <message>
+        <source>Fly an elytra like a real plane</source>
+        <translation>겉날개를 진짜 비행기처럼 조종해요</translation>
+    </message>
+    <message>
+        <source>See what you&apos;re holding while you row</source>
+        <translation>노를 저을 때도 손에 든 것이 보여요</translation>
+    </message>
+    <message>
+        <source>Hidden gems</source>
+        <translation>숨은 명작</translation>
+    </message>
+    <message>
+        <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
+        <translation>아직 아는 플레이어가 적은 좋은 모드예요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Run your own cafe or restaurant</source>
+        <translation>나만의 카페나 식당을 운영해요</translation>
+    </message>
+    <message>
+        <source>Lots of new fish, and a better way to catch them</source>
+        <translation>수많은 새 물고기와 더 재미있는 낚시</translation>
+    </message>
+    <message>
+        <source>Send letters and packages by pigeon</source>
+        <translation>비둘기로 편지와 소포를 보내요</translation>
+    </message>
+    <message>
+        <source>Paths appear where you walk often</source>
+        <translation>자주 걷는 곳에 길이 생겨요</translation>
+    </message>
+    <message>
+        <source>A map that looks like a small model of your world</source>
+        <translation>내 세계를 작은 모형처럼 보여 주는 지도</translation>
+    </message>
+    <message>
+        <source>Leaf piles you can wade through and rake</source>
+        <translation>헤치고 다니고 갈퀴로 긁어모으는 낙엽 더미</translation>
+    </message>
+    <message>
+        <source>Many new birds for your world</source>
+        <translation>세계에 더해지는 다양한 새</translation>
+    </message>
+    <message>
+        <source>Bond with your horse and breed better ones</source>
+        <translation>말과 유대를 쌓고 더 좋은 말을 교배해요</translation>
+    </message>
+    <message>
+        <source>Clothes you can design yourself</source>
+        <translation>직접 디자인하는 옷</translation>
+    </message>
+    <message>
+        <source>High-five your friends. The strongest ones break blocks</source>
+        <translation>친구와 하이파이브해요. 아주 세게 하면 블록도 부서져요</translation>
+    </message>
+    <message>
+        <source>Christmas mods</source>
+        <translation>크리스마스 모드</translation>
+    </message>
+    <message>
+        <source>Trees, lights, presents and holiday food. For NeoForge 1.21.1.</source>
+        <translation>트리와 조명, 선물, 크리스마스 음식을 더해요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>More than 250 decorations, from trees to garlands</source>
+        <translation>트리부터 갈런드까지 장식 250개 이상</translation>
+    </message>
+    <message>
+        <source>Ride a sled, or let your wolves pull it</source>
+        <translation>썰매를 타거나 늑대가 끌게 해요</translation>
+    </message>
+    <message>
+        <source>Build snowmen that help you, and fight a snowman boss</source>
+        <translation>도와주는 눈사람을 만들고 눈사람 보스와 싸워요</translation>
+    </message>
+    <message>
+        <source>Bake gingerbread and make Christmas tea</source>
+        <translation>진저브레드를 굽고 크리스마스 차를 끓여요</translation>
+    </message>
+    <message>
+        <source>Wrap presents for your friends with Create machines</source>
+        <translation>Create 기계로 친구에게 줄 선물을 포장해요</translation>
+    </message>
+    <message>
+        <source>Giant Christmas trees in the snow, with small gifts inside</source>
+        <translation>눈 속의 거대한 크리스마스트리와 그 안의 작은 선물</translation>
+    </message>
+    <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>일본 새해 음식과 장식</translation>
+    </message>
+    <message>
+        <source>The kitchen that the holiday food is made in</source>
+        <translation>크리스마스 음식을 만드는 주방</translation>
+    </message>
+    <message>
+        <source>Winter mods</source>
+        <translation>겨울 모드</translation>
+    </message>
+    <message>
+        <source>Deep snow, cold nights and northern lights. For NeoForge 1.21.1.</source>
+        <translation>깊은 눈과 추운 밤, 오로라를 더해요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Snow piles up and covers stairs, slabs and fences</source>
+        <translation>눈이 쌓여 계단, 반 블록, 울타리를 덮어요</translation>
+    </message>
+    <message>
+        <source>Northern lights over cold places, and tools made from them</source>
+        <translation>추운 곳에 뜨는 오로라와 오로라로 만드는 도구</translation>
+    </message>
+    <message>
+        <source>Snowflakes in the air and frost on windows</source>
+        <translation>공중에 날리는 눈송이와 창문에 낀 서리</translation>
+    </message>
+    <message>
+        <source>Snow under the trees too</source>
+        <translation>나무 아래에도 눈이 쌓여요</translation>
+    </message>
+    <message>
+        <source>Snow golems with new faces, hats and abilities</source>
+        <translation>새로운 얼굴, 모자, 능력이 생긴 눈 골렘</translation>
+    </message>
+    <message>
+        <source>Dress warmly, or you freeze</source>
+        <translation>따뜻하게 입지 않으면 얼어요</translation>
+    </message>
+    <message>
+        <source>Small tents in the snow, with loot inside</source>
+        <translation>눈 속의 작은 텐트와 그 안의 전리품</translation>
+    </message>
+    <message>
+        <source>New cold biomes, plants and enemies</source>
+        <translation>새로운 추운 생물 군계, 식물, 적</translation>
+    </message>
+    <message>
+        <source>Snow leopards you can tame</source>
+        <translation>길들일 수 있는 눈표범</translation>
+    </message>
+    <message>
+        <source>Freeze mobs with a snowball</source>
+        <translation>눈덩이로 몹을 얼려요</translation>
+    </message>
+    <message>
+        <source>Best shaders to start with</source>
+        <translation>처음 쓰기 좋은 셰이더</translation>
+    </message>
+    <message>
+        <source>Popular shaders that look good everywhere. Install Iris, then use one shader at a time.</source>
+        <translation>어디서나 멋진 인기 셰이더예요. Iris를 설치한 뒤 셰이더를 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Keeps the Minecraft style, with great light and water</source>
+        <translation>Minecraft 느낌은 그대로, 빛과 물은 더 멋지게</translation>
+    </message>
+    <message>
+        <source>The same shader with a more realistic look</source>
+        <translation>같은 셰이더의 더 사실적인 버전</translation>
+    </message>
+    <message>
+        <source>Bright and colorful, and a favorite for years</source>
+        <translation>밝고 화사한, 오랫동안 사랑받은 셰이더</translation>
+    </message>
+    <message>
+        <source>Soft, natural light and beautiful skies</source>
+        <translation>부드럽고 자연스러운 빛과 아름다운 하늘</translation>
+    </message>
+    <message>
+        <source>Fantasy colors, with lamps that cast colored light</source>
+        <translation>판타지 색감과 색색의 빛을 내는 램프</translation>
+    </message>
+    <message>
+        <source>A different mood for every place and weather</source>
+        <translation>장소와 날씨마다 달라지는 분위기</translation>
+    </message>
+    <message>
+        <source>Like the Super Duper Graphics Pack that never came out</source>
+        <translation>끝내 나오지 않은 Super Duper Graphics Pack 느낌</translation>
+    </message>
+    <message>
+        <source>The mod that loads all of these</source>
+        <translation>이 셰이더를 모두 불러오는 모드</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>느린 PC용 셰이더</translation>
+    </message>
+    <message>
+        <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
+        <translation>FPS를 크게 잃지 않고 그림자와 더 좋은 빛을 더해요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Turn each effect on or off to fit your PC</source>
+        <translation>PC에 맞게 효과를 하나씩 켜고 꺼요</translation>
+    </message>
+    <message>
+        <source>Very light, and still has shadows and reflections</source>
+        <translation>아주 가벼운데도 그림자와 반사가 있어요</translation>
+    </message>
+    <message>
+        <source>Made for speed, with higher settings if you want them</source>
+        <translation>속도 중심. 원하면 설정을 더 높일 수 있어요</translation>
+    </message>
+    <message>
+        <source>A fancier version of MakeUp that is still fast</source>
+        <translation>더 화려하면서도 여전히 빠른 MakeUp</translation>
+    </message>
+    <message>
+        <source>Vanilla with shadows and reflections added</source>
+        <translation>그림자와 반사를 더한 바닐라</translation>
+    </message>
+    <message>
+        <source>Colored light from torches and lamps</source>
+        <translation>횃불과 램프에서 나오는 색색의 빛</translation>
+    </message>
+    <message>
+        <source>Improves the vanilla look instead of replacing it</source>
+        <translation>바닐라 모습을 바꾸지 않고 더 좋게 다듬어요</translation>
+    </message>
+    <message>
+        <source>A classic that runs on almost any PC</source>
+        <translation>거의 모든 PC에서 돌아가는 오랜 인기작</translation>
+    </message>
+    <message>
+        <source>Shaders with a special style</source>
+        <translation>독특한 스타일의 셰이더</translation>
+    </message>
+    <message>
+        <source>Make Minecraft look like a painting or an old video. Use one at a time.</source>
+        <translation>Minecraft를 그림이나 옛날 비디오처럼 바꿔요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Looks painted, and runs well</source>
+        <translation>그림 같은 화면에 잘 돌아가요</translation>
+    </message>
+    <message>
+        <source>Brush strokes and drawn outlines</source>
+        <translation>붓 자국과 손으로 그린 듯한 윤곽선</translation>
+    </message>
+    <message>
+        <source>Soft pastel colors with several presets</source>
+        <translation>부드러운 파스텔 색감과 여러 프리셋</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>오래된 VHS 테이프 같은 화면</translation>
+    </message>
+    <message>
+        <source>Looks like a PlayStation 1 game</source>
+        <translation>PlayStation 1 게임 같은 화면</translation>
+    </message>
+    <message>
+        <source>Line graphics like a computer from the 80s</source>
+        <translation>80년대 컴퓨터 같은 선 그래픽</translation>
+    </message>
+    <message>
+        <source>Realistic shaders</source>
+        <translation>사실적인 셰이더</translation>
+    </message>
+    <message>
+        <source>The most lifelike light, water and skies. You need a good graphics card. Use one at a time.</source>
+        <translation>빛과 물, 하늘이 실제에 가장 가까워요. 좋은 그래픽 카드가 필요해요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>High quality, with realistic light and clouds</source>
+        <translation>사실적인 빛과 구름을 갖춘 고품질 셰이더</translation>
+    </message>
+    <message>
+        <source>Realistic, with a good balance of looks and speed</source>
+        <translation>화질과 속도의 균형이 좋은 사실적인 셰이더</translation>
+    </message>
+    <message>
+        <source>Realistic with a style of its own, up to 1.21.4</source>
+        <translation>개성 있는 사실적인 셰이더, 1.21.4까지 지원</translation>
+    </message>
+    <message>
+        <source>Warm, foggy and a bit dreamy</source>
+        <translation>따뜻하고 안개 낀, 조금 몽환적인 분위기</translation>
+    </message>
+    <message>
+        <source>Looks like video from a body camera</source>
+        <translation>보디캠으로 찍은 영상 같은 화면</translation>
+    </message>
+    <message>
+        <source>Every torch and lamp casts sharp, colored shadows, up to 1.21.10</source>
+        <translation>횃불과 램프마다 선명한 색 그림자가 생겨요, 1.21.10까지 지원</translation>
+    </message>
+    <message>
+        <source>Horror shaders</source>
+        <translation>공포 셰이더</translation>
+    </message>
+    <message>
+        <source>Fog and darkness for horror packs and scary maps. Use one at a time.</source>
+        <translation>안개와 어둠이 공포 팩과 무서운 맵에 잘 어울려요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>A spooky version of Complementary</source>
+        <translation>으스스한 버전의 Complementary</translation>
+    </message>
+    <message>
+        <source>The shader made for the Fear Nightfall modpack</source>
+        <translation>Fear Nightfall 모드 팩용으로 만든 셰이더</translation>
+    </message>
+    <message>
+        <source>A newer shader by the maker of Insanity</source>
+        <translation>Insanity 제작자가 만든 더 새로운 셰이더</translation>
+    </message>
+    <message>
+        <source>Thick fog that hides what is coming</source>
+        <translation>다가오는 것을 감추는 짙은 안개</translation>
+    </message>
+    <message>
+        <source>Gives you a flashlight</source>
+        <translation>손전등이 생겨요</translation>
+    </message>
+    <message>
+        <source>Old beta Minecraft, but eerie</source>
+        <translation>옛날 베타 Minecraft지만 섬뜩해요</translation>
+    </message>
+    <message>
+        <source>Winter shaders</source>
+        <translation>겨울 셰이더</translation>
+    </message>
+    <message>
+        <source>Snow on the ground and lights in the sky. Use one shader at a time.</source>
+        <translation>땅에는 눈이 쌓이고 하늘에는 오로라가 떠요. 셰이더는 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Turn on winter in its settings with Euphoria Patches</source>
+        <translation>Euphoria Patches를 함께 쓰면 설정에서 겨울을 켤 수 있어요</translation>
+    </message>
+    <message>
+        <source>Adds the winter setting to Complementary</source>
+        <translation>Complementary에 겨울 설정을 추가해요</translation>
+    </message>
+    <message>
+        <source>Covers the whole world in snow, up to 1.21.6</source>
+        <translation>온 세계를 눈으로 덮어요, 1.21.6까지 지원</translation>
+    </message>
+    <message>
+        <source>Northern lights every night</source>
+        <translation>매일 밤 뜨는 오로라</translation>
+    </message>
+    <message>
+        <source>Northern lights and glowing fireflies</source>
+        <translation>오로라와 빛나는 반딧불이</translation>
+    </message>
+    <message>
+        <source>Northern lights and lamps in many colors</source>
+        <translation>오로라와 색색의 램프</translation>
+    </message>
+    <message>
+        <source>Loads all of these shaders</source>
+        <translation>이 셰이더를 모두 불러와요</translation>
+    </message>
+    <message>
+        <source>Texture packs close to vanilla</source>
+        <translation>바닐라에 가까운 텍스처 팩</translation>
+    </message>
+    <message>
+        <source>Fresh textures that still look like Minecraft. Use one at a time.</source>
+        <translation>새롭지만 여전히 Minecraft다운 텍스처예요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>The original textures with twice the detail</source>
+        <translation>두 배 더 세밀한 원래 텍스처</translation>
+    </message>
+    <message>
+        <source>Simple and colorful, like the trailers</source>
+        <translation>트레일러처럼 단순하고 화사해요</translation>
+    </message>
+    <message>
+        <source>Crisp pixel art with brighter colors</source>
+        <translation>더 밝은 색의 또렷한 픽셀 아트</translation>
+    </message>
+    <message>
+        <source>Every texture redrawn in a playful style</source>
+        <translation>모든 텍스처를 장난스러운 스타일로 다시 그렸어요</translation>
+    </message>
+    <message>
+        <source>Many small fixes and improvements to vanilla</source>
+        <translation>바닐라의 소소한 수정과 개선 모음</translation>
+    </message>
+    <message>
+        <source>Faithful with four times the detail</source>
+        <translation>네 배 더 세밀한 Faithful</translation>
+    </message>
+    <message>
+        <source>Medieval and fantasy textures</source>
+        <translation>중세와 판타지 텍스처</translation>
+    </message>
+    <message>
+        <source>Good for castles, villages and RPG worlds. Use one at a time.</source>
+        <translation>성, 마을, RPG 세계에 잘 어울려요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>A medieval fantasy look for the whole game</source>
+        <translation>게임 전체를 중세 판타지 느낌으로 바꿔요</translation>
+    </message>
+    <message>
+        <source>Made for kingdoms and villages</source>
+        <translation>왕국과 마을에 맞춰 만든 팩</translation>
+    </message>
+    <message>
+        <source>Detailed textures inspired by RPGs and magic</source>
+        <translation>RPG와 마법에서 영감을 받은 세밀한 텍스처</translation>
+    </message>
+    <message>
+        <source>A warm, rustic take on classic Minecraft</source>
+        <translation>클래식 Minecraft를 따뜻하고 소박하게 바꿨어요</translation>
+    </message>
+    <message>
+        <source>The fantasy pack from the console edition</source>
+        <translation>콘솔 에디션에 있던 판타지 팩</translation>
+    </message>
+    <message>
+        <source>Painted medieval textures, around since 2012</source>
+        <translation>2012년부터 이어진 그림 같은 중세 텍스처</translation>
+    </message>
+    <message>
+        <source>A magical look that is still being finished</source>
+        <translation>마법 같은 분위기. 아직 제작 중이에요</translation>
+    </message>
+    <message>
+        <source>Textures made for shaders</source>
+        <translation>셰이더용 텍스처</translation>
+    </message>
+    <message>
+        <source>With a shader on, these get depth and real reflections. Use one texture pack at a time.</source>
+        <translation>셰이더를 켜면 입체감과 진짜 같은 반사가 생겨요. 텍스처 팩은 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Realistic textures in vanilla colors</source>
+        <translation>바닐라 색감의 사실적인 텍스처</translation>
+    </message>
+    <message>
+        <source>Detailed, and still looks like vanilla</source>
+        <translation>세밀하면서도 여전히 바닐라 같아요</translation>
+    </message>
+    <message>
+        <source>Keeps the 16x textures and adds depth</source>
+        <translation>16x 텍스처를 그대로 두고 입체감을 더해요</translation>
+    </message>
+    <message>
+        <source>Extra detail with a pixel look</source>
+        <translation>픽셀 느낌을 살리면서 더 세밀해요</translation>
+    </message>
+    <message>
+        <source>Free sample of a realistic pack in 128x</source>
+        <translation>사실적인 128x 팩의 무료 샘플</translation>
+    </message>
+    <message>
+        <source>Vanilla style with connected textures</source>
+        <translation>연결된 텍스처가 있는 바닐라 스타일</translation>
+    </message>
+    <message>
+        <source>A shader that supports these textures</source>
+        <translation>이 텍스처를 지원하는 셰이더</translation>
+    </message>
+    <message>
+        <source>Connects textures, which Patrix and Vanilla Mashup need</source>
+        <translation>텍스처를 이어 줘요. Patrix와 Vanilla Mashup에 필요해요</translation>
+    </message>
+    <message>
+        <source>Loads the shader</source>
+        <translation>셰이더를 불러와요</translation>
+    </message>
+    <message>
+        <source>Animated mobs and 3D items</source>
+        <translation>움직이는 몹과 3D 아이템</translation>
+    </message>
+    <message>
+        <source>These all work together. The two mods are needed for the animations.</source>
+        <translation>모두 함께 쓸 수 있어요. 애니메이션에는 모드 두 개가 필요해요.</translation>
+    </message>
+    <message>
+        <source>New animations for mobs all over the game</source>
+        <translation>게임 곳곳의 몹에 새로운 애니메이션을 더해요</translation>
+    </message>
+    <message>
+        <source>Official add-ons with more details and variants</source>
+        <translation>디테일과 변종을 더하는 공식 애드온</translation>
+    </message>
+    <message>
+        <source>The same style of animation for players</source>
+        <translation>플레이어에게도 같은 스타일의 애니메이션을 더해요</translation>
+    </message>
+    <message>
+        <source>Food in 3D that you can see being eaten</source>
+        <translation>먹는 모습까지 보이는 3D 음식</translation>
+    </message>
+    <message>
+        <source>Buckets in 3D</source>
+        <translation>3D 양동이</translation>
+    </message>
+    <message>
+        <source>Flowers and plants in 3D in your hand</source>
+        <translation>손에 들면 3D로 보이는 꽃과 식물</translation>
+    </message>
+    <message>
+        <source>Lets packs change the shape of mobs</source>
+        <translation>팩으로 몹의 모양을 바꿀 수 있게 해요</translation>
+    </message>
+    <message>
+        <source>Lets packs change the textures of mobs</source>
+        <translation>팩으로 몹의 텍스처를 바꿀 수 있게 해요</translation>
+    </message>
+    <message>
+        <source>Small packs to combine</source>
+        <translation>함께 쓰는 작은 팩</translation>
+    </message>
+    <message>
+        <source>Each one changes a single thing, so you can use them all.</source>
+        <translation>하나씩만 바꾸는 팩이라 모두 함께 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Fuller, bushier leaves</source>
+        <translation>더 풍성하고 무성한 잎</translation>
+    </message>
+    <message>
+        <source>Prettier crops, also with Farmer&apos;s Delight</source>
+        <translation>더 예쁜 농작물, Farmer&apos;s Delight도 지원</translation>
+    </message>
+    <message>
+        <source>Lanterns and chains in 3D</source>
+        <translation>3D 랜턴과 사슬</translation>
+    </message>
+    <message>
+        <source>Rails in 3D</source>
+        <translation>3D 레일</translation>
+    </message>
+    <message>
+        <source>Ladders in 3D</source>
+        <translation>3D 사다리</translation>
+    </message>
+    <message>
+        <source>A square sun and moon in 3D</source>
+        <translation>네모난 3D 해와 달</translation>
+    </message>
+    <message>
+        <source>See armor trims in your inventory</source>
+        <translation>보관함에서 갑옷 장식이 보여요</translation>
+    </message>
+    <message>
+        <source>A different book for each enchantment</source>
+        <translation>마법 부여마다 다른 책</translation>
+    </message>
+    <message>
+        <source>Fire that doesn&apos;t cover your screen</source>
+        <translation>화면을 가리지 않는 불</translation>
+    </message>
+    <message>
+        <source>Grass blocks are green on every side</source>
+        <translation>모든 면이 초록색인 잔디 블록</translation>
+    </message>
+    <message>
+        <source>Better-looking menus</source>
+        <translation>더 보기 좋은 메뉴</translation>
+    </message>
+    <message>
+        <source>New looks for the inventory and other screens. Use one at a time.</source>
+        <translation>보관함과 여러 화면을 새롭게 꾸며요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>The normal menus in dark mode</source>
+        <translation>다크 모드로 바꾼 기본 메뉴</translation>
+    </message>
+    <message>
+        <source>Dark, with a different look for each block</source>
+        <translation>블록마다 디자인이 다른 어두운 메뉴</translation>
+    </message>
+    <message>
+        <source>A small pixel scene in every menu</source>
+        <translation>메뉴마다 담긴 작은 픽셀 풍경</translation>
+    </message>
+    <message>
+        <source>Menus in the colors of the block you open</source>
+        <translation>여는 블록의 색을 띤 메뉴</translation>
+    </message>
+    <message>
+        <source>Clean and modern, and covers many mods</source>
+        <translation>깔끔하고 현대적이며 많은 모드를 지원해요</translation>
+    </message>
+    <message>
+        <source>Menus covered in vines and flowers</source>
+        <translation>덩굴과 꽃으로 뒤덮인 메뉴</translation>
+    </message>
+    <message>
+        <source>Christmas textures</source>
+        <translation>크리스마스 텍스처</translation>
+    </message>
+    <message>
+        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation>처음 다섯 개 중 하나를 고르고 작은 팩을 더하세요. 대부분 1.21.1~1.21.11용이에요.</translation>
+    </message>
+    <message>
+        <source>Christmas in the normal Minecraft style</source>
+        <translation>기본 Minecraft 스타일의 크리스마스</translation>
+    </message>
+    <message>
+        <source>Candy canes, gift bundles and gingerbread cookies</source>
+        <translation>지팡이 사탕, 선물 꾸러미, 진저브레드 쿠키</translation>
+    </message>
+    <message>
+        <source>Christmas leaves, chests and signs</source>
+        <translation>크리스마스 잎, 상자, 표지판</translation>
+    </message>
+    <message>
+        <source>The festive pack from the console edition, with its music</source>
+        <translation>콘솔 에디션의 크리스마스 팩, 음악도 들어 있어요</translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>모든 것을 눈으로 덮어요. Sodium을 쓰면 모드가 하나 더 필요해요</translation>
+    </message>
+    <message>
+        <source>Santa hats for almost every mob</source>
+        <translation>거의 모든 몹이 쓰는 산타 모자</translation>
+    </message>
+    <message>
+        <source>Frosty menus, with baubles for hearts</source>
+        <translation>서리 낀 메뉴와 하트 대신 트리 방울</translation>
+    </message>
+    <message>
+        <source>Christmas chests, all year long</source>
+        <translation>일 년 내내 크리스마스 상자</translation>
+    </message>
+    <message>
+        <source>Needed for the Santa hats and some full packs</source>
+        <translation>산타 모자와 일부 전체 팩에 필요해요</translation>
+    </message>
+    <message>
+        <source>A new world without mods</source>
+        <translation>모드 없이 새로운 세계</translation>
+    </message>
+    <message>
+        <source>Biomes, villages and dungeons that also work on a vanilla server. Made to be used together.</source>
+        <translation>바닐라 서버에서도 되는 생물 군계, 마을, 던전이에요. 함께 쓰도록 만들어졌어요.</translation>
+    </message>
+    <message>
+        <source>Almost 100 new biomes</source>
+        <translation>새로운 생물 군계 약 100개</translation>
+    </message>
+    <message>
+        <source>Huge mountains, in the version made for Terralith</source>
+        <translation>거대한 산, Terralith용 버전</translation>
+    </message>
+    <message>
+        <source>Small structures in a vanilla style</source>
+        <translation>바닐라 스타일의 작은 구조물</translation>
+    </message>
+    <message>
+        <source>Villages that float on the ocean</source>
+        <translation>바다 위에 떠 있는 마을</translation>
+    </message>
+    <message>
+        <source>Survival extras without mods</source>
+        <translation>모드 없이 즐기는 서바이벌 추가 기능</translation>
+    </message>
+    <message>
+        <source>Handy features for a world with friends. You can use them all together.</source>
+        <translation>친구와 함께하는 세계에 편리한 기능이에요. 모두 함께 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>More than 30 small improvements</source>
+        <translation>소소한 개선 30개 이상</translation>
+    </message>
+    <message>
+        <source>Mine a whole ore vein at once</source>
+        <translation>광맥 전체를 한 번에 캐요</translation>
+    </message>
+    <message>
+        <source>Cut down a whole tree at once</source>
+        <translation>나무 전체를 한 번에 베어요</translation>
+    </message>
+    <message>
+        <source>Travel quickly between waystones</source>
+        <translation>웨이스톤 사이를 빠르게 이동해요</translation>
+    </message>
+    <message>
+        <source>Torches light the way while you hold them</source>
+        <translation>횃불을 들고 있으면 길이 밝아져요</translation>
+    </message>
+    <message>
+        <source>More than 1,000 new advancements</source>
+        <translation>새로운 발전 과제 1,000개 이상</translation>
+    </message>
+    <message>
+        <source>More than 500 new stonecutter recipes</source>
+        <translation>새로운 석재 절단기 제작법 500개 이상</translation>
+    </message>
+    <message>
+        <source>Call your horse with a goat horn</source>
+        <translation>염소 뿔로 말을 불러요</translation>
+    </message>
+    <message>
+        <source>Tougher mobs and dungeons</source>
+        <translation>더 강한 몹과 던전</translation>
+    </message>
+    <message>
+        <source>More danger and more reasons to go looking for it. You can use them all together.</source>
+        <translation>더 큰 위험과 찾아 나설 이유를 더해요. 모두 함께 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>A longer and harder Ender Dragon fight</source>
+        <translation>더 길고 어려운 엔더 드래곤 전투</translation>
+    </message>
+    <message>
+        <source>Mobs get stronger the longer you play</source>
+        <translation>오래 플레이할수록 몹이 강해져요</translation>
+    </message>
+    <message>
+        <source>New looks for zombies, skeletons and more</source>
+        <translation>좀비, 스켈레톤 등의 새로운 모습</translation>
+    </message>
+    <message>
+        <source>More than 30 underground dungeons</source>
+        <translation>지하 던전 30개 이상</translation>
+    </message>
+    <message>
+        <source>A better stronghold to search</source>
+        <translation>탐색하는 재미가 커진 요새</translation>
+    </message>
+    <message>
+        <source>A better ancient city to sneak through</source>
+        <translation>몰래 지나갈 더 멋진 고대 도시</translation>
+    </message>
+    <message>
+        <source>Bigger pillager outposts to raid</source>
+        <translation>습격할 더 큰 약탈자 전초기지</translation>
+    </message>
+    <message>
+        <source>Ocean monuments with new rooms and loot</source>
+        <translation>새로운 방과 전리품이 있는 바다 유적</translation>
+    </message>
+    <message>
+        <source>Decoration without mods</source>
+        <translation>모드 없이 꾸미기</translation>
+    </message>
+    <message>
+        <source>Furniture and details for your builds. You can use them all together.</source>
+        <translation>건축물에 가구와 디테일을 더해요. 모두 함께 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Furniture in a vanilla style</source>
+        <translation>바닐라 스타일 가구</translation>
+    </message>
+    <message>
+        <source>Hanging chains and ropes, also used as ziplines</source>
+        <translation>매다는 사슬과 밧줄, 집라인으로도 써요</translation>
+    </message>
+    <message>
+        <source>Hang banners like flags</source>
+        <translation>현수막을 깃발처럼 걸어요</translation>
+    </message>
+    <message>
+        <source>Bed covers made from your banners</source>
+        <translation>내 현수막으로 만드는 침대보</translation>
+    </message>
+    <message>
+        <source>Put any plant in a pot</source>
+        <translation>어떤 식물이든 화분에 심어요</translation>
+    </message>
+    <message>
+        <source>Racks to show off tools and weapons</source>
+        <translation>도구와 무기를 전시하는 거치대</translation>
+    </message>
+    <message>
+        <source>Armor stands with arms</source>
+        <translation>팔이 달린 갑옷 거치대</translation>
+    </message>
+    <message>
+        <source>More than 100 new paintings</source>
+        <translation>새로운 그림 100개 이상</translation>
+    </message>
+    <message>
+        <source>Christmas without mods</source>
+        <translation>모드 없이 즐기는 크리스마스</translation>
+    </message>
+    <message>
+        <source>Use them all together on Minecraft 1.21.7 to 1.21.11.</source>
+        <translation>Minecraft 1.21.7~1.21.11에서 모두 함께 쓰세요.</translation>
+    </message>
+    <message>
+        <source>32 decorations to place around your house</source>
+        <translation>집 주변에 놓는 장식 32개</translation>
+    </message>
+    <message>
+        <source>Wrap items as presents for your friends</source>
+        <translation>아이템을 친구에게 줄 선물로 포장해요</translation>
+    </message>
+    <message>
+        <source>Snow instead of rain, even in the desert</source>
+        <translation>비 대신 눈, 사막에도 내려요</translation>
+    </message>
+    <message>
+        <source>Ice castles to find in cold places</source>
+        <translation>추운 곳에서 찾을 수 있는 얼음 성</translation>
+    </message>
+    <message>
+        <source>Snow golems that really hurt monsters</source>
+        <translation>괴물에게 진짜 피해를 주는 눈 골렘</translation>
     </message>
 </context>
 <context>

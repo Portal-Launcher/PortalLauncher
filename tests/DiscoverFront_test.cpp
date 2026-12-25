@@ -277,8 +277,9 @@ class DiscoverFrontTest : public QObject {
 
     void collectionsTakeTurns()
     {
-        const QDate day(2026, 12, 22);
-        const QList<Collection> own = ownCollections("modpack");
+        const QDate day(2026, 6, 22);
+        QList<Collection> own = ownCollections("modpack");
+        own.removeIf([](const Collection& one) { return one.id.startsWith("xmas-"); });
         QStringList first;
         for (int i = 0; i < own.size(); i++)
             first.append(picksFor("modpack", {}, day.addDays(i)).collections.at(0).id);
@@ -298,6 +299,24 @@ class DiscoverFrontTest : public QObject {
             const Collection top = picksFor("mod", document, day.addDays(i)).collections.at(0);
             QCOMPARE(top.id, QString("ours"));
             QVERIFY(top.cover.contains("b.png"));
+        }
+    }
+
+    void christmasComesAndGoes()
+    {
+        for (const char* type : { "modpack", "mod", "shader", "resourcepack", "datapack" }) {
+            const auto xmas = [&](const QDate& day) {
+                QStringList found;
+                for (const Collection& one : picksFor(type, {}, day).collections)
+                    found.append(one.id.startsWith("xmas-") ? "x" : "-");
+                return found;
+            };
+            for (const QDate& day : { QDate(2026, 12, 20), QDate(2027, 1, 4), QDate(2027, 7, 1) })
+                QVERIFY2(!xmas(day).contains("x") && xmas(day).size() >= 3, type);
+            for (const QDate& day : { QDate(2026, 12, 21), QDate(2026, 12, 24), QDate(2027, 1, 3) }) {
+                QVERIFY2(xmas(day).startsWith("x"), type);
+                QCOMPARE(xmas(day).lastIndexOf("x"), xmas(day).count("x") - 1);
+            }
         }
     }
 
