@@ -250,7 +250,7 @@ Column {
                 width: parent.width
                 topPadding: 8
                 text: People.lately.state === "failed" || People.lately.state === "offline" ? qsTr("Portal can't be reached right now. This loads when it's back.")
-                    : People.lately.state === "loading" ? "" : qsTr("Nothing new.")
+                    : People.lately.state === "ready" ? qsTr("Nothing new.") : ""
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }

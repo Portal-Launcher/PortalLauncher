@@ -26,6 +26,7 @@ Item {
     // True while the list is driven from the keyboard; shows the focus ring.
     property bool keyNav: false
     property int recentShown: 4
+    property string foundPack: ""
 
     // Friends through the Portal account, by Minecraft name. Otherwise through Modrinth.
     // Portal's own friends, and every state on the way to them: where this build has the Portal account,
@@ -46,7 +47,8 @@ Item {
             return joinId
         for (let i = 0; i < view.rows.count; i++) {
             const r = view.rows.get(i)
-            if (r.kind === "friend")
+            // The rows can still have somebody who was removed a moment ago.
+            if (r.kind === "friend" && Friends.byId(r.userId))
                 return r.userId
         }
         return Friends.all.length > 0 ? Friends.all[0].userId : ""
@@ -58,6 +60,15 @@ Item {
             return
         pickedId = userId
         side.contentY = 0
+    }
+    // The keyboard starts where the picture is.
+    onPickedIdChanged: {
+        knownId.length === 0 ? knownId = pickedId : rest.restart()
+        Qt.callLater(() => {
+            const at = pickedId.length > 0 ? view.indexOfUser(pickedId) : -1
+            if (at >= 0 && at !== list.currentIndex)
+                list.currentIndex = at
+        })
     }
     // Somebody is always in the picture. It changes by itself only when that friend is gone, or nobody chose yet and
     // the page is not being looked at.
@@ -76,12 +87,14 @@ Item {
         function onSessionChanged() {
             page.pickedId = ""
             page.settle()
+            // Signed in while the page is open: what friends did lately was not asked for yet.
+            if (page.visible && Friends.source === "portal")
+                People.loadLately()
         }
     }
 
     // What takes asking for, such as a profile, waits until the keys rest on somebody.
     property string knownId: ""
-    onPickedIdChanged: knownId.length === 0 ? knownId = pickedId : rest.restart()
     Timer {
         id: rest
         interval: 160
@@ -127,7 +140,7 @@ Item {
         Qt.callLater(() => {
             if (byKey) {
                 page.landOn(id, true)
-            } else {
+            } else if (Friends.byId(id)) {
                 page.pick(id, true)
                 const at = view.indexOfUser(id)
                 if (at >= 0)
@@ -838,8 +851,10 @@ Item {
         Item {
             id: grip
             objectName: "friendsKeys"
-            // It moves between the rows with a controller too, and hands Right on to the picture.
+            // It moves between the rows with a controller too, and hands Right on to the picture. A controller's press
+            // reaches this item alone, so it is passed on.
             readonly property bool padArrows: true
+            Keys.forwardTo: [list]
             y: list.currentItem ? list.currentItem.y : 0
             width: list.width
             height: list.currentItem ? list.currentItem.height : 1
@@ -982,6 +997,7 @@ Item {
             }
             FriendWaiting {
                 objectName: "friendWaiting"
+                foundPack: page.foundPack
                 width: parent.width
                 portal: page.portal
                 limit: page.height < 640 ? 1 : 2
@@ -1643,7 +1659,10 @@ Item {
                     id: inviteLink
                     width: shared.width
                     onOpenRequested: id => page.navigate("instance", { id: id })
-                    onFound: list.contentY = list.originY
+                    onFound: packId => {
+                        page.foundPack = packId
+                        list.positionViewAtBeginning()
+                    }
                 }
 
                 Flow {

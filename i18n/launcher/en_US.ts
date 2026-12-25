@@ -455,9 +455,9 @@ Are you sure?</numerusform>
     <name>FriendBetween</name>
     <message numerus="yes">
         <source>Shared pack, %Ln changes</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Shared pack, %Ln change</numerusform>
+            <numerusform>Shared pack, %Ln changes</numerusform>
         </translation>
     </message>
 </context>
@@ -465,7 +465,7 @@ Are you sure?</numerusform>
     <name>FriendWaiting</name>
     <message numerus="yes">
         <source>Show %Ln more</source>
-        <translation type="unfinished">
+        <translation>
             <numerusform>Show %Ln more</numerusform>
             <numerusform>Show %Ln more</numerusform>
         </translation>
