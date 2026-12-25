@@ -2,12 +2,14 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../discover/store"
 import "../instance/InstanceWords.js" as InstanceWords
 
 // Home: one click back into the game, and a glance at what changed since
-// last time. Top to bottom: the instance you played last, the ones before it,
-// worlds and servers to go straight into, who is online, what needs a
-// decision, and how much you played this week.
+// last time. The instance you played last leads. Beside it is what else can put
+// you in a game: worlds and servers to go straight into, and friends to join.
+// Under them what needs a decision, then the packs before it, or some to try
+// while there are few. A part with nothing to say is left out.
 FocusScope {
     id: page
     // Where a controller starts on the page: Play on the hero.
@@ -57,24 +59,67 @@ FocusScope {
 
     // Empty only once the instances have been read: they come in after the window opens.
     readonly property bool empty: Library.loaded && Library.count === 0
-    readonly property var heroInstance: recents.length > 0 ? recents[0] : null
-    readonly property var shelfInstances: recents.slice(1)
+    // While something from the Discover row is being put in, the row stays as it was: a new pack in the library
+    // would push away what was just pressed. It is let go of when Home is left.
+    property var heldIds: null
+    property string heldHero: ""
+    readonly property var heroInstance: recents.length === 0 ? null : heldHero.length > 0 && Library.byId(heldHero) || recents[0]
+    readonly property var shelfInstances: recents.filter(i => i !== heroInstance && (heldIds === null || heldIds.indexOf(i.instanceId) >= 0))
 
     readonly property int gutter: 28
+    readonly property int gap: 16
     readonly property real usable: Math.max(320, width - gutter * 2)
-    readonly property bool twoColumns: usable >= 720
-    readonly property int columnGap: 44
-    // On a wide window friends and the week sit side by side next to the lists.
-    readonly property bool threeColumns: usable >= 1240
-    // Wider still, the lists take half the page and lay their rows two across,
-    // so the room goes to more of them on one screen instead of to longer rows.
-    readonly property bool wide: usable >= 1480
-    readonly property int listColumns: wide ? 2 : 1
-    readonly property real leftWidth: wide ? Math.round((usable - columnGap) * 0.5) : threeColumns ? Math.round((usable - columnGap * 2) * 0.44) : twoColumns ? Math.round((usable - columnGap) * 0.58) : usable
-    readonly property real rightWidth: twoColumns ? usable - columnGap - leftWidth : usable
-    readonly property real sideWidth: threeColumns ? Math.floor((rightWidth - columnGap) / 2) : rightWidth
-    // Tall enough to lead the page, short enough that the lists below it start on the first screen.
-    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.44, usable * 0.38)))
+    // Friends and the week stand beside the hero, or side by side under it, or one under the other.
+    readonly property bool beside: usable >= 1100
+    readonly property bool paired: !beside && usable >= 620
+    readonly property real sideWidth: beside ? Math.round(Math.max(340, Math.min(400, usable * 0.28))) : paired && friendsOn ? Math.floor((usable - gap) / 2) : usable
+    readonly property real heroWidth: beside ? usable - gap - sideWidth : usable
+    // A panel with its heading and three rows.
+    readonly property int rowHeight: 46
+    readonly property int panelHeight: 58 + rowHeight * 3
+    // What stands under the hero: a heading, a row of pictures with their words, and the room around them.
+    // What needs a decision is left out: it can come at any moment, and Play must not move from under the pointer.
+    readonly property real rowUnder: 32 + 42 + Math.round((smallLibrary ? placeWidth : shelf ? shelf.cardWidth : 220) * 9 / 16) + 56 + (smallLibrary && shelfInstances.length === 0 ? 18 : 0) + 36
+    // Beside the panels the hero has what that row leaves of the window; alone it is held lower, so they still show under it.
+    readonly property real heroHeight: Math.round(beside ? Math.max(panelHeight * 2 + gap, Math.min(560, height - 24 - rowUnder)) : Math.max(320, Math.min(460, height * 0.44)))
+
+    // Whether the pack that leads has this picture as its cover already.
+    function isCover(shot) {
+        const cover = decodeURIComponent(String(heroInstance.cover))
+        return cover.indexOf(shot.name) >= 0 || cover.indexOf(shot.shotId) >= 0
+    }
+
+    // The newest picture from a world or server of the pack that leads. Only one whose place is certain counts.
+    function glimpseOf(entry) {
+        if (!entry || heroInstance === null || !shotsKnown)
+            return ""
+        const shots = taken.screenshots
+        const key = entry.kind === "server" ? shots.serverKey(entry.address) : shots.worldKey(entry.folder)
+        const found = shots.all.find(s => s.placeKey === key && !isCover(s))
+        return found ? found.file : ""
+    }
+
+    // The world or server the hero already offers beside Play. Quick play is the ones it does not.
+    property string heroOffers: ""
+    readonly property var quickEntries: entries.filter(e => e.entryId !== heroOffers)
+
+    // Few enough packs that a row of them would be nearly empty: Discover fills the places left.
+    readonly property bool smallLibrary: !waiting && heroInstance !== null && shelfInstances.length < 3
+    readonly property int places: Math.max(2, Math.min(6, Math.floor((usable + gap) / (268 + gap))))
+    readonly property real placeWidth: Math.floor((usable - (places - 1) * gap) / places)
+    readonly property real placeStep: placeWidth + (usable - places * placeWidth) / (places - 1)
+
+    // The newest picture taken in the pack that leads, other than the one that is its cover already.
+    readonly property InstanceDetail taken: InstanceDetail {
+        view: "newestShot"
+        instance: page.heroInstance
+    }
+    readonly property bool shotsKnown: heroInstance === null || taken.ready.screenshots === true
+    readonly property var shot: {
+        if (heroInstance === null || !shotsKnown)
+            return null
+        return taken.screenshots.all.slice(0, 2).find(s => !isCover(s)) || null
+    }
 
     // Friends in a pack you have come first, then the rest who are playing,
     // then everyone who is just online.
@@ -84,7 +129,7 @@ FocusScope {
         for (let i = 0; i < friends.length; i++)
             list.push({ friend: friends[i], order: rank(friends[i]) * 10000 + i })
         list.sort((a, b) => a.order - b.order)
-        return list.slice(0, 5).map(e => e.friend)
+        return list.map(e => e.friend)
     }
 
     // The folded rows somebody opened ("crashes", "updatePacks"): each thing then has its own row, and its own way out.
@@ -277,6 +322,21 @@ FocusScope {
         }
     }
 
+    // A pack from the Discover row, put in as its own page would: straight away, or there when it needs an answer.
+    function installPick(hit) {
+        const job = Discover.jobFor(hit.id, "")
+        const made = Discover.status(hit.id, "")
+        if (made.state === "installed")
+            page.openInstance(Library.byId(made.instanceId))
+        else if (made.state === "update" || (job && job.phase === "blocked"))
+            page.navigate("discover", { projectId: hit.id, type: "modpack" })
+        else {
+            heldHero = heroInstance.instanceId
+            heldIds = shelfInstances.map(i => i.instanceId)
+            Discover.install(hit.id, "", "")
+        }
+    }
+
     function join(friend) {
         // Into a world of their own: the notice that follows says how far it is.
         if ((friend.world || "").length > 0) {
@@ -340,6 +400,9 @@ FocusScope {
 
     // The Keep playing row, so a scripted run can page it the way the arrows do.
     property Item shelf: null
+    property Item picksRow: null
+    // The first of the packs to try stands beside the hero, so their row starts with the second.
+    property bool pickLeads: false
     function shelfPage(direction) {
         if (shelf)
             shelf.pageBy(direction)
@@ -351,9 +414,14 @@ FocusScope {
     }
 
     onVisibleChanged: {
-        if (!visible)
+        if (!visible) {
+            heldIds = null
+            heldHero = ""
             return
+        }
         Feed.refresh()
+        if (picksRow)
+            picksRow.load()
         // A crash may have had its answer on the instance's own page meanwhile.
         for (let i = 0; i < crashReaders.count; i++) {
             const reader = crashReaders.objectAt(i)
@@ -558,32 +626,399 @@ FocusScope {
             sourceComponent: Column {
                 spacing: 32
 
-                HomeHero {
-                    id: hero
-                    objectName: "homeHero"
+                // The hero, the two panels and what waits belong together, so they stand closer.
+                Column {
                     x: page.gutter
                     width: page.usable
-                    height: Math.max(page.heroHeight, neededHeight)
-                    visible: page.heroInstance !== null
-                    focus: true
-                    instance: page.heroInstance
-                    // Reading quickPlay is what makes this follow a server answering.
-                    targets: {
-                        Feed.quickPlay
-                        return page.heroInstance ? Feed.quickPlayFor(page.heroInstance.instanceId) : []
+                    spacing: page.gap
+
+                    Item {
+                        id: top
+                        width: parent.width
+                        height: page.beside ? hero.height : hero.height + page.gap + panels.height
+
+                        HomeHero {
+                            id: hero
+                            objectName: "homeHero"
+                            width: page.heroWidth
+                            height: Math.max(page.heroHeight, neededHeight)
+                            visible: page.heroInstance !== null
+                            focus: true
+                            instance: page.heroInstance
+                            // Reading quickPlay is what makes this follow a server answering.
+                            targets: {
+                                Feed.quickPlay
+                                return page.heroInstance ? Feed.quickPlayFor(page.heroInstance.instanceId) : []
+                            }
+                            pending: page.heroInstance ? (Feed.pending[page.heroInstance.instanceId] || null) : null
+                            friends: page.friendsIn(page.heroInstance)
+                            glimpse: page.glimpseOf(chipTarget)
+                            onOpened: page.openInstance(page.heroInstance)
+                            onQuickPlay: entry => Feed.play(entry)
+                            onMenuRequested: (anchor, x, y) => page.showMenu(page.heroInstance, anchor, x, y)
+
+                            Binding {
+                                target: page
+                                property: "heroOffers"
+                                value: hero.offered
+                            }
+                        }
+
+                        Item {
+                            id: panels
+                            // Worlds and servers first: a friend coming online then never moves them from under the pointer.
+                            // Friends take what their rows or their one line need. What is left goes to a picture from
+                            // your own game, or to the worlds when it is too little for one.
+                            readonly property int worlds: page.quickEntries.length
+                            readonly property real half: (hero.height - page.gap) / 2
+                            readonly property int friendsShown: {
+                                let rows = 3
+                                if (page.beside) {
+                                    rows = Math.round((half - 58) / page.rowHeight)
+                                    if (worlds > 0)
+                                        rows = Math.max(rows, Math.floor((hero.height - page.gap - 116 - Math.min(3, worlds) * page.rowHeight) / page.rowHeight))
+                                }
+                                return Math.min(page.friends.length, 5, Math.max(1, rows))
+                            }
+                            readonly property real friendsHeight: !page.friendsOn ? 0
+                                : !page.beside ? page.panelHeight
+                                : page.friends.length > 0 ? 58 + friendsShown * page.rowHeight : Math.min(half, friendsPanel.item ? friendsPanel.item.emptyHeight : half)
+                            readonly property real worldsNeed: worlds > 0 ? 58 + worlds * page.rowHeight : 0
+                            readonly property real spare: height - (page.friendsOn ? friendsHeight + page.gap : 0)
+                            readonly property bool filled: worlds === 0 || page.beside && spare - worldsNeed - page.gap >= 150
+                            readonly property real worldsHeight: worlds === 0 ? 0 : !page.beside ? page.panelHeight : filled ? worldsNeed : spare
+                            // Side by side there are two places, one under the other each starts where the last ended.
+                            readonly property real friendsX: page.paired && worlds > 0 ? page.sideWidth + page.gap : 0
+                            readonly property real friendsY: !page.paired && worlds > 0 ? worldsHeight + page.gap : 0
+                            readonly property real fillX: page.paired && page.friendsOn ? page.sideWidth + page.gap : 0
+                            readonly property real fillY: page.paired || !page.friendsOn && worlds === 0 ? 0 : page.friendsOn ? friendsY + friendsHeight + page.gap : worldsHeight + page.gap
+
+                            x: page.beside ? page.heroWidth + page.gap : 0
+                            y: page.beside ? 0 : hero.height + page.gap
+                            width: page.beside ? page.sideWidth : page.usable
+                            height: page.beside ? hero.height : page.paired || !page.friendsOn ? page.panelHeight : page.panelHeight * 2 + page.gap
+
+                            // Worlds and servers to go straight into, without the one the hero has.
+                            HomePanel {
+                                id: worldsBox
+                                visible: panels.worlds > 0
+                                width: page.sideWidth
+                                height: panels.worldsHeight
+
+                                SectionHeading {
+                                    width: parent.width
+                                    title: qsTr("Quick play")
+                                }
+                                ListView {
+                                    id: quickList
+                                    objectName: "homeQuick"
+                                    // As many whole rows as the panel holds, a little apart when there is room.
+                                    readonly property real room: worldsBox.height - 58
+                                    readonly property var rows: page.quickEntries.slice(0, Math.max(1, Math.floor(room / page.rowHeight)))
+                                    readonly property real step: Math.floor(Math.max(page.rowHeight, Math.min(56, room / Math.max(1, rows.length))))
+                                    x: -10
+                                    y: 34
+                                    width: parent.width + 20
+                                    height: contentHeight
+                                    interactive: false
+                                    keyNavigationEnabled: true
+                                    activeFocusOnTab: true
+                                    model: rows
+
+                                    Accessible.role: Accessible.List
+                                    Accessible.name: qsTr("Quick play")
+                                    Accessible.description: qsTr("Starts the game inside a world or server")
+
+                                    onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
+                                    // Held down is one press.
+                                    function play(event) {
+                                        if (!event.isAutoRepeat && currentIndex >= 0)
+                                            Feed.play(rows[currentIndex])
+                                    }
+                                    Keys.onReturnPressed: event => play(event)
+                                    Keys.onEnterPressed: event => play(event)
+                                    Keys.onSpacePressed: event => play(event)
+
+                                    delegate: HomeQuickRow {
+                                        required property var modelData
+                                        required property int index
+                                        objectName: "homeQuickRow" + index
+                                        width: quickList.width
+                                        height: quickList.step
+                                        entry: modelData
+                                        current: quickList.activeFocus && ListView.isCurrentItem
+                                        onActivated: Feed.play(modelData)
+                                    }
+                                }
+                            }
+
+                            Loader {
+                                id: friendsPanel
+                                active: page.friendsOn
+                                x: panels.friendsX
+                                y: panels.friendsY
+                                width: page.sideWidth
+                                height: panels.friendsHeight
+
+                                sourceComponent: HomePanel {
+                                    id: friendsBox
+                                    // The heading, the sentence with its button, and the room around them.
+                                    readonly property real emptyHeight: pad * 2 + 28 + nobody.implicitHeight
+
+                                    SectionHeading {
+                                        id: friendsHeading
+                                        width: parent.width
+                                        title: qsTr("Friends online")
+                                        count: page.friends.length > 0 ? page.friends.length : -1
+
+                                        Button {
+                                            objectName: "homeFriendsLink"
+                                            size: "sm"
+                                            variant: "ghost"
+                                            text: qsTr("All friends")
+                                            trailingIconName: "arrow-right"
+                                            onClicked: page.navigate("friends", {})
+                                            Keys.onReturnPressed: clicked()
+                                            Keys.onEnterPressed: clicked()
+                                            Accessible.onPressAction: clicked()
+                                        }
+                                    }
+                                    ListView {
+                                        id: friendList
+                                        objectName: "homeFriends"
+                                        readonly property var rows: page.friendRows.slice(0, panels.friendsShown)
+                                        x: -10
+                                        y: 34
+                                        width: parent.width + 20
+                                        height: contentHeight
+                                        visible: count > 0
+                                        interactive: false
+                                        keyNavigationEnabled: true
+                                        activeFocusOnTab: true
+                                        model: rows
+
+                                        Accessible.role: Accessible.List
+                                        Accessible.name: qsTr("Friends online")
+
+                                        // Join when the row offers it, the friend's page otherwise.
+                                        function enter(event) {
+                                            if (event.isAutoRepeat || !currentItem)
+                                                return
+                                            const f = rows[currentIndex]
+                                            if (currentItem.canJoin)
+                                                page.join(f)
+                                            else
+                                                page.navigate("friends", { userId: f.userId })
+                                        }
+                                        onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
+                                        Keys.onReturnPressed: event => enter(event)
+                                        Keys.onEnterPressed: event => enter(event)
+                                        Keys.onSpacePressed: event => enter(event)
+                                        // A row with Join still opens the friend's page, as a click on the row does.
+                                        Keys.onPressed: event => {
+                                            if (event.key === Qt.Key_Menu && currentIndex >= 0) {
+                                                page.navigate("friends", { userId: rows[currentIndex].userId })
+                                                event.accepted = true
+                                            }
+                                        }
+
+                                        delegate: HomeFriendRow {
+                                            required property var modelData
+                                            required property int index
+                                            objectName: "homeFriendRow" + index
+                                            width: friendList.width
+                                            friend: modelData
+                                            current: friendList.activeFocus && ListView.isCurrentItem
+                                            onActivated: page.navigate("friends", { userId: modelData.userId })
+                                            onJoinRequested: page.join(modelData)
+                                        }
+                                    }
+                                    HomeEmpty {
+                                        id: nobody
+                                        objectName: "homeFriendsEmpty"
+                                        visible: page.friends.length === 0
+                                        y: 34
+                                        width: parent.width
+                                        // The same state, and the same way out, as the Friends page.
+                                        readonly property bool portal: Together.available && Friends.source !== "modrinth"
+                                        readonly property string step: !portal || Friends.signedIn ? ""
+                                                                     : Together.state === "noAccount" ? "noAccount"
+                                                                     : Together.state === "failed" && Together.accountStale ? "stale"
+                                                                     : Together.state === "failed" && Together.downForAll.length > 0 ? "down"
+                                                                     : Together.state === "failed" ? "failed"
+                                                                     : Together.state === "connecting" ? "connecting"
+                                                                     : "off"
+                                        iconName: Friends.signedIn || step === "connecting" ? "users" : step === "noAccount" ? "user-plus" : step === "off" ? "power" : step === "down" ? "activity" : "log-in"
+                                        text: Friends.signedIn ? qsTr("No friends online")
+                                            : step === "noAccount" ? qsTr("Add your Minecraft account to see who is online.")
+                                            : step === "stale" ? qsTr("Sign in to Minecraft again and your friends come back.")
+                                            : step === "down" ? (Together.downForAll === "portal" ? qsTr("Portal's friends are down for everyone right now. They come back by themselves.")
+                                                                                                  : qsTr("Minecraft's sign-in is down for everyone right now, so friends are not shown."))
+                                            : step === "failed" ? qsTr("Portal could not sign you in, so friends are not shown.")
+                                            : step === "connecting" ? qsTr("Signing in to Portal.")
+                                            : step === "off" ? (Together.introduced ? qsTr("Your Portal account is switched off. Switch it on to see who is online.")
+                                                                                   : qsTr("See who is online and join their worlds, with your Minecraft account."))
+                                            : qsTr("Sign in to Modrinth to see who is online and what they are playing.")
+                                        actionText: Friends.signedIn || step === "connecting" ? ""
+                                                  : step === "noAccount" ? qsTr("Add an account")
+                                                  : step === "stale" ? qsTr("Sign in again")
+                                                  : step === "down" ? qsTr("See status")
+                                                  : step === "failed" ? qsTr("Try again")
+                                                  : step === "off" ? (Together.introduced ? qsTr("Switch on") : qsTr("Take a look"))
+                                                  : qsTr("Open Friends")
+                                        onAction: {
+                                            if (step === "noAccount")
+                                                page.navigate("settings", { section: "accounts" })
+                                            else if (step === "stale")
+                                                page.navigate("signInAgain", {})
+                                            else if (step === "down")
+                                                App.openExternal("https://portallauncher.com/status")
+                                            else if (step === "failed")
+                                                Together.retry()
+                                            else if (step === "off" && Together.introduced)
+                                                Together.enabled = true
+                                            else
+                                                page.navigate("friends", {})
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Nothing more to go into: the newest picture from your game. Before there is one, a pack to try
+                            // while the library is small, else your week.
+                            Loader {
+                                id: filler
+                                readonly property bool trying: page.shot === null && page.smallLibrary && page.picksRow !== null && page.picksRow.shown
+                                // Not before the worlds have been read, or it would come and go.
+                                active: panels.filled && Feed.scanned !== false && page.shotsKnown
+                                visible: active
+                                x: panels.fillX
+                                y: panels.fillY
+                                width: page.sideWidth
+                                height: panels.height - y
+                                sourceComponent: page.shot !== null ? shotTile : trying ? pickTile : weekPanel
+
+                                Component {
+                                    id: shotTile
+                                    HomeShot {
+                                        id: newest
+                                        objectName: "homeShot"
+                                        shot: page.shot
+                                        onOpened: page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
+                                        onActiveFocusChanged: if (activeFocus) page.reveal(newest)
+                                    }
+                                }
+
+                                Component {
+                                    id: pickTile
+                                    StoreTile {
+                                        id: pick
+                                        objectName: "homePickTile"
+                                        entry: page.picksRow && page.picksRow.lead ? Object.assign({}, page.picksRow.lead, { short: qsTr("A pack to try") }) : null
+                                        onOpened: page.navigate("discover", { projectId: hit.id, type: "modpack" })
+                                        onInstallRequested: page.installPick(hit)
+                                        onInstanceRequested: id => page.openInstance(Library.byId(id))
+                                        onActiveFocusChanged: if (activeFocus) page.reveal(pick)
+                                    }
+                                }
+                                Component {
+                                    id: weekPanel
+                                    HomeWeek {
+                                        days: Feed.week
+                                        total: Feed.weekTotal
+                                        previous: Feed.lastWeekTotal
+                                        statsAvailable: App.pages.indexOf("stats") >= 0
+                                        onStatsRequested: page.navigate("stats", {})
+                                    }
+                                }
+                            }
+                            Binding {
+                                target: page
+                                property: "pickLeads"
+                                value: filler.active && filler.trying
+                            }
+                        }
                     }
-                    pending: page.heroInstance ? (Feed.pending[page.heroInstance.instanceId] || null) : null
-                    friends: page.friendsIn(page.heroInstance)
-                    onOpened: page.openInstance(page.heroInstance)
-                    onQuickPlay: entry => Feed.play(entry)
-                    onMenuRequested: (anchor, x, y) => page.showMenu(page.heroInstance, anchor, x, y)
+
+                    // What needs a decision: the first thing with its way out, and the rest a press away.
+                    Rectangle {
+                        id: strip
+                        property bool open: false
+                        readonly property var rows: open ? page.attentionRows : page.attentionRows.slice(0, 1)
+                        readonly property int others: page.attentionRows.length - 1
+
+                        width: parent.width
+                        height: attentionList.height + 4
+                        visible: page.attentionRows.length > 0
+                        radius: Theme.radiusLg
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.line
+
+                        GridView {
+                            id: attentionList
+                            objectName: "homeAttention"
+                            x: 6
+                            y: 2
+                            width: parent.width - 12 - (othersButton.visible ? othersButton.width + 4 : 0)
+                            height: count * cellHeight
+                            cellWidth: width
+                            // How many rows hold a sentence of two lines.
+                            property int tallRows: 0
+                            cellHeight: tallRows > 0 ? 78 : 60
+                            interactive: false
+                            keyNavigationEnabled: true
+                            activeFocusOnTab: true
+                            model: strip.rows
+
+                            Accessible.role: Accessible.List
+                            Accessible.name: qsTr("Needs attention")
+
+                            // The row's own button, with what the row knows (a crash's first way out).
+                            function enter(event) {
+                                if (!event.isAutoRepeat && currentItem)
+                                    currentItem.press()
+                            }
+                            onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
+                            Keys.onReturnPressed: event => enter(event)
+                            Keys.onEnterPressed: event => enter(event)
+                            Keys.onSpacePressed: event => enter(event)
+
+                            delegate: HomeAttentionRow {
+                                required property var modelData
+                                width: attentionList.cellWidth
+                                height: attentionList.cellHeight
+                                onTallChanged: attentionList.tallRows += tall ? 1 : -1
+                                Component.onDestruction: if (tall && attentionList) attentionList.tallRows -= 1
+                                item: modelData
+                                health: modelData.kind === "crash" ? page.crashHealthOf(modelData.instanceId, crashReaders.count) : null
+                                current: attentionList.activeFocus && GridView.isCurrentItem
+                                onActed: page.act(modelData, health)
+                            }
+                        }
+                        Button {
+                            id: othersButton
+                            objectName: "homeAttentionMore"
+                            visible: strip.others > 0
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            y: 2 + Math.round((attentionList.cellHeight - height) / 2)
+                            size: "sm"
+                            variant: "ghost"
+                            text: strip.open ? qsTr("Show less") : qsTr("%1 more").arg(strip.others)
+                            onClicked: strip.open = !strip.open
+                            Keys.onReturnPressed: clicked()
+                            Keys.onEnterPressed: clicked()
+                            Accessible.onPressAction: clicked()
+                        }
+                    }
                 }
 
                 HomeShelf {
                     objectName: "homeShelfRoot"
                     Component.onCompleted: page.shelf = this
                     width: parent.width
-                    visible: page.shelfInstances.length > 0
+                    visible: page.shelfInstances.length > 0 && !page.smallLibrary
                     gutter: page.gutter
                     instances: page.shelfInstances
                     friends: page.friends
@@ -593,292 +1028,73 @@ FocusScope {
                     onLibraryRequested: page.navigate("library", {})
                 }
 
+                // One row of pictures for a library of a few: your own packs first, and packs to try in the places left.
                 Item {
+                    id: few
+                    readonly property var own: page.smallLibrary ? page.shelfInstances : []
                     x: page.gutter
                     width: page.usable
-                    height: page.twoColumns ? Math.max(mainColumn.height, sideColumn.height) : mainColumn.height + sideColumn.height + (mainColumn.height > 0 ? 40 : 0)
+                    height: Math.max(ownRow.visible ? 42 + Math.round(page.placeWidth * 9 / 16) + 56 : 0, picksRow.visible ? picksRow.height : 0)
+                    visible: page.smallLibrary && (own.length > 0 || picksRow.shown)
 
-                    Column {
-                        id: mainColumn
-                        width: page.leftWidth
-                        spacing: 36
+                    HomeSection {
+                        visible: few.own.length > 0
+                        width: few.own.length * page.placeStep - (page.placeStep - page.placeWidth)
+                        title: qsTr("Keep playing")
+                    }
+                    Item {
+                        id: ownRow
+                        y: 42
+                        visible: few.own.length > 0
 
-                        Column {
-                            width: parent.width
+                        Repeater {
+                            model: few.own
 
-                            HomeSection {
-                                width: parent.width
-                                title: qsTr("Quick play")
-                                reason: qsTr("Starts the game inside a world or server")
-                            }
-                            // Before any world or server has been played (and once the
-                            // backend has looked: it reads them off the main thread).
-                            HomeEmpty {
-                                objectName: "homeQuickEmpty"
-                                visible: page.entries.length === 0 && Feed.scanned !== false
-                                width: parent.width
-                                iconName: "earth"
-                                text: qsTr("Worlds and servers you play show up here, one click from the game.")
-                            }
-                            GridView {
-                                id: quickList
-                                objectName: "homeQuick"
-                                x: -10
-                                width: parent.width + 20
-                                height: Math.ceil(count / page.listColumns) * cellHeight
-                                cellWidth: Math.floor(width / page.listColumns)
-                                cellHeight: 64
-                                interactive: false
-                                keyNavigationEnabled: true
+                            InstanceCard {
+                                id: ownCard
+                                required property var modelData
+                                required property int index
+                                objectName: "homeOwnCard" + index
+                                x: index * page.placeStep
+                                width: page.placeWidth
+                                height: implicitHeight
+                                instance: modelData
                                 activeFocusOnTab: true
-                                model: page.entries
-                                visible: count > 0
-
-                                Accessible.role: Accessible.List
-                                Accessible.name: qsTr("Quick play")
-
-                                onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
-                                // Held down is one press.
-                                function play(event) {
-                                    if (!event.isAutoRepeat)
-                                        Feed.play(page.entries[currentIndex])
-                                }
-                                Keys.onReturnPressed: event => play(event)
-                                Keys.onEnterPressed: event => play(event)
-                                Keys.onSpacePressed: event => play(event)
-
-                                delegate: HomeQuickRow {
-                                    required property var modelData
-                                    required property int index
-                                    objectName: "homeQuickRow" + index
-                                    width: quickList.cellWidth
-                                    entry: modelData
-                                    current: quickList.activeFocus && GridView.isCurrentItem
-                                    onActivated: Feed.play(modelData)
-                                }
-                            }
-                        }
-
-                        Column {
-                            width: parent.width
-                            visible: page.attentionRows.length > 0
-
-                            HomeSection {
-                                width: parent.width
-                                title: qsTr("Needs attention")
-                                detail: String(page.attentionRows.length)
-                            }
-                            GridView {
-                                id: attentionList
-                                objectName: "homeAttention"
-                                x: -10
-                                width: parent.width + 20
-                                height: Math.ceil(count / page.listColumns) * cellHeight
-                                cellWidth: Math.floor(width / page.listColumns)
-                                // How many rows hold a sentence of two lines.
-                                property int tallRows: 0
-                                cellHeight: tallRows > 0 ? 78 : 60
-                                interactive: false
-                                keyNavigationEnabled: true
-                                activeFocusOnTab: true
-                                model: page.attentionRows
-
-                                Accessible.role: Accessible.List
-                                Accessible.name: qsTr("Needs attention")
-
-                                // The row's own button, with what the row knows (a crash's first way out).
-                                function enter(event) {
-                                    if (!event.isAutoRepeat && currentItem)
-                                        currentItem.press()
-                                }
-                                onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
-                                Keys.onReturnPressed: event => enter(event)
-                                Keys.onEnterPressed: event => enter(event)
-                                Keys.onSpacePressed: event => enter(event)
-
-                                delegate: HomeAttentionRow {
-                                    required property var modelData
-                                    width: attentionList.cellWidth
-                                    height: attentionList.cellHeight
-                                    onTallChanged: attentionList.tallRows += tall ? 1 : -1
-                                    Component.onDestruction: if (tall && attentionList) attentionList.tallRows -= 1
-                                    item: modelData
-                                    health: modelData.kind === "crash" ? page.crashHealthOf(modelData.instanceId, crashReaders.count) : null
-                                    current: attentionList.activeFocus && GridView.isCurrentItem
-                                    onActed: page.act(modelData, health)
-                                }
-                            }
-                        }
-
-                        // Nothing waiting: one quiet line instead of an empty section.
-                        Row {
-                            objectName: "homeCaughtUp"
-                            // Said only once everything has been looked at.
-                            visible: page.attentionRows.length === 0 && Library.loaded && Feed.scanned !== false
-                            height: 28
-                            spacing: 10
-
-                            Label {
-                                text: page.leftWidth >= 400 ? qsTr("Nothing waiting: no updates, invites or problems.") : qsTr("Nothing waiting")
-                                role: "strong"
-                                color: Theme.textMuted
-                                anchors.verticalCenter: parent.verticalCenter
+                                selected: activeFocus
+                                focusRing: true
+                                menuOpen: menuSlot.shownFor !== null && menuSlot.shownFor === modelData
+                                onActiveFocusChanged: if (activeFocus) page.reveal(ownCard)
+                                onClicked: page.openInstance(modelData)
+                                onMenuRequested: (x, y) => page.showMenu(modelData, ownCard, x, y)
+                                Keys.onReturnPressed: event => { if (!event.isAutoRepeat) event.modifiers & Qt.ControlModifier ? page.openInstance(modelData) : Library.press(modelData) }
+                                Keys.onEnterPressed: event => { if (!event.isAutoRepeat) Library.press(modelData) }
+                                Keys.onSpacePressed: page.openInstance(modelData)
+                                Keys.onMenuPressed: page.showMenu(modelData, ownCard, 24, 24)
                             }
                         }
                     }
-
-                    Item {
-                        id: sideColumn
-                        x: page.twoColumns ? page.leftWidth + page.columnGap : 0
-                        y: page.twoColumns ? 0 : mainColumn.height + (mainColumn.height > 0 ? 40 : 0)
-                        width: page.rightWidth
-                        // Without friends the week has the column to itself.
-                        height: page.threeColumns ? Math.max(friendsBlock.height, weekBlock.visible ? weekBlock.height : 0)
-                                                  : friendsBlock.height + (weekBlock.visible ? (page.friendsOn ? 40 : 0) + weekBlock.height : 0)
-
-                        Loader {
-                            id: friendsBlock
-                            active: page.friendsOn
-                            width: page.sideWidth
-
-                            sourceComponent: Column {
-                                HomeSection {
-                                    width: parent.width
-                                    title: qsTr("Friends online")
-                                    detail: page.friends.length > 0 ? String(page.friends.length) : ""
-
-                                    Button {
-                                        objectName: "homeFriendsLink"
-                                        size: "sm"
-                                        variant: "ghost"
-                                        text: qsTr("All friends")
-                                        trailingIconName: "arrow-right"
-                                        onClicked: page.navigate("friends", {})
-                                        Keys.onReturnPressed: clicked()
-                                        Keys.onEnterPressed: clicked()
-                                        Accessible.onPressAction: clicked()
-                                    }
-                                }
-                                ListView {
-                                    id: friendList
-                                    objectName: "homeFriends"
-                                    x: -10
-                                    width: parent.width + 20
-                                    height: contentHeight
-                                    visible: count > 0
-                                    interactive: false
-                                    keyNavigationEnabled: true
-                                    activeFocusOnTab: true
-                                    model: page.friendRows
-
-                                    Accessible.role: Accessible.List
-                                    Accessible.name: qsTr("Friends online")
-
-                                    // Join when the row offers it, the friend's page otherwise.
-                                    function enter(event) {
-                                        if (event.isAutoRepeat || !currentItem)
-                                            return
-                                        const f = page.friendRows[currentIndex]
-                                        if (currentItem.canJoin)
-                                            page.join(f)
-                                        else
-                                            page.navigate("friends", { userId: f.userId })
-                                    }
-                                    onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
-                                    Keys.onReturnPressed: event => enter(event)
-                                    Keys.onEnterPressed: event => enter(event)
-                                    Keys.onSpacePressed: event => enter(event)
-                                    // A row with Join still opens the friend's page, as a click on the row does.
-                                    Keys.onPressed: event => {
-                                        if (event.key === Qt.Key_Menu && currentIndex >= 0) {
-                                            page.navigate("friends", { userId: page.friendRows[currentIndex].userId })
-                                            event.accepted = true
-                                        }
-                                    }
-
-                                    delegate: HomeFriendRow {
-                                        required property var modelData
-                                        required property int index
-                                        objectName: "homeFriendRow" + index
-                                        width: friendList.width
-                                        friend: modelData
-                                        current: friendList.activeFocus && ListView.isCurrentItem
-                                        onActivated: page.navigate("friends", { userId: modelData.userId })
-                                        onJoinRequested: page.join(modelData)
-                                    }
-                                }
-                                Label {
-                                    visible: page.friends.length > page.friendRows.length
-                                    topPadding: 6
-                                    text: qsTr("and %1 more online").arg(page.friends.length - page.friendRows.length)
-                                    role: "small"
-                                    color: Theme.textDim
-                                }
-                                HomeEmpty {
-                                    objectName: "homeFriendsEmpty"
-                                    visible: page.friends.length === 0
-                                    width: parent.width
-                                    // The same state, and the same way out, as the Friends page.
-                                    readonly property bool portal: Together.available && Friends.source !== "modrinth"
-                                    readonly property string step: !portal || Friends.signedIn ? ""
-                                                                 : Together.state === "noAccount" ? "noAccount"
-                                                                 : Together.state === "failed" && Together.accountStale ? "stale"
-                                                                 : Together.state === "failed" && Together.downForAll.length > 0 ? "down"
-                                                                 : Together.state === "failed" ? "failed"
-                                                                 : Together.state === "connecting" ? "connecting"
-                                                                 : "off"
-                                    iconName: Friends.signedIn || step === "connecting" ? "users" : step === "noAccount" ? "user-plus" : step === "off" ? "power" : step === "down" ? "activity" : "log-in"
-                                    text: Friends.signedIn ? qsTr("Nobody is online right now. Friends who start playing show up here.")
-                                        : step === "noAccount" ? qsTr("Add your Minecraft account to see who is online.")
-                                        : step === "stale" ? qsTr("Sign in to Minecraft again and your friends come back.")
-                                        : step === "down" ? (Together.downForAll === "portal" ? qsTr("Portal's friends are down for everyone right now. They come back by themselves.")
-                                                                                              : qsTr("Minecraft's sign-in is down for everyone right now, so friends are not shown."))
-                                        : step === "failed" ? qsTr("Portal could not sign you in, so friends are not shown.")
-                                        : step === "connecting" ? qsTr("Signing in to Portal.")
-                                        : step === "off" ? (Together.introduced ? qsTr("Your Portal account is switched off. Switch it on to see who is online.")
-                                                                               : qsTr("See who is online and join their worlds, with your Minecraft account."))
-                                        : qsTr("Sign in to Modrinth to see who is online and what they are playing.")
-                                    actionText: Friends.signedIn || step === "connecting" ? ""
-                                              : step === "noAccount" ? qsTr("Add an account")
-                                              : step === "stale" ? qsTr("Sign in again")
-                                              : step === "down" ? qsTr("See status")
-                                              : step === "failed" ? qsTr("Try again")
-                                              : step === "off" ? (Together.introduced ? qsTr("Switch on") : qsTr("Take a look"))
-                                              : qsTr("Open Friends")
-                                    onAction: {
-                                        if (step === "noAccount")
-                                            page.navigate("settings", { section: "accounts" })
-                                        else if (step === "stale")
-                                            page.navigate("signInAgain", {})
-                                        else if (step === "down")
-                                            App.openExternal("https://portallauncher.com/status")
-                                        else if (step === "failed")
-                                            Together.retry()
-                                        else if (step === "off" && Together.introduced)
-                                            Together.enabled = true
-                                        else
-                                            page.navigate("friends", {})
-                                    }
-                                }
-                            }
-                        }
-
-                        HomeWeek {
-                            id: weekBlock
-                            x: page.threeColumns && page.friendsOn ? page.sideWidth + page.columnGap : 0
-                            y: page.threeColumns || !page.friendsOn ? 0 : friendsBlock.height + 40
-                            width: page.friendsOn ? page.sideWidth : page.rightWidth
-                            // With nothing played yet the chart shows its own empty state.
-                            days: Feed.week
-                            total: Feed.weekTotal
-                            previous: Feed.lastWeekTotal
-                            favorite: Feed.weekTop
-                            onOpened: instance => page.openInstance(instance)
-                            statsAvailable: App.pages.indexOf("stats") >= 0
-                            onStatsRequested: page.navigate("stats", {})
-                        }
+                    HomePicks {
+                        id: picksRow
+                        objectName: "homePicksRoot"
+                        Component.onCompleted: page.picksRow = this
+                        x: few.own.length * page.placeStep
+                        width: page.usable - x
+                        height: implicitHeight
+                        visible: shown
+                        across: page.places - few.own.length
+                        leads: page.pickLeads
+                        cardWidth: page.placeWidth
+                        between: page.placeStep - page.placeWidth
+                        // Beside packs of your own they are as high as those; alone there is room to say what each is.
+                        lines: few.own.length > 0 ? 1 : 2
+                        on: page.smallLibrary && across > 0 && App.pages.indexOf("discover") >= 0
+                        onOpened: hit => page.navigate("discover", { projectId: hit.id, type: "modpack" })
+                        onInstallRequested: hit => page.installPick(hit)
+                        onInstanceRequested: id => page.openInstance(Library.byId(id))
+                        onDiscoverRequested: page.navigate("discover", { type: "modpack" })
                     }
                 }
+
             }
         }
     }

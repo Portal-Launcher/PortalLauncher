@@ -90,7 +90,7 @@ Item {
     StoreRail {
         id: rail
         x: (because.wide ? 20 + because.mineWidth + 28 : 20) - bleed
-        y: 82
+        y: 82 - bleed
         width: because.room + bleed * 2
         height: parent.height - y - 20
         front: because.front

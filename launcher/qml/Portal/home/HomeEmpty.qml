@@ -35,7 +35,8 @@ Item {
     Column {
         id: copy
         x: tile.width + 14
-        y: 6
+        // A single line stands level with the middle of the tile.
+        y: height < tile.height ? tile.y + Math.round((tile.height - height) / 2) : 6
         width: Math.max(120, empty.width - x)
         spacing: 6
 

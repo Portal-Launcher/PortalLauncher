@@ -1,0 +1,84 @@
+import QtQuick
+import Portal
+import "../Format.js" as Format
+
+// The newest picture from the game you play, with where and when it was taken. It opens
+// the pack's screenshots.
+Item {
+    id: tile
+
+    property var shot: null
+    readonly property bool hot: hover.hovered || activeFocus
+
+    signal opened()
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: qsTr("Newest screenshot")
+    Accessible.description: where.text
+    Accessible.onPressAction: tile.opened()
+    Keys.onReturnPressed: tile.opened()
+    Keys.onEnterPressed: tile.opened()
+    Keys.onSpacePressed: tile.opened()
+
+    HoverHandler {
+        id: hover
+        cursorShape: Qt.PointingHandCursor
+    }
+    TapHandler {
+        onTapped: tile.opened()
+    }
+
+    Cover {
+        anchors.fill: parent
+        source: tile.shot ? tile.shot.thumbnail : ""
+        radius: Theme.radiusLg
+        decodeSize: Qt.size(960, 540)
+        zoom: tile.hot ? Theme.artZoom : 1
+
+        Behavior on zoom {
+            NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+    }
+    // Dark only along the foot, where the words are.
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radiusLg
+        gradient: Gradient {
+            GradientStop { position: Math.max(0, 1 - 130 / Math.max(1, tile.height)); color: Theme.alpha(Theme.obsidian, 0) }
+            GradientStop { position: Math.max(0.02, 1 - 62 / Math.max(1, tile.height)); color: Theme.alpha(Theme.obsidian, 0.78) }
+            GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.92) }
+        }
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radiusLg
+        color: "transparent"
+        border.width: 1
+        border.color: tile.hot ? Theme.onArtLine : Theme.onArtRim
+    }
+
+    Label {
+        x: 16
+        width: parent.width - 32
+        anchors.bottom: where.top
+        anchors.bottomMargin: 2
+        text: qsTr("Newest screenshot")
+        role: "strong"
+        color: Theme.onArt
+    }
+    Label {
+        id: where
+        x: 16
+        width: parent.width - 32
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 14
+        text: !tile.shot ? "" : tile.shot.world ? qsTr("%1, %2").arg(tile.shot.world).arg(Format.agoInside(tile.shot.taken)) : Format.ago(tile.shot.taken)
+        role: "small"
+        color: Theme.onArtMuted
+    }
+    FocusRing {
+        visible: tile.activeFocus
+        ringRadius: Theme.radiusLg
+    }
+}
