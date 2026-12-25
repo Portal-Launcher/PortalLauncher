@@ -9,6 +9,7 @@
 #include <QSize>
 #include <QStringList>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -67,6 +68,10 @@ class InstanceScreenshots : public QObject {
     // The key a world or a server has in `places`.
     Q_INVOKABLE static QString worldKey(const QString& folder);
     Q_INVOKABLE static QString serverKey(const QString& address);
+
+    // Whether a cover is a copy of this picture: Portal copies a chosen one whole and gives it another name. Pictures of
+    // a game are never the same size to the byte by chance, so the files are not read.
+    Q_INVOKABLE static bool samePicture(const QUrl& one, const QUrl& other);
 
     // The ids of the pictures in all of these.
     Q_INVOKABLE void favorite(const QStringList& ids, bool on);
@@ -130,6 +135,8 @@ class InstanceScreenshots : public QObject {
     void show();
     void showFavorites();
     void keep();
+    // The other pages of an instance show what was just written in its book.
+    void tellOthers(const std::shared_ptr<Shots::Book>& book);
     void dropFromList(const QStringList& ids);
     // The book of the instance the pictures belong to, which the page may have left by now.
     void inBook(const QString& root, const std::function<void(Shots::Book&)>& change);
@@ -138,7 +145,8 @@ class InstanceScreenshots : public QObject {
     QString m_root;
     QString m_game;
     QList<Shot> m_shots;
-    std::unique_ptr<Shots::Book> m_book;
+    // Shared with every other page that shows this instance.
+    std::shared_ptr<Shots::Book> m_book;
     QList<Shots::Book::World> m_worlds;
     QVariantList m_all;
     QVariantList m_places;

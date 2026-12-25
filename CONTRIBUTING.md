@@ -25,6 +25,10 @@ AI agents MUST NOT add Signed-off-by tags. Only humans can legally certify the D
 
 See [Signing your work](#signing-your-work) for more information.
 
+## Update notes
+
+If players notice your change, add it to [UPDATE_NOTES.md](UPDATE_NOTES.md) in the same pull request. The top of that file says how.
+
 ## Code style
 
 All files are formatted with `clang-format` using the configuration in `.clang-format`. Ensure it is run on changed files before committing!

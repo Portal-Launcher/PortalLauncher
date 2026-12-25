@@ -12591,20 +12591,8 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>Lance le jeu directement dans un monde ou sur un serveur</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>Les mondes et serveurs où vous jouez apparaissent ici, à un clic du jeu.</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>À vérifier</translation>
-    </message>
-    <message>
-        <source>Nothing waiting: no updates, invites or problems.</source>
-        <translation>Rien en attente&#xa0;: aucune mise à jour, invitation ou problème.</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>Rien en attente</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -12615,12 +12603,8 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>Tous les amis</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>et %1 autres en ligne</translation>
-    </message>
-    <message>
-        <source>Nobody is online right now. Friends who start playing show up here.</source>
-        <translation>Personne n’est en ligne pour l’instant. Les amis qui se mettent à jouer apparaissent ici.</translation>
+        <source>No friends online</source>
+        <translation>Aucun ami en ligne</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -12685,6 +12669,41 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Open Friends</source>
         <translation>Ouvrir Amis</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>Un pack à essayer</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>Afficher moins</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>%1 de plus</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>Continuer à jouer</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>Packs à essayer</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>Découvrir</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Précédent</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Suivant</translation>
     </message>
 </context>
 <context>
@@ -12753,14 +12772,6 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>%1, dans %2</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>dans %1</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1 ms</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>Hors-ligne</translation>
     </message>
@@ -12786,6 +12797,17 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Library</source>
         <translation>Bibliothèque</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>Dernière capture d’écran</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -12823,10 +12845,6 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>Rien de joué ces sept derniers jours</translation>
-    </message>
-    <message>
         <source>About the same as the seven before</source>
         <translation>À peu près comme les sept jours d’avant</translation>
     </message>
@@ -12839,36 +12857,24 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>%1 de moins que les sept jours d’avant</translation>
     </message>
     <message>
-        <source>Your last seven days</source>
-        <translation>Vos sept derniers jours</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>Temps de jeu par jour, %1 ces sept derniers jours</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>Le plus joué, %1 ces sept derniers jours</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>Temps de jeu des sept derniers jours</translation>
-    </message>
-    <message>
-        <source>All statistics</source>
-        <translation>Toutes les statistiques</translation>
     </message>
     <message>
         <source>Nothing played</source>
         <translation>Aucune partie</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>et %1 de plus</translation>
+        <source>Last seven days</source>
+        <translation>Les sept derniers jours</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>Le plus joué&#xa0;: %1</translation>
+        <source>Statistics</source>
+        <translation>Statistiques</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>et %1 de plus</translation>
     </message>
 </context>
 <context>
@@ -48516,7 +48522,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>Activé pour un compte Portal jusqu’à ce que vous le désactiviez. Garde chaque session avec votre compte : quand et combien de temps, le pack et ses mods, le temps de démarrage, les serveurs publics rejoints et les amis avec qui vous avez joué, et les compteurs de Minecraft comme les blocs minés et les progrès obtenus. Jamais les noms de mondes, les graines, les coordonnées ni les messages. Les heures et les chiffres de votre profil en viennent, et l’administrateur de Portal peut le voir. Le désactiver arrête l’enregistrement, et « Supprimer » efface ce qui a été gardé.</translation>
+        <translation>Activé pour un compte Portal jusqu’à ce que vous le désactiviez. Garde chaque session avec votre compte&#xa0;: quand et combien de temps, le pack et ses mods, le temps de démarrage, les serveurs publics rejoints et les amis avec qui vous avez joué, et les compteurs de Minecraft comme les blocs minés et les progrès obtenus. Jamais les noms de mondes, les graines, les coordonnées ni les messages. Les heures et les chiffres de votre profil en viennent, et l’administrateur de Portal peut le voir. Le désactiver arrête l’enregistrement, et «&#xa0;Supprimer&#xa0;» efface ce qui a été gardé.</translation>
     </message>
     <message>
         <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
