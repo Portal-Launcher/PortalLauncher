@@ -122,8 +122,8 @@ After 2.3.1.
 - Your own profile and everybody else's are one page, `ProfilePage.qml`. Keep them the same: what only you need goes into the
   editing. The lines are written in `ProfileBanner.qml`, what is picked is in `ProfileEdit.qml`, which also holds the draft.
 - The website still edits a profile with a form.
-- "Background shadow" is kept as `pins.shadow` in the service. Until the service with it is online, the choice is not kept.
-  The website keeps it when it saves a profile, but does not show or offer it yet.
+- "Background shadow" is kept as `pins.shadow` in the service, which is online. The website keeps the choice when it saves a
+  profile, but does not show or offer it yet.
 - Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
