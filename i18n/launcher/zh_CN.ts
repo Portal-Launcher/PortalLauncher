@@ -23809,6 +23809,10 @@ Reason:
         <source>Skin, %1</source>
         <translation>皮肤，%1</translation>
     </message>
+    <message>
+        <source>Hidden</source>
+        <translation>已隐藏</translation>
+    </message>
 </context>
 <context>
     <name>Looks</name>
@@ -28134,12 +28138,16 @@ Your own files are never modified.</source>
         <translation>你的个人资料上有 %1 条新留言</translation>
     </message>
     <message>
-        <source>Friends can now see your skins and comment on your profile</source>
-        <translation>好友现在可以看到你的皮肤，并在你的个人资料上留言</translation>
+        <source>You can turn that off in Settings.</source>
+        <translation>你可以在“设置”中关闭此项。</translation>
     </message>
     <message>
-        <source>Each new skin you wear is added to your profile. You can turn either off in Settings.</source>
-        <translation>你换上的每款新皮肤都会添加到你的个人资料。你可以在“设置”中分别关闭这两项。</translation>
+        <source>Everyone can now see your previous names, skins and capes</source>
+        <translation>现在所有人都能看到你的曾用名、皮肤和披风</translation>
+    </message>
+    <message>
+        <source>You can hide any previous name or skin on your profile.</source>
+        <translation>你可以在个人资料中隐藏任何一个曾用名或旧皮肤。</translation>
     </message>
     <message>
         <source>Your profile now shows who your friends and followers are</source>
@@ -28156,6 +28164,10 @@ Your own files are never modified.</source>
     <message>
         <source>Read</source>
         <translation>查看</translation>
+    </message>
+    <message>
+        <source>Friends can now comment on your profile</source>
+        <translation>好友现在可以在你的个人资料上留言</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -40117,6 +40129,30 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Portal 工作人员已将它从你的个人资料中移除。你仍可以更改背景和披风。</translation>
     </message>
     <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>除了你隐藏的，所有人都能看到你的曾用名。</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>已隐藏</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隐藏</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>显示 %1</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>隐藏 %1</translation>
+    </message>
+    <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
         <translation>你还在别处更改了%1。在这里保存会替换那项更改。</translation>
     </message>
@@ -40161,20 +40197,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>曾用名</translation>
     </message>
     <message>
-        <source>Deleting a name can&apos;t be undone.</source>
-        <translation>删除名字后无法撤销。</translation>
-    </message>
-    <message>
         <source>Background shadow</source>
         <translation>背景阴影</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>删除</translation>
-    </message>
-    <message>
-        <source>Delete %1</source>
-        <translation>删除 %1</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -40513,24 +40537,44 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>名字</translation>
     </message>
     <message>
-        <source>Now</source>
-        <translation>现在</translation>
+        <source>Previous names</source>
+        <translation>曾用名</translation>
     </message>
     <message>
-        <source>Until %1</source>
-        <translation>用到 %1</translation>
+        <source>Hidden</source>
+        <translation>已隐藏</translation>
+    </message>
+    <message>
+        <source>Changed to this name: %1</source>
+        <translation>改为此名称的时间：%1</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隐藏</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>显示 %1</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>隐藏 %1</translation>
+    </message>
+    <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>除了你隐藏的，所有人都能看到你的曾用名。</translation>
+    </message>
+    <message>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>Mojang 不再提供旧名字。Portal 看到玩家改名时会添加新名字，所以可能缺少更早的名字，日期也可能晚于实际改名的日子。</translation>
     </message>
     <message>
         <source>Seen on this PC %1</source>
         <translation>在这台电脑上看到：%1</translation>
-    </message>
-    <message>
-        <source>Date unknown</source>
-        <translation>日期未知</translation>
-    </message>
-    <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>Mojang 不再提供旧名字。Portal 看到玩家改名时会添加新名字，所以可能缺少更早的名字。</translation>
     </message>
 </context>
 <context>
@@ -40617,10 +40661,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>统计</translation>
-    </message>
-    <message>
-        <source>Previous skins</source>
-        <translation>以前的皮肤</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40815,6 +40855,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>向好友展示此页面？</translation>
     </message>
     <message>
+        <source>They would see what you wrote, your badges and the friends you share.</source>
+        <translation>他们会看到你写的内容、徽章和你们的共同好友。</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
+        <translation>他们会看到你写的内容、时长、各种第一次、统计和整合包，以及徽章和你们的共同好友。</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes are always public.</source>
+        <translation>你的曾用名、皮肤和披风始终是公开的。</translation>
+    </message>
+    <message>
         <source>Show my friends</source>
         <translation>向好友展示</translation>
     </message>
@@ -40829,6 +40881,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>这里还没有对好友展示的内容</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>对方可能没有使用 Portal，或没有公开个人资料的其余部分。对方的皮肤、披风和名字在衣橱里。</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep their profile private. You can still see their skin, cape and names.</source>
@@ -40869,10 +40925,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>%1 with a date, %2 from before or elsewhere</source>
         <translation>有日期记录的 %1，更早或来自别处的 %2</translation>
-    </message>
-    <message>
-        <source>See the wardrobe</source>
-        <translation>查看衣橱</translation>
     </message>
     <message>
         <source>All reviews</source>
@@ -40937,14 +40989,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You hear about what they make public. They can see that you follow them.</source>
         <translation>对方公开的内容会通知你。对方会看到你已关注。</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
-        <translation>他们会看到你写的内容、徽章、披风、曾用名和你们的共同好友。</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>他们会看到你写的内容、时长、各种第一次、统计和整合包，以及徽章、披风、曾用名和你们的共同好友。</translation>
     </message>
     <message>
         <source>Choose who sees it</source>
@@ -41029,6 +41073,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Block %1?</source>
         <translation>屏蔽 %1？</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>你的曾用名、皮肤和披风仍然公开。</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -41146,12 +41194,36 @@ HTTP 状态码：%2</translation>
         <translation>先登录你的 Minecraft 账户。</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隐藏</translation>
+    </message>
+    <message>
+        <source>Everyone will see this skin on your profile</source>
+        <translation>所有人都会在你的个人资料上看到这款皮肤</translation>
+    </message>
+    <message>
+        <source>Nobody else will see this skin on your profile</source>
+        <translation>其他人不会在你的个人资料上看到这款皮肤</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>更多</translation>
     </message>
     <message>
         <source>Skins</source>
         <translation>皮肤</translation>
+    </message>
+    <message>
+        <source>Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.</source>
+        <translation>你换上的每款新皮肤都会添加到这里，所有人都能看到。想隐藏旧皮肤，就点击它并选择“隐藏”。</translation>
+    </message>
+    <message>
+        <source>Everyone can see your capes. Portal adds a cape when it sees you wear it.</source>
+        <translation>所有人都能看到你的披风。Portal 看到你穿上某件披风时，就会添加它。</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
@@ -41196,14 +41268,6 @@ HTTP 状态码：%2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>将副本保存到你的衣橱</translation>
-    </message>
-    <message>
-        <source>Portal isn&apos;t saving your skins. You can turn that on in Settings, under Your profile.</source>
-        <translation>Portal 没有保存你的皮肤。你可以在“设置”的“你的个人资料”中开启。</translation>
-    </message>
-    <message>
-        <source>Every new skin you wear is added here. You can delete any of them.</source>
-        <translation>你换上的每款新皮肤都会添加到这里。你可以删除任何一款。</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -49441,18 +49505,6 @@ Are you sure?</source>
         <translation>你玩得最多的整合包。只包括来自 Modrinth 和 CurseForge 的，绝不包括你自己做的。</translation>
     </message>
     <message>
-        <source>Skins</source>
-        <translation>皮肤</translation>
-    </message>
-    <message>
-        <source>Capes</source>
-        <translation>披风</translation>
-    </message>
-    <message>
-        <source>Your old Minecraft names, and when Portal saw them change.</source>
-        <translation>你以前的 Minecraft 名称，以及 Portal 发现更改的时间。</translation>
-    </message>
-    <message>
         <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
         <translation>你是否出现在你所关注的人的关注者名单里。你的个人资料不会显示你关注了谁。</translation>
     </message>
@@ -49495,6 +49547,18 @@ Are you sure?</source>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
         <translation>仅自己：你的游戏统计没有保存在你的账户中。</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>还没有人能看到你的个人资料，只能看到你的名字、皮肤和披风。选择谁可以看到，然后点击“显示我的个人资料”。</translation>
+    </message>
+    <message>
+        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
+        <translation>只有你在 Portal 上的好友能看到你的个人资料。你的名字、皮肤和披风始终是公开的。</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>只有你能看到你的个人资料。你的名字、皮肤和披风始终是公开的，你的关注者人数也是。</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49657,24 +49721,12 @@ Are you sure?</source>
         <translation>你的主要统计，以及你第一次做到各种事情的日期。</translation>
     </message>
     <message>
-        <source>Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.</source>
-        <translation>你当前和以前的皮肤。其他人可以穿上它们或保存副本。选择“仅自己”即可停止保存新皮肤。</translation>
-    </message>
-    <message>
         <source>Comments</source>
         <translation>留言</translation>
     </message>
     <message>
         <source>Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.</source>
         <translation>好友可以在你的个人资料上留言，你可以删除任何留言。选择“仅自己”即可关闭留言。</translation>
-    </message>
-    <message>
-        <source>The capes Portal has seen on you.</source>
-        <translation>Portal 在你身上看到过的披风。</translation>
-    </message>
-    <message>
-        <source>Previous names</source>
-        <translation>曾用名</translation>
     </message>
     <message>
         <source>Who your friends are, and how many you have.</source>
@@ -49701,20 +49753,8 @@ Are you sure?</source>
         <translation>Portal 工作人员徽章始终显示。</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet. Choose who can, then press Show my profile.</source>
-        <translation>还没有人能看到你的个人资料。选择谁可以看到，然后点击“显示我的个人资料”。</translation>
-    </message>
-    <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
         <translation>所有拥有 Portal 账户的人都能看到你的整个个人资料。</translation>
-    </message>
-    <message>
-        <source>Only your friends on Portal can see your profile.</source>
-        <translation>只有你在 Portal 上的好友能看到你的个人资料。</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
-        <translation>只有你能看到你的个人资料。你的 Minecraft 名称和皮肤始终是公开的，你的关注者人数也是。</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -49723,6 +49763,18 @@ Are you sure?</source>
     <message>
         <source>Show my profile</source>
         <translation>显示我的个人资料</translation>
+    </message>
+    <message>
+        <source>Names, skins and capes</source>
+        <translation>名字、皮肤和披风</translation>
+    </message>
+    <message>
+        <source>Everyone can always see your previous names, skins and capes. You can hide any previous name or skin in the wardrobe on your profile.</source>
+        <translation>所有人始终能看到你的曾用名、皮肤和披风。你可以在个人资料的衣橱里隐藏任何一个曾用名或旧皮肤。</translation>
+    </message>
+    <message>
+        <source>Open your wardrobe</source>
+        <translation>打开你的衣橱</translation>
     </message>
     <message>
         <source>Preview your profile</source>

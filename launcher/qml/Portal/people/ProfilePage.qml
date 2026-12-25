@@ -61,6 +61,8 @@ FocusScope {
     readonly property bool wanting: own && People.available && !mine.state
     onWantingChanged: if (wanting) Qt.callLater(People.loadMine)
     readonly property bool shown: facts.shown === true
+    // The service has answered about them once, also when the connection is gone since.
+    readonly property bool heard: facts.shown !== undefined || state_ === "ready"
     readonly property bool loading: state_ === "loading" && !shown
     // The player turned it off. That is not a fault, and trying again would not help.
     readonly property bool off: state_ === "offline" && !Together.enabled
@@ -110,6 +112,8 @@ FocusScope {
     }
     readonly property var names: facts.names || []
     readonly property var mutual: facts.friends || []
+    // There is something of what everybody shows: earlier skins and names, and capes.
+    readonly property bool dressed: earlier.length > 0 || capes.length > 0 || names.length > 0
     readonly property var shared: isFriend ? Sharing.packs.filter(p => p.ownerId === personId || p.members.some(m => m.userId === personId)) : []
     // The two of you in a sentence or two: only what there is to say.
     readonly property string between: {
@@ -126,7 +130,7 @@ FocusScope {
         // One of them alone is a line, not a sentence.
         return said.length === 1 ? said[0].replace(/[.\u3002]$/, "") : said.join(" ")
     }
-    readonly property bool bare: shown && !life && traits.length === 0 && firsts.length === 0 && packs.length === 0 && capes.length === 0
+    readonly property bool bare: shown && !life && traits.length === 0 && firsts.length === 0 && packs.length === 0
 
     // ---- The light of the page, out of the colours of their skin
 
@@ -143,7 +147,8 @@ FocusScope {
 
     readonly property var looks: {
         const said = People.revision >= 0 ? facts.skins || [] : []
-        const all = Looks.list(said, own ? [] : player.skins, hash => People.skin(hash))
+        // The service answered, and that is all: what this PC remembers beside it may be a skin they hid.
+        const all = Looks.list(said, own || heard ? [] : player.skins, hash => People.skin(hash))
         const now = all.length > 0 && all[0].now ? all[0] : null
         // What is worn is known first hand: from the account here, or from Minecraft a moment ago.
         if (page.worn.file && page.worn.fallback !== true) {
@@ -154,12 +159,13 @@ FocusScope {
         }
         return all
     }
-    readonly property var earlier: looks.filter(l => !l.now)
+    // What everybody sees of it, on your own page too. What you hid is in the wardrobe.
+    readonly property var earlier: looks.filter(l => !l.now && !l.hidden)
     readonly property var reviewed: Reviews.revision >= 0 && personId !== "" ? Reviews.person(personId).reviews : []
     readonly property var recommended: reviewed.filter(r => r.answer > 1)
     readonly property var places: {
         const out = [{ key: "overview", label: qsTr("Overview") }]
-        if (looks.length > 0 || capes.length > 0)
+        if (looks.length > 0 || capes.length > 0 || names.length > 0)
             out.push(looks.length > 1 ? { key: "wardrobe", label: qsTr("Wardrobe"), count: looks.length } : { key: "wardrobe", label: qsTr("Wardrobe") })
         if (packs.length > 0 || traits.length > 0)
             out.push({ key: "played", label: qsTr("Played") })
@@ -167,11 +173,19 @@ FocusScope {
             out.push({ key: "reviews", label: qsTr("Reviews"), count: reviewed.length })
         return out
     }
-    // Seen by somebody else a place may not be there at all.
-    onSeenAsChanged: place = "overview"
+    // Seen by somebody else a place may not be there at all. The wardrobe is the same for everybody.
+    onSeenAsChanged: if (place !== "wardrobe") place = "overview"
     readonly property bool first: place === "overview" || editing
     readonly property string stagePicture: banner.picture
 
+    // From the short list on the first page to all of them.
+    function showNames() {
+        openPlace("wardrobe")
+        Qt.callLater(() => {
+            if (wardrobe.item)
+                side.contentY = Math.max(0, Math.min(lower.y + wardrobe.y + wardrobe.item.namesAt - 96, side.contentHeight - side.height))
+        })
+    }
     // From Lately: that one skin on their stage.
     property string lookAsked: ""
     function showLook(hash) {
@@ -661,7 +675,7 @@ FocusScope {
                 // Looked at as somebody else, a page with nothing on it says why instead of only being empty.
                 Label {
                     objectName: "personBare"
-                    visible: page.own && page.seenAs !== "self" && page.earlier.length === 0 && page.reviewed.length === 0 && page.packs.length === 0 && page.capes.length === 0 && !page.life
+                    visible: page.own && page.seenAs !== "self" && page.reviewed.length === 0 && page.packs.length === 0 && !page.life
                     width: Math.min(parent.width, 760)
                     text: page.seenAs === "everyone" ? qsTr("People who aren't your friends only see this. You can change that in Settings, under Your profile.")
                                                      : qsTr("Your friends only see this. You can change that in Settings, under Your profile.")
@@ -761,9 +775,9 @@ FocusScope {
                         Label { text: qsTr("Show this page to your friends?"); role: "title"; width: parent.width }
                         Label {
                             width: Math.min(parent.width, 680)
-                            text: (People.life.kept === false ? qsTr("They would see what you wrote, your badges, capes, earlier names and the friends you share.")
-                                                              : qsTr("They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share."))
-                                  + " " + qsTr("Other people can't see it unless you allow it. You can change this any time.")
+                            text: (People.life.kept === false ? qsTr("They would see what you wrote, your badges and the friends you share.")
+                                                              : qsTr("They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share."))
+                                  + " " + qsTr("Other people can't see it unless you allow it. You can change this any time.") + " " + qsTr("Your previous names, skins and capes are always public.")
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
@@ -811,35 +825,13 @@ FocusScope {
                     Skeleton { width: Math.min(420, parent.width); height: 24 }
                     Skeleton { width: Math.min(560, parent.width); height: 180 }
                 }
-
-                // Nothing to see, said the same way whatever the reason.
-                Column {
-                    visible: !page.loading && page.state_ === "ready" && (!page.shown || page.bare && !page.own)
-                    width: parent.width
-                    topPadding: 16
-                    spacing: 4
-
-                    Label {
-                        text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing public on Portal")
-                        role: "heading"
-                    }
-                    Label {
-                        width: Math.min(parent.width, 460)
-                        visible: !page.isFriend
-                        text: qsTr("They either don't use Portal or keep their profile private. You can still see their skin, cape and names.")
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                        lineHeight: 1.25
-                    }
-                }
             }
 
             // What they have made of Minecraft, and beside it who is around them: friends, links and comments. In a narrow
             // window it all stands under each other.
             Item {
                 id: lower
-                readonly property bool company: page.place === "overview" && (body.wide && besideFacts.any || guestBook.present)
+                readonly property bool company: page.place === "overview" && (body.wide && besideFacts.any || besideNames.here || guestBook.present)
                 readonly property bool two: body.wide && company
                 readonly property int sideWidth: 320
                 readonly property int gap: 44
@@ -852,6 +844,29 @@ FocusScope {
                     width: lower.two ? parent.width - lower.sideWidth - lower.gap : parent.width
                     topPadding: lower.from
                     spacing: 44
+
+                    // Nothing to see, said the same way whatever the reason.
+                    Column {
+                        visible: page.place === "overview" && !page.loading && page.state_ === "ready" && (!page.shown || page.bare && !page.own)
+                        width: parent.width
+                        spacing: 4
+
+                        Label {
+                            visible: !page.dressed || page.isFriend
+                            text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing public on Portal")
+                            role: "heading"
+                        }
+                        Label {
+                            width: Math.min(parent.width, 460)
+                            visible: !page.isFriend
+                            text: page.dressed ? qsTr("They either don't use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.")
+                                               : qsTr("They either don't use Portal or keep their profile private. You can still see their skin, cape and names.")
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                            lineHeight: 1.25
+                        }
+                    }
 
                     // ---- The wardrobe
 
@@ -975,37 +990,6 @@ FocusScope {
                         }
                     }
 
-                    // ---- What they wore before: what they wear now stands at the top already
-
-                    ProfileSection {
-                        visible: page.place === "overview" && page.earlier.length > 0
-                        title: qsTr("Previous skins")
-                        action: qsTr("See the wardrobe")
-                        onActed: page.openPlace("wardrobe")
-
-                        Row {
-                            id: lookRow
-                            readonly property int fit: Math.max(2, Math.min(7, Math.floor((width + 10) / 150)))
-                            width: parent.width
-                            spacing: 10
-                            Repeater {
-                                model: page.earlier.slice(0, lookRow.fit)
-                                LookTile {
-                                    required property var modelData
-                                    required property int index
-                                    objectName: "personLook-" + index
-                                    width: Math.min(190, Math.floor((lookRow.width - (lookRow.fit - 1) * 10) / lookRow.fit))
-                                    height: 236
-                                    look: modelData
-                                    onClicked: {
-                                        page.openPlace("wardrobe")
-                                        Qt.callLater(() => { if (wardrobe.item) wardrobe.item.show(modelData.key) })
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     // ---- What they would tell a friend to play
 
                     PersonRecommends {
@@ -1107,6 +1091,23 @@ FocusScope {
                         lists: page.openLists
                         onListRequested: list => page.openFollows(list)
                         onCopyRequested: text => player.copy(text)
+                    }
+                    // ---- What they were called before
+
+                    ProfileNames {
+                        id: besideNames
+                        objectName: "personNames"
+                        readonly property bool here: page.place === "overview" && earlier > 0
+                        visible: here
+                        few: 5
+                        own: page.own
+                        player: page.seen
+                        said: page.names
+                        told: page.heard
+                        current: page.name
+                        since: page.facts.nameSince || 0
+                        action: earlier > few ? qsTr("Show all") : ""
+                        onActed: page.showNames()
                     }
                     // ---- What friends left here
 
@@ -1540,6 +1541,7 @@ FocusScope {
             title: qsTr("Block %1?").arg(page.name)
             subtitle: qsTr("They're removed from your friends list. They can't send you requests, follow you, compare with you, see your profile or read your reviews, and you won't see theirs. Comments you left on each other's profiles are deleted. They aren't told.")
                       + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so they could still see those with a second account.") : "")
+                      + "\n\n" + qsTr("Your previous names, skins and capes stay public.")
             property bool reports: false
             onAboutToShow: {
                 reports = false

@@ -23809,6 +23809,10 @@ Reason:
         <source>Skin, %1</source>
         <translation>スキン、%1</translation>
     </message>
+    <message>
+        <source>Hidden</source>
+        <translation>非表示</translation>
+    </message>
 </context>
 <context>
     <name>Looks</name>
@@ -28135,12 +28139,16 @@ Your own files are never modified.</source>
         <translation>プロフィールに新しいコメントが%1件あります</translation>
     </message>
     <message>
-        <source>Friends can now see your skins and comment on your profile</source>
-        <translation>フレンドがスキンを見たり、プロフィールにコメントしたりできるようになりました</translation>
+        <source>You can turn that off in Settings.</source>
+        <translation>「設定」でオフにできます。</translation>
     </message>
     <message>
-        <source>Each new skin you wear is added to your profile. You can turn either off in Settings.</source>
-        <translation>新しく着たスキンは、プロフィールに追加されます。どちらも「設定」でオフにできます。</translation>
+        <source>Everyone can now see your previous names, skins and capes</source>
+        <translation>以前の名前、スキン、マントが誰でも見られるようになりました</translation>
+    </message>
+    <message>
+        <source>You can hide any previous name or skin on your profile.</source>
+        <translation>以前の名前とスキンは、プロフィールで1つずつ隠せます。</translation>
     </message>
     <message>
         <source>Your profile now shows who your friends and followers are</source>
@@ -28157,6 +28165,10 @@ Your own files are never modified.</source>
     <message>
         <source>Read</source>
         <translation>読む</translation>
+    </message>
+    <message>
+        <source>Friends can now comment on your profile</source>
+        <translation>フレンドがプロフィールにコメントできるようになりました</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -40118,6 +40130,30 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Portalのスタッフがプロフィールから削除しました。背景とマントは引き続き変更できます。</translation>
     </message>
     <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>以前の名前は、隠したものを除いて誰でも見られます。</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>非表示</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隠す</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>%1を表示</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>%1を隠す</translation>
+    </message>
+    <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
         <translation>%1は、別の場所でも変更されています。ここで保存すると、その変更が置き換わります。</translation>
     </message>
@@ -40162,20 +40198,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>以前の名前</translation>
     </message>
     <message>
-        <source>Deleting a name can&apos;t be undone.</source>
-        <translation>名前を削除すると元に戻せません。</translation>
-    </message>
-    <message>
         <source>Background shadow</source>
         <translation>背景の影</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>削除</translation>
-    </message>
-    <message>
-        <source>Delete %1</source>
-        <translation>%1を削除</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -40514,24 +40538,44 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>名前</translation>
     </message>
     <message>
-        <source>Now</source>
-        <translation>現在</translation>
+        <source>Previous names</source>
+        <translation>以前の名前</translation>
     </message>
     <message>
-        <source>Until %1</source>
-        <translation>%1まで</translation>
+        <source>Hidden</source>
+        <translation>非表示</translation>
+    </message>
+    <message>
+        <source>Changed to this name: %1</source>
+        <translation>この名前に変えた日：%1</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隠す</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>%1を表示</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>%1を隠す</translation>
+    </message>
+    <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>以前の名前は、隠したものを除いて誰でも見られます。</translation>
+    </message>
+    <message>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>Mojangは過去の名前を公開しなくなりました。Portalは名前の変更を確認したときに追加するため、それより古い名前は載っていないことがあり、日付が実際より遅いこともあります。</translation>
     </message>
     <message>
         <source>Seen on this PC %1</source>
         <translation>このPCで確認：%1</translation>
-    </message>
-    <message>
-        <source>Date unknown</source>
-        <translation>日付不明</translation>
-    </message>
-    <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>Mojangは過去の名前を公開しなくなりました。Portalは名前の変更を確認したときに追加するため、それより古い名前は載っていないことがあります。</translation>
     </message>
 </context>
 <context>
@@ -40618,10 +40662,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>統計</translation>
-    </message>
-    <message>
-        <source>Previous skins</source>
-        <translation>以前のスキン</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40816,6 +40856,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>このページをフレンドに公開しますか？</translation>
     </message>
     <message>
+        <source>They would see what you wrote, your badges and the friends you share.</source>
+        <translation>フレンドには、書いた内容、バッジ、共通のフレンドが見えるようになります。</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
+        <translation>フレンドには、書いた内容、プレイ時間、初めての記録、統計、パックのほか、バッジと共通のフレンドが見えるようになります。</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes are always public.</source>
+        <translation>以前の名前、スキン、マントは常に公開されています。</translation>
+    </message>
+    <message>
         <source>Show my friends</source>
         <translation>フレンドに公開</translation>
     </message>
@@ -40830,6 +40882,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>フレンドに公開しているものはまだありません</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>Portalを使っていないか、プロフィールのほかの部分を非公開にしています。スキン、マント、名前はクローゼットで見られます。</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep their profile private. You can still see their skin, cape and names.</source>
@@ -40870,10 +40926,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>%1 with a date, %2 from before or elsewhere</source>
         <translation>日付のある記録が%1時間、それ以前や別の場所で%2時間</translation>
-    </message>
-    <message>
-        <source>See the wardrobe</source>
-        <translation>クローゼットを見る</translation>
     </message>
     <message>
         <source>All reviews</source>
@@ -40938,14 +40990,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You hear about what they make public. They can see that you follow them.</source>
         <translation>相手が公開したもののお知らせが届きます。フォローしていることは相手にも見えます。</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
-        <translation>フレンドには、書いた内容、バッジ、マント、以前の名前、共通のフレンドが見えるようになります。</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>フレンドには、書いた内容、プレイ時間、初めての記録、統計、パックのほか、バッジ、マント、以前の名前、共通のフレンドが見えるようになります。</translation>
     </message>
     <message>
         <source>Choose who sees it</source>
@@ -41030,6 +41074,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Block %1?</source>
         <translation>%1をブロックしますか？</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>以前の名前、スキン、マントは公開されたままです。</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -41147,12 +41195,36 @@ HTTPステータス：%2</translation>
         <translation>先にMinecraftアカウントでサインインしてください。</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隠す</translation>
+    </message>
+    <message>
+        <source>Everyone will see this skin on your profile</source>
+        <translation>このスキンは、プロフィールで誰でも見られるようになります</translation>
+    </message>
+    <message>
+        <source>Nobody else will see this skin on your profile</source>
+        <translation>このスキンは、プロフィールでほかの人には見えなくなります</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>その他</translation>
     </message>
     <message>
         <source>Skins</source>
         <translation>スキン</translation>
+    </message>
+    <message>
+        <source>Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.</source>
+        <translation>新しく着たスキンはここに追加され、誰でも見られます。以前のスキンを隠すには、クリックして「隠す」を選びます。</translation>
+    </message>
+    <message>
+        <source>Everyone can see your capes. Portal adds a cape when it sees you wear it.</source>
+        <translation>マントは誰でも見られます。Portalは、着けているのを確認したマントを追加します。</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
@@ -41197,14 +41269,6 @@ HTTPステータス：%2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>コピーをクローゼットに保存します</translation>
-    </message>
-    <message>
-        <source>Portal isn&apos;t saving your skins. You can turn that on in Settings, under Your profile.</source>
-        <translation>Portalはスキンを保存していません。「設定」の「自分のプロフィール」でオンにできます。</translation>
-    </message>
-    <message>
-        <source>Every new skin you wear is added here. You can delete any of them.</source>
-        <translation>新しく着たスキンは、ここに追加されます。どれでも削除できます。</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -49442,18 +49506,6 @@ Are you sure?</source>
         <translation>特によくプレイするパックです。ModrinthとCurseForgeのパックだけで、自作のパックは表示されません。</translation>
     </message>
     <message>
-        <source>Skins</source>
-        <translation>スキン</translation>
-    </message>
-    <message>
-        <source>Capes</source>
-        <translation>マント</translation>
-    </message>
-    <message>
-        <source>Your old Minecraft names, and when Portal saw them change.</source>
-        <translation>以前のMinecraftの名前と、Portalが変更を確認した日です。</translation>
-    </message>
-    <message>
         <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
         <translation>フォローしている相手のフォロワーのリストに、自分が表示されるかどうかです。誰をフォローしているかは、プロフィールに表示されません。</translation>
     </message>
@@ -49496,6 +49548,18 @@ Are you sure?</source>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
         <translation>自分だけ：プレイ統計はアカウントに保存されていません。</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>プロフィールはまだ誰にも見えません。見えるのは名前、スキン、マントだけです。見られる人を選んでから、「プロフィールを公開」を押してください。</translation>
+    </message>
+    <message>
+        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
+        <translation>プロフィールを見られるのは、Portalのフレンドだけです。名前、スキン、マントは常に公開されています。</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>プロフィールを見られるのは自分だけです。名前、スキン、マント、フォロワーの人数は、常に公開されています。</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49658,24 +49722,12 @@ Are you sure?</source>
         <translation>主な統計と、いろいろなことを初めて達成した日です。</translation>
     </message>
     <message>
-        <source>Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.</source>
-        <translation>今と以前のスキンです。ほかの人が着たり、コピーを保存したりできます。新しいスキンの保存をやめるには「自分だけ」を選んでください。</translation>
-    </message>
-    <message>
         <source>Comments</source>
         <translation>コメント</translation>
     </message>
     <message>
         <source>Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.</source>
         <translation>フレンドはプロフィールにコメントでき、どのコメントも自分で削除できます。コメントをオフにするには「自分だけ」を選んでください。</translation>
-    </message>
-    <message>
-        <source>The capes Portal has seen on you.</source>
-        <translation>Portalが確認した自分のマントです。</translation>
-    </message>
-    <message>
-        <source>Previous names</source>
-        <translation>以前の名前</translation>
     </message>
     <message>
         <source>Who your friends are, and how many you have.</source>
@@ -49702,20 +49754,8 @@ Are you sure?</source>
         <translation>Portalスタッフのバッジは常に表示されます。</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet. Choose who can, then press Show my profile.</source>
-        <translation>プロフィールはまだ誰にも見えません。見られる人を選んでから、「プロフィールを公開」を押してください。</translation>
-    </message>
-    <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
         <translation>Portalアカウントを持つ全員が、プロフィール全体を見られます。</translation>
-    </message>
-    <message>
-        <source>Only your friends on Portal can see your profile.</source>
-        <translation>プロフィールを見られるのは、Portalのフレンドだけです。</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
-        <translation>プロフィールを見られるのは自分だけです。Minecraftの名前とスキン、フォロワーの人数は、常に公開されています。</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -49724,6 +49764,18 @@ Are you sure?</source>
     <message>
         <source>Show my profile</source>
         <translation>プロフィールを公開</translation>
+    </message>
+    <message>
+        <source>Names, skins and capes</source>
+        <translation>名前、スキン、マント</translation>
+    </message>
+    <message>
+        <source>Everyone can always see your previous names, skins and capes. You can hide any previous name or skin in the wardrobe on your profile.</source>
+        <translation>以前の名前、スキン、マントは、いつでも誰でも見られます。以前の名前とスキンは、プロフィールのクローゼットで1つずつ隠せます。</translation>
+    </message>
+    <message>
+        <source>Open your wardrobe</source>
+        <translation>クローゼットを開く</translation>
     </message>
     <message>
         <source>Preview your profile</source>

@@ -23,7 +23,11 @@ After 2.3.1.
 
 - **Look up any player.** Friends, "Search friends or any player": type any Minecraft name to see their skin, cape,
   previous names and Portal profile. They don't need Portal.
-- **Previous skins, capes and names on profiles.** Portal adds them when it sees a player change them.
+- **Previous names, skins and capes for every player.** Everyone can see them, like on NameMC. Previous names are on the
+  profile, with the day the player changed to each. Skins, capes and names are together in the profile's Wardrobe tab.
+  (service) (website)
+- **Hide a previous name or skin.** Press Hide on it in the wardrobe on your profile, and only you see it. Show brings it
+  back. Capes can't be hidden. (service)
 - **Followers.** Profiles show how many followers somebody has, and who they are. You choose who can see the list. Your
   friends and how many you have can be hidden completely.
 - **Cape names.** Every official cape says what it is called and how people got it.
@@ -62,6 +66,8 @@ After 2.3.1.
 - The guestbook on profiles is now called **Comments**.
 - Where a player is from and since when they play, use Portal and are your friend now stand in the big card of their
   profile, with their name and badges.
+- You no longer choose who sees your skins, names and capes. They are always public, except the names and skins you hide.
+  (service) (website)
 - Skins on profiles have two buttons, **Wear it** and **Save**. Click a skin again to see it without a cape.
 - "Hold" is now **Pin** for mods, and "Worlds you keep going together" are **Shared worlds**.
 - The language list only has the languages Portal is translated into.
@@ -134,6 +140,13 @@ After 2.3.1.
 - "Background shadow" is kept as `pins.shadow` in the service, which is online. The website keeps the choice when it saves a
   profile, but does not show or offer it yet.
 - Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
+- Names, skins and capes are always `everyone` in the service (`ALWAYS` in `people.ts`), whatever a launcher sends. Hiding is
+  `hideName`/`showName` and `hideSkin`/`showSkin` in `PATCH /people/me`. The launcher part needs that service.
+  **That service is not live yet (December 25, 2026).** It has to be before the next release, and the website with it.
+- A cape shows only after Portal has seen it worn, because Mojang names only the cape somebody wears. Owned capes that were
+  never worn are missing. The oldest name mostly has no date.
+  A date is when Portal or Crafty saw the change, so it can be late. For a player with an account, only their own launcher
+  adds skins and names, not the people who look them up.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
