@@ -173,6 +173,7 @@ Item {
                     enabled: bar.snowHere
                     opacity: enabled ? 1 : 0
                     iconName: "snowflake"
+                    iconColor: !Settings.snow ? Theme.textDim : hovered || down ? Theme.text : Theme.textMuted
                     tip: Settings.snow ? qsTr("Turn off the snow") : qsTr("Turn on the snow")
                     onClicked: Settings.snow = !Settings.snow
 
@@ -188,16 +189,16 @@ Item {
 
                         Rectangle {
                             anchors.centerIn: parent
-                            width: 20
-                            height: 4.5
+                            width: 22
+                            height: 6
                             color: snowButton.hovered ? Theme.hover : Theme.sunken
                         }
                         Rectangle {
                             anchors.centerIn: parent
-                            width: 19
-                            height: 1.5
-                            radius: 0.75
-                            color: snowButton.iconColor
+                            width: 21
+                            height: 1.6
+                            radius: 0.8
+                            color: snowButton.hovered || snowButton.down ? Theme.text : Theme.textMuted
                             antialiasing: true
                         }
                     }
