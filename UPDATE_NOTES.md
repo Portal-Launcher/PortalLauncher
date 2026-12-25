@@ -88,7 +88,8 @@ After 2.3.1.
 
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
-- Service migration: `0041_past.sql`. The service has to go first.
+- The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
+  launcher part comes with this update. The full tests have not run on it yet: run them before the release.
 - Interests: the column `likes` in `profiles` is empty and unused, and can be dropped with the next migration. `who.likes`
   in `GET /people/me` is there only for launchers up to 2.3.1.
 - Followers and Following stay shut for everyone until a launcher that knows them has saved a choice. `askLists` in
