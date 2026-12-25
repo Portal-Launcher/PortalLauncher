@@ -11071,6 +11071,22 @@ Are you sure you want to do this?</source>
         <translation>Ничего нового.</translation>
     </message>
     <message>
+        <source>%1 has a new skin</source>
+        <translation>У %1 новый скин</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 рекомендует %2</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 не рекомендует %2</translation>
+    </message>
+    <message>
+        <source>%1 commented on your profile</source>
+        <translation>Новый комментарий в вашем профиле от %1</translation>
+    </message>
+    <message>
         <source>Has a new skin</source>
         <translation>Новый скин</translation>
     </message>
@@ -11127,8 +11143,16 @@ Are you sure you want to do this?</source>
         <translation>Мир открыт для друзей</translation>
     </message>
     <message>
+        <source>Their world is open. If you need their mods, Portal offers to install them.</source>
+        <translation>Мир открыт. Если вам не хватает модов, Portal предложит их установить.</translation>
+    </message>
+    <message>
         <source>In their own world. You can ask to join.</source>
         <translation>В собственном мире. Можно попроситься в игру.</translation>
+    </message>
+    <message>
+        <source>You can ask to join. If you need their mods, Portal offers to install them.</source>
+        <translation>Можно попроситься в игру. Если вам не хватает модов, Portal предложит их установить.</translation>
     </message>
     <message>
         <source>You last played %1 together.</source>
@@ -22238,37 +22262,6 @@ You can change the Java version in the settings later.
     <message>
         <source>Use system regional standards</source>
         <translation>Использовать региональные стандарты системы</translation>
-    </message>
-</context>
-<context>
-    <name>LatelyShelf</name>
-    <message>
-        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
-        <translation>Portal сейчас недоступен. Всё загрузится, когда он снова заработает.</translation>
-    </message>
-    <message>
-        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
-        <translation>Ничего нового. Когда друг наденет новый скин или что-то порекомендует, это появится здесь.</translation>
-    </message>
-    <message>
-        <source>%1 has a new skin</source>
-        <translation>У %1 новый скин</translation>
-    </message>
-    <message>
-        <source>%1 recommends %2</source>
-        <translation>%1 рекомендует %2</translation>
-    </message>
-    <message>
-        <source>%1 doesn&apos;t recommend %2</source>
-        <translation>%1 не рекомендует %2</translation>
-    </message>
-    <message>
-        <source>%1 commented on your profile</source>
-        <translation>Новый комментарий в вашем профиле от %1</translation>
-    </message>
-    <message>
-        <source>Show more</source>
-        <translation>Показать ещё</translation>
     </message>
 </context>
 <context>

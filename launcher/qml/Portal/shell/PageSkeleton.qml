@@ -327,7 +327,7 @@ Item {
         visible: skeleton.page === "friends"
         x: skeleton.friendsSide
         y: 24
-        width: Math.min(1180, skeleton.width - skeleton.gutter - x)
+        width: Math.min(1500, skeleton.width - skeleton.gutter - x)
         height: Math.round(Math.max(290, Math.min(460, Math.min(skeleton.height * 0.5, width * 0.56))))
     }
     Repeater {

@@ -43,13 +43,13 @@ Item {
             said.push(person.server)
         else if (person.detail)
             said.push(person.detail)
-        said.push(instance !== null ? qsTr("You have this pack") : invite !== null ? qsTr("You were invited") : qsTr("You don't have this pack"))
-        if (person.since > 0 && wordsRoom >= 340 && Friends.capabilities.presenceSince)
-            said.push(Social.duration(person.since))
+        if (instance !== null || invite !== null || !canJoin)
+            said.push(instance !== null ? qsTr("You have this pack") : invite !== null ? qsTr("You were invited") : qsTr("You don't have this pack"))
         return said.join(" · ")
     }
     readonly property string line: !person || person.gone ? ""
-        : playing ? (world === "open" ? qsTr("Their world is open to friends") : world === "ask" ? qsTr("In their own world. You can ask to join.") : "")
+        : playing ? (world === "open" ? (instance !== null ? qsTr("Their world is open to friends") : qsTr("Their world is open. If you need their mods, Portal offers to install them."))
+                    : world === "ask" ? (instance !== null ? qsTr("In their own world. You can ask to join.") : qsTr("You can ask to join. If you need their mods, Portal offers to install them.")) : "")
         : met && met.instance ? qsTr("You last played %1 together.").arg(met.instance) : ""
 
     // ---- Who stands in the picture
@@ -65,7 +65,8 @@ Item {
     readonly property real wordsEnd: 28 + 268
     readonly property int pals: canJoin && width - 0.275 * tall - 0.83 * tall - 0.25 * tall < wordsEnd ? 0 : width < 560 ? 0 : Math.min(1, others.length)
     readonly property real friendAt: width - (pals > 0 ? 0.72 : 0.44) * tall
-    readonly property real mineAt: friendAt - 0.43 * tall
+    // Off the buttons where the picture is narrow: closer to the friend then.
+    readonly property real mineAt: Math.max(friendAt - 0.43 * tall, Math.min(friendAt - 0.32 * tall, 28 + ways.width + 10 + 0.27 * tall))
     // The words end where whoever may stand furthest left begins.
     readonly property real wordsRoom: Math.max(200, (canJoin ? mineAt : friendAt) - 0.27 * tall - 28 - 8)
 
@@ -100,7 +101,7 @@ Item {
     // The words stand down the left side, so that is where any picture gets dark.
     Rectangle {
         id: shade
-        readonly property real reach: Math.max(0.3, Math.min(0.72, (28 + words.widest) / Math.max(1, width)))
+        readonly property real reach: Math.max(0.3, Math.min(0.72, (28 + Math.max(words.widest, ways.width)) / Math.max(1, width)))
         anchors.fill: art
         radius: art.radius
         border.width: 1
@@ -145,6 +146,15 @@ Item {
         }
     }
 
+    // Nobody knows their skin: their picture instead, or their letter.
+    FriendAvatar {
+        visible: lead.person !== null && !them.visible && String(lead.person.minecraftUuid || "").length === 0
+        size: Math.round(lead.tall * 0.5)
+        x: Math.round(lead.friendAt - width / 2)
+        y: Math.round((lead.height - height) / 2)
+        name: lead.name
+        image: lead.person ? String(lead.person.avatar) : ""
+    }
     SkinView {
         id: them
         objectName: "leadFigure"
@@ -242,7 +252,7 @@ Item {
             id: now
             visible: text.length > 0
             width: parent.width
-            text: !lead.person || lead.person.gone ? "" : lead.playing ? qsTr("%1 is playing").arg(lead.name)
+            text: !lead.person || lead.person.gone ? "" : lead.playing ? qsTr("%1 is playing").arg(lead.name) + (lead.person.since > 0 && Friends.capabilities.presenceSince ? " · " + Social.duration(lead.person.since) : "")
                 : lead.person.presence === "online" ? (lead.person.idle ? qsTr("Away") : qsTr("In Portal"))
                 : lead.person.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(lead.person.lastSeen)) : qsTr("Offline")
             role: "strong"

@@ -10959,6 +10959,22 @@ Are you sure you want to do this?</source>
         <translation>没有新动态。</translation>
     </message>
     <message>
+        <source>%1 has a new skin</source>
+        <translation>%1 换了新皮肤</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 推荐 %2</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 不推荐 %2</translation>
+    </message>
+    <message>
+        <source>%1 commented on your profile</source>
+        <translation>%1 在你的个人资料上留言了</translation>
+    </message>
+    <message>
         <source>Has a new skin</source>
         <translation>换了新皮肤</translation>
     </message>
@@ -11015,8 +11031,16 @@ Are you sure you want to do this?</source>
         <translation>对方的世界已对好友开放</translation>
     </message>
     <message>
+        <source>Their world is open. If you need their mods, Portal offers to install them.</source>
+        <translation>对方的世界已开放。如果你缺少模组，Portal 会提议安装。</translation>
+    </message>
+    <message>
         <source>In their own world. You can ask to join.</source>
         <translation>在对方自己的世界中。你可以请求加入。</translation>
+    </message>
+    <message>
+        <source>You can ask to join. If you need their mods, Portal offers to install them.</source>
+        <translation>你可以请求加入。如果你缺少模组，Portal 会提议安装。</translation>
     </message>
     <message>
         <source>You last played %1 together.</source>
@@ -21918,37 +21942,6 @@ You can change the Java version in the settings later.
     <message>
         <source>Use system regional standards</source>
         <translation>使用系统区域标准</translation>
-    </message>
-</context>
-<context>
-    <name>LatelyShelf</name>
-    <message>
-        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
-        <translation>目前无法连接到 Portal。恢复后会加载这里的内容。</translation>
-    </message>
-    <message>
-        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
-        <translation>还没有新动态。好友换上新皮肤或推荐了什么，就会显示在这里。</translation>
-    </message>
-    <message>
-        <source>%1 has a new skin</source>
-        <translation>%1 换了新皮肤</translation>
-    </message>
-    <message>
-        <source>%1 recommends %2</source>
-        <translation>%1 推荐 %2</translation>
-    </message>
-    <message>
-        <source>%1 doesn&apos;t recommend %2</source>
-        <translation>%1 不推荐 %2</translation>
-    </message>
-    <message>
-        <source>%1 commented on your profile</source>
-        <translation>%1 在你的个人资料上留言了</translation>
-    </message>
-    <message>
-        <source>Show more</source>
-        <translation>显示更多</translation>
     </message>
 </context>
 <context>

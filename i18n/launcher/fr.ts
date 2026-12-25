@@ -11015,6 +11015,22 @@ Are you sure you want to do this?</source>
         <translation>Rien de nouveau.</translation>
     </message>
     <message>
+        <source>%1 has a new skin</source>
+        <translation>%1 a un nouveau skin</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 recommande %2</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 ne recommande pas %2</translation>
+    </message>
+    <message>
+        <source>%1 commented on your profile</source>
+        <translation>%1 a commenté votre profil</translation>
+    </message>
+    <message>
         <source>Has a new skin</source>
         <translation>A un nouveau skin</translation>
     </message>
@@ -11071,8 +11087,16 @@ Are you sure you want to do this?</source>
         <translation>Son monde est ouvert aux amis</translation>
     </message>
     <message>
+        <source>Their world is open. If you need their mods, Portal offers to install them.</source>
+        <translation>Leur monde est ouvert. S’il vous manque des mods, Portal propose de les installer.</translation>
+    </message>
+    <message>
         <source>In their own world. You can ask to join.</source>
         <translation>Dans son propre monde. Vous pouvez demander à rejoindre.</translation>
+    </message>
+    <message>
+        <source>You can ask to join. If you need their mods, Portal offers to install them.</source>
+        <translation>Vous pouvez demander à rejoindre. S’il vous manque des mods, Portal propose de les installer.</translation>
     </message>
     <message>
         <source>You last played %1 together.</source>
@@ -22078,37 +22102,6 @@ Vous pourrez changer la version de Java dans les paramètres plus tard.
     <message>
         <source>Use system regional standards</source>
         <translation>Utiliser les paramètres régionaux du système</translation>
-    </message>
-</context>
-<context>
-    <name>LatelyShelf</name>
-    <message>
-        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
-        <translation>Portal est injoignable pour le moment. Le contenu se chargera à son retour.</translation>
-    </message>
-    <message>
-        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
-        <translation>Rien de neuf. Quand un ami porte un nouveau skin ou recommande quelque chose, cela apparaît ici.</translation>
-    </message>
-    <message>
-        <source>%1 has a new skin</source>
-        <translation>%1 a un nouveau skin</translation>
-    </message>
-    <message>
-        <source>%1 recommends %2</source>
-        <translation>%1 recommande %2</translation>
-    </message>
-    <message>
-        <source>%1 doesn&apos;t recommend %2</source>
-        <translation>%1 ne recommande pas %2</translation>
-    </message>
-    <message>
-        <source>%1 commented on your profile</source>
-        <translation>%1 a commenté votre profil</translation>
-    </message>
-    <message>
-        <source>Show more</source>
-        <translation>Afficher plus</translation>
     </message>
 </context>
 <context>

@@ -10959,6 +10959,22 @@ Are you sure you want to do this?</source>
         <translation>新しい情報はありません。</translation>
     </message>
     <message>
+        <source>%1 has a new skin</source>
+        <translation>%1が新しいスキンを着ています</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1が%2をおすすめしています</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1は%2をおすすめしていません</translation>
+    </message>
+    <message>
+        <source>%1 commented on your profile</source>
+        <translation>%1がプロフィールにコメントしました</translation>
+    </message>
+    <message>
         <source>Has a new skin</source>
         <translation>新しいスキンを着ています</translation>
     </message>
@@ -11015,8 +11031,16 @@ Are you sure you want to do this?</source>
         <translation>ワールドをフレンドに公開中</translation>
     </message>
     <message>
+        <source>Their world is open. If you need their mods, Portal offers to install them.</source>
+        <translation>ワールドは公開中です。必要なModがあれば、Portalがインストールを提案します。</translation>
+    </message>
+    <message>
         <source>In their own world. You can ask to join.</source>
         <translation>自分のワールドにいます。参加をリクエストできます。</translation>
+    </message>
+    <message>
+        <source>You can ask to join. If you need their mods, Portal offers to install them.</source>
+        <translation>参加をリクエストできます。必要なModがあれば、Portalがインストールを提案します。</translation>
     </message>
     <message>
         <source>You last played %1 together.</source>
@@ -21918,37 +21942,6 @@ Javaのバージョンは後で設定で変更できます。
     <message>
         <source>Use system regional standards</source>
         <translation>システムの地域設定を使用</translation>
-    </message>
-</context>
-<context>
-    <name>LatelyShelf</name>
-    <message>
-        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
-        <translation>今はPortalに接続できません。復旧すると読み込まれます。</translation>
-    </message>
-    <message>
-        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
-        <translation>新しいことはありません。フレンドが新しいスキンを着たり、何かをおすすめしたりすると、ここに表示されます。</translation>
-    </message>
-    <message>
-        <source>%1 has a new skin</source>
-        <translation>%1が新しいスキンを着ています</translation>
-    </message>
-    <message>
-        <source>%1 recommends %2</source>
-        <translation>%1が%2をおすすめしています</translation>
-    </message>
-    <message>
-        <source>%1 doesn&apos;t recommend %2</source>
-        <translation>%1は%2をおすすめしていません</translation>
-    </message>
-    <message>
-        <source>%1 commented on your profile</source>
-        <translation>%1がプロフィールにコメントしました</translation>
-    </message>
-    <message>
-        <source>Show more</source>
-        <translation>さらに表示</translation>
     </message>
 </context>
 <context>
