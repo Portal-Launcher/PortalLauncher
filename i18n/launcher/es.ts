@@ -13894,9 +13894,9 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message numerus="yes">
         <source>%Ln new screenshots</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%Ln captura nueva</numerusform>
+            <numerusform>%Ln capturas nuevas</numerusform>
         </translation>
     </message>
     <message>
