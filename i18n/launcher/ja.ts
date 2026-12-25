@@ -10991,6 +10991,10 @@ Are you sure you want to do this?</source>
         <translation>あなたのプロフィールにコメントしました</translation>
     </message>
     <message>
+        <source>Show more</source>
+        <translation>もっと見る</translation>
+    </message>
+    <message>
         <source>Packs you both have</source>
         <translation>二人とも持っているパック</translation>
     </message>
@@ -21567,8 +21571,8 @@ Javaのバージョンは後で設定で変更できます。
         <translation>%1のワールドに参加中</translation>
     </message>
     <message>
-        <source>%1&apos;s world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
-        <translation>%1のワールドがフレンドに公開されています。Portalがゲームを起動して参加させます。2台のPCは直接接続するため、お互いのインターネットアドレスが相手に見えます。</translation>
+        <source>Portal starts the game. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
+        <translation>Portalがゲームを起動します。2台のPCは直接つながるため、お互いのインターネットアドレスが見えます。</translation>
     </message>
     <message>
         <source>Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other&apos;s internet address.</source>

@@ -10991,6 +10991,10 @@ Are you sure you want to do this?</source>
         <translation>评论了你的个人资料</translation>
     </message>
     <message>
+        <source>Show more</source>
+        <translation>显示更多</translation>
+    </message>
+    <message>
         <source>Packs you both have</source>
         <translation>你们都有的整合包</translation>
     </message>
@@ -21567,8 +21571,8 @@ You can change the Java version in the settings later.
         <translation>正在加入 %1 的世界</translation>
     </message>
     <message>
-        <source>%1&apos;s world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
-        <translation>%1 的世界已对好友开放。Portal 会启动游戏并带你进入。你们的两台电脑直接连接，因此双方都能看到对方的网络地址。</translation>
+        <source>Portal starts the game. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
+        <translation>Portal 会启动游戏。你们的两台电脑直接相连，因此双方都能看到对方的网络地址。</translation>
     </message>
     <message>
         <source>Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other&apos;s internet address.</source>

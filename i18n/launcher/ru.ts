@@ -11103,6 +11103,10 @@ Are you sure you want to do this?</source>
         <translation>Новый комментарий в вашем профиле</translation>
     </message>
     <message>
+        <source>Show more</source>
+        <translation>Показать ещё</translation>
+    </message>
+    <message>
         <source>Packs you both have</source>
         <translation>Сборки, которые есть у вас обоих</translation>
     </message>
@@ -21877,8 +21881,8 @@ You can change the Java version in the settings later.
         <translation>Подключение к миру %1</translation>
     </message>
     <message>
-        <source>%1&apos;s world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
-        <translation>Мир %1 открыт для друзей. Portal запустит игру и подключит вас. Ваши ПК соединятся напрямую, поэтому каждый увидит интернет-адрес другого.</translation>
+        <source>Portal starts the game. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
+        <translation>Portal запустит игру. Ваши компьютеры соединяются напрямую, поэтому каждый видит интернет-адрес другого.</translation>
     </message>
     <message>
         <source>Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other&apos;s internet address.</source>

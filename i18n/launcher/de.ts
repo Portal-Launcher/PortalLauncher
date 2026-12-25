@@ -11047,6 +11047,10 @@ Willst du das wirklich tun?</translation>
         <translation>Hat dein Profil kommentiert</translation>
     </message>
     <message>
+        <source>Show more</source>
+        <translation>Mehr anzeigen</translation>
+    </message>
+    <message>
         <source>Packs you both have</source>
         <translation>Pakete, die ihr beide habt</translation>
     </message>
@@ -21722,8 +21726,8 @@ Du kannst die Java-Version später in den Einstellungen ändern.
         <translation>Du trittst der Welt von %1 bei</translation>
     </message>
     <message>
-        <source>%1&apos;s world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
-        <translation>Die Welt von %1 ist für Freunde geöffnet. Portal startet das Spiel und bringt dich hinein. Eure beiden PCs verbinden sich direkt, daher kann jeder die Internetadresse des anderen sehen.</translation>
+        <source>Portal starts the game. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
+        <translation>Portal startet das Spiel. Eure beiden PCs verbinden sich direkt, daher sieht jeder die Internetadresse des anderen.</translation>
     </message>
     <message>
         <source>Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other&apos;s internet address.</source>
