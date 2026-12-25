@@ -19,7 +19,7 @@ FocusScope {
     // Whether it is the internet that is missing, or the site that does not answer.
     property bool lost: true
     // Somebody is about to press something here. Try again keeps the focus after a click, and what it waits for may come.
-    readonly property bool held: over.hovered || activeFocus && !retry.activeFocus
+    readonly property bool held: over.hovered && !overNote.hovered || activeFocus && !retry.activeFocus
     // The keyboard is on Try again.
     readonly property bool keyed: retry.visualFocus
 
@@ -137,6 +137,11 @@ FocusScope {
         y: heading.height
         width: row.width - x
         height: row.coverHeight
+
+        // Resting on what is wrong does not keep it there once it is right.
+        HoverHandler {
+            id: overNote
+        }
 
         Column {
             anchors.centerIn: parent
