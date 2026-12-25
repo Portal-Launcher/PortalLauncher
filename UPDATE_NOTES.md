@@ -37,8 +37,10 @@ After 2.3.1.
 - Skins on profiles have two buttons, **Wear it** and **Save**. Click a skin again to see it without a cape.
 - "Hold" is now **Pin** for mods, and "Worlds you keep going together" are **Shared worlds**.
 - The language list only has the languages Portal is translated into.
+- Older translations were read again in all eight languages, and mistakes in them corrected.
 - Big numbers in Japanese, Korean and Chinese are written the way people count there.
-- Portal staff can't be reported, and admins can't act on other admins. (service)
+- Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
+- A profile that is closed to you shows how many people that player follows, not only their followers. (service)
 
 ### Fixed
 
@@ -62,6 +64,8 @@ After 2.3.1.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - Service migration: `0041_past.sql`. The service has to go first.
+- Followers and Following stay shut for everyone until a launcher that knows them has saved a choice. `askLists` in
+  `GET /people/me` says which are missing, `NoticeSources.qml` answers.
 
 ### Deleting instances
 

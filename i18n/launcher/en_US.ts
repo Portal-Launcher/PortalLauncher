@@ -387,6 +387,23 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>FollowsDialog</name>
+    <message numerus="yes">
+        <source>%Ln more are hidden.</source>
+        <translation>
+            <numerusform>%Ln more is hidden.</numerusform>
+            <numerusform>%Ln more are hidden.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln people are hidden.</source>
+        <translation>
+            <numerusform>%Ln person is hidden.</numerusform>
+            <numerusform>%Ln people are hidden.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Format</name>
     <message numerus="yes">
         <source>%Ln hours ago</source>
