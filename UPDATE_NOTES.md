@@ -21,14 +21,21 @@ After 2.3.2.
 
 ### Added
 
+- You can comment on your own profile.
+- Comments have replies. Press Reply under any comment on your profile or a friend's. Replies stand under the comment, and
+  whoever you replied to is told in the bell.
+
 ### Changed
 
 - Open the profile of any Minecraft player and see their older names, skins and capes, also when they don't use Portal.
   (service) (website)
+- Statistics lists swimming once, not at the surface and under water apart.
 
 ### Fixed
 
 - On a profile, the place, "Playing since" and "On Portal since" stand next to each other, without the big gaps.
+- Swimming at the surface counts as swimming now, and riding a nautilus as riding. Portal reads your worlds once more after
+  the update, so what you swam before is added too.
 
 ### Removed
 
@@ -43,6 +50,13 @@ After 2.3.2.
 - The website's account, sign-in, connect, invite, status and admin pages are still English only.
 
 ### Profiles (`launcher/qml/Portal/people/`)
+
+- Replies need the service with migration 0045. With the older one the launcher shows comments as before, without Reply on
+  your own page. A reply names the comment it stands under (`to`); replies to replies stand under the same comment. Who was
+  answered on somebody else's profile is told through `newAnswers` in `GET /people/me` until they read it there.
+- Comments are still written in the launcher only. The website shows them, with their replies.
+- When you change what `Traits.cpp` takes out of a world, raise `kCountsAs` in `LifeKeeper.cpp`: worlds that did not change
+  are not read again otherwise. `src/lived.ts` in the service counts the same list.
 
 - The numbers under Statistics are `LifeCounts.qml`. A launcher sends its summary every three days; when that has no
   numbers yet, the service takes them from the account's own statistics (`src/lived.ts`, which counts like `Traits.cpp`:
