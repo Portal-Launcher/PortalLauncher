@@ -87,6 +87,9 @@ QStringList InstanceDetail::partsFor(const QString& view)
     // Home's crash row: only what the ladder of ways out needs.
     if (view == QLatin1String("crashRow"))
         return { QStringLiteral("content"), QStringLiteral("health") };
+    // Home's picture from the game.
+    if (view == QLatin1String("newestShot"))
+        return { QStringLiteral("screenshots") };
     // Settings come from the instance itself.
     return {};
 }
@@ -94,8 +97,8 @@ QStringList InstanceDetail::partsFor(const QString& view)
 QStringList InstanceDetail::bindOrder(const QString& view)
 {
     QStringList order = partsFor(view);
-    // A row on another page reads nothing it does not show.
-    if (view == QLatin1String("crashRow"))
+    // What stands on another page reads nothing it does not show.
+    if (view == QLatin1String("crashRow") || view == QLatin1String("newestShot"))
         return order;
     for (const QString& part : parts()) {
         if (!order.contains(part))
@@ -149,7 +152,7 @@ void InstanceDetail::setView(const QString& view)
         if (m_waiting.contains(part))
             bind(part);
     }
-    if (view == QLatin1String("crashRow"))
+    if (view == QLatin1String("crashRow") || view == QLatin1String("newestShot"))
         m_waiting.clear();
     m_urgent = 0;
     if (!m_waiting.isEmpty() && !m_step.isActive())

@@ -46,6 +46,22 @@ constexpr qsizetype kLogsAtMost = 400;
 // Every page there is: each holds the book of the instance it shows.
 QList<InstanceScreenshots*> s_pages;
 
+// The book of each instance that is shown. Home and the instance's own page can show the same one, and they write in the
+// same book: with a copy each, the last to save would undo what the other had written.
+QHash<QString, std::weak_ptr<Shots::Book>> s_books;
+
+std::shared_ptr<Shots::Book> bookOf(const QString& root)
+{
+    if (auto open = s_books.value(root).lock())
+        return open;
+    for (auto it = s_books.begin(); it != s_books.end();)
+        it = it.value().expired() ? s_books.erase(it) : std::next(it);
+    auto book = std::make_shared<Shots::Book>(root);
+    book->load();
+    s_books.insert(root, book);
+    return book;
+}
+
 QString idOf(const QVariant& shot)
 {
     return shot.toMap().value(QStringLiteral("shotId")).toString();
@@ -163,6 +179,15 @@ QString InstanceScreenshots::serverKey(const QString& address)
     return QStringLiteral("server:") + host + (port.isEmpty() || port == QLatin1String("25565") ? QString() : QLatin1Char(':') + port);
 }
 
+bool InstanceScreenshots::samePicture(const QUrl& one, const QUrl& other)
+{
+    if (!one.isLocalFile() || !other.isLocalFile())
+        return false;
+    const QFileInfo a(one.toLocalFile());
+    const QFileInfo b(other.toLocalFile());
+    return a == b || (a.isFile() && b.isFile() && a.size() == b.size());
+}
+
 double InstanceScreenshots::takenFromName(const QString& fileName, double fallback)
 {
     static const QRegularExpression stamp(QStringLiteral("^(\\d{4})-(\\d{2})-(\\d{2})_(\\d{2})\\.(\\d{2})\\.(\\d{2})"));
@@ -211,8 +236,7 @@ void InstanceScreenshots::look(const QString& instanceRoot, const QString& gameR
     m_book.reset();
     m_loading = !m_game.isEmpty();
     if (!m_root.isEmpty()) {
-        m_book = std::make_unique<Shots::Book>(m_root);
-        m_book->load();
+        m_book = bookOf(m_root);
         if (m_book->hideServers())
             keep();
     }
@@ -561,9 +585,21 @@ void InstanceScreenshots::showFavorites()
     emit favoritesChanged();
 }
 
+void InstanceScreenshots::tellOthers(const std::shared_ptr<Shots::Book>& book)
+{
+    const QList<InstanceScreenshots*> pages = s_pages;
+    for (InstanceScreenshots* page : pages) {
+        if (page == this || page->m_book != book)
+            continue;
+        page->show();
+        page->showFavorites();
+    }
+}
+
 void InstanceScreenshots::keep()
 {
     m_saving.start(800);
+    tellOthers(m_book);
 }
 
 void InstanceScreenshots::favorite(const QStringList& ids, bool on)
@@ -603,11 +639,11 @@ void InstanceScreenshots::inBook(const QString& root, const std::function<void(S
         showFavorites();
         return;
     }
-    // The page has moved on; the instance still has its book.
-    Shots::Book book(root);
-    book.load();
-    change(book);
-    book.save();
+    // This page has moved on; the instance still has its book, and another page may be showing it.
+    const std::shared_ptr<Shots::Book> book = bookOf(root);
+    change(*book);
+    book->save();
+    tellOthers(book);
 }
 
 void InstanceScreenshots::useAsCover(const QVariant& shot)
