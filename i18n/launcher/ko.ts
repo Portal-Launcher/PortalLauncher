@@ -14168,6 +14168,49 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>스크린샷</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>해 볼 만한 팩</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>모든 스크린샷</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>스크린샷</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>연결 없음</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>해 볼 만한 팩을 불러올 수 없음</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>온라인 상태가 되면 해 볼 만한 팩이 여기에 표시돼요.</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>사이트가 오류로 응답했어요. 보통 몇 분이면 해결돼요.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+</context>
+<context>
     <name>HomeWeek</name>
     <message>
         <source>%1 min</source>

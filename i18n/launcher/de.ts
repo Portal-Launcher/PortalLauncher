@@ -14245,6 +14245,49 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
     </message>
 </context>
 <context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>Screenshots</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>Pakete zum Ausprobieren</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>Alle Screenshots</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Screenshot</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>Keine Verbindung</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>Pakete zum Ausprobieren können nicht geladen werden</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>Pakete zum Ausprobieren erscheinen hier, sobald du online bist.</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>Die Website hat mit einem Fehler geantwortet. Meist gibt sich das in wenigen Minuten.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+</context>
+<context>
     <name>HomeWeek</name>
     <message>
         <source>%1 min</source>

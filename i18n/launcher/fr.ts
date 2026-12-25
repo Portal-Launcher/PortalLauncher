@@ -14245,6 +14245,49 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
 </context>
 <context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>Captures d’écran</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>Packs à essayer</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>Toutes les captures d’écran</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Capture d’écran</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>Pas de connexion</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>Impossible de charger les packs à essayer</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>Les packs à essayer s’afficheront ici quand vous serez en ligne.</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>Le site a répondu par une erreur. Cela se règle en général en quelques minutes.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Réessayer</translation>
+    </message>
+</context>
+<context>
     <name>HomeWeek</name>
     <message>
         <source>%1 min</source>
