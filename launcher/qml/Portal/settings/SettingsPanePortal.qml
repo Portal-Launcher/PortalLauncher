@@ -734,10 +734,7 @@ SettingsSection {
             { key: "hours", label: qsTr("Hours of Minecraft"), counted: true, note: qsTr("How long you have played, year by year.") },
             { key: "stats", label: qsTr("Statistics and firsts"), counted: true, note: qsTr("Your top statistics, and when you did things for the first time.") },
             { key: "packs", label: qsTr("Packs you play"), counted: true, note: qsTr("Your most played ones. Only packs from Modrinth and CurseForge, never your own.") },
-            { key: "skins", late: true, label: qsTr("Skins"), note: qsTr("Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.") },
             { key: "guests", late: true, open: false, label: qsTr("Comments"), note: qsTr("Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.") },
-            { key: "capes", label: qsTr("Capes"), note: qsTr("The capes Portal has seen on you.") },
-            { key: "names", label: qsTr("Previous names"), note: qsTr("Your old Minecraft names, and when Portal saw them change.") },
             { key: "friends", label: qsTr("Friends"), note: qsTr("Who your friends are, and how many you have.") },
             { key: "followers", late: true, label: qsTr("Followers"), note: qsTr("Who follows you. How many you have always shows.") },
             { key: "following", late: true, label: qsTr("Following"), note: qsTr("Whether people you follow show you in their list of followers. Your profile never says who you follow.") },
@@ -749,7 +746,11 @@ SettingsSection {
         // Only friends can comment, so that part does not make "everyone" a mixture.
         readonly property var said: parts.map(part => who[part.key] || (part.late ? "nobody" : "friends"))
         readonly property string rest: said.find((a, i) => parts[i].open !== false && !parts[i].late) || "friends"
-        readonly property string all: said.every((a, i) => a === rest || parts[i].late && (!who[parts[i].key] || parts[i].open === false && rest === "everyone" && a === "friends")) ? rest : "custom"
+        // Hours and statistics have a row of their own. Shown to fewer people than the rest, they don't make it a mixture.
+        readonly property string numbers: (who.hours || "friends") === (who.stats || "friends") ? who.stats || "friends" : "custom"
+        readonly property var ranks: ({ nobody: 0, friends: 1, everyone: 2 })
+        readonly property bool numbersLess: numbers !== "custom" && ranks[numbers] < ranks[rest]
+        readonly property string all: said.every((a, i) => a === rest || numbersLess && ["hours", "stats"].includes(parts[i].key) || parts[i].late && (!who[parts[i].key] || parts[i].open === false && rest === "everyone" && a === "friends")) ? rest : "custom"
         // Somebody who wants to say it part by part, before the first part is different.
         property bool open: false
         readonly property bool each: open || all === "custom"
@@ -778,12 +779,12 @@ SettingsSection {
             present: Together.available
             label: qsTr("Who sees your profile")
             answers: qsTr("profile privacy; make my profile private; hide my profile; who can see my hours")
-            description: People.life.tell === true ? qsTr("Nobody can see your profile yet. Choose who can, then press Show my profile.")
-                       : seen.all === "everyone" ? qsTr("Everyone with a Portal account can see your whole profile.")
-                       : seen.all === "friends" ? qsTr("Only your friends on Portal can see your profile.")
-                       : seen.all === "nobody" ? qsTr("Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.")
+            description: People.life.tell === true ? qsTr("Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.")
+                       : seen.all === "everyone" ? (seen.numbersLess ? qsTr("Everyone with a Portal account can see your profile, except your statistics.") : qsTr("Everyone with a Portal account can see your whole profile."))
+                       : seen.all === "friends" ? qsTr("Only your friends on Portal can see your profile. Your names, skins and capes are always public.")
+                       : seen.all === "nobody" ? qsTr("Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.")
                        : qsTr("Each part has its own setting below.")
-            keywords: "profile privacy private public visibility audience friends only everyone hours statistics packs skins comments guest book capes names location links badges"
+            keywords: "profile privacy private public visibility audience friends only everyone hours statistics packs comments guest book location links badges"
             choiceName: "profileWho"
             dim: !seen.ready
             options: [
@@ -800,7 +801,8 @@ SettingsSection {
                 }
                 if (v !== "everyone")
                     seen.open = false
-                seen.ask(seen.parts.map(part => part.key), v, qsTr("your whole profile"))
+                // Statistics that were made more private stay that way when more people see the rest.
+                seen.ask(seen.parts.map(part => part.key).filter(key => !seen.numbersLess || v === "nobody" || !["hours", "stats"].includes(key)), v, qsTr("your whole profile"))
             }
 
             below: Column {
@@ -817,6 +819,28 @@ SettingsSection {
                     onClicked: People.toldWhoSees()
                 }
             }
+        }
+
+        SettingsChoiceRow {
+            id: numbersRow
+            readonly property bool unkept: People.life.kept === false
+            present: Together.available
+            label: qsTr("Who sees your statistics")
+            answers: qsTr("compare statistics; hide my statistics; hide my hours; show friends my stats")
+            description: unkept ? qsTr("Only you: your play statistics are not kept with your account.")
+                       : seen.numbers === "custom" ? qsTr("Your hours and your statistics have different settings below.")
+                       : seen.numbers === "nobody" ? qsTr("Only you see your hours, blocks mined and other numbers. Friends can't compare with you.")
+                       : qsTr("Your hours, blocks mined and other numbers. Friends can compare theirs with yours.")
+            keywords: "statistics stats hours compare friends privacy private public everyone nobody hide"
+            choiceName: "profileWhoStats"
+            dim: !seen.ready || unkept
+            options: [
+                { value: "everyone", label: qsTr("Everyone") },
+                { value: "friends", label: qsTr("Friends only") },
+                { value: "nobody", label: qsTr("Only you") }
+            ]
+            value: seen.numbers
+            onPicked: v => seen.ask(["hours", "stats"], v, qsTr("your statistics"))
         }
 
         Repeater {
@@ -849,6 +873,18 @@ SettingsSection {
             }
         }
 
+        SettingRow {
+            present: Together.available
+            label: qsTr("Names, skins and capes")
+            description: qsTr("Everyone can always see your previous names, skins and capes. You can hide any previous name or skin in the wardrobe on your profile.")
+            keywords: "previous old names skins capes history hide public private who sees namemc"
+            dim: !seen.ready
+            Button {
+                objectName: "profileLooks"
+                text: qsTr("Open your wardrobe")
+                onClicked: pane.navigate("person", { id: "me", name: People.myName, place: "wardrobe" })
+            }
+        }
         SettingRow {
             present: Together.available
             label: qsTr("Preview your profile")

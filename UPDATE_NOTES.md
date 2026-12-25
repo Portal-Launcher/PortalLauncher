@@ -23,7 +23,11 @@ After 2.3.1.
 
 - **Look up any player.** Friends, "Search friends or any player": type any Minecraft name to see their skin, cape,
   previous names and Portal profile. They don't need Portal.
-- **Previous skins, capes and names on profiles.** Portal adds them when it sees a player change them.
+- **Previous names, skins and capes for every player.** Everyone can see them, like on NameMC. Previous names are on the
+  profile, with the day the player changed to each. Skins, capes and names are together in the profile's Wardrobe tab.
+  (service) (website)
+- **Hide a previous name or skin.** Press Hide on it in the wardrobe on your profile, and only you see it. Show brings it
+  back. Capes can't be hidden. (service)
 - **Followers.** Profiles show how many followers somebody has, and who they are. You choose who can see the list. Your
   friends and how many you have can be hidden completely.
 - **Cape names.** Every official cape says what it is called and how people got it.
@@ -38,17 +42,33 @@ After 2.3.1.
 - Home says when Play has to download something first, and about how much.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
   that world or server.
-- **Christmas and winter collections in Discover.** Mods, modpacks, shaders, textures and data packs for the holidays,
-  until January 3.
+- **Snow in winter.** From December 1 to January 15 it snows on Home, Statistics and profiles and piles up along the bottom.
+  Move the mouse through it to clear it, and push a big heap together for a surprise. On Friends it only falls. The snowflake
+  beside the notifications turns it off.
+- **Christmas badge.** Open Portal on December 25, by New York time, and it is yours. You can get it every year. (service)
+- **Christmas and winter collections in Discover,** picked by ZambieD. The Christmas ones are there on December 25, the
+  winter ones from December 26 to January 3. On these days Discover shows only them. Click the name to open the profile.
+- **Choose who sees your statistics.** Settings, Account, "Who sees your statistics": everyone, friends only or only you.
+  Your profile can stay open while your statistics don't.
 - **More collections in Discover,** such as "Hidden gems" and "Machines and automation".
 
 ### Changed
 
+- **A new Friends page.** Your friends are in a list on the left. Pick one and you see them large in what they are playing,
+  with Join, their profile and everything else right there. Point at Join and you step in beside them, in the skin you would
+  wear in that pack.
+- Under it is what the two of you share: packs you both have with the hours of each, when you last played together, friends
+  you have in common, and what they did lately. "All friends" shows everybody's activity.
+- Longer hints next to a button take a few short lines instead of one across the window, and an invite to a world names the pack.
+- Friends in the list say "Can join" or "Can ask" when you can get into their world.
+- Without friends yet, the Friends page shows how to add one and copies the link to your profile.
 - **Clearer words everywhere.** About 1,900 texts in the launcher and on the website were rewritten to be shorter and
   easier to understand, in all nine languages.
 - The guestbook on profiles is now called **Comments**.
 - Where a player is from and since when they play, use Portal and are your friend now stand in the big card of their
   profile, with their name and badges.
+- You no longer choose who sees your skins, names and capes. They are always public, except the names and skins you hide.
+  (service) (website)
 - Skins on profiles have two buttons, **Wear it** and **Save**. Click a skin again to see it without a cape.
 - "Hold" is now **Pin** for mods, and "Worlds you keep going together" are **Shared worlds**.
 - The language list only has the languages Portal is translated into.
@@ -58,12 +78,19 @@ After 2.3.1.
 - Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
 - Profiles no longer show how many people somebody follows. Only you see who you follow, under "Friends and followers" in
   the menu of your profile. (service) (website)
+- **Your profile is the page others see.** Edit profile no longer opens a form: you type your nickname, description and
+  location right on your banner and pick the background, cape and links under it, with the rest of your profile in view. You
+  can also click a line to change it. "View as" is always on top, so you can check what a friend or everyone sees.
+- Profiles show the most played packs first, with friends, links and comments beside them.
+- The shadow over the background of a profile takes its colour from the picture. You can turn it off when you choose your
+  background, and others see it that way too. (service)
 - **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.
 - Updates and low disk space are in the bell now. Home says it too when less than 2 GB is left.
 - With nobody online, friends take one line on Home.
-- The banner on Home is darkened in its picture's own colour and only behind the words. "Continue in ..." shows a larger
+- The banner on Home is darkened in its picture's own colour and only behind the words. Portal's own scenes and your
+  screenshots do it too. "Continue in ..." shows a larger
   picture of the world.
 - Play stays in the same place when an update or an invite shows up.
 - **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
@@ -73,6 +100,13 @@ After 2.3.1.
 
 ### Fixed
 
+- "See all" on a week's collections showed other collections too, and not all of the week's. (service)
+- "More like this" under a description lagged behind when you scrolled, and could cover the description when you opened a
+  mod for the first time.
+- "Reviews" on a mod's page could cover the install button.
+- In the list of versions, "Latest" and "Release" line up with the install button, and the dots are gone.
+- Comparing said that a friend shows no statistics when only their hours were there. It says now what is missing and why.
+- "Compare" was on profiles that show you nothing to compare.
 - A short review on a profile had a box that was much too big.
 - Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
 - Home cut off text and left half the page empty with one or two packs.
@@ -83,6 +117,7 @@ After 2.3.1.
 
 ### Removed
 
+- The switch between cards and rows on the Friends page. There is one list now.
 - Up for a game.
 - Interests on profiles ("Into building, redstone and farming"), in the launcher and on the website. What people had
   picked is deleted. (service)
@@ -100,6 +135,19 @@ After 2.3.1.
 
 ### Profiles (`launcher/qml/Portal/people/`)
 
+- Your own profile and everybody else's are one page, `ProfilePage.qml`. Keep them the same: what only you need goes into the
+  editing. The lines are written in `ProfileBanner.qml`, what is picked is in `ProfileEdit.qml`, which also holds the draft.
+- The website still edits a profile with a form.
+- "Background shadow" is kept as `pins.shadow` in the service, which is online. The website keeps the choice when it saves a
+  profile, but does not show or offer it yet.
+- Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
+- Names, skins and capes are always `everyone` in the service (`ALWAYS` in `people.ts`), whatever a launcher sends. Hiding is
+  `hideName`/`showName` and `hideSkin`/`showSkin` in `PATCH /people/me`. The launcher part needs that service.
+  **That service is not live yet (December 25, 2026).** It has to be before the next release, and the website with it.
+- A cape shows only after Portal has seen it worn, because Mojang names only the cape somebody wears. Owned capes that were
+  never worn are missing. The oldest name mostly has no date.
+  A date is when Portal or Crafty saw the change, so it can be late. For a player with an account, only their own launcher
+  adds skins and names, not the people who look them up.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
@@ -109,6 +157,26 @@ After 2.3.1.
 - Followers and Following stay shut for everyone until a launcher that knows them has saved a choice. `askLists` in
   `GET /people/me` says which are missing, `NoticeSources.qml` answers.
   The list of friends waits for the same choice, because 2.3.1 said that it is never shown.
+
+### A project's page in Discover (`DiscoverWebDescription.qml`)
+
+- The text scrolls inside its browser. At its end the browser itself moves up and "More like this" comes after it (`past`).
+  Never place anything by the browser's scroll position: it is a frame or more late.
+- Tried with a mouse wheel in the lab. Not tried: a touchpad, a controller, and dragging the scroll bar.
+
+### Friends page (`launcher/qml/Portal/friends/`)
+
+- `FriendsPage.qml` has the list and who is picked (`pick`), `FriendLead.qml` the picture, `FriendBetween.qml` what is under
+  it, `FriendWaiting.qml` the requests and invites, `FriendsBegin.qml` the page without friends.
+- `FriendsView.people` gives everybody a row of their own. Without it, whoever plays the same thing is one "session" row.
+- The rows' keys belong to `grip`, not to the list: a `ListView` gives the keyboard to the row it goes to.
+- A friend whose Minecraft name isn't known (only with friends from Modrinth) has no figure in the picture.
+- Tried in the lab with a mouse and a keyboard. Not tried: a controller, and joining a real friend's world from here.
+
+### Comparing with friends
+
+- Statistics are shown to friends by default. Blocks mined and such come from worlds on the player's own PC. Somebody who
+  only plays on servers has hours and nothing else.
 
 ### Deleting instances
 
@@ -131,6 +199,8 @@ After 2.3.1.
   soon after it. Somebody who was on a server first and in the world at the end still gets the whole time under the world.
 - Quick play's lists count rows (`model: rows.length`) so that a server answering does not draw them anew.
 - Open: a world kept first stays noted after its pack is deleted. A new one with the same folder names would start out first.
+- The banner's dark takes its colour from the left of the picture that is showing (`HomeShade`, `Feed.colorOf`), whatever
+  picture that is.
 - The banner shows a screenshot of a world only when Portal is sure where it was taken (`placeKey`). For a world still
   called "New World" that is often not the case, and the banner then stays as it is.
 - Home and an instance's own page can show the screenshots of the same pack at once. They share one book of stars and
@@ -149,12 +219,41 @@ After 2.3.1.
 - The branches `feature-upgrades` and `bug-hunt` change the same files. Whoever merges them keeps this layout and brings
   their fixes into it.
 
+### Snow (`launcher/ui/shell/SnowField.h`, `launcher/qml/Portal/controls/WinterSnow.qml`, `Winter.qml`)
+
+- It comes back every winter, from December 1 to January 15, by the PC's own date. The button and the switch in Settings,
+  Appearance are only there then, and not with Reduce motion.
+- A page gets it with one `WinterSnow {}` before its content, and with its name in `snowHere` (`Main.qml`) for the button.
+  Library, instances, Discover, Wardrobe and Settings have none on purpose: people work there. With `lies: false` it only falls.
+- All pages share one snow (`scene()` in `SnowField.cpp`), so it is still there on the next page. Only the page that is
+  looked at moves it on.
+- `Pile` is the snow itself and knows nothing of windows, `Drift` is the picture of it (`tests/SnowField_test.cpp`). What
+  falls is behind the page's content, what lies there and what the mouse throws up is before it.
+- There is a snowman in it: who sweeps a big heap together from both sides, with the ground beside it cleared, gets one after a
+  moment (`Pile::build`). It looks at the mouse, waves, and flies apart when somebody goes through it. There is one at a time.
+- The hills are others every day (`Pile::shape`). Now and then there is a gust of wind.
+- It takes no clicks and no hovers from what lies under it. It rests with a game or another window in front, after two
+  minutes without the mouse, with Reduce motion, and without a graphics card.
+- It moves some 30 times a second, and with every picture of the screen while somebody is in it (`updatePolish`).
+- Not tried on a 144 Hz screen.
+
+### The Christmas badge
+
+- The service gives it with the first call a signed-in launcher makes on December 25 in New York, every year, by its own
+  clock (`cameByChristmas` in `src/people.ts`). The PC's clock and time zone don't matter. It keeps the date of the first
+  time, and the owner can give it too.
+- Its chest is made of the same obsidian, violet and pale stone as the other badges. Only the ribbon is red.
+- Launchers up to 2.3.1 show it as "A badge", since they don't have its picture.
+
 ### Discover's collections (`launcher/discover/FrontPicks.cpp`)
 
 - The service's collections are what players see. The launcher's copy is for when the service cannot be reached, and it
   holds the translations, so the English has to be the same in both (`migrations/0040_better_collections.sql`).
-- The Christmas ones have an ID that starts with `xmas-`. The service never draws them by chance: they come only in a week
-  that was planned on the admin page. The launcher's own copy shows them from December 21 to January 3.
+- The Christmas ones have an ID that starts with `xmas-`, the winter ones with `winter-`. The service never draws them by
+  chance: `0042_holiday_curation.sql` plans both weeks. What changes in the middle of a week is in `week_changes`, and the
+  hourly job does it (UTC). The launcher's own copy goes by the day on the PC (`picksFor`).
+- A week with "fill" off is the whole list on every page, and "See all" shows nothing else.
+- Next year's holidays need new dates in the service. The launcher's copy comes back every year by itself.
 - Open: the launcher does not fetch the second file of a data pack that has its textures apart
   (`required-resource-pack`). Such data packs stay out of the collections until it does.
 - Not tried: starting the game with whole collections. They were checked on the projects' pages and version lists.

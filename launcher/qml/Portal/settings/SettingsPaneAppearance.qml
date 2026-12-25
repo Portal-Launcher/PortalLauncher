@@ -124,6 +124,16 @@ SettingsSection {
             settingKey: "reduceMotion"
             switchName: "reduceMotionSwitch"
         }
+
+        SettingsToggleRow {
+            label: qsTr("Snow")
+            description: qsTr("It snows on Home, Friends, Statistics and profiles until January 15. Move your mouse through the snow to clear it. The snowflake at the top turns it on and off too.")
+            keywords: "snow winter christmas holiday season flakes"
+            present: Winter.possible
+            store: Settings
+            settingKey: "snow"
+            switchName: "snowSwitch"
+        }
     }
 
     // A theme is looked at before it is used, in a dialog that is only made when one is opened.

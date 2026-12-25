@@ -279,7 +279,7 @@ class DiscoverFrontTest : public QObject {
     {
         const QDate day(2026, 6, 22);
         QList<Collection> own = ownCollections("modpack");
-        own.removeIf([](const Collection& one) { return one.id.startsWith("xmas-"); });
+        own.removeIf([](const Collection& one) { return one.id.startsWith("xmas-") || one.id.startsWith("winter-"); });
         QStringList first;
         for (int i = 0; i < own.size(); i++)
             first.append(picksFor("modpack", {}, day.addDays(i)).collections.at(0).id);
@@ -304,18 +304,30 @@ class DiscoverFrontTest : public QObject {
 
     void christmasComesAndGoes()
     {
+        const QStringList christmas{ "xmas-data", "xmas-mods", "xmas-packs", "xmas-textures" };
+        const QStringList winter{ "winter-data", "winter-packs", "winter-textures", "xmas-shaders", "xmas-winter" };
+        const auto holiday = [](const QString& id) { return id.startsWith("xmas-") || id.startsWith("winter-"); };
         for (const char* type : { "modpack", "mod", "shader", "resourcepack", "datapack" }) {
-            const auto xmas = [&](const QDate& day) {
+            for (const QDate& day : { QDate(2026, 12, 20), QDate(2026, 12, 24), QDate(2027, 1, 4), QDate(2027, 7, 1) }) {
+                const Picks picks = picksFor(type, {}, day);
+                QVERIFY2(picks.collections.size() >= 3 && picks.weekTitle.isEmpty(), type);
+                for (const Collection& one : picks.collections)
+                    QVERIFY2(!holiday(one.id) && one.by == "Portal", qPrintable(one.id));
+            }
+            for (const QDate& day : { QDate(2026, 12, 25), QDate(2026, 12, 26), QDate(2027, 1, 3) }) {
+                const bool first = day.day() == 25;
+                const Picks picks = picksFor(type, {}, day);
                 QStringList found;
-                for (const Collection& one : picksFor(type, {}, day).collections)
-                    found.append(one.id.startsWith("xmas-") ? "x" : "-");
-                return found;
-            };
-            for (const QDate& day : { QDate(2026, 12, 20), QDate(2027, 1, 4), QDate(2027, 7, 1) })
-                QVERIFY2(!xmas(day).contains("x") && xmas(day).size() >= 3, type);
-            for (const QDate& day : { QDate(2026, 12, 21), QDate(2026, 12, 24), QDate(2027, 1, 3) }) {
-                QVERIFY2(xmas(day).startsWith("x"), type);
-                QCOMPARE(xmas(day).lastIndexOf("x"), xmas(day).count("x") - 1);
+                for (const Collection& one : picks.collections) {
+                    found.append(one.id);
+                    QCOMPARE(one.by, QString("ZambieD"));
+                    QVERIFY(!one.byId.isEmpty() && !one.kind.isEmpty());
+                }
+                // All of it on every page and nothing else, the highlighted one first.
+                QCOMPARE(found.at(0), QString(first ? "xmas-mods" : "xmas-winter"));
+                found.sort();
+                QCOMPARE(found, first ? christmas : winter);
+                QCOMPARE(picks.weekTitle, QString(first ? "Merry Christmas" : "ZambieD's winter picks"));
             }
         }
     }

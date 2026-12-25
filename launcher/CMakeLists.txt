@@ -1592,6 +1592,8 @@ SET(LAUNCHER_SOURCES
     home/HomeRecorder.h
     home/HomeScan.cpp
     home/HomeScan.h
+    home/HomeShade.cpp
+    home/HomeShade.h
     home/HomeSessions.cpp
     home/HomeSessions.h
     ui/shell/HomeFeed.cpp
@@ -1613,6 +1615,8 @@ SET(LAUNCHER_SOURCES
     # People: what players show of themselves
     ui/shell/PeopleBackend.cpp
     ui/shell/PeopleBackend.h
+    ui/shell/SnowField.cpp
+    ui/shell/SnowField.h
     ui/shell/StatsBackend.cpp
     ui/shell/StatsBackend.h
     # Wardrobe: the 3D skin viewer and editor document, then the backend and the code under it

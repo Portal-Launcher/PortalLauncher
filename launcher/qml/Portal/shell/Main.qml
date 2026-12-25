@@ -273,11 +273,14 @@ Item {
         const plain = id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase()
         const under = person === null ? null : person.id === plain ? person.from : person
         personAhead = null
-        person = { id: plain, name: name, byKey: Pad.active, from: under, place: "overview", look: (how && how.look) || "", book: !!how && how.book === true, compare: !!how && how.compare === true, edit: !!how && how.edit === true,
+        person = { id: plain, name: name, byKey: Pad.active, from: under, place: how && how.place === "wardrobe" ? "wardrobe" : "overview", look: (how && how.look) || "", book: !!how && how.book === true, compare: !!how && how.compare === true, edit: !!how && how.edit === true,
                    seenAs: (how && how.seenAs) || "" }
         // The page is open already, on them or on somebody else, and only what it is opened for is new.
-        if (there)
+        if (there) {
+            if (person.place === "wardrobe")
+                there.place = "wardrobe"
             opened(there, false)
+        }
     }
     // What it was opened for is asked for once: coming back to it later is only coming back.
     function opened(there, byKey) {
@@ -897,6 +900,8 @@ Item {
         anchors.leftMargin: sidebar.targetWidth
         anchors.right: parent.right
         canGoBack: shell.trailIndex > 0 || shell.person !== null
+        // The pages with a WinterSnow.
+        snowHere: shell.person !== null || ["home", "friends", "stats"].indexOf(shell.page) >= 0
         canGoForward: shell.personAhead !== null || shell.trailIndex < shell.trail.length - 1
         sidebarCompact: shell.compactSidebar
         onBack: shell.back()
@@ -1824,6 +1829,13 @@ Item {
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
+        case "snow":
+            Winter.watched = true
+            if (c.on !== undefined)
+                Settings.snow = c.on
+            if (c.pass > 0)
+                Winter.passed(c.pass)
+            break
         case "friends": case "sharing": case "share": case "packUpdate": case "joinMods": case "worlds": case "crew": case "help":
             if (social.item) {
                 social.item.lab(c)

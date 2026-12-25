@@ -423,7 +423,7 @@ namespace {
 // Update automatically is not here: it belongs to this PC, shared with its installer.
 const char* const kKept[] = { "language",    "updateChannel",   "doubleClickAction", "closeWhenGameStarts", "theme",
                               "accent",      "reduceMotion",    "libraryView",         "libraryCovers",     "cardSize",            "consoleMode",
-                              "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks", "tellWorldMods" };
+                              "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks", "tellWorldMods", "snow" };
 
 // The tests of Portal that following `wanted` brings and following `now` does not.
 QStringList missingTests(const QString& now, const QString& wanted)

@@ -552,7 +552,7 @@ FocusScope {
     function reveal(item) {
         const p = item.mapToItem(flick.contentItem, 0, 0)
         const top = p.y - 20 - (item.revealAbove || 0)
-        const bottom = p.y + item.height + 20
+        const bottom = p.y + item.height + (snowing ? 60 : 20)    // above the snow
         const last = Math.max(0, flick.contentHeight - flick.height)
         let y = flick.contentY
         if (top < y)
@@ -577,7 +577,7 @@ FocusScope {
     function probe() {
         const win = page.Window.window
         const item = win ? win.activeFocusItem : null
-        const out = { scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
+        const out = { snow: snow.probe(), scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
         if (item) {
             const target = focusTarget(item)
             const p = target.mapToItem(flick, 0, 0)
@@ -747,12 +747,16 @@ FocusScope {
         }
     }
 
+    WinterSnow {
+        id: snow
+    }
+
     Flickable {
         id: flick
         objectName: "homeScroll"
         anchors.fill: parent
         contentWidth: width
-        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44
+        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44 + snow.room
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick

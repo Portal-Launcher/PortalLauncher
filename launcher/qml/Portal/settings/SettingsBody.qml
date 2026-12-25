@@ -512,7 +512,7 @@ FocusScope {
     // launcher again and see that it is still there, and what the window was handed.
     function probeValues() {
         const keys = ["language", "updateChannel", "doubleClickAction", "closeWhenGameStarts", "theme", "accent", "uiScale", "appliedUiScale",
-                      "reduceMotion", "libraryView", "sidebarCollapsed", "memoryMb", "windowMode", "windowWidth", "windowHeight", "javaAutomatic",
+                      "reduceMotion", "snow", "libraryView", "sidebarCollapsed", "memoryMb", "windowMode", "windowWidth", "windowHeight", "javaAutomatic",
                       "javaOverride", "consoleMode", "discordPresence", "discordApplicationId", "discordDetail", "showPlaying", "tellWorldMods", "optimizeResourcePacks",
                       "updateState", "updateVersion", "updateError", "autoUpdate", "systemMemoryMb", "recommendedMinMb", "recommendedMaxMb"]
         const values = {}

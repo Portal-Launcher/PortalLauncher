@@ -80,10 +80,9 @@ QtObject {
         button: qsTr("Read"), page: "person", args: { id: "me", book: true } }]
     onGuestsChanged: Notices.publish("guests", guests)
 
-    // Skins, comments and the lists of followers came later than the rest of the profile. They open for friends like
-    // everything else, and stay shut for whoever keeps their capes, all they wrote, or their friends to themselves.
-    // Nothing was noted before this is said.
-    readonly property var late: People.available && People.mine && People.mine.state === "ready" && People.mine.saving !== true && People.life.tell !== true ? (People.mine.ask || []).concat(People.mine.askLists || []) : []
+    // Comments and the lists of followers came later than the rest of the profile. They open for friends like everything
+    // else, and stay shut for whoever keeps all they wrote, or their friends, to themselves.
+    readonly property var late: People.available && People.mine && People.mine.state === "ready" && People.mine.saving !== true && People.life.tell !== true ? (People.mine.ask || []).concat(People.mine.askLists || []).filter(part => part !== "skins") : []
     property bool opened: false
     property bool openedLists: false
     onLateChanged: if (late.length > 0) Qt.callLater(openLate)
@@ -93,17 +92,24 @@ QtObject {
         const was = People.mine.who || {}
         const who = {}
         for (const part of late)
-            who[part] = (part === "skins" ? was.capes : part === "guests" ? was.words : was.friends) === "nobody" ? "nobody" : "friends"
-        opened = ["skins", "guests"].some(part => who[part] === "friends")
+            who[part] = (part === "guests" ? was.words : was.friends) === "nobody" ? "nobody" : "friends"
+        opened = who.guests === "friends"
         openedLists = who.followers === "friends"
         People.change({ who: who })
     }
-    readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can now see your skins and comment on your profile"),
-        detail: qsTr("Each new skin you wear is added to your profile. You can turn either off in Settings."), icon: "shirt", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
+    readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can now comment on your profile"),
+        detail: qsTr("You can turn that off in Settings."), icon: "notebook-pen", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
     onNewsChanged: Notices.publish("profile-late", news)
     readonly property var listNews: !openedLists ? [] : [{ key: "profile-lists", act: "see", weight: "soon", title: qsTr("Your profile now shows who your friends and followers are"),
         detail: qsTr("You can choose who sees each list in Settings."), icon: "users", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
     onListNewsChanged: Notices.publish("profile-lists", listNews)
+
+    // Up to 2.3.1 these had a setting. Said for a while to everybody who had a profile then, and gone once they took it off.
+    readonly property var looks: !(People.available && People.mine && People.mine.state === "ready" && (People.mine.who || {}).skins === "everyone"
+                                   && !(((People.mine.profile || {}).joined || 0) >= Date.UTC(2026, 11, 28))) ? [] : [{ key: "profile-looks", stamp: "1", act: "see", weight: "soon",
+        title: qsTr("Everyone can now see your previous names, skins and capes"), detail: qsTr("You can hide any previous name or skin on your profile."), icon: "shirt",
+        button: qsTr("Open"), page: "person", args: { id: "me", place: "wardrobe" }, until: Date.UTC(2027, 1, 1) }]
+    onLooksChanged: Notices.publish("profile-looks", looks)
 
     // A skin put on here is on your profile a minute later, without waiting for tomorrow.
     readonly property Connections worn: Connections {
