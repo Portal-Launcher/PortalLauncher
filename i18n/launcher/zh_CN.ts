@@ -13987,6 +13987,49 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>截图</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>值得一试的整合包</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>所有截图</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>截图</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>没有网络连接</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>无法加载整合包</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>联网后，这里会显示值得一试的整合包。</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>网站返回了错误。通常几分钟内就会恢复。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+</context>
+<context>
     <name>HomeWeek</name>
     <message>
         <source>%1 min</source>
