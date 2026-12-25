@@ -76,6 +76,8 @@ After 2.3.1.
 - A short review on a profile had a box that was much too big.
 - Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
 - Home cut off text and left half the page empty with one or two packs.
+- The Tab key went through Quick play on Home before it came to Play, and a pack did not show that it was selected.
+- A screenshot of a menu could be the banner on Home while there was one from the game.
 - Half of Home could be empty without internet. Your screenshots show there now, and it says when there is no connection. The packs come back by themselves.
 - The outline around a pack in Discover was cut off at the top when you used the keyboard.
 
@@ -133,6 +135,11 @@ After 2.3.1.
   language was changed since), your screenshots take their place, then "No connection" with Try again (`HomeShots.qml`).
   The packs come by themselves once the internet is back. Not tried: a controller, a screen reader, a real cable pulled out
   (tested with a web proxy that was switched off and on).
+- Tab goes banner, Quick play and friends, then the rows below (`keysAfterPageOrder` in `HomePage.qml`).
+- Open: with one pack and few screenshots, an old screenshot takes the large place beside Play, and packs to try take the
+  whole row under it.
+- Open: at 1000 x 700 only the tops of the pictures under Keep playing are in view.
+- Shared worlds on Home were tried with made-up worlds in the lab, not with two real players.
 - Open: "1 more" does not say what it hides. "1 more: a pack invite" would be better.
 - Not tried yet: a controller, and being signed out.
 - The branches `feature-upgrades` and `bug-hunt` change the same files. Whoever merges them keeps this layout and brings
