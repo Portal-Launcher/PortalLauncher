@@ -40230,10 +40230,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>gefolgt</translation>
     </message>
     <message>
-        <source>Friends since %1</source>
-        <translation>Befreundet seit %1</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1 kopiert</translation>
     </message>
@@ -40747,6 +40743,10 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Copied the link to this profile</source>
         <translation>Link zu diesem Profil kopiert</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Befreundet seit %1</translation>
     </message>
     <message>
         <source>Playing %1</source>

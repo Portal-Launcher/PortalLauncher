@@ -40230,10 +40230,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>seguindo</translation>
     </message>
     <message>
-        <source>Friends since %1</source>
-        <translation>Amizade desde %1</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1 copiado</translation>
     </message>
@@ -40747,6 +40743,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Copied the link to this profile</source>
         <translation>Link deste perfil copiado</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Amizade desde %1</translation>
     </message>
     <message>
         <source>Playing %1</source>

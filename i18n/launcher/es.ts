@@ -40230,10 +40230,6 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>siguiendo</translation>
     </message>
     <message>
-        <source>Friends since %1</source>
-        <translation>Amistad desde %1</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>Se copió %1</translation>
     </message>
@@ -40747,6 +40743,10 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>Copied the link to this profile</source>
         <translation>Se copió el enlace a este perfil</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Amistad desde %1</translation>
     </message>
     <message>
         <source>Playing %1</source>

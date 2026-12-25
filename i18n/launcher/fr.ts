@@ -40230,10 +40230,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>suivi(s)</translation>
     </message>
     <message>
-        <source>Friends since %1</source>
-        <translation>Amis depuis %1</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1 copié</translation>
     </message>
@@ -40747,6 +40743,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Copied the link to this profile</source>
         <translation>Lien vers ce profil copié</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Amis depuis %1</translation>
     </message>
     <message>
         <source>Playing %1</source>

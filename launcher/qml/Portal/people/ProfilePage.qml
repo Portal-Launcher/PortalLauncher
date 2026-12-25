@@ -421,6 +421,21 @@ FocusScope {
                 goesBy: page.typed ? page.typed.as : page.facts.as || ""
                 pronouns: page.typed ? page.typed.pronouns : page.facts.pronouns || ""
                 words: page.typed ? page.typed.words : page.facts.words || ""
+                facts: {
+                    const out = []
+                    const place = page.typed ? page.typed.place : page.facts.place || ""
+                    if (place.length > 0)
+                        out.push({ key: "place", icon: "map-pin", text: place })
+                    const since = PeopleWords.joined(page.facts.minecraft || 0, page.facts.joined || 0)
+                    if (since.minecraft.length > 0)
+                        out.push({ key: "minecraft", icon: "gamepad-2", text: since.minecraft })
+                    if (since.portal.length > 0)
+                        out.push({ key: "joined", icon: "calendar", text: since.portal })
+                    const friends = page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
+                    if (friends > 0)
+                        out.push({ key: "since", icon: "users", text: qsTr("Friends since %1").arg(PeopleWords.month(friends)) })
+                    return out
+                }
                 pack: page.wornPack
                 tone: page.keyLight
                 playing: page.friend !== null && page.friend.presence === "playing"
@@ -620,7 +635,6 @@ FocusScope {
                 ProfileFacts {
                     width: parent.width
                     profile: page.facts
-                    friendsSince: page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
                     lists: page.openLists
                     onListRequested: list => page.openFollows(list)
                     onCopyRequested: text => player.copy(text)

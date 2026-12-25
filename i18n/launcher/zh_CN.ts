@@ -39949,10 +39949,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>关注</translation>
     </message>
     <message>
-        <source>Friends since %1</source>
-        <translation>自 %1 起成为好友</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>已复制 %1</translation>
     </message>
@@ -40466,6 +40462,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Copied the link to this profile</source>
         <translation>已复制这份个人资料的链接</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>自 %1 起成为好友</translation>
     </message>
     <message>
         <source>Playing %1</source>
