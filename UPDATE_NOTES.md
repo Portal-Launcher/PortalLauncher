@@ -24,6 +24,9 @@ After 2.3.1.
 - **Your newest screenshot on Home.** With only a few packs, it stands beside Play and opens your screenshots.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
   that world or server.
+- **Christmas and winter collections in Discover.** Mods, modpacks, shaders, textures and data packs for the holidays,
+  until January 3.
+- **More collections in Discover,** such as "Hidden gems" and "Machines and automation".
 
 ### Changed
 
@@ -31,6 +34,10 @@ After 2.3.1.
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.
 - Play stays in the same place when an update or an invite shows up.
+- **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
+  does. The mod collections all work together on NeoForge 1.21.1.
+- (service) The new collections are live since December 24, 2026. In other languages they show in English until this
+  update is out.
 
 ### Fixed
 
@@ -59,3 +66,14 @@ After 2.3.1.
 - Not tried yet: a controller, and being signed out.
 - The branches `feature-upgrades` and `bug-hunt` change the same files. Whoever merges them keeps this layout and brings
   their fixes into it.
+
+### Discover's collections (`launcher/discover/FrontPicks.cpp`)
+
+- The service's collections are what players see. The launcher's copy is for when the service cannot be reached, and it
+  holds the translations, so the English has to be the same in both (`migrations/0040_better_collections.sql`).
+- The Christmas ones have an ID that starts with `xmas-`. The service never draws them by chance: they come only in a week
+  that was planned on the admin page. The launcher's own copy shows them from December 21 to January 3.
+- Open: the launcher does not fetch the second file of a data pack that has its textures apart
+  (`required-resource-pack`). Such data packs stay out of the collections until it does.
+- Not tried: starting the game with whole collections. They were checked on the projects' pages and version lists.
+- The branch `better-profiles` rewrites the old collection texts in `FrontPicks.cpp`. Keep the new ones when it is merged.
