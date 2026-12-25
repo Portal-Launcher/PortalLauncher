@@ -211,6 +211,7 @@ After 2.3.1.
 - The service gives it with the first call a signed-in launcher makes on December 25 in New York, every year, by its own
   clock (`cameByChristmas` in `src/people.ts`). The PC's clock and time zone don't matter. It keeps the date of the first
   time, and the owner can give it too.
+- Its chest is made of the same obsidian, violet and pale stone as the other badges. Only the ribbon is red.
 - Launchers up to 2.3.1 show it as "A badge", since they don't have its picture.
 
 ### Discover's collections (`launcher/discover/FrontPicks.cpp`)
