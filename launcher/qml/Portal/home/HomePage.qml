@@ -758,7 +758,7 @@ FocusScope {
     Loader {
         id: snowBehind
         anchors.fill: parent
-        active: page.snowing
+        active: snowFront.item !== null
         sourceComponent: SnowField {
             of: snowFront.item
         }
