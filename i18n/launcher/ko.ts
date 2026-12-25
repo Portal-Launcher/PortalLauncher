@@ -39950,10 +39950,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>팔로잉</translation>
     </message>
     <message>
-        <source>Friends since %1</source>
-        <translation>%1부터 친구</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1 복사함</translation>
     </message>
@@ -40467,6 +40463,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Copied the link to this profile</source>
         <translation>프로필 링크를 복사했어요</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>%1부터 친구</translation>
     </message>
     <message>
         <source>Playing %1</source>

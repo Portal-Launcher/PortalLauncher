@@ -39950,10 +39950,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>フォロー中</translation>
     </message>
     <message>
-        <source>Friends since %1</source>
-        <translation>%1からフレンド</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1をコピーしました</translation>
     </message>
@@ -40467,6 +40463,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Copied the link to this profile</source>
         <translation>プロフィールへのリンクをコピーしました</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>%1からフレンド</translation>
     </message>
     <message>
         <source>Playing %1</source>

@@ -34,6 +34,8 @@ After 2.3.1.
 - **Clearer words everywhere.** About 1,900 texts in the launcher and on the website were rewritten to be shorter and
   easier to understand, in all nine languages.
 - The guestbook on profiles is now called **Comments**.
+- Where a player is from and since when they play, use Portal and are your friend now stand in the big card of their
+  profile, with their name and badges.
 - Skins on profiles have two buttons, **Wear it** and **Save**. Click a skin again to see it without a cape.
 - "Hold" is now **Pin** for mods, and "Worlds you keep going together" are **Shared worlds**.
 - The language list only has the languages Portal is translated into.

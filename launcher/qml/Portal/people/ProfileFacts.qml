@@ -4,13 +4,12 @@ import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 import "PeopleLinks.js" as PeopleLinks
 
-// The few facts under the picture of a profile: how many people, where, since when, what they like to do, and where else
-// they are to be found. Only what there is; nothing here is ever an empty place.
+// The few facts under the picture of a profile: how many people, what they like to do, and where else they are to be
+// found. Where they are and since when stands in the picture. Only what there is; nothing here is ever an empty place.
 Column {
     id: facts
 
     property var profile: ({})
-    property real friendsSince: 0      // the two of you
     property var lists: []             // which of the counts open a list of people
 
     signal listRequested(string list)
@@ -101,15 +100,6 @@ Column {
             model: {
                 const out = []
                 const p = facts.profile
-                if ((p.place || "").length > 0)
-                    out.push({ key: "place", icon: "map-pin", text: p.place })
-                const since = PeopleWords.joined(p.minecraft || 0, p.joined || 0)
-                if (since.minecraft.length > 0)
-                    out.push({ key: "minecraft", icon: "calendar", text: since.minecraft })
-                if (since.portal.length > 0)
-                    out.push({ key: "joined", icon: since.minecraft.length > 0 ? "" : "calendar", text: since.portal })
-                if (facts.friendsSince > 0)
-                    out.push({ key: "since", icon: "users", text: qsTr("Friends since %1").arg(PeopleWords.month(facts.friendsSince)) })
                 const likes = PeopleLinks.likesLine(p.likes)
                 if (likes.length > 0)
                     out.push({ key: "likes", icon: "pickaxe", text: likes })

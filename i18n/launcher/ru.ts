@@ -40510,10 +40510,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>в подписках</translation>
     </message>
     <message>
-        <source>Friends since %1</source>
-        <translation>Вы друзья с %1</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>Скопировано: %1</translation>
     </message>
@@ -41027,6 +41023,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Copied the link to this profile</source>
         <translation>Ссылка на профиль скопирована</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Вы друзья с %1</translation>
     </message>
     <message>
         <source>Playing %1</source>
