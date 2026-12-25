@@ -107,11 +107,9 @@ Item {
 
         // What the instance already has is left out, and the list says how much.
         header: Item {
-            readonly property bool saying: Discover.hiddenCount > 0 && area.host.hideInstalled
-
             width: list.width
-            height: saying ? 40 : 0
-            visible: saying
+            height: Discover.hiddenCount > 0 && area.host.hideInstalled ? 40 : 0
+            visible: height > 0
 
             Row {
                 y: 6

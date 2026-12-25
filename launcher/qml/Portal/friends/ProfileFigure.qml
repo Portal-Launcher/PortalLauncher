@@ -258,7 +258,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: figure.gone ? qsTr("You can't link a Minecraft player to a deleted account.")
                     : !figure.canLink ? qsTr("Only a friend can be linked to a Minecraft player.")
-                    : qsTr("Link the Minecraft account %1 plays on to see their skin here. Portal then keeps a history of their names and skins.")
+                    : qsTr("Link %1's Minecraft account to see their skin here. Portal then keeps a history of their names and skins.")
                       .arg(figure.person.name || qsTr("they"))
                 role: "small"
                 color: Theme.textMuted
