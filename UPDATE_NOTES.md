@@ -31,6 +31,11 @@ After 2.3.1.
   then the ones taken in a world.
 - **What you did last time.** Home says when you last played, for how long and in which world.
 - **Your worlds as pictures.** Quick play on Home shows your last worlds with a picture from the game.
+- **Worlds you share with friends on Home.** They stand in Quick play and say who is playing or who played last. One click
+  joins or starts them.
+- **Keep a world first.** Right-click a world or server in Quick play and choose "Always show it first".
+- **New screenshots.** After you play, Home says how many screenshots you took. Click it to see them.
+- Home says when Play has to download something first, and about how much.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
   that world or server.
 - **Christmas and winter collections in Discover.** Mods, modpacks, shaders, textures and data packs for the holidays,
@@ -58,6 +63,8 @@ After 2.3.1.
 - Your week is on Home only when there is room for it. It is always in Statistics.
 - Updates and low disk space are in the bell now. Home says it too when less than 2 GB is left.
 - With nobody online, friends take one line on Home.
+- The banner on Home is darkened in its picture's own colour and only behind the words. "Continue in ..." shows a larger
+  picture of the world.
 - Play stays in the same place when an update or an invite shows up.
 - **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
   does. The mod collections all work together on NeoForge 1.21.1.
@@ -115,6 +122,8 @@ After 2.3.1.
   before friends.
 - Nothing is on Home twice: Quick play leaves out the world the banner offers, and Keep playing the packs whose worlds stand
   as pictures.
+- A shared world with no instance here is not in Quick play; it is answered on the Friends page.
+- What Play downloads first (`Feed::lookAtFiles`) counts only files whose size is known, and only for the pack played last.
 - "Last time" (`Feed::lastVisit`) names a world only when it was the only one saved in that time.
 - The banner shows a screenshot of a world only when Portal is sure where it was taken (`placeKey`). For a world still
   called "New World" that is often not the case, and the banner then stays as it is.
