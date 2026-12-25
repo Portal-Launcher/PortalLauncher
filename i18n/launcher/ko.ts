@@ -13559,18 +13559,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>팩 초대 %1개 대기 중</translation>
     </message>
     <message>
-        <source>%1 in %2 instances</source>
-        <translation>인스턴스 %2개에 %1</translation>
-    </message>
-    <message>
-        <source>%1 has a pack update</source>
-        <translation>%1에 팩 업데이트가 있어요</translation>
-    </message>
-    <message>
-        <source>%1 packs have an update</source>
-        <translation>팩 %1개에 업데이트가 있어요</translation>
-    </message>
-    <message>
         <source>%1 left on %2</source>
         <translation>%2에 %1 남음</translation>
     </message>
@@ -13597,18 +13585,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>A shared pack</source>
         <translation>공유 팩</translation>
-    </message>
-    <message>
-        <source>Updating now; the queue has each file</source>
-        <translation>업데이트 중이에요. 파일별 진행 상황은 대기열에 있어요</translation>
-    </message>
-    <message>
-        <source>Version %1 is ready.</source>
-        <translation>버전 %1이(가) 준비됐어요.</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is out.</source>
-        <translation>팩의 새 버전이 나왔어요.</translation>
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
@@ -13647,28 +13623,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>팩 참가</translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation>업데이트</translation>
-    </message>
-    <message>
-        <source>Update all</source>
-        <translation>모두 업데이트</translation>
-    </message>
-    <message>
         <source>Free up space</source>
         <translation>공간 확보</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>모드 업데이트 %Ln개</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>업데이트 %Ln개</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13807,16 +13763,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>플레이하면 먼저 %1을(를) 다운로드해요.</translation>
     </message>
     <message>
-        <source>Playing now, %1 in the last seven days</source>
-        <translation>플레이 중, 최근 7일 동안 %1</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>플레이 중</translation>
-    </message>
-    <message>
-        <source>%1, %2 in the last seven days</source>
-        <translation>%1, 최근 7일 동안 %2</translation>
     </message>
     <message>
         <source>%1 is playing this now</source>
@@ -13853,6 +13801,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Not played yet</source>
         <translation>아직 플레이 안 함</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %3에서 %2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 플레이</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -14159,8 +14117,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HomeShot</name>
     <message>
-        <source>Newest screenshot</source>
-        <translation>최신 스크린샷</translation>
+        <source>Screenshot</source>
+        <translation>스크린샷</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -14322,6 +14280,23 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
         <translation>Prism, MultiMC, CurseForge, Modrinth App 등</translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln명 온라인</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <translation>오프라인</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -27828,6 +27803,22 @@ Your own files are never modified.</source>
     <message>
         <source>Portal %1</source>
         <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>%1 left on %2</source>
+        <translation>%2에 %1 남음</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice and make room.</source>
+        <translation>중복 저장된 모드와 팩을 찾아 공간을 확보하세요.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>공간 확보</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>

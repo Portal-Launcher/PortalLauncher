@@ -13630,18 +13630,6 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>%1 convites de pack esperando</translation>
     </message>
     <message>
-        <source>%1 in %2 instances</source>
-        <translation>%1 em %2 instâncias</translation>
-    </message>
-    <message>
-        <source>%1 has a pack update</source>
-        <translation>%1 tem uma atualização do pack</translation>
-    </message>
-    <message>
-        <source>%1 packs have an update</source>
-        <translation>%1 packs têm atualização</translation>
-    </message>
-    <message>
         <source>%1 left on %2</source>
         <translation>Restam %1 em %2</translation>
     </message>
@@ -13668,18 +13656,6 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     <message>
         <source>A shared pack</source>
         <translation>Um pack compartilhado</translation>
-    </message>
-    <message>
-        <source>Updating now; the queue has each file</source>
-        <translation>Atualizando agora; a fila mostra cada arquivo</translation>
-    </message>
-    <message>
-        <source>Version %1 is ready.</source>
-        <translation>A versão %1 está pronta.</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is out.</source>
-        <translation>Saiu uma versão mais nova do pack.</translation>
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
@@ -13718,30 +13694,8 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>Entrar no pack</translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation>Atualizar</translation>
-    </message>
-    <message>
-        <source>Update all</source>
-        <translation>Atualizar tudo</translation>
-    </message>
-    <message>
         <source>Free up space</source>
         <translation>Liberar espaço</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>%Ln atualização de mod</numerusform>
-            <numerusform>%Ln atualizações de mods</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln atualização</numerusform>
-            <numerusform>%Ln atualizações</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13881,16 +13835,8 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>Ao jogar, %1 são baixados antes.</translation>
     </message>
     <message>
-        <source>Playing now, %1 in the last seven days</source>
-        <translation>Jogando agora, %1 nos últimos sete dias</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>Jogando agora</translation>
-    </message>
-    <message>
-        <source>%1, %2 in the last seven days</source>
-        <translation>%1, %2 nos últimos sete dias</translation>
     </message>
     <message>
         <source>%1 is playing this now</source>
@@ -13927,6 +13873,16 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     <message>
         <source>Not played yet</source>
         <translation>Ainda não jogada</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %2 em %3</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 de jogo</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -14236,8 +14192,8 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
 <context>
     <name>HomeShot</name>
     <message>
-        <source>Newest screenshot</source>
-        <translation>Captura de tela mais recente</translation>
+        <source>Screenshot</source>
+        <translation>Captura</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -14399,6 +14355,24 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
         <translation>Prism, MultiMC, CurseForge, Modrinth App e outros</translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln online</numerusform>
+            <numerusform>%Ln online</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <translation>offline</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -28027,6 +28001,22 @@ Seus próprios arquivos nunca são modificados.</translation>
     <message>
         <source>Portal %1</source>
         <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>%1 left on %2</source>
+        <translation>Restam %1 em %2</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice and make room.</source>
+        <translation>Encontre mods e packs guardados em dobro e libere espaço.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>Liberar espaço</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>
