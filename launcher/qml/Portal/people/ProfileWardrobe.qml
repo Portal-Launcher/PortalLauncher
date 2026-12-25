@@ -75,8 +75,8 @@ Item {
         // Beside a long list it stays in view, so a cape picked at the bottom is seen on them.
         y: place.wide ? Math.max(0, Math.min(place.scrolled + Math.min(84, place.roomHigh - height - 24), lists.height - height)) : 0
         width: place.wide ? Math.round(Math.min(440, place.width * 0.38)) : place.width
-        // In a small window all of it fits under the head and the tabs, buttons included.
-        height: place.wide ? 600 : Math.max(280, Math.min(460, place.roomHigh - 272))
+        // All of it fits under the head and the tabs, buttons included.
+        height: place.wide ? Math.max(440, Math.min(600, place.roomHigh - 272)) : Math.max(280, Math.min(460, place.roomHigh - 272))
 
         // Calm: their own picture, far out of focus and dark, so nothing competes with the clothes.
         Item {
@@ -183,6 +183,10 @@ Item {
                 }
             }
             Flow {
+                id: ways
+                // One you wear now is in the game for everybody to see; one Portal's staff has to look at is not yours to show.
+                readonly property bool mayHide: place.mineToChange && People.available && place.look !== null && place.look.hash.length > 0 && !place.look.own
+                                                && (place.look.off ? true : !place.look.now && !place.look.hidden)
                 width: parent.width
                 spacing: 8
                 visible: place.cape.length === 0 && place.look !== null
@@ -206,6 +210,20 @@ Item {
                     text: qsTr("Save")
                     tip: qsTr("Saves a copy to your wardrobe")
                     onClicked: place.keep()
+                }
+                Button {
+                    objectName: "wardrobeHide"
+                    visible: ways.mayHide
+                    onArt: true
+                    iconName: place.look && place.look.off ? "eye" : "eye-off"
+                    text: place.look && place.look.off ? qsTr("Show") : qsTr("Hide")
+                    tip: place.look && place.look.off ? qsTr("Everyone will see this skin on your profile") : qsTr("Nobody else will see this skin on your profile")
+                    onClicked: {
+                        if (place.look.off)
+                            People.addSkins([{ hash: place.look.hash, slim: place.look.slim }])
+                        else
+                            People.removeSkin(place.look.hash)
+                    }
                 }
                 Button {
                     id: lookMore
@@ -266,8 +284,7 @@ Item {
                 topPadding: 12
                 width: parent.width
                 visible: text.length > 0
-                text: place.mineToChange ? (place.page.who.skins === "nobody" || !place.page.who.skins ? qsTr("Portal isn't saving your skins. You can turn that on in Settings, under Your profile.")
-                                                                                                  : qsTr("Every new skin you wear is added here. You can delete any of them."))
+                text: place.mineToChange ? qsTr("Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.")
                     : qsTr("Portal adds a skin when it sees %1 change it, so older ones can be missing.").arg(place.who)
                 role: "small"
                 color: Theme.textDim
@@ -279,7 +296,7 @@ Item {
             Button {
                 id: addOlder
                 objectName: "wardrobeAddOlder"
-                visible: place.mineToChange && People.available && place.older.length > 0 && !!place.page.who.skins && place.page.who.skins !== "nobody"
+                visible: place.mineToChange && People.available && place.older.length > 0
                 iconName: "plus"
                 text: qsTr("Add older skins")
                 onClicked: olderAsk.build().begin()
@@ -312,6 +329,17 @@ Item {
                     }
                 }
             }
+            Label {
+                topPadding: 12
+                width: parent.width
+                visible: place.mineToChange
+                text: qsTr("Everyone can see your capes. Portal adds a cape when it sees you wear it.")
+                role: "small"
+                color: Theme.textDim
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.25
+            }
         }
 
         ProfileNames {
@@ -321,7 +349,10 @@ Item {
             player: place.player
             said: place.page.names
             current: place.who
+            since: place.page.facts.nameSince || 0
             byMonth: place.page.stranger
+            told: place.page.shown
+            changing: place.mineToChange
         }
     }
 
@@ -354,7 +385,7 @@ Item {
             }
             MenuItem {
                 objectName: "lookRemove"
-                visible: place.mineToChange && place.look !== null && place.look.hash.length > 0 && !place.look.now
+                visible: place.mineToChange && place.look !== null && place.look.hash.length > 0 && place.look.own
                 height: visible ? implicitHeight : 0
                 text: qsTr("Delete from my profile")
                 iconName: "x"

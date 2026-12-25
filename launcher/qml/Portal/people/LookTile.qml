@@ -19,6 +19,7 @@ T.AbstractButton {
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Skin, %1").arg(tile.look.title || "")
+    Accessible.description: tile.look.hidden ? qsTr("Hidden") : ""
     Accessible.checked: tile.on
     Accessible.onPressAction: tile.click()
     Keys.onReturnPressed: tile.click()
@@ -38,12 +39,23 @@ T.AbstractButton {
             y: 16
             width: Math.min(parent.width - 16, 112)
             height: parent.height - 62
+            opacity: tile.look.hidden ? 0.4 : 1
             file: tile.look.file || ""
             slim: tile.look.slim === true
             shadow: false
             yaw: 24
             turnedYaw: -24
             turned: (tile.hovered || tile.visualFocus) && !Theme.reduceMotion
+        }
+        // Only on your own page: nobody else gets this one.
+        Icon {
+            visible: tile.look.hidden === true
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            y: 10
+            name: "eye-off"
+            size: 16
+            color: Theme.textMuted
         }
         Label {
             x: 8
