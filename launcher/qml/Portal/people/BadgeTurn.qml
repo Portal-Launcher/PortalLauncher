@@ -15,21 +15,18 @@ Item {
     property real turn: 0
     readonly property int count: 48
     readonly property int across: 8
-    // Between two views both are shown, the later one over the earlier by how far it has come.
-    readonly property real place: ((turn * count) % count + count) % count
-    readonly property int step: (fine ? Math.floor(place + 0.02) : Math.round(place)) % count
-    readonly property real toNext: Math.max(0, place - Math.floor(place + 0.02))
+    // Always one whole picture. Two of them over each other look blurred, while it turns and where it stops.
+    readonly property int step: ((Math.round(turn * count) % count) + count) % count
     readonly property string strips: known ? "../images/badges/" + badge : ""
 
     clip: true
 
     component Strip: Image {
-        property int at: view.step
         // The whole strip, moved so that one picture is under the window. Decoded once and shared by every size.
         width: view.width * view.across
         height: view.height * (view.count / view.across)
-        x: -(at % view.across) * view.width
-        y: -Math.floor(at / view.across) * view.height
+        x: -(view.step % view.across) * view.width
+        y: -Math.floor(view.step / view.across) * view.height
         asynchronous: true
         smooth: true
     }
@@ -43,13 +40,6 @@ Item {
         id: large
         visible: view.fine && status === Image.Ready
         source: (view.fine || view.soon) && view.strips ? view.strips + "-large.webp" : ""
-    }
-    Strip {
-        // The same picture again: the one after, coming in.
-        visible: large.visible && opacity > 0.02
-        source: visible || large.visible ? large.source : ""
-        at: (view.step + 1) % view.count
-        opacity: view.toNext
     }
     Icon {
         anchors.centerIn: parent
