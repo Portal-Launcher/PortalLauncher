@@ -60,7 +60,7 @@ Item {
     }
     StoreRail {
         id: rail
-        y: 62
+        y: 62 - bleed
         width: parent.width + bleed * 2
         height: parent.height - y
         front: page

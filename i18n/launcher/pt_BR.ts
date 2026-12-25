@@ -12591,20 +12591,8 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>Inicia o jogo já dentro de um mundo ou servidor</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>Os mundos e servidores em que você joga aparecem aqui, a um clique do jogo.</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>Precisa de atenção</translation>
-    </message>
-    <message>
-        <source>Nothing waiting: no updates, invites or problems.</source>
-        <translation>Nada pendente: nenhuma atualização, convite ou problema.</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>Nada pendente</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -12615,12 +12603,8 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>Todos os amigos</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>e mais %1 online</translation>
-    </message>
-    <message>
-        <source>Nobody is online right now. Friends who start playing show up here.</source>
-        <translation>Ninguém está online agora. Amigos que começarem a jogar aparecem aqui.</translation>
+        <source>No friends online</source>
+        <translation>Nenhum amigo online</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -12685,6 +12669,41 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     <message>
         <source>Open Friends</source>
         <translation>Abrir Amigos</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>Um pack para testar</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>Mostrar menos</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>mais %1</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>Continuar jogando</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>Packs para testar</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>Descobrir</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Anterior</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Próximo</translation>
     </message>
 </context>
 <context>
@@ -12753,14 +12772,6 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>%1, em %2</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>em %1</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1 ms</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>Offline</translation>
     </message>
@@ -12786,6 +12797,17 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     <message>
         <source>Library</source>
         <translation>Biblioteca</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>Captura de tela mais recente</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -12823,10 +12845,6 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>Nada jogado nos últimos sete dias</translation>
-    </message>
-    <message>
         <source>About the same as the seven before</source>
         <translation>Quase o mesmo que nos sete dias anteriores</translation>
     </message>
@@ -12839,36 +12857,24 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <translation>%1 a menos que nos sete dias anteriores</translation>
     </message>
     <message>
-        <source>Your last seven days</source>
-        <translation>Seus últimos sete dias</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>Tempo de jogo por dia, %1 nos últimos sete dias</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>Mais jogado, %1 nos últimos sete dias</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>Jogado nos últimos sete dias</translation>
-    </message>
-    <message>
-        <source>All statistics</source>
-        <translation>Todas as estatísticas</translation>
     </message>
     <message>
         <source>Nothing played</source>
         <translation>Nada jogado</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>e mais %1</translation>
+        <source>Last seven days</source>
+        <translation>Últimos sete dias</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>Mais jogado: %1</translation>
+        <source>Statistics</source>
+        <translation>Estatísticas</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>e mais %1</translation>
     </message>
 </context>
 <context>

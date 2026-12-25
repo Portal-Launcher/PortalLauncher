@@ -12515,20 +12515,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>세계나 서버 안에서 바로 게임을 시작해요</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>플레이한 세계와 서버가 여기에 표시돼요. 클릭 한 번이면 게임으로 들어가요.</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>확인 필요</translation>
-    </message>
-    <message>
-        <source>Nothing waiting: no updates, invites or problems.</source>
-        <translation>대기 중인 항목 없음: 업데이트, 초대, 문제가 없어요.</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>대기 중인 항목 없음</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -12539,12 +12527,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>모든 친구</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>외 %1명 온라인</translation>
-    </message>
-    <message>
-        <source>Nobody is online right now. Friends who start playing show up here.</source>
-        <translation>지금 온라인인 친구가 없어요. 플레이를 시작한 친구가 여기에 표시돼요.</translation>
+        <source>No friends online</source>
+        <translation>온라인 친구 없음</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -12609,6 +12593,41 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Open Friends</source>
         <translation>친구 열기</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>해 볼 만한 팩</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>간단히 보기</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>%1개 더</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>이어서 플레이</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>해 볼 만한 팩</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>탐색</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>이전</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>다음</translation>
     </message>
 </context>
 <context>
@@ -12677,14 +12696,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1, %2에 있음</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>%1에 있음</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1ms</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>오프라인</translation>
     </message>
@@ -12710,6 +12721,17 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Library</source>
         <translation>라이브러리</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>최신 스크린샷</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -12747,10 +12769,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>최근 7일 동안 플레이 기록 없음</translation>
-    </message>
-    <message>
         <source>About the same as the seven before</source>
         <translation>그 전 7일과 비슷함</translation>
     </message>
@@ -12763,36 +12781,24 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>그 전 7일보다 %1 적음</translation>
     </message>
     <message>
-        <source>Your last seven days</source>
-        <translation>최근 7일</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>일별 플레이 시간, 최근 7일 동안 %1</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>가장 많이 플레이함, 최근 7일 동안 %1</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>최근 7일간 플레이</translation>
-    </message>
-    <message>
-        <source>All statistics</source>
-        <translation>전체 통계</translation>
     </message>
     <message>
         <source>Nothing played</source>
         <translation>플레이 기록 없음</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>외 %1개</translation>
+        <source>Last seven days</source>
+        <translation>최근 7일</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>가장 많이 플레이: %1</translation>
+        <source>Statistics</source>
+        <translation>통계</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>외 %1개</translation>
     </message>
 </context>
 <context>
@@ -48197,7 +48203,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>Portal 계정에서는 끄기 전까지 켜져 있어요. 각 세션을 계정에 보관해요. 언제 얼마나 플레이했는지, 팩과 그 모드, 시작하는 데 걸린 시간, 접속한 공개 서버, 함께 플레이한 친구, 그리고 캔 블록이나 달성한 발전 과제 같은 Minecraft 자체 집계가 들어가요. 세계 이름, 시드, 좌표, 채팅은 절대 보관하지 않아요. 내 프로필의 시간과 숫자가 여기에서 나오고, Portal 관리자도 볼 수 있어요. 끄면 기록을 멈추고, '제거'를 누르면 보관된 기록을 삭제해요.</translation>
+        <translation>Portal 계정에서는 끄기 전까지 켜져 있어요. 각 세션을 계정에 보관해요. 언제 얼마나 플레이했는지, 팩과 그 모드, 시작하는 데 걸린 시간, 접속한 공개 서버, 함께 플레이한 친구, 그리고 캔 블록이나 달성한 발전 과제 같은 Minecraft 자체 집계가 들어가요. 세계 이름, 시드, 좌표, 채팅은 절대 보관하지 않아요. 내 프로필의 시간과 숫자가 여기에서 나오고, Portal 관리자도 볼 수 있어요. 끄면 기록을 멈추고, &apos;제거&apos;를 누르면 보관된 기록을 삭제해요.</translation>
     </message>
     <message>
         <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>

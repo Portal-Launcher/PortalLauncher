@@ -34,7 +34,7 @@ HomeRow {
         return m === 0 ? qsTr("%1 h").arg(h) : qsTr("%1 h %2 min").arg(h).arg(m)
     }
 
-    implicitHeight: 52
+    implicitHeight: 46
     inner: join
 
     Accessible.role: Accessible.ListItem
@@ -46,23 +46,23 @@ HomeRow {
     HomeFace {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
-        size: 34
+        size: 32
         name: row.friend ? row.friend.name : ""
         image: row.friend && row.friend.avatar ? row.friend.avatar : ""
         presence: row.friend && row.friend.idle === true && !row.playing ? "away" : "online"
     }
 
     Label {
-        x: 56
-        y: 8
+        x: 52
+        y: 5
         width: Math.max(40, (join.visible ? join.x - 12 : parent.width - 12) - x)
         text: row.friend ? row.friend.name : ""
         role: "strong"
     }
 
     Row {
-        x: 56
-        y: 29
+        x: 52
+        y: 25
         spacing: 6
 
         Icon {
@@ -73,7 +73,7 @@ HomeRow {
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
-            width: Math.min(implicitWidth, Math.max(40, (join.visible ? join.x - 12 : row.width - 12) - 56 - (row.playing ? 19 : 0) - (since.visible ? since.width + 6 : 0)))
+            width: Math.min(implicitWidth, Math.max(40, (join.visible ? join.x - 12 : row.width - 12) - 52 - (row.playing ? 19 : 0) - (since.visible ? since.width + 6 : 0)))
             text: !row.friend ? "" : row.together ? qsTr("With you in %1").arg(row.friend.playing) : row.playing ? row.friend.playing : row.friend.idle === true ? qsTr("Away") : qsTr("Online")
             role: "small"
             color: row.playing ? Theme.textMuted : Theme.textDim

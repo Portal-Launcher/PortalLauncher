@@ -10,8 +10,10 @@ ListView {
     required property var items
     required property real cardWidth
     required property int across
+    // Of words under each name.
+    property int lines: 2
 
-    // The focus ring stands a little outside a card.
+    // The focus ring stands a little outside a card. Whoever places the row sets it this much further up and left.
     readonly property int bleed: 4
 
     orientation: ListView.Horizontal
@@ -44,7 +46,10 @@ ListView {
         id: card
         required property int index
         width: rail.cardWidth
-        height: rail.height
+        // A list sets the place of its cards itself, so they are moved down in what is drawn.
+        transform: Translate { y: rail.bleed }
+        height: rail.height - rail.bleed
+        lines: rail.lines
         entry: rail.items[index]
         onOpened: rail.front.opened(hit, card)
         onInstallRequested: anchor => rail.front.installRequested(hit, anchor)

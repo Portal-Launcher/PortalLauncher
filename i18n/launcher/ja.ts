@@ -12515,20 +12515,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>ワールドやサーバーに直接入ってゲームを起動</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>プレイしたワールドやサーバーがここに表示され、ワンクリックでゲームに入れます。</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>要確認</translation>
-    </message>
-    <message>
-        <source>Nothing waiting: no updates, invites or problems.</source>
-        <translation>対応待ちなし：アップデート、招待、問題はありません。</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>対応待ちなし</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -12539,12 +12527,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>すべてのフレンド</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>ほか%1人がオンライン</translation>
-    </message>
-    <message>
-        <source>Nobody is online right now. Friends who start playing show up here.</source>
-        <translation>今はだれもオンラインではありません。フレンドがプレイを始めるとここに表示されます。</translation>
+        <source>No friends online</source>
+        <translation>オンラインのフレンドはいません</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -12609,6 +12593,41 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Open Friends</source>
         <translation>「フレンド」を開く</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>試してみたいパック</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>表示を減らす</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>ほか%1件</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>続きをプレイ</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>試してみたいパック</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>探す</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>前へ</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>次へ</translation>
     </message>
 </context>
 <context>
@@ -12677,14 +12696,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1（%2内）</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>%1内</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1 ms</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>オフライン</translation>
     </message>
@@ -12710,6 +12721,17 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Library</source>
         <translation>ライブラリ</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>最新のスクリーンショット</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
     </message>
 </context>
 <context>
@@ -12747,10 +12769,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1：%2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>直近7日間はプレイしていません</translation>
-    </message>
-    <message>
         <source>About the same as the seven before</source>
         <translation>前の7日間とほぼ同じ</translation>
     </message>
@@ -12763,36 +12781,24 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>前の7日間より%1少なめ</translation>
     </message>
     <message>
-        <source>Your last seven days</source>
-        <translation>直近7日間</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>日ごとのプレイ時間、直近7日間で%1</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>最もプレイしたもの、直近7日間で%1</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>過去7日間のプレイ</translation>
-    </message>
-    <message>
-        <source>All statistics</source>
-        <translation>すべての統計</translation>
     </message>
     <message>
         <source>Nothing played</source>
         <translation>プレイなし</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>ほか%1件</translation>
+        <source>Last seven days</source>
+        <translation>直近7日間</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>最多プレイ：%1</translation>
+        <source>Statistics</source>
+        <translation>統計</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>ほか%1件</translation>
     </message>
 </context>
 <context>
