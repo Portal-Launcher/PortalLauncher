@@ -164,13 +164,14 @@ void Pile::add(float y)
 {
     const float close = random();
     Flake flake;
-    flake.shape = close > 0.965F ? Shape::Star : close > 0.93F ? Shape::Crystal : close > 0.74F ? Shape::Cross : close > 0.4F ? Shape::Large : Shape::Small;
+    // Three sizes and three strengths: the smaller, the further away, and all of them weaker than the words before them.
+    flake.side = close > 0.93F ? 5.0F : close > 0.45F ? 3.0F : 2.0F;
     flake.x = random() * (m_width + 60) - 30;
     flake.y = y;
     flake.vy = (5 + 12 * close) * (0.85F + 0.3F * random());
     flake.size = 0.67F + close * 0.8F;
     flake.sway = random() * 6.28F;
-    flake.alpha = close > 0.74F ? 0.62F : close > 0.4F ? 0.48F : 0.36F;
+    flake.alpha = close > 0.74F ? 0.40F : close > 0.45F ? 0.34F : 0.26F;
     flake.depth = close;
     m_flakes.push_back(flake);
 }
@@ -293,7 +294,7 @@ void Pile::sweep(float dt, QPointF to)
             flake.vx = speed * (0.25F + 0.4F * random()) + (random() - 0.5F) * 34;
             flake.vy = -(7 + 22 * random() + std::abs(speed) * 0.04F);
             flake.size = 0.8F;
-            flake.shape = random() > 0.6F ? Shape::Large : Shape::Small;
+            flake.side = random() > 0.6F ? 3.0F : 2.0F;
             flake.alpha = 0.9F;
             flake.depth = 0.8F;
             flake.loose = true;
@@ -343,6 +344,17 @@ bool Drift::paint(const Pile& pile, bool dark)
     };
     even(m_now.data());
     even(m_now.data() + count);
+    // The bank behind shows in long stretches, not as crumbs on a floor that was just cleared.
+    const auto hidden = [this, count](int i) { return m_now[size_t(count + i)] <= m_now[size_t(i)] + (m_now[size_t(i)] < 3 ? 1 : 0); };
+    for (int from = 0; from < count;) {
+        int to = from + 1;
+        const bool none = hidden(from);
+        while (to < count && hidden(to) == none)
+            to++;
+        if (none || (to - from < 8 && from > 0 && to < count))
+            std::copy(m_now.begin() + from, m_now.begin() + to, m_now.begin() + count + from);
+        from = to;
+    }
     if (m_now == m_drawn && dark == m_dark && m_picture.width() == count)
         return false;
     std::swap(m_now, m_drawn);
@@ -366,15 +378,20 @@ bool Drift::paint(const Pile& pile, bool dark)
         const float away = std::clamp(float(at(i - 1) + at(i - 2) + at(i - 3) - at(i + 1) - at(i + 2) - at(i + 3)) / 9, -1.0F, 1.0F);
         const float wave = bump(i, 26, 6) * 1.1F + bump(i, 9, 7) * 0.5F;
         for (int y = 0; y < height; y++) {
-            const int deep = height - y;
+            // On a light page white alone has no edge: there a violet line runs along the top.
+            const int deep = height - y - (dark ? 0 : 1);
+            if (deep == 0) {
+                rows[size_t(y)][i] = look[away > 0.25F ? 4 : 3];
+                continue;
+            }
             if (deep == 1) {
                 rows[size_t(y)][i] = look[away > 0.25F ? 1 : 0];
                 continue;
             }
             const float under = float(deep);
             const float v = 0.75F + (under - 2) * 0.36F + wave * smooth(1, 4, under) + away * 1.1F * (1 - smooth(1, 7, under));
-            // Here and there it glitters.
-            const bool glint = deep > 2 && hashed(i, deep * 31 + 5) > 0.988F;
+            // Here and there it glitters, where the light still reaches.
+            const bool glint = deep > 2 && deep < 6 && hashed(i, deep * 31 + 5) > 0.994F;
             rows[size_t(y)][i] = glint ? look[0] : shade(v + ordered(i, y) * 0.55F, 0, 5);
         }
     }
@@ -418,11 +435,6 @@ class SnowNode : public QSGNode {
     bool piled = false;
 };
 
-// A flake close by, as the pixels it is made of.
-constexpr std::array<const char*, 3> kCross = { " o ", "o#o", " o " };
-constexpr std::array<const char*, 5> kCrystal = { "# # #", " ### ", "## ##", " ### ", "# # #" };
-constexpr std::array<const char*, 7> kStar = { "   #   ", " # # # ", "  ###  ", "#######", "  ###  ", " # # # ", "   #   " };
-
 // Puts squares of one colour into the picture, on whole pixels of the screen and never over the page's edge.
 class Brush {
    public:
@@ -438,24 +450,6 @@ class Brush {
     {
         side = std::max(1.0F, std::round(side * m_ratio)) / m_ratio;
         box(whole(x - side / 2), whole(y - side / 2), side, side, m_alpha);
-    }
-    template <size_t Rows>
-    void shape(const std::array<const char*, Rows>& lines, float x, float y, float point)
-    {
-        point = std::max(1.0F, std::round(point * m_ratio)) / m_ratio;
-        const float left = whole(x - point * float(Rows) / 2), top = whole(y - point * float(Rows) / 2);
-        for (size_t row = 0; row < Rows; row++) {
-            // Those beside each other are one.
-            for (size_t from = 0; from < Rows;) {
-                const char ink = lines[row][from];
-                size_t to = from + 1;
-                while (to < Rows && lines[row][to] == ink)
-                    to++;
-                if (ink != ' ')
-                    box(left + point * float(from), top + point * float(row), point * float(to - from), point, ink == 'o' ? m_alpha * 0.6F : m_alpha);
-                from = to;
-            }
-        }
     }
 
    private:
@@ -734,14 +728,14 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
     m_points.clear();
     // While another page has the snow, this one keeps what lies on it and nothing in the air.
     if (snow->m_shown > 0 && snow->mine()) {
-        // Pale violet far behind, white close by.
+        // The colours of what lies there: violet far behind, paler close by. What the pointer throws up is as white as the edge.
         const QColor behind = snow->m_dark ? QColor(0x96, 0x87, 0xce) : QColor(0xc0, 0xb4, 0xe4);
-        const QColor before = snow->m_dark ? QColor(0xfa, 0xf7, 0xff) : QColor(0x94, 0x83, 0xcc);
+        const QColor before = snow->m_dark ? (m_of ? QColor(0xf4, 0xf0, 0xfe) : QColor(0xd3, 0xc8, 0xf3)) : QColor(0x94, 0x83, 0xcc);
         Brush brush(m_points, w, h, ratio);
         for (const Flake& f : scene().pile.flakes()) {
             if (f.loose == (m_of != nullptr))
                 continue;
-            float alpha = f.alpha * snow->m_shown;
+            float alpha = f.alpha * snow->m_shown * (snow->m_dark || f.loose ? 1.0F : 1.35F);
             // Where nothing lies it is gone before it reaches the edge.
             if (!snow->m_lies)
                 alpha *= std::clamp((h - f.y * cell) / 90, 0.0F, 1.0F);
@@ -750,24 +744,7 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
             const float close = std::min(1.0F, f.depth * 1.2F);
             const auto tone = [close](int from, int to) { return int(float(from) + float(to - from) * close); };
             brush.colour(QColor(tone(behind.red(), before.red()), tone(behind.green(), before.green()), tone(behind.blue(), before.blue())), alpha);
-            const float x = f.x * cell, y = f.y * cell;
-            switch (f.shape) {
-                case Shape::Small:
-                    brush.square(x, y, 2);
-                    break;
-                case Shape::Large:
-                    brush.square(x, y, cell);
-                    break;
-                case Shape::Cross:
-                    brush.shape(kCross, x, y, 1.6F);
-                    break;
-                case Shape::Crystal:
-                    brush.shape(kCrystal, x, y, 1.6F);
-                    break;
-                case Shape::Star:
-                    brush.shape(kStar, x, y, 1.6F);
-                    break;
-            }
+            brush.square(f.x * cell, f.y * cell, f.side);
         }
     }
     if (node->geometry.vertexCount() != int(m_points.size()))

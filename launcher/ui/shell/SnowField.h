@@ -45,15 +45,12 @@ constexpr int kRows = 24;
 constexpr int kMostFlakes = 1200;
 constexpr int kMostPowder = 900;
 
-// What a flake looks like: a pixel far behind, and a little star close by.
-enum class Shape { Small, Large, Cross, Crystal, Star };
-
 struct Flake {
     float x = 0, y = 0, vx = 0, vy = 0;
     float size = 1;  // how much snow it is
     float sway = 0, alpha = 1;
     float depth = 0;  // from far behind to close by: the colour goes by it
-    Shape shape = Shape::Large;
+    float side = 3;  // how large it is drawn, in points of the page
     bool loose = false;  // thrown up by the pointer
 };
 
