@@ -11004,6 +11004,190 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
+    <name>FriendBetween</name>
+    <message>
+        <source>You and %1</source>
+        <translation>Вы и %1</translation>
+    </message>
+    <message>
+        <source>Shared pack, update ready</source>
+        <translation>Общая сборка, есть обновление</translation>
+    </message>
+    <message numerus="yes">
+        <source>Shared pack, %Ln changes</source>
+        <translation>
+            <numerusform>Общая сборка, %Ln изменение</numerusform>
+            <numerusform>Общая сборка, %Ln изменения</numerusform>
+            <numerusform>Общая сборка, %Ln изменений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared pack</source>
+        <translation>Общая сборка</translation>
+    </message>
+    <message>
+        <source>Last played together %1</source>
+        <translation>Последняя игра вместе: %1</translation>
+    </message>
+    <message>
+        <source>%1 knows them too</source>
+        <translation>%1 тоже среди общих друзей</translation>
+    </message>
+    <message>
+        <source>%1 know them too</source>
+        <comment>several people, as in &quot;Juniper and Novaa&quot;</comment>
+        <translation>%1 тоже знакомы</translation>
+    </message>
+    <message>
+        <source>Friends since %1</source>
+        <translation>Вы друзья с %1</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>Сообщить, когда можно зайти в мир друга</translation>
+    </message>
+    <message>
+        <source>Share a pack with them, and it shows up here.</source>
+        <translation>Поделитесь сборкой с другом, и она появится здесь.</translation>
+    </message>
+    <message>
+        <source>Recent activity</source>
+        <translation>Недавняя активность</translation>
+    </message>
+    <message>
+        <source>Only %1</source>
+        <translation>Только %1</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>Все друзья</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
+        <translation>Portal сейчас недоступен. Всё загрузится, когда он снова заработает.</translation>
+    </message>
+    <message>
+        <source>Nothing new.</source>
+        <translation>Ничего нового.</translation>
+    </message>
+    <message>
+        <source>Has a new skin</source>
+        <translation>Новый скин</translation>
+    </message>
+    <message>
+        <source>Recommends %1</source>
+        <translation>Рекомендует: %1</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t recommend %1</source>
+        <translation>Не рекомендует: %1</translation>
+    </message>
+    <message>
+        <source>Commented on your profile</source>
+        <translation>Новый комментарий в вашем профиле</translation>
+    </message>
+    <message>
+        <source>Packs you both have</source>
+        <translation>Сборки, которые есть у вас обоих</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>Сравнить</translation>
+    </message>
+    <message>
+        <source>A pack no longer listed</source>
+        <translation>Сборка, которой больше нет в каталоге</translation>
+    </message>
+    <message>
+        <source>%1, theirs %2</source>
+        <comment>&quot;54 hours, theirs 71&quot;: your time in a pack, and a friend&apos;s</comment>
+        <translation>%1, у друга %2</translation>
+    </message>
+</context>
+<context>
+    <name>FriendLead</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>Удалённая учётная запись</translation>
+    </message>
+    <message>
+        <source>You have this pack</source>
+        <translation>У вас есть эта сборка</translation>
+    </message>
+    <message>
+        <source>You were invited</source>
+        <translation>Вас пригласили</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have this pack</source>
+        <translation>У вас нет этой сборки</translation>
+    </message>
+    <message>
+        <source>Their world is open to friends</source>
+        <translation>Мир открыт для друзей</translation>
+    </message>
+    <message>
+        <source>In their own world. You can ask to join.</source>
+        <translation>В собственном мире. Можно попроситься в игру.</translation>
+    </message>
+    <message>
+        <source>You last played %1 together.</source>
+        <translation>В последний раз вы вместе играли в %1.</translation>
+    </message>
+    <message>
+        <source>%1 is playing %2</source>
+        <translation>%1 сейчас играет в %2</translation>
+    </message>
+    <message>
+        <source>%1 is playing</source>
+        <translation>Сейчас играет %1</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Нет на месте</translation>
+    </message>
+    <message>
+        <source>In Portal</source>
+        <translation>В Portal</translation>
+    </message>
+    <message>
+        <source>Last online %1</source>
+        <translation>В сети %1</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Не в сети</translation>
+    </message>
+    <message>
+        <source>Get this pack</source>
+        <translation>Получить эту сборку</translation>
+    </message>
+    <message>
+        <source>Find this pack</source>
+        <translation>Найти эту сборку</translation>
+    </message>
+    <message>
+        <source>Opens %1 in Discover, at the version they play</source>
+        <translation>Откроет %1 в Каталоге на версии, в которую играет друг</translation>
+    </message>
+    <message>
+        <source>Search Discover for %1</source>
+        <translation>Искать %1 в Каталоге</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>Пригласить в сборку</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Профиль</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+</context>
+<context>
     <name>FriendNotesDialog</name>
     <message>
         <source>Your notes on %1</source>
@@ -11052,6 +11236,37 @@ Are you sure you want to do this?</source>
     <message>
         <source>Save</source>
         <translation>Сохранить</translation>
+    </message>
+</context>
+<context>
+    <name>FriendPick</name>
+    <message>
+        <source>Deleted account</source>
+        <translation>Удалённая учётная запись</translation>
+    </message>
+    <message>
+        <source>Can ask</source>
+        <translation>По запросу</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>Можно войти</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Нет на месте</translation>
+    </message>
+    <message>
+        <source>In Portal</source>
+        <translation>В Portal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>Избранное</translation>
     </message>
 </context>
 <context>
@@ -11466,116 +11681,6 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
-    <name>FriendRequests</name>
-    <message>
-        <source>Friend requests</source>
-        <translation>Заявки в друзья</translation>
-    </message>
-    <message>
-        <source>Requests you sent</source>
-        <translation>Отправленные заявки</translation>
-    </message>
-    <message>
-        <source>Asked %1</source>
-        <translation>Заявка пришла %1</translation>
-    </message>
-    <message>
-        <source>You asked %1</source>
-        <translation>Вы отправили заявку %1</translation>
-    </message>
-    <message>
-        <source>%1 wants to be friends</source>
-        <translation>%1 хочет добавить вас в друзья</translation>
-    </message>
-    <message>
-        <source>Request sent to %1</source>
-        <translation>Заявка отправлена: %1</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>Отклонить</translation>
-    </message>
-    <message>
-        <source>Decline %1</source>
-        <translation>Отклонить %1</translation>
-    </message>
-    <message>
-        <source>Accept</source>
-        <translation>Принять</translation>
-    </message>
-    <message>
-        <source>Accept %1</source>
-        <translation>Принять %1</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
-    </message>
-    <message>
-        <source>Cancel request to %1</source>
-        <translation>Отменить заявку для %1</translation>
-    </message>
-    <message>
-        <source>Show fewer</source>
-        <translation>Свернуть</translation>
-    </message>
-    <message numerus="yes">
-        <source>Show %Ln more</source>
-        <translation>
-            <numerusform>Показать ещё %Ln</numerusform>
-            <numerusform>Показать ещё %Ln</numerusform>
-            <numerusform>Показать ещё %Ln</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>FriendRow</name>
-    <message>
-        <source>Deleted account</source>
-        <translation>Удалённая учётная запись</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>Account deleted</source>
-        <translation>Учётная запись удалена</translation>
-    </message>
-    <message>
-        <source>Deleted Modrinth account</source>
-        <translation>Удалённая учётная запись Modrinth</translation>
-    </message>
-    <message>
-        <source>Away</source>
-        <translation>Нет на месте</translation>
-    </message>
-    <message>
-        <source>Online</source>
-        <translation>В сети</translation>
-    </message>
-    <message>
-        <source>Last online %1</source>
-        <translation>В сети %1</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>Не в сети</translation>
-    </message>
-    <message>
-        <source>Favorite. %1</source>
-        <translation>В избранном. %1</translation>
-    </message>
-    <message>
-        <source>Invite to a pack</source>
-        <translation>Пригласить в сборку</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>Ещё</translation>
-    </message>
-</context>
-<context>
     <name>FriendSectionHeader</name>
     <message>
         <source>%1, %2</source>
@@ -11591,50 +11696,113 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
-    <name>FriendTile</name>
+    <name>FriendWaiting</name>
     <message>
-        <source>Deleted account</source>
-        <translation>Удалённая учётная запись</translation>
+        <source>Decline</source>
+        <translation>Отклонить</translation>
     </message>
     <message>
-        <source>Account deleted</source>
-        <translation>Учётная запись удалена</translation>
+        <source>Friend request</source>
+        <translation>Заявка в друзья</translation>
     </message>
     <message>
-        <source>Deleted Modrinth account</source>
-        <translation>Удалённая учётная запись Modrinth</translation>
+        <source>Accept</source>
+        <translation>Принять</translation>
     </message>
     <message>
-        <source>Away</source>
-        <translation>Нет на месте</translation>
+        <source>Accept %1</source>
+        <translation>Принять %1</translation>
     </message>
     <message>
-        <source>Online</source>
-        <translation>В сети</translation>
+        <source>Decline %1</source>
+        <translation>Отклонить %1</translation>
     </message>
     <message>
-        <source>Last online %1</source>
-        <translation>В сети %1</translation>
+        <source>%1 wants to be friends</source>
+        <translation>%1 хочет добавить вас в друзья</translation>
     </message>
     <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
+        <source>Invites you to %1</source>
+        <translation>Приглашает вас в %1</translation>
     </message>
     <message>
-        <source>Offline</source>
-        <translation>Не в сети</translation>
+        <source>You are invited to this pack</source>
+        <translation>Вас пригласили в эту сборку</translation>
     </message>
     <message>
-        <source>Favorite. %1</source>
-        <translation>В избранном. %1</translation>
+        <source>Install</source>
+        <translation>Установить</translation>
     </message>
     <message>
-        <source>More</source>
-        <translation>Ещё</translation>
+        <source>Install %1</source>
+        <translation>Установить %1</translation>
     </message>
     <message>
-        <source>Invite to a pack</source>
-        <translation>Пригласить в сборку</translation>
+        <source>Decline the invite to %1</source>
+        <translation>Отклонить приглашение в %1</translation>
+    </message>
+    <message>
+        <source>%1 invited you to %2</source>
+        <translation>%1 приглашает вас в %2</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Свернуть</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>Показать ещё %Ln</numerusform>
+            <numerusform>Показать ещё %Ln</numerusform>
+            <numerusform>Показать ещё %Ln</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FriendsBegin</name>
+    <message>
+        <source>Play with friends</source>
+        <translation>Играйте с друзьями</translation>
+    </message>
+    <message>
+        <source>Add someone by their Minecraft name. If they don&apos;t use Portal yet, your request waits for them.</source>
+        <translation>Добавьте друга по имени в Minecraft. Если Portal у него ещё нет, заявка его дождётся.</translation>
+    </message>
+    <message>
+        <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
+        <translation>Добавьте человека по имени пользователя Modrinth. Вы увидите, когда он в сети и во что играет.</translation>
+    </message>
+    <message>
+        <source>Add friend</source>
+        <translation>Добавить друга</translation>
+    </message>
+    <message>
+        <source>Copy link to your profile</source>
+        <translation>Копировать ссылку на ваш профиль</translation>
+    </message>
+    <message>
+        <source>Join their world</source>
+        <translation>Заходите в их мир</translation>
+    </message>
+    <message>
+        <source>One click, no server needed.</source>
+        <translation>Один клик, сервер не нужен.</translation>
+    </message>
+    <message>
+        <source>Play the same pack</source>
+        <translation>Играйте в одну сборку</translation>
+    </message>
+    <message>
+        <source>When you change something, they get the update.</source>
+        <translation>Если вы что-то измените, друзья получат обновление.</translation>
+    </message>
+    <message>
+        <source>See their profile</source>
+        <translation>Смотрите их профиль</translation>
+    </message>
+    <message>
+        <source>Their skins, favorite packs and statistics.</source>
+        <translation>Скины, любимые сборки и статистика.</translation>
     </message>
 </context>
 <context>
@@ -11927,14 +12095,6 @@ Are you sure you want to do this?</source>
         <translation>Друзья</translation>
     </message>
     <message>
-        <source>Your Portal account</source>
-        <translation>Ваша учётная запись Portal</translation>
-    </message>
-    <message>
-        <source>Your Modrinth account</source>
-        <translation>Ваша учётная запись Modrinth</translation>
-    </message>
-    <message>
         <source>Your Minecraft account, on Portal</source>
         <translation>Ваша учётная запись Minecraft в Portal</translation>
     </message>
@@ -11975,24 +12135,12 @@ Are you sure you want to do this?</source>
         <translation>Среди друзей нет совпадений с «%1»</translation>
     </message>
     <message>
-        <source>Only some of your friends are shown.</source>
-        <translation>Показаны не все друзья.</translation>
-    </message>
-    <message>
-        <source>If this is someone&apos;s Minecraft name, you can look them up.</source>
-        <translation>Если это чьё-то имя в Minecraft, можно найти этого игрока.</translation>
-    </message>
-    <message>
         <source>Turn on</source>
         <translation>Включить</translation>
     </message>
     <message>
         <source>Add friend</source>
         <translation>Добавить друга</translation>
-    </message>
-    <message>
-        <source>Check the spelling, or search by the pack someone is playing.</source>
-        <translation>Проверьте написание или ищите по сборке, в которую кто-то играет.</translation>
     </message>
     <message>
         <source>Open %1&apos;s profile</source>
@@ -12009,22 +12157,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Portal can&apos;t be reached</source>
         <translation>Нет связи с Portal</translation>
-    </message>
-    <message>
-        <source>No friends yet</source>
-        <translation>Друзей пока нет</translation>
-    </message>
-    <message>
-        <source>Add someone by their Minecraft name. If they do not use Portal yet, your request waits for them. You will see when they are online and what they are playing.</source>
-        <translation>Добавьте человека по имени в Minecraft. Если он ещё не пользуется Portal, ваша заявка его дождётся. Вы увидите, когда он в сети и во что играет.</translation>
-    </message>
-    <message>
-        <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
-        <translation>Добавьте человека по имени пользователя Modrinth. Вы увидите, когда он в сети и во что играет.</translation>
-    </message>
-    <message>
-        <source>Shared with friends</source>
-        <translation>Общее с друзьями</translation>
     </message>
     <message>
         <source>From Modrinth</source>
@@ -12057,10 +12189,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Show more players</source>
         <translation>Показать больше игроков</translation>
-    </message>
-    <message>
-        <source>Players you meet in your game show up here.</source>
-        <translation>Здесь появятся игроки, которых вы встречаете в игре.</translation>
     </message>
     <message>
         <source>Not signed in to Modrinth</source>
@@ -12159,14 +12287,6 @@ Are you sure you want to do this?</source>
         <translation>Найти игрока</translation>
     </message>
     <message>
-        <source>Show friends as cards</source>
-        <translation>Показать друзей карточками</translation>
-    </message>
-    <message>
-        <source>Show friends as a list</source>
-        <translation>Показать друзей списком</translation>
-    </message>
-    <message>
         <source>Search friends or any player</source>
         <translation>Поиск друзей и любых игроков</translation>
     </message>
@@ -12183,16 +12303,68 @@ Are you sure you want to do this?</source>
         <translation>Дело может быть в вашем подключении или в серверах Portal. Друзья снова появятся, когда Portal ответит, а игры продолжают работать.</translation>
     </message>
     <message>
-        <source>Recent activity</source>
-        <translation>Недавняя активность</translation>
-    </message>
-    <message>
         <source>Shared worlds</source>
         <translation>Общие миры</translation>
     </message>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>Ещё не в Portal. Появится у вас в друзьях после входа в Portal.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Search friends</source>
+        <translation>Поиск друзей</translation>
+    </message>
+    <message>
+        <source>No friends yet.</source>
+        <translation>Пока нет друзей.</translation>
+    </message>
+    <message>
+        <source>No friends yet. Players you meet in your game show up here too.</source>
+        <translation>Друзей пока нет. Игроки, которых вы встретите в игре, тоже появятся здесь.</translation>
+    </message>
+    <message>
+        <source>Requests you sent</source>
+        <translation>Отправленные заявки</translation>
+    </message>
+    <message>
+        <source>You asked %1</source>
+        <translation>Вы отправили заявку %1</translation>
+    </message>
+    <message>
+        <source>Cancel request to %1</source>
+        <translation>Отменить заявку для %1</translation>
+    </message>
+    <message>
+        <source>Seen %1</source>
+        <translation>Замечен %1</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>Link</source>
+        <translation>Привязать</translation>
+    </message>
+    <message>
+        <source>Add %1 as a friend</source>
+        <translation>Добавить %1 в друзья</translation>
+    </message>
+    <message>
+        <source>Link %1 to a friend</source>
+        <translation>Привязать %1 к другу</translation>
+    </message>
+    <message>
+        <source>Copied the link to your profile</source>
+        <translation>Ссылка на ваш профиль скопирована</translation>
+    </message>
+    <message>
+        <source>People who open it have to sign in, and only see what your profile shows them.</source>
+        <translation>Чтобы открыть её, нужно войти, и видно будет только то, что показывает ваш профиль.</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -32582,6 +32754,10 @@ Are you sure?</source>
         <translation>Сейчас в игре</translation>
     </message>
     <message>
+        <source>Playing</source>
+        <translation>Играет</translation>
+    </message>
+    <message>
         <source>Online</source>
         <translation>В сети</translation>
     </message>
@@ -44207,33 +44383,6 @@ Update now?</source>
     </message>
 </context>
 <context>
-    <name>RecentPlayerTile</name>
-    <message>
-        <source>Linked to %1</source>
-        <translation>Привязан к %1</translation>
-    </message>
-    <message>
-        <source>Seen %1</source>
-        <translation>Замечен %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln день</numerusform>
-            <numerusform>%Ln дня</numerusform>
-            <numerusform>%Ln дней</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Linked to %1. Seen in %2, %3.</source>
-        <translation>Привязан к %1. Замечен в «%2», %3.</translation>
-    </message>
-    <message>
-        <source>Seen in %1, %2. Select to link them to a friend.</source>
-        <translation>Замечен в «%1», %2. Выберите, чтобы привязать к другу.</translation>
-    </message>
-</context>
-<context>
     <name>ReportDialog</name>
     <message>
         <source>It is mean or hateful</source>
@@ -46241,57 +46390,6 @@ Are you sure?</source>
     <message>
         <source>Servers</source>
         <translation>Серверы</translation>
-    </message>
-</context>
-<context>
-    <name>SessionCard</name>
-    <message>
-        <source>Their world is open to friends</source>
-        <translation>Мир открыт для друзей</translation>
-    </message>
-    <message>
-        <source>In their own world. You can ask to join.</source>
-        <translation>В собственном мире. Можно попроситься в игру.</translation>
-    </message>
-    <message>
-        <source>Opens their profile</source>
-        <translation>Открывает профиль</translation>
-    </message>
-    <message>
-        <source>%1. Select to open their profile</source>
-        <translation>%1. Выберите, чтобы открыть профиль</translation>
-    </message>
-    <message>
-        <source>Only install</source>
-        <translation>Только установить</translation>
-    </message>
-    <message>
-        <source>Puts the pack in your library without joining</source>
-        <translation>Добавляет сборку в библиотеку, но не присоединяет вас к ней</translation>
-    </message>
-    <message>
-        <source>Decline</source>
-        <translation>Отклонить</translation>
-    </message>
-    <message>
-        <source>Decline the invite to %1</source>
-        <translation>Отклонить приглашение в %1</translation>
-    </message>
-    <message>
-        <source>Find this pack</source>
-        <translation>Найти эту сборку</translation>
-    </message>
-    <message>
-        <source>Get this pack</source>
-        <translation>Получить эту сборку</translation>
-    </message>
-    <message>
-        <source>Opens %1 in Discover, at the version they play</source>
-        <translation>Откроет %1 в Каталоге на версии, в которую играет друг</translation>
-    </message>
-    <message>
-        <source>Search Discover for %1</source>
-        <translation>Искать %1 в Каталоге</translation>
     </message>
 </context>
 <context>
