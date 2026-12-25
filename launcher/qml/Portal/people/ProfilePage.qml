@@ -794,7 +794,7 @@ FocusScope {
                     Label {
                         width: Math.min(parent.width, 460)
                         visible: !page.isFriend
-                        text: qsTr("Players choose who sees each part of their profile, and many have never opened Portal. Their skin and cape are what Minecraft shows.")
+                        text: qsTr("They either don't use Portal or keep their profile private. You can still see their skin, cape and names.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
