@@ -301,9 +301,9 @@ void map_christmas(vec3 q) {
     // it is full of light; while it is shut the light stands in the gap under the lid, even all round
     power = 1.35; put(cut_(k - vec3(0, -.9, 0), vec3(12.4, 1.4, 12.4), .1), PORTAL, vec4(k.xz * 1.35, k.y, 0.), PALE, 0.);
     float full = 1. - smoothstep(.0, .35, up);
-    if (full > .02) put(box(k - vec3(0, 1. + 2. * full, 0), vec3(12.9, 2. * full, 12.9), .1), SPARK, vec4(k, 0.), mix(vec3(.30, .05, .95), vec3(.95, .42, 1.), smoothstep(12.5, 0., min(abs(k.x), abs(k.z)))), 0.);
+    if (full > .02) put(max(box(k - vec3(0, 1. + 2.5 * full, 0), vec3(12.9, 2.5 * full, 12.9), .1), 11.7 - max(abs(k.x), abs(k.z))), SPARK, vec4(k, 0.), mix(vec3(.30, .05, .95), vec3(.95, .42, 1.), smoothstep(12.5, 0., min(abs(k.x), abs(k.z)))), 0.);
     // the lid
-    vec3 l = k - vec3(0, 9.0 + 8.2 * up, 0); l = turnY(turnZ(l, .20 * up), .34 * up); vec2 g = abs(l.x) > abs(l.z) ? l.zy : l.xy;
+    vec3 l = k - vec3(0, 10.3 + 6.9 * up, 0); l = turnY(turnZ(l, .20 * up), .34 * up); vec2 g = abs(l.x) > abs(l.z) ? l.zy : l.xy;
     bool top = l.y > 4.5; vec2 a = abs(l.xz);
     put(cut_(l, vec3(15.6, 4.9, 15.6), 1.2), TINT, vec4(l, 103.), (top ? max(a.x, a.y) > 13.6 : abs(l.y) > 3.4 || abs(g.x) > 13.6) ? WINE * 1.5 : RED, .20);
     float band = top ? min(a.x, a.y) : abs(g.x);
@@ -326,7 +326,8 @@ void map_christmas(vec3 q) {
         float n = float(i), h = fract(turn * 2. + n * .2 + .1), out_ = smoothstep(0., .4, h), a = (n < 4. ? n : 1.5) * 1.5707963 + .12;
         vec3 d = k - vec3(sin(a) * mix(9., 21.5, out_), 5.5 + 3. * out_ + 15. * smoothstep(.25, 1., h), cos(a) * mix(9., 21.5, out_));
         float s = (1.25 + .6 * hash12(vec2(n, 4.))) * sin(3.1415927 * h) * smoothstep(.35, .75, open_);
-        if (s > .05) put(box(turnY(d, .5 * n + turn * TAU), vec3(s), .15), SPARK, vec4(d, 0.), i % 2 == 0 ? vec3(.42, .24, .92) : vec3(.90, .40, .74), 0.);
+        vec3 c = turnY(d, .5 * n + turn * TAU), l_ = abs(c); float side = l_.y > max(l_.x, l_.z) ? 1.25 : l_.x > l_.z ? .55 : .85;    // lit from above, like the rest
+        if (s > .05) put(box(c, vec3(s), .15), SPARK, vec4(d, 0.), (i % 2 == 0 ? vec3(.42, .24, .92) : vec3(.90, .40, .74)) * side, 0.);
     }
     M.x *= .92;
 }
