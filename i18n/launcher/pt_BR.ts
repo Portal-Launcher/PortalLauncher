@@ -40288,6 +40288,46 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <source>In %1</source>
         <translation>Em %1</translation>
     </message>
+    <message>
+        <source>Add a nickname</source>
+        <translation>Adicionar apelido</translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation>Apelido</translation>
+    </message>
+    <message>
+        <source>Add pronouns</source>
+        <translation>Adicionar pronomes</translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation>Pronomes</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation>Mudar seu apelido</translation>
+    </message>
+    <message>
+        <source>Add a location</source>
+        <translation>Adicionar localização</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>Localização</translation>
+    </message>
+    <message>
+        <source>Add a description</source>
+        <translation>Adicionar descrição</translation>
+    </message>
+    <message>
+        <source>Change your description</source>
+        <translation>Mudar sua descrição</translation>
+    </message>
+    <message>
+        <source>Change your location</source>
+        <translation>Mudar sua localização</translation>
+    </message>
 </context>
 <context>
     <name>ProfileCapeTile</name>
@@ -40347,16 +40387,16 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>sua capa</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>Capa</translation>
+    </message>
+    <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>Você não pode mudar seu texto no momento</translation>
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
         <translation>A equipe do Portal removeu isso do seu perfil. Você ainda pode mudar seu fundo e sua capa.</translation>
-    </message>
-    <message>
-        <source>About you</source>
-        <translation>Sobre você</translation>
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
@@ -40373,34 +40413,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>your background</source>
         <translation>seu fundo</translation>
-    </message>
-    <message>
-        <source>Your Minecraft name is always shown above it.</source>
-        <translation>Seu nome no Minecraft sempre aparece acima.</translation>
-    </message>
-    <message>
-        <source>Nickname</source>
-        <translation>Apelido</translation>
-    </message>
-    <message>
-        <source>Pronouns</source>
-        <translation>Pronomes</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>Descrição</translation>
-    </message>
-    <message>
-        <source>%1 of 4 lines</source>
-        <translation>%1 de 4 linhas</translation>
-    </message>
-    <message>
-        <source>%1 of 300</source>
-        <translation>%1 de 300</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>Localização</translation>
     </message>
     <message>
         <source>Links</source>
@@ -40423,10 +40435,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Um dos cenários do Portal. Os packs que você joga também aparecem aqui.</translation>
     </message>
     <message>
-        <source>Cape on your profile</source>
-        <translation>Capa no seu perfil</translation>
-    </message>
-    <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
         <translation>Escolha uma capa para mostrar no seu perfil, ou nenhuma para mostrar a que você está usando.</translation>
     </message>
@@ -40437,6 +40445,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Deleting a name can&apos;t be undone.</source>
         <translation>Excluir um nome não pode ser desfeito.</translation>
+    </message>
+    <message>
+        <source>Background shadow</source>
+        <translation>Sombra do fundo</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -40889,16 +40901,8 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Estatísticas</translation>
     </message>
     <message>
-        <source>You may have more hours to add</source>
-        <translation>Talvez você tenha mais horas para adicionar</translation>
-    </message>
-    <message>
         <source>Previous skins</source>
         <translation>Skins anteriores</translation>
-    </message>
-    <message>
-        <source>Your top statistics</source>
-        <translation>Suas principais estatísticas</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -41125,6 +41129,14 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Recomenda %1, não recomenda %2</translation>
     </message>
     <message>
+        <source>Most played</source>
+        <translation>Mais jogados</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>Mostrar tudo</translation>
+    </message>
+    <message>
         <source>hours since %1</source>
         <translation>horas desde %1</translation>
     </message>
@@ -41147,14 +41159,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>All reviews</source>
         <translation>Todas as avaliações</translation>
-    </message>
-    <message>
-        <source>Everything you play</source>
-        <translation>Tudo o que você joga</translation>
-    </message>
-    <message>
-        <source>Everything they play</source>
-        <translation>Tudo o que essa pessoa joga</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -41235,14 +41239,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Nothing public on Portal</source>
         <translation>Nada público no Portal</translation>
-    </message>
-    <message>
-        <source>What you play</source>
-        <translation>O que você joga</translation>
-    </message>
-    <message>
-        <source>What they play</source>
-        <translation>O que essa pessoa joga</translation>
     </message>
     <message>
         <source>View as</source>
@@ -41534,6 +41530,25 @@ Status HTTP: %2</translation>
     <message>
         <source>Report this skin?</source>
         <translation>Denunciar esta skin?</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWordsField</name>
+    <message>
+        <source>Add a description</source>
+        <translation>Adicionar descrição</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>Descrição</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation>%1 de 4 linhas</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation>%1 de 300</translation>
     </message>
 </context>
 <context>

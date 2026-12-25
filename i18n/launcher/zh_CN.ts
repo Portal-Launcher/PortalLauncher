@@ -40006,6 +40006,46 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>In %1</source>
         <translation>在 %1 中</translation>
     </message>
+    <message>
+        <source>Add a nickname</source>
+        <translation>添加昵称</translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation>昵称</translation>
+    </message>
+    <message>
+        <source>Add pronouns</source>
+        <translation>添加人称代词</translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation>人称代词</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation>更改昵称</translation>
+    </message>
+    <message>
+        <source>Add a location</source>
+        <translation>添加所在地</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>所在地</translation>
+    </message>
+    <message>
+        <source>Add a description</source>
+        <translation>添加简介</translation>
+    </message>
+    <message>
+        <source>Change your description</source>
+        <translation>更改简介</translation>
+    </message>
+    <message>
+        <source>Change your location</source>
+        <translation>更改所在地</translation>
+    </message>
 </context>
 <context>
     <name>ProfileCapeTile</name>
@@ -40065,16 +40105,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>披风</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>披风</translation>
+    </message>
+    <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>你目前无法更改写下的内容</translation>
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
         <translation>Portal 工作人员已将它从你的个人资料中移除。你仍可以更改背景和披风。</translation>
-    </message>
-    <message>
-        <source>About you</source>
-        <translation>关于你</translation>
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
@@ -40091,34 +40131,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>your background</source>
         <translation>背景</translation>
-    </message>
-    <message>
-        <source>Your Minecraft name is always shown above it.</source>
-        <translation>你的 Minecraft 名称始终显示在它上方。</translation>
-    </message>
-    <message>
-        <source>Nickname</source>
-        <translation>昵称</translation>
-    </message>
-    <message>
-        <source>Pronouns</source>
-        <translation>人称代词</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>简介</translation>
-    </message>
-    <message>
-        <source>%1 of 4 lines</source>
-        <translation>%1/4 行</translation>
-    </message>
-    <message>
-        <source>%1 of 300</source>
-        <translation>%1/300</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>所在地</translation>
     </message>
     <message>
         <source>Links</source>
@@ -40141,10 +40153,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Portal 的场景之一。你玩的整合包也会显示在这里。</translation>
     </message>
     <message>
-        <source>Cape on your profile</source>
-        <translation>个人资料上的披风</translation>
-    </message>
-    <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
         <translation>选择要显示在个人资料上的披风。选择“无”则显示你正穿着的披风。</translation>
     </message>
@@ -40155,6 +40163,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Deleting a name can&apos;t be undone.</source>
         <translation>删除名字后无法撤销。</translation>
+    </message>
+    <message>
+        <source>Background shadow</source>
+        <translation>背景阴影</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -40607,16 +40619,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>统计</translation>
     </message>
     <message>
-        <source>You may have more hours to add</source>
-        <translation>你可能还有更多时长可以添加</translation>
-    </message>
-    <message>
         <source>Previous skins</source>
         <translation>以前的皮肤</translation>
-    </message>
-    <message>
-        <source>Your top statistics</source>
-        <translation>你的主要统计</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40843,6 +40847,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>推荐 %1 个，不推荐 %2 个</translation>
     </message>
     <message>
+        <source>Most played</source>
+        <translation>玩得最多</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>全部显示</translation>
+    </message>
+    <message>
         <source>hours since %1</source>
         <translation>小时，自 %1 起</translation>
     </message>
@@ -40865,14 +40877,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>All reviews</source>
         <translation>全部评价</translation>
-    </message>
-    <message>
-        <source>Everything you play</source>
-        <translation>你玩的全部内容</translation>
-    </message>
-    <message>
-        <source>Everything they play</source>
-        <translation>对方玩的全部内容</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -40953,14 +40957,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing public on Portal</source>
         <translation>在 Portal 上没有公开的内容</translation>
-    </message>
-    <message>
-        <source>What you play</source>
-        <translation>你在玩什么</translation>
-    </message>
-    <message>
-        <source>What they play</source>
-        <translation>对方在玩什么</translation>
     </message>
     <message>
         <source>View as</source>
@@ -41252,6 +41248,25 @@ HTTP 状态码：%2</translation>
     <message>
         <source>Report this skin?</source>
         <translation>举报这款皮肤？</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWordsField</name>
+    <message>
+        <source>Add a description</source>
+        <translation>添加简介</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>简介</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation>%1/4 行</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation>%1/300</translation>
     </message>
 </context>
 <context>
