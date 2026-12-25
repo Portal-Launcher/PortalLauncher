@@ -702,6 +702,9 @@ FocusScope {
 
                         Item {
                             id: panels
+                            // Tab goes through the banner first, then what stands beside it, then the rows below, each as a whole.
+                            readonly property bool keysAfterPage: true
+                            readonly property int keysAfterPageOrder: 1
                             // Worlds and servers first and friends at the foot: a friend coming online then never moves a
                             // world from under the pointer. Friends take what their rows or their one line need, and what is
                             // left goes to pictures from your own game, or to the worlds when it is too little for that.
@@ -1092,6 +1095,8 @@ FocusScope {
                     // What needs a decision: the first thing with its way out, and the rest a press away.
                     Rectangle {
                         id: strip
+                        readonly property bool keysAfterPage: true
+                        readonly property int keysAfterPageOrder: 2
                         property bool open: false
                         readonly property var rows: open ? page.attentionRows : page.attentionRows.slice(0, 1)
                         readonly property int others: page.attentionRows.length - 1
@@ -1164,6 +1169,8 @@ FocusScope {
                 }
 
                 HomeShelf {
+                    readonly property bool keysAfterPage: true
+                    readonly property int keysAfterPageOrder: 3
                     objectName: "homeShelfRoot"
                     Component.onCompleted: page.shelf = this
                     width: parent.width
@@ -1182,6 +1189,8 @@ FocusScope {
                 // One row of pictures for a library of a few: your own packs first, and packs to try in the places left.
                 Item {
                     id: few
+                    readonly property bool keysAfterPage: true
+                    readonly property int keysAfterPageOrder: 4
                     readonly property var own: page.smallLibrary ? page.shelfInstances : []
                     x: page.gutter
                     width: page.usable

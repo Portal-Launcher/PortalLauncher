@@ -182,6 +182,7 @@ FocusScope {
             width: shelf.cardWidth
             instance: modelData
             selected: list.activeFocus && ListView.isCurrentItem
+            focusRing: true
             menuOpen: shelf.menuInstance !== null && shelf.menuInstance === modelData
             onClicked: shelf.opened(modelData)
             onMenuRequested: (x, y) => shelf.menuRequested(modelData, card, x, y)
