@@ -13894,9 +13894,9 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message numerus="yes">
         <source>%Ln new screenshots</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%Ln nouvelle capture</numerusform>
+            <numerusform>%Ln nouvelles captures</numerusform>
         </translation>
     </message>
     <message>

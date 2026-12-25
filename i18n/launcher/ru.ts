@@ -13966,10 +13966,10 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message numerus="yes">
         <source>%Ln new screenshots</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%Ln новый скриншот</numerusform>
+            <numerusform>%Ln новых скриншота</numerusform>
+            <numerusform>%Ln новых скриншотов</numerusform>
         </translation>
     </message>
     <message>

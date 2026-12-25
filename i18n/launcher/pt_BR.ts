@@ -13894,9 +13894,9 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     </message>
     <message numerus="yes">
         <source>%Ln new screenshots</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%Ln captura nova</numerusform>
+            <numerusform>%Ln capturas novas</numerusform>
         </translation>
     </message>
     <message>
