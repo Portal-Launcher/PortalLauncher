@@ -6660,456 +6660,1708 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Slow days</source>
-        <translation>のんびりした日々</translation>
+        <source>Happy holidays</source>
+        <translation>ハッピーホリデー</translation>
     </message>
     <message>
-        <source>A role-playing world with its own lore and bosses</source>
-        <translation>独自の伝承とボスが待つロールプレイの世界</translation>
+        <source>Christmas and winter picks until January 3</source>
+        <translation>クリスマスと冬のおすすめ、1月3日まで</translation>
     </message>
     <message>
-        <source>Crash, survive the heat, and find out what happened</source>
-        <translation>墜落し、暑さを生き延び、何が起きたのかを突き止める</translation>
+        <source>Farming modpacks</source>
+        <translation>農業のModパック</translation>
     </message>
     <message>
-        <source>Almost a hundred biomes, built from the game&apos;s own blocks</source>
-        <translation>ゲーム本来のブロックで作られた、100近いバイオーム</translation>
+        <source>Grow crops, cook and keep animals at your own speed.</source>
+        <translation>作物を育て、料理をし、動物を飼う。自分のペースで楽しめます。</translation>
     </message>
     <message>
-        <source>Chairs, tables and shelves in every wood</source>
-        <translation>あらゆる木材の椅子、テーブル、棚</translation>
+        <source>Hundreds of quests about farming, cooking and building</source>
+        <translation>農業、料理、建築のクエストが数百種類</translation>
     </message>
     <message>
-        <source>Fantasy light, with colored lamps</source>
-        <translation>色とりどりのランプがともる幻想的な光</translation>
+        <source>Like Stardew Valley. Asks for a few extra mods at first start</source>
+        <translation>Stardew Valley風。初回起動時に追加のModがいくつか必要</translation>
     </message>
     <message>
-        <source>Relaxed packs about farming, cooking and exploring.</source>
-        <translation>農業、料理、探検をのんびり楽しむパックです。</translation>
+        <source>Crops follow the seasons, and there is countryside to explore</source>
+        <translation>季節で変わる作物と、探索できる田園地帯</translation>
     </message>
     <message>
-        <source>Farming, animals and fishing, inspired by Stardew Valley</source>
-        <translation>Stardew Valleyに着想を得た、農業、動物、釣り</translation>
+        <source>Slower progress, with adventures between harvests</source>
+        <translation>ゆっくり進む農業と、収穫の合間の冒険</translation>
     </message>
     <message>
-        <source>Farming with seasons and lots of cooking</source>
-        <translation>季節があり、料理も豊富な農業</translation>
+        <source>The mods from Sniff&apos;s 100 days on a farm video</source>
+        <translation>Sniffの動画「農場で100日」で使われたMod</translation>
     </message>
     <message>
-        <source>A small pack that is mostly about farming</source>
-        <translation>農業が中心の小さなパック</translation>
+        <source>Adventure modpacks</source>
+        <translation>冒険のModパック</translation>
     </message>
     <message>
-        <source>Beautiful landscapes and lots of building blocks</source>
-        <translation>美しい風景と豊富な建築ブロック</translation>
+        <source>Big worlds with quests, bosses and gear to earn.</source>
+        <translation>広い世界でクエストやボスに挑み、装備を集めます。</translation>
     </message>
     <message>
-        <source>New crops, recipes and building blocks</source>
-        <translation>新しい作物、レシピ、建築ブロック</translation>
+        <source>A fantasy RPG with its own story and talent tree</source>
+        <translation>独自の物語とタレントツリーがあるファンタジーRPG</translation>
     </message>
     <message>
-        <source>Quests, exploring and building a home</source>
-        <translation>クエスト、探検、家づくり</translation>
+        <source>Start with flint tools in a realistic medieval world</source>
+        <translation>リアルな中世の世界で、火打石の道具から始める</translation>
     </message>
     <message>
-        <source>Hiking and nature</source>
-        <translation>ハイキングと自然</translation>
+        <source>Follow quests through huge landscapes</source>
+        <translation>クエストを追って壮大な地形を旅する</translation>
     </message>
     <message>
-        <source>Story modpacks</source>
-        <translation>ストーリーのあるModパック</translation>
+        <source>More than 250 quests, with dragons and new bosses</source>
+        <translation>250以上のクエストに、ドラゴンと新しいボス</translation>
     </message>
     <message>
-        <source>Packs with quests and a story to follow.</source>
-        <translation>クエストとストーリーを進めるパックです。</translation>
+        <source>Tame and ride dragons, like in How to Train Your Dragon</source>
+        <translation>「ヒックとドラゴン」のように、ドラゴンを手なずけて乗れる</translation>
     </message>
     <message>
-        <source>Hand-made quests from the start</source>
-        <translation>最初から楽しめる手作りのクエスト</translation>
+        <source>Magic dimensions, and a kingdom of your own to build</source>
+        <translation>魔法のディメンションと、自分で築く王国</translation>
     </message>
     <message>
-        <source>Realistic medieval progression</source>
-        <translation>リアルな中世の進行</translation>
-    </message>
-    <message>
-        <source>Survive the Alaskan wilderness from an abandoned camp</source>
-        <translation>廃キャンプを拠点に、アラスカの大自然で生き残る</translation>
-    </message>
-    <message>
-        <source>Hard survival and exploring, with balanced progression</source>
-        <translation>進行バランスの取れた、手ごわいサバイバルと探検</translation>
+        <source>More than 280 mods with new bosses, dungeons and quests</source>
+        <translation>280以上のModで、新しいボス、ダンジョン、クエストを追加</translation>
     </message>
     <message>
         <source>Create modpacks</source>
         <translation>CreateのModパック</translation>
     </message>
     <message>
-        <source>Packs built around the Create mod and its machines.</source>
-        <translation>Create Modとその機械を中心にしたパックです。</translation>
+        <source>Machines, trains and factories built with the Create mod.</source>
+        <translation>CreateのModで機械、列車、工場を作ります。</translation>
     </message>
     <message>
-        <source>Close to vanilla, with Create added</source>
-        <translation>バニラに近く、Createを追加</translation>
+        <source>Vanilla with Create added, and an easy place to start</source>
+        <translation>バニラにCreateを加えた、始めやすいパック</translation>
     </message>
     <message>
-        <source>Skyblock with Create</source>
-        <translation>Createで遊ぶスカイブロック</translation>
+        <source>Create with more of the world to explore</source>
+        <translation>Createに加えて、世界の探索も充実</translation>
     </message>
     <message>
-        <source>A challenging Create pack with a long tech tree</source>
-        <translation>長い技術ツリーを持つ、手ごわいCreateのパック</translation>
+        <source>From Shalz&apos;s video series, with trains and airships</source>
+        <translation>Shalzの動画シリーズのパック。列車と飛行船も登場</translation>
     </message>
     <message>
-        <source>Create, with better exploring</source>
-        <translation>Createに、より充実した探検を</translation>
+        <source>Live on a train while the tracks appear ahead of you</source>
+        <translation>行く手に線路が現れる列車で暮らす</translation>
     </message>
     <message>
-        <source>Live on a train and build your base on it</source>
-        <translation>列車で暮らし、その上に拠点を作る</translation>
+        <source>Relaxed Create building in the snow</source>
+        <translation>雪の中でのんびりCreateの建築</translation>
     </message>
     <message>
-        <source>An unusual take on automation</source>
-        <translation>ひと味違う自動化</translation>
+        <source>Automation on a small, dead planet</source>
+        <translation>小さな死の惑星で自動化</translation>
     </message>
     <message>
-        <source>Build a city and survive in a frozen world</source>
-        <translation>凍った世界で都市を築いて生き残る</translation>
+        <source>Made to scare you, alone or with friends.</source>
+        <translation>1人でもフレンドとでも、怖さを味わえます。</translation>
+    </message>
+    <message>
+        <source>A horror story in chapters, with quests</source>
+        <translation>クエストで進む、章立てのホラーストーリー</translation>
+    </message>
+    <message>
+        <source>Explore the Backrooms with a flashlight and voice chat</source>
+        <translation>懐中電灯とボイスチャットでBackroomsを探索</translation>
+    </message>
+    <message>
+        <source>A difficult campaign made for co-op</source>
+        <translation>協力プレイ向けの難しいキャンペーン</translation>
+    </message>
+    <message>
+        <source>The Cave Dweller, the Man from the Fog and Herobrine</source>
+        <translation>Cave Dweller、Man from the Fog、ヒロブラインが登場</translation>
+    </message>
+    <message>
+        <source>Famous horror mods, and guns to defend yourself</source>
+        <translation>有名なホラーModと、身を守るための銃</translation>
+    </message>
+    <message>
+        <source>One-block survival with monsters around you</source>
+        <translation>モンスターに囲まれた1ブロックサバイバル</translation>
+    </message>
+    <message>
+        <source>Vanilla, but better</source>
+        <translation>バニラをもっと楽しく</translation>
+    </message>
+    <message>
+        <source>The Minecraft you know, with better looks and small new features.</source>
+        <translation>いつものMinecraftに、きれいな見た目とちょっとした新機能を。</translation>
+    </message>
+    <message>
+        <source>Higher FPS, animated mobs and nicer menus</source>
+        <translation>FPSが上がり、モブが生き生きと動き、メニューも見やすく</translation>
+    </message>
+    <message>
+        <source>More than 100 mods, with new biomes and jobs</source>
+        <translation>100以上のModで、新しいバイオームや職業を追加</translation>
+    </message>
+    <message>
+        <source>Hand-picked mods that all fit the normal game</source>
+        <translation>普段のゲームになじむ、厳選されたMod</translation>
+    </message>
+    <message>
+        <source>More than 75 new biomes and no quest book</source>
+        <translation>75以上の新しいバイオーム。クエストブックはなし</translation>
+    </message>
+    <message>
+        <source>You can remove it later and keep playing your world</source>
+        <translation>後から外しても、同じワールドで遊び続けられる</translation>
+    </message>
+    <message>
+        <source>A new take on survival, built with custom mods</source>
+        <translation>専用のModで作られた、新しい形のサバイバル</translation>
+    </message>
+    <message>
+        <source>Hundreds of mods reworked to feel like one game</source>
+        <translation>数百のModを調整し、1つのゲームのようにまとめたパック</translation>
+    </message>
+    <message>
+        <source>New Minecraft that looks like the old beta</source>
+        <translation>昔のベータ版のような見た目の新しいMinecraft</translation>
+    </message>
+    <message>
+        <source>Smooth animations everywhere. Needs a good PC</source>
+        <translation>あらゆる動きがなめらか。高性能なPCが必要</translation>
+    </message>
+    <message>
+        <source>Hard survival modpacks</source>
+        <translation>高難度サバイバルのModパック</translation>
+    </message>
+    <message>
+        <source>For players who find normal survival too easy.</source>
+        <translation>普通のサバイバルでは物足りない人向けです。</translation>
+    </message>
+    <message>
+        <source>RLCraft remade for a newer Minecraft</source>
+        <translation>RLCraftを新しいMinecraft向けに作り直したパック</translation>
+    </message>
+    <message>
+        <source>Realistic survival with thirst, warmth and new combat</source>
+        <translation>のどの渇き、体温、新しい戦闘があるリアルなサバイバル</translation>
+    </message>
+    <message>
+        <source>Stay warm and fed in the wild of Alaska</source>
+        <translation>アラスカの大自然で、寒さと空腹をしのぐ</translation>
+    </message>
+    <message>
+        <source>Crash on a desert planet with little water</source>
+        <translation>水の乏しい砂漠の惑星に不時着</translation>
+    </message>
+    <message>
+        <source>Zombies that learn to break and place blocks</source>
+        <translation>ブロックの壊し方や置き方を覚えるゾンビ</translation>
+    </message>
+    <message>
+        <source>Survive in a world overrun by parasites</source>
+        <translation>寄生生物だらけの世界で生き延びる</translation>
+    </message>
+    <message>
+        <source>Start on a raft in the middle of the ocean</source>
+        <translation>大海原に浮かぶいかだからスタート</translation>
+    </message>
+    <message>
+        <source>Cobblemon modpacks</source>
+        <translation>CobblemonのModパック</translation>
+    </message>
+    <message>
+        <source>Catch, train and battle Pokémon in Minecraft.</source>
+        <translation>Minecraftでポケモンを捕まえ、育て、バトルします。</translation>
+    </message>
+    <message>
+        <source>The official pack, and the best one to start with</source>
+        <translation>最初の1つに最適な公式パック</translation>
+    </message>
+    <message>
+        <source>A full Pokémon adventure with all 1,025 of them</source>
+        <translation>1,025種すべてのポケモンが登場する本格的な冒険</translation>
+    </message>
+    <message>
+        <source>Sail to new places as a Pokémon Ranger</source>
+        <translation>ポケモンレンジャーになって、新しい土地へ船出</translation>
+    </message>
+    <message>
+        <source>Cobblemon and the Create mod in one pack</source>
+        <translation>CobblemonとCreateを1つのパックで</translation>
+    </message>
+    <message>
+        <source>Pokémon cities, gyms and more than 1,500 trainers</source>
+        <translation>ポケモンの街やジムと、1,500人以上のトレーナー</translation>
+    </message>
+    <message>
+        <source>Farm with your Pokémon. Asks for a few extra mods at first start</source>
+        <translation>ポケモンと一緒に農業。初回起動時に追加のModがいくつか必要</translation>
+    </message>
+    <message>
+        <source>Runs well on slower PCs</source>
+        <translation>性能の低いPCでも快適に動く</translation>
+    </message>
+    <message>
+        <source>Modpacks for more FPS</source>
+        <translation>FPSを上げるModパック</translation>
+    </message>
+    <message>
+        <source>Normal Minecraft that runs faster.</source>
+        <translation>いつものMinecraftが軽くなります。</translation>
+    </message>
+    <message>
+        <source>Fast, with better graphics and OptiFine-style features</source>
+        <translation>高速で、画質も向上。OptiFine風の機能付き</translation>
+    </message>
+    <message>
+        <source>More FPS and a few useful extras</source>
+        <translation>FPSの向上と、便利な追加機能を少し</translation>
+    </message>
+    <message>
+        <source>Only makes the game faster, and looks the same</source>
+        <translation>見た目はそのまま、動作だけを高速化</translation>
+    </message>
+    <message>
+        <source>A replacement for OptiFine with shaders, zoom and capes</source>
+        <translation>シェーダー、ズーム、マントに対応したOptiFineの代わり</translation>
+    </message>
+    <message>
+        <source>Fast, with shaders, zoom and connected textures</source>
+        <translation>高速で、シェーダー、ズーム、つながるテクスチャに対応</translation>
+    </message>
+    <message>
+        <source>Christmas and winter modpacks</source>
+        <translation>クリスマスと冬のModパック</translation>
+    </message>
+    <message>
+        <source>Cozy holiday worlds, and hard winters to survive.</source>
+        <translation>心温まるホリデーの世界と、厳しい冬のサバイバル。</translation>
+    </message>
+    <message>
+        <source>A snowy world with holiday decorations everywhere</source>
+        <translation>どこを見てもホリデーの飾りがある雪の世界</translation>
+    </message>
+    <message>
+        <source>Relaxed winter survival with a little Christmas</source>
+        <translation>少しだけクリスマス気分の、のんびりした冬のサバイバル</translation>
+    </message>
+    <message>
+        <source>Sleds, snow and quiet building</source>
+        <translation>そりと雪と、静かな建築</translation>
+    </message>
+    <message>
+        <source>Lots of decorations in a world full of snow</source>
+        <translation>雪いっぱいの世界に、たくさんの飾り</translation>
+    </message>
+    <message>
+        <source>Your train crashes in Siberia. Stay warm</source>
+        <translation>シベリアで列車事故。寒さをしのいで生き延びる</translation>
+    </message>
+    <message>
+        <source>Find shelter before the storms come</source>
+        <translation>吹雪が来る前に避難場所を探す</translation>
+    </message>
+    <message>
+        <source>Hard winter survival, with animals that attack</source>
+        <translation>動物が襲ってくる、厳しい冬のサバイバル</translation>
+    </message>
+    <message>
+        <source>Zombies that don&apos;t mind the cold</source>
+        <translation>寒さをものともしないゾンビ</translation>
+    </message>
+    <message>
+        <source>Better world generation</source>
+        <translation>ワールド生成をもっと豊かに</translation>
+    </message>
+    <message>
+        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
+        <translation>探索したくなる新しい地形、村、遺跡。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Almost 100 new biomes made with vanilla blocks</source>
+        <translation>バニラのブロックで作られた約100の新バイオーム</translation>
+    </message>
+    <message>
+        <source>Huge mountains and deep oceans, with Terralith support</source>
+        <translation>巨大な山と深い海。Terralithにも対応</translation>
+    </message>
+    <message>
+        <source>See the land from much farther away</source>
+        <translation>はるか遠くの景色まで見える</translation>
+    </message>
+    <message>
+        <source>Dungeons, taverns and other places to find</source>
+        <translation>ダンジョンや酒場など、見つけて楽しい場所を追加</translation>
+    </message>
+    <message>
+        <source>Quiet ruins with small stories in them</source>
+        <translation>小さな物語が残る静かな遺跡</translation>
+    </message>
+    <message>
+        <source>Replaces mineshafts with much better ones</source>
+        <translation>廃坑をずっと見ごたえのあるものに変更</translation>
+    </message>
+    <message>
+        <source>Bridges that cross rivers in the wild</source>
+        <translation>自然の中の川に架かる橋</translation>
+    </message>
+    <message>
+        <source>Turns the End into strange alien land</source>
+        <translation>ジ・エンドを不思議な異世界の地形に</translation>
+    </message>
+    <message>
+        <source>A Nether that is twice as tall</source>
+        <translation>高さが2倍になったネザー</translation>
+    </message>
+    <message>
+        <source>Shows the name of each biome you enter</source>
+        <translation>入ったバイオームの名前を表示</translation>
+    </message>
+    <message>
+        <source>Dungeons and bosses</source>
+        <translation>ダンジョンとボス</translation>
+    </message>
+    <message>
+        <source>Harder places to explore and better weapons for them. For NeoForge 1.21.1.</source>
+        <translation>手ごわい場所と、それに挑むための武器。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Hard dungeons with big boss fights</source>
+        <translation>大型ボスが待つ高難度ダンジョン</translation>
+    </message>
+    <message>
+        <source>Huge buildings full of enemies and loot</source>
+        <translation>敵と戦利品でいっぱいの巨大建造物</translation>
+    </message>
+    <message>
+        <source>Bigger dungeons instead of small spawner rooms</source>
+        <translation>小さなスポナー部屋の代わりに、大きなダンジョン</translation>
+    </message>
+    <message>
+        <source>Five bosses, each with its own arena</source>
+        <translation>専用の闘技場で待つ5体のボス</translation>
+    </message>
+    <message>
+        <source>Strange creatures and a few bosses</source>
+        <translation>不思議な生き物と数体のボス</translation>
+    </message>
+    <message>
+        <source>Better sword fighting, with attack animations</source>
+        <translation>攻撃モーション付きの、より良い剣の戦闘</translation>
+    </message>
+    <message>
+        <source>Katanas, spears, glaives and other weapons</source>
+        <translation>刀、槍、グレイブなどの武器</translation>
+    </message>
+    <message>
+        <source>Treasures that give you special abilities</source>
+        <translation>特別な能力が身につく宝物</translation>
+    </message>
+    <message>
+        <source>Bigger Nether fortresses</source>
+        <translation>より大きなネザー要塞</translation>
+    </message>
+    <message>
+        <source>Strongholds with more rooms to search</source>
+        <translation>探索できる部屋が増えた要塞</translation>
+    </message>
+    <message>
+        <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
+        <translation>家を仕上げるのに必要なものがそろいます。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>More than 250 pieces of furniture</source>
+        <translation>250種類以上の家具</translation>
+    </message>
+    <message>
+        <source>Jars, signposts, weather vanes and much more</source>
+        <translation>瓶、道しるべ、風見鶏など盛りだくさん</translation>
+    </message>
+    <message>
+        <source>Wardrobes, desks, couches and kitchen counters</source>
+        <translation>洋服だんす、机、ソファー、キッチンカウンター</translation>
+    </message>
+    <message>
+        <source>Many new versions of the blocks you build with</source>
+        <translation>建築用ブロックの新しいバリエーションが多数</translation>
+    </message>
+    <message>
+        <source>Windows, blinds and curtains</source>
+        <translation>窓、ブラインド、カーテン</translation>
+    </message>
+    <message>
+        <source>Proper roofs in many materials</source>
+        <translation>いろいろな素材で作れる本格的な屋根</translation>
+    </message>
+    <message>
+        <source>Hang up your own pictures as paintings</source>
+        <translation>好きな画像を絵画として飾れる</translation>
+    </message>
+    <message>
+        <source>Improves lanterns, cauldrons and other vanilla blocks</source>
+        <translation>ランタンや大釜など、バニラのブロックを改良</translation>
+    </message>
+    <message>
+        <source>Take photos with a camera and hang them up</source>
+        <translation>カメラで写真を撮って飾れる</translation>
+    </message>
+    <message>
+        <source>Farming and cooking</source>
+        <translation>農業と料理</translation>
+    </message>
+    <message>
+        <source>Built around Farmer&apos;s Delight, with add-ons for it. For NeoForge 1.21.1.</source>
+        <translation>Farmer&apos;s Delightと、そのアドオンを集めました。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>A kitchen, new crops and proper meals</source>
+        <translation>キッチン、新しい作物、本格的な料理</translation>
+    </message>
+    <message>
+        <source>More meals and more kinds of knives</source>
+        <translation>料理とナイフの種類を追加</translation>
+    </message>
+    <message>
+        <source>New crops, and food to make with them</source>
+        <translation>新しい作物と、それを使った料理</translation>
+    </message>
+    <message>
+        <source>Seafood meals from ocean creatures</source>
+        <translation>海の生き物で作るシーフード料理</translation>
+    </message>
+    <message>
+        <source>Cabinets and shelves for the kitchen</source>
+        <translation>キッチン用の戸棚と棚</translation>
+    </message>
+    <message>
+        <source>Villagers who work as cooks</source>
+        <translation>料理人として働く村人</translation>
+    </message>
+    <message>
+        <source>Seasons that change how crops grow</source>
+        <translation>作物の育ち方が変わる四季</translation>
+    </message>
+    <message>
+        <source>Right-click a crop to harvest and replant it</source>
+        <translation>作物を右クリックするだけで収穫と植え直し</translation>
+    </message>
+    <message>
+        <source>More than 100 new fish and better fishing</source>
+        <translation>100種類以上の新しい魚と、進化した釣り</translation>
+    </message>
+    <message>
+        <source>Create and its add-ons</source>
+        <translation>Createとアドオン</translation>
+    </message>
+    <message>
+        <source>Create with add-ons that are worth having. For NeoForge 1.21.1.</source>
+        <translation>Createと、入れる価値のあるアドオン。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>The mod itself: moving machines made of gears and belts</source>
+        <translation>Mod本体。歯車とベルトで動く機械を作れる</translation>
+    </message>
+    <message>
+        <source>Build airships, planes and cars that really move</source>
+        <translation>本当に動く飛行船、飛行機、車を作れる</translation>
+    </message>
+    <message>
+        <source>Drill for ore with your machines</source>
+        <translation>機械で鉱石を掘削</translation>
+    </message>
+    <message>
+        <source>Extra parts you often wish Create had</source>
+        <translation>Createに欲しかった部品を追加</translation>
+    </message>
+    <message>
+        <source>Adds electricity and connects Create to other mods</source>
+        <translation>電力を追加し、Createを他のModとつなぐ</translation>
+    </message>
+    <message>
+        <source>Automatic enchanting with your machines</source>
+        <translation>機械でエンチャントを自動化</translation>
+    </message>
+    <message>
+        <source>Lamps, railings and other factory decoration</source>
+        <translation>ランプや手すりなど、工場向けの装飾</translation>
+    </message>
+    <message>
+        <source>Seats and furniture for trains and factories</source>
+        <translation>列車や工場に置ける座席と家具</translation>
+    </message>
+    <message>
+        <source>Slabs, steps and panels that copy any block</source>
+        <translation>どんなブロックの見た目にもなるハーフブロックや段差、パネル</translation>
+    </message>
+    <message>
+        <source>A jetpack made with Create</source>
+        <translation>Createで作るジェットパック</translation>
+    </message>
+    <message>
+        <source>Machines and automation</source>
+        <translation>機械と自動化</translation>
+    </message>
+    <message>
+        <source>Factories, power and storage that sorts itself. For NeoForge 1.21.1.</source>
+        <translation>工場、電力、自動で仕分けるストレージ。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Machines that get more metal out of every ore</source>
+        <translation>鉱石からより多くの金属を取り出す機械</translation>
+    </message>
+    <message>
+        <source>Keep all your items in one searchable network</source>
+        <translation>すべてのアイテムを、検索できる1つのネットワークに保管</translation>
+    </message>
+    <message>
+        <source>Big machines, power lines and windmills</source>
+        <translation>大型機械、送電線、風車</translation>
+    </message>
+    <message>
+        <source>Build a rocket and fly to other planets</source>
+        <translation>ロケットを作って他の惑星へ</translation>
+    </message>
+    <message>
+        <source>Chests and barrels with upgrades that sort items</source>
+        <translation>アイテムを仕分けるアップグレード付きのチェストと樽</translation>
+    </message>
+    <message>
+        <source>Furnaces that get faster with each upgrade</source>
+        <translation>アップグレードするほど速くなるかまど</translation>
+    </message>
+    <message>
+        <source>Computers and robots that you program</source>
+        <translation>プログラムして動かすコンピューターとロボット</translation>
+    </message>
+    <message>
+        <source>Hammers that mine a whole wall at once</source>
+        <translation>壁一面を一度に掘れるハンマー</translation>
+    </message>
+    <message>
+        <source>Better sounds and weather</source>
+        <translation>音と天気をもっとリアルに</translation>
+    </message>
+    <message>
+        <source>Makes the world feel more alive and changes nothing else. For NeoForge 1.21.1.</source>
+        <translation>他は何も変えず、世界をもっと生き生きとさせます。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Wind, birds and other sounds for each biome</source>
+        <translation>風や鳥の声など、バイオームごとの環境音</translation>
+    </message>
+    <message>
+        <source>Caves echo and walls block sound</source>
+        <translation>洞窟で音が響き、壁で音がさえぎられる</translation>
+    </message>
+    <message>
+        <source>Better rain, snow and sandstorms</source>
+        <translation>より良くなった雨、雪、砂嵐</translation>
+    </message>
+    <message>
+        <source>Many small effects you notice while playing</source>
+        <translation>遊んでいるとふと気づく、小さな演出の数々</translation>
+    </message>
+    <message>
+        <source>Footsteps that match the ground you walk on</source>
+        <translation>歩く地面に合わせて変わる足音</translation>
+    </message>
+    <message>
+        <source>Bubbles float up and pop</source>
+        <translation>泡が浮かび上がってはじける</translation>
+    </message>
+    <message>
+        <source>More animals and mobs</source>
+        <translation>動物とモブを追加</translation>
+    </message>
+    <message>
+        <source>New animals to find and better versions of old mobs. For NeoForge 1.21.1.</source>
+        <translation>新しい動物との出会いと、おなじみのモブの改良版。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>47 real animals, from deer to elephants</source>
+        <translation>シカからゾウまで、実在する動物47種</translation>
+    </message>
+    <message>
+        <source>Otters, red pandas and other small animals</source>
+        <translation>カワウソやレッサーパンダなどの小さな動物</translation>
+    </message>
+    <message>
+        <source>Fish and other life for empty oceans</source>
+        <translation>寂しい海に魚などの生き物を追加</translation>
+    </message>
+    <message>
+        <source>Mobs that lost the official votes, and a few others</source>
+        <translation>公式のモブ投票で落選したモブと、その他の数種</translation>
+    </message>
+    <message>
+        <source>Frog people who play music in swamp villages</source>
+        <translation>沼地の村で音楽を奏でるカエルの住民</translation>
+    </message>
+    <message>
+        <source>A different creeper for each biome</source>
+        <translation>バイオームごとに異なるクリーパー</translation>
+    </message>
+    <message>
+        <source>More than 20 new kinds of endermen</source>
+        <translation>20種類以上の新しいエンダーマン</translation>
+    </message>
+    <message>
+        <source>Nine new golems with their own abilities</source>
+        <translation>それぞれ固有の能力を持つ9種の新しいゴーレム</translation>
+    </message>
+    <message>
+        <source>A trough that feeds your animals for you</source>
+        <translation>動物に自動でえさをやる飼い葉桶</translation>
+    </message>
+    <message>
+        <source>Magic mods</source>
+        <translation>魔法のMod</translation>
+    </message>
+    <message>
+        <source>Spells, rituals and magical dimensions. For NeoForge 1.21.1.</source>
+        <translation>呪文、儀式、魔法のディメンション。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Classic RPG spells you find and cast from books</source>
+        <translation>本を見つけて唱える、王道RPGの呪文</translation>
+    </message>
+    <message>
+        <source>Design your own spells and automate with magic</source>
+        <translation>自分だけの呪文を作り、魔法で自動化</translation>
+    </message>
+    <message>
+        <source>Summon spirits that work for you</source>
+        <translation>自分のために働く精霊を召喚</translation>
+    </message>
+    <message>
+        <source>The classic dimension of floating islands</source>
+        <translation>浮島が広がる定番のディメンション</translation>
+    </message>
+    <message>
+        <source>A dark dimension lit by stars, with bosses</source>
+        <translation>星明かりに照らされた、ボスのいる暗いディメンション</translation>
+    </message>
+    <message>
+        <source>Become a vampire, or hunt them</source>
+        <translation>吸血鬼になるか、吸血鬼を狩るか</translation>
+    </message>
+    <message>
+        <source>Choose the enchantments you want</source>
+        <translation>欲しいエンチャントを選べる</translation>
+    </message>
+    <message>
+        <source>Explains what every enchantment does</source>
+        <translation>すべてのエンチャントの効果を説明</translation>
+    </message>
+    <message>
+        <source>Mods to play with friends</source>
+        <translation>フレンドと遊ぶMod</translation>
+    </message>
+    <message>
+        <source>Good for a shared world or a small server. For NeoForge 1.21.1.</source>
+        <translation>共有ワールドや小さなサーバーにぴったりです。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Let friends join your world without a server</source>
+        <translation>サーバーなしでフレンドを自分のワールドに呼べる</translation>
+    </message>
+    <message>
+        <source>Talk to players who are near you</source>
+        <translation>近くにいるプレイヤーと会話できる</translation>
+    </message>
+    <message>
+        <source>Teleport between waystones you have found</source>
+        <translation>見つけたウェイストーンの間をテレポート</translation>
+    </message>
+    <message>
+        <source>Wave, dance and make your own emotes</source>
+        <translation>手を振る、踊る、自分だけのエモートを作る</translation>
+    </message>
+    <message>
+        <source>Take pictures and show them to each other</source>
+        <translation>写真を撮って見せ合える</translation>
+    </message>
+    <message>
+        <source>Play songs on real instruments</source>
+        <translation>本物の楽器で曲を演奏</translation>
+    </message>
+    <message>
+        <source>Pick up and carry chests and animals</source>
+        <translation>チェストや動物を持ち上げて運べる</translation>
+    </message>
+    <message>
+        <source>Your items stay with your body when you die</source>
+        <translation>死んでもアイテムは遺体に残る</translation>
+    </message>
+    <message>
+        <source>Shows who is talking in chat by their face</source>
+        <translation>チャットの発言者を顔で表示</translation>
+    </message>
+    <message>
+        <source>Pat your pets and your friends</source>
+        <translation>ペットやフレンドをなでられる</translation>
+    </message>
+    <message>
+        <source>Useful everyday mods</source>
+        <translation>いつでも役立つMod</translation>
+    </message>
+    <message>
+        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
+        <translation>どのワールドでも使える地図、レシピ、すばやい整理。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Look up the recipe for anything</source>
+        <translation>あらゆるアイテムのレシピを調べられる</translation>
+    </message>
+    <message>
+        <source>Shows the name of what you look at</source>
+        <translation>見ているものの名前を表示</translation>
+    </message>
+    <message>
+        <source>A minimap in the corner of your screen</source>
+        <translation>画面の隅に表示されるミニマップ</translation>
+    </message>
+    <message>
+        <source>A full map of everywhere you have been</source>
+        <translation>行ったことのある場所をすべて記録する全体地図</translation>
+    </message>
+    <message>
+        <source>Move items around faster with the mouse</source>
+        <translation>マウスでのアイテム移動をすばやく</translation>
+    </message>
+    <message>
+        <source>Sorts your inventory and chests</source>
+        <translation>インベントリとチェストを整理</translation>
+    </message>
+    <message>
+        <source>See inside a shulker box without placing it</source>
+        <translation>シュルカーボックスを置かずに中身を確認</translation>
+    </message>
+    <message>
+        <source>Shows how much hunger each food restores</source>
+        <translation>食料ごとの満腹度の回復量を表示</translation>
+    </message>
+    <message>
+        <source>A cleaner F3 screen you can customize</source>
+        <translation>見やすく、カスタマイズできるF3画面</translation>
+    </message>
+    <message>
+        <source>Search your controls and find duplicate keys</source>
+        <translation>操作設定を検索し、キーの重複を見つける</translation>
+    </message>
+    <message>
+        <source>Mods for more FPS</source>
+        <translation>FPSを上げるMod</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
+        <translation>どの起動構成に入れても動作が軽くなります。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Draws the world much faster</source>
+        <translation>ワールドの描画を大幅に高速化</translation>
+    </message>
+    <message>
+        <source>Speeds up mobs, physics and the rest of the game</source>
+        <translation>モブや物理演算など、ゲーム全体の処理を高速化</translation>
+    </message>
+    <message>
+        <source>Uses less memory</source>
+        <translation>メモリの使用量を削減</translation>
+    </message>
+    <message>
+        <source>Loads faster, uses less memory and fixes bugs</source>
+        <translation>読み込みを速くし、メモリを節約し、バグも修正</translation>
+    </message>
+    <message>
+        <source>Skips drawing things you can&apos;t see</source>
+        <translation>見えないものの描画を省略</translation>
+    </message>
+    <message>
+        <source>Draws menus, text and items faster</source>
+        <translation>メニュー、文字、アイテムの描画を高速化</translation>
+    </message>
+    <message>
+        <source>Skips hidden sides of leaves and other blocks</source>
+        <translation>葉などのブロックの隠れた面の描画を省略</translation>
+    </message>
+    <message>
+        <source>Many small speedups that add up</source>
+        <translation>積み重なって効いてくる、たくさんの小さな高速化</translation>
+    </message>
+    <message>
+        <source>Slows the game down while you&apos;re in another window</source>
+        <translation>他のウィンドウを使っている間、ゲームの負荷を下げる</translation>
+    </message>
+    <message>
+        <source>Joins XP orbs together so they don&apos;t cause lag</source>
+        <translation>経験値オーブをまとめてラグを防ぐ</translation>
+    </message>
+    <message>
+        <source>Travel and camping</source>
+        <translation>旅とキャンプ</translation>
+    </message>
+    <message>
+        <source>More ways to get around and sleep outside. For NeoForge 1.21.1.</source>
+        <translation>移動手段と野宿の楽しみを増やします。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Sailing ships with cannons</source>
+        <translation>大砲を積んだ帆船</translation>
+    </message>
+    <message>
+        <source>Simple aircraft you can build and fly</source>
+        <translation>自分で作って飛ばせるシンプルな航空機</translation>
+    </message>
+    <message>
+        <source>More planes for Immersive Aircraft</source>
+        <translation>Immersive Aircraftに飛行機を追加</translation>
+    </message>
+    <message>
+        <source>A backpack with tanks, tools and upgrades</source>
+        <translation>タンク、道具、アップグレードを備えたバックパック</translation>
+    </message>
+    <message>
+        <source>Glide down from high places</source>
+        <translation>高い場所から滑空して降りられる</translation>
+    </message>
+    <message>
+        <source>Tents, grills and other things for a camp</source>
+        <translation>テントやグリルなどのキャンプ用品</translation>
+    </message>
+    <message>
+        <source>A compass that finds any biome</source>
+        <translation>どんなバイオームも探せるコンパス</translation>
+    </message>
+    <message>
+        <source>A compass that finds any structure</source>
+        <translation>どんな構造物も探せるコンパス</translation>
+    </message>
+    <message>
+        <source>Fly an elytra like a real plane</source>
+        <translation>エリトラで本物の飛行機のように飛ぶ</translation>
+    </message>
+    <message>
+        <source>See what you&apos;re holding while you row</source>
+        <translation>ボートをこいでいる間も手に持ったものが見える</translation>
+    </message>
+    <message>
+        <source>Hidden gems</source>
+        <translation>隠れた名作</translation>
+    </message>
+    <message>
+        <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
+        <translation>まだあまり知られていない良質なMod。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Run your own cafe or restaurant</source>
+        <translation>自分のカフェやレストランを経営</translation>
+    </message>
+    <message>
+        <source>Lots of new fish, and a better way to catch them</source>
+        <translation>たくさんの新しい魚と、もっと楽しい釣り</translation>
+    </message>
+    <message>
+        <source>Send letters and packages by pigeon</source>
+        <translation>ハトで手紙や小包を送る</translation>
+    </message>
+    <message>
+        <source>Paths appear where you walk often</source>
+        <translation>よく歩く場所に道ができる</translation>
+    </message>
+    <message>
+        <source>A map that looks like a small model of your world</source>
+        <translation>ワールドの小さな模型のような地図</translation>
+    </message>
+    <message>
+        <source>Leaf piles you can wade through and rake</source>
+        <translation>かき分けて歩いたり、熊手で集めたりできる落ち葉の山</translation>
+    </message>
+    <message>
+        <source>Many new birds for your world</source>
+        <translation>ワールドにたくさんの新しい鳥を追加</translation>
+    </message>
+    <message>
+        <source>Bond with your horse and breed better ones</source>
+        <translation>馬と絆を深め、より優れた馬を繁殖</translation>
+    </message>
+    <message>
+        <source>Clothes you can design yourself</source>
+        <translation>自分でデザインできる服</translation>
+    </message>
+    <message>
+        <source>High-five your friends. The strongest ones break blocks</source>
+        <translation>フレンドとハイタッチ。最強の一発はブロックも壊す</translation>
+    </message>
+    <message>
+        <source>Christmas mods</source>
+        <translation>クリスマスのMod</translation>
+    </message>
+    <message>
+        <source>Trees, lights, presents and holiday food. For NeoForge 1.21.1.</source>
+        <translation>ツリー、ライト、プレゼント、ホリデーの料理。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>More than 250 decorations, from trees to garlands</source>
+        <translation>ツリーからガーランドまで、250種類以上の飾り</translation>
+    </message>
+    <message>
+        <source>Ride a sled, or let your wolves pull it</source>
+        <translation>そりに乗る。オオカミに引かせることもできる</translation>
+    </message>
+    <message>
+        <source>Build snowmen that help you, and fight a snowman boss</source>
+        <translation>手助けしてくれる雪だるまを作り、雪だるまのボスと戦う</translation>
+    </message>
+    <message>
+        <source>Bake gingerbread and make Christmas tea</source>
+        <translation>ジンジャーブレッドを焼き、クリスマスティーをいれる</translation>
+    </message>
+    <message>
+        <source>Wrap presents for your friends with Create machines</source>
+        <translation>Createの機械でフレンドへのプレゼントを包む</translation>
+    </message>
+    <message>
+        <source>Giant Christmas trees in the snow, with small gifts inside</source>
+        <translation>雪の中の巨大なクリスマスツリー。中には小さな贈り物</translation>
+    </message>
+    <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>日本のお正月の料理と飾り</translation>
+    </message>
+    <message>
+        <source>The kitchen that the holiday food is made in</source>
+        <translation>ホリデーの料理を作るためのキッチン</translation>
+    </message>
+    <message>
+        <source>Winter mods</source>
+        <translation>冬のMod</translation>
+    </message>
+    <message>
+        <source>Deep snow, cold nights and northern lights. For NeoForge 1.21.1.</source>
+        <translation>深い雪、寒い夜、オーロラ。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Snow piles up and covers stairs, slabs and fences</source>
+        <translation>雪が積もり、階段、ハーフブロック、フェンスも覆う</translation>
+    </message>
+    <message>
+        <source>Northern lights over cold places, and tools made from them</source>
+        <translation>寒い土地に現れるオーロラと、それから作る道具</translation>
+    </message>
+    <message>
+        <source>Snowflakes in the air and frost on windows</source>
+        <translation>空に舞う雪の結晶と、窓につく霜</translation>
+    </message>
+    <message>
+        <source>Snow under the trees too</source>
+        <translation>木の下にも雪が積もる</translation>
+    </message>
+    <message>
+        <source>Snow golems with new faces, hats and abilities</source>
+        <translation>新しい顔、帽子、能力を持つスノウゴーレム</translation>
+    </message>
+    <message>
+        <source>Dress warmly, or you freeze</source>
+        <translation>暖かい服を着ないと凍えてしまう</translation>
+    </message>
+    <message>
+        <source>Small tents in the snow, with loot inside</source>
+        <translation>雪の中の小さなテント。中には戦利品</translation>
+    </message>
+    <message>
+        <source>New cold biomes, plants and enemies</source>
+        <translation>新しい寒冷バイオーム、植物、敵</translation>
+    </message>
+    <message>
+        <source>Snow leopards you can tame</source>
+        <translation>手なずけられるユキヒョウ</translation>
+    </message>
+    <message>
+        <source>Freeze mobs with a snowball</source>
+        <translation>雪玉でモブを凍らせる</translation>
+    </message>
+    <message>
+        <source>Best shaders to start with</source>
+        <translation>最初に試したいシェーダー</translation>
+    </message>
+    <message>
+        <source>Popular shaders that look good everywhere. Install Iris, then use one shader at a time.</source>
+        <translation>どこでもきれいに見える人気のシェーダー。Irisをインストールして、シェーダーは一度に1つだけ使います。</translation>
+    </message>
+    <message>
+        <source>Keeps the Minecraft style, with great light and water</source>
+        <translation>Minecraftらしさはそのままに、光と水を美しく</translation>
+    </message>
+    <message>
+        <source>The same shader with a more realistic look</source>
+        <translation>同じシェーダーの、よりリアルな見た目の版</translation>
+    </message>
+    <message>
+        <source>Bright and colorful, and a favorite for years</source>
+        <translation>明るく色鮮やかな、長年の人気シェーダー</translation>
+    </message>
+    <message>
+        <source>Soft, natural light and beautiful skies</source>
+        <translation>柔らかく自然な光と美しい空</translation>
+    </message>
+    <message>
+        <source>Fantasy colors, with lamps that cast colored light</source>
+        <translation>幻想的な色合いと、色付きの光を放つランプ</translation>
+    </message>
+    <message>
+        <source>A different mood for every place and weather</source>
+        <translation>場所や天気ごとに変わる雰囲気</translation>
+    </message>
+    <message>
+        <source>Like the Super Duper Graphics Pack that never came out</source>
+        <translation>発売されなかったSuper Duper Graphics Pack風</translation>
+    </message>
+    <message>
+        <source>The mod that loads all of these</source>
+        <translation>これらすべてを読み込むMod</translation>
+    </message>
+    <message>
+        <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
+        <translation>FPSをあまり落とさずに、影ときれいな光を加えます。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>Turn each effect on or off to fit your PC</source>
+        <translation>PCに合わせて効果を1つずつオンオフできる</translation>
+    </message>
+    <message>
+        <source>Very light, and still has shadows and reflections</source>
+        <translation>とても軽いのに、影も反射もある</translation>
+    </message>
+    <message>
+        <source>Made for speed, with higher settings if you want them</source>
+        <translation>速さ重視。設定を上げて画質も高められる</translation>
+    </message>
+    <message>
+        <source>A fancier version of MakeUp that is still fast</source>
+        <translation>MakeUpをより華やかにした、軽さも保つ版</translation>
+    </message>
+    <message>
+        <source>Vanilla with shadows and reflections added</source>
+        <translation>バニラに影と反射を追加</translation>
+    </message>
+    <message>
+        <source>Colored light from torches and lamps</source>
+        <translation>松明やランプの光に色が付く</translation>
+    </message>
+    <message>
+        <source>Improves the vanilla look instead of replacing it</source>
+        <translation>バニラの見た目を置き換えずに改良</translation>
+    </message>
+    <message>
+        <source>A classic that runs on almost any PC</source>
+        <translation>ほとんどのPCで動く定番シェーダー</translation>
+    </message>
+    <message>
+        <source>Shaders with a special style</source>
+        <translation>個性的なシェーダー</translation>
+    </message>
+    <message>
+        <source>Make Minecraft look like a painting or an old video. Use one at a time.</source>
+        <translation>Minecraftを絵画や古いビデオのような見た目にします。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>Looks painted, and runs well</source>
+        <translation>絵のような見た目で、動作も軽快</translation>
+    </message>
+    <message>
+        <source>Brush strokes and drawn outlines</source>
+        <translation>筆のタッチと手描き風の輪郭線</translation>
+    </message>
+    <message>
+        <source>Soft pastel colors with several presets</source>
+        <translation>柔らかなパステルカラー。プリセットも複数</translation>
+    </message>
+    <message>
+        <source>Looks like a PlayStation 1 game</source>
+        <translation>初代PlayStationのゲームのような見た目</translation>
+    </message>
+    <message>
+        <source>Line graphics like a computer from the 80s</source>
+        <translation>80年代のコンピューターのような線画グラフィック</translation>
+    </message>
+    <message>
+        <source>Realistic shaders</source>
+        <translation>リアルなシェーダー</translation>
+    </message>
+    <message>
+        <source>The most lifelike light, water and skies. You need a good graphics card. Use one at a time.</source>
+        <translation>本物に迫る光、水、空。高性能なグラフィックボードが必要です。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>High quality, with realistic light and clouds</source>
+        <translation>リアルな光と雲の高品質シェーダー</translation>
+    </message>
+    <message>
+        <source>Realistic, with a good balance of looks and speed</source>
+        <translation>リアルで、見た目と軽さのバランスが良い</translation>
+    </message>
+    <message>
+        <source>Realistic with a style of its own, up to 1.21.4</source>
+        <translation>独自の味わいがあるリアル系。1.21.4まで対応</translation>
+    </message>
+    <message>
+        <source>Warm, foggy and a bit dreamy</source>
+        <translation>暖かく、霧がかった、少し夢のような雰囲気</translation>
+    </message>
+    <message>
+        <source>Looks like video from a body camera</source>
+        <translation>ボディカメラの映像のような見た目</translation>
+    </message>
+    <message>
+        <source>Every torch and lamp casts sharp, colored shadows, up to 1.21.10</source>
+        <translation>すべての松明やランプがくっきりした色付きの影を落とす。1.21.10まで対応</translation>
+    </message>
+    <message>
+        <source>Horror shaders</source>
+        <translation>ホラーのシェーダー</translation>
+    </message>
+    <message>
+        <source>Fog and darkness for horror packs and scary maps. Use one at a time.</source>
+        <translation>ホラー系のパックや怖いマップに合う霧と暗闇。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>A spooky version of Complementary</source>
+        <translation>Complementaryの不気味な版</translation>
+    </message>
+    <message>
+        <source>The shader made for the Fear Nightfall modpack</source>
+        <translation>ModパックFear Nightfallのために作られたシェーダー</translation>
+    </message>
+    <message>
+        <source>A newer shader by the maker of Insanity</source>
+        <translation>Insanityの作者による新しいシェーダー</translation>
+    </message>
+    <message>
+        <source>Thick fog that hides what is coming</source>
+        <translation>迫るものを隠す濃い霧</translation>
+    </message>
+    <message>
+        <source>Gives you a flashlight</source>
+        <translation>懐中電灯が使える</translation>
+    </message>
+    <message>
+        <source>Old beta Minecraft, but eerie</source>
+        <translation>昔のベータ版Minecraftを不気味に</translation>
+    </message>
+    <message>
+        <source>Winter shaders</source>
+        <translation>冬のシェーダー</translation>
+    </message>
+    <message>
+        <source>Snow on the ground and lights in the sky. Use one shader at a time.</source>
+        <translation>地面には雪、空には光。一度に使うシェーダーは1つだけです。</translation>
+    </message>
+    <message>
+        <source>Turn on winter in its settings with Euphoria Patches</source>
+        <translation>Euphoria Patchesを入れると、設定で冬をオンにできる</translation>
+    </message>
+    <message>
+        <source>Adds the winter setting to Complementary</source>
+        <translation>Complementaryに冬の設定を追加</translation>
+    </message>
+    <message>
+        <source>Covers the whole world in snow, up to 1.21.6</source>
+        <translation>世界全体を雪で覆う。1.21.6まで対応</translation>
+    </message>
+    <message>
+        <source>Northern lights every night</source>
+        <translation>毎晩見られるオーロラ</translation>
+    </message>
+    <message>
+        <source>Northern lights and glowing fireflies</source>
+        <translation>オーロラと光るホタル</translation>
+    </message>
+    <message>
+        <source>Northern lights and lamps in many colors</source>
+        <translation>オーロラと色とりどりのランプ</translation>
+    </message>
+    <message>
+        <source>Loads all of these shaders</source>
+        <translation>これらのシェーダーをすべて読み込む</translation>
+    </message>
+    <message>
+        <source>Texture packs close to vanilla</source>
+        <translation>バニラに近いテクスチャパック</translation>
+    </message>
+    <message>
+        <source>Fresh textures that still look like Minecraft. Use one at a time.</source>
+        <translation>新鮮なのにMinecraftらしいテクスチャ。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>The original textures with twice the detail</source>
+        <translation>元のテクスチャを2倍の細かさに</translation>
+    </message>
+    <message>
+        <source>Simple and colorful, like the trailers</source>
+        <translation>公式トレーラーのようにシンプルでカラフル</translation>
+    </message>
+    <message>
+        <source>Crisp pixel art with brighter colors</source>
+        <translation>明るい色のくっきりしたドット絵</translation>
+    </message>
+    <message>
+        <source>Every texture redrawn in a playful style</source>
+        <translation>すべてのテクスチャを遊び心のある画風で描き直し</translation>
+    </message>
+    <message>
+        <source>Many small fixes and improvements to vanilla</source>
+        <translation>バニラに小さな修正と改良をたくさん追加</translation>
+    </message>
+    <message>
+        <source>Faithful with four times the detail</source>
+        <translation>4倍の細かさのFaithful</translation>
+    </message>
+    <message>
+        <source>Medieval and fantasy textures</source>
+        <translation>中世とファンタジーのテクスチャ</translation>
+    </message>
+    <message>
+        <source>Good for castles, villages and RPG worlds. Use one at a time.</source>
+        <translation>城や村、RPGのワールドに合います。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>A medieval fantasy look for the whole game</source>
+        <translation>ゲーム全体を中世ファンタジー風に</translation>
+    </message>
+    <message>
+        <source>Made for kingdoms and villages</source>
+        <translation>王国や村のために作られたパック</translation>
+    </message>
+    <message>
+        <source>Detailed textures inspired by RPGs and magic</source>
+        <translation>RPGと魔法に着想を得た細かなテクスチャ</translation>
+    </message>
+    <message>
+        <source>A warm, rustic take on classic Minecraft</source>
+        <translation>定番のMinecraftを、温かく素朴な雰囲気に</translation>
+    </message>
+    <message>
+        <source>The fantasy pack from the console edition</source>
+        <translation>コンソール版のファンタジーパック</translation>
+    </message>
+    <message>
+        <source>Painted medieval textures, around since 2012</source>
+        <translation>2012年から続く、絵画調の中世テクスチャ</translation>
+    </message>
+    <message>
+        <source>A magical look that is still being finished</source>
+        <translation>魔法のような見た目。現在も制作中</translation>
+    </message>
+    <message>
+        <source>Textures made for shaders</source>
+        <translation>シェーダー向けのテクスチャ</translation>
+    </message>
+    <message>
+        <source>With a shader on, these get depth and real reflections. Use one texture pack at a time.</source>
+        <translation>シェーダーを使うと、立体感と本物のような反射が加わります。一度に使うテクスチャパックは1つだけです。</translation>
+    </message>
+    <message>
+        <source>Realistic textures in vanilla colors</source>
+        <translation>バニラの色合いのリアルなテクスチャ</translation>
+    </message>
+    <message>
+        <source>Detailed, and still looks like vanilla</source>
+        <translation>細かく描かれていても、見た目はバニラのまま</translation>
+    </message>
+    <message>
+        <source>Keeps the 16x textures and adds depth</source>
+        <translation>16xのテクスチャのまま立体感を追加</translation>
+    </message>
+    <message>
+        <source>Extra detail with a pixel look</source>
+        <translation>ドット絵の雰囲気を残して、より細かく</translation>
+    </message>
+    <message>
+        <source>Free sample of a realistic pack in 128x</source>
+        <translation>リアルなパックの128x無料サンプル</translation>
+    </message>
+    <message>
+        <source>Vanilla style with connected textures</source>
+        <translation>バニラ風の、つながるテクスチャ</translation>
+    </message>
+    <message>
+        <source>A shader that supports these textures</source>
+        <translation>これらのテクスチャに対応したシェーダー</translation>
+    </message>
+    <message>
+        <source>Connects textures, which Patrix and Vanilla Mashup need</source>
+        <translation>テクスチャをつなげる。PatrixとVanilla Mashupに必要</translation>
+    </message>
+    <message>
+        <source>Loads the shader</source>
+        <translation>シェーダーを読み込む</translation>
+    </message>
+    <message>
+        <source>Animated mobs and 3D items</source>
+        <translation>動くモブと3Dアイテム</translation>
+    </message>
+    <message>
+        <source>These all work together. The two mods are needed for the animations.</source>
+        <translation>すべて一緒に使えます。アニメーションには2つのModが必要です。</translation>
+    </message>
+    <message>
+        <source>New animations for mobs all over the game</source>
+        <translation>ゲーム中のさまざまなモブに新しいアニメーション</translation>
+    </message>
+    <message>
+        <source>Official add-ons with more details and variants</source>
+        <translation>細部やバリエーションを増やす公式アドオン</translation>
+    </message>
+    <message>
+        <source>The same style of animation for players</source>
+        <translation>同じ雰囲気のアニメーションをプレイヤーにも</translation>
+    </message>
+    <message>
+        <source>Food in 3D that you can see being eaten</source>
+        <translation>食べると減っていくのが見える3Dの食べ物</translation>
+    </message>
+    <message>
+        <source>Buckets in 3D</source>
+        <translation>3Dのバケツ</translation>
+    </message>
+    <message>
+        <source>Flowers and plants in 3D in your hand</source>
+        <translation>手に持つと3Dになる花と植物</translation>
+    </message>
+    <message>
+        <source>Lets packs change the shape of mobs</source>
+        <translation>パックでモブの形を変えられるようにする</translation>
+    </message>
+    <message>
+        <source>Lets packs change the textures of mobs</source>
+        <translation>パックでモブのテクスチャを変えられるようにする</translation>
+    </message>
+    <message>
+        <source>Small packs to combine</source>
+        <translation>組み合わせて使う小さなパック</translation>
+    </message>
+    <message>
+        <source>Each one changes a single thing, so you can use them all.</source>
+        <translation>それぞれ1か所だけを変えるので、全部一緒に使えます。</translation>
+    </message>
+    <message>
+        <source>Fuller, bushier leaves</source>
+        <translation>ふさふさと茂った葉</translation>
+    </message>
+    <message>
+        <source>Prettier crops, also with Farmer&apos;s Delight</source>
+        <translation>きれいになった作物。Farmer&apos;s Delightにも対応</translation>
+    </message>
+    <message>
+        <source>Lanterns and chains in 3D</source>
+        <translation>3Dのランタンと鎖</translation>
+    </message>
+    <message>
+        <source>Rails in 3D</source>
+        <translation>3Dのレール</translation>
+    </message>
+    <message>
+        <source>Ladders in 3D</source>
+        <translation>3Dのはしご</translation>
+    </message>
+    <message>
+        <source>A square sun and moon in 3D</source>
+        <translation>四角い3Dの太陽と月</translation>
+    </message>
+    <message>
+        <source>See armor trims in your inventory</source>
+        <translation>防具の装飾をインベントリで確認できる</translation>
+    </message>
+    <message>
+        <source>A different book for each enchantment</source>
+        <translation>エンチャントごとに異なる本の見た目</translation>
+    </message>
+    <message>
+        <source>Fire that doesn&apos;t cover your screen</source>
+        <translation>画面をふさがない炎</translation>
+    </message>
+    <message>
+        <source>Grass blocks are green on every side</source>
+        <translation>どの側面も緑色の草ブロック</translation>
+    </message>
+    <message>
+        <source>Better-looking menus</source>
+        <translation>メニューの見た目を変える</translation>
+    </message>
+    <message>
+        <source>New looks for the inventory and other screens. Use one at a time.</source>
+        <translation>インベントリなどの画面を新しい見た目にします。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>The normal menus in dark mode</source>
+        <translation>いつものメニューをダークモードに</translation>
+    </message>
+    <message>
+        <source>Dark, with a different look for each block</source>
+        <translation>ブロックごとにデザインが違うダークなメニュー</translation>
+    </message>
+    <message>
+        <source>A small pixel scene in every menu</source>
+        <translation>どのメニューにも小さなドット絵の風景</translation>
+    </message>
+    <message>
+        <source>Menus in the colors of the block you open</source>
+        <translation>開いたブロックの色に合わせたメニュー</translation>
+    </message>
+    <message>
+        <source>Clean and modern, and covers many mods</source>
+        <translation>すっきりとモダンで、多くのModに対応</translation>
+    </message>
+    <message>
+        <source>Menus covered in vines and flowers</source>
+        <translation>ツタと花に覆われたメニュー</translation>
+    </message>
+    <message>
+        <source>Christmas textures</source>
+        <translation>クリスマスのテクスチャ</translation>
+    </message>
+    <message>
+        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation>最初の5つから1つを選び、小さなパックを足してください。ほとんどが1.21.1～1.21.11向けです。</translation>
+    </message>
+    <message>
+        <source>Christmas in the normal Minecraft style</source>
+        <translation>いつものMinecraftの雰囲気でクリスマス</translation>
+    </message>
+    <message>
+        <source>Candy canes, gift bundles and gingerbread cookies</source>
+        <translation>キャンディケイン、贈り物のバンドル、ジンジャーブレッドクッキー</translation>
+    </message>
+    <message>
+        <source>Christmas leaves, chests and signs</source>
+        <translation>クリスマス仕様の葉、チェスト、看板</translation>
+    </message>
+    <message>
+        <source>The festive pack from the console edition, with its music</source>
+        <translation>コンソール版のお祭りパック。音楽付き</translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>すべてを雪で覆う。Sodiumを使う場合はModがもう1つ必要</translation>
+    </message>
+    <message>
+        <source>Santa hats for almost every mob</source>
+        <translation>ほぼすべてのモブにサンタ帽</translation>
+    </message>
+    <message>
+        <source>Frosty menus, with baubles for hearts</source>
+        <translation>霜の降りたメニュー。ハートはツリーの飾り玉に</translation>
+    </message>
+    <message>
+        <source>Christmas chests, all year long</source>
+        <translation>一年中クリスマス仕様のチェスト</translation>
+    </message>
+    <message>
+        <source>Needed for the Santa hats and some full packs</source>
+        <translation>サンタ帽と、全体を変えるパックの一部に必要</translation>
+    </message>
+    <message>
+        <source>A new world without mods</source>
+        <translation>Modなしで新しい世界</translation>
+    </message>
+    <message>
+        <source>Biomes, villages and dungeons that also work on a vanilla server. Made to be used together.</source>
+        <translation>バニラのサーバーでも使えるバイオーム、村、ダンジョン。一緒に使うように作られています。</translation>
+    </message>
+    <message>
+        <source>Almost 100 new biomes</source>
+        <translation>約100の新しいバイオーム</translation>
+    </message>
+    <message>
+        <source>Huge mountains, in the version made for Terralith</source>
+        <translation>巨大な山々。Terralith向けに作られた版</translation>
+    </message>
+    <message>
+        <source>Small structures in a vanilla style</source>
+        <translation>バニラ風の小さな構造物</translation>
+    </message>
+    <message>
+        <source>Villages that float on the ocean</source>
+        <translation>海に浮かぶ村</translation>
+    </message>
+    <message>
+        <source>Survival extras without mods</source>
+        <translation>Modなしでサバイバルを便利に</translation>
+    </message>
+    <message>
+        <source>Handy features for a world with friends. You can use them all together.</source>
+        <translation>フレンドと遊ぶワールドに便利な機能です。全部一緒に使えます。</translation>
+    </message>
+    <message>
+        <source>More than 30 small improvements</source>
+        <translation>30以上の小さな改良</translation>
+    </message>
+    <message>
+        <source>Mine a whole ore vein at once</source>
+        <translation>鉱脈を丸ごと一度に採掘</translation>
+    </message>
+    <message>
+        <source>Cut down a whole tree at once</source>
+        <translation>木を丸ごと一度に伐採</translation>
+    </message>
+    <message>
+        <source>Travel quickly between waystones</source>
+        <translation>ウェイストーンの間をすばやく移動</translation>
+    </message>
+    <message>
+        <source>Torches light the way while you hold them</source>
+        <translation>手に持った松明が周りを照らす</translation>
+    </message>
+    <message>
+        <source>More than 1,000 new advancements</source>
+        <translation>1,000以上の新しい進捗</translation>
+    </message>
+    <message>
+        <source>More than 500 new stonecutter recipes</source>
+        <translation>500以上の新しい石切台レシピ</translation>
+    </message>
+    <message>
+        <source>Call your horse with a goat horn</source>
+        <translation>ヤギの角笛で馬を呼ぶ</translation>
+    </message>
+    <message>
+        <source>Tougher mobs and dungeons</source>
+        <translation>手ごわいモブとダンジョン</translation>
+    </message>
+    <message>
+        <source>More danger and more reasons to go looking for it. You can use them all together.</source>
+        <translation>危険が増え、そこへ挑む理由も増えます。全部一緒に使えます。</translation>
+    </message>
+    <message>
+        <source>A longer and harder Ender Dragon fight</source>
+        <translation>より長く、より手ごわいエンダードラゴン戦</translation>
+    </message>
+    <message>
+        <source>Mobs get stronger the longer you play</source>
+        <translation>長く遊ぶほどモブが強くなる</translation>
+    </message>
+    <message>
+        <source>New looks for zombies, skeletons and more</source>
+        <translation>ゾンビやスケルトンなどに新しい見た目</translation>
+    </message>
+    <message>
+        <source>More than 30 underground dungeons</source>
+        <translation>30以上の地下ダンジョン</translation>
+    </message>
+    <message>
+        <source>A better stronghold to search</source>
+        <translation>探索しがいのある要塞</translation>
+    </message>
+    <message>
+        <source>A better ancient city to sneak through</source>
+        <translation>より良くなった古代都市を忍び足で進む</translation>
+    </message>
+    <message>
+        <source>Bigger pillager outposts to raid</source>
+        <translation>襲撃できる、より大きなピリジャーの前哨基地</translation>
+    </message>
+    <message>
+        <source>Ocean monuments with new rooms and loot</source>
+        <translation>新しい部屋と戦利品が加わった海底神殿</translation>
+    </message>
+    <message>
+        <source>Decoration without mods</source>
+        <translation>Modなしで飾り付け</translation>
+    </message>
+    <message>
+        <source>Furniture and details for your builds. You can use them all together.</source>
+        <translation>建築に使える家具と小物です。全部一緒に使えます。</translation>
+    </message>
+    <message>
+        <source>Furniture in a vanilla style</source>
+        <translation>バニラ風の家具</translation>
+    </message>
+    <message>
+        <source>Hanging chains and ropes, also used as ziplines</source>
+        <translation>つり下げた鎖やロープ。ジップラインにもなる</translation>
+    </message>
+    <message>
+        <source>Hang banners like flags</source>
+        <translation>旗をフラッグのように掲げる</translation>
+    </message>
+    <message>
+        <source>Bed covers made from your banners</source>
+        <translation>自分の旗で作るベッドカバー</translation>
+    </message>
+    <message>
+        <source>Put any plant in a pot</source>
+        <translation>どんな植物も鉢植えに</translation>
+    </message>
+    <message>
+        <source>Racks to show off tools and weapons</source>
+        <translation>道具や武器を飾るラック</translation>
+    </message>
+    <message>
+        <source>Armor stands with arms</source>
+        <translation>腕の付いた防具立て</translation>
+    </message>
+    <message>
+        <source>More than 100 new paintings</source>
+        <translation>100以上の新しい絵画</translation>
+    </message>
+    <message>
+        <source>Christmas without mods</source>
+        <translation>Modなしでクリスマス</translation>
+    </message>
+    <message>
+        <source>Use them all together on Minecraft 1.21.7 to 1.21.11.</source>
+        <translation>Minecraft 1.21.7～1.21.11で、全部一緒に使えます。</translation>
+    </message>
+    <message>
+        <source>32 decorations to place around your house</source>
+        <translation>家の周りに置ける32種の飾り</translation>
+    </message>
+    <message>
+        <source>Wrap items as presents for your friends</source>
+        <translation>アイテムを包んでフレンドへのプレゼントに</translation>
+    </message>
+    <message>
+        <source>Snow instead of rain, even in the desert</source>
+        <translation>砂漠でも雨の代わりに雪が降る</translation>
+    </message>
+    <message>
+        <source>Ice castles to find in cold places</source>
+        <translation>寒い土地で見つかる氷の城</translation>
+    </message>
+    <message>
+        <source>Snow golems that really hurt monsters</source>
+        <translation>モンスターにしっかりダメージを与えるスノウゴーレム</translation>
     </message>
     <message>
         <source>Horror modpacks</source>
         <translation>ホラーのModパック</translation>
     </message>
     <message>
-        <source>Scary packs to play alone or with friends.</source>
-        <translation>ひとりでもフレンドとでも楽しめる怖いパックです。</translation>
-    </message>
-    <message>
-        <source>Cave horror with quests and a story</source>
-        <translation>クエストとストーリーのある洞窟ホラー</translation>
-    </message>
-    <message>
-        <source>Explore the Backrooms</source>
-        <translation>バックルームを探検</translation>
-    </message>
-    <message>
-        <source>Hard co-op horror with a campaign</source>
-        <translation>キャンペーン付きの手ごわい協力ホラー</translation>
-    </message>
-    <message>
-        <source>Survive alone after a plane crash</source>
-        <translation>飛行機の墜落後、ひとりで生き残る</translation>
-    </message>
-    <message>
-        <source>Fight parasites after a nuclear war</source>
-        <translation>核戦争後の世界で寄生体と戦う</translation>
-    </message>
-    <message>
-        <source>Horror in thick fog</source>
-        <translation>濃い霧の中のホラー</translation>
-    </message>
-    <message>
-        <source>Vanilla plus</source>
-        <translation>バニラプラス</translation>
-    </message>
-    <message>
-        <source>Close to vanilla, with small improvements and a little more to find.</source>
-        <translation>バニラに近く、小さな改善と新しい発見を少し加えたパックです。</translation>
-    </message>
-    <message>
-        <source>Many small improvements that keep the vanilla feel</source>
-        <translation>バニラらしさを保つ、たくさんの小さな改善</translation>
-    </message>
-    <message>
-        <source>Hand-picked mods that improve vanilla</source>
-        <translation>バニラを改善する厳選Mod</translation>
-    </message>
-    <message>
-        <source>Lightweight, and works with vanilla servers</source>
-        <translation>軽量で、バニラのサーバーにも対応</translation>
-    </message>
-    <message>
-        <source>A new take on vanilla survival</source>
-        <translation>バニラのサバイバルを新しい形で</translation>
-    </message>
-    <message>
-        <source>Improves the game without adding new content</source>
-        <translation>新しい要素を加えずにゲームを改善</translation>
-    </message>
-    <message>
-        <source>Modern Minecraft that feels like Beta</source>
-        <translation>ベータ版の雰囲気を持つ現代のMinecraft</translation>
-    </message>
-    <message>
-        <source>A small pack with a lot of atmosphere</source>
-        <translation>雰囲気たっぷりの小さなパック</translation>
-    </message>
-    <message>
-        <source>World generation</source>
-        <translation>ワールド生成</translation>
-    </message>
-    <message>
-        <source>New terrain, biomes and structures that fit the game.</source>
-        <translation>ゲームになじむ、新しい地形、バイオーム、構造物です。</translation>
-    </message>
-    <message>
-        <source>Bigger mountains, valleys and rivers</source>
-        <translation>より大きな山、谷、川</translation>
-    </message>
-    <message>
-        <source>New dungeons, taverns and other structures</source>
-        <translation>新しいダンジョン、酒場などの構造物</translation>
-    </message>
-    <message>
         <source>New villages, pillager outposts and ships</source>
         <translation>新しい村、ピリジャーの前哨基地、船</translation>
-    </message>
-    <message>
-        <source>Improved vanilla biomes</source>
-        <translation>改善されたバニラのバイオーム</translation>
-    </message>
-    <message>
-        <source>Small structures that fit vanilla</source>
-        <translation>バニラになじむ小さな構造物</translation>
-    </message>
-    <message>
-        <source>New villages and pillager outposts</source>
-        <translation>新しい村とピリジャーの前哨基地</translation>
     </message>
     <message>
         <source>Furniture and decoration</source>
         <translation>家具と装飾</translation>
     </message>
     <message>
-        <source>Furniture, food and small decorations.</source>
-        <translation>家具、食べ物、小さな装飾品です。</translation>
-    </message>
-    <message>
-        <source>More cooking, crops and kitchen blocks</source>
-        <translation>料理、作物、キッチン用ブロックを追加</translation>
-    </message>
-    <message>
-        <source>Jars, signposts, weather vanes and more</source>
-        <translation>瓶、道しるべ、風見鶏など</translation>
-    </message>
-    <message>
-        <source>Backpacks you can upgrade</source>
-        <translation>アップグレードできるバックパック</translation>
-    </message>
-    <message>
-        <source>A working camera, and photos to hang on the wall</source>
-        <translation>実際に使えるカメラと、壁に飾れる写真</translation>
-    </message>
-    <message>
-        <source>Sleeping bags and hammocks</source>
-        <translation>寝袋とハンモック</translation>
-    </message>
-    <message>
-        <source>Sounds and weather</source>
-        <translation>サウンドと天気</translation>
-    </message>
-    <message>
-        <source>Better sounds, rain and falling leaves.</source>
-        <translation>サウンド、雨、落ち葉を改善します。</translation>
-    </message>
-    <message>
-        <source>Wind, birds and cave sounds</source>
-        <translation>風、鳥、洞窟の音</translation>
-    </message>
-    <message>
-        <source>Realistic echoes and muffled sounds</source>
-        <translation>リアルな反響音とこもった音</translation>
-    </message>
-    <message>
-        <source>Footsteps that sound like the block you walk on</source>
-        <translation>歩くブロックに合わせた足音</translation>
-    </message>
-    <message>
-        <source>Rain sounds different on some blocks</source>
-        <translation>一部のブロックでは雨の音が変わる</translation>
-    </message>
-    <message>
         <source>Leaves fall from the trees</source>
         <translation>木から葉が舞い落ちる</translation>
-    </message>
-    <message>
-        <source>Better looking rain, snow and sandstorms</source>
-        <translation>雨、雪、砂嵐をよりきれいに</translation>
-    </message>
-    <message>
-        <source>More animals</source>
-        <translation>もっとたくさんの動物</translation>
-    </message>
-    <message>
-        <source>New animals and creatures.</source>
-        <translation>新しい動物や生き物です。</translation>
-    </message>
-    <message>
-        <source>Realistic animals with their own behavior</source>
-        <translation>独自の行動をするリアルな動物</translation>
-    </message>
-    <message>
-        <source>More than 85 new creatures</source>
-        <translation>85種類以上の新しい生き物</translation>
-    </message>
-    <message>
-        <source>Frogs that play music in swamp villages</source>
-        <translation>沼地の村で音楽を演奏するカエル</translation>
-    </message>
-    <message>
-        <source>Otters, jumping spiders and other small animals</source>
-        <translation>カワウソ、ハエトリグモなどの小さな生き物</translation>
-    </message>
-    <message>
-        <source>Creatures that lost Minecraft&apos;s mob votes</source>
-        <translation>Minecraftのモブ投票で落選したモブたち</translation>
     </message>
     <message>
         <source>Shaders for slower PCs</source>
         <translation>低スペックPC向けのシェーダー</translation>
     </message>
     <message>
-        <source>Shadows and better light without a fast PC.</source>
-        <translation>高性能なPCでなくても、影ときれいな光を楽しめます。</translation>
-    </message>
-    <message>
-        <source>Good looks for very little performance</source>
-        <translation>軽い負荷できれいな見た目</translation>
-    </message>
-    <message>
-        <source>Very lightweight, with shadows and reflections</source>
-        <translation>影と反射もある超軽量シェーダー</translation>
-    </message>
-    <message>
-        <source>Made for speed</source>
-        <translation>速さを重視</translation>
-    </message>
-    <message>
-        <source>Very lightweight, for slow PCs</source>
-        <translation>低スペックPC向けの超軽量シェーダー</translation>
-    </message>
-    <message>
-        <source>Clean light with high performance</source>
-        <translation>きれいな光と高いパフォーマンス</translation>
-    </message>
-    <message>
-        <source>Stylized shaders</source>
-        <translation>個性的なシェーダー</translation>
-    </message>
-    <message>
-        <source>Shaders with a style of their own.</source>
-        <translation>独自のスタイルを持つシェーダーです。</translation>
-    </message>
-    <message>
-        <source>Looks like a painting</source>
-        <translation>絵画のような見た目</translation>
-    </message>
-    <message>
-        <source>Soft pastel colors</source>
-        <translation>やわらかなパステルカラー</translation>
-    </message>
-    <message>
-        <source>Looks like an old computer</source>
-        <translation>古いコンピューターのような見た目</translation>
-    </message>
-    <message>
         <source>Looks like an old VHS tape</source>
         <translation>古いVHSテープのような見た目</translation>
-    </message>
-    <message>
-        <source>Dark and foggy, for horror</source>
-        <translation>ホラー向けの暗く霧深い世界</translation>
-    </message>
-    <message>
-        <source>Vanilla-style textures</source>
-        <translation>バニラ風のテクスチャ</translation>
-    </message>
-    <message>
-        <source>Packs that keep the vanilla look and improve it.</source>
-        <translation>バニラの見た目を保ちながら改善するパックです。</translation>
-    </message>
-    <message>
-        <source>The look of the Minecraft trailers</source>
-        <translation>Minecraftのトレーラーのような見た目</translation>
-    </message>
-    <message>
-        <source>A fresh pixel art style that still feels familiar</source>
-        <translation>新鮮なのに見慣れた感じのドット絵</translation>
-    </message>
-    <message>
-        <source>Small changes that stay close to vanilla</source>
-        <translation>バニラに近い小さな変更</translation>
-    </message>
-    <message>
-        <source>The vanilla look at twice the resolution</source>
-        <translation>バニラの見た目を2倍の解像度で</translation>
-    </message>
-    <message>
-        <source>Very detailed textures</source>
-        <translation>とても細かいテクスチャ</translation>
-    </message>
-    <message>
-        <source>Many small fixes to the vanilla textures</source>
-        <translation>バニラのテクスチャを細かく多数修正</translation>
-    </message>
-    <message>
-        <source>Better animations</source>
-        <translation>より良いアニメーション</translation>
-    </message>
-    <message>
-        <source>Better animations for animals, food and players.</source>
-        <translation>動物、食べ物、プレイヤーのアニメーションを改善します。</translation>
-    </message>
-    <message>
-        <source>New animations for animals and monsters</source>
-        <translation>動物とモンスターの新しいアニメーション</translation>
-    </message>
-    <message>
-        <source>New animations for players</source>
-        <translation>プレイヤーの新しいアニメーション</translation>
-    </message>
-    <message>
-        <source>3D food with eating animations</source>
-        <translation>食べるアニメーション付きの3Dの食べ物</translation>
-    </message>
-    <message>
-        <source>Animated items</source>
-        <translation>動きのあるアイテム</translation>
-    </message>
-    <message>
-        <source>Better running, sneaking and falling animations</source>
-        <translation>走る、しゃがむ、落ちるときのアニメーションを改善</translation>
-    </message>
-    <message>
-        <source>World generation without mods</source>
-        <translation>Modなしのワールド生成</translation>
-    </message>
-    <message>
-        <source>New terrain and structures that also work on vanilla servers.</source>
-        <translation>バニラのサーバーでも使える、新しい地形と構造物です。</translation>
-    </message>
-    <message>
-        <source>Almost a hundred biomes</source>
-        <translation>100近いバイオーム</translation>
-    </message>
-    <message>
-        <source>Quiet ruins with a story in them</source>
-        <translation>物語を秘めた静かな遺跡</translation>
-    </message>
-    <message>
-        <source>Big new villages</source>
-        <translation>大きな新しい村</translation>
-    </message>
-    <message>
-        <source>Floating villages made of driftwood</source>
-        <translation>流木でできた水上の村</translation>
-    </message>
-    <message>
-        <source>A completely new End</source>
-        <translation>まったく新しいジ・エンド</translation>
-    </message>
-    <message>
-        <source>Cliffs, terraces and new biomes in the plain style</source>
-        <translation>素朴な作風の崖、段丘、新しいバイオーム</translation>
     </message>
 </context>
 <context>

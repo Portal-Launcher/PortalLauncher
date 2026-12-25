@@ -6689,456 +6689,1708 @@ Você tem certeza?</numerusform>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Slow days</source>
-        <translation>Dias tranquilos</translation>
+        <source>Happy holidays</source>
+        <translation>Boas festas</translation>
     </message>
     <message>
-        <source>A role-playing world with its own lore and bosses</source>
-        <translation>Um mundo de RPG com história e chefes próprios</translation>
+        <source>Christmas and winter picks until January 3</source>
+        <translation>Sugestões de Natal e inverno até 3 de janeiro</translation>
     </message>
     <message>
-        <source>Crash, survive the heat, and find out what happened</source>
-        <translation>Caia, sobreviva ao calor e descubra o que aconteceu</translation>
+        <source>Farming modpacks</source>
+        <translation>Modpacks de fazenda</translation>
     </message>
     <message>
-        <source>Almost a hundred biomes, built from the game&apos;s own blocks</source>
-        <translation>Quase cem biomas, feitos com os blocos do próprio jogo</translation>
+        <source>Grow crops, cook and keep animals at your own speed.</source>
+        <translation>Plante, cozinhe e crie animais no seu ritmo.</translation>
     </message>
     <message>
-        <source>Chairs, tables and shelves in every wood</source>
-        <translation>Cadeiras, mesas e estantes de todas as madeiras</translation>
+        <source>Hundreds of quests about farming, cooking and building</source>
+        <translation>Centenas de missões de cultivo, culinária e construção</translation>
     </message>
     <message>
-        <source>Fantasy light, with colored lamps</source>
-        <translation>Luz de fantasia, com lampiões coloridos</translation>
+        <source>Like Stardew Valley. Asks for a few extra mods at first start</source>
+        <translation>No estilo de Stardew Valley. Pede alguns mods extras ao abrir pela primeira vez</translation>
     </message>
     <message>
-        <source>Relaxed packs about farming, cooking and exploring.</source>
-        <translation>Packs tranquilos sobre fazenda, culinária e exploração.</translation>
+        <source>Crops follow the seasons, and there is countryside to explore</source>
+        <translation>As plantações seguem as estações, e há campos para explorar</translation>
     </message>
     <message>
-        <source>Farming, animals and fishing, inspired by Stardew Valley</source>
-        <translation>Fazenda, animais e pesca, inspirado em Stardew Valley</translation>
+        <source>Slower progress, with adventures between harvests</source>
+        <translation>Progresso mais lento, com aventuras entre as colheitas</translation>
     </message>
     <message>
-        <source>Farming with seasons and lots of cooking</source>
-        <translation>Fazenda com estações do ano e muita culinária</translation>
+        <source>The mods from Sniff&apos;s 100 days on a farm video</source>
+        <translation>Os mods do vídeo de 100 dias numa fazenda do Sniff</translation>
     </message>
     <message>
-        <source>A small pack that is mostly about farming</source>
-        <translation>Um pack pequeno, quase todo sobre fazenda</translation>
+        <source>Adventure modpacks</source>
+        <translation>Modpacks de aventura</translation>
     </message>
     <message>
-        <source>Beautiful landscapes and lots of building blocks</source>
-        <translation>Paisagens bonitas e muitos blocos de construção</translation>
+        <source>Big worlds with quests, bosses and gear to earn.</source>
+        <translation>Mundos enormes com missões, chefes e equipamentos para conquistar.</translation>
     </message>
     <message>
-        <source>New crops, recipes and building blocks</source>
-        <translation>Novas plantações, receitas e blocos de construção</translation>
+        <source>A fantasy RPG with its own story and talent tree</source>
+        <translation>Um RPG de fantasia com história e árvore de talentos próprias</translation>
     </message>
     <message>
-        <source>Quests, exploring and building a home</source>
-        <translation>Missões, exploração e construção de uma casa</translation>
+        <source>Start with flint tools in a realistic medieval world</source>
+        <translation>Comece com ferramentas de sílex num mundo medieval realista</translation>
     </message>
     <message>
-        <source>Hiking and nature</source>
-        <translation>Trilhas e natureza</translation>
+        <source>Follow quests through huge landscapes</source>
+        <translation>Siga missões por paisagens enormes</translation>
     </message>
     <message>
-        <source>Story modpacks</source>
-        <translation>Modpacks com história</translation>
+        <source>More than 250 quests, with dragons and new bosses</source>
+        <translation>Mais de 250 missões, com dragões e novos chefes</translation>
     </message>
     <message>
-        <source>Packs with quests and a story to follow.</source>
-        <translation>Packs com missões e uma história para seguir.</translation>
+        <source>Tame and ride dragons, like in How to Train Your Dragon</source>
+        <translation>Dome e monte dragões, como em Como Treinar o Seu Dragão</translation>
     </message>
     <message>
-        <source>Hand-made quests from the start</source>
-        <translation>Missões feitas à mão desde o começo</translation>
+        <source>Magic dimensions, and a kingdom of your own to build</source>
+        <translation>Dimensões mágicas e um reino só seu para construir</translation>
     </message>
     <message>
-        <source>Realistic medieval progression</source>
-        <translation>Progressão medieval realista</translation>
-    </message>
-    <message>
-        <source>Survive the Alaskan wilderness from an abandoned camp</source>
-        <translation>Sobreviva no Alasca selvagem a partir de um acampamento abandonado</translation>
-    </message>
-    <message>
-        <source>Hard survival and exploring, with balanced progression</source>
-        <translation>Sobrevivência e exploração difíceis, com progressão equilibrada</translation>
+        <source>More than 280 mods with new bosses, dungeons and quests</source>
+        <translation>Mais de 280 mods com novos chefes, masmorras e missões</translation>
     </message>
     <message>
         <source>Create modpacks</source>
         <translation>Modpacks de Create</translation>
     </message>
     <message>
-        <source>Packs built around the Create mod and its machines.</source>
-        <translation>Packs feitos em torno do mod Create e das máquinas dele.</translation>
+        <source>Machines, trains and factories built with the Create mod.</source>
+        <translation>Máquinas, trens e fábricas feitos com o mod Create.</translation>
     </message>
     <message>
-        <source>Close to vanilla, with Create added</source>
-        <translation>Perto do vanilla, com o Create</translation>
+        <source>Vanilla with Create added, and an easy place to start</source>
+        <translation>Vanilla com o Create, um jeito fácil de começar</translation>
     </message>
     <message>
-        <source>Skyblock with Create</source>
-        <translation>Skyblock com o Create</translation>
+        <source>Create with more of the world to explore</source>
+        <translation>Create com mais mundo para explorar</translation>
     </message>
     <message>
-        <source>A challenging Create pack with a long tech tree</source>
-        <translation>Um pack de Create desafiador, com uma longa árvore de tecnologias</translation>
+        <source>From Shalz&apos;s video series, with trains and airships</source>
+        <translation>Da série de vídeos do Shalz, com trens e dirigíveis</translation>
     </message>
     <message>
-        <source>Create, with better exploring</source>
-        <translation>Create, com mais exploração</translation>
+        <source>Live on a train while the tracks appear ahead of you</source>
+        <translation>Viva num trem enquanto os trilhos surgem à sua frente</translation>
     </message>
     <message>
-        <source>Live on a train and build your base on it</source>
-        <translation>Viva em um trem e construa sua base nele</translation>
+        <source>Relaxed Create building in the snow</source>
+        <translation>Construção tranquila com o Create, na neve</translation>
     </message>
     <message>
-        <source>An unusual take on automation</source>
-        <translation>Um jeito diferente de automatizar</translation>
+        <source>Automation on a small, dead planet</source>
+        <translation>Automação num planeta pequeno e sem vida</translation>
     </message>
     <message>
-        <source>Build a city and survive in a frozen world</source>
-        <translation>Construa uma cidade e sobreviva em um mundo congelado</translation>
+        <source>Made to scare you, alone or with friends.</source>
+        <translation>Feitos para assustar, sozinho ou com amigos.</translation>
+    </message>
+    <message>
+        <source>A horror story in chapters, with quests</source>
+        <translation>Uma história de terror em capítulos, com missões</translation>
+    </message>
+    <message>
+        <source>Explore the Backrooms with a flashlight and voice chat</source>
+        <translation>Explore as Backrooms com lanterna e chat de voz</translation>
+    </message>
+    <message>
+        <source>A difficult campaign made for co-op</source>
+        <translation>Uma campanha difícil feita para jogar em equipe</translation>
+    </message>
+    <message>
+        <source>The Cave Dweller, the Man from the Fog and Herobrine</source>
+        <translation>The Cave Dweller, The Man from the Fog e Herobrine</translation>
+    </message>
+    <message>
+        <source>Famous horror mods, and guns to defend yourself</source>
+        <translation>Mods de terror famosos e armas de fogo para se defender</translation>
+    </message>
+    <message>
+        <source>One-block survival with monsters around you</source>
+        <translation>Sobrevivência em um só bloco, com monstros ao redor</translation>
+    </message>
+    <message>
+        <source>Vanilla, but better</source>
+        <translation>Vanilla, só que melhor</translation>
+    </message>
+    <message>
+        <source>The Minecraft you know, with better looks and small new features.</source>
+        <translation>O Minecraft que você conhece, mais bonito e com pequenas novidades.</translation>
+    </message>
+    <message>
+        <source>Higher FPS, animated mobs and nicer menus</source>
+        <translation>Mais FPS, mobs animados e menus mais bonitos</translation>
+    </message>
+    <message>
+        <source>More than 100 mods, with new biomes and jobs</source>
+        <translation>Mais de 100 mods, com novos biomas e profissões</translation>
+    </message>
+    <message>
+        <source>Hand-picked mods that all fit the normal game</source>
+        <translation>Mods escolhidos a dedo que combinam com o jogo normal</translation>
+    </message>
+    <message>
+        <source>More than 75 new biomes and no quest book</source>
+        <translation>Mais de 75 novos biomas e nenhum livro de missões</translation>
+    </message>
+    <message>
+        <source>You can remove it later and keep playing your world</source>
+        <translation>Dá para remover depois e continuar jogando no seu mundo</translation>
+    </message>
+    <message>
+        <source>A new take on survival, built with custom mods</source>
+        <translation>Uma nova visão da sobrevivência, com mods próprios</translation>
+    </message>
+    <message>
+        <source>Hundreds of mods reworked to feel like one game</source>
+        <translation>Centenas de mods refeitos para parecer um jogo só</translation>
+    </message>
+    <message>
+        <source>New Minecraft that looks like the old beta</source>
+        <translation>O Minecraft novo com a cara do antigo beta</translation>
+    </message>
+    <message>
+        <source>Smooth animations everywhere. Needs a good PC</source>
+        <translation>Animações suaves em tudo. Precisa de um bom PC</translation>
+    </message>
+    <message>
+        <source>Hard survival modpacks</source>
+        <translation>Modpacks de sobrevivência difícil</translation>
+    </message>
+    <message>
+        <source>For players who find normal survival too easy.</source>
+        <translation>Para quem acha a sobrevivência normal fácil demais.</translation>
+    </message>
+    <message>
+        <source>RLCraft remade for a newer Minecraft</source>
+        <translation>RLCraft refeito para um Minecraft mais novo</translation>
+    </message>
+    <message>
+        <source>Realistic survival with thirst, warmth and new combat</source>
+        <translation>Sobrevivência realista com sede, temperatura e novo combate</translation>
+    </message>
+    <message>
+        <source>Stay warm and fed in the wild of Alaska</source>
+        <translation>Fique aquecido e bem alimentado na natureza do Alasca</translation>
+    </message>
+    <message>
+        <source>Crash on a desert planet with little water</source>
+        <translation>Caia num planeta deserto com pouca água</translation>
+    </message>
+    <message>
+        <source>Zombies that learn to break and place blocks</source>
+        <translation>Zumbis que aprendem a quebrar e colocar blocos</translation>
+    </message>
+    <message>
+        <source>Survive in a world overrun by parasites</source>
+        <translation>Sobreviva num mundo tomado por parasitas</translation>
+    </message>
+    <message>
+        <source>Start on a raft in the middle of the ocean</source>
+        <translation>Comece numa jangada no meio do oceano</translation>
+    </message>
+    <message>
+        <source>Cobblemon modpacks</source>
+        <translation>Modpacks de Cobblemon</translation>
+    </message>
+    <message>
+        <source>Catch, train and battle Pokémon in Minecraft.</source>
+        <translation>Capture, treine e batalhe com Pokémon no Minecraft.</translation>
+    </message>
+    <message>
+        <source>The official pack, and the best one to start with</source>
+        <translation>O pack oficial, e o melhor para começar</translation>
+    </message>
+    <message>
+        <source>A full Pokémon adventure with all 1,025 of them</source>
+        <translation>Uma aventura Pokémon completa com todos os 1.025</translation>
+    </message>
+    <message>
+        <source>Sail to new places as a Pokémon Ranger</source>
+        <translation>Navegue até novos lugares como Pokémon Ranger</translation>
+    </message>
+    <message>
+        <source>Cobblemon and the Create mod in one pack</source>
+        <translation>Cobblemon e o mod Create num só pack</translation>
+    </message>
+    <message>
+        <source>Pokémon cities, gyms and more than 1,500 trainers</source>
+        <translation>Cidades Pokémon, ginásios e mais de 1.500 treinadores</translation>
+    </message>
+    <message>
+        <source>Farm with your Pokémon. Asks for a few extra mods at first start</source>
+        <translation>Cuide da fazenda com seus Pokémon. Pede alguns mods extras ao abrir pela primeira vez</translation>
+    </message>
+    <message>
+        <source>Runs well on slower PCs</source>
+        <translation>Roda bem em PCs mais fracos</translation>
+    </message>
+    <message>
+        <source>Modpacks for more FPS</source>
+        <translation>Modpacks para ter mais FPS</translation>
+    </message>
+    <message>
+        <source>Normal Minecraft that runs faster.</source>
+        <translation>O Minecraft normal, só que mais rápido.</translation>
+    </message>
+    <message>
+        <source>Fast, with better graphics and OptiFine-style features</source>
+        <translation>Rápido, com gráficos melhores e recursos no estilo do OptiFine</translation>
+    </message>
+    <message>
+        <source>More FPS and a few useful extras</source>
+        <translation>Mais FPS e alguns extras úteis</translation>
+    </message>
+    <message>
+        <source>Only makes the game faster, and looks the same</source>
+        <translation>Só deixa o jogo mais rápido, sem mudar o visual</translation>
+    </message>
+    <message>
+        <source>A replacement for OptiFine with shaders, zoom and capes</source>
+        <translation>Um substituto do OptiFine com shaders, zoom e capas</translation>
+    </message>
+    <message>
+        <source>Fast, with shaders, zoom and connected textures</source>
+        <translation>Rápido, com shaders, zoom e texturas conectadas</translation>
+    </message>
+    <message>
+        <source>Christmas and winter modpacks</source>
+        <translation>Modpacks de Natal e inverno</translation>
+    </message>
+    <message>
+        <source>Cozy holiday worlds, and hard winters to survive.</source>
+        <translation>Mundos natalinos aconchegantes e invernos difíceis para sobreviver.</translation>
+    </message>
+    <message>
+        <source>A snowy world with holiday decorations everywhere</source>
+        <translation>Um mundo nevado com decorações de Natal por toda parte</translation>
+    </message>
+    <message>
+        <source>Relaxed winter survival with a little Christmas</source>
+        <translation>Sobrevivência tranquila no inverno com um toque de Natal</translation>
+    </message>
+    <message>
+        <source>Sleds, snow and quiet building</source>
+        <translation>Trenós, neve e construção tranquila</translation>
+    </message>
+    <message>
+        <source>Lots of decorations in a world full of snow</source>
+        <translation>Muitas decorações num mundo cheio de neve</translation>
+    </message>
+    <message>
+        <source>Your train crashes in Siberia. Stay warm</source>
+        <translation>Seu trem bate na Sibéria. Fique aquecido</translation>
+    </message>
+    <message>
+        <source>Find shelter before the storms come</source>
+        <translation>Encontre abrigo antes que as tempestades cheguem</translation>
+    </message>
+    <message>
+        <source>Hard winter survival, with animals that attack</source>
+        <translation>Sobrevivência difícil no inverno, com animais que atacam</translation>
+    </message>
+    <message>
+        <source>Zombies that don&apos;t mind the cold</source>
+        <translation>Zumbis que não ligam para o frio</translation>
+    </message>
+    <message>
+        <source>Better world generation</source>
+        <translation>Geração de mundo melhor</translation>
+    </message>
+    <message>
+        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
+        <translation>Novas terras, vilas e ruínas para explorar. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Almost 100 new biomes made with vanilla blocks</source>
+        <translation>Quase 100 novos biomas feitos com blocos vanilla</translation>
+    </message>
+    <message>
+        <source>Huge mountains and deep oceans, with Terralith support</source>
+        <translation>Montanhas enormes e oceanos profundos, compatível com Terralith</translation>
+    </message>
+    <message>
+        <source>See the land from much farther away</source>
+        <translation>Veja o terreno de muito mais longe</translation>
+    </message>
+    <message>
+        <source>Dungeons, taverns and other places to find</source>
+        <translation>Masmorras, tavernas e outros lugares para encontrar</translation>
+    </message>
+    <message>
+        <source>Quiet ruins with small stories in them</source>
+        <translation>Ruínas silenciosas com pequenas histórias</translation>
+    </message>
+    <message>
+        <source>Replaces mineshafts with much better ones</source>
+        <translation>Troca as minas abandonadas por outras bem melhores</translation>
+    </message>
+    <message>
+        <source>Bridges that cross rivers in the wild</source>
+        <translation>Pontes que cruzam rios pelo mundo</translation>
+    </message>
+    <message>
+        <source>Turns the End into strange alien land</source>
+        <translation>Transforma o End numa terra estranha e alienígena</translation>
+    </message>
+    <message>
+        <source>A Nether that is twice as tall</source>
+        <translation>Um Nether com o dobro da altura</translation>
+    </message>
+    <message>
+        <source>Shows the name of each biome you enter</source>
+        <translation>Mostra o nome de cada bioma em que você entra</translation>
+    </message>
+    <message>
+        <source>Dungeons and bosses</source>
+        <translation>Masmorras e chefes</translation>
+    </message>
+    <message>
+        <source>Harder places to explore and better weapons for them. For NeoForge 1.21.1.</source>
+        <translation>Lugares mais difíceis para explorar e armas à altura. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Hard dungeons with big boss fights</source>
+        <translation>Masmorras difíceis com grandes chefes</translation>
+    </message>
+    <message>
+        <source>Huge buildings full of enemies and loot</source>
+        <translation>Construções enormes cheias de inimigos e itens</translation>
+    </message>
+    <message>
+        <source>Bigger dungeons instead of small spawner rooms</source>
+        <translation>Masmorras maiores no lugar das salinhas com gerador</translation>
+    </message>
+    <message>
+        <source>Five bosses, each with its own arena</source>
+        <translation>Cinco chefes, cada um com sua arena</translation>
+    </message>
+    <message>
+        <source>Strange creatures and a few bosses</source>
+        <translation>Criaturas estranhas e alguns chefes</translation>
+    </message>
+    <message>
+        <source>Better sword fighting, with attack animations</source>
+        <translation>Lutas de espada melhores, com animações de ataque</translation>
+    </message>
+    <message>
+        <source>Katanas, spears, glaives and other weapons</source>
+        <translation>Katanas, lanças, alabardas e outras armas</translation>
+    </message>
+    <message>
+        <source>Treasures that give you special abilities</source>
+        <translation>Tesouros que dão habilidades especiais</translation>
+    </message>
+    <message>
+        <source>Bigger Nether fortresses</source>
+        <translation>Fortalezas do Nether maiores</translation>
+    </message>
+    <message>
+        <source>Strongholds with more rooms to search</source>
+        <translation>Fortalezas do End com mais salas para vasculhar</translation>
+    </message>
+    <message>
+        <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
+        <translation>Tudo o que você precisa para terminar uma casa. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>More than 250 pieces of furniture</source>
+        <translation>Mais de 250 móveis</translation>
+    </message>
+    <message>
+        <source>Jars, signposts, weather vanes and much more</source>
+        <translation>Potes, placas de direção, cata-ventos e muito mais</translation>
+    </message>
+    <message>
+        <source>Wardrobes, desks, couches and kitchen counters</source>
+        <translation>Guarda-roupas, escrivaninhas, sofás e balcões de cozinha</translation>
+    </message>
+    <message>
+        <source>Many new versions of the blocks you build with</source>
+        <translation>Muitas versões novas dos blocos que você usa para construir</translation>
+    </message>
+    <message>
+        <source>Windows, blinds and curtains</source>
+        <translation>Janelas, persianas e cortinas</translation>
+    </message>
+    <message>
+        <source>Proper roofs in many materials</source>
+        <translation>Telhados de verdade em vários materiais</translation>
+    </message>
+    <message>
+        <source>Hang up your own pictures as paintings</source>
+        <translation>Pendure suas próprias imagens como quadros</translation>
+    </message>
+    <message>
+        <source>Improves lanterns, cauldrons and other vanilla blocks</source>
+        <translation>Melhora lampiões, caldeirões e outros blocos vanilla</translation>
+    </message>
+    <message>
+        <source>Take photos with a camera and hang them up</source>
+        <translation>Tire fotos com uma câmera e pendure na parede</translation>
+    </message>
+    <message>
+        <source>Farming and cooking</source>
+        <translation>Cultivo e culinária</translation>
+    </message>
+    <message>
+        <source>Built around Farmer&apos;s Delight, with add-ons for it. For NeoForge 1.21.1.</source>
+        <translation>Tudo em torno do Farmer&apos;s Delight e seus complementos. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>A kitchen, new crops and proper meals</source>
+        <translation>Uma cozinha, novos cultivos e refeições de verdade</translation>
+    </message>
+    <message>
+        <source>More meals and more kinds of knives</source>
+        <translation>Mais refeições e mais tipos de facas</translation>
+    </message>
+    <message>
+        <source>New crops, and food to make with them</source>
+        <translation>Novos cultivos e comidas para fazer com eles</translation>
+    </message>
+    <message>
+        <source>Seafood meals from ocean creatures</source>
+        <translation>Pratos de frutos do mar com criaturas do oceano</translation>
+    </message>
+    <message>
+        <source>Cabinets and shelves for the kitchen</source>
+        <translation>Armários e prateleiras para a cozinha</translation>
+    </message>
+    <message>
+        <source>Villagers who work as cooks</source>
+        <translation>Aldeões que trabalham como cozinheiros</translation>
+    </message>
+    <message>
+        <source>Seasons that change how crops grow</source>
+        <translation>Estações que mudam como as plantações crescem</translation>
+    </message>
+    <message>
+        <source>Right-click a crop to harvest and replant it</source>
+        <translation>Clique com o botão direito para colher e replantar</translation>
+    </message>
+    <message>
+        <source>More than 100 new fish and better fishing</source>
+        <translation>Mais de 100 novos peixes e uma pesca melhor</translation>
+    </message>
+    <message>
+        <source>Create and its add-ons</source>
+        <translation>Create e seus complementos</translation>
+    </message>
+    <message>
+        <source>Create with add-ons that are worth having. For NeoForge 1.21.1.</source>
+        <translation>O Create com os complementos que valem a pena. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>The mod itself: moving machines made of gears and belts</source>
+        <translation>O próprio mod: máquinas que se movem com engrenagens e esteiras</translation>
+    </message>
+    <message>
+        <source>Build airships, planes and cars that really move</source>
+        <translation>Construa dirigíveis, aviões e carros que se movem de verdade</translation>
+    </message>
+    <message>
+        <source>Drill for ore with your machines</source>
+        <translation>Extraia minérios com suas máquinas</translation>
+    </message>
+    <message>
+        <source>Extra parts you often wish Create had</source>
+        <translation>Peças extras que fazem falta no Create</translation>
+    </message>
+    <message>
+        <source>Adds electricity and connects Create to other mods</source>
+        <translation>Adiciona eletricidade e conecta o Create a outros mods</translation>
+    </message>
+    <message>
+        <source>Automatic enchanting with your machines</source>
+        <translation>Encantamento automático com suas máquinas</translation>
+    </message>
+    <message>
+        <source>Lamps, railings and other factory decoration</source>
+        <translation>Lâmpadas, grades e outras decorações de fábrica</translation>
+    </message>
+    <message>
+        <source>Seats and furniture for trains and factories</source>
+        <translation>Assentos e móveis para trens e fábricas</translation>
+    </message>
+    <message>
+        <source>Slabs, steps and panels that copy any block</source>
+        <translation>Lajes, degraus e painéis que imitam qualquer bloco</translation>
+    </message>
+    <message>
+        <source>A jetpack made with Create</source>
+        <translation>Um jetpack feito com o Create</translation>
+    </message>
+    <message>
+        <source>Machines and automation</source>
+        <translation>Máquinas e automação</translation>
+    </message>
+    <message>
+        <source>Factories, power and storage that sorts itself. For NeoForge 1.21.1.</source>
+        <translation>Fábricas, energia e baús que se organizam sozinhos. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Machines that get more metal out of every ore</source>
+        <translation>Máquinas que tiram mais metal de cada minério</translation>
+    </message>
+    <message>
+        <source>Keep all your items in one searchable network</source>
+        <translation>Guarde todos os seus itens numa rede com pesquisa</translation>
+    </message>
+    <message>
+        <source>Big machines, power lines and windmills</source>
+        <translation>Máquinas grandes, linhas de energia e moinhos de vento</translation>
+    </message>
+    <message>
+        <source>Build a rocket and fly to other planets</source>
+        <translation>Construa um foguete e voe para outros planetas</translation>
+    </message>
+    <message>
+        <source>Chests and barrels with upgrades that sort items</source>
+        <translation>Baús e barris com melhorias que organizam itens</translation>
+    </message>
+    <message>
+        <source>Furnaces that get faster with each upgrade</source>
+        <translation>Fornalhas que ficam mais rápidas a cada melhoria</translation>
+    </message>
+    <message>
+        <source>Computers and robots that you program</source>
+        <translation>Computadores e robôs que você programa</translation>
+    </message>
+    <message>
+        <source>Hammers that mine a whole wall at once</source>
+        <translation>Martelos que mineram uma parede inteira de uma vez</translation>
+    </message>
+    <message>
+        <source>Better sounds and weather</source>
+        <translation>Sons e clima melhores</translation>
+    </message>
+    <message>
+        <source>Makes the world feel more alive and changes nothing else. For NeoForge 1.21.1.</source>
+        <translation>Deixa o mundo mais vivo e não muda mais nada. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Wind, birds and other sounds for each biome</source>
+        <translation>Vento, pássaros e outros sons para cada bioma</translation>
+    </message>
+    <message>
+        <source>Caves echo and walls block sound</source>
+        <translation>Cavernas têm eco e paredes bloqueiam o som</translation>
+    </message>
+    <message>
+        <source>Better rain, snow and sandstorms</source>
+        <translation>Chuva, neve e tempestades de areia melhores</translation>
+    </message>
+    <message>
+        <source>Many small effects you notice while playing</source>
+        <translation>Vários pequenos efeitos que você nota ao jogar</translation>
+    </message>
+    <message>
+        <source>Footsteps that match the ground you walk on</source>
+        <translation>Passos que combinam com o chão em que você pisa</translation>
+    </message>
+    <message>
+        <source>Bubbles float up and pop</source>
+        <translation>Bolhas sobem e estouram</translation>
+    </message>
+    <message>
+        <source>More animals and mobs</source>
+        <translation>Mais animais e mobs</translation>
+    </message>
+    <message>
+        <source>New animals to find and better versions of old mobs. For NeoForge 1.21.1.</source>
+        <translation>Novos animais para encontrar e versões melhores de mobs antigos. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>47 real animals, from deer to elephants</source>
+        <translation>47 animais reais, de cervos a elefantes</translation>
+    </message>
+    <message>
+        <source>Otters, red pandas and other small animals</source>
+        <translation>Lontras, pandas-vermelhos e outros animais pequenos</translation>
+    </message>
+    <message>
+        <source>Fish and other life for empty oceans</source>
+        <translation>Peixes e outros seres para oceanos vazios</translation>
+    </message>
+    <message>
+        <source>Mobs that lost the official votes, and a few others</source>
+        <translation>Mobs que perderam as votações oficiais, e mais alguns</translation>
+    </message>
+    <message>
+        <source>Frog people who play music in swamp villages</source>
+        <translation>Um povo sapo que toca música em vilas do pântano</translation>
+    </message>
+    <message>
+        <source>A different creeper for each biome</source>
+        <translation>Um creeper diferente para cada bioma</translation>
+    </message>
+    <message>
+        <source>More than 20 new kinds of endermen</source>
+        <translation>Mais de 20 novos tipos de enderman</translation>
+    </message>
+    <message>
+        <source>Nine new golems with their own abilities</source>
+        <translation>Nove novos golems, cada um com suas habilidades</translation>
+    </message>
+    <message>
+        <source>A trough that feeds your animals for you</source>
+        <translation>Um cocho que alimenta seus animais por você</translation>
+    </message>
+    <message>
+        <source>Magic mods</source>
+        <translation>Mods de magia</translation>
+    </message>
+    <message>
+        <source>Spells, rituals and magical dimensions. For NeoForge 1.21.1.</source>
+        <translation>Feitiços, rituais e dimensões mágicas. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Classic RPG spells you find and cast from books</source>
+        <translation>Feitiços clássicos de RPG para achar e lançar com livros</translation>
+    </message>
+    <message>
+        <source>Design your own spells and automate with magic</source>
+        <translation>Crie seus próprios feitiços e automatize com magia</translation>
+    </message>
+    <message>
+        <source>Summon spirits that work for you</source>
+        <translation>Invoque espíritos que trabalham para você</translation>
+    </message>
+    <message>
+        <source>The classic dimension of floating islands</source>
+        <translation>A clássica dimensão das ilhas flutuantes</translation>
+    </message>
+    <message>
+        <source>A dark dimension lit by stars, with bosses</source>
+        <translation>Uma dimensão escura iluminada por estrelas, com chefes</translation>
+    </message>
+    <message>
+        <source>Become a vampire, or hunt them</source>
+        <translation>Vire um vampiro ou cace vampiros</translation>
+    </message>
+    <message>
+        <source>Choose the enchantments you want</source>
+        <translation>Escolha os encantamentos que você quer</translation>
+    </message>
+    <message>
+        <source>Explains what every enchantment does</source>
+        <translation>Explica o que cada encantamento faz</translation>
+    </message>
+    <message>
+        <source>Mods to play with friends</source>
+        <translation>Mods para jogar com amigos</translation>
+    </message>
+    <message>
+        <source>Good for a shared world or a small server. For NeoForge 1.21.1.</source>
+        <translation>Bons para um mundo compartilhado ou um servidor pequeno. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Let friends join your world without a server</source>
+        <translation>Deixe amigos entrarem no seu mundo sem servidor</translation>
+    </message>
+    <message>
+        <source>Talk to players who are near you</source>
+        <translation>Fale com os jogadores que estão perto de você</translation>
+    </message>
+    <message>
+        <source>Teleport between waystones you have found</source>
+        <translation>Teleporte-se entre as waystones que você encontrou</translation>
+    </message>
+    <message>
+        <source>Wave, dance and make your own emotes</source>
+        <translation>Acene, dance e crie seus próprios emotes</translation>
+    </message>
+    <message>
+        <source>Take pictures and show them to each other</source>
+        <translation>Tire fotos e mostre aos amigos</translation>
+    </message>
+    <message>
+        <source>Play songs on real instruments</source>
+        <translation>Toque músicas em instrumentos de verdade</translation>
+    </message>
+    <message>
+        <source>Pick up and carry chests and animals</source>
+        <translation>Pegue e carregue baús e animais</translation>
+    </message>
+    <message>
+        <source>Your items stay with your body when you die</source>
+        <translation>Seus itens ficam com seu corpo quando você morre</translation>
+    </message>
+    <message>
+        <source>Shows who is talking in chat by their face</source>
+        <translation>Mostra no chat o rosto de quem está falando</translation>
+    </message>
+    <message>
+        <source>Pat your pets and your friends</source>
+        <translation>Faça carinho nos seus bichos e amigos</translation>
+    </message>
+    <message>
+        <source>Useful everyday mods</source>
+        <translation>Mods úteis no dia a dia</translation>
+    </message>
+    <message>
+        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
+        <translation>Mapas, receitas e organização mais rápida para qualquer mundo. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Look up the recipe for anything</source>
+        <translation>Consulte a receita de qualquer item</translation>
+    </message>
+    <message>
+        <source>Shows the name of what you look at</source>
+        <translation>Mostra o nome do que você está olhando</translation>
+    </message>
+    <message>
+        <source>A minimap in the corner of your screen</source>
+        <translation>Um minimapa no canto da tela</translation>
+    </message>
+    <message>
+        <source>A full map of everywhere you have been</source>
+        <translation>Um mapa completo de tudo por onde você passou</translation>
+    </message>
+    <message>
+        <source>Move items around faster with the mouse</source>
+        <translation>Mova itens mais rápido com o mouse</translation>
+    </message>
+    <message>
+        <source>Sorts your inventory and chests</source>
+        <translation>Organiza seu inventário e seus baús</translation>
+    </message>
+    <message>
+        <source>See inside a shulker box without placing it</source>
+        <translation>Veja o que há numa caixa de shulker sem colocá-la no chão</translation>
+    </message>
+    <message>
+        <source>Shows how much hunger each food restores</source>
+        <translation>Mostra quanta fome cada comida recupera</translation>
+    </message>
+    <message>
+        <source>A cleaner F3 screen you can customize</source>
+        <translation>Uma tela F3 mais limpa que você pode personalizar</translation>
+    </message>
+    <message>
+        <source>Search your controls and find duplicate keys</source>
+        <translation>Pesquise seus controles e ache teclas repetidas</translation>
+    </message>
+    <message>
+        <source>Mods for more FPS</source>
+        <translation>Mods para ter mais FPS</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
+        <translation>Coloque em qualquer instância para ela rodar melhor. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Draws the world much faster</source>
+        <translation>Desenha o mundo muito mais rápido</translation>
+    </message>
+    <message>
+        <source>Speeds up mobs, physics and the rest of the game</source>
+        <translation>Acelera os mobs, a física e o resto do jogo</translation>
+    </message>
+    <message>
+        <source>Uses less memory</source>
+        <translation>Usa menos memória</translation>
+    </message>
+    <message>
+        <source>Loads faster, uses less memory and fixes bugs</source>
+        <translation>Carrega mais rápido, usa menos memória e corrige bugs</translation>
+    </message>
+    <message>
+        <source>Skips drawing things you can&apos;t see</source>
+        <translation>Não desenha o que você não pode ver</translation>
+    </message>
+    <message>
+        <source>Draws menus, text and items faster</source>
+        <translation>Desenha menus, textos e itens mais rápido</translation>
+    </message>
+    <message>
+        <source>Skips hidden sides of leaves and other blocks</source>
+        <translation>Ignora os lados escondidos de folhas e outros blocos</translation>
+    </message>
+    <message>
+        <source>Many small speedups that add up</source>
+        <translation>Várias pequenas otimizações que se somam</translation>
+    </message>
+    <message>
+        <source>Slows the game down while you&apos;re in another window</source>
+        <translation>Desacelera o jogo enquanto você está em outra janela</translation>
+    </message>
+    <message>
+        <source>Joins XP orbs together so they don&apos;t cause lag</source>
+        <translation>Junta os orbes de XP para que não causem lag</translation>
+    </message>
+    <message>
+        <source>Travel and camping</source>
+        <translation>Viagem e acampamento</translation>
+    </message>
+    <message>
+        <source>More ways to get around and sleep outside. For NeoForge 1.21.1.</source>
+        <translation>Mais formas de viajar e de dormir ao ar livre. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Sailing ships with cannons</source>
+        <translation>Navios a vela com canhões</translation>
+    </message>
+    <message>
+        <source>Simple aircraft you can build and fly</source>
+        <translation>Aeronaves simples para construir e pilotar</translation>
+    </message>
+    <message>
+        <source>More planes for Immersive Aircraft</source>
+        <translation>Mais aviões para o Immersive Aircraft</translation>
+    </message>
+    <message>
+        <source>A backpack with tanks, tools and upgrades</source>
+        <translation>Uma mochila com tanques, ferramentas e melhorias</translation>
+    </message>
+    <message>
+        <source>Glide down from high places</source>
+        <translation>Plane a partir de lugares altos</translation>
+    </message>
+    <message>
+        <source>Tents, grills and other things for a camp</source>
+        <translation>Barracas, grelhas e outras coisas para acampar</translation>
+    </message>
+    <message>
+        <source>A compass that finds any biome</source>
+        <translation>Uma bússola que encontra qualquer bioma</translation>
+    </message>
+    <message>
+        <source>A compass that finds any structure</source>
+        <translation>Uma bússola que encontra qualquer estrutura</translation>
+    </message>
+    <message>
+        <source>Fly an elytra like a real plane</source>
+        <translation>Voe com os élitros como num avião de verdade</translation>
+    </message>
+    <message>
+        <source>See what you&apos;re holding while you row</source>
+        <translation>Veja o que você está segurando enquanto rema</translation>
+    </message>
+    <message>
+        <source>Hidden gems</source>
+        <translation>Joias escondidas</translation>
+    </message>
+    <message>
+        <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
+        <translation>Bons mods que pouca gente conhece ainda. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Run your own cafe or restaurant</source>
+        <translation>Tenha seu próprio café ou restaurante</translation>
+    </message>
+    <message>
+        <source>Lots of new fish, and a better way to catch them</source>
+        <translation>Muitos peixes novos e um jeito melhor de pescá-los</translation>
+    </message>
+    <message>
+        <source>Send letters and packages by pigeon</source>
+        <translation>Envie cartas e pacotes por pombo-correio</translation>
+    </message>
+    <message>
+        <source>Paths appear where you walk often</source>
+        <translation>Trilhas surgem por onde você anda muito</translation>
+    </message>
+    <message>
+        <source>A map that looks like a small model of your world</source>
+        <translation>Um mapa que parece uma pequena maquete do seu mundo</translation>
+    </message>
+    <message>
+        <source>Leaf piles you can wade through and rake</source>
+        <translation>Montes de folhas para atravessar e varrer com o ancinho</translation>
+    </message>
+    <message>
+        <source>Many new birds for your world</source>
+        <translation>Muitos pássaros novos para o seu mundo</translation>
+    </message>
+    <message>
+        <source>Bond with your horse and breed better ones</source>
+        <translation>Crie laços com seu cavalo e tenha crias melhores</translation>
+    </message>
+    <message>
+        <source>Clothes you can design yourself</source>
+        <translation>Roupas que você mesmo pode criar</translation>
+    </message>
+    <message>
+        <source>High-five your friends. The strongest ones break blocks</source>
+        <translation>Bata na mão dos amigos. As batidas mais fortes quebram blocos</translation>
+    </message>
+    <message>
+        <source>Christmas mods</source>
+        <translation>Mods de Natal</translation>
+    </message>
+    <message>
+        <source>Trees, lights, presents and holiday food. For NeoForge 1.21.1.</source>
+        <translation>Árvores, luzes, presentes e comidas de fim de ano. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>More than 250 decorations, from trees to garlands</source>
+        <translation>Mais de 250 decorações, de árvores a guirlandas</translation>
+    </message>
+    <message>
+        <source>Ride a sled, or let your wolves pull it</source>
+        <translation>Ande de trenó ou deixe seus lobos puxarem</translation>
+    </message>
+    <message>
+        <source>Build snowmen that help you, and fight a snowman boss</source>
+        <translation>Faça bonecos de neve que ajudam você e enfrente um chefe boneco de neve</translation>
+    </message>
+    <message>
+        <source>Bake gingerbread and make Christmas tea</source>
+        <translation>Asse biscoitos de gengibre e prepare chá de Natal</translation>
+    </message>
+    <message>
+        <source>Wrap presents for your friends with Create machines</source>
+        <translation>Embrulhe presentes para os amigos com máquinas do Create</translation>
+    </message>
+    <message>
+        <source>Giant Christmas trees in the snow, with small gifts inside</source>
+        <translation>Árvores de Natal gigantes na neve, com presentinhos dentro</translation>
+    </message>
+    <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>Comidas e decorações do Ano-Novo japonês</translation>
+    </message>
+    <message>
+        <source>The kitchen that the holiday food is made in</source>
+        <translation>A cozinha onde as comidas de fim de ano são feitas</translation>
+    </message>
+    <message>
+        <source>Winter mods</source>
+        <translation>Mods de inverno</translation>
+    </message>
+    <message>
+        <source>Deep snow, cold nights and northern lights. For NeoForge 1.21.1.</source>
+        <translation>Neve funda, noites frias e auroras boreais. Para NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Snow piles up and covers stairs, slabs and fences</source>
+        <translation>A neve se acumula e cobre escadas, lajes e cercas</translation>
+    </message>
+    <message>
+        <source>Northern lights over cold places, and tools made from them</source>
+        <translation>Auroras boreais em lugares frios, e ferramentas feitas delas</translation>
+    </message>
+    <message>
+        <source>Snowflakes in the air and frost on windows</source>
+        <translation>Flocos de neve no ar e gelo nas janelas</translation>
+    </message>
+    <message>
+        <source>Snow under the trees too</source>
+        <translation>Neve também embaixo das árvores</translation>
+    </message>
+    <message>
+        <source>Snow golems with new faces, hats and abilities</source>
+        <translation>Golems de neve com novos rostos, chapéus e habilidades</translation>
+    </message>
+    <message>
+        <source>Dress warmly, or you freeze</source>
+        <translation>Agasalhe-se bem ou você congela</translation>
+    </message>
+    <message>
+        <source>Small tents in the snow, with loot inside</source>
+        <translation>Pequenas barracas na neve, com itens dentro</translation>
+    </message>
+    <message>
+        <source>New cold biomes, plants and enemies</source>
+        <translation>Novos biomas frios, plantas e inimigos</translation>
+    </message>
+    <message>
+        <source>Snow leopards you can tame</source>
+        <translation>Leopardos-das-neves que você pode domar</translation>
+    </message>
+    <message>
+        <source>Freeze mobs with a snowball</source>
+        <translation>Congele mobs com bolas de neve</translation>
+    </message>
+    <message>
+        <source>Best shaders to start with</source>
+        <translation>Melhores shaders para começar</translation>
+    </message>
+    <message>
+        <source>Popular shaders that look good everywhere. Install Iris, then use one shader at a time.</source>
+        <translation>Shaders populares que ficam bonitos em qualquer lugar. Instale o Iris e use um shader por vez.</translation>
+    </message>
+    <message>
+        <source>Keeps the Minecraft style, with great light and water</source>
+        <translation>Mantém o estilo do Minecraft, com ótima luz e água</translation>
+    </message>
+    <message>
+        <source>The same shader with a more realistic look</source>
+        <translation>O mesmo shader com um visual mais realista</translation>
+    </message>
+    <message>
+        <source>Bright and colorful, and a favorite for years</source>
+        <translation>Claro e colorido, um favorito há anos</translation>
+    </message>
+    <message>
+        <source>Soft, natural light and beautiful skies</source>
+        <translation>Luz suave e natural e céus lindos</translation>
+    </message>
+    <message>
+        <source>Fantasy colors, with lamps that cast colored light</source>
+        <translation>Cores de fantasia, com lâmpadas que lançam luz colorida</translation>
+    </message>
+    <message>
+        <source>A different mood for every place and weather</source>
+        <translation>Um clima diferente para cada lugar e tempo</translation>
+    </message>
+    <message>
+        <source>Like the Super Duper Graphics Pack that never came out</source>
+        <translation>Como o Super Duper Graphics Pack que nunca foi lançado</translation>
+    </message>
+    <message>
+        <source>The mod that loads all of these</source>
+        <translation>O mod que carrega todos estes</translation>
+    </message>
+    <message>
+        <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
+        <translation>Sombras e luz melhor sem perder muito FPS. Use um por vez.</translation>
+    </message>
+    <message>
+        <source>Turn each effect on or off to fit your PC</source>
+        <translation>Ligue ou desligue cada efeito conforme o seu PC</translation>
+    </message>
+    <message>
+        <source>Very light, and still has shadows and reflections</source>
+        <translation>Muito leve, e ainda tem sombras e reflexos</translation>
+    </message>
+    <message>
+        <source>Made for speed, with higher settings if you want them</source>
+        <translation>Feito para ser rápido, com opções mais altas se quiser</translation>
+    </message>
+    <message>
+        <source>A fancier version of MakeUp that is still fast</source>
+        <translation>Uma versão mais caprichada do MakeUp que continua rápida</translation>
+    </message>
+    <message>
+        <source>Vanilla with shadows and reflections added</source>
+        <translation>Vanilla com sombras e reflexos</translation>
+    </message>
+    <message>
+        <source>Colored light from torches and lamps</source>
+        <translation>Luz colorida de tochas e lâmpadas</translation>
+    </message>
+    <message>
+        <source>Improves the vanilla look instead of replacing it</source>
+        <translation>Melhora o visual vanilla em vez de substituí-lo</translation>
+    </message>
+    <message>
+        <source>A classic that runs on almost any PC</source>
+        <translation>Um clássico que roda em quase qualquer PC</translation>
+    </message>
+    <message>
+        <source>Shaders with a special style</source>
+        <translation>Shaders com um estilo especial</translation>
+    </message>
+    <message>
+        <source>Make Minecraft look like a painting or an old video. Use one at a time.</source>
+        <translation>Deixe o Minecraft parecido com uma pintura ou um vídeo antigo. Use um por vez.</translation>
+    </message>
+    <message>
+        <source>Looks painted, and runs well</source>
+        <translation>Parece pintado e roda bem</translation>
+    </message>
+    <message>
+        <source>Brush strokes and drawn outlines</source>
+        <translation>Pinceladas e contornos desenhados</translation>
+    </message>
+    <message>
+        <source>Soft pastel colors with several presets</source>
+        <translation>Tons pastel suaves com várias predefinições</translation>
+    </message>
+    <message>
+        <source>Looks like a PlayStation 1 game</source>
+        <translation>Parece um jogo de PlayStation 1</translation>
+    </message>
+    <message>
+        <source>Line graphics like a computer from the 80s</source>
+        <translation>Gráficos em linhas, como num computador dos anos 80</translation>
+    </message>
+    <message>
+        <source>Realistic shaders</source>
+        <translation>Shaders realistas</translation>
+    </message>
+    <message>
+        <source>The most lifelike light, water and skies. You need a good graphics card. Use one at a time.</source>
+        <translation>A luz, a água e os céus mais realistas. Você precisa de uma boa placa de vídeo. Use um por vez.</translation>
+    </message>
+    <message>
+        <source>High quality, with realistic light and clouds</source>
+        <translation>Alta qualidade, com luz e nuvens realistas</translation>
+    </message>
+    <message>
+        <source>Realistic, with a good balance of looks and speed</source>
+        <translation>Realista, com um bom equilíbrio entre visual e desempenho</translation>
+    </message>
+    <message>
+        <source>Realistic with a style of its own, up to 1.21.4</source>
+        <translation>Realista com estilo próprio, até a 1.21.4</translation>
+    </message>
+    <message>
+        <source>Warm, foggy and a bit dreamy</source>
+        <translation>Quente, enevoado e com um ar de sonho</translation>
+    </message>
+    <message>
+        <source>Looks like video from a body camera</source>
+        <translation>Parece um vídeo de câmera corporal</translation>
+    </message>
+    <message>
+        <source>Every torch and lamp casts sharp, colored shadows, up to 1.21.10</source>
+        <translation>Cada tocha e lâmpada lança sombras nítidas e coloridas, até a 1.21.10</translation>
+    </message>
+    <message>
+        <source>Horror shaders</source>
+        <translation>Shaders de terror</translation>
+    </message>
+    <message>
+        <source>Fog and darkness for horror packs and scary maps. Use one at a time.</source>
+        <translation>Névoa e escuridão para packs de terror e mapas assustadores. Use um por vez.</translation>
+    </message>
+    <message>
+        <source>A spooky version of Complementary</source>
+        <translation>Uma versão assustadora do Complementary</translation>
+    </message>
+    <message>
+        <source>The shader made for the Fear Nightfall modpack</source>
+        <translation>O shader feito para o modpack Fear Nightfall</translation>
+    </message>
+    <message>
+        <source>A newer shader by the maker of Insanity</source>
+        <translation>Um shader mais novo do criador do Insanity</translation>
+    </message>
+    <message>
+        <source>Thick fog that hides what is coming</source>
+        <translation>Névoa densa que esconde o que está vindo</translation>
+    </message>
+    <message>
+        <source>Gives you a flashlight</source>
+        <translation>Dá uma lanterna para você</translation>
+    </message>
+    <message>
+        <source>Old beta Minecraft, but eerie</source>
+        <translation>O antigo Minecraft beta, só que sinistro</translation>
+    </message>
+    <message>
+        <source>Winter shaders</source>
+        <translation>Shaders de inverno</translation>
+    </message>
+    <message>
+        <source>Snow on the ground and lights in the sky. Use one shader at a time.</source>
+        <translation>Neve no chão e luzes no céu. Use um shader por vez.</translation>
+    </message>
+    <message>
+        <source>Turn on winter in its settings with Euphoria Patches</source>
+        <translation>Ligue o inverno nas configurações dele com Euphoria Patches</translation>
+    </message>
+    <message>
+        <source>Adds the winter setting to Complementary</source>
+        <translation>Adiciona a opção de inverno ao Complementary</translation>
+    </message>
+    <message>
+        <source>Covers the whole world in snow, up to 1.21.6</source>
+        <translation>Cobre o mundo todo de neve, até a 1.21.6</translation>
+    </message>
+    <message>
+        <source>Northern lights every night</source>
+        <translation>Aurora boreal todas as noites</translation>
+    </message>
+    <message>
+        <source>Northern lights and glowing fireflies</source>
+        <translation>Aurora boreal e vaga-lumes brilhantes</translation>
+    </message>
+    <message>
+        <source>Northern lights and lamps in many colors</source>
+        <translation>Aurora boreal e lâmpadas de várias cores</translation>
+    </message>
+    <message>
+        <source>Loads all of these shaders</source>
+        <translation>Carrega todos estes shaders</translation>
+    </message>
+    <message>
+        <source>Texture packs close to vanilla</source>
+        <translation>Pacotes de texturas parecidos com o vanilla</translation>
+    </message>
+    <message>
+        <source>Fresh textures that still look like Minecraft. Use one at a time.</source>
+        <translation>Texturas novas que ainda têm a cara do Minecraft. Use um pacote por vez.</translation>
+    </message>
+    <message>
+        <source>The original textures with twice the detail</source>
+        <translation>As texturas originais com o dobro de detalhes</translation>
+    </message>
+    <message>
+        <source>Simple and colorful, like the trailers</source>
+        <translation>Simples e colorido, como nos trailers</translation>
+    </message>
+    <message>
+        <source>Crisp pixel art with brighter colors</source>
+        <translation>Pixel art nítida com cores mais vivas</translation>
+    </message>
+    <message>
+        <source>Every texture redrawn in a playful style</source>
+        <translation>Todas as texturas refeitas num estilo divertido</translation>
+    </message>
+    <message>
+        <source>Many small fixes and improvements to vanilla</source>
+        <translation>Várias pequenas correções e melhorias no vanilla</translation>
+    </message>
+    <message>
+        <source>Faithful with four times the detail</source>
+        <translation>Faithful com quatro vezes mais detalhes</translation>
+    </message>
+    <message>
+        <source>Medieval and fantasy textures</source>
+        <translation>Texturas medievais e de fantasia</translation>
+    </message>
+    <message>
+        <source>Good for castles, villages and RPG worlds. Use one at a time.</source>
+        <translation>Boas para castelos, vilas e mundos de RPG. Use um pacote por vez.</translation>
+    </message>
+    <message>
+        <source>A medieval fantasy look for the whole game</source>
+        <translation>Um visual de fantasia medieval para o jogo todo</translation>
+    </message>
+    <message>
+        <source>Made for kingdoms and villages</source>
+        <translation>Feito para reinos e vilas</translation>
+    </message>
+    <message>
+        <source>Detailed textures inspired by RPGs and magic</source>
+        <translation>Texturas detalhadas inspiradas em RPGs e magia</translation>
+    </message>
+    <message>
+        <source>A warm, rustic take on classic Minecraft</source>
+        <translation>Uma versão rústica e aconchegante do Minecraft clássico</translation>
+    </message>
+    <message>
+        <source>The fantasy pack from the console edition</source>
+        <translation>O pacote de fantasia da edição de console</translation>
+    </message>
+    <message>
+        <source>Painted medieval textures, around since 2012</source>
+        <translation>Texturas medievais pintadas, desde 2012</translation>
+    </message>
+    <message>
+        <source>A magical look that is still being finished</source>
+        <translation>Um visual mágico que ainda está sendo finalizado</translation>
+    </message>
+    <message>
+        <source>Textures made for shaders</source>
+        <translation>Texturas feitas para shaders</translation>
+    </message>
+    <message>
+        <source>With a shader on, these get depth and real reflections. Use one texture pack at a time.</source>
+        <translation>Com um shader ligado, elas ganham profundidade e reflexos de verdade. Use um pacote de texturas por vez.</translation>
+    </message>
+    <message>
+        <source>Realistic textures in vanilla colors</source>
+        <translation>Texturas realistas nas cores do vanilla</translation>
+    </message>
+    <message>
+        <source>Detailed, and still looks like vanilla</source>
+        <translation>Detalhado, e ainda com cara de vanilla</translation>
+    </message>
+    <message>
+        <source>Keeps the 16x textures and adds depth</source>
+        <translation>Mantém as texturas 16x e adiciona profundidade</translation>
+    </message>
+    <message>
+        <source>Extra detail with a pixel look</source>
+        <translation>Mais detalhes com visual de pixel</translation>
+    </message>
+    <message>
+        <source>Free sample of a realistic pack in 128x</source>
+        <translation>Amostra grátis de um pacote realista em 128x</translation>
+    </message>
+    <message>
+        <source>Vanilla style with connected textures</source>
+        <translation>Estilo vanilla com texturas conectadas</translation>
+    </message>
+    <message>
+        <source>A shader that supports these textures</source>
+        <translation>Um shader compatível com estas texturas</translation>
+    </message>
+    <message>
+        <source>Connects textures, which Patrix and Vanilla Mashup need</source>
+        <translation>Conecta texturas, necessário para Patrix e Vanilla Mashup</translation>
+    </message>
+    <message>
+        <source>Loads the shader</source>
+        <translation>Carrega o shader</translation>
+    </message>
+    <message>
+        <source>Animated mobs and 3D items</source>
+        <translation>Mobs animados e itens em 3D</translation>
+    </message>
+    <message>
+        <source>These all work together. The two mods are needed for the animations.</source>
+        <translation>Todos funcionam juntos. Os dois mods são necessários para as animações.</translation>
+    </message>
+    <message>
+        <source>New animations for mobs all over the game</source>
+        <translation>Novas animações para mobs do jogo todo</translation>
+    </message>
+    <message>
+        <source>Official add-ons with more details and variants</source>
+        <translation>Complementos oficiais com mais detalhes e variantes</translation>
+    </message>
+    <message>
+        <source>The same style of animation for players</source>
+        <translation>O mesmo estilo de animação para os jogadores</translation>
+    </message>
+    <message>
+        <source>Food in 3D that you can see being eaten</source>
+        <translation>Comida em 3D que você vê sendo comida</translation>
+    </message>
+    <message>
+        <source>Buckets in 3D</source>
+        <translation>Baldes em 3D</translation>
+    </message>
+    <message>
+        <source>Flowers and plants in 3D in your hand</source>
+        <translation>Flores e plantas em 3D na sua mão</translation>
+    </message>
+    <message>
+        <source>Lets packs change the shape of mobs</source>
+        <translation>Permite que pacotes mudem a forma dos mobs</translation>
+    </message>
+    <message>
+        <source>Lets packs change the textures of mobs</source>
+        <translation>Permite que pacotes mudem as texturas dos mobs</translation>
+    </message>
+    <message>
+        <source>Small packs to combine</source>
+        <translation>Pacotes pequenos para combinar</translation>
+    </message>
+    <message>
+        <source>Each one changes a single thing, so you can use them all.</source>
+        <translation>Cada um muda uma coisa só, então você pode usar todos.</translation>
+    </message>
+    <message>
+        <source>Fuller, bushier leaves</source>
+        <translation>Folhas mais cheias e volumosas</translation>
+    </message>
+    <message>
+        <source>Prettier crops, also with Farmer&apos;s Delight</source>
+        <translation>Plantações mais bonitas, também com Farmer&apos;s Delight</translation>
+    </message>
+    <message>
+        <source>Lanterns and chains in 3D</source>
+        <translation>Lampiões e correntes em 3D</translation>
+    </message>
+    <message>
+        <source>Rails in 3D</source>
+        <translation>Trilhos em 3D</translation>
+    </message>
+    <message>
+        <source>Ladders in 3D</source>
+        <translation>Escadas de mão em 3D</translation>
+    </message>
+    <message>
+        <source>A square sun and moon in 3D</source>
+        <translation>Sol e lua quadrados em 3D</translation>
+    </message>
+    <message>
+        <source>See armor trims in your inventory</source>
+        <translation>Veja os enfeites de armadura no inventário</translation>
+    </message>
+    <message>
+        <source>A different book for each enchantment</source>
+        <translation>Um livro diferente para cada encantamento</translation>
+    </message>
+    <message>
+        <source>Fire that doesn&apos;t cover your screen</source>
+        <translation>Fogo que não cobre a sua tela</translation>
+    </message>
+    <message>
+        <source>Grass blocks are green on every side</source>
+        <translation>Blocos de grama verdes em todos os lados</translation>
+    </message>
+    <message>
+        <source>Better-looking menus</source>
+        <translation>Menus mais bonitos</translation>
+    </message>
+    <message>
+        <source>New looks for the inventory and other screens. Use one at a time.</source>
+        <translation>Novos visuais para o inventário e outras telas. Use um por vez.</translation>
+    </message>
+    <message>
+        <source>The normal menus in dark mode</source>
+        <translation>Os menus normais no modo escuro</translation>
+    </message>
+    <message>
+        <source>Dark, with a different look for each block</source>
+        <translation>Escuro, com um visual diferente para cada bloco</translation>
+    </message>
+    <message>
+        <source>A small pixel scene in every menu</source>
+        <translation>Uma pequena cena em pixels em cada menu</translation>
+    </message>
+    <message>
+        <source>Menus in the colors of the block you open</source>
+        <translation>Menus nas cores do bloco que você abre</translation>
+    </message>
+    <message>
+        <source>Clean and modern, and covers many mods</source>
+        <translation>Limpo e moderno, e funciona com muitos mods</translation>
+    </message>
+    <message>
+        <source>Menus covered in vines and flowers</source>
+        <translation>Menus cobertos de trepadeiras e flores</translation>
+    </message>
+    <message>
+        <source>Christmas textures</source>
+        <translation>Texturas de Natal</translation>
+    </message>
+    <message>
+        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation>Escolha um dos cinco primeiros e depois adicione os pequenos. A maioria é para 1.21.1 a 1.21.11.</translation>
+    </message>
+    <message>
+        <source>Christmas in the normal Minecraft style</source>
+        <translation>Natal no estilo normal do Minecraft</translation>
+    </message>
+    <message>
+        <source>Candy canes, gift bundles and gingerbread cookies</source>
+        <translation>Bengalas doces, trouxas de presente e biscoitos de gengibre</translation>
+    </message>
+    <message>
+        <source>Christmas leaves, chests and signs</source>
+        <translation>Folhas, baús e placas de Natal</translation>
+    </message>
+    <message>
+        <source>The festive pack from the console edition, with its music</source>
+        <translation>O pacote natalino da edição de console, com a música dele</translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>Cobre tudo de neve. Com o Sodium, precisa de mais um mod</translation>
+    </message>
+    <message>
+        <source>Santa hats for almost every mob</source>
+        <translation>Gorros de Papai Noel para quase todos os mobs</translation>
+    </message>
+    <message>
+        <source>Frosty menus, with baubles for hearts</source>
+        <translation>Menus gelados, com bolas de Natal como corações</translation>
+    </message>
+    <message>
+        <source>Christmas chests, all year long</source>
+        <translation>Baús de Natal o ano inteiro</translation>
+    </message>
+    <message>
+        <source>Needed for the Santa hats and some full packs</source>
+        <translation>Necessário para os gorros e alguns pacotes completos</translation>
+    </message>
+    <message>
+        <source>A new world without mods</source>
+        <translation>Um novo mundo sem mods</translation>
+    </message>
+    <message>
+        <source>Biomes, villages and dungeons that also work on a vanilla server. Made to be used together.</source>
+        <translation>Biomas, vilas e masmorras que também funcionam num servidor vanilla. Feitos para usar juntos.</translation>
+    </message>
+    <message>
+        <source>Almost 100 new biomes</source>
+        <translation>Quase 100 novos biomas</translation>
+    </message>
+    <message>
+        <source>Huge mountains, in the version made for Terralith</source>
+        <translation>Montanhas enormes, na versão feita para o Terralith</translation>
+    </message>
+    <message>
+        <source>Small structures in a vanilla style</source>
+        <translation>Pequenas estruturas em estilo vanilla</translation>
+    </message>
+    <message>
+        <source>Villages that float on the ocean</source>
+        <translation>Vilas que flutuam no oceano</translation>
+    </message>
+    <message>
+        <source>Survival extras without mods</source>
+        <translation>Extras de sobrevivência sem mods</translation>
+    </message>
+    <message>
+        <source>Handy features for a world with friends. You can use them all together.</source>
+        <translation>Recursos práticos para um mundo com amigos. Você pode usar todos juntos.</translation>
+    </message>
+    <message>
+        <source>More than 30 small improvements</source>
+        <translation>Mais de 30 pequenas melhorias</translation>
+    </message>
+    <message>
+        <source>Mine a whole ore vein at once</source>
+        <translation>Minere um veio inteiro de uma vez</translation>
+    </message>
+    <message>
+        <source>Cut down a whole tree at once</source>
+        <translation>Derrube uma árvore inteira de uma vez</translation>
+    </message>
+    <message>
+        <source>Travel quickly between waystones</source>
+        <translation>Viaje rápido entre waystones</translation>
+    </message>
+    <message>
+        <source>Torches light the way while you hold them</source>
+        <translation>Tochas iluminam o caminho enquanto você as segura</translation>
+    </message>
+    <message>
+        <source>More than 1,000 new advancements</source>
+        <translation>Mais de 1.000 novos progressos</translation>
+    </message>
+    <message>
+        <source>More than 500 new stonecutter recipes</source>
+        <translation>Mais de 500 novas receitas do cortador de pedras</translation>
+    </message>
+    <message>
+        <source>Call your horse with a goat horn</source>
+        <translation>Chame seu cavalo com um chifre de cabra</translation>
+    </message>
+    <message>
+        <source>Tougher mobs and dungeons</source>
+        <translation>Mobs e masmorras mais difíceis</translation>
+    </message>
+    <message>
+        <source>More danger and more reasons to go looking for it. You can use them all together.</source>
+        <translation>Mais perigo e mais motivos para ir atrás dele. Você pode usar todos juntos.</translation>
+    </message>
+    <message>
+        <source>A longer and harder Ender Dragon fight</source>
+        <translation>Uma luta mais longa e difícil contra o Dragão de Ender</translation>
+    </message>
+    <message>
+        <source>Mobs get stronger the longer you play</source>
+        <translation>Os mobs ficam mais fortes quanto mais você joga</translation>
+    </message>
+    <message>
+        <source>New looks for zombies, skeletons and more</source>
+        <translation>Novos visuais para zumbis, esqueletos e outros</translation>
+    </message>
+    <message>
+        <source>More than 30 underground dungeons</source>
+        <translation>Mais de 30 masmorras subterrâneas</translation>
+    </message>
+    <message>
+        <source>A better stronghold to search</source>
+        <translation>Uma fortaleza do End melhor para vasculhar</translation>
+    </message>
+    <message>
+        <source>A better ancient city to sneak through</source>
+        <translation>Uma cidade ancestral melhor para explorar em silêncio</translation>
+    </message>
+    <message>
+        <source>Bigger pillager outposts to raid</source>
+        <translation>Postos de saqueadores maiores para atacar</translation>
+    </message>
+    <message>
+        <source>Ocean monuments with new rooms and loot</source>
+        <translation>Monumentos do oceano com novas salas e itens</translation>
+    </message>
+    <message>
+        <source>Decoration without mods</source>
+        <translation>Decoração sem mods</translation>
+    </message>
+    <message>
+        <source>Furniture and details for your builds. You can use them all together.</source>
+        <translation>Móveis e detalhes para suas construções. Você pode usar todos juntos.</translation>
+    </message>
+    <message>
+        <source>Furniture in a vanilla style</source>
+        <translation>Móveis em estilo vanilla</translation>
+    </message>
+    <message>
+        <source>Hanging chains and ropes, also used as ziplines</source>
+        <translation>Correntes e cordas suspensas, que também servem de tirolesa</translation>
+    </message>
+    <message>
+        <source>Hang banners like flags</source>
+        <translation>Pendure estandartes como bandeiras</translation>
+    </message>
+    <message>
+        <source>Bed covers made from your banners</source>
+        <translation>Colchas feitas com seus estandartes</translation>
+    </message>
+    <message>
+        <source>Put any plant in a pot</source>
+        <translation>Coloque qualquer planta num vaso</translation>
+    </message>
+    <message>
+        <source>Racks to show off tools and weapons</source>
+        <translation>Suportes para exibir ferramentas e armas</translation>
+    </message>
+    <message>
+        <source>Armor stands with arms</source>
+        <translation>Suportes de armaduras com braços</translation>
+    </message>
+    <message>
+        <source>More than 100 new paintings</source>
+        <translation>Mais de 100 novos quadros</translation>
+    </message>
+    <message>
+        <source>Christmas without mods</source>
+        <translation>Natal sem mods</translation>
+    </message>
+    <message>
+        <source>Use them all together on Minecraft 1.21.7 to 1.21.11.</source>
+        <translation>Use todos juntos no Minecraft 1.21.7 a 1.21.11.</translation>
+    </message>
+    <message>
+        <source>32 decorations to place around your house</source>
+        <translation>32 decorações para espalhar pela casa</translation>
+    </message>
+    <message>
+        <source>Wrap items as presents for your friends</source>
+        <translation>Embrulhe itens como presentes para os amigos</translation>
+    </message>
+    <message>
+        <source>Snow instead of rain, even in the desert</source>
+        <translation>Neve em vez de chuva, até no deserto</translation>
+    </message>
+    <message>
+        <source>Ice castles to find in cold places</source>
+        <translation>Castelos de gelo para encontrar em lugares frios</translation>
+    </message>
+    <message>
+        <source>Snow golems that really hurt monsters</source>
+        <translation>Golems de neve que machucam monstros de verdade</translation>
     </message>
     <message>
         <source>Horror modpacks</source>
         <translation>Modpacks de terror</translation>
     </message>
     <message>
-        <source>Scary packs to play alone or with friends.</source>
-        <translation>Packs assustadores para jogar a sós ou com amigos.</translation>
-    </message>
-    <message>
-        <source>Cave horror with quests and a story</source>
-        <translation>Terror em cavernas com missões e história</translation>
-    </message>
-    <message>
-        <source>Explore the Backrooms</source>
-        <translation>Explore as Backrooms</translation>
-    </message>
-    <message>
-        <source>Hard co-op horror with a campaign</source>
-        <translation>Terror cooperativo difícil, com campanha</translation>
-    </message>
-    <message>
-        <source>Survive alone after a plane crash</source>
-        <translation>Sobreviva sem ninguém por perto depois de um acidente de avião</translation>
-    </message>
-    <message>
-        <source>Fight parasites after a nuclear war</source>
-        <translation>Lute contra parasitas depois de uma guerra nuclear</translation>
-    </message>
-    <message>
-        <source>Horror in thick fog</source>
-        <translation>Terror em meio a uma névoa densa</translation>
-    </message>
-    <message>
-        <source>Vanilla plus</source>
-        <translation>Vanilla plus</translation>
-    </message>
-    <message>
-        <source>Close to vanilla, with small improvements and a little more to find.</source>
-        <translation>Perto do vanilla, com pequenas melhorias e um pouco mais para descobrir.</translation>
-    </message>
-    <message>
-        <source>Many small improvements that keep the vanilla feel</source>
-        <translation>Muitas pequenas melhorias que mantêm o jeito do vanilla</translation>
-    </message>
-    <message>
-        <source>Hand-picked mods that improve vanilla</source>
-        <translation>Mods escolhidos a dedo que melhoram o vanilla</translation>
-    </message>
-    <message>
-        <source>Lightweight, and works with vanilla servers</source>
-        <translation>Leve, e funciona em servidores vanilla</translation>
-    </message>
-    <message>
-        <source>A new take on vanilla survival</source>
-        <translation>Um novo jeito de jogar a sobrevivência vanilla</translation>
-    </message>
-    <message>
-        <source>Improves the game without adding new content</source>
-        <translation>Melhora o jogo sem adicionar conteúdo novo</translation>
-    </message>
-    <message>
-        <source>Modern Minecraft that feels like Beta</source>
-        <translation>Minecraft moderno com cara de Beta</translation>
-    </message>
-    <message>
-        <source>A small pack with a lot of atmosphere</source>
-        <translation>Um pack pequeno com muita atmosfera</translation>
-    </message>
-    <message>
-        <source>World generation</source>
-        <translation>Geração de mundo</translation>
-    </message>
-    <message>
-        <source>New terrain, biomes and structures that fit the game.</source>
-        <translation>Novos terrenos, biomas e estruturas que combinam com o jogo.</translation>
-    </message>
-    <message>
-        <source>Bigger mountains, valleys and rivers</source>
-        <translation>Montanhas, vales e rios maiores</translation>
-    </message>
-    <message>
-        <source>New dungeons, taverns and other structures</source>
-        <translation>Novas masmorras, tavernas e outras estruturas</translation>
-    </message>
-    <message>
         <source>New villages, pillager outposts and ships</source>
         <translation>Novas vilas, postos de saqueadores e navios</translation>
-    </message>
-    <message>
-        <source>Improved vanilla biomes</source>
-        <translation>Biomas do vanilla melhorados</translation>
-    </message>
-    <message>
-        <source>Small structures that fit vanilla</source>
-        <translation>Pequenas estruturas que combinam com o vanilla</translation>
-    </message>
-    <message>
-        <source>New villages and pillager outposts</source>
-        <translation>Novas vilas e postos de saqueadores</translation>
     </message>
     <message>
         <source>Furniture and decoration</source>
         <translation>Móveis e decoração</translation>
     </message>
     <message>
-        <source>Furniture, food and small decorations.</source>
-        <translation>Móveis, comida e pequenas decorações.</translation>
-    </message>
-    <message>
-        <source>More cooking, crops and kitchen blocks</source>
-        <translation>Mais receitas, plantações e blocos de cozinha</translation>
-    </message>
-    <message>
-        <source>Jars, signposts, weather vanes and more</source>
-        <translation>Potes, placas, cata-ventos e mais</translation>
-    </message>
-    <message>
-        <source>Backpacks you can upgrade</source>
-        <translation>Mochilas que dá para melhorar</translation>
-    </message>
-    <message>
-        <source>A working camera, and photos to hang on the wall</source>
-        <translation>Uma câmera que funciona e fotos para pendurar na parede</translation>
-    </message>
-    <message>
-        <source>Sleeping bags and hammocks</source>
-        <translation>Sacos de dormir e redes</translation>
-    </message>
-    <message>
-        <source>Sounds and weather</source>
-        <translation>Sons e clima</translation>
-    </message>
-    <message>
-        <source>Better sounds, rain and falling leaves.</source>
-        <translation>Sons e chuva melhores e folhas caindo.</translation>
-    </message>
-    <message>
-        <source>Wind, birds and cave sounds</source>
-        <translation>Vento, pássaros e sons de caverna</translation>
-    </message>
-    <message>
-        <source>Realistic echoes and muffled sounds</source>
-        <translation>Ecos e sons abafados realistas</translation>
-    </message>
-    <message>
-        <source>Footsteps that sound like the block you walk on</source>
-        <translation>Passos com o som do bloco em que você pisa</translation>
-    </message>
-    <message>
-        <source>Rain sounds different on some blocks</source>
-        <translation>A chuva soa diferente em alguns blocos</translation>
-    </message>
-    <message>
         <source>Leaves fall from the trees</source>
         <translation>As folhas caem das árvores</translation>
-    </message>
-    <message>
-        <source>Better looking rain, snow and sandstorms</source>
-        <translation>Chuva, neve e tempestades de areia mais bonitas</translation>
-    </message>
-    <message>
-        <source>More animals</source>
-        <translation>Mais animais</translation>
-    </message>
-    <message>
-        <source>New animals and creatures.</source>
-        <translation>Novos animais e criaturas.</translation>
-    </message>
-    <message>
-        <source>Realistic animals with their own behavior</source>
-        <translation>Animais realistas com comportamento próprio</translation>
-    </message>
-    <message>
-        <source>More than 85 new creatures</source>
-        <translation>Mais de 85 criaturas novas</translation>
-    </message>
-    <message>
-        <source>Frogs that play music in swamp villages</source>
-        <translation>Sapos que tocam música em vilas do pântano</translation>
-    </message>
-    <message>
-        <source>Otters, jumping spiders and other small animals</source>
-        <translation>Lontras, aranhas-saltadoras e outros animais pequenos</translation>
-    </message>
-    <message>
-        <source>Creatures that lost Minecraft&apos;s mob votes</source>
-        <translation>Criaturas que perderam as votações de mobs do Minecraft</translation>
     </message>
     <message>
         <source>Shaders for slower PCs</source>
         <translation>Shaders para PCs mais lentos</translation>
     </message>
     <message>
-        <source>Shadows and better light without a fast PC.</source>
-        <translation>Sombras e luz melhor sem precisar de um PC rápido.</translation>
-    </message>
-    <message>
-        <source>Good looks for very little performance</source>
-        <translation>Visual bonito que quase não pesa</translation>
-    </message>
-    <message>
-        <source>Very lightweight, with shadows and reflections</source>
-        <translation>Muito leve, com sombras e reflexos</translation>
-    </message>
-    <message>
-        <source>Made for speed</source>
-        <translation>Feito para ser rápido</translation>
-    </message>
-    <message>
-        <source>Very lightweight, for slow PCs</source>
-        <translation>Muito leve, para PCs lentos</translation>
-    </message>
-    <message>
-        <source>Clean light with high performance</source>
-        <translation>Luz limpa com ótimo desempenho</translation>
-    </message>
-    <message>
-        <source>Stylized shaders</source>
-        <translation>Shaders estilizados</translation>
-    </message>
-    <message>
-        <source>Shaders with a style of their own.</source>
-        <translation>Shaders com estilo próprio.</translation>
-    </message>
-    <message>
-        <source>Looks like a painting</source>
-        <translation>Parece uma pintura</translation>
-    </message>
-    <message>
-        <source>Soft pastel colors</source>
-        <translation>Cores pastel suaves</translation>
-    </message>
-    <message>
-        <source>Looks like an old computer</source>
-        <translation>Parece um computador antigo</translation>
-    </message>
-    <message>
         <source>Looks like an old VHS tape</source>
         <translation>Parece uma fita VHS antiga</translation>
-    </message>
-    <message>
-        <source>Dark and foggy, for horror</source>
-        <translation>Escuro e com neblina, para terror</translation>
-    </message>
-    <message>
-        <source>Vanilla-style textures</source>
-        <translation>Texturas estilo vanilla</translation>
-    </message>
-    <message>
-        <source>Packs that keep the vanilla look and improve it.</source>
-        <translation>Pacotes que mantêm o visual vanilla e o melhoram.</translation>
-    </message>
-    <message>
-        <source>The look of the Minecraft trailers</source>
-        <translation>O visual dos trailers do Minecraft</translation>
-    </message>
-    <message>
-        <source>A fresh pixel art style that still feels familiar</source>
-        <translation>Um novo estilo de pixel art que ainda parece familiar</translation>
-    </message>
-    <message>
-        <source>Small changes that stay close to vanilla</source>
-        <translation>Pequenas mudanças que ficam perto do vanilla</translation>
-    </message>
-    <message>
-        <source>The vanilla look at twice the resolution</source>
-        <translation>O visual vanilla com o dobro da resolução</translation>
-    </message>
-    <message>
-        <source>Very detailed textures</source>
-        <translation>Texturas muito detalhadas</translation>
-    </message>
-    <message>
-        <source>Many small fixes to the vanilla textures</source>
-        <translation>Muitos pequenos ajustes nas texturas vanilla</translation>
-    </message>
-    <message>
-        <source>Better animations</source>
-        <translation>Animações melhores</translation>
-    </message>
-    <message>
-        <source>Better animations for animals, food and players.</source>
-        <translation>Animações melhores para animais, comida e jogadores.</translation>
-    </message>
-    <message>
-        <source>New animations for animals and monsters</source>
-        <translation>Novas animações para animais e monstros</translation>
-    </message>
-    <message>
-        <source>New animations for players</source>
-        <translation>Novas animações para jogadores</translation>
-    </message>
-    <message>
-        <source>3D food with eating animations</source>
-        <translation>Comida em 3D com animações ao comer</translation>
-    </message>
-    <message>
-        <source>Animated items</source>
-        <translation>Itens animados</translation>
-    </message>
-    <message>
-        <source>Better running, sneaking and falling animations</source>
-        <translation>Animações melhores ao correr, andar agachado e cair</translation>
-    </message>
-    <message>
-        <source>World generation without mods</source>
-        <translation>Geração de mundo sem mods</translation>
-    </message>
-    <message>
-        <source>New terrain and structures that also work on vanilla servers.</source>
-        <translation>Novos terrenos e estruturas que também funcionam em servidores vanilla.</translation>
-    </message>
-    <message>
-        <source>Almost a hundred biomes</source>
-        <translation>Quase cem biomas</translation>
-    </message>
-    <message>
-        <source>Quiet ruins with a story in them</source>
-        <translation>Ruínas silenciosas com uma história dentro</translation>
-    </message>
-    <message>
-        <source>Big new villages</source>
-        <translation>Vilas novas e grandes</translation>
-    </message>
-    <message>
-        <source>Floating villages made of driftwood</source>
-        <translation>Vilas flutuantes feitas de madeira do mar</translation>
-    </message>
-    <message>
-        <source>A completely new End</source>
-        <translation>Um End completamente novo</translation>
-    </message>
-    <message>
-        <source>Cliffs, terraces and new biomes in the plain style</source>
-        <translation>Penhascos, terraços e biomas novos no estilo original</translation>
     </message>
 </context>
 <context>
