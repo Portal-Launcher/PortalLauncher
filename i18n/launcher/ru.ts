@@ -40959,12 +40959,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Все видят ваши прежние имена, кроме тех, что вы скрыли.</translation>
     </message>
     <message>
-        <source>Seen on this PC %1</source>
-        <translation>Замечено на этом ПК %1</translation>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>Mojang больше не раскрывает прежние имена. Portal добавляет имя, когда видит, что игрок его сменил, поэтому более старых может не быть, а дата может быть позже самой смены.</translation>
     </message>
     <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>Mojang больше не раскрывает прежние имена. Portal добавляет имя, когда видит, что игрок его сменил, поэтому более старых может не быть.</translation>
+        <source>Seen on this PC %1</source>
+        <translation>Замечено на этом ПК %1</translation>
     </message>
 </context>
 <context>
@@ -41463,6 +41463,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Block %1?</source>
         <translation>Заблокировать %1?</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>Ваши прежние имена, скины и плащи по-прежнему видны всем.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>

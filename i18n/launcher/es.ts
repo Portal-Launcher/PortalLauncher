@@ -40679,12 +40679,12 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Todos pueden ver tus nombres anteriores, excepto los que ocultes.</translation>
     </message>
     <message>
-        <source>Seen on this PC %1</source>
-        <translation>Visto en este PC %1</translation>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>Mojang ya no comparte los nombres anteriores. Portal añade un nombre cuando ve que un jugador lo cambia, así que pueden faltar los más antiguos y una fecha puede ser posterior al cambio.</translation>
     </message>
     <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>Mojang ya no comparte los nombres anteriores. Portal añade un nombre cuando ve que un jugador lo cambia, así que pueden faltar los más antiguos.</translation>
+        <source>Seen on this PC %1</source>
+        <translation>Visto en este PC %1</translation>
     </message>
 </context>
 <context>
@@ -41183,6 +41183,10 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>Block %1?</source>
         <translation>¿Bloquear a %1?</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>Tus nombres, skins y capas anteriores siguen siendo públicos.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>

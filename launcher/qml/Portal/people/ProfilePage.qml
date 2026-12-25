@@ -61,6 +61,7 @@ FocusScope {
     readonly property bool wanting: own && People.available && !mine.state
     onWantingChanged: if (wanting) Qt.callLater(People.loadMine)
     readonly property bool shown: facts.shown === true
+    readonly property bool heard: shown || state_ === "ready"
     readonly property bool loading: state_ === "loading" && !shown
     // The player turned it off. That is not a fault, and trying again would not help.
     readonly property bool off: state_ === "offline" && !Together.enabled
@@ -145,8 +146,8 @@ FocusScope {
 
     readonly property var looks: {
         const said = People.revision >= 0 ? facts.skins || [] : []
-        // Their profile says it all: what this PC remembers beside it may be a skin they hid.
-        const all = Looks.list(said, own || shown && said.length > 0 ? [] : player.skins, hash => People.skin(hash))
+        // The service answered, and that is all: what this PC remembers beside it may be a skin they hid.
+        const all = Looks.list(said, own || heard ? [] : player.skins, hash => People.skin(hash))
         const now = all.length > 0 && all[0].now ? all[0] : null
         // What is worn is known first hand: from the account here, or from Minecraft a moment ago.
         if (page.worn.file && page.worn.fallback !== true) {
@@ -176,6 +177,14 @@ FocusScope {
     readonly property bool first: place === "overview" || editing
     readonly property string stagePicture: banner.picture
 
+    // From the short list on the first page to all of them.
+    function showNames() {
+        openPlace("wardrobe")
+        Qt.callLater(() => {
+            if (wardrobe.item)
+                side.contentY = Math.max(0, Math.min(lower.y + wardrobe.y + wardrobe.item.namesAt - 96, side.contentHeight - side.height))
+        })
+    }
     // From Lately: that one skin on their stage.
     property string lookAsked: ""
     function showLook(hash) {
@@ -1093,11 +1102,11 @@ FocusScope {
                         own: page.own
                         player: page.seen
                         said: page.names
-                        told: page.shown
+                        told: page.heard
                         current: page.name
                         since: page.facts.nameSince || 0
                         action: earlier > few ? qsTr("Show all") : ""
-                        onActed: page.openPlace("wardrobe")
+                        onActed: page.showNames()
                     }
                     // ---- What friends left here
 
@@ -1531,6 +1540,7 @@ FocusScope {
             title: qsTr("Block %1?").arg(page.name)
             subtitle: qsTr("They're removed from your friends list. They can't send you requests, follow you, compare with you, see your profile or read your reviews, and you won't see theirs. Comments you left on each other's profiles are deleted. They aren't told.")
                       + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so they could still see those with a second account.") : "")
+                      + "\n\n" + qsTr("Your previous names, skins and capes stay public.")
             property bool reports: false
             onAboutToShow: {
                 reports = false

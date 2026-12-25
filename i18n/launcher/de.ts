@@ -40679,12 +40679,12 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Alle können deine früheren Namen sehen, außer denen, die du ausblendest.</translation>
     </message>
     <message>
-        <source>Seen on this PC %1</source>
-        <translation>Auf diesem PC gesehen: %1</translation>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>Mojang gibt alte Namen nicht mehr weiter. Portal fügt einen Namen hinzu, wenn es sieht, dass ein Spieler ihn ändert, daher können ältere fehlen und ein Datum kann zu spät sein.</translation>
     </message>
     <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>Mojang gibt alte Namen nicht mehr weiter. Portal fügt einen Namen hinzu, wenn es sieht, dass ein Spieler ihn ändert, daher können ältere fehlen.</translation>
+        <source>Seen on this PC %1</source>
+        <translation>Auf diesem PC gesehen: %1</translation>
     </message>
 </context>
 <context>
@@ -41183,6 +41183,10 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Block %1?</source>
         <translation>%1 blockieren?</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>Deine früheren Namen, Skins und Umhänge bleiben öffentlich.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>

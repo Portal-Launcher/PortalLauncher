@@ -11,13 +11,13 @@ ProfileSection {
 
     property var player: null
     property bool own: false
-    property var said: []              // [{ name, until }] from the service
+    property var said: []              // [{ name, since, until, off }] from the service
     property string current
     property real since: 0              // when they changed to the name they have now, 0 when nobody knows
     property int few: 0
     property bool changing: false
 
-    // Their profile says it all: what this PC remembers beside it may be a name they hid.
+    // The service answered, and that is all: what this PC remembers beside it may be a name they hid.
     property bool told: false
     readonly property var all: {
         const out = []
@@ -108,7 +108,7 @@ ProfileSection {
         width: parent.width
         visible: section.few === 0
         topPadding: 8
-        text: (section.changing ? qsTr("Everyone can see your previous names, except the ones you hide.") + " " : "") + qsTr("Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.")
+        text: (section.changing ? qsTr("Everyone can see your previous names, except the ones you hide.") + " " : "") + qsTr("Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.")
         role: "small"
         color: Theme.textDim
         wrapMode: Text.WordWrap

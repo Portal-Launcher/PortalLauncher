@@ -40399,12 +40399,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>以前の名前は、隠したものを除いて誰でも見られます。</translation>
     </message>
     <message>
-        <source>Seen on this PC %1</source>
-        <translation>このPCで確認：%1</translation>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
+        <translation>Mojangは過去の名前を公開しなくなりました。Portalは名前の変更を確認したときに追加するため、それより古い名前は載っていないことがあり、日付が実際より遅いこともあります。</translation>
     </message>
     <message>
-        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
-        <translation>Mojangは過去の名前を公開しなくなりました。Portalは名前の変更を確認したときに追加するため、それより古い名前は載っていないことがあります。</translation>
+        <source>Seen on this PC %1</source>
+        <translation>このPCで確認：%1</translation>
     </message>
 </context>
 <context>
@@ -40903,6 +40903,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Block %1?</source>
         <translation>%1をブロックしますか？</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes stay public.</source>
+        <translation>以前の名前、スキン、マントは公開されたままです。</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>

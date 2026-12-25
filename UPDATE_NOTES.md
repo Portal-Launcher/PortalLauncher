@@ -132,9 +132,11 @@ After 2.3.1.
   profile, but does not show or offer it yet.
 - Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
 - Names, skins and capes are always `everyone` in the service (`ALWAYS` in `people.ts`), whatever a launcher sends. Hiding is
-  `hideName`/`showName` and the skins' own switch in `PATCH /people/me`. The launcher part needs that service.
+  `hideName`/`showName` and `hideSkin`/`showSkin` in `PATCH /people/me`. The launcher part needs that service.
 - A cape shows only after Portal has seen it worn, because Mojang names only the cape somebody wears. Owned capes that were
   never worn are missing. The oldest name mostly has no date.
+  A date is when Portal or Crafty saw the change, so it can be late. For a player with an account, only their own launcher
+  adds skins and names, not the people who look them up.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
