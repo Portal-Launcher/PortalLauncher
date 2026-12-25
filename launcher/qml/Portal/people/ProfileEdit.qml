@@ -39,12 +39,12 @@ FocusScope {
     function fresh() {
         const pins = saved.pins || {}
         return { as: saved.as || "", pronouns: saved.pronouns || "", words: saved.words || "", place: saved.place || "",
-                 likes: (saved.likes || []).slice(), links: (saved.links || []).map(l => l.site),
+                 links: (saved.links || []).map(l => l.site),
                  pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "" }
     }
     function called(key) {
         return key === "as" ? qsTr("your nickname") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
-             : key === "place" ? qsTr("your location") : key === "likes" ? qsTr("what you like to do") : key === "links" ? qsTr("your links")
+             : key === "place" ? qsTr("your location") : key === "links" ? qsTr("your links")
              : key === "pack" || key === "scene" ? qsTr("your background") : qsTr("your cape")
     }
     // The account has something newer: what was typed here goes on top of it.
@@ -94,8 +94,6 @@ FocusScope {
         const words = draft.words.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim()
         if (words !== was.words)
             out.words = words
-        if (JSON.stringify(draft.likes) !== JSON.stringify(was.likes))
-            out.likes = draft.likes
         if (JSON.stringify(draft.links) !== JSON.stringify(was.links))
             out.links = draft.links
         if (draft.pack !== was.pack || draft.cape !== was.cape || draft.scene !== was.scene)
@@ -107,13 +105,6 @@ FocusScope {
             return
         draft = Object.assign({}, draft, { [key]: value })
         keep()
-    }
-    function toggleLike(key) {
-        const has = draft.likes.indexOf(key) >= 0
-        if (has)
-            set("likes", draft.likes.filter(l => l !== key))
-        else if (draft.likes.length < 4)
-            set("likes", draft.likes.concat([key]))
     }
     function take() {
         goesBy.forceActiveFocus(Qt.TabFocusReason)
@@ -216,7 +207,7 @@ FocusScope {
             tone: "warning"
             iconName: "circle-alert"
             title: qsTr("You can't change what you wrote right now")
-            detail: qsTr("Portal staff removed it from your profile. You can still change what you like to do, your background and your cape.")
+            detail: qsTr("Portal staff removed it from your profile. You can still change your background and your cape.")
         }
         Item { width: 1; height: 24; visible: form.muted }
 
@@ -305,32 +296,6 @@ FocusScope {
                     text: form.draft.place
                     Accessible.name: qsTr("Location")
                     onTextEdited: form.set("place", text)
-                }
-            }
-        }
-
-        Part {
-            title: qsTr("What you like to do")
-            note: qsTr("Pick up to 4.")
-
-            Flow {
-                width: parent.width
-                spacing: 8
-
-                Repeater {
-                    model: PeopleLinks.likes
-
-                    Button {
-                        required property var modelData
-                        readonly property bool on: form.draft.likes.indexOf(modelData.key) >= 0
-                        objectName: "editLike-" + modelData.key
-                        variant: on ? "primary" : "secondary"
-                        enabled: on || form.draft.likes.length < 4
-                        text: PeopleLinks.likeName(modelData.key)
-                        Accessible.checkable: true
-                        Accessible.checked: on
-                        onClicked: form.toggleLike(modelData.key)
-                    }
                 }
             }
         }

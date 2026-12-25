@@ -430,7 +430,7 @@ FocusScope {
                     if (since.minecraft.length > 0)
                         out.push({ key: "minecraft", icon: "gamepad-2", text: since.minecraft })
                     if (since.portal.length > 0)
-                        out.push({ key: "joined", icon: "calendar", text: since.portal })
+                        out.push({ key: "joined", icon: "hexagon", text: since.portal })
                     const friends = page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
                     if (friends > 0)
                         out.push({ key: "since", icon: "users", text: qsTr("Friends since %1").arg(PeopleWords.month(friends)) })

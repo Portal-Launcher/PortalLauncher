@@ -731,7 +731,6 @@ SettingsSection {
             { key: "name", label: qsTr("Nickname and pronouns"), note: qsTr("Your Minecraft name always shows.") },
             { key: "place", label: qsTr("Location"), note: qsTr("As you typed it. Portal never looks up where you are.") },
             { key: "links", label: qsTr("Links"), note: qsTr("Your names on other sites.") },
-            { key: "likes", label: qsTr("What you like to do") },
             { key: "hours", label: qsTr("Hours of Minecraft"), counted: true, note: qsTr("How long you have played, year by year.") },
             { key: "stats", label: qsTr("Statistics and firsts"), counted: true, note: qsTr("Your top statistics, and when you did things for the first time.") },
             { key: "packs", label: qsTr("Packs you play"), counted: true, note: qsTr("Your most played ones. Only packs from Modrinth and CurseForge, never your own.") },
@@ -873,7 +872,7 @@ SettingsSection {
         SettingRow {
             present: Together.available
             label: qsTr("Profile details")
-            description: qsTr("Your name, description, location, what you like to do and your links. You can also edit them on portallauncher.com.")
+            description: qsTr("Your name, description, location and links. You can also edit them on portallauncher.com.")
             keywords: "edit profile description bio location pronouns links about me"
             dim: !seen.ready
             Button {

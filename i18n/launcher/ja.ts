@@ -29498,97 +29498,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>PeopleLinks</name>
-    <message>
-        <source>Building</source>
-        <translation>建築</translation>
-    </message>
-    <message>
-        <source>building</source>
-        <translation>建築</translation>
-    </message>
-    <message>
-        <source>Redstone</source>
-        <translation>レッドストーン</translation>
-    </message>
-    <message>
-        <source>redstone</source>
-        <translation>レッドストーン</translation>
-    </message>
-    <message>
-        <source>Exploring</source>
-        <translation>探検</translation>
-    </message>
-    <message>
-        <source>exploring</source>
-        <translation>探検</translation>
-    </message>
-    <message>
-        <source>Fighting</source>
-        <translation>戦闘</translation>
-    </message>
-    <message>
-        <source>fighting</source>
-        <translation>戦闘</translation>
-    </message>
-    <message>
-        <source>Farming</source>
-        <translation>農業</translation>
-    </message>
-    <message>
-        <source>farming</source>
-        <translation>農業</translation>
-    </message>
-    <message>
-        <source>Speedrunning</source>
-        <translation>スピードラン</translation>
-    </message>
-    <message>
-        <source>speedrunning</source>
-        <translation>スピードラン</translation>
-    </message>
-    <message>
-        <source>Making mods</source>
-        <translation>Mod制作</translation>
-    </message>
-    <message>
-        <source>making mods</source>
-        <translation>Mod制作</translation>
-    </message>
-    <message>
-        <source>Running servers</source>
-        <translation>サーバー運営</translation>
-    </message>
-    <message>
-        <source>running servers</source>
-        <translation>サーバー運営</translation>
-    </message>
-    <message>
-        <source>Roleplay</source>
-        <translation>ロールプレイ</translation>
-    </message>
-    <message>
-        <source>roleplay</source>
-        <translation>ロールプレイ</translation>
-    </message>
-    <message>
-        <source>Collecting</source>
-        <translation>収集</translation>
-    </message>
-    <message>
-        <source>collecting</source>
-        <translation>収集</translation>
-    </message>
-    <message>
-        <source>Into %1</source>
-        <translation>%1が好き</translation>
-    </message>
-    <message>
-        <source>Into %1 and %2</source>
-        <translation>%1と%2が好き</translation>
-    </message>
-</context>
-<context>
     <name>PeopleWords</name>
     <message>
         <source>Under an hour</source>
@@ -39809,10 +39718,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>場所</translation>
     </message>
     <message>
-        <source>what you like to do</source>
-        <translation>好きなこと</translation>
-    </message>
-    <message>
         <source>your links</source>
         <translation>リンク</translation>
     </message>
@@ -39823,6 +39728,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>今は書いた内容を変更できません</translation>
+    </message>
+    <message>
+        <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
+        <translation>Portalのスタッフがプロフィールから削除しました。背景とマントは引き続き変更できます。</translation>
     </message>
     <message>
         <source>About you</source>
@@ -39843,10 +39752,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>your background</source>
         <translation>背景</translation>
-    </message>
-    <message>
-        <source>Portal staff removed it from your profile. You can still change what you like to do, your background and your cape.</source>
-        <translation>Portalのスタッフがプロフィールから削除しました。好きなこと、背景、マントは引き続き変更できます。</translation>
     </message>
     <message>
         <source>Your Minecraft name is always shown above it.</source>
@@ -39875,14 +39780,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Location</source>
         <translation>場所</translation>
-    </message>
-    <message>
-        <source>What you like to do</source>
-        <translation>好きなこと</translation>
-    </message>
-    <message>
-        <source>Pick up to 4.</source>
-        <translation>4つまで選べます。</translation>
     </message>
     <message>
         <source>Links</source>
@@ -49242,10 +49139,6 @@ Are you sure?</source>
         <translation>ほかのサイトで使っている名前です。</translation>
     </message>
     <message>
-        <source>What you like to do</source>
-        <translation>好きなこと</translation>
-    </message>
-    <message>
         <source>Hours of Minecraft</source>
         <translation>Minecraftのプレイ時間</translation>
     </message>
@@ -49328,6 +49221,10 @@ Are you sure?</source>
     <message>
         <source>As everyone</source>
         <translation>全員から</translation>
+    </message>
+    <message>
+        <source>Your name, description, location and links. You can also edit them on portallauncher.com.</source>
+        <translation>名前、自己紹介、場所、リンクです。portallauncher.comでも編集できます。</translation>
     </message>
     <message>
         <source>Edit profile</source>
@@ -49556,10 +49453,6 @@ Are you sure?</source>
     <message>
         <source>Profile details</source>
         <translation>プロフィールの詳細</translation>
-    </message>
-    <message>
-        <source>Your name, description, location, what you like to do and your links. You can also edit them on portallauncher.com.</source>
-        <translation>名前、自己紹介、場所、好きなこと、リンクです。portallauncher.comでも編集できます。</translation>
     </message>
     <message>
         <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>

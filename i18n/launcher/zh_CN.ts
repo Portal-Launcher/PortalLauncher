@@ -29497,97 +29497,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>PeopleLinks</name>
-    <message>
-        <source>Building</source>
-        <translation>建造</translation>
-    </message>
-    <message>
-        <source>building</source>
-        <translation>建造</translation>
-    </message>
-    <message>
-        <source>Redstone</source>
-        <translation>红石</translation>
-    </message>
-    <message>
-        <source>redstone</source>
-        <translation>红石</translation>
-    </message>
-    <message>
-        <source>Exploring</source>
-        <translation>探索</translation>
-    </message>
-    <message>
-        <source>exploring</source>
-        <translation>探索</translation>
-    </message>
-    <message>
-        <source>Fighting</source>
-        <translation>战斗</translation>
-    </message>
-    <message>
-        <source>fighting</source>
-        <translation>战斗</translation>
-    </message>
-    <message>
-        <source>Farming</source>
-        <translation>种田</translation>
-    </message>
-    <message>
-        <source>farming</source>
-        <translation>种田</translation>
-    </message>
-    <message>
-        <source>Speedrunning</source>
-        <translation>速通</translation>
-    </message>
-    <message>
-        <source>speedrunning</source>
-        <translation>速通</translation>
-    </message>
-    <message>
-        <source>Making mods</source>
-        <translation>制作 Mod</translation>
-    </message>
-    <message>
-        <source>making mods</source>
-        <translation>制作 Mod</translation>
-    </message>
-    <message>
-        <source>Running servers</source>
-        <translation>开服务器</translation>
-    </message>
-    <message>
-        <source>running servers</source>
-        <translation>开服务器</translation>
-    </message>
-    <message>
-        <source>Roleplay</source>
-        <translation>角色扮演</translation>
-    </message>
-    <message>
-        <source>roleplay</source>
-        <translation>角色扮演</translation>
-    </message>
-    <message>
-        <source>Collecting</source>
-        <translation>收集</translation>
-    </message>
-    <message>
-        <source>collecting</source>
-        <translation>收集</translation>
-    </message>
-    <message>
-        <source>Into %1</source>
-        <translation>喜欢%1</translation>
-    </message>
-    <message>
-        <source>Into %1 and %2</source>
-        <translation>喜欢%1和%2</translation>
-    </message>
-</context>
-<context>
     <name>PeopleWords</name>
     <message>
         <source>Under an hour</source>
@@ -39808,10 +39717,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>所在地</translation>
     </message>
     <message>
-        <source>what you like to do</source>
-        <translation>喜欢做的事</translation>
-    </message>
-    <message>
         <source>your links</source>
         <translation>链接</translation>
     </message>
@@ -39822,6 +39727,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>你目前无法更改写下的内容</translation>
+    </message>
+    <message>
+        <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
+        <translation>Portal 工作人员已将它从你的个人资料中移除。你仍可以更改背景和披风。</translation>
     </message>
     <message>
         <source>About you</source>
@@ -39842,10 +39751,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>your background</source>
         <translation>背景</translation>
-    </message>
-    <message>
-        <source>Portal staff removed it from your profile. You can still change what you like to do, your background and your cape.</source>
-        <translation>Portal 工作人员已将它从你的个人资料中移除。你仍可以更改喜欢做的事、背景和披风。</translation>
     </message>
     <message>
         <source>Your Minecraft name is always shown above it.</source>
@@ -39874,14 +39779,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Location</source>
         <translation>所在地</translation>
-    </message>
-    <message>
-        <source>What you like to do</source>
-        <translation>你喜欢做的事</translation>
-    </message>
-    <message>
-        <source>Pick up to 4.</source>
-        <translation>最多选 4 项。</translation>
     </message>
     <message>
         <source>Links</source>
@@ -49241,10 +49138,6 @@ Are you sure?</source>
         <translation>你在其他网站上的名称。</translation>
     </message>
     <message>
-        <source>What you like to do</source>
-        <translation>你喜欢做的事</translation>
-    </message>
-    <message>
         <source>Hours of Minecraft</source>
         <translation>Minecraft 时长</translation>
     </message>
@@ -49327,6 +49220,10 @@ Are you sure?</source>
     <message>
         <source>As everyone</source>
         <translation>所有人视角</translation>
+    </message>
+    <message>
+        <source>Your name, description, location and links. You can also edit them on portallauncher.com.</source>
+        <translation>你的昵称、简介、所在地和链接。你也可以在 portallauncher.com 上编辑。</translation>
     </message>
     <message>
         <source>Edit profile</source>
@@ -49555,10 +49452,6 @@ Are you sure?</source>
     <message>
         <source>Profile details</source>
         <translation>个人资料详情</translation>
-    </message>
-    <message>
-        <source>Your name, description, location, what you like to do and your links. You can also edit them on portallauncher.com.</source>
-        <translation>你的昵称、简介、所在地、喜欢做的事和链接。你也可以在 portallauncher.com 上编辑。</translation>
     </message>
     <message>
         <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>

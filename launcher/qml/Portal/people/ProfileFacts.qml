@@ -4,8 +4,7 @@ import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 import "PeopleLinks.js" as PeopleLinks
 
-// The few facts under the picture of a profile: how many people, what they like to do, and where else they are to be
-// found. Where they are and since when stands in the picture. Only what there is; nothing here is ever an empty place.
+// The few facts under the picture of a profile: how many people, and where else they are to be found. Where they are and since when stands in the picture. Only what there is; nothing here is ever an empty place.
 Column {
     id: facts
 
@@ -19,7 +18,7 @@ Column {
     readonly property int lineY: 21
     readonly property var counts: profile.counts || ({})
     readonly property var links: PeopleLinks.shown(profile.links)
-    readonly property bool any: people.count > 0 || things.count > 0 || links.length > 0
+    readonly property bool any: people.count > 0 || links.length > 0
 
     visible: any
     spacing: 12
@@ -30,7 +29,7 @@ Column {
         readonly property int apart: 24
         width: parent.width + apart
         spacing: 2
-        visible: people.count > 0 || things.count > 0
+        visible: people.count > 0
 
         Repeater {
             id: people
@@ -93,43 +92,6 @@ Column {
                     onTapped: count.open()
                 }
                 FocusRing { visible: count.activeFocus; anchors.margins: -5; anchors.rightMargin: line.apart - 5 }
-            }
-        }
-        Repeater {
-            id: things
-            model: {
-                const out = []
-                const p = facts.profile
-                const likes = PeopleLinks.likesLine(p.likes)
-                if (likes.length > 0)
-                    out.push({ key: "likes", icon: "pickaxe", text: likes })
-                return out
-            }
-
-            Item {
-                id: thing
-                required property var modelData
-                objectName: "personFact-" + modelData.key
-                readonly property int lead: modelData.icon.length > 0 ? 22 : 0
-                width: Math.min(lead + thingText.implicitWidth + line.apart, line.width)
-                height: 30
-                Icon {
-                    visible: thing.lead > 0
-                    y: facts.lineY - 12
-                    name: thing.modelData.icon
-                    size: 15
-                    color: Theme.textDim
-                }
-                Label {
-                    id: thingText
-                    x: thing.lead
-                    width: parent.width - x - line.apart
-                    y: facts.lineY - baselineOffset
-                    text: thing.modelData.text
-                    textFormat: Text.PlainText
-                    font.pixelSize: 14
-                    color: Theme.textMuted
-                }
             }
         }
     }
