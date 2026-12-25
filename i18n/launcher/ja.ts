@@ -28139,6 +28139,24 @@ Your own files are never modified.</source>
         <translation>プロフィールに新しいコメントが%1件あります</translation>
     </message>
     <message>
+        <source>%1 replied to your comment</source>
+        <translation>%1があなたのコメントに返信しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>コメントに新しい返信が%Ln件あります</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On their profile.</source>
+        <translation>相手のプロフィールで。</translation>
+    </message>
+    <message>
+        <source>On %1&apos;s profile.</source>
+        <translation>%1のプロフィールで。</translation>
+    </message>
+    <message>
         <source>You can turn that off in Settings.</source>
         <translation>「設定」でオフにできます。</translation>
     </message>
@@ -40358,8 +40376,20 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1とそのフレンドが見られます。</translation>
     </message>
     <message>
+        <source>You and your friends can see it.</source>
+        <translation>あなたとフレンドが見られます。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">キャンセル</translation>
+    </message>
+    <message>
         <source>Post</source>
         <translation>投稿</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>%1に返信</translation>
     </message>
     <message>
         <source>No comments yet. Your friends can write one here.</source>
@@ -40370,12 +40400,22 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>返信</translation>
     </message>
     <message>
-        <source>Comment on their profile</source>
-        <translation>プロフィールにコメント</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>その他</translation>
+    </message>
+    <message>
+        <source>No comments yet. You and your friends can write one here.</source>
+        <translation>まだコメントはありません。あなたとフレンドがここに書き込めます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>%Ln件の返信をすべて表示</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Write a reply</source>
+        <translation>返信を書く</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -56369,10 +56409,6 @@ Are you sure?</source>
         <translation>水泳</translation>
     </message>
     <message>
-        <source>On water</source>
-        <translation>水上</translation>
-    </message>
-    <message>
         <source>Broken</source>
         <translation>壊れた</translation>
     </message>
@@ -56391,6 +56427,10 @@ Are you sure?</source>
     <message>
         <source>On horseback</source>
         <translation>ウマに乗って</translation>
+    </message>
+    <message>
+        <source>On a camel</source>
+        <translation>ラクダに乗って</translation>
     </message>
     <message>
         <source>On a pig</source>

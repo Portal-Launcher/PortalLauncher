@@ -28539,6 +28539,26 @@ Your own files are never modified.</source>
         <translation>Новых комментариев в вашем профиле: %1</translation>
     </message>
     <message>
+        <source>%1 replied to your comment</source>
+        <translation>%1 отвечает на ваш комментарий</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>%Ln новый ответ на ваши комментарии</numerusform>
+            <numerusform>%Ln новых ответа на ваши комментарии</numerusform>
+            <numerusform>%Ln новых ответов на ваши комментарии</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On their profile.</source>
+        <translation>В профиле этого игрока.</translation>
+    </message>
+    <message>
+        <source>On %1&apos;s profile.</source>
+        <translation>В профиле %1.</translation>
+    </message>
+    <message>
         <source>You can turn that off in Settings.</source>
         <translation>Это можно выключить в настройках.</translation>
     </message>
@@ -40920,8 +40940,20 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Это видят %1 и друзья этого игрока.</translation>
     </message>
     <message>
+        <source>You and your friends can see it.</source>
+        <translation>Это видите вы и ваши друзья.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Отмена</translation>
+    </message>
+    <message>
         <source>Post</source>
         <translation>Отправить</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>Ответить %1</translation>
     </message>
     <message>
         <source>No comments yet. Your friends can write one here.</source>
@@ -40932,12 +40964,24 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Ответить</translation>
     </message>
     <message>
-        <source>Comment on their profile</source>
-        <translation>Комментарий в профиле друга</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>No comments yet. You and your friends can write one here.</source>
+        <translation>Пока нет комментариев. Вы и ваши друзья можете оставить их здесь.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>Показать все ответы: %Ln</numerusform>
+            <numerusform>Показать все ответы: %Ln</numerusform>
+            <numerusform>Показать все ответы: %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Write a reply</source>
+        <translation>Написать ответ</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -57183,10 +57227,6 @@ Are you sure?</source>
         <translation>Плавание</translation>
     </message>
     <message>
-        <source>On water</source>
-        <translation>По воде</translation>
-    </message>
-    <message>
         <source>Broken</source>
         <translation>Сломано</translation>
     </message>
@@ -57205,6 +57245,10 @@ Are you sure?</source>
     <message>
         <source>On horseback</source>
         <translation>Верхом</translation>
+    </message>
+    <message>
+        <source>On a camel</source>
+        <translation>На верблюде</translation>
     </message>
     <message>
         <source>On a pig</source>

@@ -28339,6 +28339,25 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
         <translation>%1 nouveaux commentaires sur votre profil</translation>
     </message>
     <message>
+        <source>%1 replied to your comment</source>
+        <translation>%1 a répondu à votre commentaire</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>%Ln nouvelle réponse à vos commentaires</numerusform>
+            <numerusform>%Ln nouvelles réponses à vos commentaires</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On their profile.</source>
+        <translation>Sur son profil.</translation>
+    </message>
+    <message>
+        <source>On %1&apos;s profile.</source>
+        <translation>Sur le profil de %1.</translation>
+    </message>
+    <message>
         <source>You can turn that off in Settings.</source>
         <translation>Vous pouvez désactiver cela dans les Paramètres.</translation>
     </message>
@@ -40639,8 +40658,20 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>%1 et ses amis peuvent le voir.</translation>
     </message>
     <message>
+        <source>You and your friends can see it.</source>
+        <translation>Vous et vos amis pouvez le voir.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Annuler</translation>
+    </message>
+    <message>
         <source>Post</source>
         <translation>Publier</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>Répondre à %1</translation>
     </message>
     <message>
         <source>No comments yet. Your friends can write one here.</source>
@@ -40651,12 +40682,23 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Répondre</translation>
     </message>
     <message>
-        <source>Comment on their profile</source>
-        <translation>Commenter son profil</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>Plus</translation>
+    </message>
+    <message>
+        <source>No comments yet. You and your friends can write one here.</source>
+        <translation>Pas encore de commentaires. Vos amis et vous pouvez en écrire un ici.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>Afficher la réponse</numerusform>
+            <numerusform>Afficher les %Ln réponses</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Write a reply</source>
+        <translation>Écrire une réponse</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -56776,10 +56818,6 @@ Are you sure?</source>
         <translation>Nage</translation>
     </message>
     <message>
-        <source>On water</source>
-        <translation>Sur l’eau</translation>
-    </message>
-    <message>
         <source>Broken</source>
         <translation>Cassés</translation>
     </message>
@@ -56798,6 +56836,10 @@ Are you sure?</source>
     <message>
         <source>On horseback</source>
         <translation>À cheval</translation>
+    </message>
+    <message>
+        <source>On a camel</source>
+        <translation>Sur un dromadaire</translation>
     </message>
     <message>
         <source>On a pig</source>

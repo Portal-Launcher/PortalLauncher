@@ -336,7 +336,7 @@ ProfileSection {
                                 x: -10
                                 size: "sm"
                                 variant: "ghost"
-                                text: qsTr("Show all %n replies", "", thread.modelData.answers.length)
+                                text: qsTr("Show all %Ln replies", "", thread.modelData.answers.length)
                                 onClicked: book.unfolded = Object.assign({}, book.unfolded, { [thread.under]: true })
                             }
                             Repeater {

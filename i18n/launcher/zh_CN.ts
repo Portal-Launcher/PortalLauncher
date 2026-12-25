@@ -28138,6 +28138,24 @@ Your own files are never modified.</source>
         <translation>你的个人资料上有 %1 条新留言</translation>
     </message>
     <message>
+        <source>%1 replied to your comment</source>
+        <translation>%1 回复了你的留言</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>你的留言有 %Ln 条新回复</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On their profile.</source>
+        <translation>在对方的个人资料上。</translation>
+    </message>
+    <message>
+        <source>On %1&apos;s profile.</source>
+        <translation>在 %1 的个人资料上。</translation>
+    </message>
+    <message>
         <source>You can turn that off in Settings.</source>
         <translation>你可以在“设置”中关闭此项。</translation>
     </message>
@@ -40357,8 +40375,20 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 和对方的好友可以看到。</translation>
     </message>
     <message>
+        <source>You and your friends can see it.</source>
+        <translation>你和你的好友可以看到。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">取消</translation>
+    </message>
+    <message>
         <source>Post</source>
         <translation>发布</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>回复 %1</translation>
     </message>
     <message>
         <source>No comments yet. Your friends can write one here.</source>
@@ -40369,12 +40399,22 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>回复</translation>
     </message>
     <message>
-        <source>Comment on their profile</source>
-        <translation>在对方的个人资料上留言</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>更多</translation>
+    </message>
+    <message>
+        <source>No comments yet. You and your friends can write one here.</source>
+        <translation>还没有留言。你和你的好友可以在这里留言。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>显示全部 %Ln 条回复</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Write a reply</source>
+        <translation>写回复</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -56368,10 +56408,6 @@ Are you sure?</source>
         <translation>游泳</translation>
     </message>
     <message>
-        <source>On water</source>
-        <translation>水面行走</translation>
-    </message>
-    <message>
         <source>Broken</source>
         <translation>损坏次数</translation>
     </message>
@@ -56390,6 +56426,10 @@ Are you sure?</source>
     <message>
         <source>On horseback</source>
         <translation>骑马</translation>
+    </message>
+    <message>
+        <source>On a camel</source>
+        <translation>骑骆驼</translation>
     </message>
     <message>
         <source>On a pig</source>
