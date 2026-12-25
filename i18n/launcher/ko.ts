@@ -10991,6 +10991,10 @@ Are you sure you want to do this?</source>
         <translation>내 프로필에 댓글을 남겼어요</translation>
     </message>
     <message>
+        <source>Show more</source>
+        <translation>더 보기</translation>
+    </message>
+    <message>
         <source>Packs you both have</source>
         <translation>둘 다 가지고 있는 팩</translation>
     </message>
@@ -21567,8 +21571,8 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
         <translation>%1 님의 세계에 참가하는 중</translation>
     </message>
     <message>
-        <source>%1&apos;s world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
-        <translation>%1 님의 세계가 친구에게 공개돼 있어요. Portal이 게임을 시작하고 접속시켜 줘요. 두 PC가 직접 연결되므로 서로의 인터넷 주소를 볼 수 있어요.</translation>
+        <source>Portal starts the game. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
+        <translation>Portal이 게임을 시작해요. 두 PC가 직접 연결되므로 서로의 인터넷 주소를 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other&apos;s internet address.</source>

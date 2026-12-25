@@ -298,7 +298,7 @@ Item {
             text: lead.line
             color: Theme.onArtMuted
             wrapMode: Text.WordWrap
-            maximumLineCount: 2
+            maximumLineCount: 3
             lineHeight: 1.25
         }
         Item {

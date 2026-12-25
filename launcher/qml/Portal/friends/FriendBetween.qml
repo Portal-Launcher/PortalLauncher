@@ -39,7 +39,11 @@ Column {
 
     // Everybody's news instead of only theirs.
     property bool everybody: false
-    onUserIdChanged: everybody = false
+    property int shown: 6
+    onUserIdChanged: {
+        everybody = false
+        shown = 6
+    }
     readonly property var news: (People.lately.items || []).filter(n => n.by && n.by.id === userId && (n.what !== "review" || (Reviews.revision >= 0 && !!Reviews.projectOf(n.review).title)))
 
     readonly property var allNews: (People.lately.items || []).filter(n => n.by && (n.what !== "review" || (Reviews.revision >= 0 && !!Reviews.projectOf(n.review).title)))
@@ -258,7 +262,7 @@ Column {
                 columns: between.thin ? 2 : 1
                 columnSpacing: 28
                 Repeater {
-                    model: between.everybody ? between.allNews.slice(0, 6) : between.news.slice(0, between.thin ? 4 : 3)
+                    model: between.everybody ? between.allNews.slice(0, between.shown) : between.news.slice(0, between.thin ? 4 : 3)
 
                     Item {
                         id: one
@@ -364,6 +368,15 @@ Column {
                         }
                     }
                 }
+            }
+            Button {
+                objectName: "newsMore"
+                visible: between.everybody && between.allNews.length > between.shown
+                x: -leftPadding + 2
+                variant: "ghost"
+                size: "sm"
+                text: qsTr("Show more")
+                onClicked: between.shown += 8
             }
         }
     }
