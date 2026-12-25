@@ -17,115 +17,15 @@ stays where it is.
 
 ## Next update
 
-After 2.3.1.
+After 2.3.2.
 
 ### Added
 
-- **Look up any player.** Friends, "Search friends or any player": type any Minecraft name to see their skin, cape,
-  previous names and Portal profile. They don't need Portal.
-- **Previous names, skins and capes for every player.** Everyone can see them, like on NameMC. Previous names are on the
-  profile, with the day the player changed to each. Skins, capes and names are together in the profile's Wardrobe tab.
-  (service) (website)
-- **Hide a previous name or skin.** Press Hide on it in the wardrobe on your profile, and only you see it. Show brings it
-  back. Capes can't be hidden. (service)
-- **Followers.** Profiles show how many followers somebody has, and who they are. You choose who can see the list. Your
-  friends and how many you have can be hidden completely.
-- **Cape names.** Every official cape says what it is called and how people got it.
-- **Your screenshots on Home.** With only a few packs, your best ones stand beside and under Play: the ones you starred first,
-  then the ones taken in a world.
-- **What you did last time.** Home says when you last played, for how long and in which world.
-- **Your worlds as pictures.** Quick play on Home shows your last worlds with a picture from the game.
-- **Worlds you share with friends on Home.** They stand in Quick play and say who is playing or who played last. One click
-  joins or starts them.
-- **Keep a world first.** Right-click a world or server in Quick play and choose "Always show it first".
-- **New screenshots.** After you play, Home says how many screenshots you took. Click it to see them.
-- Home says when Play has to download something first, and about how much.
-- **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
-  that world or server.
-- **Snow in winter.** From December 1 to January 15 it snows on Home, Statistics and profiles and piles up along the bottom.
-  Move the mouse through it to clear it, and push a big heap together for a surprise. On Friends it only falls. The snowflake
-  beside the notifications turns it off.
-- **Christmas badge.** Open Portal on December 25, by New York time, and it is yours. You can get it every year. (service)
-- **Christmas and winter collections in Discover,** picked by ZambieD. The Christmas ones are there on December 25, the
-  winter ones from December 26 to January 3. On these days Discover shows only them. Click the name to open the profile.
-- **All statistics on profiles.** A profile shows everything somebody counted: blocks mined and placed, how far they
-  walked and flew, monsters killed and more.
-- **Choose who sees your statistics.** Settings, Account, "Who sees your statistics": everyone, friends only or only you.
-  Your profile can stay open while your statistics don't.
-- **More collections in Discover,** such as "Hidden gems" and "Machines and automation".
-
 ### Changed
-
-- **A new Friends page.** Your friends are in a list on the left. Pick one and you see them large in what they are playing,
-  with Join, their profile and everything else right there. Point at Join and you step in beside them, in the skin you would
-  wear in that pack.
-- Under it is what the two of you share: packs you both have with the hours of each, when you last played together, friends
-  you have in common, and what they did lately. "All friends" shows everybody's activity.
-- Longer hints next to a button take a few short lines instead of one across the window, and an invite to a world names the pack.
-- Friends in the list say "Can join" or "Can ask" when you can get into their world.
-- Without friends yet, the Friends page shows how to add one and copies the link to your profile.
-- **Clearer words everywhere.** About 1,900 texts in the launcher and on the website were rewritten to be shorter and
-  easier to understand, in all nine languages.
-- The guestbook on profiles is now called **Comments**.
-- Where a player is from and since when they play, use Portal and are your friend now stand in the big card of their
-  profile, with their name and badges.
-- You no longer choose who sees your skins, names and capes. They are always public, except the names and skins you hide.
-  (service) (website)
-- Skins on profiles have two buttons, **Wear it** and **Save**. Click a skin again to see it without a cape.
-- "Hold" is now **Pin** for mods, and "Worlds you keep going together" are **Shared worlds**.
-- The language list only has the languages Portal is translated into.
-- Older translations were read again in all eight languages, and mistakes in them corrected.
-- Big numbers in Japanese, Korean and Chinese are written the way people count there.
-- Dates are written the way each language writes them.
-- Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
-- Profiles no longer show how many people somebody follows. Only you see who you follow, under "Friends and followers" in
-  the menu of your profile. (service) (website)
-- **Your profile is the page others see.** Edit profile no longer opens a form: you type your nickname, description and
-  location right on your banner and pick the background, cape and links under it, with the rest of your profile in view. You
-  can also click a line to change it. "View as" is always on top, so you can check what a friend or everyone sees.
-- Profiles show the most played packs first, with friends, links and comments beside them.
-- The shadow over the background of a profile takes its colour from the picture. You can turn it off when you choose your
-  background, and others see it that way too. (service)
-- **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
-  packs or fewer, packs you might like fill the rest of the page.
-- Your week is on Home only when there is room for it. It is always in Statistics.
-- Updates and low disk space are in the bell now. Home says it too when less than 2 GB is left.
-- With nobody online, friends take one line on Home.
-- The banner on Home is darkened in its picture's own colour and only behind the words. Portal's own scenes and your
-  screenshots do it too. "Continue in ..." shows a larger
-  picture of the world.
-- Play stays in the same place when an update or an invite shows up.
-- **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
-  does. The mod collections all work together on NeoForge 1.21.1.
-- (service) The new collections are live since December 24, 2026. In other languages they show in English until this
-  update is out.
 
 ### Fixed
 
-- "See all" on a week's collections showed other collections too, and not all of the week's. (service)
-- "More like this" under a description lagged behind when you scrolled, and could cover the description when you opened a
-  mod for the first time.
-- "Reviews" on a mod's page could cover the install button.
-- In the list of versions, "Latest" and "Release" line up with the install button, and the dots are gone.
-- Comparing said that a friend shows no statistics when only their hours were there. It says now what is missing and why.
-- Friends' statistics were missing in the launcher for up to three days, although the website had them. (service)
-- New collections in Discover show the same day. Before, they could be a day late.
-- "Compare" was on profiles that show you nothing to compare.
-- A short review on a profile had a box that was much too big.
-- Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
-- Home cut off text and left half the page empty with one or two packs.
-- The Tab key went through Quick play on Home before it came to Play, and a pack did not show that it was selected.
-- A screenshot of a menu could be the banner on Home while there was one from the game.
-- Half of Home could be empty without internet. Your screenshots show there now, and it says when there is no connection. The packs come back by themselves.
-- The outline around a pack in Discover was cut off at the top when you used the keyboard.
-
 ### Removed
-
-- The switch between cards and rows on the Friends page. There is one list now.
-- Up for a game.
-- Interests on profiles ("Into building, redstone and farming"), in the launcher and on the website. What people had
-  picked is deleted. (service)
-- The ping of a server on Home. How many people are playing is still there.
 
 ## For whoever works on this next
 
@@ -152,7 +52,7 @@ After 2.3.1.
 - Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
 - Names, skins and capes are always `everyone` in the service (`ALWAYS` in `people.ts`), whatever a launcher sends. Hiding is
   `hideName`/`showName` and `hideSkin`/`showSkin` in `PATCH /people/me`. The launcher part needs that service.
-  **That service is not live yet (December 25, 2026).** It has to be before the next release, and the website with it.
+  It is live since December 25, 2026, and the website with it.
 - A cape shows only after Portal has seen it worn, because Mojang names only the cape somebody wears. Owned capes that were
   never worn are missing. The oldest name mostly has no date.
   A date is when Portal or Crafty saw the change, so it can be late. For a player with an account, only their own launcher
@@ -160,7 +60,7 @@ After 2.3.1.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
-  launcher part comes with this update. The full tests have not run on it yet: run them before the release.
+  launcher part came with 2.3.2.
 - Interests: the column `likes` in `profiles` is empty and unused, and can be dropped with the next migration. `who.likes`
   in `GET /people/me` is there only for launchers up to 2.3.1.
 - Followers and Following stay shut for everyone until a launcher that knows them has saved a choice. `askLists` in
@@ -244,12 +144,18 @@ After 2.3.1.
 - `Pile` is the snow itself and knows nothing of windows, `Drift` is the picture of it (`tests/SnowField_test.cpp`). What
   falls is behind the page's content, what lies there and what the mouse throws up is before it.
 - There is a snowman in it: who sweeps a big heap together from both sides, with the ground beside it cleared, gets one after a
-  moment (`Pile::build`). It looks at the mouse, waves, and flies apart when somebody goes through it. There is one at a time.
+  moment (`Pile::build`). It waves, looks at a mouse close to it, and flies apart when somebody goes through it. There is one at a time.
 - The hills are others every day (`Pile::shape`). Now and then there is a gust of wind.
 - It takes no clicks and no hovers from what lies under it. It rests with a game or another window in front, after two
   minutes without the mouse, with Reduce motion, and without a graphics card.
 - It moves some 30 times a second, and with every picture of the screen while somebody is in it (`updatePolish`).
 - Not tried on a 144 Hz screen.
+
+### 2.3.2
+
+- The last merges went out without a full test run on all of them together: snow, statistics on profiles, and fewer calls for
+  what friends said of a project (`ReviewsBackend`). Each of the first two passed on Windows and Linux on its own. Run the tests
+  before the next release.
 
 ### The Christmas badge
 
@@ -271,3 +177,111 @@ After 2.3.1.
 - Open: the launcher does not fetch the second file of a data pack that has its textures apart
   (`required-resource-pack`). Such data packs stay out of the collections until it does.
 - Not tried: starting the game with whole collections. They were checked on the projects' pages and version lists.
+
+## 2.3.2 (December 25, 2026)
+
+### Added
+
+- **Look up any player.** Friends, "Search friends or any player": type any Minecraft name to see their skin, cape,
+  previous names and Portal profile. They don't need Portal.
+- **Previous names, skins and capes for every player.** Everyone can see them, like on NameMC. Previous names are on the
+  profile, with the day the player changed to each. Skins, capes and names are together in the profile's Wardrobe tab.
+  (service) (website)
+- **Hide a previous name or skin.** Press Hide on it in the wardrobe on your profile, and only you see it. Show brings it
+  back. Capes can't be hidden. (service)
+- **Followers.** Profiles show how many followers somebody has, and who they are. You choose who can see the list. Your
+  friends and how many you have can be hidden completely.
+- **Cape names.** Every official cape says what it is called and how people got it.
+- **Your screenshots on Home.** With only a few packs, your best ones stand beside and under Play: the ones you starred first,
+  then the ones taken in a world.
+- **What you did last time.** Home says when you last played, for how long and in which world.
+- **Your worlds as pictures.** Quick play on Home shows your last worlds with a picture from the game.
+- **Worlds you share with friends on Home.** They stand in Quick play and say who is playing or who played last. One click
+  joins or starts them.
+- **Keep a world first.** Right-click a world or server in Quick play and choose "Always show it first".
+- **New screenshots.** After you play, Home says how many screenshots you took. Click it to see them.
+- Home says when Play has to download something first, and about how much.
+- **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
+  that world or server.
+- **Snow in winter.** From December 1 to January 15 it snows on Home, Statistics and profiles and piles up along the bottom.
+  Move the mouse through it to clear it, and push a big heap together for a surprise. On Friends it only falls. The snowflake
+  beside the notifications turns it off.
+- **Christmas badge.** Open Portal on December 25, by New York time, and it is yours. You can get it every year. (service)
+- **Christmas and winter collections in Discover,** picked by ZambieD. The Christmas ones are there on December 25, the
+  winter ones from December 26 to January 3. On these days Discover shows only them. Click the name to open the profile.
+- **All statistics on profiles.** A profile shows everything somebody counted: blocks mined and placed, how far they
+  walked and flew, monsters killed and more.
+- **Choose who sees your statistics.** Settings, Account, "Who sees your statistics": everyone, friends only or only you.
+  Your profile can stay open while your statistics don't.
+- **More collections in Discover,** such as "Hidden gems" and "Machines and automation".
+
+### Changed
+
+- **A new Friends page.** Your friends are in a list on the left. Pick one and you see them large in what they are playing,
+  with Join, their profile and everything else right there. Point at Join and you step in beside them, in the skin you would
+  wear in that pack.
+- Under it is what the two of you share: packs you both have with the hours of each, when you last played together, friends
+  you have in common, and what they did lately. "All friends" shows everybody's activity.
+- Longer hints next to a button take a few short lines instead of one across the window, and an invite to a world names the pack.
+- Friends in the list say "Can join" or "Can ask" when you can get into their world.
+- Without friends yet, the Friends page shows how to add one and copies the link to your profile.
+- **Clearer words everywhere.** About 1,900 texts in the launcher and on the website were rewritten to be shorter and
+  easier to understand, in all nine languages.
+- The guestbook on profiles is now called **Comments**.
+- Where a player is from and since when they play, use Portal and are your friend now stand in the big card of their
+  profile, with their name and badges.
+- You no longer choose who sees your skins, names and capes. They are always public, except the names and skins you hide.
+  (service) (website)
+- Skins on profiles have two buttons, **Wear it** and **Save**. Click a skin again to see it without a cape.
+- "Hold" is now **Pin** for mods, and "Worlds you keep going together" are **Shared worlds**.
+- The language list only has the languages Portal is translated into.
+- Older translations were read again in all eight languages, and mistakes in them corrected.
+- Big numbers in Japanese, Korean and Chinese are written the way people count there.
+- Dates are written the way each language writes them.
+- Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
+- Profiles no longer show how many people somebody follows. Only you see who you follow, under "Friends and followers" in
+  the menu of your profile. (service) (website)
+- **Your profile is the page others see.** Edit profile no longer opens a form: you type your nickname, description and
+  location right on your banner and pick the background, cape and links under it, with the rest of your profile in view. You
+  can also click a line to change it. "View as" is always on top, so you can check what a friend or everyone sees.
+- Profiles show the most played packs first, with friends, links and comments beside them.
+- The shadow over the background of a profile takes its colour from the picture. You can turn it off when you choose your
+  background, and others see it that way too. (service)
+- **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
+  packs or fewer, packs you might like fill the rest of the page.
+- Your week is on Home only when there is room for it. It is always in Statistics.
+- Updates and low disk space are in the bell now. Home says it too when less than 2 GB is left.
+- With nobody online, friends take one line on Home.
+- The banner on Home is darkened in its picture's own colour and only behind the words. Portal's own scenes and your
+  screenshots do it too. "Continue in ..." shows a larger
+  picture of the world.
+- Play stays in the same place when an update or an invite shows up.
+- **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
+  does. The mod collections all work together on NeoForge 1.21.1.
+
+### Fixed
+
+- "See all" on a week's collections showed other collections too, and not all of the week's. (service)
+- "More like this" under a description lagged behind when you scrolled, and could cover the description when you opened a
+  mod for the first time.
+- "Reviews" on a mod's page could cover the install button.
+- In the list of versions, "Latest" and "Release" line up with the install button, and the dots are gone.
+- Comparing said that a friend shows no statistics when only their hours were there. It says now what is missing and why.
+- Friends' statistics were missing in the launcher for up to three days, although the website had them. (service)
+- New collections in Discover show the same day. Before, they could be a day late.
+- "Compare" was on profiles that show you nothing to compare.
+- A short review on a profile had a box that was much too big.
+- Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
+- Home cut off text and left half the page empty with one or two packs.
+- The Tab key went through Quick play on Home before it came to Play, and a pack did not show that it was selected.
+- A screenshot of a menu could be the banner on Home while there was one from the game.
+- Half of Home could be empty without internet. Your screenshots show there now, and it says when there is no connection. The packs come back by themselves.
+- The outline around a pack in Discover was cut off at the top when you used the keyboard.
+
+### Removed
+
+- The switch between cards and rows on the Friends page. There is one list now.
+- Up for a game.
+- Interests on profiles ("Into building, redstone and farming"), in the launcher and on the website. What people had
+  picked is deleted. (service)
+- The ping of a server on Home. How many people are playing is still there.
