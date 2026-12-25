@@ -111,8 +111,8 @@ void ServerCopies::takeOut(const QString& address, const QStringList& instanceId
         }
     }
     if (!later.isEmpty())
-        say(QStringLiteral("info"), tr("%1: after the game is closed").arg(later.join(QStringLiteral(", "))),
-            tr("The game keeps its own server list while it runs. The server is taken out when it has closed."));
+        say(QStringLiteral("info"), tr("%1: waiting for the game to close").arg(later.join(QStringLiteral(", "))),
+            tr("Minecraft uses its server list while it runs. Portal will remove the server when the game closes."));
     if (!now.isEmpty())
         takeOutNow(address, now);
 }
@@ -140,8 +140,8 @@ void ServerCopies::takeOutNow(const QString& address, const QList<List>& lists)
                 if (!self)
                     return;
                 if (changed > 0)
-                    say(QStringLiteral("success"), tr("Taken out of %n server list(s)", nullptr, changed),
-                        tr("Each list as it was is in the backups folder of its instance."));
+                    say(QStringLiteral("success"), tr("Removed from %n server list(s)", nullptr, changed),
+                        tr("The old lists are in each instance's backups folder."));
                 if (!failed.isEmpty())
                     say(QStringLiteral("warning"), tr("The server list of %1 is unchanged").arg(failed.join(QStringLiteral(", "))), why);
             },

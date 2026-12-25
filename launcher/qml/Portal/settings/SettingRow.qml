@@ -464,7 +464,7 @@ FocusScope {
                     objectName: "showInPlace-" + row.settingKeys.join("-")
                     size: "sm"
                     iconName: "wrench"
-                    text: qsTr("Show in place")
+                    text: qsTr("Go to setting")
                     tip: qsTr("Turns on Advanced settings and goes to this row")
                     Accessible.name: qsTr("Turn on Advanced settings and show %1").arg(row.label)
                     onClicked: SettingsUi.showRow(row)

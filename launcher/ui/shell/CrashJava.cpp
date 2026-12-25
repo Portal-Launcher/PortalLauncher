@@ -457,7 +457,7 @@ void CrashJava::download(int major)
         emit changed(major);
     });
     connect(task, &Task::succeeded, this, [this, major] { finish(major, true, QString()); });
-    connect(task, &Task::failed, this, [this, major](const QString& reason) { finish(major, false, reason.isEmpty() ? tr("it stopped") : reason); });
+    connect(task, &Task::failed, this, [this, major](const QString& reason) { finish(major, false, reason.isEmpty() ? tr("it was stopped") : reason); });
     connect(task, &Task::aborted, this, [this, major] { finish(major, false, QString()); });
     QMetaObject::invokeMethod(task, &Task::start, Qt::QueuedConnection);
 }
@@ -569,7 +569,7 @@ void CrashJava::apply(Fetch& fetch, const QString& program)
     const QString who = names.size() == 1 ? tr("%1 uses it now.").arg(names.first())
                                           : tr("%1 and %2 use it now.").arg(names.mid(0, names.size() - 1).join(QStringLiteral(", ")), names.last());
     app->toastAction(QStringLiteral("success"), tr("%1 is ready").arg(labelOf(major)),
-                     afterCrash ? tr("Play to see whether that was it.") + QLatin1Char(' ') + who : who, tr("Undo"),
+                     afterCrash ? tr("Start the game to see if that fixed it.") + QLatin1Char(' ') + who : who, tr("Undo"),
                      key);
 }
 

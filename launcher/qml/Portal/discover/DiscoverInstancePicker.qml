@@ -130,7 +130,7 @@ T.Popup {
             width: parent.width - x - 16
             text: {
                 const n = picker.rows.filter(r => r.compatible).length
-                return n === 0 ? qsTr("None of your instances can take it") : qsTr("%Ln instances can take it", "", n)
+                return n === 0 ? qsTr("Doesn't work with any of your instances") : qsTr("Works with %Ln instances", "", n)
             }
             role: "small"
             color: Theme.textDim
@@ -219,7 +219,7 @@ T.Popup {
                     visible: option.heads
                     x: 12
                     y: 10
-                    text: qsTr("Can't take it")
+                    text: qsTr("Not compatible")
                     role: "meta"
                     color: Theme.textDim
                 }

@@ -1,4 +1,5 @@
 .pragma library
+.import "../Dates.js" as Dates
 
 // Task details may include a URL on the next line. Compact controls show the
 // activity, with the percentage and progress bar kept in their own space.
@@ -40,7 +41,7 @@ function fileSize(bytes) {
 }
 
 function day(ms) {
-    return Qt.formatDate(new Date(ms), "d MMM yyyy")
+    return Dates.say(ms, "dayYear")
 }
 
 // "Fabric API", "Fabric API and Cloth Config", "Fabric API, Cloth Config and 2 more"

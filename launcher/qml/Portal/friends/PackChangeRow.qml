@@ -26,7 +26,7 @@ Item {
     implicitHeight: moved ? 50 : 34
 
     Accessible.role: Accessible.ListItem
-    Accessible.name: (added ? qsTr("Adds %1") : removed ? qsTr("Takes out %1") : qsTr("Changes %1")).arg(change.name || "") + (versions.length > 0 ? ", " + versions : "")
+    Accessible.name: (added ? qsTr("Adds %1") : removed ? qsTr("Removes %1") : qsTr("Changes %1")).arg(change.name || "") + (versions.length > 0 ? ", " + versions : "")
 
     CheckBox {
         id: box
@@ -89,7 +89,7 @@ Item {
         x: nameLabel.x
         y: 28
         width: parent.width - x
-        text: row.change.state === "live" ? qsTr("You changed this too. Making it a version uses this one.") : row.removed ? qsTr("The pack has another version of it by now") : qsTr("This was changed in the meantime too. Taking it in uses this one.")
+        text: row.change.state === "live" ? qsTr("You changed this too. Publishing uses this one.") : row.removed ? qsTr("The pack has another version of it by now") : qsTr("This was changed in the meantime too. Accepting uses this one.")
         role: "small"
         color: Theme.warning
     }

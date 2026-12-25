@@ -238,7 +238,7 @@ class WorldTrialTest : public QObject {
             QCOMPARE(verdict.outcome, QStringLiteral("loses"));
             QVERIFY2(words(verdict).contains(QStringLiteral("Create is not in Minecraft 1.21.8")), qPrintable(words(verdict)));
             QVERIFY2(words(verdict).contains(QStringLiteral("Mod Menu has no version for it")), qPrintable(words(verdict)));
-            QVERIFY2(words(verdict).contains(QRegularExpression(QStringLiteral("1 stacks? you carry"))), qPrintable(words(verdict)));
+            QVERIFY2(words(verdict).contains(QRegularExpression(QStringLiteral("1 stacks? (is|are) missing from your inventory"))), qPrintable(words(verdict)));
         }
         {
             Facts part = opened();
@@ -316,7 +316,7 @@ class WorldTrialTest : public QObject {
             killed.saved = false;
             killed.after = {};
             const Verdict verdict = judge(killed);
-            QVERIFY2(!words(verdict).contains(QStringLiteral("stacks you carry are gone")), qPrintable(words(verdict)));
+            QVERIFY2(!words(verdict).contains(QStringLiteral("missing from your inventory")), qPrintable(words(verdict)));
             QVERIFY2(words(verdict).contains(QStringLiteral("did not finish saving")), qPrintable(words(verdict)));
         }
         {

@@ -212,7 +212,7 @@ void Accounts::refreshEnded(const QString& accountId)
             break;
         case AccountState::Errored:
             m_app->toast(QStringLiteral("warning"), tr("%1 could not be checked just now").arg(name),
-                         tr("Microsoft gave no useful answer. The saved sign-in is kept; try again in a few minutes."));
+                         tr("Something went wrong at Microsoft. Your saved sign-in is kept. Try again in a few minutes."));
             break;
         case AccountState::Unchecked:
         case AccountState::Working:

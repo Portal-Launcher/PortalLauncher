@@ -79,8 +79,8 @@ T.AbstractButton {
                 id: note
                 visible: control.explain
                 width: parent.width
-                text: SettingsUi.advanced ? qsTr("Showing what guides and pack authors ask you to change.")
-                                          : qsTr("What guides and pack authors ask you to change.")
+                text: SettingsUi.advanced ? qsTr("Showing the settings that guides and pack authors ask you to change.")
+                                          : qsTr("Settings that guides and pack authors ask you to change.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap

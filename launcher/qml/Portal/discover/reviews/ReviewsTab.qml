@@ -36,7 +36,7 @@ Item {
     Connections {
         target: Reviews
         function onRefused(code, message) { App.toast("error", qsTr("That did not work"), message) }
-        function onReported() { App.toast("success", qsTr("Thank you. It will be looked at"), "") }
+        function onReported() { App.toast("success", qsTr("Thanks. Portal staff will check it"), "") }
     }
 
     ListView {
@@ -110,12 +110,12 @@ Item {
                         width: parent.width
                         quiet: tab.state_ === "ready"
                         iconName: tab.state_ === "off" ? "message-square" : "wifi-off"
-                        title: tab.state_ === "off" ? qsTr("Reviews are part of Portal's accounts")
+                        title: tab.state_ === "off" ? qsTr("Reviews need a Portal account")
                             : tab.state_ === "offline" || tab.state_ === "failed" ? qsTr("Can't load the reviews")
-                            : tab.state_ === "ready" && tab.rows.length === 0 ? (tab.answer > 0 ? qsTr("Nobody you can read said that") : qsTr("No reviews to read yet")) : ""
-                        detail: tab.state_ === "off" ? qsTr("Sign in to read what players say and to rate what you have played. Your account is the Minecraft one you already use.")
+                            : tab.state_ === "ready" && tab.rows.length === 0 ? (tab.answer > 0 ? qsTr("No reviews with this answer") : qsTr("No reviews to read yet")) : ""
+                        detail: tab.state_ === "off" ? qsTr("Sign in with your Minecraft account to read reviews and rate what you have played.")
                             : tab.state_ === "offline" || tab.state_ === "failed" ? tab.page.message || ""
-                            : tab.answer > 0 ? "" : qsTr("Words from players show up here. Yours can be the first.")
+                            : tab.answer > 0 ? "" : qsTr("Be the first to write one.")
 
                         Button {
                             visible: tab.state_ === "off"

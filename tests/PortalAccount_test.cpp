@@ -2700,13 +2700,13 @@ class PortalAccountTest : public QObject {
         QCOMPARE(what(full, 3), QString("1 PC or browser"));
         QCOMPARE(what(full, 5), QString("Instances, brand-new, 3 config files"));
         QCOMPARE(what(full, 6), QString("12 sessions, 1 world, from 2025"));
-        QCOMPARE(what(full, 7), QString("what kind of PC you have, the country you connect from and how far you got, how your sessions ended, 2 days of which features you used, 1 crash that was counted"));
+        QCOMPARE(what(full, 7), QString("what kind of PC you have, the country you connect from and how far you got, how your sessions ended, 2 days of feature use, 1 crash"));
 
         const QVariantList empty = PortalAccount::heldWords(QJsonObject{ { "name", "Steve" }, { "prefs", QJsonObject{ { "stats", false }, { "help", QJsonValue::Null } } } }, {}, {}, {}, {});
         QCOMPARE(empty.size(), full.size());
         QCOMPARE(what(empty, 4), QString("Nothing"));
-        QCOMPARE(what(empty, 6), QString("Nothing, and they are turned off"));
-        QCOMPARE(what(empty, 7), QString("Nothing, and it is not turned on"));
+        QCOMPARE(what(empty, 6), QString("Nothing (turned off)"));
+        QCOMPARE(what(empty, 7), QString("Nothing (not turned on)"));
     }
 
     // ---- one PC, several accounts; several PCs, one account

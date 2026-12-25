@@ -198,7 +198,7 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(service, &Service::accountGone, this, [this] {
         if (mine())
             toast(str("info"), tr("Your Portal account was deleted"),
-                  tr("From another PC or the website. It is switched off here; switching it on again in Settings makes a new one."));
+                  tr("It was deleted on another PC or the website. Turning it on again in Settings makes a new one."));
     });
     connect(service, &Service::peopleChanged, this, [this](bool list) {
         if (list)
@@ -246,7 +246,7 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     });
     connect(worlds, &Worlds::knocked, this, [this](const QString&, const QString& who) {
         if (mine())
-            notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."), true);
+            notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to accept. They can't join until you do."), true);
     });
     connect(worlds, &Worlds::guestCame, this, [this](const QString& who) {
         if (mine())
@@ -581,7 +581,7 @@ void Together::startKeeping()
                     APPLICATION->showMainWindow();
                 });
             }
-            note->show(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
+            note->show(tr("%1 asks to join your world").arg(who), tr("Open Portal to accept. They can't join until you do."));
             QTimer::singleShot(60 * 1000, note, [] { note->takeBack(); });
         });
     }
@@ -620,7 +620,7 @@ void Together::keepWithAccount()
     }
     connect(keeping().sync, &PortalAccount::AccountSync::applied, this, [this](const QString& key, int fields) {
         if (mine() && key == QLatin1String("settings") && fields > 0)
-            toast(str("info"), tr("Your settings from another PC are here"), tr("Changed there more recently than here. Folders, memory and Java stay as this PC has them."));
+            toast(str("info"), tr("Got your settings from another PC"), tr("They were newer than the ones here. Folders, memory and Java were not changed."));
     });
     // No window's settings were being read (none was open yet, or that one was closed): go on with these.
     if (!keeping().settings) {
@@ -731,7 +731,7 @@ void Together::packRead(const QString& instanceId, const QString& startedFor, co
     if (!signedIn() || !instance || parsed.isEmpty() || index.size() > 1000 * 1000) {
         setPackBusy({});
         toast(str("error"), tr("That instance was not saved to your account"),
-              index.size() > 1000 * 1000 ? tr("Its list of files is too long to keep.") : tr("What it is made of could not be read."));
+              index.size() > 1000 * 1000 ? tr("Its list of files is too long to save.") : tr("Its contents could not be read."));
         return;
     }
     Service* service = Service::get();
@@ -771,9 +771,9 @@ void Together::packRead(const QString& instanceId, const QString& startedFor, co
         storePack(key, entry);
         emit packsChanged();
         const int leftOut = static_cast<int>(entry.value(str("left")).toArray().size());
-        toast(str("success"), tr("%1 is with your account").arg(entry.value(str("name")).toString()),
-              leftOut > 0 ? tr("%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.", nullptr, leftOut)
-                          : tr("Fetch it on another PC from Settings, under Account."));
+        toast(str("success"), tr("%1 was saved to your account").arg(entry.value(str("name")).toString()),
+              leftOut > 0 ? tr("%n file(s) can't be downloaded from a site, so they stay on this PC. You can get everything else on another PC.", nullptr, leftOut)
+                          : tr("Get it on another PC in Settings, under Account."));
     });
 }
 
@@ -787,7 +787,7 @@ void Together::forgetPack(const QString& key)
     m_forgetting.insert(key, Service::get()->id());
     emit packsChanged();
     if (m_app)
-        m_app->toastAction(str("info"), tr("%1 is off your account").arg(name), tr("Nothing on this PC was removed."), tr("Undo"), str("together.undoForget:") + key);
+        m_app->toastAction(str("info"), tr("%1 was removed from your account").arg(name), tr("Nothing on this PC was removed."), tr("Undo"), str("together.undoForget:") + key);
     // longer than the toast stays up, also when it waits its turn behind another or the pointer rests on it
     QTimer::singleShot(20 * 1000, this, [this, key] { finishForget(key); });
 }
@@ -828,7 +828,7 @@ void Together::getPack(const QString& key)
             return;
         // The note is a pack's list of files; the reply already read it.
         if (!reply.ok || !reply.body.contains(str("files"))) {
-            toast(str("error"), tr("%1 could not be fetched").arg(name), reply.ok ? tr("What was kept could not be read.") : reply.message);
+            toast(str("error"), tr("%1 could not be downloaded").arg(name), reply.ok ? tr("The saved copy could not be read.") : reply.message);
             return;
         }
         const QString folder = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
@@ -841,7 +841,7 @@ void Together::getPack(const QString& key)
         const QString zip = QDir(folder).filePath(str("portal-pack-%1.mrpack").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
         MMCZip::ArchiveWriter writer(zip);
         if (!writer.open() || !writer.addFile(str("modrinth.index.json"), QJsonDocument(reply.body).toJson(QJsonDocument::Compact)) || !writer.close()) {
-            toast(str("error"), tr("%1 could not be fetched").arg(name), tr("A file could not be written to the temporary folder."));
+            toast(str("error"), tr("%1 could not be downloaded").arg(name), tr("A file could not be written to the temporary folder."));
             return;
         }
         emit packFetched(zip, name);
@@ -1059,7 +1059,7 @@ void Together::signOutOthers()
         return;
     Service::get()->signOutOthers(this, [this](const Reply& reply) {
         if (reply.ok)
-            toast(str("success"), tr("Signed out everywhere else"), tr("Other PCs sign in again by themselves the next time Portal opens there with your Minecraft account."));
+            toast(str("success"), tr("Signed out everywhere else"), tr("Other PCs sign in again automatically the next time Portal opens there with your Minecraft account."));
         else
             toast(str("error"), tr("The others are still signed in"), reply.message);
     });
@@ -1076,7 +1076,7 @@ void Together::deleteAccount(const QString& typed)
         }
         // Off, or the launcher would make a new one right away.
         Service::get()->setEnabled(false);
-        toast(str("success"), tr("Your Portal account is gone"), tr("Nothing was removed from this PC, and your Minecraft account is untouched."));
+        toast(str("success"), tr("Your Portal account was deleted"), tr("Nothing was removed from this PC, and your Minecraft account is untouched."));
         emit accountDeleted();
     });
 }
@@ -1090,7 +1090,7 @@ void Together::forgetStats()
         if (reply.ok)
             PortalAccount::PlayStats::get()->forget();
         if (reply.ok)
-            toast(str("success"), tr("Your play statistics are gone"), tr("Nothing about your worlds on this PC was changed."));
+            toast(str("success"), tr("Your play statistics were deleted"), tr("Nothing about your worlds on this PC was changed."));
         else
             toast(str("error"), tr("Your statistics were not removed"), reply.message);
     });
@@ -1118,9 +1118,9 @@ void Together::approveWebCode(const QString& typed)
         return;
     Service::get()->call(this, "POST", str("/auth/web/approve"), { { str("code"), webCode(typed) } }, [this](const Reply& reply) {
         if (reply.ok)
-            toast(str("success"), tr("That browser is signed in"), tr("The page moves on by itself. Sign it out again under Other PCs."));
+            toast(str("success"), tr("That browser is signed in"), tr("Go back to your browser. You can sign it out under Other PCs."));
         else if (reply.error == QLatin1String("no_code"))
-            toast(str("warning"), tr("No page is waiting for that code"), tr("Codes last five minutes. Check it, or get a new one on the website."));
+            toast(str("warning"), tr("That code doesn't work"), tr("Codes last five minutes. Check it, or get a new one on the website."));
         else
             toast(str("error"), tr("The browser was not signed in"), reply.message);
         emit webCodeAnswered(reply.ok);
@@ -1156,9 +1156,9 @@ void Together::askToWiden()
         else if (it.key() == QLatin1String("discordPresence"))
             what.append(tr("Discord shows that you play"));
         else if (it.key() == QLatin1String("discordDetail"))
-            what.append(tr("Discord names what you play"));
+            what.append(tr("Discord shows what you play"));
         else if (it.key() == QLatin1String("tellWorldMods"))
-            what.append(tr("friends you let into your world are told which mods it runs"));
+            what.append(tr("friends who join your world can see its mods"));
         else if (builds)
             early = true;
         ++it;
@@ -1175,11 +1175,11 @@ void Together::askToWiden()
         const QString ask = !test.isEmpty()                      ? tr("Test %1 here too?").arg(test.at(0).toUpper() + test.mid(1))
                             : now.startsWith(QLatin1String("tests:")) ? tr("Test the same versions here?")
                                                                  : tr("Get early versions here too?");
-        one->m_app->toastAction(str("info"), ask, tr("Your other PC does already."), tr("Turn on"), str("together.early"));
+        one->m_app->toastAction(str("info"), ask, tr("It's already on for your other PC."), tr("Turn on"), str("together.early"));
     }
     if (one->m_app && !what.isEmpty())
         one->m_app->toastAction(str("info"), tr("This PC shares less than your account does"),
-                                tr("On your account, %1. This PC keeps its own choice unless you say otherwise.").arg(QLocale().createSeparatedList(what)), tr("Do the same here"),
+                                tr("On your account, %1. This PC keeps its own settings unless you change them.").arg(QLocale().createSeparatedList(what)), tr("Do the same here"),
                                 str("together.widen"));
 }
 
@@ -1274,7 +1274,7 @@ void Together::connectModrinth()
             Service::get()->refreshPeople();
             // already brought over, on another PC or earlier: connected is all there was left to do
             if (reply.ok || reply.error == QLatin1String("imported"))
-                toast(str("success"), tr("Modrinth is connected"), reply.ok ? tr("Friends who do the same show up in your list by themselves.") : QString());
+                toast(str("success"), tr("Modrinth is connected"), reply.ok ? tr("Friends who connect theirs will show up in your list.") : QString());
             else
                 toast(str("warning"), tr("Modrinth is connected, without your friends"), reply.message);
         });
@@ -1367,7 +1367,7 @@ void Together::bringMinecraftFriends()
             if (reply->error() != QNetworkReply::NoError)
                 toast(str("error"), tr("Your Minecraft friends could not be read"), tr("Minecraft's services did not answer. Try again in a few minutes."));
             else
-                toast(str("info"), tr("Your Minecraft friends list is empty"), tr("People you add in Minecraft itself would show up there."));
+                toast(str("info"), tr("Your Minecraft friends list is empty"), tr("You can add friends in Minecraft itself."));
             return;
         }
         Service::get()->call(this, "POST", str("/friends/minecraft"), { { str("friends"), people } }, [this](const Reply& answer) {
@@ -1380,10 +1380,10 @@ void Together::bringMinecraftFriends()
             const int sent = answer.body.value(str("sent")).toInt();
             const int friends = answer.body.value(str("friends")).toInt();
             if (sent + friends == 0)
-                toast(str("info"), tr("Everybody on your Minecraft friends list is here already"));
+                toast(str("info"), tr("You already have all your Minecraft friends here"));
             else
-                toast(str("success"), tr("Asked %n of your Minecraft friends", nullptr, sent + friends),
-                      friends > 0 ? tr("%n of them are in your list already.", nullptr, friends) : tr("Each shows up in your list once they accept."));
+                toast(str("success"), tr("Sent requests to %n of your Minecraft friends", nullptr, sent + friends),
+                      friends > 0 ? tr("%n of them are in your list already.", nullptr, friends) : tr("They'll show up in your list once they accept."));
         });
     });
 }
@@ -1397,7 +1397,7 @@ void Together::block(const QString& userId, const QString& name)
     Service::get()->call(this, "PUT", str("/blocks/") + userId, {}, [this, name](const Reply& reply) {
         Service::get()->refreshPeople();
         if (reply.ok)
-            toast(str("success"), tr("%1 is blocked").arg(name), tr("They can't see you, ask you anything or join you. They are not told."));
+            toast(str("success"), tr("%1 is blocked").arg(name), tr("They can't see you, send you requests or join you. They won't be told."));
         else
             toast(str("error"), tr("%1 was not blocked").arg(name), reply.message);
     });
@@ -1511,7 +1511,7 @@ void Together::inviteToWorld(const QString& userId, const QString& name)
     if (!hosting() || !toldDirect([this, userId, name] { inviteToWorld(userId, name); }))
         return;
     Worlds::get()->invite(userId);
-    toast(str("success"), tr("Invited %1").arg(name), tr("They come straight in when they accept."));
+    toast(str("success"), tr("Invited %1").arg(name), tr("They'll join right away when they accept."));
 }
 
 // ---------------------------------------------------------------------------
@@ -1656,7 +1656,7 @@ void Together::acceptInvite(const QString& inviteId, const QString& instanceId)
     const QList<PortalAccount::Invite> all = Service::get()->people().invites(QDateTime::currentMSecsSinceEpoch());
     const auto at = std::find_if(all.begin(), all.end(), [&](const PortalAccount::Invite& one) { return one.id == inviteId; });
     if (at == all.end()) {
-        toast(str("info"), tr("That invite has run out"));
+        toast(str("info"), tr("That invite has expired"));
         emit peopleChanged();
         return;
     }
@@ -1750,7 +1750,7 @@ void Together::startGame(const QString& instanceId, const QString& address)
     // started as that account, whatever the instance would use by itself.
     const QString accountId = minecraftAccount();
     if (accountId.isEmpty()) {
-        Worlds::get()->startFailed(instanceId, tr("The Minecraft account you are on Portal with is not in the launcher any more. Add it again in Settings, then join."));
+        Worlds::get()->startFailed(instanceId, tr("The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then join."));
         return;
     }
     disconnect(m_startWatch);

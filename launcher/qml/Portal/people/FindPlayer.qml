@@ -19,7 +19,7 @@ Dialog {
             return ""
         switch (looking.state) {
         case "nobody": return qsTr("Minecraft has no player called \"%1\". They may have changed their name.").arg(typed)
-        case "limited": return qsTr("Mojang is turning away questions for a moment. Try again in a minute.")
+        case "limited": return qsTr("Mojang's servers are busy. Try again in a minute.")
         case "offline": return qsTr("Mojang could not be reached. Try again in a moment.")
         }
         return ""
@@ -39,7 +39,7 @@ Dialog {
     // Its upper edge stays where it is when it has something to say.
     y: Math.round(roomHigh * 0.3)
     title: qsTr("Find a player")
-    subtitle: qsTr("By their Minecraft name, whether they use Portal or not.")
+    subtitle: qsTr("Search by Minecraft name. They don't have to use Portal.")
 
     onOpened: {
         field.forceActiveFocus()

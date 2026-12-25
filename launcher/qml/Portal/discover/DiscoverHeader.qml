@@ -198,7 +198,7 @@ Item {
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: host.compatOnly ? qsTr("Only what works here") : qsTr("Showing everything")
+                    text: host.compatOnly ? qsTr("Compatible only") : qsTr("Showing everything")
                     role: "small"
                     color: Theme.textMuted
                 }

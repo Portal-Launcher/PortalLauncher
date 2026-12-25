@@ -38,6 +38,21 @@ class BasicTask_MultiStep : public Task {
     void executeTask() override {}
 };
 
+/* Says that it failed when it is stopped, as reading the versions of an instance does. */
+class FailsWhenStopped : public Task {
+    Q_OBJECT
+
+   public:
+    bool abort() override
+    {
+        emitFailed(QStringLiteral("stopped"));
+        return true;
+    }
+
+   private:
+    void executeTask() override {}
+};
+
 class BigConcurrentTask : public ConcurrentTask {
     Q_OBJECT
 
@@ -284,6 +299,28 @@ class TaskTest : public QObject {
         QCOMPARE(finished.size(), 1);
         QCOMPARE(succeeded.size(), 0);
         QVERIFY(!part->isFinished());
+    }
+
+    // A new instance deleted while its versions are read: the part fails while the parts are being stopped.
+    void test_stoppingPartsThatFail()
+    {
+        ConcurrentTask t(QStringLiteral("t"), 3);
+        QList<Task::Ptr> parts;
+        for (int i = 0; i < 3; i++) {
+            parts.append(makeShared<FailsWhenStopped>());
+            t.addTask(parts.last());
+        }
+        QSignalSpy finished(&t, &Task::finished);
+        QSignalSpy failed(&t, &Task::failed);
+        t.start();
+        QTRY_VERIFY(parts.last()->isRunning());
+        QVERIFY(t.abort());
+        QTest::qWait(50);
+        QCOMPARE(t.getState(), Task::State::AbortedByUser);
+        QCOMPARE(finished.size(), 1);
+        QCOMPARE(failed.size(), 0);
+        for (const auto& part : parts)
+            QCOMPARE(part->getState(), Task::State::Failed);
     }
 
     void test_stoppedDownloadsStayStopped()

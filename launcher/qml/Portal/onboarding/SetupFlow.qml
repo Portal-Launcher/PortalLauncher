@@ -722,10 +722,10 @@ FocusScope {
     Dialog {
         id: skipDialog
         title: qsTr("Skip the rest of setup?")
-        subtitle: qsTr("Portal opens with what it has decided so far. Signing in, importing instances and everything else here can be done later from Settings.")
+        subtitle: qsTr("Portal opens with your choices so far and the defaults for the rest. You can sign in, import instances and change everything else later in Settings.")
         actions: [
             Button {
-                text: qsTr("Keep going")
+                text: qsTr("Continue setup")
                 onClicked: skipDialog.close()
             },
             Button {

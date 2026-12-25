@@ -170,32 +170,32 @@ void Connection::conclude()
         case Verdict::Fine: {
             const bool slow = std::any_of(found.answers.cbegin(), found.answers.cend(), [](const Net::LineAnswer& answer) { return answer.ms >= SLOW_MS; });
             if (slow)
-                say("warning", tr("Everything answers, but slowly"), tr("Downloads will work and take longer. Another download on your network, or weak Wi-Fi, is the usual reason."));
+                say("warning", tr("Your connection is slow"), tr("Downloads will work and take longer. Another download on your network, or weak Wi-Fi, is the usual reason."));
             else
-                say("good", tr("Your connection works"), tr("Every service Portal needs answered. If a download failed a moment ago, try it again."));
+                say("good", tr("Your connection works"), tr("Portal can reach everything it needs. If a download failed, try it again."));
             break;
         }
         case Verdict::NoNetwork:
-            say("danger", tr("This PC is not on a network"), tr("Connect to Wi-Fi or plug in a cable. What is installed still plays."));
+            say("danger", tr("This PC is not on a network"), tr("Connect to Wi-Fi or plug in a cable. You can still play what's installed."));
             break;
         case Verdict::SignInPage:
             say("warning", tr("This network wants you to sign in first"), tr("Open any website in your browser and sign in there, then check again."));
             break;
         case Verdict::ProxyBroken:
-            say("danger", tr("The proxy does not let Portal through"), tr("Check its address and sign-in under Proxy, or choose None there."));
+            say("danger", tr("The proxy is blocking Portal"), tr("Check its address and sign-in under Proxy, or choose None there."));
             break;
         case Verdict::ClockWrong:
             say("danger", tr("This PC's clock is wrong"), tr("It is off by %n day(s), and secure connections need the right date. Set the time in your system's settings, then check again.", nullptr,
                                                               static_cast<int>(std::max<qint64>(1, std::llabs(found.clockOff) / 86400))));
             break;
         case Verdict::NotSecure:
-            say("danger", tr("Secure connections are refused"), tr("Usually an antivirus that scans HTTPS, or a school or work network that reads along. Turn that scanning off, or try another network."));
+            say("danger", tr("Secure connections are refused"), tr("The usual cause is an antivirus that scans HTTPS, or a school or work network that monitors traffic. Turn that scanning off, or try another network."));
             break;
         case Verdict::NoNames:
             say("danger", tr("No server's address can be found"), tr("The DNS server does not answer. Restart your router, or choose another DNS server in your system's network settings."));
             break;
         case Verdict::Nothing:
-            say("danger", tr("Nothing answers"), tr("This PC is on a network, but nothing gets through. Restart your router, and see whether a firewall or VPN is holding Portal back."));
+            say("danger", tr("No internet connection"), tr("This PC is on a network, but nothing gets through. Restart your router, and check whether a firewall or VPN is blocking Portal."));
             break;
         case Verdict::SomeDown: {
             const QStringList names = found.failing();

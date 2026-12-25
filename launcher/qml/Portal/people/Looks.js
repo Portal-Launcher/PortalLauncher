@@ -1,5 +1,6 @@
 .pragma library
 .import "PeopleWords.js" as PeopleWords
+.import "../Dates.js" as Dates
 
 // The skins of somebody, newest first, out of what the service noted and what this PC has seen. A skin has no name;
 // its date is its title. One of theirs both know is listed once, by the service's date.
@@ -26,7 +27,7 @@ function list(said, seen, fileOf) {
     for (const one of out.slice().sort((a, b) => (b.seen ? 1 : 0) - (a.seen ? 1 : 0))) {
         if (one.now && worn) {
             one.now = false
-            one.title = qsTr("Until lately")
+            one.title = qsTr("Recently")
         }
         worn = worn || one.now
     }
@@ -35,7 +36,7 @@ function list(said, seen, fileOf) {
 
 function when(one) {
     if (one.own)
-        return qsTr("From earlier")
+        return qsTr("Older skin")
     if (!one.until)
         return qsTr("Now")
     const from = PeopleWords.dated(one.from)
@@ -44,7 +45,7 @@ function when(one) {
     if (same && from.getMonth() === until.getMonth())
         return PeopleWords.month(one.until)
     // The year once, and not at all while it is this one: a row of skins is read at a glance.
-    const short_ = (d, year) => d.toLocaleDateString(Qt.locale(), year ? "MMM yyyy" : "MMM")
+    const short_ = (d, year) => Dates.say(d, year ? "shortMonthYear" : "shortMonth")
     const said = until.getFullYear() !== new Date().getFullYear()
     return qsTr("%1 to %2").arg(short_(from, !same)).arg(short_(until, said || !same))
 }

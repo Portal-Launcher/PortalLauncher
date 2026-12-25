@@ -8,6 +8,7 @@ T.AbstractButton {
 
     property url file
     property string name
+    property string about            // what the cape was given for
     property bool selected: false
     property bool worn: false        // the cape on the account right now
     property bool current: false     // where the keyboard is, in a grid that moves it for us
@@ -22,6 +23,7 @@ T.AbstractButton {
 
     Accessible.role: Accessible.RadioButton
     Accessible.name: worn ? qsTr("%1, on your account").arg(name) : name
+    Accessible.description: about
     Accessible.checked: selected
     Accessible.onPressAction: swatch.click()
 
@@ -91,7 +93,7 @@ T.AbstractButton {
     }
 
     Tip {
-        text: swatch.worn ? qsTr("%1, on your account").arg(swatch.name) : swatch.name
+        text: (swatch.worn ? qsTr("%1, on your account").arg(swatch.name) : swatch.name) + (swatch.about.length > 0 ? "\n" + swatch.about : "")
         // The cape's name is said nowhere else, so the keyboard on it shows it too.
         shown: swatch.showTip && (swatch.hovered || swatch.visualFocus) && !swatch.down
     }

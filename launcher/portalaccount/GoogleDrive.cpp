@@ -189,7 +189,7 @@ void GoogleDrive::browserCame()
                 stopConnecting();
                 return;
             }
-            answer("200 OK", page(tr("You can go back to Portal"), tr("This page is not needed any more.")));
+            answer("200 OK", page(tr("You can go back to Portal"), tr("You can close this page.")));
             const QString back = QStringLiteral("http://127.0.0.1:%1").arg(m_server->serverPort());
             m_server->close();
             gotCode(code, QString::fromLatin1(m_verifier), back);
@@ -217,11 +217,11 @@ void GoogleDrive::gotCode(const QString& code, const QString& verifier, const QS
         const State before = m_accountId.isEmpty() ? State::None : m_refresh.isEmpty() ? State::Lost : State::Connected;
         if (!answer.ok() || refresh.isEmpty()) {
             qCWarning(driveLog) << "connect:" << answer.status << answer.why;
-            return setState(before, answer.trouble == Trouble::Away ? tr("Google didn't answer. Try again in a moment.") : tr("Google didn't let Portal in. Try it once more."));
+            return setState(before, answer.trouble == Trouble::Away ? tr("Google didn't answer. Try again in a moment.") : tr("Google didn't give Portal access. Try again."));
         }
         // Google has a box for it that can be left empty.
         if (!answer.json.value(QStringLiteral("scope")).toString().split(QLatin1Char(' ')).contains(kScope))
-            return setState(before, tr("The box for Google Drive was left empty, so Portal can't put anything there. Connect again and tick it."));
+            return setState(before, tr("The box for Google Drive wasn't ticked, so Portal can't save anything there. Connect again and tick it."));
         m_token = answer.json.value(QStringLiteral("access_token")).toString().toLatin1();
         m_tokenUntil = QDateTime::currentDateTimeUtc().addSecs(answer.json.value(QStringLiteral("expires_in")).toInt(3600) - 60);
         whoIsIt(refresh);

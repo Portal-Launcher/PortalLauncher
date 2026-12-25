@@ -60,7 +60,7 @@ FocusScope {
         const when = e.until && Words.date(e.until) !== Words.date(e.at) ? qsTr("%1 to %2").arg(Words.date(e.at)).arg(Words.date(e.until)) : Words.date(e.at)
         if (e.kind === "crash") {
             const crashed = (e.count || 1) === 1 ? qsTr("crashed") : qsTr("crashed %Ln times", "", e.count)
-            return e.fixed ? qsTr("%1: %2, then a game closed cleanly").arg(when).arg(crashed) : qsTr("%1: %2, no clean game since").arg(when).arg(crashed)
+            return e.fixed ? qsTr("%1: %2, then the game ran normally").arg(when).arg(crashed) : qsTr("%1: %2, hasn't run normally since").arg(when).arg(crashed)
         }
         const parts = []
         if (e.added > 0)
@@ -231,7 +231,7 @@ FocusScope {
                 model: [
                     { text: qsTr("Mods changed"), kind: "mods" },
                     { text: qsTr("Crashed"), kind: "crash" },
-                    { text: qsTr("Crashed, a clean game after"), kind: "fixed" }
+                    { text: qsTr("Crashed, then ran normally"), kind: "fixed" }
                 ].filter(k => k.kind === "mods" ? line.marks.some(m => m.kind === "mods")
                             : k.kind === "crash" ? line.marks.some(m => m.kind === "crash" && !m.fixed)
                             : line.marks.some(m => m.kind === "crash" && m.fixed))

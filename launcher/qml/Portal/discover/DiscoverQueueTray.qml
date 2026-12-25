@@ -54,7 +54,7 @@ Item {
             return bits.join("  /  ")
         }
         if (stuck && Discover.activeCount === 0)
-            return qsTr("Download them in your browser to carry on")
+            return qsTr("Download them in your browser to continue")
         if (Discover.failedCount > 0 && Discover.doneCount > 0)
             return qsTr("%Ln others finished", "", Discover.doneCount)
         return ""
@@ -292,7 +292,7 @@ Item {
                     if (entry.failed)
                         return j.error
                     if (j.waitingFor === "internet" && !entry.done)
-                        return qsTr("Waits for the internet, then goes on by itself")
+                        return qsTr("Waiting for internet, then continues")
                     if (j.kind === "modUpdate") {
                         if (entry.done)
                             return qsTr("In %1. Undo is in its History.").arg(j.instanceName)
@@ -413,7 +413,7 @@ Item {
         objectName: "queueFiles"
         width: Math.min(720, parent ? parent.width - 48 : 720)
         title: job ? (job.kind === "modUpdate" ? qsTr("%1 in %2").arg(job.title).arg(job.instanceName) : job.title) : ""
-        subtitle: qsTr("Each file is fetched and checked first; a mod's old file is only set aside once its new one is ready.")
+        subtitle: qsTr("Every file is downloaded and checked before the old one is replaced.")
 
         DiscoverQueueFiles {
             width: parent.width

@@ -199,7 +199,6 @@ class Config {
     QString LIBRARY_BASE = "https://libraries.minecraft.net/";
     QString IMGUR_BASE_URL = "https://api.imgur.com/3/";
     QString LEGACY_FMLLIBS_BASE_URL;
-    QString TRANSLATION_FILES_URL;
 
     QString FTB_API_BASE_URL = "https://api.feed-the-beast.com/v1/modpacks/public";
 

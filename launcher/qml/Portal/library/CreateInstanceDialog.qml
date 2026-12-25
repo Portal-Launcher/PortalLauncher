@@ -574,7 +574,7 @@ Dialog {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         text: dialog.from === "instance"
-                            ? qsTr("The game version, loader, mods and settings come from the instance you pick. Its hours played are not carried over.")
+                            ? qsTr("The game version, loader, mods and settings come from the instance you pick. Its play time isn't copied.")
                             : qsTr("The game version, loader and mods come from the file. Files a pack marks as optional are left switched off.")
                     }
                 }
@@ -593,7 +593,7 @@ Dialog {
                         objectName: "createBuild"
                         width: Math.min(300, parent.width)
                         searchable: dialog.builds.length > 12
-                        model: dialog.builds.map((b, i) => i === 0 ? qsTr("%1 (the usual pick)").arg(b.version) : b.recommended ? qsTr("%1 (recommended)").arg(b.version) : b.version)
+                        model: dialog.builds.map((b, i) => i === 0 ? qsTr("%1 (default)").arg(b.version) : b.recommended ? qsTr("%1 (recommended)").arg(b.version) : b.version)
                         currentIndex: {
                             const at = dialog.builds.findIndex(b => b.version === dialog.build)
                             return at < 0 ? 0 : at

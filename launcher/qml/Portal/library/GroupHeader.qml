@@ -27,7 +27,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: group ? qsTr("%1, %2 instances").arg(group.title).arg(group.count) : ""
-    Accessible.description: group && group.collapsed ? qsTr("Folded") : qsTr("Open")
+    Accessible.description: group && group.collapsed ? qsTr("Collapsed") : qsTr("Open")
     Accessible.onPressAction: header.toggle()
 
     HoverHandler {

@@ -78,8 +78,8 @@ FocusScope {
     // Each of these is a page of its own, not of projects.
     readonly property var panels: earlier ? before.items : kind === "collections" ? collections : []
     readonly property string title: kind === "collections" ? (week && !earlier ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
-    readonly property string about: earlier ? qsTr("From the last eight weeks") : kind === "collections" ? (week ? week.reason : qsTr("Small sets that belong together, each put together by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
-        : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who is here.")
+    readonly property string about: earlier ? qsTr("From the last eight weeks") : kind === "collections" ? (week ? week.reason : qsTr("Small collections picked by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
+        : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who you follow.")
     readonly property string state_: {
         if (comes)
             return "loading"
@@ -323,7 +323,7 @@ FocusScope {
                                     variant: view.addsSome || view.addsUnsure ? "secondary" : "primary"
                                     iconName: "plus"
                                     text: view.addsSome && !view.addsUnsure ? qsTr("Add %1 of %2 to an instance").arg(view.addable.length).arg(view.hits.length) : qsTr("Add to an instance")
-                                    tip: view.addsSome ? qsTr("A modpack makes an instance of its own") : ""
+                                    tip: view.addsSome ? qsTr("Modpacks install as their own instance") : ""
                                     onClicked: view.host.withPopup("favoritesAdd", "FavoritesAddDialog.qml", d => d.openWith(view.addable, view.title, view.host.contextId))
                                     Keys.onDownPressed: view.focusFirst()
                                     Keys.onRightPressed: (starAll.enabled ? starAll : back).forceActiveFocus(Qt.TabFocusReason)
@@ -349,7 +349,7 @@ FocusScope {
                                 Button {
                                     id: more
                                     objectName: "collectionMore"
-                                    visible: view.ofCollection && (view.collection.byId || "") !== "" && view.collection.byId !== People.myId && People.available
+                                    visible: view.ofCollection && (view.collection.byId || "") !== "" && view.collection.byId !== People.myId && view.collection.byStaff !== true && People.available
                                     iconName: "ellipsis"
                                     tip: qsTr("More")
                                     Accessible.name: qsTr("More")
@@ -510,7 +510,7 @@ FocusScope {
         id: reportAsk
         dialog: ReportDialog {
             title: qsTr("Report this collection?")
-            subtitle: qsTr("Portal's team looks at its name, its words and its cover. Whoever made it is not told who reported it.")
+            subtitle: qsTr("Portal staff will check its name, text and cover. The person who made it isn't told who reported it.")
             whys: ["rude", "sexual", "spam", "pretending", "other"]
             onReported: why => Storefront.reportCollection(view.collection.id, why)
         }
@@ -519,7 +519,7 @@ FocusScope {
         target: Storefront
         function onCollectionReported(message) {
             if (message === "")
-                App.toast("success", qsTr("Thank you. It will be looked at"), "")
+                App.toast("success", qsTr("Thanks. Portal staff will check it"), "")
             else
                 App.toast("error", qsTr("That did not work"), message)
         }
@@ -531,15 +531,15 @@ FocusScope {
         y: Math.max(150, (parent.height - height) / 2)
         iconName: view.state_ === "none" ? "users" : view.state_ === "gone" || view.state_ === "ready" ? "search-x" : "wifi-off"
         quiet: view.state_ === "ready"
-        title: view.state_ === "none" ? qsTr("You follow nobody yet")
+        title: view.state_ === "none" ? qsTr("You don't follow anyone yet")
             : view.earlier && view.state_ === "ready" ? qsTr("Nothing from earlier weeks yet")
             : view.state_ === "ready" ? qsTr("Nothing published yet")
             : view.state_ === "gone" ? (view.ofCreator ? qsTr("This creator is no longer there") : view.kind === "collection" ? qsTr("This collection is no longer there") : qsTr("This is not on the page any more"))
             : view.state_ === "offline" ? qsTr("No connection") : qsTr("Can't load this page")
-        detail: view.state_ === "none" ? qsTr("Open a pack or mod you like, press its maker's name and follow them. What they make next finds you.")
+        detail: view.state_ === "none" ? qsTr("Open a pack or mod you like, select its author and follow them. Their new releases show up here.")
             : view.state_ === "ready" ? ""
-            : view.state_ === "gone" ? (view.ofCreator ? qsTr("They may have closed their account on the site.") : view.kind === "collection" ? qsTr("Whoever made it may have taken it back.") : qsTr("The front page is new every day. What was here is still in the search."))
-            : view.state_ === "offline" ? qsTr("Check your connection and try again.") : qsTr("The site answered with an error. It usually clears up within minutes.")
+            : view.state_ === "gone" ? (view.ofCreator ? qsTr("They may have closed their account on the site.") : view.kind === "collection" ? qsTr("The person who made it may have deleted it.") : qsTr("The front page changes every day. You can still find it with search."))
+            : view.state_ === "offline" ? qsTr("Check your connection and try again.") : qsTr("The site had an error. Try again in a few minutes.")
 
         Button {
             visible: view.state_ === "offline" || view.state_ === "failed"

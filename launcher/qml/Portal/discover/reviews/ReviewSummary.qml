@@ -42,7 +42,7 @@ Item {
             }
             Label {
                 visible: summary.rating.lately !== undefined
-                text: summary.rating.lately > summary.rating.of10 ? qsTr("Lately more: %1 in 10").arg(summary.rating.lately) : qsTr("Lately fewer: %1 in 10").arg(summary.rating.lately || 0)
+                text: summary.rating.lately > summary.rating.of10 ? qsTr("Recently higher: %1 in 10").arg(summary.rating.lately) : qsTr("Recently lower: %1 in 10").arg(summary.rating.lately || 0)
                 color: summary.rating.lately > summary.rating.of10 ? Theme.positive : Theme.warning
             }
         }
@@ -51,7 +51,7 @@ Item {
         id: none
         visible: !summary.known
         width: parent.width
-        text: qsTr("Too few players have rated it to say what most think.")
+        text: qsTr("Not enough ratings yet")
         color: Theme.textMuted
         wrapMode: Text.WordWrap
     }

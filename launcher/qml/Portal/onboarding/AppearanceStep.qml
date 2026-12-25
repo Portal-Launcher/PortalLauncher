@@ -29,7 +29,7 @@ SetupStep {
         Label {
             width: step.choicesWidth - 24
             text: Settings.theme === "system" ? (Qt.platform.os === "windows" ? qsTr("Portal follows Windows, which is set to %1 right now.") : qsTr("Portal follows your system, which is set to %1 right now.")).arg(Settings.dark ? qsTr("dark") : qsTr("light"))
-                : qsTr("Covers and artwork keep their own colors. The accent marks what you can act on.")
+                : qsTr("Covers and artwork keep their own colors. The accent color is used for buttons and selections.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

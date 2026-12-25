@@ -32,7 +32,7 @@ Dialog {
             if (r.already > 0)
                 parts.push(r.already === r.count ? qsTr("You have all of them already.") : qsTr("%Ln you have already.", "", r.already))
             if (r.skipped > 0)
-                parts.push(qsTr("%Ln entries name nothing that can be found and are left out.", "", r.skipped))
+                parts.push(qsTr("%Ln entries can't be found and are skipped.", "", r.skipped))
             return parts.join(" ")
         }
         color: Theme.textMuted
@@ -48,7 +48,7 @@ Dialog {
     CheckBox {
         visible: dialog.read.ok === true && dialog.read.name !== ""
         width: parent.width
-        text: dialog.read.listExists ? qsTr("Put them in your list %1 too").arg(dialog.read.name) : qsTr("Keep them together as the list %1").arg(dialog.read.name)
+        text: dialog.read.listExists ? qsTr("Also add them to your list %1").arg(dialog.read.name) : qsTr("Also add them to a list called %1").arg(dialog.read.name)
         checked: dialog.asList
         onClicked: dialog.asList = checked
     }

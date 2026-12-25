@@ -425,7 +425,7 @@ void Window::deliverNotices()
         for (const SetAside::Kept& kept : SetAside::take()) {
             const QFileInfo file(kept.file);
             const QString detail = kept.copy.isEmpty() ? kept.why
-                                                       : tr("%1 The file as it was is kept next to it as %2.").arg(kept.why, QFileInfo(kept.copy).fileName());
+                                                       : tr("%1 The old file is saved next to it as %2.").arg(kept.why, QFileInfo(kept.copy).fileName());
             const QString title = kept.what == SetAside::Kept::What::Unreadable ? tr("%1 cannot be read")
                                   : kept.what == SetAside::Kept::What::NotSaved ? tr("%1 cannot be saved")
                                   : kept.what == SetAside::Kept::What::Newer    ? tr("%1 is from a newer Portal")

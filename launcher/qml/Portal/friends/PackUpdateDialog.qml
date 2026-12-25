@@ -92,15 +92,15 @@ Dialog {
             : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
             : view === "working" ? qsTr("Your worlds and your own mods stay. Nothing changes until everything is here.")
             : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
-            : pack.declined && onlyLive ? qsTr("You said no to these changes, so Play leaves the pack alone. You can still bring them in here.")
-            : onlyLive ? qsTr("%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.").arg(changers.length > 0 ? changers : qsTr("A friend")).arg(dialog.ownerName)
-            : pack.declined ? qsTr("You said no to version %1, so Play leaves it alone. You can still bring it in here.").arg(update.version)
+            : pack.declined && onlyLive ? qsTr("You declined these changes, so Play doesn't add them. You can still add them here.")
+            : onlyLive ? qsTr("%1 changed the pack, and %2 allows that. It installs the next time you play. Update now to see the changes first.").arg(changers.length > 0 ? changers : qsTr("A friend")).arg(dialog.ownerName)
+            : pack.declined ? qsTr("You declined version %1, so Play doesn't install it. You can still install it here.").arg(update.version)
             // Starting the pack pulls the owner's version in before the game opens, so this is
             // where to look at it first, not the only way it can arrive.
-            : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt)) + (changers.length > 0 ? " " + qsTr("%1 changed something since, which is in it too.").arg(changers) : "")
-            : update ? qsTr("%1 pushed version %2. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version)
-            : pack.ended ? qsTr("This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.")
-            : pack.unchecked ? qsTr("You are on version %1. Whether there is a newer one could not be found out just now.").arg(pack.version)
+            : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It installs the next time you play. Update now to see the changes first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt)) + (changers.length > 0 ? " " + qsTr("It also includes changes from %1.").arg(changers) : "")
+            : update ? qsTr("%1 pushed version %2. It installs the next time you play. Update now to see the changes first.").arg(dialog.ownerName).arg(update.version)
+            : pack.ended ? qsTr("This pack is no longer shared with you, so it won't get updates. You keep the instance and your worlds.")
+            : pack.unchecked ? qsTr("You are on version %1. Portal couldn't check for a newer one.").arg(pack.version)
             : pack.ownerUploading ? qsTr("You are on version %1. A newer one is still being uploaded.").arg(pack.version)
             : pack.ownerName.length > 0 ? qsTr("Shared by %1. You are on version %2.").arg(pack.ownerName).arg(pack.version)
             : qsTr("You are on version %1.").arg(pack.version)
@@ -318,7 +318,7 @@ Dialog {
                                 Item { width: 1; height: 3 }
                                 Label {
                                     width: parent.width
-                                    text: qsTr("%1 left these up to you. You can change your mind later.").arg(dialog.ownerName)
+                                    text: qsTr("%1 made these optional. You can change this later.").arg(dialog.ownerName)
                                     role: "small"
                                     color: Theme.textDim
                                 }
@@ -503,7 +503,7 @@ Dialog {
                         Label {
                             width: parent.width - 23
                             text: dialog.files.length > 0 ? qsTr("%Ln files are not from Modrinth. You are asked about them next.", "", dialog.files.length)
-                                 : qsTr("The owner's settings come along. You are asked before any of them change.")
+                                 : qsTr("This update includes the owner's settings. You'll be asked before any of yours change.")
                             role: "small"
                             color: Theme.textMuted
                             anchors.verticalCenter: parent.verticalCenter
@@ -519,7 +519,7 @@ Dialog {
                             objectName: "packCrew"
                             visible: dialog.crew.known === true
                             iconName: "history"
-                            text: dialog.crew.inside ? qsTr("Look after it together") : qsTr("Changes and tests")
+                            text: dialog.crew.inside ? qsTr("Manage together") : qsTr("Changes and tests")
                             onClicked: {
                                 const id = dialog.pack.packId
                                 dialog.close()
@@ -579,7 +579,7 @@ Dialog {
                         keyNavigationEnabled: true
                         model: dialog.question.rows || []
                         Accessible.role: Accessible.List
-                        Accessible.name: qsTr("What this version brings and replaces")
+                        Accessible.name: qsTr("What this version adds and replaces")
 
                         SmoothWheel {
                             flickable: extraList
@@ -650,7 +650,7 @@ Dialog {
 
                         Button {
                             objectName: "packConfirmNo"
-                            text: qsTr("Do not update")
+                            text: qsTr("Don't update")
                             onClicked: {
                                 dialog.refused = true
                                 Sharing.answerUpdate(dialog.pack, false)

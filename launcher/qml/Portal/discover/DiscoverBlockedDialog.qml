@@ -44,7 +44,7 @@ Dialog {
     }
 
     width: Math.min(680, parent ? parent.width - 48 : 680)
-    title: resumed ? qsTr("Carrying on") : qsTr("Download %1 by hand").arg(job && qsTr("%Ln files", "", mustHave))
+    title: resumed ? qsTr("Continuing") : qsTr("Download %1 by hand").arg(job && qsTr("%Ln files", "", mustHave))
     subtitle: {
         if (!job)
             return ""
@@ -82,7 +82,7 @@ Dialog {
             id: watching
             x: 32
             anchors.verticalCenter: parent.verticalCenter
-            text: dialog.resumed ? qsTr("Done watching") : qsTr("Watching")
+            text: dialog.resumed ? qsTr("Done") : qsTr("Watching")
             role: "strong"
         }
         Label {
@@ -266,7 +266,7 @@ Dialog {
     Label {
         visible: !dialog.resumed
         width: parent.width
-        text: dialog.have === dialog.mustHave ? "" : qsTr("%1 of %2 required files found. The install carries on by itself once they are all here.").arg(dialog.have).arg(dialog.mustHave)
+        text: dialog.have === dialog.mustHave ? "" : qsTr("%1 of %2 required files found. The install continues once you have them all.").arg(dialog.have).arg(dialog.mustHave)
         color: Theme.textMuted
         wrapMode: Text.WordWrap
         elide: Text.ElideNone

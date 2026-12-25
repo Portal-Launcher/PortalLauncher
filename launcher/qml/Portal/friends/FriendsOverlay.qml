@@ -33,46 +33,6 @@ Item {
         }
     }
 
-    // Up for a game: whoever said "I'm in" is invited as soon as the world is open to friends. Playing ends "up for a
-    // game" itself, so who was in is kept here until then, and no longer than that evening. Taking it back forgets them.
-    property var promised: []
-    function keepPromise() {
-        if (!Together.hosting || Together.audience !== "friends" || promised.length === 0)
-            return
-        const people = promised.filter(p => p.until > Date.now())
-        promised = []
-        for (const one of people)
-            Together.inviteToWorld(one.id, one.name)
-    }
-    function promise(userId, name) {
-        promised = promised.filter(p => p.id !== userId).concat([{ id: userId, name: name, until: Friends.myUp.until || Date.now() + 12 * 3600 * 1000 }])
-    }
-    Connections {
-        target: Friends
-        function onWantsIn(userId, name) {
-            overlay.promise(userId, name)
-            overlay.keepPromise()
-        }
-        // Who was in before Portal was closed is in still.
-        function onMyUpChanged() {
-            for (const one of Friends.myUp.wanted || [])
-                overlay.promise(one.id, one.name)
-            overlay.endUp()
-        }
-        function onUpTakenBack() { overlay.promised = [] }
-    }
-    function endUp() {
-        if (Library.running.length > 0 && (Friends.myUp.until || 0) > Date.now())
-            Friends.sayUp(false)
-    }
-    Connections {
-        target: Together
-        function onWorldChanged() { overlay.keepPromise() }
-    }
-    Connections {
-        target: Library
-        function onRunningChanged() { overlay.endUp() }
-    }
 
     // An update that was left to run in the background has something to ask.
     Connections {
@@ -113,9 +73,9 @@ Item {
         running: Together.namesUntold && !Together.untold && !Setup.needed
         onTriggered: {
             Together.namesTold()
-            App.toastAction("info", qsTr("May Portal know your graphics card?"),
-                            qsTr("You help make Portal better. It can now also send the names of your processor and graphics card. It does not until you switch that on."),
-                            qsTr("See the switch"), "together.names")
+            App.toastAction("info", qsTr("Share the names of your processor and graphics card?"),
+                            qsTr("You help make Portal better. It can now also send the names of your processor and graphics card. This is off until you switch it on."),
+                            qsTr("Open settings"), "together.names")
         }
     }
     // Somebody who had set Portal up before the question existed: asked once, and nothing is sent until they say yes.
@@ -125,8 +85,8 @@ Item {
         onTriggered: {
             Together.helpTold()
             App.toastAction("info", qsTr("Help make Portal better?"),
-                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. It does not until you switch that on."),
-                            qsTr("See the switch"), "together.names")
+                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on."),
+                            qsTr("Open settings"), "together.names")
         }
     }
     Connections {
@@ -220,7 +180,7 @@ Item {
             elide: Text.ElideNone
             color: Theme.textMuted
             lineHeight: 1.3
-            text: Friends.signingIn ? qsTr("Finish the sign-in in your browser. Portal goes on by itself.")
+            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Portal continues automatically.")
                                     : qsTr("Your friends list and joining each other's worlds do not need it.")
         }
 
@@ -286,9 +246,9 @@ Item {
             if (problem.length > 0 && !(helpSheet.item && helpSheet.item.opened))
                 App.toast("error", qsTr("That didn't work"), problem)
             else if (what === "compare" && problem.length === 0)
-                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
+                App.toast("success", qsTr("Asked"), qsTr("You'll be told when they share how it runs."))
             else if (what === "ask" && problem.length === 0)
-                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
+                App.toast("success", qsTr("Asked"), qsTr("You'll be told when they share how it runs."))
         }
     }
 
@@ -345,7 +305,6 @@ Item {
         // During a game no card comes up where nobody looks; the bell sums it up afterwards.
         quiet: ShareFlow.friendsVisible || Notices.holding
         onOpenRequested: id => overlay.navigate("instance", { id: id })
-        onFriendsRequested: overlay.navigate("friends", {})
     }
 
     // Playing in each other's worlds: what wants an answer shows over any page but Friends, which has it in place.

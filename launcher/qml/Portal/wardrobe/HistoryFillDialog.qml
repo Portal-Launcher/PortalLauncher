@@ -40,7 +40,7 @@ Dialog {
     title: qsTr("Skins on this PC that %1 may have worn").arg(who)
     subtitle: !history ? ""
               : history.scanning ? qsTr("Reading Portal's skins folder and the launchers on this PC. Nothing is changed and nothing is sent.")
-              : history.candidates.length === 0 ? qsTr("Nothing to add. Portal looked in its own skins folder, the Minecraft Launcher, Prism Launcher and its relatives, and ATLauncher.")
+              : history.candidates.length === 0 ? qsTr("Nothing to add. Portal looked in its own skins folder, the Minecraft Launcher, Prism Launcher and similar launchers, and ATLauncher.")
               : fresh.length === 0 ? qsTr("Every skin found here is in the history already.")
               : qsTr("Pick the ones %1 wore. A launcher does not say which account wore a skin or when, so these go in without a date.").arg(who)
 

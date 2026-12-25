@@ -51,10 +51,10 @@ FocusScope {
     readonly property bool theirsThere: !!other && !!other.stats
     readonly property bool choosing: other !== null && !mineThere && !mineOff && (untold || mineHidden)
     readonly property string missing: !other ? ""
-        : !mineThere ? (mineOff ? qsTr("Your play statistics are not kept with your account, so there is nothing to put against theirs.")
-            : untold ? qsTr("Your side is empty because you have not said yet who may see your profile.")
-            : mineHidden ? qsTr("You keep your statistics to yourself, so only %1's are here.").arg(them)
-            : qsTr("Your numbers are on their way to your account. They will be here the next time you look."))
+        : !mineThere ? (mineOff ? qsTr("Your play statistics aren't saved to your account, so there's nothing to compare.")
+            : untold ? qsTr("Your side is empty because you haven't chosen who can see your profile yet.")
+            : mineHidden ? qsTr("Only you can see your statistics, so only %1's are shown here.").arg(them)
+            : qsTr("Your statistics are still uploading to your account. Check back later."))
         : !theirsThere ? qsTr("%1 shows no statistics yet.").arg(them) : ""
 
     readonly property int gutter: 28
@@ -197,7 +197,7 @@ FocusScope {
             readonly property bool padArrows: true
 
             Accessible.role: Accessible.List
-            Accessible.name: qsTr("Every number of you two")
+            Accessible.name: qsTr("All statistics compared")
 
             // Everything that can be brought up, where it is. The arrow keys go to what lies nearest that way.
             property var places: ({})
@@ -314,7 +314,7 @@ FocusScope {
             }
             Label {
                 width: parent.width
-                text: qsTr("What either of you hides from friends is not here.")
+                text: qsTr("Statistics that either of you hides from friends aren't shown.")
                 color: Theme.textDim
             }
         }
@@ -618,13 +618,13 @@ FocusScope {
                 visible: !view.answer.state || view.answer.state === "loading"
                 size: 24
                 running: visible
-                Accessible.name: qsTr("Getting both sides")
+                Accessible.name: qsTr("Loading both profiles")
             }
             Label {
                 width: parent.width
                 visible: view.answer.state === "offline" || view.answer.state === "failed" || view.answer.state === "off"
                 horizontalAlignment: Text.AlignHCenter
-                text: view.answer.state === "off" ? qsTr("You two no longer compare.") : view.answer.state === "offline" ? qsTr("Portal can't be reached right now.") : (view.answer.message || "")
+                text: view.answer.state === "off" ? qsTr("You can't compare with each other anymore.") : view.answer.state === "offline" ? qsTr("Portal can't be reached right now.") : (view.answer.message || "")
                 color: Theme.onArt
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone

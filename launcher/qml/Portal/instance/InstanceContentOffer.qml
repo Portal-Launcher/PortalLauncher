@@ -110,7 +110,7 @@ Column {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, head.width - 22)
                             role: "strong"
-                            text: offerView.offer.held ? qsTr("Held at %1").arg(offerView.offer.heldVersion || offerView.offer.from)
+                            text: offerView.offer.held ? qsTr("Pinned at %1").arg(offerView.offer.heldVersion || offerView.offer.from)
                                 : offerView.offer.skipped ? qsTr("You skipped %1").arg(offerView.offer.to)
                                 : offerView.offer.packSet ? qsTr("The pack sets this version")
                                 : qsTr("Update available")
@@ -143,7 +143,7 @@ Column {
                     busy: offerView.item !== null && offerView.item.updating
                     enabled: offerView.item !== null && !offerView.item.updating && !offerView.offer.held
                     text: offerView.offer.packSet || offerView.offer.skipped ? qsTr("Update anyway") : qsTr("Update")
-                    tip: offerView.offer.held ? qsTr("Held: let go of it first") : ""
+                    tip: offerView.offer.held ? qsTr("Unpin it first") : ""
                     onClicked: offerView.offer.counted ? offerView.updateRequested() : offerView.content.updateNow(offerView.item)
                 }
             }
@@ -199,7 +199,7 @@ Column {
                 elide: Text.ElideNone
                 role: "small"
                 color: Theme.textDim
-                text: qsTr("In full, yours is %1 and the new one is %2.").arg(offerView.offer.fromFull || "").arg(offerView.offer.toFull || "")
+                text: qsTr("Installed: %1. New: %2.").arg(offerView.offer.fromFull || "").arg(offerView.offer.toFull || "")
             }
 
             // Why it is held, in the words of whoever held it.
@@ -215,8 +215,8 @@ Column {
                     elide: Text.ElideNone
                     role: "small"
                     color: Theme.textMuted
-                    text: offerView.offer.heldReason ? qsTr("\"%1\", held %2.").arg(offerView.offer.heldReason).arg(Format.ago(offerView.offer.heldSince))
-                                                     : qsTr("Update all leaves it as it is. No reason was given.")
+                    text: offerView.offer.heldReason ? qsTr("\"%1\", pinned %2.").arg(offerView.offer.heldReason).arg(Format.ago(offerView.offer.heldSince))
+                                                     : qsTr("Update all skips it. No reason was given.")
                 }
                 Button {
                     id: letGo
@@ -227,7 +227,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     iconName: "pin-off"
-                    text: qsTr("Let go")
+                    text: qsTr("Unpin")
                     onClicked: offerView.content.release([offerView.item])
                 }
             }
@@ -242,7 +242,7 @@ Column {
                     wrapMode: Text.WordWrap
                     role: "small"
                     color: Theme.textMuted
-                    text: qsTr("It is not counted or offered. A version newer than %1 is.").arg(offerView.offer.to)
+                    text: qsTr("You won't be offered this version. You'll still see versions newer than %1.").arg(offerView.offer.to)
                 }
                 Button {
                     id: offerAgain
@@ -253,7 +253,7 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     iconName: "rotate-ccw"
-                    text: qsTr("Offer it again")
+                    text: qsTr("Stop skipping")
                     onClicked: offerView.content.unskipVersion(offerView.item)
                 }
             }
@@ -263,7 +263,7 @@ Column {
                 wrapMode: Text.WordWrap
                 role: "small"
                 color: Theme.textMuted
-                text: qsTr("It came with the modpack, which decides its version. An update here lasts until the pack's next update puts the pack's own back.")
+                text: qsTr("The modpack sets this version. If you update it here, the pack's next update changes it back.")
             }
 
             // What would go wrong, each in a sentence.
@@ -301,7 +301,7 @@ Column {
                 wrapMode: Text.WordWrap
                 role: "small"
                 color: Theme.text
-                text: qsTr("Brings in %1, which it now needs.").arg((offerView.offer.adds || []).map(a => a.title).join(", "))
+                text: qsTr("Also installs %1, which it now needs.").arg((offerView.offer.adds || []).map(a => a.title).join(", "))
             }
             Label {
                 visible: (offerView.offer.drops || []).length > 0
@@ -309,7 +309,7 @@ Column {
                 wrapMode: Text.WordWrap
                 role: "small"
                 color: Theme.textMuted
-                text: qsTr("No longer needs %1. Nothing else here does either; it stays until you remove it.").arg((offerView.offer.drops || []).map(a => a.title).join(", "))
+                text: qsTr("No longer needs %1. Nothing else here uses it, but it stays until you remove it.").arg((offerView.offer.drops || []).map(a => a.title).join(", "))
             }
 
             // What its author says changed.
@@ -324,8 +324,8 @@ Column {
                     width: parent.width
                     role: "small"
                     color: Theme.textDim
-                    text: offerView.notes.state === "loading" ? qsTr("Reading what changed")
-                        : offerView.notes.state === "failed" ? qsTr("What changed could not be loaded. It is read again when the details open next.")
+                    text: offerView.notes.state === "loading" ? qsTr("Loading changes")
+                        : offerView.notes.state === "failed" ? qsTr("Couldn't load the changes. Close the details and open them again to retry.")
                         : qsTr("Its author did not write down what changed.")
                 }
                 Text {
@@ -354,7 +354,7 @@ Column {
                     anchors.topMargin: 4
                     size: "sm"
                     variant: "ghost"
-                    text: offerView.fullNotes ? qsTr("Show less") : qsTr("Read all of it")
+                    text: offerView.fullNotes ? qsTr("Show less") : qsTr("Read more")
                     onClicked: offerView.fullNotes = !offerView.fullNotes
                 }
             }
@@ -375,7 +375,7 @@ Column {
                     size: "sm"
                     variant: "ghost"
                     iconName: "pin"
-                    text: qsTr("Hold at %1").arg(offerView.offer.from || "")
+                    text: qsTr("Pin at %1").arg(offerView.offer.from || "")
                     onClicked: {
                         if (offerView.reasonKey !== offerView.key)
                             reason.text = ""
@@ -406,7 +406,7 @@ Column {
                     id: reason
                     objectName: "holdReason"
                     width: parent.width - holdNow.width - holdCancel.width - 12
-                    placeholderText: qsTr("Why, for later: breaks my waypoints")
+                    placeholderText: qsTr("Reason, for example: breaks my waypoints")
                     onAccepted: holdNow.clicked()
                     Keys.onEscapePressed: offerView.holdKey = ""
                 }
@@ -419,7 +419,7 @@ Column {
                     size: "sm"
                     variant: "primary"
                     iconName: "pin"
-                    text: qsTr("Hold")
+                    text: qsTr("Pin")
                     onClicked: {
                         // Return in the field comes here too, also when its mod has just left the list.
                         if (!offerView.holding)

@@ -175,6 +175,7 @@ Collection collectionFrom(const QJsonObject& object, const QString& service)
     one.text = object.value(QStringLiteral("text")).toString().left(400);
     one.by = by.value(QStringLiteral("name")).toString().left(40);
     one.byId = by.value(QStringLiteral("id")).toString();
+    one.byStaff = by.value(QStringLiteral("staff")).toBool();
     // A cover somebody uploaded is kept by the service itself.
     one.cover = imageUrl(cover.startsWith(QLatin1Char('/')) ? (service.isEmpty() ? QString() : service + cover) : cover);
     const bool own = one.byId.isEmpty();

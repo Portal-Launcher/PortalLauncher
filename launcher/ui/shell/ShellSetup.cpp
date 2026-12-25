@@ -104,7 +104,7 @@ void Setup::wire()
         m_makingVanilla = false;
         if (auto* item = qobject_cast<InstanceItem*>(instance))
             m_first.insert(QStringLiteral("instanceId"), item->instanceId());
-        setFirstProgress(1, tr("Anything the game still needs is fetched the first time you press Play."));
+        setFirstProgress(1, tr("Anything the game still needs is downloaded the first time you press Play."));
         setFirst(QStringLiteral("ready"));
     });
     connect(library, &Library::createFailed, this, [this](const QString& reason) {
@@ -429,7 +429,7 @@ void Setup::createFirst(const QString& packId)
                                { "instanceId", QString() },
                                { "pack", false } };
         if (version.isEmpty()) {
-            setFirst(QStringLiteral("failed"), tr("The list of Minecraft versions has not arrived yet. Check the connection and try again."));
+            setFirst(QStringLiteral("failed"), tr("The list of Minecraft versions hasn't loaded yet. Check your connection and try again."));
             return;
         }
         if (library->creating()) {

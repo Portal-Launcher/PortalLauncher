@@ -386,8 +386,8 @@ Item {
                                 visible: problem.modelData.kind === "hunt"
                                 variant: "ghost"
                                 size: "sm"
-                                text: qsTr("Drop it")
-                                tip: qsTr("Forgets the answers so far. Your mods stay as they are.")
+                                text: qsTr("Stop")
+                                tip: qsTr("Deletes the results so far. Your mods don't change.")
                                 onClicked: tab.detail.health.forgetHunt()
                             },
                             Button {
@@ -501,8 +501,8 @@ Item {
                              : tab.test.news > 0 ? qsTr("%Ln new changes in the test %1", "", tab.test.news).arg(tab.test.name)
                              : qsTr("This is the test %1").arg(tab.test.name)
                         detail: !tab.tested || tab.testBusy ? "" : tab.testJob && tab.testJob.phase === "failed" ? tab.testJob.problem
-                              : tab.test.over ? qsTr("Nothing new comes here any more. Keep playing it, or delete it when you are done.")
-                              : qsTr("It sits beside %1. Nothing you do here reaches the pack or its worlds.").arg(tab.test.packName)
+                              : tab.test.over ? qsTr("This test won't get any more changes. You can keep playing it or delete it.")
+                              : qsTr("This is separate from %1. Nothing you do here affects the pack or its worlds.").arg(tab.test.packName)
                         actions: [
                             Button {
                                 objectName: "testBring"
@@ -598,7 +598,7 @@ Item {
                         iconName: "arrow-up"
                         tone: tab.host.tint
                         title: qsTr("%Ln mod updates", "", tab.pendingUpdates.length)
-                        detail: tab.heldUpdates > 0 ? qsTr("Update all leaves the %Ln mods held at their versions.", "", tab.heldUpdates)
+                        detail: tab.heldUpdates > 0 ? qsTr("Update all skips the %Ln pinned mods.", "", tab.heldUpdates)
                                                     : ""
                         actions: [
                             Button {
@@ -963,7 +963,7 @@ Item {
                 width: parent.width
                 stacked: false
                 text: qsTr("No worlds or screenshots yet")
-                detail: qsTr("A world shows here once you create one in game, a picture once you press F2.")
+                detail: qsTr("Worlds you create and screenshots you take show up here.")
             }
         }
 
@@ -1056,7 +1056,7 @@ Item {
                         x: -10
                         variant: "ghost"
                         size: "sm"
-                        text: packNotesText.all ? qsTr("Show less") : qsTr("Show all of it")
+                        text: packNotesText.all ? qsTr("Show less") : qsTr("Zoom out")
                         onClicked: packNotesText.all = !packNotesText.all
                     }
                 }
@@ -1130,7 +1130,7 @@ Item {
                                 return qsTr("Only on this PC")
                             const people = facts.hasMembers ? qsTr("%Ln people", "", s.members.length) : ""
                             if (s.role === "owner")
-                                return people.length > 0 ? qsTr("Yours, with %1").arg(people) : qsTr("Yours")
+                                return people.length > 0 ? qsTr("Shared with %1").arg(people) : qsTr("Yours")
                             return s.ownerName.length > 0 ? qsTr("%1's pack").arg(s.ownerName) : qsTr("Joined")
                         }
                         detail: {
