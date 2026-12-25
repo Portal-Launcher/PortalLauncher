@@ -104,7 +104,9 @@ FocusScope {
         if (!shot)
             return ""
         const server = entries.find(e => e.kind === "server" && taken.screenshots.serverKey(e.address) === shot.placeKey)
-        return server ? server.name : shot.world
+        // What the game calls one that nobody named says nothing.
+        const name = server ? server.name.trim() : ""
+        return name.length > 0 && name !== "Minecraft Server" ? name : shot.world
     }
 
     // The world or server the hero already offers beside Play. Quick play is the ones it does not.
