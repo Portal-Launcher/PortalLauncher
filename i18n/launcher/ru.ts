@@ -6730,8 +6730,8 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Merry Christmas</source>
-        <translation>С Рождеством</translation>
+        <source>Happy holidays</source>
+        <translation>С праздниками</translation>
     </message>
     <message>
         <source>ZambieD&apos;s picks for today</source>

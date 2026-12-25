@@ -89,7 +89,7 @@ QList<Collection> holidayCollections(const QString& type, const QString& star)
 }
 
 // What Christmas and the days after it are called, here and by the service.
-const char* const christmasWords[] = { QT_TRANSLATE_NOOP("Discovery::Front", "Merry Christmas"), QT_TRANSLATE_NOOP("Discovery::Front", "ZambieD's picks for today") };
+const char* const christmasWords[] = { QT_TRANSLATE_NOOP("Discovery::Front", "Happy holidays"), QT_TRANSLATE_NOOP("Discovery::Front", "ZambieD's picks for today") };
 const char* const winterWords[] = { QT_TRANSLATE_NOOP("Discovery::Front", "ZambieD's winter picks"), QT_TRANSLATE_NOOP("Discovery::Front", "Until January 3") };
 
 QString shot(const char* path)

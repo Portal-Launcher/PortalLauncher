@@ -48,6 +48,8 @@ After 2.3.1.
 - **Christmas badge.** Open Portal on December 25, by New York time, and it is yours. You can get it every year. (service)
 - **Christmas and winter collections in Discover,** picked by ZambieD. The Christmas ones are there on December 25, the
   winter ones from December 26 to January 3. On these days Discover shows only them. Click the name to open the profile.
+- **All statistics on profiles.** A profile shows everything somebody counted: blocks mined and placed, how far they
+  walked and flew, monsters killed and more.
 - **Choose who sees your statistics.** Settings, Account, "Who sees your statistics": everyone, friends only or only you.
   Your profile can stay open while your statistics don't.
 - **More collections in Discover,** such as "Hidden gems" and "Machines and automation".
@@ -106,6 +108,8 @@ After 2.3.1.
 - "Reviews" on a mod's page could cover the install button.
 - In the list of versions, "Latest" and "Release" line up with the install button, and the dots are gone.
 - Comparing said that a friend shows no statistics when only their hours were there. It says now what is missing and why.
+- Friends' statistics were missing in the launcher for up to three days, although the website had them. (service)
+- New collections in Discover show the same day. Before, they could be a day late.
 - "Compare" was on profiles that show you nothing to compare.
 - A short review on a profile had a box that was much too big.
 - Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
@@ -135,6 +139,11 @@ After 2.3.1.
 
 ### Profiles (`launcher/qml/Portal/people/`)
 
+- The numbers under Statistics are `LifeCounts.qml`. A launcher sends its summary every three days; when that has no
+  numbers yet, the service takes them from the account's own statistics (`src/lived.ts`, which counts like `Traits.cpp`:
+  change both together). A friend who hides when they play shows only the week's summary.
+- Known limit there: a private server that still has an old key for each instance can count twice after much more play.
+  The cure is to remember, when a world is sent with `from`, that the old key has ended. (service)
 - Your own profile and everybody else's are one page, `ProfilePage.qml`. Keep them the same: what only you need goes into the
   editing. The lines are written in `ProfileBanner.qml`, what is picked is in `ProfileEdit.qml`, which also holds the draft.
 - The website still edits a profile with a form.
@@ -182,6 +191,11 @@ After 2.3.1.
 
 - The crash was reported by a player and never happened here in more than 40 tries. One real cause was found and fixed
   (`ComponentUpdateTask::abort`). If a report comes in again, ask for the newest files of `crashes` and `logs`.
+
+### Updating instances (`launcher/InstanceList.cpp`)
+
+- The test `InstanceUpdate` failed once on Linux on 2026-12-25 and passed the next time: the folder of the swap was still
+  there after an update. Nobody has looked for the cause yet.
 
 ### Home (`launcher/qml/Portal/home/`)
 

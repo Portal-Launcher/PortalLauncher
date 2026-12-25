@@ -6701,8 +6701,8 @@ Bist du sicher?</numerusform>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Merry Christmas</source>
-        <translation>Frohe Weihnachten</translation>
+        <source>Happy holidays</source>
+        <translation>Frohe Feiertage</translation>
     </message>
     <message>
         <source>ZambieD&apos;s picks for today</source>

@@ -154,6 +154,8 @@ class StorefrontBackend : public QObject {
     void askCollections(QHash<QString, Asked> StorefrontBackend::*where, const QString& key, const QString& path, const QJsonObject& by);
     void lookAgain(bool now);
     void ask(const RunPtr& run, const QString& list, const QUrl& url, bool flame);
+    void askPicks();
+    void keepDocument(const QJsonObject& document);
     void askDocument(const RunPtr& run);
     void askBecause(const RunPtr& run);
     void becauseOf(const RunPtr& run, QStringList keys);
@@ -199,6 +201,9 @@ class StorefrontBackend : public QObject {
     bool m_liveMoved = false;
     QJsonObject m_document;
     QString m_documentDay;
+    // When it was asked for last, and when the picks in it last became others.
+    qint64 m_documentAsked = 0;
+    qint64 m_picksMoved = 0;
     QHash<QString, QVariantMap> m_seen;
     QHash<QString, QVariantMap> m_facts;
     QSet<QString> m_looking;
