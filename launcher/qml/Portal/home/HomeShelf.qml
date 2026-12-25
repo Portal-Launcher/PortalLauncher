@@ -179,6 +179,7 @@ FocusScope {
             readonly property var here: shelf.friendsIn(modelData)
 
             objectName: "homeCard" + index
+            quiet: true
             width: shelf.cardWidth
             instance: modelData
             selected: list.activeFocus && ListView.isCurrentItem

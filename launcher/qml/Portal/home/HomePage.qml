@@ -2,6 +2,8 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../friends"
+import "../friends/WorldWords.js" as WorldWords
 import "../discover/store"
 import "../instance/InstanceWords.js" as InstanceWords
 
@@ -29,7 +31,48 @@ FocusScope {
     // What the page shows. These follow the backend; a scripted run can set
     // them to try states the mock does not reach on its own.
     property var recents: Feed.recent
-    property var entries: Feed.quickPlay
+    // Worlds friends keep going together stand among your own, by when somebody last played them; one a friend is in now
+    // comes first. The order holds still while the pointer is on it.
+    property var entries: inOrder(withShared(Feed.quickPlay), held.order)
+    // Inside an object, so that the pointer coming and going does not draw the rows anew.
+    readonly property var held: ({ order: null })
+    function inOrder(list, order) {
+        if (order === null)
+            return list
+        const at = e => order.indexOf(e.entryId) < 0 ? order.length : order.indexOf(e.entryId)
+        return list.slice().sort((a, b) => at(a) - at(b))
+    }
+    function withShared(own) {
+        if (!SharedWorlds.available && SharedWorlds.ids.length === 0 || SharedWorlds.revision < 0)
+            return own
+        const shared = []
+        for (const id of SharedWorlds.ids) {
+            const w = SharedWorlds.world(id)
+            // Without an instance here there is nothing to start, and an offer is answered on the Friends page.
+            if (w.id === undefined || w.state === "offered" || w.state === "over" || !w.instanceId || Library.byId(w.instanceId) === null)
+                continue
+            shared.push({ entryId: "shared:" + id, kind: "shared", instanceId: w.instanceId, name: w.name, folder: w.folder, icon: String(w.picture),
+                          gameMode: "", keptFirst: false, lastPlayed: w.state === "played" ? Date.now() : w.lastAt, shared: w })
+        }
+        if (shared.length === 0)
+            return own
+        const rest = own.filter(e => !shared.some(s => s.folder.length > 0 && s.folder === e.folder && s.instanceId === e.instanceId))
+        const kept = rest.filter(e => e.keptFirst === true)
+        return kept.concat(rest.filter(e => e.keptFirst !== true).concat(shared).sort((a, b) => b.lastPlayed - a.lastPlayed))
+    }
+    function playEntry(entry) {
+        if (!entry.shared) {
+            Feed.play(entry)
+            return
+        }
+        // As it is now, not as it was when the row was drawn.
+        const now = SharedWorlds.world(entry.shared.id)
+        const next = now.id !== undefined ? WorldWords.action(now, Date.now()) : null
+        if (next !== null && (next.key === "play" || next.key === "join"))
+            ShareFlow.actOnWorld(now.id, next.key)
+        else
+            ShareFlow.showWorld(entry.shared.id)
+    }
     // Pack invites come from Friends. They sit after the crashes and before the
     // rest, unless the feed already lists them.
     property var attention: {
@@ -89,6 +132,22 @@ FocusScope {
         const cover = decodeURIComponent(String(heroInstance.cover))
         return cover.indexOf(shot.name) >= 0 || cover.indexOf(shot.shotId) >= 0 || taken.screenshots.samePicture(shot.file, heroInstance.cover)
     }
+
+    // Any picture from there, the cover too: small, it is only for knowing the place again.
+    function viewOf(entry) {
+        const shots = taken.screenshots
+        const there = shots.all.filter(s => s.placeKey === shots.worldKey(entry.folder))
+        const found = there.find(s => shots.favorites[s.shotId] === true) || there[0]
+        return found ? found.thumbnail : ""
+    }
+    // Pictures from the last visit, for a day and until the screenshots have been opened.
+    property var visit: {
+        visits
+        return heroInstance ? Feed.lastVisit(heroInstance.instanceId) : ({})
+    }
+    property real shotsSeen: 0
+    readonly property int newShots: !shotsKnown || !(visit.end > Date.now() - 86400000) || shotsSeen >= visit.end ? 0
+        : taken.screenshots.all.filter(s => s.taken >= visit.start && s.taken <= visit.end + 5000).length
 
     // The best picture from a world or server of the pack that leads. Only one whose place is certain counts.
     function glimpseOf(entry) {
@@ -154,7 +213,7 @@ FocusScope {
     readonly property bool ownFirst: smallLibrary && beside && shelfInstances.length === 0 && rowShots.length >= 3
 
     // Worlds and servers shown as pictures; the rest are lines under them.
-    readonly property int cardHeight: 116
+    readonly property int cardHeight: heroHeight >= 540 ? 148 : 116
     // Under the hero with nobody online they have the whole width, side by side.
     readonly property bool spread: paired && (friendsQuiet || !friendsOn) && quickEntries.length > 1
     readonly property int worldCards: Math.min(quickEntries.length, spread || beside && heroHeight >= 418 ? 2 : 1)
@@ -387,6 +446,47 @@ FocusScope {
         menuSlot.active = true
         menuSlot.item.instance = instance
         menuSlot.item.popup(anchor, x, y)
+    }
+
+    // For a world or a server in Quick play.
+    function showWorldMenu(entry, anchor, x, y) {
+        worldMenu.entry = entry
+        worldMenu.popup(anchor, x, y)
+    }
+    LazyMenu {
+        id: worldMenu
+        property var entry: null
+        readonly property var pack: entry ? Library.byId(entry.instanceId) : null
+        prebuild: false
+        menu: Menu {
+            MenuItem {
+                text: !worldMenu.entry ? "" : worldMenu.entry.kind === "server" ? qsTr("Join") : qsTr("Play")
+                iconName: "play"
+                visible: worldMenu.entry !== null && worldMenu.entry.kind !== "shared"
+                onTriggered: page.playEntry(worldMenu.entry)
+            }
+            MenuItem {
+                text: worldMenu.entry && worldMenu.entry.keptFirst === true ? qsTr("Stop keeping it first") : qsTr("Always show it first")
+                iconName: worldMenu.entry && worldMenu.entry.keptFirst === true ? "pin-off" : "pin"
+                visible: worldMenu.entry !== null && worldMenu.entry.kind !== "shared"
+                onTriggered: {
+                    page.held.order = null
+                    Feed.keepFirst(worldMenu.entry.entryId, worldMenu.entry.keptFirst !== true)
+                }
+            }
+            MenuItem {
+                text: qsTr("About this world")
+                iconName: "users"
+                visible: worldMenu.entry !== null && worldMenu.entry.kind === "shared"
+                onTriggered: ShareFlow.showWorld(worldMenu.entry.shared.id)
+            }
+            MenuItem {
+                text: worldMenu.pack ? qsTr("Open %1").arg(worldMenu.pack.name) : ""
+                iconName: "package"
+                visible: worldMenu.pack !== null
+                onTriggered: page.openInstance(worldMenu.pack)
+            }
+        }
     }
 
     // Brings an item into view when the keyboard lands on it. A control can
@@ -685,12 +785,20 @@ FocusScope {
                             pending: page.heroInstance ? (Feed.pending[page.heroInstance.instanceId] || null) : null
                             friends: page.friendsIn(page.heroInstance)
                             glimpse: page.glimpseOf(chipTarget)
-                            visit: {
-                                page.visits
-                                return page.heroInstance ? Feed.lastVisit(page.heroInstance.instanceId) : ({})
-                            }
+                            visit: page.visit
                             onOpened: page.openInstance(page.heroInstance)
                             onQuickPlay: entry => Feed.play(entry)
+                            chipView: {
+                                if (!chipTarget || chipTarget.kind === "server" || !page.shotsKnown)
+                                    return ""
+                                const own = String(page.taken.screenshots.worldPictures[chipTarget.folder] || "")
+                                return own.length > 0 ? own : page.viewOf(chipTarget)
+                            }
+                            newShots: page.newShots
+                            onShotsRequested: {
+                                page.shotsSeen = Date.now()
+                                page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
+                            }
                             onMenuRequested: (anchor, x, y) => page.showMenu(page.heroInstance, anchor, x, y)
 
                             Binding {
@@ -743,7 +851,11 @@ FocusScope {
                                 width: page.spread ? panels.width : page.sideWidth
                                 height: panels.worldsHeight
 
+                                HoverHandler {
+                                    onHoveredChanged: page.held.order = hovered ? page.entries.map(e => e.entryId) : null
+                                }
                                 SectionHeading {
+                                    minor: true
                                     width: parent.width
                                     title: qsTr("Quick play")
                                 }
@@ -772,12 +884,12 @@ FocusScope {
                                     // Held down is one press.
                                     function play(event) {
                                         if (!event.isAutoRepeat && currentIndex >= 0)
-                                            Feed.play(rows[currentIndex])
+                                            page.playEntry(rows[currentIndex])
                                     }
                                     Keys.onReturnPressed: event => play(event)
                                     Keys.onEnterPressed: event => play(event)
                                     Keys.onSpacePressed: event => play(event)
-                                    Keys.onMenuPressed: if (currentItem) page.showMenu(currentItem.instance, currentItem, 24, 24)
+                                    Keys.onMenuPressed: if (currentItem) page.showWorldMenu(currentItem.entry, currentItem, 24, 24)
 
                                     delegate: HomeWorldCard {
                                         id: worldCard
@@ -789,12 +901,11 @@ FocusScope {
                                         entry: modelData
                                         known: page.heroInstance !== null && modelData.instanceId === page.heroInstance.instanceId ? page.taken : null
                                         current: worldList.activeFocus && ListView.isCurrentItem
-                                        onActivated: Feed.play(modelData)
+                                        onActivated: page.playEntry(modelData)
 
-                                        // Its pack is not under Keep playing as well, so its menu is here.
                                         TapHandler {
                                             acceptedButtons: Qt.RightButton
-                                            onTapped: eventPoint => page.showMenu(worldCard.instance, worldCard, eventPoint.position.x, eventPoint.position.y)
+                                            onTapped: eventPoint => page.showWorldMenu(worldCard.modelData, worldCard, eventPoint.position.x, eventPoint.position.y)
                                         }
                                     }
                                 }
@@ -821,20 +932,28 @@ FocusScope {
                                     // Held down is one press.
                                     function play(event) {
                                         if (!event.isAutoRepeat && currentIndex >= 0)
-                                            Feed.play(rows[currentIndex])
+                                            page.playEntry(rows[currentIndex])
                                     }
                                     Keys.onReturnPressed: event => play(event)
                                     Keys.onEnterPressed: event => play(event)
                                     Keys.onSpacePressed: event => play(event)
 
+                                    Keys.onMenuPressed: if (currentItem) page.showWorldMenu(currentItem.entry, currentItem, 24, 24)
+
                                     delegate: HomeQuickRow {
+                                        id: worldRow
                                         required property var modelData
                                         required property int index
                                         objectName: "homeQuickRow" + index
+
+                                        TapHandler {
+                                            acceptedButtons: Qt.RightButton
+                                            onTapped: eventPoint => page.showWorldMenu(worldRow.modelData, worldRow, eventPoint.position.x, eventPoint.position.y)
+                                        }
                                         width: quickList.width
                                         entry: modelData
                                         current: quickList.activeFocus && ListView.isCurrentItem
-                                        onActivated: Feed.play(modelData)
+                                        onActivated: page.playEntry(modelData)
                                     }
                                 }
                             }
@@ -856,6 +975,7 @@ FocusScope {
 
                                     SectionHeading {
                                         id: friendsHeading
+                                        minor: true
                                         visible: !page.friendsQuiet
                                         width: parent.width
                                         title: qsTr("Friends online")

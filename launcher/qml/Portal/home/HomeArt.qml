@@ -20,6 +20,8 @@ Item {
     property real reach: 12
     // Far out of focus: read tiny and drawn large, which is a blur that costs nothing.
     property bool soft: false
+    // How large it is read; empty is as large as a banner needs.
+    property size decodeSize: Qt.size(0, 0)
     readonly property bool ready: image.status === Image.Ready
 
     // Always there, and always dark: the name on top is white in both looks, and a
@@ -38,7 +40,7 @@ Item {
         visible: false
         smooth: true
         // A window wider than a usual one gets all the picture has.
-        sourceSize: art.soft ? Qt.size(48, 27) : art.width * Screen.devicePixelRatio > 1600 ? Qt.size(2560, 1440) : Qt.size(1600, 900)
+        sourceSize: art.soft ? Qt.size(48, 27) : art.decodeSize.width > 0 ? art.decodeSize : art.width * Screen.devicePixelRatio > 1600 ? Qt.size(2560, 1440) : Qt.size(1600, 900)
     }
 
     ShaderEffect {

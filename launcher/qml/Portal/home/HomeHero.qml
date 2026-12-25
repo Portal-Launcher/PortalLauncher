@@ -59,10 +59,20 @@ FocusScope {
             return qsTr("%1 changed %2 since you played. Play downloads them first, about %3.")
                 .arg(pending.by).arg(qsTr("%Ln mods", "", n)).arg(megabytes(pending.bytes))
         }
-        return qsTr("Play downloads %1 first.").arg(megabytes(pending.bytes))
+        return qsTr("Play downloads about %1 first.").arg(megabytes(pending.bytes))
     }
     // What the last visit was: { start, end, seconds, world }, empty when Portal did not see it.
     property var visit: ({})
+    // Pictures taken in that visit which nobody has looked at yet.
+    property int newShots: 0
+    signal shotsRequested()
+    // Where the way back into a world leads, as a small picture; empty shows its icon.
+    property url chipView
+    // The dark behind the words, in the picture's own colour.
+    readonly property color shade: {
+        const from = instance !== null ? instance.coverColor : Theme.obsidian
+        return from.a === 0 || from.hsvHue < 0 ? Theme.obsidian : Qt.hsva(from.hsvHue, Math.min(0.85, 0.35 + from.hsvSaturation), 0.17, 1)
+    }
     readonly property string why: {
         if (!instance)
             return ""
@@ -227,9 +237,10 @@ FocusScope {
         radius: Theme.radiusLg
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.84) }
-            GradientStop { position: 0.36; color: Theme.alpha(Theme.obsidian, 0.58) }
-            GradientStop { position: 0.66; color: Theme.alpha(Theme.obsidian, 0) }
+            GradientStop { position: 0; color: Theme.alpha(hero.shade, 0.9) }
+            GradientStop { position: 0.2; color: Theme.alpha(hero.shade, 0.72) }
+            GradientStop { position: 0.38; color: Theme.alpha(hero.shade, 0.3) }
+            GradientStop { position: 0.54; color: Theme.alpha(hero.shade, 0) }
         }
     }
 
@@ -285,16 +296,52 @@ FocusScope {
         width: parent.width - hero.pad * 2
         spacing: 0
 
-        // What you did here last.
-        Label {
-            objectName: "homeLastTime"
-            width: Math.min(implicitWidth, block.width)
+        // What you did here last, and the pictures it left.
+        Row {
             height: 32
-            text: hero.why
-            role: "strong"
-            font.pixelSize: 15
-            color: Theme.onArt
-            topPadding: 4
+            spacing: 14
+
+            Label {
+                objectName: "homeLastTime"
+                width: Math.min(implicitWidth, block.width - (shotsWay.visible ? shotsWay.width + 14 : 0))
+                height: 32
+                text: hero.why
+                role: "strong"
+                font.pixelSize: 15
+                color: Theme.onArt
+                topPadding: 4
+            }
+            Label {
+                id: shotsWay
+                objectName: "homeNewShots"
+                visible: hero.newShots > 0
+                height: 32
+                topPadding: 4
+                text: qsTr("%Ln new screenshots", "", hero.newShots)
+                role: "strong"
+                font.pixelSize: 15
+                font.underline: true
+                color: shotsOver.hovered || activeFocus ? Theme.onArt : Theme.onArtMuted
+                activeFocusOnTab: visible
+                Accessible.role: Accessible.Button
+                Accessible.name: text
+                Accessible.onPressAction: hero.shotsRequested()
+                Keys.onReturnPressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+                Keys.onEnterPressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+                Keys.onSpacePressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+
+                HoverHandler {
+                    id: shotsOver
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: hero.shotsRequested()
+                }
+                FocusRing {
+                    visible: shotsWay.activeFocus
+                    ringRadius: Theme.radiusSm
+                }
+            }
         }
 
         // The name opens the instance. An arrow after the last line shows it is a link.
@@ -476,6 +523,7 @@ FocusScope {
                 iconName: isServer ? "server" : "earth"
                 // A world's own icon, or a server's favicon; a server without one gets its pixel pattern.
                 picture: target !== null ? target.icon : ""
+                view: !isServer && target !== null ? hero.chipView : ""
                 glyph: isServer && String(target.icon).length === 0 ? target.address : ""
                 text: hero.chipText(target)
                 detail: hero.chipDetail(target)
