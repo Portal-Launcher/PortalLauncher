@@ -39836,6 +39836,46 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>In %1</source>
         <translation>%1에서</translation>
     </message>
+    <message>
+        <source>Add a nickname</source>
+        <translation>닉네임 추가</translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation>닉네임</translation>
+    </message>
+    <message>
+        <source>Add pronouns</source>
+        <translation>대명사 추가</translation>
+    </message>
+    <message>
+        <source>Pronouns</source>
+        <translation>성별 대명사</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation>닉네임 변경</translation>
+    </message>
+    <message>
+        <source>Add a location</source>
+        <translation>지역 추가</translation>
+    </message>
+    <message>
+        <source>Location</source>
+        <translation>지역</translation>
+    </message>
+    <message>
+        <source>Add a description</source>
+        <translation>소개 추가</translation>
+    </message>
+    <message>
+        <source>Change your description</source>
+        <translation>소개 변경</translation>
+    </message>
+    <message>
+        <source>Change your location</source>
+        <translation>지역 변경</translation>
+    </message>
 </context>
 <context>
     <name>ProfileCapeTile</name>
@@ -39895,16 +39935,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>망토</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>망토</translation>
+    </message>
+    <message>
         <source>You can&apos;t change what you wrote right now</source>
         <translation>지금은 내가 쓴 글을 바꿀 수 없어요</translation>
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
         <translation>Portal 스태프가 프로필에서 삭제했어요. 배경과 망토는 계속 바꿀 수 있어요.</translation>
-    </message>
-    <message>
-        <source>About you</source>
-        <translation>내 정보</translation>
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
@@ -39921,34 +39961,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>your background</source>
         <translation>배경</translation>
-    </message>
-    <message>
-        <source>Your Minecraft name is always shown above it.</source>
-        <translation>Minecraft 이름은 항상 그 위에 표시돼요.</translation>
-    </message>
-    <message>
-        <source>Nickname</source>
-        <translation>닉네임</translation>
-    </message>
-    <message>
-        <source>Pronouns</source>
-        <translation>성별 대명사</translation>
-    </message>
-    <message>
-        <source>Description</source>
-        <translation>소개</translation>
-    </message>
-    <message>
-        <source>%1 of 4 lines</source>
-        <translation>%1/4줄</translation>
-    </message>
-    <message>
-        <source>%1 of 300</source>
-        <translation>%1/300자</translation>
-    </message>
-    <message>
-        <source>Location</source>
-        <translation>지역</translation>
     </message>
     <message>
         <source>Links</source>
@@ -39971,10 +39983,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Portal 배경 중 하나예요. 플레이하는 팩도 여기에 표시돼요.</translation>
     </message>
     <message>
-        <source>Cape on your profile</source>
-        <translation>프로필에 표시할 망토</translation>
-    </message>
-    <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
         <translation>프로필에 표시할 망토를 고르세요. 고르지 않으면 현재 망토가 표시돼요.</translation>
     </message>
@@ -39985,6 +39993,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Deleting a name can&apos;t be undone.</source>
         <translation>삭제한 이름은 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Background shadow</source>
+        <translation>배경 그림자</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -40437,16 +40449,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>통계</translation>
     </message>
     <message>
-        <source>You may have more hours to add</source>
-        <translation>추가할 플레이 시간이 더 있을 수 있어요</translation>
-    </message>
-    <message>
         <source>Previous skins</source>
         <translation>이전 스킨</translation>
-    </message>
-    <message>
-        <source>Your top statistics</source>
-        <translation>내 주요 통계</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40673,6 +40677,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>추천 %1개, 비추천 %2개</translation>
     </message>
     <message>
+        <source>Most played</source>
+        <translation>가장 많이 플레이한 팩</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>모두 보기</translation>
+    </message>
+    <message>
         <source>hours since %1</source>
         <translation>시간 (%1부터)</translation>
     </message>
@@ -40695,14 +40707,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>All reviews</source>
         <translation>모든 리뷰</translation>
-    </message>
-    <message>
-        <source>Everything you play</source>
-        <translation>플레이하는 팩 모두 보기</translation>
-    </message>
-    <message>
-        <source>Everything they play</source>
-        <translation>플레이하는 팩 모두 보기</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -40783,14 +40787,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing public on Portal</source>
         <translation>Portal에서 모두에게 공개한 내용이 없어요</translation>
-    </message>
-    <message>
-        <source>What you play</source>
-        <translation>내가 플레이하는 팩</translation>
-    </message>
-    <message>
-        <source>What they play</source>
-        <translation>플레이하는 팩</translation>
     </message>
     <message>
         <source>View as</source>
@@ -41082,6 +41078,25 @@ HTTP 상태: %2</translation>
     <message>
         <source>Report this skin?</source>
         <translation>이 스킨을 신고할까요?</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileWordsField</name>
+    <message>
+        <source>Add a description</source>
+        <translation>소개 추가</translation>
+    </message>
+    <message>
+        <source>Description</source>
+        <translation>소개</translation>
+    </message>
+    <message>
+        <source>%1 of 4 lines</source>
+        <translation>%1/4줄</translation>
+    </message>
+    <message>
+        <source>%1 of 300</source>
+        <translation>%1/300자</translation>
     </message>
 </context>
 <context>

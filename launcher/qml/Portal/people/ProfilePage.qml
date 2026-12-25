@@ -12,8 +12,9 @@ import "Compare.js" as Compare
 // what the two of you have together. The service sends only what this player may see, so a part that is not here was not
 // sent; the page never hides anything itself.
 //
-// Your own is the same page. Editing opens a form under your picture, which shows every letter as it is typed. Who sees
-// what is chosen in Settings; from there, and from the menu, the page shows itself as a friend or anybody else gets it.
+// Your own is the same page, part for part. Editing changes nothing about it either: your lines are written where they
+// stand, and what is picked is picked right under the picture. Who sees what is chosen in Settings; "View as" on top, and
+// Settings, show the page as a friend or anybody else gets it.
 FocusScope {
     id: page
 
@@ -26,6 +27,9 @@ FocusScope {
     function openPlace(name) {
         if (place === name)
             return
+        // What was typed is kept, and is there again with the next Edit.
+        if (editing)
+            edit(false)
         place = name
         side.contentY = 0
     }
@@ -89,8 +93,6 @@ FocusScope {
     readonly property var life: record ? { total: record.total, since: record.since, years: record.years, months: record.months } : facts.hours || null
     // The hours with a date and those from before, when there are both.
     readonly property var split: life ? PeopleWords.split(life, stranger) : null
-    // Hours the player has to say something about, or worlds nobody has read: Statistics asks.
-    readonly property bool moreHours: own && seenAs === "self" && !editing && ((People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0 || (People.life.unnamed || 0) >= 3600)
     readonly property var traits: {
         const roads = {}
         return ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n, roads)).filter(t => t !== null).slice(0, 4)
@@ -236,18 +238,24 @@ FocusScope {
             editor.item.forget()
         edit(false)
     }
-    function edit(on) {
+    // `line` is where the keyboard goes: as, words or place.
+    function edit(on, line) {
         toEdit = false
         finishing = false
+        if (on && !editing)
+            banner.hold()
         editing = on
         side.contentY = 0
         if (on) {
             seenAs = "self"
-            Qt.callLater(() => { if (editor.item) editor.item.take() })
+            place = "overview"
+            Qt.callLater(() => banner.take(line || "as"))
         } else {
             Qt.callLater(() => page.forceActiveFocus())
         }
     }
+    // What the counts and links show. While you write, the links you have picked so far.
+    readonly property var told: typed ? Object.assign({}, facts, { links: (mine.connections || []).filter(c => typed.links.indexOf(c.site) >= 0) }) : facts
     function openPrivacy() {
         page.navigate("settings", { section: "portal", row: "profile" })
     }
@@ -268,6 +276,8 @@ FocusScope {
         target: People
         // The choice did not get there: it is as it was, and the player sees that before anything is shown to anybody.
         function onRefused() { page.finishing = false }
+        // Signed out while it was on its way: what was typed is still there to be saved again.
+        function onAvailableChanged() { if (!People.available) page.finishing = false }
     }
 
     onPersonIdChanged: {
@@ -310,7 +320,7 @@ FocusScope {
     }
 
     function atBook() {
-        side.contentY = Math.max(0, Math.min(side.contentHeight - side.height, parts.y + guestBook.y - 90))
+        side.contentY = Math.max(0, Math.min(side.contentHeight - side.height, lower.y + beside.y + guestBook.y - 90))
     }
     // What stands above it may still be coming in: it stays in view until that has settled, or until they scroll.
     Timer { id: bookStill; interval: 1500 }
@@ -419,16 +429,21 @@ FocusScope {
                 visible: page.first
                 width: parent.width
                 scene: page.typed ? page.typed.scene : page.facts.pins && page.facts.pins.scene ? page.facts.pins.scene : ""
+                shadow: page.typed ? page.typed.shadow : !page.facts.pins || page.facts.pins.shadow !== false
                 uuid: page.personId
                 name: page.name
                 badges: page.badges
                 own: page.own && page.seenAs === "self"
+                form: page.editing ? editor.item : null
+                changeable: own && !page.editing && People.available && page.mine.state === "ready" && page.mine.muted !== true
+                onChangeRequested: line => page.edit(true, line)
                 goesBy: page.typed ? page.typed.as : page.facts.as || ""
                 pronouns: page.typed ? page.typed.pronouns : page.facts.pronouns || ""
                 words: page.typed ? page.typed.words : page.facts.words || ""
                 facts: {
                     const out = []
-                    const place = page.typed ? page.typed.place : page.facts.place || ""
+                    // While you write it has a line of its own.
+                    const place = page.typed ? "" : page.facts.place || ""
                     if (place.length > 0)
                         out.push({ key: "place", icon: "map-pin", text: place })
                     const since = PeopleWords.joined(page.facts.minecraft || 0, page.facts.joined || 0)
@@ -618,28 +633,29 @@ FocusScope {
                 onPicked: key => page.openPlace(key)
             }
 
-            // ---- While you write, the form is the page
+            // ---- While you write: what is picked instead of typed
 
-            Item { width: 1; height: 36; visible: page.editing }
+            Item { width: 1; height: 16; visible: page.editing }
             Loader {
                 id: editor
                 active: page.editing
                 visible: active
                 width: parent.width
-                sourceComponent: ProfileEdit { page: here }
+                sourceComponent: ProfileEdit { page: here; enabled: !page.finishing }
             }
 
             // ---- Who they are, in a line or two
 
             Column {
-                visible: page.place === "overview" && !page.editing
+                visible: page.place === "overview" && (!page.editing || !body.wide)
                 width: parent.width
-                topPadding: 20
+                topPadding: height > 20 ? 20 : 0
                 spacing: 16
 
                 ProfileFacts {
+                    visible: !body.wide && any
                     width: parent.width
-                    profile: page.facts
+                    profile: page.told
                     lists: page.openLists
                     onListRequested: list => page.openFollows(list)
                     onCopyRequested: text => player.copy(text)
@@ -822,280 +838,300 @@ FocusScope {
                 }
             }
 
-            Column {
-                id: parts
-                visible: !page.editing
+            // What they have made of Minecraft, and beside it who is around them: friends, links and comments. In a narrow
+            // window it all stands under each other.
+            Item {
+                id: lower
+                readonly property bool company: page.place === "overview" && (body.wide && besideFacts.any || guestBook.present)
+                readonly property bool two: body.wide && company
+                readonly property int sideWidth: 320
+                readonly property int gap: 44
+                readonly property int from: page.place === "overview" ? 36 : 26
                 width: parent.width
-                topPadding: page.place === "overview" ? 36 : 26
-                spacing: 44
+                height: two ? Math.max(parts.height, from + beside.height) : company ? beside.y + beside.height : parts.height
 
-                // ---- The wardrobe
+                Column {
+                    id: parts
+                    width: lower.two ? parent.width - lower.sideWidth - lower.gap : parent.width
+                    topPadding: lower.from
+                    spacing: 44
 
-                Loader {
-                    id: wardrobe
-                    objectName: "personWardrobe"
-                    active: page.place === "wardrobe" && !page.editing
-                    visible: active
-                    width: parent.width
-                    height: item ? item.implicitHeight : 0
-                    sourceComponent: ProfileWardrobe {
-                        page: here
-                        player: here.seen
-                        looks: here.looks
-                        scrolled: side.contentY - parts.y - wardrobe.y
-                        roomHigh: side.height
-                    }
-                    onLoaded: page.placeLook()
-                }
+                    // ---- The wardrobe
 
-                // ---- What they think of what they played
-
-                Loader {
-                    objectName: "personReviews"
-                    active: page.place === "reviews" && !page.editing
-                    visible: active
-                    width: parent.width
-                    height: item ? item.implicitHeight : 0
-                    sourceComponent: PersonReviews {
-                        personId: page.personId
-                        most: 30
-                        title: {
-                            const yes = page.recommended.length
-                            const no = page.reviewed.length - yes
-                            return no === 0 ? qsTr("Recommends %1").arg(yes) : yes === 0 ? qsTr("Doesn't recommend %1").arg(no) : qsTr("Recommends %1, doesn't recommend %2").arg(yes).arg(no)
+                    Loader {
+                        id: wardrobe
+                        objectName: "personWardrobe"
+                        active: page.place === "wardrobe"
+                        visible: active
+                        width: parent.width
+                        height: item ? item.implicitHeight : 0
+                        sourceComponent: ProfileWardrobe {
+                            page: here
+                            player: here.seen
+                            looks: here.looks
+                            scrolled: side.contentY - lower.y - wardrobe.y
+                            roomHigh: side.height
                         }
-                        onOpened: hit => page.navigate("discover", { projectId: hit.id, type: hit.type })
+                        onLoaded: page.placeLook()
                     }
-                }
 
-                // ---- What they put together for Discover
+                    // ---- What they think of what they played
 
-                PersonCollections {
-                    objectName: "personCollections"
-                    readonly property bool here: page.place === "overview" && all.length > 0
-                    visible: here
-                    personId: People.available ? page.personId : ""
-                    name: page.name
-                    onOpened: collection => page.navigate("discover", { type: collection.kind || "modpack", place: { kind: "collection", id: collection.id, known: collection } })
-                }
+                    Loader {
+                        objectName: "personReviews"
+                        active: page.place === "reviews"
+                        visible: active
+                        width: parent.width
+                        height: item ? item.implicitHeight : 0
+                        sourceComponent: PersonReviews {
+                            personId: page.personId
+                            most: 30
+                            title: {
+                                const yes = page.recommended.length
+                                const no = page.reviewed.length - yes
+                                return no === 0 ? qsTr("Recommends %1").arg(yes) : yes === 0 ? qsTr("Doesn't recommend %1").arg(no) : qsTr("Recommends %1, doesn't recommend %2").arg(yes).arg(no)
+                            }
+                            onOpened: hit => page.navigate("discover", { projectId: hit.id, type: hit.type })
+                        }
+                    }
 
-                // ---- A life in Minecraft
+                    // ---- What they play: a line of it at first, all of it in its own place
 
-                ProfileSection {
-                    visible: page.place === "overview" && (page.life !== null || page.firsts.length > 0 || page.counts.length > 0)
-                    title: qsTr("Statistics")
+                    ProfileSection {
+                        visible: (page.place === "overview" || page.place === "played") && page.packs.length > 0
+                        title: qsTr("Most played")
+                        action: page.place === "overview" && (page.packs.length > packGrid.columns || page.traits.length > 0) ? qsTr("Show all") : ""
+                        onActed: page.openPlace("played")
 
-                    Row {
-                        visible: page.life !== null
-                        height: 84
-                        spacing: 12
+                        Grid {
+                            id: packGrid
+                            width: parent.width
+                            columns: width >= 900 ? 4 : width >= 620 ? 3 : 2
+                            columnSpacing: 18
+                            rowSpacing: 22
 
-                        Label {
-                            id: bigHours
-                            anchors.bottom: parent.bottom
-                            text: page.life ? PeopleWords.hours(page.life.total) : ""
-                            role: "hero"
-                            font.pixelSize: 74
-                            tabular: true
+                            Repeater {
+                                // Whole rows, unless there are fewer.
+                                model: page.place === "overview" ? page.packs.slice(0, packGrid.columns) : page.packs.slice(0, packGrid.columns === 3 ? 6 : page.packs.length >= 8 ? 8 : packGrid.columns === 4 && page.packs.length > 4 && page.packs.length < 7 ? 4 : 8)
+
+                                ProfilePackCard {
+                                    required property var modelData
+                                    required property int index
+                                    objectName: "personPack-" + index
+                                    width: Math.floor((packGrid.width - (packGrid.columns - 1) * packGrid.columnSpacing) / packGrid.columns)
+                                    pack: modelData
+                                    pinned: !!page.facts.pins && page.facts.pins.pack === modelData.key
+                                    onOpened: page.openPack(modelData.key)
+                                }
+                            }
+                        }
+                    }
+
+                    // ---- A life in Minecraft
+
+                    ProfileSection {
+                        visible: page.place === "overview" && (page.life !== null || page.firsts.length > 0 || page.counts.length > 0)
+                        title: qsTr("Statistics")
+
+                        Row {
+                            visible: page.life !== null
+                            height: 84
+                            spacing: 12
+
+                            Label {
+                                id: bigHours
+                                anchors.bottom: parent.bottom
+                                text: page.life ? PeopleWords.hours(page.life.total) : ""
+                                role: "hero"
+                                font.pixelSize: 74
+                                tabular: true
+                            }
+                            Label {
+                                anchors.baseline: bigHours.baseline
+                                text: page.life && page.life.since > 0 && page.split === null ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
+                                role: "heading"
+                                color: Theme.textMuted
+                            }
                         }
                         Label {
-                            anchors.baseline: bigHours.baseline
-                            text: page.life && page.life.since > 0 && page.split === null ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
-                            role: "heading"
+                            objectName: "lifeSplit"
+                            visible: page.split !== null
+                            width: parent.width
+                            topPadding: 4
+                            text: !page.split ? "" : page.life.since > 0 ? qsTr("%1 since %3, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before)).arg(PeopleWords.month(page.life.since))
+                                 : qsTr("%1 with a date, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before))
                             color: Theme.textMuted
                         }
+                        Item { width: 1; height: 14; visible: lifeLine.visible }
+                        LifeLine {
+                            id: lifeLine
+                            objectName: "personLifeLine"
+                            width: parent.width
+                            barsHeight: 150
+                            barsWidth: parts.width >= 980 && page.firsts.length > 1 ? parts.width - 480 : 0
+                            visible: page.life !== null && page.life.years !== undefined || page.firsts.length > 0
+                            years: page.life && page.life.years ? page.life.years : ({})
+                            months: page.life && page.life.months ? page.life.months : ({})
+                            since: page.life && page.life.since ? page.life.since : 0
+                            firsts: page.firsts
+                            byMonth: page.stranger
+                        }
+                        Item { width: 1; height: 38; visible: lifeCounts.visible && (lifeLine.visible || page.life !== null) }
+                        LifeCounts {
+                            id: lifeCounts
+                            objectName: "personCounts"
+                            width: parent.width
+                            visible: page.counts.length > 0
+                            groups: page.counts
+                        }
                     }
+
+                    // ---- What they wore before: what they wear now stands at the top already
+
+                    ProfileSection {
+                        visible: page.place === "overview" && page.earlier.length > 0
+                        title: qsTr("Previous skins")
+                        action: qsTr("See the wardrobe")
+                        onActed: page.openPlace("wardrobe")
+
+                        Row {
+                            id: lookRow
+                            readonly property int fit: Math.max(2, Math.min(7, Math.floor((width + 10) / 150)))
+                            width: parent.width
+                            spacing: 10
+                            Repeater {
+                                model: page.earlier.slice(0, lookRow.fit)
+                                LookTile {
+                                    required property var modelData
+                                    required property int index
+                                    objectName: "personLook-" + index
+                                    width: Math.min(190, Math.floor((lookRow.width - (lookRow.fit - 1) * 10) / lookRow.fit))
+                                    height: 236
+                                    look: modelData
+                                    onClicked: {
+                                        page.openPlace("wardrobe")
+                                        Qt.callLater(() => { if (wardrobe.item) wardrobe.item.show(modelData.key) })
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ---- What they would tell a friend to play
+
+                    PersonRecommends {
+                        readonly property bool here: page.place === "overview" && shown.length > 0
+                        visible: here
+                        personId: page.personId
+                        rows: page.reviewed
+                        action: page.reviewed.length > shown.length ? qsTr("All reviews") : ""
+                        onActed: page.openPlace("reviews")
+                        onOpened: hit => page.navigate("discover", { projectId: hit.id, type: hit.type })
+                    }
+
+                    // ---- What they are good at
+
+                    ProfileSection {
+                        visible: page.place === "played" && page.traits.length > 0
+                        title: qsTr("Top statistics")
+
+                        Grid {
+                            id: traitGrid
+                            width: parent.width
+                            columns: width >= 900 ? 4 : 2
+                            columnSpacing: 28
+                            rowSpacing: 22
+
+                            Repeater {
+                                model: page.traits
+
+                                Column {
+                                    id: trait
+                                    required property var modelData
+                                    width: Math.floor((traitGrid.width - (traitGrid.columns - 1) * 28) / traitGrid.columns)
+                                    spacing: 2
+
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: trait.modelData.number + " " + trait.modelData.label + ". " + trait.modelData.like
+
+                                    Label {
+                                        width: parent.width
+                                        text: trait.modelData.number
+                                        role: "hero"
+                                        font.capitalization: Font.MixedCase
+                                        font.pixelSize: 38
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: 20
+                                        tabular: true
+                                    }
+                                    Label {
+                                        width: parent.width
+                                        text: trait.modelData.label
+                                        role: "title"
+                                    }
+                                    Label {
+                                        width: parent.width
+                                        visible: text.length > 0
+                                        text: trait.modelData.like
+                                        color: Theme.textMuted
+                                        wrapMode: Text.WordWrap
+                                        maximumLineCount: 2
+                                        lineHeight: 1.2
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ---- What they put together for Discover
+
+                    PersonCollections {
+                        objectName: "personCollections"
+                        readonly property bool here: page.place === "overview" && all.length > 0
+                        visible: here
+                        personId: People.available ? page.personId : ""
+                        name: page.name
+                        onOpened: collection => page.navigate("discover", { type: collection.kind || "modpack", place: { kind: "collection", id: collection.id, known: collection } })
+                    }
+
                     Label {
-                        objectName: "lifeSplit"
-                        visible: page.split !== null
+                        visible: page.place === "overview" && !page.own && page.facts.at > 0
                         width: parent.width
-                        topPadding: 4
-                        text: !page.split ? "" : page.life.since > 0 ? qsTr("%1 since %3, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before)).arg(PeopleWords.month(page.life.since))
-                             : qsTr("%1 with a date, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before))
+                        text: qsTr("Last updated %1").arg(PeopleWords.dayAgo(page.facts.at || 0))
+                        role: "small"
                         color: Theme.textMuted
                     }
-                    Item { width: 1; height: 14; visible: lifeLine.visible }
-                    LifeLine {
-                        id: lifeLine
-                        objectName: "personLifeLine"
+                }
+                Column {
+                    id: beside
+                    visible: lower.company
+                    x: lower.two ? parent.width - width : 0
+                    y: lower.two ? lower.from : parts.height + (parts.height > parts.topPadding ? 44 : 0)
+                    width: lower.two ? lower.sideWidth : parent.width
+                    spacing: 32
+
+                    ProfileFacts {
+                        id: besideFacts
+                        visible: body.wide && any
                         width: parent.width
-                        barsHeight: 150
-                        barsWidth: body.width >= 980 && page.firsts.length > 1 ? body.width - 480 : 0
-                        visible: page.life !== null && page.life.years !== undefined || page.firsts.length > 0
-                        years: page.life && page.life.years ? page.life.years : ({})
-                        months: page.life && page.life.months ? page.life.months : ({})
-                        since: page.life && page.life.since ? page.life.since : 0
-                        firsts: page.firsts
-                        byMonth: page.stranger
+                        profile: page.told
+                        lists: page.openLists
+                        onListRequested: list => page.openFollows(list)
+                        onCopyRequested: text => player.copy(text)
                     }
-                    Item { width: 1; height: 38; visible: lifeCounts.visible && (lifeLine.visible || page.life !== null) }
-                    LifeCounts {
-                        id: lifeCounts
-                        objectName: "personCounts"
-                        width: parent.width
-                        visible: page.counts.length > 0
-                        groups: page.counts
+                    // ---- What friends left here
+
+                    ProfileGuests {
+                        id: guestBook
+                        objectName: "personGuests"
+                        // Looked at as somebody else, they are there when that one may read them.
+                        readonly property bool forThem: page.seenAs === "self" || page.who.guests === "everyone" || page.seenAs === "friend" && page.who.guests === "friends"
+                        readonly property bool present: forThem && said.state === "ready" && open && (lines.length > 0 || mayWrite || page.own && page.seenAs === "self")
+                        visible: page.place === "overview" && present
+                        page: here
+                        onVisibleChanged: if (visible && page.bookAsked) Qt.callLater(page.toBook)
+                        inSight: visible && side.contentY + side.height > lower.y + beside.y + y + 80
                     }
-                    Item { width: 1; height: 14; visible: page.moreHours }
-                    Button {
-                        objectName: "personMoreHours"
-                        x: -10
-                        visible: page.moreHours
-                        variant: "ghost"
-                        size: "sm"
-                        iconName: "clock"
-                        text: qsTr("You may have more hours to add")
-                        onClicked: page.navigate("stats", {})
-                    }
-                }
-
-                // ---- What they wore before: what they wear now stands at the top already
-
-                ProfileSection {
-                    visible: page.place === "overview" && page.earlier.length > 0
-                    title: qsTr("Previous skins")
-                    action: qsTr("See the wardrobe")
-                    onActed: page.openPlace("wardrobe")
-
-                    Row {
-                        id: lookRow
-                        readonly property int fit: Math.max(2, Math.min(7, Math.floor((width + 10) / 150)))
-                        width: parent.width
-                        spacing: 10
-                        Repeater {
-                            model: page.earlier.slice(0, lookRow.fit)
-                            LookTile {
-                                required property var modelData
-                                required property int index
-                                objectName: "personLook-" + index
-                                width: Math.min(190, Math.floor((lookRow.width - (lookRow.fit - 1) * 10) / lookRow.fit))
-                                height: 236
-                                look: modelData
-                                onClicked: {
-                                    page.openPlace("wardrobe")
-                                    Qt.callLater(() => { if (wardrobe.item) wardrobe.item.show(modelData.key) })
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ---- What they would tell a friend to play
-
-                PersonRecommends {
-                    readonly property bool here: page.place === "overview" && shown.length > 0
-                    visible: here
-                    personId: page.personId
-                    rows: page.reviewed
-                    action: page.reviewed.length > shown.length ? qsTr("All reviews") : ""
-                    onActed: page.openPlace("reviews")
-                    onOpened: hit => page.navigate("discover", { projectId: hit.id, type: hit.type })
-                }
-
-                // ---- What they play: a line of it at first, all of it in its own place
-
-                ProfileSection {
-                    visible: (page.place === "overview" || page.place === "played") && page.packs.length > 0
-                    title: page.own ? qsTr("What you play") : qsTr("What they play")
-                    action: page.place === "overview" && (page.packs.length > packGrid.columns || page.traits.length > 0) ? page.own ? qsTr("Everything you play") : qsTr("Everything they play") : ""
-                    onActed: page.openPlace("played")
-
-                    Grid {
-                        id: packGrid
-                        width: parent.width
-                        columns: width >= 900 ? 4 : width >= 620 ? 3 : 2
-                        columnSpacing: 18
-                        rowSpacing: 22
-
-                        Repeater {
-                            // Whole rows, unless there are fewer.
-                            model: page.place === "overview" ? page.packs.slice(0, packGrid.columns) : page.packs.slice(0, packGrid.columns === 3 ? 6 : page.packs.length >= 8 ? 8 : packGrid.columns === 4 && page.packs.length > 4 && page.packs.length < 7 ? 4 : 8)
-
-                            ProfilePackCard {
-                                required property var modelData
-                                required property int index
-                                objectName: "personPack-" + index
-                                width: Math.floor((packGrid.width - (packGrid.columns - 1) * packGrid.columnSpacing) / packGrid.columns)
-                                pack: modelData
-                                pinned: !!page.facts.pins && page.facts.pins.pack === modelData.key
-                                onOpened: page.openPack(modelData.key)
-                            }
-                        }
-                    }
-                }
-
-                // ---- What they are good at
-
-                ProfileSection {
-                    visible: page.place === "played" && page.traits.length > 0
-                    title: page.own ? qsTr("Your top statistics") : qsTr("Top statistics")
-
-                    Grid {
-                        id: traitGrid
-                        width: parent.width
-                        columns: width >= 900 ? 4 : 2
-                        columnSpacing: 28
-                        rowSpacing: 22
-
-                        Repeater {
-                            model: page.traits
-
-                            Column {
-                                id: trait
-                                required property var modelData
-                                width: Math.floor((traitGrid.width - (traitGrid.columns - 1) * 28) / traitGrid.columns)
-                                spacing: 2
-
-                                Accessible.role: Accessible.StaticText
-                                Accessible.name: trait.modelData.number + " " + trait.modelData.label + ". " + trait.modelData.like
-
-                                Label {
-                                    width: parent.width
-                                    text: trait.modelData.number
-                                    role: "hero"
-                                    font.capitalization: Font.MixedCase
-                                    font.pixelSize: 38
-                                    fontSizeMode: Text.HorizontalFit
-                                    minimumPixelSize: 20
-                                    tabular: true
-                                }
-                                Label {
-                                    width: parent.width
-                                    text: trait.modelData.label
-                                    role: "title"
-                                }
-                                Label {
-                                    width: parent.width
-                                    visible: text.length > 0
-                                    text: trait.modelData.like
-                                    color: Theme.textMuted
-                                    wrapMode: Text.WordWrap
-                                    maximumLineCount: 2
-                                    lineHeight: 1.2
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ---- What friends left here
-
-                ProfileGuests {
-                    id: guestBook
-                    objectName: "personGuests"
-                    readonly property bool there: said.state === "ready" && open && (lines.length > 0 || mayWrite || page.own)
-                    visible: page.place === "overview" && page.seenAs === "self" && there
-                    page: here
-                    onVisibleChanged: if (visible && page.bookAsked) Qt.callLater(page.toBook)
-                    inSight: visible && side.contentY + side.height > parts.y + y + 80
-                }
-
-                Label {
-                    visible: page.place === "overview" && !page.own && page.facts.at > 0
-                    width: parent.width
-                    text: qsTr("Last updated %1").arg(PeopleWords.dayAgo(page.facts.at || 0))
-                    role: "small"
-                    color: Theme.textMuted
                 }
             }
         }
@@ -1131,7 +1167,7 @@ FocusScope {
             onClicked: page.closeRequested()
         }
         Row {
-            visible: page.own && !page.editing && page.seenAs !== "self" && People.available
+            visible: page.own && !page.editing && page.mine.state === "ready" && People.available
             anchors.right: parent.right
             anchors.rightMargin: body.x
             anchors.verticalCenter: parent.verticalCenter
@@ -1153,6 +1189,57 @@ FocusScope {
                 ]
                 onPicked: v => page.seenAs = v
             }
+        }
+    }
+
+    // ---- While you pick a background further down than the card: a strip of the card, so you see what you pick
+
+    Rectangle {
+        id: strip
+        objectName: "personStrip"
+        readonly property bool wanted: page.editing && !page.versus && side.contentY > banner.y + banner.height - bar.height - 90
+        visible: opacity > 0
+        opacity: wanted ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+        y: bar.height - 4
+        width: parent.width - 1
+        height: 96
+        color: Theme.window
+        Accessible.ignored: true
+
+        HomeArt {
+            id: stripArt
+            x: body.x
+            width: body.width
+            height: 84
+            source: banner.picture
+            radius: Theme.radiusLg
+            zoom: 1
+            scrim: 0
+            side: 0
+            focusY: 0.4
+        }
+        Rectangle {
+            anchors.fill: stripArt
+            radius: stripArt.radius
+            opacity: banner.shadeOver
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.alpha(banner.shade, 0.86) }
+                GradientStop { position: 0.4; color: Theme.alpha(banner.shade, 0.6) }
+                GradientStop { position: 0.7; color: Theme.alpha(banner.shade, 0) }
+            }
+        }
+        Label {
+            id: stripName
+            x: body.x + 18
+            width: Math.min(implicitWidth, body.width - 36)
+            anchors.verticalCenter: stripArt.verticalCenter
+            text: page.name
+            role: "hero"
+            font.capitalization: Font.MixedCase
+            font.pixelSize: 38
+            color: Theme.onArt
         }
     }
 
@@ -1194,7 +1281,7 @@ FocusScope {
             Button {
                 objectName: "personEditSave"
                 variant: "primary"
-                enabled: saveBar.dirty && !page.finishing && editor.item.wrong.length === 0
+                enabled: saveBar.dirty && !page.finishing && People.available && editor.item.wrong.length === 0
                 busy: page.finishing
                 text: qsTr("Save")
                 onClicked: page.save()

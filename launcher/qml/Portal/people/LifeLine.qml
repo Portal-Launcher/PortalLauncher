@@ -94,7 +94,7 @@ Item {
         readonly property int barsHeight: line.beside ? Math.max(line.barsHeight, Math.min(170, shelf.height - (line.byYear ? 26 : 40))) : line.barsHeight
         readonly property int floorY: barsHeight + 26
         // Whole pixels, so every bar is as sharp as the next. A short life does not get bars like doors.
-        readonly property real slot: line.n > 0 ? Math.min(line.byYear ? 92 : 62, (line.barsWidth > 0 ? line.barsWidth : line.width) / line.n) : line.width
+        readonly property real slot: line.n > 0 ? Math.min(92, (line.barsWidth > 0 ? line.barsWidth : line.width) / line.n) : line.width
         readonly property int wide: Math.max(3, Math.round(slot - Math.max(2, Math.min(10, slot * 0.16))))
         // A name under every bar while there is room for it, else under every second or fourth, counted back from now.
         readonly property int every: slot >= (line.byYear ? 42 : 34) ? 1 : slot >= 21 ? 2 : 4
