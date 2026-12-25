@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "Shade.js" as Shade
 import "../stats/StatsWords.js" as Words
 
 // Jump back in: the instance you played last, as wide art with the way back
@@ -71,13 +72,9 @@ FocusScope {
     // Where the way back into a world leads, as a small picture; empty shows its icon.
     property url chipView
     // The dark behind the words, in the picture's own colour.
-    readonly property color shade: {
+    property color shade: {
         // Asked again once the picture has been read.
-        const from = Feed.picturesRead >= 0 ? Feed.colorOf(glimpsed.shown ? glimpsed.held : art.source) : Theme.obsidian
-        if (from.a === 0 || from.hsvHue < 0)
-            return Theme.obsidian
-        // A picture that is nearly grey stays nearly grey.
-        return Qt.hsva(from.hsvHue, Math.min(0.8, from.hsvSaturation + 0.25 * Math.min(1, from.hsvSaturation / 0.15)), 0.165, 1)
+        return Shade.of(Feed.picturesRead >= 0 ? Feed.colorOf(glimpsed.shown ? glimpsed.held : art.source) : Theme.obsidian, Theme.obsidian)
     }
     Behavior on shade {
         ColorAnimation { duration: Theme.slow }
