@@ -62,7 +62,8 @@ After 2.3.1.
   location right on your banner and pick the background, cape and links under it, with the rest of your profile in view. You
   can also click a line to change it. "View as" is always on top, so you can check what a friend or everyone sees.
 - Profiles show the most played packs first, with friends, links and comments beside them.
-- The background picture on profiles is shown as it is, without a dark shadow over it or behind the words.
+- The shadow over the background of a profile takes its colour from the picture. You can turn it off when you choose your
+  background, and others see it that way too. (service)
 - **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.
@@ -109,6 +110,8 @@ After 2.3.1.
 - Your own profile and everybody else's are one page, `ProfilePage.qml`. Keep them the same: what only you need goes into the
   editing. The lines are written in `ProfileBanner.qml`, what is picked is in `ProfileEdit.qml`, which also holds the draft.
 - The website still edits a profile with a form.
+- "Background shadow" is kept as `pins.shadow` in the service. Until the service with it is online, the choice is not kept.
+  The website keeps it when it saves a profile, but does not show or offer it yet.
 - Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.

@@ -1,4 +1,5 @@
 import QtQuick
+import "../home/Shade.js" as Shade
 import Portal
 import Portal.Backend
 import "../home"
@@ -61,6 +62,21 @@ Item {
     readonly property bool known: about.state === "ready"
     readonly property string picture: scene.length > 0 && Scenes.names.indexOf(scene) >= 0 ? Scenes.picture(Scenes.names.indexOf(scene)) : known && String(about.picture || "").length > 0 ? String(about.picture)
         : Scenes.picture(Scenes.suited(known ? pack.key : uuid, known ? about.title || "" : ""))
+    // The dark behind the words, in the picture's own colour.
+    readonly property color shade: Shade.of(Feed.picturesRead >= 0 ? Feed.colorOf(picture) : Theme.obsidian, Theme.obsidian)
+
+    // Its owner can turn it off when they choose the background; then the picture is shown as it is.
+    property bool shadow: true
+    readonly property real shadeOver: shadow ? 1 : 0
+
+    // How far the dark reaches: to the end of the badges, which are dark things themselves, of their words
+    // and of the facts.
+    readonly property real darkTo: {
+        if (narrow || width <= 0)
+            return 0.34
+        const badges = badgeRow.width > 0 ? (hero.under ? 0 : badgeRow.x) + badgeRow.width : 0
+        return Math.max(0.34, Math.min(0.62, (pad + Math.max(badges, writing ? Math.min(560, block.width) : 0, factGrid.visible ? factGrid.width : 0, wordsShown.visible ? wordsShown.contentWidth : 0)) / width))
+    }
 
     readonly property real least: over + (narrow ? 440 : Math.min(400, Math.max(330, width * 0.34)))
     implicitHeight: held ? Math.max(least, nameAt - hero.y + block.height + pad + 2) : Math.max(least, over + block.height + pad * 2 + (narrow ? 200 : 20))
@@ -77,7 +93,32 @@ Item {
         side: 0
         focusY: 0.4
     }
-    // The picture is shown as it is. Only its edge is drawn over it.
+    // Dark where the words are, clear where the picture and the player are.
+    Rectangle {
+        anchors.fill: art
+        radius: art.radius
+        opacity: banner.shadeOver
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Theme.alpha(banner.shade, banner.narrow ? 0.3 : 0.86) }
+            GradientStop { position: banner.darkTo; color: Theme.alpha(banner.shade, banner.narrow ? 0.2 : 0.7) }
+            GradientStop { position: banner.darkTo + 0.26; color: Theme.alpha(banner.shade, 0.1) }
+            GradientStop { position: 1; color: Theme.alpha(banner.shade, 0) }
+        }
+    }
+    Rectangle {
+        anchors.fill: art
+        radius: art.radius
+        opacity: banner.shadeOver
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(banner.shade, 0) }
+            GradientStop { position: banner.narrow ? 0.3 : 0.45; color: Theme.alpha(banner.shade, 0) }
+            GradientStop { position: banner.narrow ? 0.62 : 1; color: Theme.alpha(banner.shade, banner.narrow ? 0.84 : 0.66) }
+            GradientStop { position: 1; color: Theme.alpha(banner.shade, banner.narrow ? 0.94 : 0.66) }
+        }
+    }
     Rectangle {
         anchors.fill: art
         radius: art.radius
@@ -96,7 +137,20 @@ Item {
         y: banner.narrow ? 0 : banner.height - 1 - height
         name: banner.name
     }
-    // The words stand on the picture as they are: no dark and no shadow behind them, the owner wants neither.
+    // Their legs go into the dark at the foot of the picture, where the words are in a narrow window.
+    Rectangle {
+        visible: banner.narrow
+        x: 1
+        width: parent.width - 2
+        y: figure.height - height
+        height: 90
+        opacity: banner.shadeOver
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(banner.shade, 0) }
+            GradientStop { position: 1; color: Theme.alpha(banner.shade, 0.8) }
+        }
+    }
     Column {
         id: block
         x: banner.pad
