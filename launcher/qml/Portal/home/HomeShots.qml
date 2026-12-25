@@ -18,8 +18,10 @@ FocusScope {
 
     // Whether it is the internet that is missing, or the site that does not answer.
     property bool lost: true
-    // Somebody is about to press something here.
-    readonly property bool held: over.hovered || activeFocus
+    // Somebody is about to press something here. Try again keeps the focus after a click, and what it waits for may come.
+    readonly property bool held: over.hovered || activeFocus && !retry.activeFocus
+    // The keyboard is on Try again.
+    readonly property bool keyed: retry.visualFocus
 
     // Try again gets the keyboard.
     function enter() {
@@ -34,7 +36,7 @@ FocusScope {
     readonly property var taken: shots.slice(0, across)
 
     signal opened()
-    signal retried(bool focused)
+    signal retried(bool keyed)
     signal arrived(Item card)
 
     HomeSection {
@@ -138,7 +140,7 @@ FocusScope {
 
         Column {
             anchors.centerIn: parent
-            width: Math.min(parent.width, 360)
+            width: Math.min(parent.width, 440)
             spacing: 4
 
             Label {
@@ -167,7 +169,7 @@ FocusScope {
                 size: "sm"
                 iconName: "refresh-cw"
                 text: qsTr("Try again")
-                onClicked: row.retried(activeFocus)
+                onClicked: row.retried(visualFocus)
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
                 Accessible.onPressAction: clicked()
