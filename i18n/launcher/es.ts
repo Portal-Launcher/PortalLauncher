@@ -40663,7 +40663,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished">Cancelar</translation>
+        <translation>Cancelar</translation>
     </message>
     <message>
         <source>Post</source>

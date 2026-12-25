@@ -334,10 +334,12 @@ FocusScope {
     }
 
     function atBook() {
-        side.contentY = Math.max(0, Math.min(side.contentHeight - side.height, lower.y + beside.y + guestBook.y - 90))
+        bookAt = Math.max(0, Math.min(side.contentHeight - side.height, lower.y + beside.y + guestBook.y - 90))
+        side.contentY = bookAt
     }
     // What stands above it may still be coming in: it stays in view until that has settled, or until they scroll.
-    Timer { id: bookStill; interval: 1500 }
+    property real bookAt: 0
+    Timer { id: bookStill; interval: 6000 }
     Connections {
         target: bookStill.running ? guestBook : null
         function onYChanged() { Qt.callLater(page.atBook) }
@@ -346,6 +348,11 @@ FocusScope {
         target: bookStill.running ? side : null
         function onContentHeightChanged() { Qt.callLater(page.atBook) }
         function onMovementStarted() { bookStill.stop() }
+        // By the wheel or the scroll bar: up, away from where it was put.
+        function onContentYChanged() {
+            if (side.contentY < page.bookAt - 2 && side.contentHeight - side.height >= page.bookAt)
+                bookStill.stop()
+        }
     }
 
     // Down to the comments, once it is there.
