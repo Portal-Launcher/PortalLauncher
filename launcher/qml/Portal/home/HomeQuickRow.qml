@@ -12,11 +12,6 @@ HomeRow {
     readonly property bool isServer: entry !== null && entry.kind === "server"
     readonly property var instance: entry ? Library.byId(entry.instanceId) : null
     readonly property bool busy: instance !== null && (instance.running || instance.launching)
-    readonly property color pingTone: !isServer ? Theme.textDim : entry.ping < 90 ? Theme.positive : entry.ping < 180 ? Theme.warning : Theme.danger
-    readonly property real rightEdge: width - 54
-    // A server row has an address, ping and player count to fit; the name of the
-    // instance it starts only shows when there is room for all of it.
-    readonly property bool showInstance: !isServer || width >= 540
     // The game calls every server "Minecraft Server" until someone names it. A row
     // with that name says nothing, so its address is what it goes by.
     readonly property bool unnamed: isServer && (String(entry.name).trim().length === 0 || String(entry.name).trim() === "Minecraft Server")
@@ -35,18 +30,22 @@ HomeRow {
         }
     }
 
-    implicitHeight: 64
+    readonly property bool online: isServer && entry.status === "online"
+    // The play mark or the control takes the place of what stands at the end of the row.
+    readonly property bool marked: hot || current || busy
+
+    implicitHeight: 46
     inner: stopLoader
 
     Accessible.role: Accessible.Button
     Accessible.name: !entry ? "" : isServer ? qsTr("Join %1").arg(title) : qsTr("Continue in %1").arg(title)
-    Accessible.description: !entry || !instance ? "" : isServer ? qsTr("%1, in %2").arg(entry.address.toLowerCase()).arg(instance.name) : qsTr("%1, in %2").arg(modeLabel).arg(instance.name)
+    Accessible.description: !entry || !instance ? "" : isServer ? qsTr("%1, in %2").arg(entry.address.toLowerCase()).arg(instance.name) : modeLabel.length > 0 ? qsTr("%1, in %2").arg(modeLabel).arg(instance.name) : instance.name
 
     Loader {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
-        width: 48
-        height: 48
+        width: 32
+        height: 32
         // A server that did not answer is dimmed, like its row's status says.
         opacity: row.isServer && row.entry.status === "unreachable" ? 0.55 : 1
         sourceComponent: row.isServer ? serverMark : row.entry && String(row.entry.icon).length > 0 ? picture : placeholder
@@ -56,20 +55,21 @@ HomeRow {
             HomeServerMark {
                 address: row.entry.address
                 icon: row.entry.icon
+                radius: Theme.radiusSm
             }
         }
         Component {
             id: picture
             Cover {
                 source: row.entry.icon
-                radius: Theme.radius
-                decodeSize: Qt.size(128, 128)
+                radius: Theme.radiusSm
+                decodeSize: Qt.size(96, 96)
             }
         }
         Component {
             id: placeholder
             Rectangle {
-                radius: Theme.radius
+                radius: Theme.radiusSm
                 color: Theme.raised
                 border.width: 1
                 border.color: Theme.line
@@ -77,164 +77,69 @@ HomeRow {
                 Icon {
                     anchors.centerIn: parent
                     name: "earth"
-                    size: 18
+                    size: 16
                     color: Theme.textDim
                 }
             }
         }
     }
 
-    Label {
-        x: 72
-        y: 12
-        width: Math.max(40, trailing.x - x - 14)
-        text: row.title
-        role: "title"
-        font.pixelSize: 14
-        elide: row.unnamed ? Text.ElideMiddle : Text.ElideRight
-    }
-
-    Row {
-        id: sub
-        x: 72
-        y: 34
-        spacing: 6
+    Column {
+        x: 52
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.max(40, trailing.x - x - 12)
+        spacing: 2
 
         Label {
-            visible: !row.isServer
-            text: row.modeLabel
-            role: "meta"
-            color: row.entry && row.entry.gameMode === "hardcore" ? Theme.danger : Theme.textMuted
-            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            text: row.title
+            role: "strong"
+            elide: row.unnamed ? Text.ElideMiddle : Text.ElideRight
         }
-        Label {
-            visible: row.isServer && !row.unnamed
-            width: Math.min(implicitWidth, Math.max(60, (trailing.x - 72) * 0.55))
-            text: row.isServer ? row.entry.address.toLowerCase() : ""
-            role: "caption"
-            font.family: Theme.fontMono
-            font.weight: Font.Normal
-            color: Theme.textMuted
-            elide: Text.ElideMiddle
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Label {
-            visible: row.showInstance
-            width: Math.max(20, Math.min(implicitWidth, trailing.x - 14 - sub.x - x))
-            text: !row.instance ? "" : row.modeLabel.length > 0 || row.isServer && !row.unnamed ? qsTr("in %1").arg(row.instance.name) : row.instance.name
-            role: "small"
-            color: Theme.textMuted
-            anchors.verticalCenter: parent.verticalCenter
-        }
-    }
-
-    // Right side: when a world was last played, or who is on a server and how far away it is.
-    Item {
-        id: trailing
-        x: row.rightEdge - width
-        width: row.isServer ? serverStatus.width : played.width
-        height: parent.height
-
-        Label {
-            id: played
-            visible: !row.isServer
-            anchors.verticalCenter: parent.verticalCenter
-            text: row.entry && !row.isServer ? Format.ago(row.entry.lastPlayed) : ""
-            role: "small"
-            color: Theme.textMuted
-        }
-
         Row {
-            id: serverStatus
+            width: parent.width
+            spacing: 6
+
+            Label {
+                id: hard
+                visible: row.entry !== null && row.entry.gameMode === "hardcore"
+                text: row.modeLabel
+                role: "small"
+                color: Theme.danger
+            }
+            // The pack it starts; two worlds can have the same name.
+            Label {
+                width: Math.min(implicitWidth, parent.width - (hard.visible ? hard.width + 6 : 0))
+                text: row.instance ? row.instance.name : ""
+                role: "small"
+                color: Theme.textMuted
+            }
+        }
+    }
+
+    // When a world was last played, or who is on a server.
+    Row {
+        id: trailing
+        x: row.width - 10 - Math.max(row.marked ? 32 : 0, width)
+        anchors.verticalCenter: parent.verticalCenter
+        opacity: row.marked ? 0 : 1
+        spacing: 5
+
+        Icon {
             visible: row.isServer
+            name: !row.isServer ? "" : row.online ? "users" : row.entry.status === "pinging" ? "signal" : "wifi-off"
+            size: 13
+            color: Theme.textDim
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 14
-
-            Row {
-                visible: row.isServer && row.entry.status === "online" && row.width >= 380
-                spacing: 5
-                anchors.verticalCenter: parent.verticalCenter
-
-                Icon {
-                    name: "users"
-                    size: 13
-                    color: Theme.textDim
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Label {
-                    text: row.isServer ? Number(row.entry.players).toLocaleString(Qt.locale(), "f", 0) : ""
-                    role: "small"
-                    tabular: true
-                    color: row.isServer && row.entry.players > 0 ? Theme.text : Theme.textMuted
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-            Row {
-                visible: row.isServer && row.entry.status === "online"
-                spacing: 5
-                anchors.verticalCenter: parent.verticalCenter
-
-                // All the bars faintly, the reached ones in color on top.
-                Icon {
-                    name: "signal"
-                    size: 14
-                    color: Theme.lineStrong
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Icon {
-                        name: !row.isServer || row.entry.ping < 90 ? "signal" : row.entry.ping < 180 ? "signal-medium" : "signal-low"
-                        size: 14
-                        color: row.pingTone
-                    }
-                }
-                Label {
-                    width: 44
-                    horizontalAlignment: Text.AlignRight
-                    text: row.isServer ? qsTr("%1 ms").arg(row.entry.ping) : ""
-                    role: "small"
-                    tabular: true
-                    color: Theme.textMuted
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-            Row {
-                visible: row.isServer && row.entry.status === "unreachable"
-                spacing: 6
-                anchors.verticalCenter: parent.verticalCenter
-
-                Icon {
-                    name: "wifi-off"
-                    size: 14
-                    color: Theme.textDim
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Label {
-                    text: qsTr("Offline")
-                    role: "small"
-                    color: Theme.textDim
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-            Row {
-                visible: row.isServer && row.entry.status === "pinging"
-                spacing: 6
-                anchors.verticalCenter: parent.verticalCenter
-
-                // Still: Home can wait on several servers for seconds, and a mark
-                // that turns would keep the whole window drawing for all of them.
-                Icon {
-                    name: "signal"
-                    size: 14
-                    color: Theme.lineStrong
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                Label {
-                    text: qsTr("Checking")
-                    role: "small"
-                    color: Theme.textDim
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
+        }
+        Label {
+            text: !row.entry ? "" : !row.isServer ? Format.ago(row.entry.lastPlayed)
+                : row.online ? Number(row.entry.players).toLocaleString(Qt.locale(), "f", 0)
+                : row.entry.status === "pinging" ? qsTr("Checking") : qsTr("Offline")
+            role: "small"
+            tabular: true
+            color: row.online && row.entry.players > 0 ? Theme.text : Theme.textMuted
+            anchors.verticalCenter: parent.verticalCenter
         }
     }
 
@@ -243,7 +148,7 @@ HomeRow {
     Rectangle {
         visible: (row.hot || row.current) && !row.busy
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         width: 32
         height: 32
@@ -263,7 +168,7 @@ HomeRow {
         active: row.busy
         visible: active
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         sourceComponent: PlayButton {
             instance: row.instance

@@ -14106,28 +14106,12 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Запускает игру сразу в мире или на сервере</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>Здесь появятся миры и серверы, где вы играете, — в одном щелчке от игры.</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>Требует внимания</translation>
     </message>
     <message>
-        <source>No friends online right now.</source>
-        <translation>Сейчас никого из друзей нет в сети.</translation>
-    </message>
-    <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>Сервис друзей Portal сейчас не работает ни у кого. Portal подключится снова автоматически.</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>Ничего нового</translation>
-    </message>
-    <message>
-        <source>No updates, invites or problems.</source>
-        <translation>Нет ни обновлений, ни приглашений, ни проблем.</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14138,8 +14122,8 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Все друзья</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>и ещё в сети: %1</translation>
+        <source>No friends online</source>
+        <translation>Нет друзей в сети</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -14200,6 +14184,41 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Open Friends</source>
         <translation>Открыть «Друзья»</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>Стоит попробовать</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>Свернуть</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>ещё %1</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>Продолжить игру</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>Сборки, которые стоит попробовать</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>Каталог</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Далее</translation>
     </message>
 </context>
 <context>
@@ -14268,14 +14287,6 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>%1, в %2</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>в %1</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1 мс</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>Не в сети</translation>
     </message>
@@ -14301,6 +14312,17 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Library</source>
         <translation>Библиотека</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>Последний снимок экрана</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -14338,24 +14360,8 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>За последние семь дней игр не было</translation>
-    </message>
-    <message>
-        <source>Your last seven days</source>
-        <translation>Ваши последние семь дней</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>Время в игре по дням, %1 за последние семь дней</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>Чаще всего, %1 за последние семь дней</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>Время в игре за последние семь дней</translation>
     </message>
     <message>
         <source>About the same as the week before</source>
@@ -14370,20 +14376,20 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>На %1 меньше, чем неделей раньше</translation>
     </message>
     <message>
-        <source>All statistics</source>
-        <translation>Вся статистика</translation>
-    </message>
-    <message>
         <source>Nothing played</source>
         <translation>Без игры</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>и ещё %1</translation>
+        <source>Last seven days</source>
+        <translation>Последние семь дней</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>Больше всего играли: %1</translation>
+        <source>Statistics</source>
+        <translation>Статистика</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>и ещё %1</translation>
     </message>
 </context>
 <context>

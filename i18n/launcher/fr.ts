@@ -14029,28 +14029,12 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>Lance le jeu directement dans un monde ou sur un serveur</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>Les mondes et serveurs où vous jouez apparaissent ici, à un clic du jeu.</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>À vérifier</translation>
     </message>
     <message>
-        <source>No friends online right now.</source>
-        <translation>Aucun ami en ligne pour l’instant.</translation>
-    </message>
-    <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>Le service d’amis de Portal est en panne pour tout le monde en ce moment. Portal se reconnecte automatiquement.</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>Rien en attente</translation>
-    </message>
-    <message>
-        <source>No updates, invites or problems.</source>
-        <translation>Aucune mise à jour, invitation ni problème.</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14061,8 +14045,8 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>Tous les amis</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>et %1 autres en ligne</translation>
+        <source>No friends online</source>
+        <translation>Aucun ami en ligne</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -14123,6 +14107,41 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Open Friends</source>
         <translation>Ouvrir Amis</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>Un pack à essayer</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>Afficher moins</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>%1 de plus</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>Continuer à jouer</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>Packs à essayer</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>Découvrir</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Précédent</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Suivant</translation>
     </message>
 </context>
 <context>
@@ -14191,14 +14210,6 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>%1, dans %2</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>dans %1</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1 ms</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>Hors-ligne</translation>
     </message>
@@ -14224,6 +14235,17 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Library</source>
         <translation>Bibliothèque</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>Dernière capture d’écran</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -14261,24 +14283,8 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>Rien de joué ces sept derniers jours</translation>
-    </message>
-    <message>
-        <source>Your last seven days</source>
-        <translation>Vos sept derniers jours</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>Temps de jeu par jour, %1 ces sept derniers jours</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>Le plus joué, %1 ces sept derniers jours</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>Temps de jeu des sept derniers jours</translation>
     </message>
     <message>
         <source>About the same as the week before</source>
@@ -14293,20 +14299,20 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>%1 de moins que la semaine d’avant</translation>
     </message>
     <message>
-        <source>All statistics</source>
-        <translation>Toutes les statistiques</translation>
-    </message>
-    <message>
         <source>Nothing played</source>
         <translation>Aucune partie</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>et %1 de plus</translation>
+        <source>Last seven days</source>
+        <translation>Les sept derniers jours</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>Le plus joué&#xa0;: %1</translation>
+        <source>Statistics</source>
+        <translation>Statistiques</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>et %1 de plus</translation>
     </message>
 </context>
 <context>

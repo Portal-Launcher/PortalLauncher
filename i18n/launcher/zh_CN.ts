@@ -13952,28 +13952,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>启动游戏并直接进入世界或服务器</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>你玩过的世界和服务器会显示在这里，一键即可进入游戏。</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>需要处理</translation>
     </message>
     <message>
-        <source>No friends online right now.</source>
-        <translation>现在没有好友在线。</translation>
-    </message>
-    <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>Portal 的好友服务目前出现故障，所有人都无法使用。Portal 会自动重新连接。</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>没有待处理事项</translation>
-    </message>
-    <message>
-        <source>No updates, invites or problems.</source>
-        <translation>没有更新、邀请或问题。</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -13984,8 +13968,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>所有好友</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>另有 %1 人在线</translation>
+        <source>No friends online</source>
+        <translation>没有好友在线</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -14046,6 +14030,41 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Open Friends</source>
         <translation>打开好友</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>值得一试的整合包</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>收起</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>另外 %1 个</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>继续游戏</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>值得一试的整合包</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>发现</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>上一个</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>下一个</translation>
     </message>
 </context>
 <context>
@@ -14114,14 +14133,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1，位于 %2</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>位于 %1</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1 ms</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>离线</translation>
     </message>
@@ -14147,6 +14158,17 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Library</source>
         <translation>游戏库</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>最新截图</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
     </message>
 </context>
 <context>
@@ -14184,24 +14206,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1：%2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>最近七天没有玩</translation>
-    </message>
-    <message>
-        <source>Your last seven days</source>
-        <translation>你的最近七天</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>每日游戏时长，最近七天共 %1</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>玩得最多，最近七天玩了 %1</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>过去七天的游玩情况</translation>
     </message>
     <message>
         <source>About the same as the week before</source>
@@ -14216,20 +14222,20 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>比前一周少 %1</translation>
     </message>
     <message>
-        <source>All statistics</source>
-        <translation>全部统计</translation>
-    </message>
-    <message>
         <source>Nothing played</source>
         <translation>未游玩</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>还有 %1 个</translation>
+        <source>Last seven days</source>
+        <translation>最近七天</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>玩得最多：%1</translation>
+        <source>Statistics</source>
+        <translation>统计</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>还有 %1 个</translation>
     </message>
 </context>
 <context>
