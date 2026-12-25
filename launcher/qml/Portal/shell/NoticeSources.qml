@@ -106,7 +106,7 @@ QtObject {
 
     // Up to 2.3.1 these had a setting. Said for a while to everybody who had a profile then, and gone once they took it off.
     readonly property var looks: !(People.available && People.mine && People.mine.state === "ready" && (People.mine.who || {}).skins === "everyone"
-                                   && !(((People.mine.profile || {}).joined || 0) >= Date.UTC(2026, 11, 26))) ? [] : [{ key: "profile-looks", stamp: "1", act: "see", weight: "soon",
+                                   && !(((People.mine.profile || {}).joined || 0) >= Date.UTC(2026, 11, 28))) ? [] : [{ key: "profile-looks", stamp: "1", act: "see", weight: "soon",
         title: qsTr("Everyone can now see your previous names, skins and capes"), detail: qsTr("You can hide any previous name or skin on your profile."), icon: "shirt",
         button: qsTr("Open"), page: "person", args: { id: "me", place: "wardrobe" }, until: Date.UTC(2027, 1, 1) }]
     onLooksChanged: Notices.publish("profile-looks", looks)

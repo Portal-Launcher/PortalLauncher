@@ -61,7 +61,8 @@ FocusScope {
     readonly property bool wanting: own && People.available && !mine.state
     onWantingChanged: if (wanting) Qt.callLater(People.loadMine)
     readonly property bool shown: facts.shown === true
-    readonly property bool heard: shown || state_ === "ready"
+    // The service has answered about them once, also when the connection is gone since.
+    readonly property bool heard: facts.shown !== undefined || state_ === "ready"
     readonly property bool loading: state_ === "loading" && !shown
     // The player turned it off. That is not a fault, and trying again would not help.
     readonly property bool off: state_ === "offline" && !Together.enabled
