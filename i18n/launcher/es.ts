@@ -40049,6 +40049,10 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Ubicación</translation>
     </message>
     <message>
+        <source>Add a description</source>
+        <translation>Añade una descripción</translation>
+    </message>
+    <message>
         <source>Change your description</source>
         <translation>Cambiar tu descripción</translation>
     </message>

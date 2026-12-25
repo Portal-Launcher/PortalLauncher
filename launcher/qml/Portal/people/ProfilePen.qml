@@ -10,6 +10,8 @@ Item {
 
     anchors.fill: parent
     anchors.margins: -6
+    anchors.topMargin: -2
+    anchors.bottomMargin: -4
 
     Accessible.role: Accessible.Button
     Accessible.name: what

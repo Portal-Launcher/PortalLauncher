@@ -39769,6 +39769,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>場所</translation>
     </message>
     <message>
+        <source>Add a description</source>
+        <translation>自己紹介を追加</translation>
+    </message>
+    <message>
         <source>Change your description</source>
         <translation>自己紹介を変更</translation>
     </message>

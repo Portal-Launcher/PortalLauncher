@@ -40049,6 +40049,10 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Ort</translation>
     </message>
     <message>
+        <source>Add a description</source>
+        <translation>Beschreibung hinzufügen</translation>
+    </message>
+    <message>
         <source>Change your description</source>
         <translation>Beschreibung ändern</translation>
     </message>

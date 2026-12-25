@@ -40049,6 +40049,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Localização</translation>
     </message>
     <message>
+        <source>Add a description</source>
+        <translation>Adicionar descrição</translation>
+    </message>
+    <message>
         <source>Change your description</source>
         <translation>Mudar sua descrição</translation>
     </message>

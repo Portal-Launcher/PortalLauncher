@@ -2,7 +2,6 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../home"
-import "../home/Shade.js" as Shade
 import "PeopleWords.js" as PeopleWords
 
 // The top of a profile: the player in front of the pack they play most, by the picture its makers gave it, with their
@@ -37,6 +36,12 @@ Item {
     signal changeRequested(string line)
 
     // The keyboard goes to one of the lines: as, words or place.
+    // Called before writing begins: the name stays where it is, and the card grows under it.
+    property real nameAt: -1
+    function hold() { nameAt = block.y + hero.y }
+    onNarrowChanged: nameAt = -1
+    onWritingChanged: if (!writing) nameAt = -1
+    readonly property bool held: writing && nameAt >= 0
     function take(line) {
         if (!writing)
             return
@@ -45,9 +50,6 @@ Item {
         else
             (line === "place" ? placeField.item : asFields.item.first).forceActiveFocus(Qt.TabFocusReason)
     }
-
-    // The dark behind the words, in the picture's own colour.
-    readonly property color shade: Shade.of(Feed.picturesRead >= 0 ? Feed.colorOf(picture) : Theme.obsidian, Theme.obsidian)
 
     readonly property bool narrow: width < 620
     readonly property int pad: narrow ? 20 : width < 900 ? 26 : 34
@@ -60,16 +62,8 @@ Item {
     readonly property string picture: scene.length > 0 && Scenes.names.indexOf(scene) >= 0 ? Scenes.picture(Scenes.names.indexOf(scene)) : known && String(about.picture || "").length > 0 ? String(about.picture)
         : Scenes.picture(Scenes.suited(known ? pack.key : uuid, known ? about.title || "" : ""))
 
-    // How far the dark reaches: to the end of the badges, which are dark things themselves, of their words
-    // and of the facts.
-    readonly property real darkTo: {
-        if (narrow || width <= 0)
-            return 0.34
-        const badges = badgeRow.width > 0 ? (hero.under ? 0 : badgeRow.x) + badgeRow.width : 0
-        return Math.max(0.34, Math.min(0.62, (pad + Math.max(badges, writing ? Math.min(560, block.width) : 0, factGrid.visible ? factGrid.width : 0, wordsShown.visible ? wordsShown.contentWidth : 0)) / width))
-    }
-
-    implicitHeight: over + Math.max(narrow ? 440 : Math.min(400, Math.max(330, width * 0.34)), block.height + pad * 2 + (narrow ? 200 : 20))
+    readonly property real least: over + (narrow ? 440 : Math.min(400, Math.max(330, width * 0.34)))
+    implicitHeight: held ? Math.max(least, nameAt - hero.y + block.height + pad + 2) : Math.max(least, over + block.height + pad * 2 + (narrow ? 200 : 20))
 
     HomeArt {
         id: art
@@ -83,27 +77,11 @@ Item {
         side: 0
         focusY: 0.4
     }
-    // Dark where the words are, clear where the picture and the player are.
+    // The picture is shown as it is. Only its edge is drawn over it.
     Rectangle {
         anchors.fill: art
         radius: art.radius
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.alpha(banner.shade, banner.narrow ? 0.3 : 0.86) }
-            GradientStop { position: banner.darkTo; color: Theme.alpha(banner.shade, banner.narrow ? 0.2 : 0.7) }
-            GradientStop { position: banner.darkTo + 0.26; color: Theme.alpha(banner.shade, 0.1) }
-            GradientStop { position: 1; color: Theme.alpha(banner.shade, 0) }
-        }
-    }
-    Rectangle {
-        anchors.fill: art
-        radius: art.radius
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(banner.shade, 0) }
-            GradientStop { position: banner.narrow ? 0.3 : 0.45; color: Theme.alpha(banner.shade, 0) }
-            GradientStop { position: banner.narrow ? 0.62 : 1; color: Theme.alpha(banner.shade, banner.narrow ? 0.84 : 0.66) }
-            GradientStop { position: 1; color: Theme.alpha(banner.shade, banner.narrow ? 0.94 : 0.66) }
-        }
+        color: "transparent"
         border.width: 1
         border.color: Theme.onArtRim
     }
@@ -118,22 +96,11 @@ Item {
         y: banner.narrow ? 0 : banner.height - 1 - height
         name: banner.name
     }
-    // Their legs go into the dark at the foot of the picture, where the words are in a narrow window.
-    Rectangle {
-        visible: banner.narrow
-        x: 1
-        width: parent.width - 2
-        y: figure.height - height
-        height: 90
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(banner.shade, 0) }
-            GradientStop { position: 1; color: Theme.alpha(banner.shade, 0.8) }
-        }
-    }
+    // The words stand on the picture as they are: no dark and no shadow behind them, the owner wants neither.
     Column {
         id: block
         x: banner.pad
-        y: banner.height - height - banner.pad - (banner.narrow ? 0 : 2)
+        y: banner.held ? banner.nameAt - hero.y : banner.height - height - banner.pad - (banner.narrow ? 0 : 2)
         width: banner.wordsWidth
         spacing: 0
 
@@ -146,6 +113,7 @@ Item {
             width: Math.min(implicitWidth, parent.width)
             text: !banner.known ? "" : banner.pack.seconds > 0 ? qsTr("In %1, %2").arg(banner.about.title).arg(PeopleWords.hoursLong(banner.pack.seconds)) : qsTr("In %1").arg(banner.about.title)
             color: Theme.onArt
+            font.weight: Font.Medium
             font.underline: packHover.hovered
             activeFocusOnTab: visible
             Accessible.role: Accessible.Link
@@ -199,7 +167,7 @@ Item {
                 badges: banner.badges
                 size: 64
                 tone: banner.tone
-                own: banner.own && (banner.writing || banner.changeable && fresh > 0)
+                own: banner.own && (banner.writing || banner.changeable && (People.mine.badges || []).some(b => b.isNew))
                 onArt: true
             }
         }
@@ -219,7 +187,7 @@ Item {
                     objectName: "editAs"
                     y: 4
                     width: Math.round((parent.width - 8) * 0.6)
-                    enabled: !banner.form.muted
+                    enabled: !banner.form.locked
                     font.pixelSize: 17
                     font.weight: Font.DemiBold
                     maximumLength: 24
@@ -233,7 +201,7 @@ Item {
                     x: goesByField.width + 8
                     y: 4
                     width: parent.width - x
-                    enabled: !banner.form.muted
+                    enabled: !banner.form.locked
                     font.pixelSize: 14
                     maximumLength: 20
                     text: banner.form.draft.pronouns
@@ -273,7 +241,8 @@ Item {
                 text: banner.pronouns
                 textFormat: Text.PlainText
                 font.pixelSize: 14
-                color: Theme.onArtMuted
+                font.weight: Font.Medium
+                color: Theme.onArt
             }
         }
         Loader {
@@ -283,7 +252,7 @@ Item {
             x: -10
             width: Math.min(parent.width, 560) + 10
             sourceComponent: ProfileWordsField {
-                enabled: !banner.form.muted
+                enabled: !banner.form.locked
                 value: banner.form.draft.words
                 onWritten: text => banner.form.set("words", text)
             }
@@ -299,7 +268,7 @@ Item {
             sourceComponent: ProfileField {
                 objectName: "editPlace"
                 iconName: "map-pin"
-                enabled: !banner.form.muted
+                enabled: !banner.form.locked
                 font.pixelSize: 14
                 maximumLength: 40
                 text: banner.form.draft.place
@@ -314,9 +283,11 @@ Item {
             visible: text.length > 0 && !banner.writing
             width: Math.min(parent.width, 560)
             topPadding: 6
-            text: banner.words
+            // Your own page asks for one, nobody else sees that.
+            text: banner.words.length > 0 || !banner.changeable ? banner.words : qsTr("Add a description")
             textFormat: Text.PlainText
             font.pixelSize: 15
+            font.weight: Font.Medium
             color: Theme.onArt
             wrapMode: Text.Wrap
             elide: Text.ElideRight
@@ -365,7 +336,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         name: fact.modelData.icon
                         size: 15
-                        color: Theme.onArtMuted
+                        color: Theme.onArt
                         Accessible.ignored: true
                     }
                     Label {
@@ -375,7 +346,8 @@ Item {
                         text: fact.modelData.text
                         textFormat: Text.PlainText
                         font.pixelSize: 14
-                        color: Theme.onArtMuted
+                        font.weight: Font.Medium
+                        color: Theme.onArt
                     }
                     Loader {
                         active: banner.changeable && fact.modelData.key === "place"
@@ -392,7 +364,7 @@ Item {
             topPadding: factGrid.visible ? 14 : 8
             text: banner.standing
             role: "strong"
-            color: banner.playing ? Theme.onArt : Theme.onArtMuted
+            color: Theme.onArt
         }
         Item {
             id: actionSlot

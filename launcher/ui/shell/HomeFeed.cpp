@@ -17,6 +17,7 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
+#include "DiscoverImageProvider.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "ShellApp.h"
@@ -696,12 +697,13 @@ void Feed::setShotsSeen(double when)
 
 QColor Feed::colorOf(const QUrl& picture)
 {
-    const QString path = picture.scheme() == QLatin1String("qrc") ? QLatin1Char(':') + picture.path() : picture.toLocalFile();
-    if (path.isEmpty())
-        return QColor(Qt::transparent);
     const auto known = m_pictureColors.constFind(picture);
     if (known != m_pictureColors.cend())
         return *known;
+    // One from the web that is still on its way is asked for again once it shows.
+    const QString path = Home::pictureFile(picture, &DiscoverImageProvider::fileFor);
+    if (path.isEmpty() || !QFileInfo::exists(path))
+        return QColor(Qt::transparent);
     m_pictureColors.insert(picture, QColor(Qt::transparent));
     QPointer<Feed> self(this);
     (void)QtConcurrent::run([self, picture, path] {

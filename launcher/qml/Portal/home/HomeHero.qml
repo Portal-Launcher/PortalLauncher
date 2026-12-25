@@ -73,8 +73,9 @@ FocusScope {
     property url chipView
     // The dark behind the words, in the picture's own colour.
     property color shade: {
-        // Asked again once the picture has been read.
-        return Shade.of(Feed.picturesRead >= 0 ? Feed.colorOf(glimpsed.shown ? glimpsed.held : art.source) : Theme.obsidian, Theme.obsidian)
+        // Asked again once the picture shows, and once it has been read.
+        const there = art.ready || !art.ready
+        return Shade.of(there && Feed.picturesRead >= 0 ? Feed.colorOf(glimpsed.shown ? glimpsed.held : art.source) : Theme.obsidian, Theme.obsidian)
     }
     Behavior on shade {
         ColorAnimation { duration: Theme.slow }

@@ -26,7 +26,7 @@ T.TextField {
 
     background: Rectangle {
         radius: Theme.radius
-        color: Theme.alpha(Theme.obsidian, field.activeFocus ? 0.7 : field.hovered ? 0.55 : 0.4)
+        color: Theme.alpha(Theme.obsidian, field.activeFocus ? 0.78 : field.hovered ? 0.68 : 0.58)
         border.width: 1
         border.color: field.activeFocus ? Theme.accent : field.hovered ? Theme.onArtLineStrong : Theme.onArtLine
 

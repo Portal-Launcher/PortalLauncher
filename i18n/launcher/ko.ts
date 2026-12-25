@@ -39769,6 +39769,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>지역</translation>
     </message>
     <message>
+        <source>Add a description</source>
+        <translation>소개 추가</translation>
+    </message>
+    <message>
         <source>Change your description</source>
         <translation>소개 변경</translation>
     </message>
