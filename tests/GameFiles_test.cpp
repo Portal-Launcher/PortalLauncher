@@ -239,6 +239,16 @@ class GameFilesTest : public QObject {
         QCOMPARE(task.findings().size(), 1);
     }
 
+    void whatHasToComeAgainIsAddedUp()
+    {
+        Finding known;
+        known.file.size = 1'500;
+        Finding unknown;
+        unknown.file.size = -1;
+        QCOMPARE(bytesOf({ known, unknown, known }), qint64(3'000));
+        QCOMPARE(bytesOf({}), qint64(0));
+    }
+
     void aStoppedTaskEndsAtOnceAndSaysSoOnce()
     {
         FileCheckTask task([](const Step& step) {
