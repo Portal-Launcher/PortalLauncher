@@ -71,7 +71,7 @@ FocusScope {
     // Where the way back into a world leads, as a small picture; empty shows its icon.
     property url chipView
     // The dark behind the words, in the picture's own colour.
-    readonly property color shade: {
+    property color shade: {
         // Asked again once the picture has been read.
         const from = Feed.picturesRead >= 0 ? Feed.colorOf(glimpsed.shown ? glimpsed.held : art.source) : Theme.obsidian
         if (from.a === 0 || from.hsvHue < 0)
