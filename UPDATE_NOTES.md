@@ -25,6 +25,8 @@ After 2.3.2.
 
 ### Fixed
 
+- On a profile, the place, "Playing since" and "On Portal since" stand next to each other, without the big gaps.
+
 ### Removed
 
 ## For whoever works on this next
@@ -59,7 +61,8 @@ After 2.3.2.
   adds skins and names, not the people who look them up.
 - (service) Older names, skins and capes of players with a Portal account come from Crafty since December 25, 2026
   (`CRAFTY_TOKEN` in the service): asked when their launcher starts, once a week for each. For players without an account,
-  the history starts at the first look-up.
+  the history starts at the first look-up. Ready but not live: the same for every player somebody opens, on the branch
+  `any-player` in the service (migration 0046) and the website (privacy page and help).
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
   launcher part came with 2.3.2.
 - Interests: the column `likes` in `profiles` is empty and unused, and can be dropped with the next migration. `who.likes`
