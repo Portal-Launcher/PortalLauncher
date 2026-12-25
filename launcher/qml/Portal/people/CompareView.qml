@@ -54,8 +54,12 @@ FocusScope {
         : !mineThere ? (mineOff ? qsTr("Your play statistics aren't saved to your account, so there's nothing to compare.")
             : untold ? qsTr("Your side is empty because you haven't chosen who can see your profile yet.")
             : mineHidden ? qsTr("Only you can see your statistics, so only %1's are shown here.").arg(them)
-            : qsTr("Your statistics are still uploading to your account. Check back later."))
-        : !theirsThere ? qsTr("%1 shows no statistics yet.").arg(them) : ""
+            : !me || !me.hours ? qsTr("Your statistics are still uploading to your account. Check back later.")
+            : !theirsThere && other.hours ? qsTr("Only your hours can be compared so far. Blocks mined and other numbers come from worlds you each play on your own PC.")
+            : qsTr("Only your hours are here so far. Blocks mined and other numbers come from worlds on your PC."))
+        : theirsThere ? ""
+        : other.hours ? qsTr("Only %1's hours are here so far. Blocks mined and other numbers come from worlds on their PC.").arg(them)
+        : qsTr("%1 shows no statistics yet.").arg(them)
 
     readonly property int gutter: 28
     readonly property int across: Math.min(1240, width - 2 * gutter)

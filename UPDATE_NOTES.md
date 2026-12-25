@@ -38,11 +38,13 @@ After 2.3.1.
 - Home says when Play has to download something first, and about how much.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
   that world or server.
-- **Christmas and winter collections in Discover.** Mods, modpacks, shaders, textures and data packs for the holidays,
-  until January 3.
 - **Snow on Home.** Until January 15 it snows on Home and piles up along the bottom. Move the pointer through it to clear it.
   You can turn it off in Settings, Appearance.
 - **Christmas 2026 badge.** For everyone who opened Portal on December 25, 2026, by New York time. (service)
+- **Christmas and winter collections in Discover,** picked by ZambieD. The Christmas ones are there on December 25, the
+  winter ones from December 26 to January 3. On these days Discover shows only them. Click the name to open the profile.
+- **Choose who sees your statistics.** Settings, Account, "Who sees your statistics": everyone, friends only or only you.
+  Your profile can stay open while your statistics don't.
 - **More collections in Discover,** such as "Hidden gems" and "Machines and automation".
 
 ### Changed
@@ -76,6 +78,13 @@ After 2.3.1.
 
 ### Fixed
 
+- "See all" on a week's collections showed other collections too, and not all of the week's. (service)
+- "More like this" under a description lagged behind when you scrolled, and could cover the description when you opened a
+  mod for the first time.
+- "Reviews" on a mod's page could cover the install button.
+- In the list of versions, "Latest" and "Release" line up with the install button, and the dots are gone.
+- Comparing said that a friend shows no statistics when only their hours were there. It says now what is missing and why.
+- "Compare" was on profiles that show you nothing to compare.
 - A short review on a profile had a box that was much too big.
 - Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
 - Home cut off text and left half the page empty with one or two packs.
@@ -112,6 +121,17 @@ After 2.3.1.
 - Followers and Following stay shut for everyone until a launcher that knows them has saved a choice. `askLists` in
   `GET /people/me` says which are missing, `NoticeSources.qml` answers.
   The list of friends waits for the same choice, because 2.3.1 said that it is never shown.
+
+### A project's page in Discover (`DiscoverWebDescription.qml`)
+
+- The text scrolls inside its browser. At its end the browser itself moves up and "More like this" comes after it (`past`).
+  Never place anything by the browser's scroll position: it is a frame or more late.
+- Tried with a mouse wheel in the lab. Not tried: a touchpad, a controller, and dragging the scroll bar.
+
+### Comparing with friends
+
+- Statistics are shown to friends by default. Blocks mined and such come from worlds on the player's own PC. Somebody who
+  only plays on servers has hours and nothing else.
 
 ### Deleting instances
 
@@ -172,8 +192,11 @@ After 2.3.1.
 
 - The service's collections are what players see. The launcher's copy is for when the service cannot be reached, and it
   holds the translations, so the English has to be the same in both (`migrations/0040_better_collections.sql`).
-- The Christmas ones have an ID that starts with `xmas-`. The service never draws them by chance: they come only in a week
-  that was planned on the admin page. The launcher's own copy shows them from December 21 to January 3.
+- The Christmas ones have an ID that starts with `xmas-`, the winter ones with `winter-`. The service never draws them by
+  chance: `0042_holiday_curation.sql` plans both weeks. What changes in the middle of a week is in `week_changes`, and the
+  hourly job does it (UTC). The launcher's own copy goes by the day on the PC (`picksFor`).
+- A week with "fill" off is the whole list on every page, and "See all" shows nothing else.
+- Next year's holidays need new dates in the service. The launcher's copy comes back every year by itself.
 - Open: the launcher does not fetch the second file of a data pack that has its textures apart
   (`required-resource-pack`). Such data packs stay out of the collections until it does.
 - Not tried: starting the game with whole collections. They were checked on the projects' pages and version lists.

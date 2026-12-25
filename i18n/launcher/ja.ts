@@ -3220,6 +3220,18 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <source>There is nothing to compare here yet.</source>
         <translation>ここにはまだ比べるものがありません。</translation>
     </message>
+    <message>
+        <source>Only your hours can be compared so far. Blocks mined and other numbers come from worlds you each play on your own PC.</source>
+        <translation>今のところ比べられるのはプレイ時間だけです。掘ったブロックなどの数字は、それぞれが自分のPCで遊んだワールドから集められます。</translation>
+    </message>
+    <message>
+        <source>Only your hours are here so far. Blocks mined and other numbers come from worlds on your PC.</source>
+        <translation>自分の側はまだプレイ時間だけです。掘ったブロックなどの数字は、自分のPCにあるワールドから集められます。</translation>
+    </message>
+    <message>
+        <source>Only %1&apos;s hours are here so far. Blocks mined and other numbers come from worlds on their PC.</source>
+        <translation>%1はまだプレイ時間だけです。掘ったブロックなどの数字は、本人のPCにあるワールドから集められます。</translation>
+    </message>
 </context>
 <context>
     <name>CompareYears</name>
@@ -6660,12 +6672,20 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Happy holidays</source>
-        <translation>ハッピーホリデー</translation>
+        <source>Merry Christmas</source>
+        <translation>メリークリスマス</translation>
     </message>
     <message>
-        <source>Christmas and winter picks until January 3</source>
-        <translation>クリスマスと冬のおすすめ、1月3日まで</translation>
+        <source>ZambieD&apos;s picks for today</source>
+        <translation>ZambieDが選んだ今日のおすすめ</translation>
+    </message>
+    <message>
+        <source>ZambieD&apos;s winter picks</source>
+        <translation>ZambieDが選んだ冬のおすすめ</translation>
+    </message>
+    <message>
+        <source>Until January 3</source>
+        <translation>1月3日まで</translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6762,6 +6782,10 @@ Are you sure?</source>
     <message>
         <source>Automation on a small, dead planet</source>
         <translation>小さな死の惑星で自動化</translation>
+    </message>
+    <message>
+        <source>Horror modpacks</source>
+        <translation>ホラーのModパック</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6936,12 +6960,12 @@ Are you sure?</source>
         <translation>高速で、シェーダー、ズーム、つながるテクスチャに対応</translation>
     </message>
     <message>
-        <source>Christmas and winter modpacks</source>
-        <translation>クリスマスと冬のModパック</translation>
+        <source>Christmas modpacks</source>
+        <translation>クリスマスのModパック</translation>
     </message>
     <message>
-        <source>Cozy holiday worlds, and hard winters to survive.</source>
-        <translation>心温まるホリデーの世界と、厳しい冬のサバイバル。</translation>
+        <source>Snowy worlds with holiday decorations.</source>
+        <translation>クリスマスの飾りがある雪の世界。</translation>
     </message>
     <message>
         <source>A snowy world with holiday decorations everywhere</source>
@@ -6952,12 +6976,24 @@ Are you sure?</source>
         <translation>少しだけクリスマス気分の、のんびりした冬のサバイバル</translation>
     </message>
     <message>
-        <source>Sleds, snow and quiet building</source>
-        <translation>そりと雪と、静かな建築</translation>
+        <source>Sleds, snow and holiday decorations</source>
+        <translation>そり、雪、クリスマスの飾り</translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
         <translation>雪いっぱいの世界に、たくさんの飾り</translation>
+    </message>
+    <message>
+        <source>Winter modpacks</source>
+        <translation>冬のModパック</translation>
+    </message>
+    <message>
+        <source>Quiet snowy worlds, and hard winters to survive.</source>
+        <translation>静かな雪の世界と、生き抜くのが大変な冬。</translation>
+    </message>
+    <message>
+        <source>Sleds, snow and quiet building</source>
+        <translation>そりと雪と、静かな建築</translation>
     </message>
     <message>
         <source>Your train crashes in Siberia. Stay warm</source>
@@ -6970,6 +7006,10 @@ Are you sure?</source>
     <message>
         <source>Hard winter survival, with animals that attack</source>
         <translation>動物が襲ってくる、厳しい冬のサバイバル</translation>
+    </message>
+    <message>
+        <source>Survive in a ruined world of extreme heat and cold</source>
+        <translation>猛暑と極寒の荒れ果てた世界で生き残る</translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -6998,6 +7038,10 @@ Are you sure?</source>
     <message>
         <source>Dungeons, taverns and other places to find</source>
         <translation>ダンジョンや酒場など、見つけて楽しい場所を追加</translation>
+    </message>
+    <message>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>新しい村、ピリジャーの前哨基地、船</translation>
     </message>
     <message>
         <source>Quiet ruins with small stories in them</source>
@@ -7070,6 +7114,10 @@ Are you sure?</source>
     <message>
         <source>Strongholds with more rooms to search</source>
         <translation>探索できる部屋が増えた要塞</translation>
+    </message>
+    <message>
+        <source>Furniture and decoration</source>
+        <translation>家具と装飾</translation>
     </message>
     <message>
         <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
@@ -7266,6 +7314,10 @@ Are you sure?</source>
     <message>
         <source>Many small effects you notice while playing</source>
         <translation>遊んでいるとふと気づく、小さな演出の数々</translation>
+    </message>
+    <message>
+        <source>Leaves fall from the trees</source>
+        <translation>木から葉が舞い落ちる</translation>
     </message>
     <message>
         <source>Footsteps that match the ground you walk on</source>
@@ -7632,10 +7684,6 @@ Are you sure?</source>
         <translation>雪の中の巨大なクリスマスツリー。中には小さな贈り物</translation>
     </message>
     <message>
-        <source>Food and decorations for Japanese New Year</source>
-        <translation>日本のお正月の料理と飾り</translation>
-    </message>
-    <message>
         <source>The kitchen that the holiday food is made in</source>
         <translation>ホリデーの料理を作るためのキッチン</translation>
     </message>
@@ -7688,6 +7736,10 @@ Are you sure?</source>
         <translation>雪玉でモブを凍らせる</translation>
     </message>
     <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>日本のお正月の料理と飾り</translation>
+    </message>
+    <message>
         <source>Best shaders to start with</source>
         <translation>最初に試したいシェーダー</translation>
     </message>
@@ -7726,6 +7778,10 @@ Are you sure?</source>
     <message>
         <source>The mod that loads all of these</source>
         <translation>これらすべてを読み込むMod</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>低スペックPC向けのシェーダー</translation>
     </message>
     <message>
         <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
@@ -7782,6 +7838,10 @@ Are you sure?</source>
     <message>
         <source>Soft pastel colors with several presets</source>
         <translation>柔らかなパステルカラー。プリセットも複数</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>古いVHSテープのような見た目</translation>
     </message>
     <message>
         <source>Looks like a PlayStation 1 game</source>
@@ -8128,8 +8188,8 @@ Are you sure?</source>
         <translation>クリスマスのテクスチャ</translation>
     </message>
     <message>
-        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation>最初の5つから1つを選び、小さなパックを足してください。ほとんどが1.21.1～1.21.11向けです。</translation>
+        <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation>最初の4つから1つ選び、小さなものを追加します。ほとんどが1.21.1から1.21.11用です。</translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8148,10 +8208,6 @@ Are you sure?</source>
         <translation>コンソール版のお祭りパック。音楽付き</translation>
     </message>
     <message>
-        <source>Covers everything in snow. With Sodium it needs one more mod</source>
-        <translation>すべてを雪で覆う。Sodiumを使う場合はModがもう1つ必要</translation>
-    </message>
-    <message>
         <source>Santa hats for almost every mob</source>
         <translation>ほぼすべてのモブにサンタ帽</translation>
     </message>
@@ -8166,6 +8222,38 @@ Are you sure?</source>
     <message>
         <source>Needed for the Santa hats and some full packs</source>
         <translation>サンタ帽と、全体を変えるパックの一部に必要</translation>
+    </message>
+    <message>
+        <source>Winter textures</source>
+        <translation>冬のテクスチャ</translation>
+    </message>
+    <message>
+        <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
+        <translation>最初の3つから1つ選び、小さなものを追加します。1.21から1.21.11用です。</translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>すべてを雪で覆う。Sodiumを使う場合はModがもう1つ必要</translation>
+    </message>
+    <message>
+        <source>White and blue grass, trees and flowers</source>
+        <translation>白と青の草、木、花</translation>
+    </message>
+    <message>
+        <source>Snowy grass and plants, even where no snow lies</source>
+        <translation>雪が積もっていない場所でも草や植物が雪化粧</translation>
+    </message>
+    <message>
+        <source>Winter sweaters for your dogs</source>
+        <translation>犬に着せる冬のセーター</translation>
+    </message>
+    <message>
+        <source>Snow on your hotbar</source>
+        <translation>ホットバーに積もる雪</translation>
+    </message>
+    <message>
+        <source>Snowy menus and inventories</source>
+        <translation>雪の積もったメニューとインベントリ</translation>
     </message>
     <message>
         <source>A new world without mods</source>
@@ -8340,28 +8428,24 @@ Are you sure?</source>
         <translation>モンスターにしっかりダメージを与えるスノウゴーレム</translation>
     </message>
     <message>
-        <source>Horror modpacks</source>
-        <translation>ホラーのModパック</translation>
+        <source>Winter without mods</source>
+        <translation>Modなしで冬</translation>
     </message>
     <message>
-        <source>New villages, pillager outposts and ships</source>
-        <translation>新しい村、ピリジャーの前哨基地、船</translation>
+        <source>Use them all together on Minecraft 1.21.4 to 1.21.10.</source>
+        <translation>Minecraft 1.21.4から1.21.10で、全部一緒に使えます。</translation>
     </message>
     <message>
-        <source>Furniture and decoration</source>
-        <translation>家具と装飾</translation>
+        <source>Igloos in many sizes, with rooms hidden below</source>
+        <translation>地下に隠し部屋がある、さまざまな大きさのイグルー</translation>
     </message>
     <message>
-        <source>Leaves fall from the trees</source>
-        <translation>木から葉が舞い落ちる</translation>
+        <source>Old ruins in the snow, with loot inside</source>
+        <translation>戦利品が眠る、雪の中の古い遺跡</translation>
     </message>
     <message>
-        <source>Shaders for slower PCs</source>
-        <translation>低スペックPC向けのシェーダー</translation>
-    </message>
-    <message>
-        <source>Looks like an old VHS tape</source>
-        <translation>古いVHSテープのような見た目</translation>
+        <source>See your breath in cold places</source>
+        <translation>寒い場所で息が白くなる</translation>
     </message>
 </context>
 <context>
@@ -49768,6 +49852,34 @@ Are you sure?</source>
         <translation>
             <numerusform>ほか%Ln個は元のPCにのみあります</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Everyone with a Portal account can see your profile, except your statistics.</source>
+        <translation>Portalアカウントを持つ全員が、統計以外のプロフィールを見られます。</translation>
+    </message>
+    <message>
+        <source>Who sees your statistics</source>
+        <translation>統計を見られる人</translation>
+    </message>
+    <message>
+        <source>compare statistics; hide my statistics; hide my hours; show friends my stats</source>
+        <translation>統計を比べる; 統計を隠す; プレイ時間を隠す; フレンドに統計を見せる</translation>
+    </message>
+    <message>
+        <source>Your hours and your statistics have different settings below.</source>
+        <translation>プレイ時間と統計は、下で別々に設定されています。</translation>
+    </message>
+    <message>
+        <source>Only you see your hours, blocks mined and other numbers. Friends can&apos;t compare with you.</source>
+        <translation>プレイ時間や掘ったブロックなどの数字は自分だけに表示されます。フレンドは比較できません。</translation>
+    </message>
+    <message>
+        <source>Your hours, blocks mined and other numbers. Friends can compare theirs with yours.</source>
+        <translation>プレイ時間や掘ったブロックなどの数字です。フレンドは自分の数字と比べられます。</translation>
+    </message>
+    <message>
+        <source>your statistics</source>
+        <translation>自分の統計</translation>
     </message>
 </context>
 <context>
