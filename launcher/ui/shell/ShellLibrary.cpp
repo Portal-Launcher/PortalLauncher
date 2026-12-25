@@ -302,6 +302,13 @@ void Library::rebuild()
 
     // The list has let go of what was taken away, so there is nothing left to hide.
     m_leaving.intersect(present);
+    m_unsaved.removeIf([this](const std::pair<const QString&, QPointer<SettingsObject>&>& held) {
+        if (m_leaving.contains(held.first))
+            return false;
+        if (held.second)
+            held.second->resumeSave();
+        return true;
+    });
 
     const QList<InstanceItem*> gone = old.values() + replaced;
     // The list said something changed and none of it is anything the interface shows.
@@ -763,6 +770,8 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     // As the list does before it deletes: out of its group first, so a group left empty goes with it.
     APPLICATION->instances()->setInstanceGroup(job.id, QString());
     m_leaving.insert(job.id);
+    instance->settings()->suspendSave();
+    m_unsaved.insert(job.id, instance->settings());
     emit leaving(job.id);
     rebuild();
 
