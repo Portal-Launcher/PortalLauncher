@@ -36,15 +36,11 @@ FocusScope {
         // Nothing starts until somebody signs in, so that comes first of all.
         const block = Library.playBlock
         const signIn = block && block.word !== undefined && block.word.length > 0 ? [{ itemId: "account", kind: "account", block: block }] : []
-        // Mod updates come from the updates backend, the same numbers the library and the bell show.
-        const r = Updates.revision
-        const waiting = Updates.waiting.filter(w => w.count > 0)
-        const mods = waiting.length === 0 ? [] : [{ itemId: "updates", kind: "updates", updates: waiting.reduce((n, w) => n + w.count, 0), instances: waiting.length,
-                                                    ids: waiting.map(w => w.instanceId), names: listNames(waiting.map(w => w.name)) }]
         // Portal itself went down last time: said once, before the games' own crashes, until it is looked at.
         const lastCrash = Diagnostics.lastCrash
         const portalCrash = lastCrash && lastCrash.id ? [{ itemId: "portalCrash", kind: "portalCrash", crash: lastCrash, when: lastCrash.when }] : []
-        const own = signIn.concat(portalCrash, Feed.attention, mods)
+        // The bell has the updates, and the drive while there is still some room on it.
+        const own = signIn.concat(portalCrash, Feed.attention.filter(i => i.kind === "crash" || i.kind === "disk" && i.freeBytes < 2e9))
         if (!friendsOn)
             return own
         const listed = own.map(i => i.itemId)
@@ -64,7 +60,11 @@ FocusScope {
     property var heldIds: null
     property string heldHero: ""
     readonly property var heroInstance: recents.length === 0 ? null : heldHero.length > 0 && Library.byId(heldHero) || recents[0]
-    readonly property var shelfInstances: recents.filter(i => i !== heroInstance && (heldIds === null || heldIds.indexOf(i.instanceId) >= 0))
+    // Without the packs whose worlds stand as pictures in Quick play already.
+    readonly property var pictured: quickEntries.slice(0, worldCards).map(e => e.instanceId)
+    readonly property var shelfInstances: recents.filter(i => i !== heroInstance && (heldIds === null ? pictured.indexOf(i.instanceId) < 0 : heldIds.indexOf(i.instanceId) >= 0))
+    // What the height of the hero goes by. It is known from the start, so Play stands still while worlds are read.
+    readonly property bool fewPacks: recents.length <= 3
 
     readonly property int gutter: 28
     readonly property int gap: 16
@@ -79,7 +79,8 @@ FocusScope {
     readonly property int panelHeight: 58 + rowHeight * 3
     // What stands under the hero: a heading, a row of pictures with their words, and the room around them.
     // What needs a decision is left out: it can come at any moment, and Play must not move from under the pointer.
-    readonly property real rowUnder: 32 + 42 + Math.round((smallLibrary ? placeWidth : shelf ? shelf.cardWidth : 220) * 9 / 16) + 56 + (smallLibrary && shelfInstances.length === 0 ? 18 : 0) + 36
+    // With a few packs that can be your own screenshots, which are larger; nobody knows yet, so there is room for them.
+    readonly property real rowUnder: 32 + 42 + Math.round((!fewPacks ? (shelf ? shelf.cardWidth : 220) : beside ? Math.max(shotWidth, placeWidth) : placeWidth) * 9 / 16) + 56 + (fewPacks ? 18 : 0) + 36
     // Beside the panels the hero has what that row leaves of the window; alone it is held lower, so they still show under it.
     readonly property real heroHeight: Math.round(beside ? Math.max(panelHeight * 2 + gap, Math.min(560, height - 24 - rowUnder)) : Math.max(320, Math.min(460, height * 0.44)))
 
@@ -89,13 +90,14 @@ FocusScope {
         return cover.indexOf(shot.name) >= 0 || cover.indexOf(shot.shotId) >= 0 || taken.screenshots.samePicture(shot.file, heroInstance.cover)
     }
 
-    // The newest picture from a world or server of the pack that leads. Only one whose place is certain counts.
+    // The best picture from a world or server of the pack that leads. Only one whose place is certain counts.
     function glimpseOf(entry) {
         if (!entry || heroInstance === null || !shotsKnown)
             return ""
         const shots = taken.screenshots
         const key = entry.kind === "server" ? shots.serverKey(entry.address) : shots.worldKey(entry.folder)
-        const found = shots.all.find(s => s.placeKey === key && !isCover(s))
+        const there = shots.all.filter(s => s.placeKey === key)
+        const found = there.find(s => shots.favorites[s.shotId] === true && !isCover(s)) || there.find(s => !isCover(s))
         return found ? found.file : ""
     }
 
@@ -115,20 +117,58 @@ FocusScope {
 
     // Few enough packs that a row of them would be nearly empty: Discover fills the places left.
     readonly property bool smallLibrary: !waiting && heroInstance !== null && shelfInstances.length < 3
-    readonly property int places: Math.max(2, Math.min(6, Math.floor((usable + gap) / (268 + gap))))
+    readonly property int places: Math.max(2, Math.min(6, Math.floor((usable + gap) / (232 + gap))))
     readonly property real placeWidth: Math.floor((usable - (places - 1) * gap) / places)
     readonly property real placeStep: placeWidth + (usable - places * placeWidth) / (places - 1)
 
-    // The newest picture taken in the pack that leads, other than the one that is its cover already.
     readonly property InstanceDetail taken: InstanceDetail {
         view: "newestShot"
         instance: page.heroInstance
     }
     readonly property bool shotsKnown: heroInstance === null || (taken.ready.screenshots === true && !taken.screenshots.loading)
-    readonly property var shot: {
+    // Pictures from the pack that leads, without its cover: the ones the player starred, then the ones taken in a world
+    // or on a server, newest first. One from nowhere is often a menu, so it counts only when there are no others.
+    readonly property var bestShots: {
         if (heroInstance === null || !shotsKnown)
-            return null
-        return taken.screenshots.all.slice(0, 2).find(s => !isCover(s)) || null
+            return []
+        const all = taken.screenshots.all
+        const stars = taken.screenshots.favorites
+        const starred = all.filter(s => stars[s.shotId] === true)
+        const placed = all.filter(s => stars[s.shotId] !== true && s.placeKey.length > 0)
+        const good = starred.concat(placed)
+        const out = []
+        // Whether one is the cover can mean a look at the file, so no more are asked about than are shown.
+        for (const s of good.length > 0 ? good : all) {
+            if (!isCover(s))
+                out.push(s)
+            if (out.length === 8)
+                break
+        }
+        return out
+    }
+    // How many of them stand beside the hero; the rest are for the row under it. Four are one and a full row.
+    readonly property int sideShots: quickEntries.length > 1 ? 0 : quickEntries.length === 1 || bestShots.length === 4 ? Math.min(1, bestShots.length) : Math.min(2, bestShots.length)
+    readonly property var rowShots: bestShots.slice(sideShots)
+    readonly property real shotWidth: Math.floor((heroWidth - 2 * gap) / 3)
+    // One pack and pictures of your own: they come first, and packs to try are a short list beside them.
+    readonly property bool ownFirst: smallLibrary && beside && shelfInstances.length === 0 && rowShots.length >= 3
+
+    // Worlds and servers shown as pictures; the rest are lines under them.
+    readonly property int cardHeight: 116
+    readonly property int worldCards: Math.min(quickEntries.length, beside && heroHeight >= 418 ? 2 : 1)
+    function cardsRoom(count) {
+        return count > 0 ? count * (cardHeight + 8) - 8 : 0
+    }
+
+    // Nobody online says little, so it takes one line. Not signed in has something to do, and keeps its place.
+    readonly property bool friendsQuiet: friendsOn && Friends.signedIn && friends.length === 0
+    // One bar says nothing.
+    readonly property bool weekWorth: Feed.week.filter(d => d.seconds >= 60).length >= 3
+
+    property int visits: 0
+    Connections {
+        target: Feed
+        function onVisitsChanged() { page.visits++ }
     }
 
     // Friends in a pack you have come first, then the rest who are playing,
@@ -142,7 +182,7 @@ FocusScope {
         return list.map(e => e.friend)
     }
 
-    // The folded rows somebody opened ("crashes", "updatePacks"): each thing then has its own row, and its own way out.
+    // The folded rows somebody opened ("crashes"): each thing then has its own row, and its own way out.
     property var unfolded: ({})
 
     function unfold(kind) {
@@ -158,7 +198,6 @@ FocusScope {
     readonly property var attentionRows: {
         const invites = attention.filter(i => i.kind === "invite")
         const crashes = attention.filter(i => i.kind === "crash")
-        const packs = attention.filter(i => i.kind === "update")
         const out = []
         for (let n = 0; n < attention.length; n++) {
             const item = attention[n]
@@ -168,9 +207,6 @@ FocusScope {
             } else if (item.kind === "crash" && crashes.length > 2 && !unfolded.crashes) {
                 if (item === crashes[0])
                     out.push({ itemId: "crashes", kind: "crashes", count: crashes.length, names: listNames(crashes.map(c => nameOf(c.instanceId))) })
-            } else if (item.kind === "update" && packs.length > 2 && !unfolded.updatePacks) {
-                if (item === packs[0])
-                    out.push({ itemId: "updatePacks", kind: "updatePacks", count: packs.length, names: listNames(packs.map(p => nameOf(p.instanceId))) })
             } else {
                 out.push(item)
             }
@@ -275,7 +311,6 @@ FocusScope {
             break
         }
         case "crashes":
-        case "updatePacks":
             page.unfold(item.kind)
             break
         case "invite":
@@ -291,25 +326,10 @@ FocusScope {
         case "invites":
             page.navigate("friends", {})
             break
-        case "update": {
-            // Discover's update: what changes, what is kept, and the way back.
-            const inst = Library.byId(item.instanceId)
-            const pack = inst ? inst.pack : ({})
-            if (pack.project !== undefined && String(pack.project).length > 0)
-                page.navigate("discover", { projectId: pack.type === "flame" ? "cf:" + pack.project : String(pack.project), type: "modpack", projectTab: "versions", packInstanceId: item.instanceId, update: true })
-            else if (inst)
-                page.openInstance(inst)
-            break
-        }
         case "account":
             // Straight into the sign-in the Accounts section already has.
             page.navigate("settings", { section: "accounts" })
             Accounts.beginSignIn(item.block.accountId || "")
-            break
-        case "updates":
-            // One run per instance, each in the queue and each one step in its History.
-            for (const id of item.ids)
-                Updates.start(id, [])
             break
         case "disk":
             if (settingsOn)
@@ -663,6 +683,10 @@ FocusScope {
                             pending: page.heroInstance ? (Feed.pending[page.heroInstance.instanceId] || null) : null
                             friends: page.friendsIn(page.heroInstance)
                             glimpse: page.glimpseOf(chipTarget)
+                            visit: {
+                                page.visits
+                                return page.heroInstance ? Feed.lastVisit(page.heroInstance.instanceId) : ({})
+                            }
                             onOpened: page.openInstance(page.heroInstance)
                             onQuickPlay: entry => Feed.play(entry)
                             onMenuRequested: (anchor, x, y) => page.showMenu(page.heroInstance, anchor, x, y)
@@ -676,37 +700,39 @@ FocusScope {
 
                         Item {
                             id: panels
-                            // Worlds and servers first: a friend coming online then never moves them from under the pointer.
-                            // Friends take what their rows or their one line need. What is left goes to a picture from
-                            // your own game, or to the worlds when it is too little for one.
+                            // Worlds and servers first and friends at the foot: a friend coming online then never moves a
+                            // world from under the pointer. Friends take what their rows or their one line need, and what is
+                            // left goes to pictures from your own game, or to the worlds when it is too little for that.
                             readonly property int worlds: page.quickEntries.length
-                            readonly property real half: (hero.height - page.gap) / 2
+                            readonly property int cards: page.worldCards
+                            readonly property real cardsNeed: 58 + page.cardsRoom(cards)
+                            readonly property real worldsNeed: worlds > 0 ? cardsNeed + (worlds > cards ? 6 + (worlds - cards) * page.rowHeight : 0) : 0
                             readonly property int friendsShown: {
-                                let rows = 3
-                                if (page.beside) {
-                                    rows = Math.round((half - 58) / page.rowHeight)
-                                    if (worlds > 0)
-                                        rows = Math.max(rows, Math.floor((hero.height - page.gap - 116 - Math.min(3, worlds) * page.rowHeight) / page.rowHeight))
-                                }
+                                const rows = page.beside ? Math.floor((hero.height - (worlds > 0 ? cardsNeed + page.gap : 0) - 58) / page.rowHeight) : 3
                                 return Math.min(page.friends.length, 5, Math.max(1, rows))
                             }
                             readonly property real friendsHeight: !page.friendsOn ? 0
+                                : page.friendsQuiet ? 40
                                 : !page.beside ? page.panelHeight
-                                : page.friends.length > 0 ? 58 + friendsShown * page.rowHeight : Math.min(half, friendsPanel.item ? friendsPanel.item.emptyHeight : half)
-                            readonly property real worldsNeed: worlds > 0 ? 58 + worlds * page.rowHeight : 0
-                            readonly property real spare: height - (page.friendsOn ? friendsHeight + page.gap : 0)
-                            readonly property bool filled: worlds === 0 || page.beside && spare - worldsNeed - page.gap >= 150
-                            readonly property real worldsHeight: worlds === 0 ? 0 : !page.beside ? page.panelHeight : filled ? worldsNeed : spare
-                            // Side by side there are two places, one under the other each starts where the last ended.
-                            readonly property real friendsX: page.paired && worlds > 0 ? page.sideWidth + page.gap : 0
-                            readonly property real friendsY: !page.paired && worlds > 0 ? worldsHeight + page.gap : 0
-                            readonly property real fillX: page.paired && page.friendsOn ? page.sideWidth + page.gap : 0
-                            readonly property real fillY: page.paired || !page.friendsOn && worlds === 0 ? 0 : page.friendsOn ? friendsY + friendsHeight + page.gap : worldsHeight + page.gap
+                                : page.friends.length > 0 ? 58 + friendsShown * page.rowHeight : friendsPanel.item ? friendsPanel.item.emptyHeight : 116
+                            // Two places when they do not stand beside the hero: the worlds or what fills in for them, and friends.
+                            readonly property bool friendsBoxed: page.friendsOn && !page.friendsQuiet
+                            readonly property real room: page.beside ? hero.height - (page.friendsOn ? friendsHeight + page.gap : 0) : page.panelHeight
+                            readonly property bool filled: filler.kind.length > 0 && (worlds === 0 || (page.beside ? room - worldsNeed - page.gap >= 150 : page.paired && !friendsBoxed))
+                            readonly property real worldsHeight: worlds === 0 ? 0 : page.beside && filled ? worldsNeed : room
+                            readonly property real friendsX: !page.beside && page.paired && friendsBoxed && (worlds > 0 || filled) ? page.sideWidth + page.gap : 0
+                            readonly property real friendsY: page.beside ? height - friendsHeight
+                                : page.friendsQuiet ? (worlds > 0 || filled ? page.panelHeight + page.gap : 0)
+                                : page.paired || worlds === 0 && !filled ? 0 : page.panelHeight + page.gap
+                            readonly property real fillX: !page.beside && worlds > 0 ? page.sideWidth + page.gap : 0
+                            readonly property real fillY: page.beside && worlds > 0 ? worldsHeight + page.gap : 0
 
                             x: page.beside ? page.heroWidth + page.gap : 0
                             y: page.beside ? 0 : hero.height + page.gap
                             width: page.beside ? page.sideWidth : page.usable
-                            height: page.beside ? hero.height : page.paired || !page.friendsOn ? page.panelHeight : page.panelHeight * 2 + page.gap
+                            height: page.beside ? hero.height
+                                : page.friendsQuiet ? friendsY + friendsHeight
+                                : page.paired || !friendsBoxed || worlds === 0 && !filled ? page.panelHeight : page.panelHeight * 2 + page.gap
 
                             // Worlds and servers to go straight into, without the one the hero has.
                             HomePanel {
@@ -719,17 +745,66 @@ FocusScope {
                                     width: parent.width
                                     title: qsTr("Quick play")
                                 }
+                                // The first ones as pictures, and under them as many lines as there is room for.
+                                ListView {
+                                    id: worldList
+                                    objectName: "homeWorlds"
+                                    readonly property var rows: page.quickEntries.slice(0, panels.cards)
+                                    // What the lines leave, up to the shape of the pictures themselves.
+                                    readonly property real each: Math.floor(Math.min(width * 9 / 16, (worldsBox.height - 58 - (count - 1) * 8 - (quickList.count > 0 ? 6 + quickList.count * page.rowHeight : 0)) / Math.max(1, count)))
+                                    y: 34
+                                    width: parent.width
+                                    height: contentHeight
+                                    spacing: 8
+                                    interactive: false
+                                    keyNavigationEnabled: true
+                                    activeFocusOnTab: true
+                                    model: rows
+
+                                    Accessible.role: Accessible.List
+                                    Accessible.name: qsTr("Quick play")
+                                    Accessible.description: qsTr("Starts the game inside a world or server")
+
+                                    onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
+                                    // Held down is one press.
+                                    function play(event) {
+                                        if (!event.isAutoRepeat && currentIndex >= 0)
+                                            Feed.play(rows[currentIndex])
+                                    }
+                                    Keys.onReturnPressed: event => play(event)
+                                    Keys.onEnterPressed: event => play(event)
+                                    Keys.onSpacePressed: event => play(event)
+                                    Keys.onMenuPressed: if (currentItem) page.showMenu(currentItem.instance, currentItem, 24, 24)
+
+                                    delegate: HomeWorldCard {
+                                        id: worldCard
+                                        required property var modelData
+                                        required property int index
+                                        objectName: "homeWorldCard" + index
+                                        width: worldList.width
+                                        height: worldList.each
+                                        entry: modelData
+                                        known: page.heroInstance !== null && modelData.instanceId === page.heroInstance.instanceId ? page.taken : null
+                                        current: worldList.activeFocus && ListView.isCurrentItem
+                                        onActivated: Feed.play(modelData)
+
+                                        // Its pack is not under Keep playing as well, so its menu is here.
+                                        TapHandler {
+                                            acceptedButtons: Qt.RightButton
+                                            onTapped: eventPoint => page.showMenu(worldCard.instance, worldCard, eventPoint.position.x, eventPoint.position.y)
+                                        }
+                                    }
+                                }
                                 ListView {
                                     id: quickList
                                     objectName: "homeQuick"
-                                    // As many whole rows as the panel holds, a little apart when there is room.
-                                    readonly property real room: worldsBox.height - 58
-                                    readonly property var rows: page.quickEntries.slice(0, Math.max(1, Math.floor(room / page.rowHeight)))
-                                    readonly property real step: Math.floor(Math.max(page.rowHeight, Math.min(56, room / Math.max(1, rows.length))))
+                                    readonly property real room: worldsBox.height - panels.cardsNeed - 6
+                                    readonly property var rows: page.quickEntries.slice(panels.cards, panels.cards + Math.max(0, Math.floor(room / page.rowHeight)))
                                     x: -10
-                                    y: 34
+                                    y: worldList.y + worldList.height + 6
                                     width: parent.width + 20
                                     height: contentHeight
+                                    visible: count > 0
                                     interactive: false
                                     keyNavigationEnabled: true
                                     activeFocusOnTab: true
@@ -754,7 +829,6 @@ FocusScope {
                                         required property int index
                                         objectName: "homeQuickRow" + index
                                         width: quickList.width
-                                        height: quickList.step
                                         entry: modelData
                                         current: quickList.activeFocus && ListView.isCurrentItem
                                         onActivated: Feed.play(modelData)
@@ -767,22 +841,63 @@ FocusScope {
                                 active: page.friendsOn
                                 x: panels.friendsX
                                 y: panels.friendsY
-                                width: page.sideWidth
+                                width: page.friendsQuiet ? panels.width : page.sideWidth
                                 height: panels.friendsHeight
 
                                 sourceComponent: HomePanel {
                                     id: friendsBox
+                                    color: page.friendsQuiet ? "transparent" : Theme.surface
+                                    border.width: page.friendsQuiet ? 0 : 1
                                     // The heading, the sentence with its button, and the room around them.
                                     readonly property real emptyHeight: pad * 2 + 28 + nobody.implicitHeight
 
                                     SectionHeading {
                                         id: friendsHeading
+                                        visible: !page.friendsQuiet
                                         width: parent.width
                                         title: qsTr("Friends online")
                                         count: page.friends.length > 0 ? page.friends.length : -1
 
                                         Button {
                                             objectName: "homeFriendsLink"
+                                            size: "sm"
+                                            variant: "ghost"
+                                            text: qsTr("All friends")
+                                            trailingIconName: "arrow-right"
+                                            onClicked: page.navigate("friends", {})
+                                            Keys.onReturnPressed: clicked()
+                                            Keys.onEnterPressed: clicked()
+                                            Accessible.onPressAction: clicked()
+                                        }
+                                    }
+                                    // Nobody online: one line, level with the foot of the hero.
+                                    Item {
+                                        visible: page.friendsQuiet
+                                        y: -friendsBox.pad
+                                        width: parent.width
+                                        height: friendsBox.height
+
+                                        Icon {
+                                            id: friendsMark
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            name: "users"
+                                            size: 16
+                                            color: Theme.textDim
+                                        }
+                                        Label {
+                                            anchors.left: friendsMark.right
+                                            anchors.leftMargin: 10
+                                            anchors.right: friendsWay.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: qsTr("No friends online")
+                                            color: Theme.textMuted
+                                        }
+                                        Button {
+                                            id: friendsWay
+                                            objectName: "homeFriendsWay"
+                                            anchors.right: parent.right
+                                            anchors.rightMargin: -rightPadding
+                                            anchors.verticalCenter: parent.verticalCenter
                                             size: "sm"
                                             variant: "ghost"
                                             text: qsTr("All friends")
@@ -846,7 +961,7 @@ FocusScope {
                                     HomeEmpty {
                                         id: nobody
                                         objectName: "homeFriendsEmpty"
-                                        visible: page.friends.length === 0
+                                        visible: page.friends.length === 0 && !page.friendsQuiet
                                         y: 34
                                         width: parent.width
                                         // The same state, and the same way out, as the Friends page.
@@ -894,29 +1009,49 @@ FocusScope {
                                 }
                             }
 
-                            // Nothing more to go into: the newest picture from your game. Before there is one, a pack to try
-                            // while the library is small, else your week.
+                            // Room left: pictures from your own game. Before there are any, your week, or a pack to try
+                            // while the library is small.
                             Loader {
                                 id: filler
-                                readonly property bool trying: page.shot === null && page.smallLibrary && page.picksRow !== null && page.picksRow.shown && !page.picksRow.missed
+                                readonly property bool trying: kind === "pick"
                                 // Not before the worlds have been read, or it would come and go.
-                                active: panels.filled && Feed.scanned !== false && page.shotsKnown
+                                readonly property string kind: Feed.scanned === false || !page.shotsKnown ? "" : page.bestShots.length > 0 && page.quickEntries.length < 2 ? "shots" : page.weekWorth ? "week"
+                                    : page.smallLibrary && page.picksRow !== null && page.picksRow.shown && !page.picksRow.missed ? "pick" : page.quickEntries.length === 0 ? "week" : ""
+                                active: panels.filled
                                 visible: active
                                 x: panels.fillX
                                 y: panels.fillY
-                                width: page.sideWidth
-                                height: panels.height - y
-                                sourceComponent: page.shot !== null ? shotTile : trying ? pickTile : weekPanel
+                                // Alone under the hero, it has the whole width.
+                                width: page.beside || page.paired && (panels.worlds > 0 || panels.friendsBoxed) ? page.sideWidth : page.usable
+                                height: panels.room - y
+                                sourceComponent: kind === "shots" ? shotTiles : kind === "pick" ? pickTile : weekPanel
 
                                 Component {
-                                    id: shotTile
-                                    HomeShot {
-                                        id: newest
-                                        objectName: "homeShot"
-                                        shot: page.shot
-                                        place: page.placeOf(page.shot)
-                                        onOpened: page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
-                                        onActiveFocusChanged: if (activeFocus) page.reveal(newest)
+                                    id: shotTiles
+                                    Item {
+                                        id: tiles
+                                        // Two when both can be seen whole.
+                                        readonly property bool wide: width > height * 2.6
+                                        readonly property int shown: page.sideShots > 1 && (wide || height >= 330) ? 2 : 1
+
+                                        Repeater {
+                                            model: page.bestShots.slice(0, tiles.shown)
+
+                                            HomeShot {
+                                                id: tile
+                                                required property var modelData
+                                                required property int index
+                                                objectName: "homeShot" + (index > 0 ? index : "")
+                                                x: tiles.wide ? index * (width + page.gap) : 0
+                                                y: tiles.wide ? 0 : index * (height + page.gap)
+                                                width: tiles.wide ? (tiles.width - (tiles.shown - 1) * page.gap) / tiles.shown : tiles.width
+                                                height: tiles.wide ? tiles.height : (tiles.height - (tiles.shown - 1) * page.gap) / tiles.shown
+                                                shot: modelData
+                                                place: page.placeOf(modelData)
+                                                onOpened: page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
+                                                onActiveFocusChanged: if (activeFocus) page.reveal(tile)
+                                            }
+                                        }
                                     }
                                 }
 
@@ -1030,6 +1165,8 @@ FocusScope {
                     Component.onCompleted: page.shelf = this
                     width: parent.width
                     visible: page.shelfInstances.length > 0 && !page.smallLibrary
+                    // Which packs it has is known once the worlds have been read.
+                    opacity: Feed.scanned === false ? 0 : 1
                     gutter: page.gutter
                     instances: page.shelfInstances
                     friends: page.friends
@@ -1045,8 +1182,9 @@ FocusScope {
                     readonly property var own: page.smallLibrary ? page.shelfInstances : []
                     x: page.gutter
                     width: page.usable
-                    height: Math.max(ownRow.visible ? 42 + Math.round(page.placeWidth * 9 / 16) + 56 : 0, picksRow.visible || shotsRow.active ? picksRow.height : 0)
-                    visible: page.smallLibrary && (own.length > 0 || picksRow.shown || shotsRow.active)
+                    height: Math.max(ownRow.visible ? 42 + Math.round(page.placeWidth * 9 / 16) + 56 : 0, picksRow.visible || shotsRow.active ? picksRow.height : 0, page.ownFirst ? ownShots.height : 0)
+                    visible: page.smallLibrary && (own.length > 0 || picksRow.shown || shotsRow.active || page.ownFirst)
+                    opacity: Feed.scanned === false || !page.shotsKnown ? 0 : 1
                     // The keyboard stays here until there is something to go to.
                     function waitForPicks() {
                         few.forceActiveFocus()
@@ -1090,15 +1228,34 @@ FocusScope {
                             }
                         }
                     }
+                    Loader {
+                        id: ownShots
+                        active: page.ownFirst
+                        height: active ? 42 + Math.round(page.shotWidth * 9 / 16) + 56 : 0
+                        width: page.heroWidth
+                        sourceComponent: HomeShots {
+                            objectName: "homeOwnShots"
+                            shots: page.rowShots
+                            across: 3
+                            cardWidth: page.shotWidth
+                            between: page.gap
+                            placeOf: shot => page.placeOf(shot)
+                            onOpened: page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
+                            onArrived: card => page.reveal(card)
+                        }
+                    }
                     HomePicks {
                         id: picksRow
                         objectName: "homePicksRoot"
                         Component.onCompleted: page.picksRow = this
-                        x: few.own.length * page.placeStep
+                        x: page.ownFirst ? page.heroWidth + page.gap : few.own.length * page.placeStep
                         width: page.usable - x
+                        listed: page.ownFirst
+                        listHeight: Math.round(page.shotWidth * 9 / 16) + 52
+                        onArrived: line => page.reveal(line)
                         height: implicitHeight
                         visible: shown
-                        across: page.places - few.own.length
+                        across: page.ownFirst ? 4 : page.places - few.own.length
                         leads: page.pickLeads
                         cardWidth: page.placeWidth
                         between: page.placeStep - page.placeWidth
@@ -1122,9 +1279,10 @@ FocusScope {
                         sourceComponent: HomeShots {
                             objectName: "homeShots"
                             // Without the one that has a place of its own beside the hero, and the cover.
-                            shots: page.heroInstance === null ? [] : page.taken.screenshots.all.slice(0, across + 2).filter(s => !page.isCover(s) && (page.shot === null || s.shotId !== page.shot.shotId))
-                            across: picksRow.across
-                            cardWidth: picksRow.cardWidth
+                            shots: page.ownFirst ? [] : page.rowShots
+                            across: page.ownFirst ? 1 : picksRow.across
+                            cardWidth: page.ownFirst ? picksRow.width : picksRow.cardWidth
+                            noteHeight: page.ownFirst ? Math.round(page.shotWidth * 9 / 16) : 0
                             between: picksRow.between
                             placeOf: shot => page.placeOf(shot)
                             Component.onCompleted: Qt.callLater(() => { if (shotsRow.active) picksRow.aside = true })

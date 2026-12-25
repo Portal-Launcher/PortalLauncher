@@ -42,6 +42,7 @@ HomeRow {
     Accessible.description: !entry || !instance ? "" : isServer ? qsTr("%1, in %2").arg(entry.address.toLowerCase()).arg(instance.name) : modeLabel.length > 0 ? qsTr("%1, in %2").arg(modeLabel).arg(instance.name) : instance.name
 
     Loader {
+        active: !row.plain
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         width: 32
@@ -85,6 +86,7 @@ HomeRow {
     }
 
     Column {
+        visible: !row.plain
         x: 52
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(40, trailing.x - x - 12)
@@ -120,6 +122,7 @@ HomeRow {
     // When a world was last played, or who is on a server.
     Row {
         id: trailing
+        visible: !row.plain
         x: row.width - 10 - Math.max(row.marked ? 32 : 0, width)
         anchors.verticalCenter: parent.verticalCenter
         opacity: row.marked ? 0 : 1
@@ -146,6 +149,7 @@ HomeRow {
     // The play mark shows where a click goes. While the instance is starting
     // or running it becomes the real control, so the game can be stopped here.
     Rectangle {
+        z: 1
         visible: (row.hot || row.current) && !row.busy
         anchors.right: parent.right
         anchors.rightMargin: 10
@@ -165,6 +169,7 @@ HomeRow {
     }
     Loader {
         id: stopLoader
+        z: 1
         active: row.busy
         visible: active
         anchors.right: parent.right
@@ -177,6 +182,7 @@ HomeRow {
     }
 
     Rectangle {
+        z: 1
         visible: row.instance !== null && row.instance.launching
         x: 10
         anchors.bottom: parent.bottom
