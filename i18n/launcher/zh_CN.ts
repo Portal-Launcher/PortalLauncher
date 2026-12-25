@@ -13559,18 +13559,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1 个整合包邀请待处理</translation>
     </message>
     <message>
-        <source>%1 in %2 instances</source>
-        <translation>%2 个实例中有 %1</translation>
-    </message>
-    <message>
-        <source>%1 has a pack update</source>
-        <translation>%1 有整合包更新</translation>
-    </message>
-    <message>
-        <source>%1 packs have an update</source>
-        <translation>%1 个整合包有更新</translation>
-    </message>
-    <message>
         <source>%1 left on %2</source>
         <translation>%2 剩余 %1</translation>
     </message>
@@ -13597,18 +13585,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>A shared pack</source>
         <translation>一个共享整合包</translation>
-    </message>
-    <message>
-        <source>Updating now; the queue has each file</source>
-        <translation>正在更新，每个文件的进度都在队列中</translation>
-    </message>
-    <message>
-        <source>Version %1 is ready.</source>
-        <translation>版本 %1 已就绪。</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is out.</source>
-        <translation>整合包有新版本了。</translation>
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
@@ -13647,28 +13623,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>加入整合包</translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation>更新</translation>
-    </message>
-    <message>
-        <source>Update all</source>
-        <translation>全部更新</translation>
-    </message>
-    <message>
         <source>Free up space</source>
         <translation>释放空间</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>%Ln 个 Mod 更新</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln 个更新</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13807,16 +13763,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>开始游戏时会先下载 %1。</translation>
     </message>
     <message>
-        <source>Playing now, %1 in the last seven days</source>
-        <translation>正在游戏，最近七天玩了 %1</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>正在游戏</translation>
-    </message>
-    <message>
-        <source>%1, %2 in the last seven days</source>
-        <translation>%1，最近七天玩了 %2</translation>
     </message>
     <message>
         <source>%1 is playing this now</source>
@@ -13853,6 +13801,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Not played yet</source>
         <translation>还没玩过</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1，在 %3 玩了 %2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1，玩了 %2</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -14159,8 +14117,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HomeShot</name>
     <message>
-        <source>Newest screenshot</source>
-        <translation>最新截图</translation>
+        <source>Screenshot</source>
+        <translation>截图</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -14322,6 +14280,23 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
         <translation>Prism、MultiMC、CurseForge、Modrinth App 等</translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln 人在线</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <translation>离线</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
     </message>
 </context>
 <context>
@@ -27827,6 +27802,22 @@ Your own files are never modified.</source>
     <message>
         <source>Portal %1</source>
         <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>%1 left on %2</source>
+        <translation>%2 剩余 %1</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice and make room.</source>
+        <translation>找出重复存储的 Mod 和整合包，腾出空间。</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>释放空间</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>
