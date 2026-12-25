@@ -72,6 +72,50 @@ class SnowFieldTest : public QObject {
         QVERIFY(pile.flakes().size() <= size_t(Portal::Snow::kMostFlakes));
     }
 
+    void theBanksStayLow()
+    {
+        // The words of the last row begin some 50 pixels above the edge.
+        Pile pile = page(1280, 720);
+        pile.away(10000);
+        run(pile, 60);
+        for (int i = 0; i < pile.columns(); i++)
+            QVERIFY2(pile.top(i) < 16, qPrintable(QString::number(i)));
+    }
+
+    void aSweepThrowsPowderToItsEnd()
+    {
+        // Across a full 2560x1440 window, where the most falls.
+        Pile pile = page(853, 480);
+        pile.away(1000);
+        run(pile, 20);
+        const auto loose = [&pile] {
+            return std::count_if(pile.flakes().begin(), pile.flakes().end(), [](const auto& flake) { return flake.loose; });
+        };
+        QCOMPARE(loose(), 0);
+        for (int i = 0; i <= 45; i++) {
+            pile.step(1.0F / 60, QPointF(30 + i * 17, 476));
+            if (i % 9 != 8)
+                continue;
+            const float at = 30 + float(i) * 17;
+            const auto there = std::count_if(pile.flakes().begin(), pile.flakes().end(), [at](const auto& flake) { return flake.loose && std::abs(flake.x - at) < 60; });
+            QVERIFY2(there > 20, qPrintable(QString::number(i)));
+        }
+        QVERIFY(loose() <= Portal::Snow::kMostPowder);
+        run(pile, 3);
+        QCOMPARE(loose(), 0);
+    }
+
+    void itSnowedMeanwhile()
+    {
+        Pile pile = page();
+        const float before = average(pile, 0, pile.columns());
+        pile.later(600);
+        pile.step(1.0F / 60, std::nullopt);
+        QVERIFY(average(pile, 0, pile.columns()) < pile.full(200));
+        run(pile, 3);
+        QVERIFY(average(pile, 0, pile.columns()) > before * 2);
+    }
+
     void noSlopeStaysSteep()
     {
         Pile pile = page();
@@ -116,6 +160,8 @@ class SnowFieldTest : public QObject {
         pile.resize(700, 300);
         QCOMPARE(pile.top(200), before);
         QCOMPARE(pile.columns(), 701);
+        // The new part is as full as the edge was.
+        QVERIFY(pile.top(600) > pile.full(600) * 0.8F);
         pile.resize(100, 300);
         run(pile, 1, QPointF(500, 299));
         pile.resize(0, 0);

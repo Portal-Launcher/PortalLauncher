@@ -754,7 +754,10 @@ FocusScope {
     function snowed(seconds) {
         snowFront.item.pass(seconds)
     }
-    readonly property bool snowing: Settings.snow && !Theme.reduceMotion && Winter.now()
+    // Looked at again whenever Portal is, so a launcher left open does not snow on after January 15.
+    property bool winter: Winter.now()
+    onWatchedChanged: winter = Winter.now()
+    readonly property bool snowing: Settings.snow && !Theme.reduceMotion && winter
     Loader {
         id: snowBehind
         anchors.fill: parent
@@ -1538,6 +1541,9 @@ FocusScope {
     Connections {
         target: Pace
         enabled: rest.quiet
-        function onLastInputChanged() { rest.quiet = false }
+        function onLastInputChanged() {
+            rest.quiet = false
+            page.winter = Winter.now()
+        }
     }
 }

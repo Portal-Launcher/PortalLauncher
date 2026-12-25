@@ -159,6 +159,8 @@ After 2.3.1.
   page with the pile, one behind it with most of the flakes, so that words stay easy to read.
 - It takes no clicks and no hovers from what lies under it. It rests with a game or another window in front, after two
   minutes without the pointer, with Reduce motion, and without a graphics card.
+- It moves once for every picture of the window (`updatePolish`), and once for every second one on a 144 Hz screen.
+- The banks stay under 50 pixels, so that they don't cover the names of the last row.
 
 ### The Christmas badge
 
