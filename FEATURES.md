@@ -50,7 +50,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Where.** Statistics, and your profile.
 
-**Files.** `launcher/lifetime/`, `people/LifeLine.qml`, `people/LifeSources.qml`. Service: the `card` and `life` parts of `/me/later`.
+**Files.** `launcher/lifetime/`, `people/LifeLine.qml`, `people/LifeCounts.qml`, `people/LifeSources.qml`. Service: the `card` and `life` parts of `/me/later`.
 
 **Take it out.** Remove those files, the lifetime panel in `StatsPage.qml` and the hours in `ProfilePage.qml`. Statistics is then as it was.
 

@@ -6672,8 +6672,8 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Merry Christmas</source>
-        <translation>メリークリスマス</translation>
+        <source>Happy holidays</source>
+        <translation>ハッピーホリデー</translation>
     </message>
     <message>
         <source>ZambieD&apos;s picks for today</source>
