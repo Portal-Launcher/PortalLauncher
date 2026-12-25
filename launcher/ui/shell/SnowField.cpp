@@ -441,6 +441,35 @@ void Pile::burst(float speed)
     m_flakes.push_back(hat);
 }
 
+// A slope steeper than snow holds runs down, and every edge softens a little.
+void Pile::settle(float dt)
+{
+    constexpr float hold = 0.85F;
+    const float share = std::min(0.45F, dt * 14);
+    const int last = columns() - 1;
+    const auto run = [this, share](int i) {
+        const float apart = m_top[size_t(i)] - m_top[size_t(i) + 1];
+        const float over = std::abs(apart) - hold;
+        if (over <= 0)
+            return;
+        const float moved = std::copysign(over * share, apart);
+        m_top[size_t(i)] -= moved;
+        m_top[size_t(i) + 1] += moved;
+    };
+    // Once from each side, so that it leans to neither.
+    for (int i = 0; i < last; i++)
+        run(i);
+    for (int i = last - 1; i >= 0; i--)
+        run(i);
+    const float soft = std::min(0.2F, dt * 0.5F);
+    float before = m_top[0];
+    for (int i = 1; i < last; i++) {
+        const float now = m_top[size_t(i)];
+        m_top[size_t(i)] += soft * ((before + m_top[size_t(i) + 1]) / 2 - now);
+        before = now;
+    }
+}
+
 // The pointer goes through it like a broom with a round end. Some of what was there is pushed along in front, some is
 // thrown up and lies down where it lands, and the rest is gone.
 void Pile::sweep(float dt, QPointF to)
