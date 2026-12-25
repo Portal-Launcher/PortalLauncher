@@ -173,7 +173,6 @@ ProfileSection {
         required property var guests
         required property var said
         property string mark
-        readonly property bool small: said.to > 0
         signal replied()
         signal moreAsked(var from)
         width: parent ? parent.width : 0
