@@ -327,7 +327,7 @@ class DiscoverFrontTest : public QObject {
                 QCOMPARE(found.at(0), QString(first ? "xmas-mods" : "xmas-winter"));
                 found.sort();
                 QCOMPARE(found, first ? christmas : winter);
-                QCOMPARE(picks.weekTitle, QString(first ? "Merry Christmas" : "ZambieD's winter picks"));
+                QCOMPARE(picks.weekTitle, QString(first ? "Happy holidays" : "ZambieD's winter picks"));
             }
         }
     }
