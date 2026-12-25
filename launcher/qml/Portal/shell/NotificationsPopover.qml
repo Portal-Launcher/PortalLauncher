@@ -307,7 +307,7 @@ Popover {
                             extent: 28
                             iconName: "x"
                             iconSize: 13
-                            tip: qsTr("Put away")
+                            tip: qsTr("Dismiss")
                             onClicked: row.putAway()
 
                             Behavior on opacity {
@@ -360,7 +360,7 @@ Popover {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 50
-                text: pop.friendsOn ? qsTr("Invites, updates and what needs a look show up here.") : qsTr("Updates and what needs a look show up here.")
+                text: pop.friendsOn ? qsTr("Invites, updates and problems show up here.") : qsTr("Updates and problems show up here.")
                 role: "small"
                 color: Theme.textDim
             }

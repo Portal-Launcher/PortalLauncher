@@ -840,8 +840,8 @@ QList<Finding> analyze(const QString& logText)
                 addCulprit(f, askers.next().captured(1));
             f.title = QObject::tr("Some mods want different versions of %1").arg(bundled.captured(1));
             f.explanation = f.culprits.isEmpty()
-                                ? QObject::tr("They carry it inside them, and no version suits them all.")
-                                : QObject::tr("These carry it inside them, and no version suits them all: %1.").arg(listed(f.culprits));
+                                ? QObject::tr("They include it themselves, and no version works for all of them.")
+                                : QObject::tr("These include it themselves, and no version works for all of them: %1.").arg(listed(f.culprits));
             f.suggestion = QObject::tr("Update these mods. If that does not help, play without one of them.");
             findings.append(f);
         }

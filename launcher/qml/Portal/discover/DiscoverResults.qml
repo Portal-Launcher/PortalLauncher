@@ -299,8 +299,8 @@ Item {
                 Label {
                     text: !parent.visible ? ""
                         : Discover.moreFailed.problem === "offline" ? qsTr("The rest could not be loaded without a connection.")
-                        : Discover.moreFailed.problem === "rateLimited" ? qsTr("%1 asked for a short break. There is more to see.").arg(Discover.moreFailed.sources.join(qsTr(" and ")))
-                        : qsTr("%1 stopped answering. There is more to see.").arg(Discover.moreFailed.sources.join(qsTr(" and ")))
+                        : Discover.moreFailed.problem === "rateLimited" ? qsTr("%1 is limiting requests right now. There are more results.").arg(Discover.moreFailed.sources.join(qsTr(" and ")))
+                        : qsTr("%1 stopped answering. There are more results.").arg(Discover.moreFailed.sources.join(qsTr(" and ")))
                     color: Theme.textMuted
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -441,14 +441,14 @@ Item {
         title: host.link !== "" ? host.linkRead.title : host.address ? qsTr("Portal cannot open that link") : host.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(host.appliedQuery) : qsTr("Nothing fits these filters")
         detail: {
             if (host.link !== "")
-                return host.context !== null ? qsTr("Its page opens for %1. Nothing is added until you say so there.").arg(host.context.name)
-                                             : qsTr("Nothing is downloaded until you say so on the next page.")
+                return host.context !== null ? qsTr("Opens its page, where you can add it to %1.").arg(host.context.name)
+                                             : qsTr("Opens its page, where you can install it.")
             if (host.address)
                 return qsTr("Links to a project on Modrinth or CurseForge open here, and so does a link that ends in .mrpack or .zip. For anything else, search by its name.")
             const where = qsTr("%1 on %2").arg(host.typeLabel).arg(host.sourceText)
             if (host.suggestions.length === 0)
-                return qsTr("Looked through %1. Check the spelling, or try a shorter search.").arg(where)
-            return qsTr("Looked through %1. Loosening one of these usually helps.").arg(where)
+                return qsTr("Searched %1. Check the spelling, or try a shorter search.").arg(where)
+            return qsTr("Searched %1. Try removing a filter.").arg(where)
         }
 
         Repeater {

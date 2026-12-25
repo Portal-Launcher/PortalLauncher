@@ -562,7 +562,7 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
     if (certificate)
         signature = sign(certificate->privateKey, signInText(BuildConfig.PORTAL_API_AUDIENCE, challenge, m_id));
     if (signature.isEmpty() || textures.isEmpty()) {
-        fail(tr("Minecraft's services answered with something Portal does not know."));
+        fail(tr("Portal couldn't read the answer from Minecraft's services."));
         return;
     }
     QJsonObject body{

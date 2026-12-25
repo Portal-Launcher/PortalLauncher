@@ -82,7 +82,7 @@ Dialog {
 
     width: Math.min(620, roomWide - 48)
     title: isCrash ? qsTr("Portal closed unexpectedly") : qsTr("Portal's log")
-    subtitle: isCrash ? whenLine : qsTr("Everything Portal noted since it started. Helpful to whoever is helping you.")
+    subtitle: isCrash ? whenLine : qsTr("Everything Portal logged since it started. Share it when you ask for help.")
 
     Connections {
         target: Diagnostics
@@ -104,7 +104,7 @@ Dialog {
         }
         function onCopied(what) {
             if (what === dialog.what)
-                App.toast("success", isCrash ? qsTr("Report copied") : qsTr("Log copied"), qsTr("With your names and sign-in taken out."))
+                App.toast("success", isCrash ? qsTr("Report copied") : qsTr("Log copied"), qsTr("Your names and sign-in were removed."))
         }
     }
 
@@ -171,7 +171,7 @@ Dialog {
     // The text itself, as it would leave.
     Label {
         width: parent.width
-        text: dialog.preparing ? qsTr("Preparing, and taking out what names you…")
+        text: dialog.preparing ? qsTr("Removing personal details…")
             : dialog.error.length > 0 ? dialog.error
             : dialog.lines > dialog.shownLines ? qsTr("What is shared: %1. The first %2 are shown here.").arg(qsTr("%Ln lines", "", dialog.lines)).arg(dialog.shownLines)
             : qsTr("What is shared: %1, all shown here.").arg(qsTr("%Ln lines", "", dialog.lines))

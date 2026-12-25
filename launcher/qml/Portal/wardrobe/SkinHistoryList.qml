@@ -227,12 +227,12 @@ Item {
 
                     Label {
                         width: parent.width
-                        text: qsTr("Skins from before Portal kept this")
+                        text: qsTr("Add older skins")
                         role: "strong"
                     }
                     Label {
                         width: parent.width
-                        text: qsTr("Portal's skins folder and other launchers on this PC may have some. They come in without dates.")
+                        text: qsTr("Portal's skins folder and other launchers on this PC may have some. They're added without dates.")
                         role: "small"
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
@@ -386,7 +386,7 @@ Item {
                             if (row.legacy)
                                 bits.push(qsTr("Old 64 by 32 layout"))
                             if (row.shelfSkinId !== "")
-                                bits.push(qsTr("On your shelf"))
+                                bits.push(qsTr("In your wardrobe"))
                             return bits.join(", ")
                         }
                         role: "meta"
@@ -476,8 +476,8 @@ Item {
                : panel.phase === "ready" ? qsTr("No skins in the history yet")
                : qsTr("Sign in to keep a history of your skins")
         detail: panel.phase === "offline" ? qsTr("An offline account has no skin on Minecraft's servers, so there is nothing to keep. Switch to a Microsoft account to see the skins it wore.")
-                : panel.phase === "ready" ? qsTr("From now on Portal adds a skin here each time it sees %1 wearing one. Skins from before can come from this PC: Portal's skins folder and other launchers may have some.").arg(panel.who)
-                : qsTr("Portal keeps the skins your Microsoft account wears, in a list that stays on this PC.")
+                : panel.phase === "ready" ? qsTr("From now on Portal adds each skin it sees %1 wearing. You can also add older ones from Portal's skins folder and other launchers on this PC.").arg(panel.who)
+                : qsTr("Portal saves the skins your Microsoft account wears in a list on this PC.")
 
         Button {
             objectName: "historyEmptyAction"

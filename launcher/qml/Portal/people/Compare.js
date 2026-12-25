@@ -6,31 +6,31 @@
 
 // The counts by what they are about, those the two figures have something to do for first.
 const groups = [
-    { name: QT_TR_NOOP("On the way"), keys: ["flown", "walked", "sailed", "ridden", "swum", "jumped"] },
+    { name: QT_TR_NOOP("Travel"), keys: ["flown", "walked", "sailed", "ridden", "swum", "jumped"] },
     { name: QT_TR_NOOP("Building"), keys: ["mined", "placed", "crafted", "enchanted"] },
-    { name: QT_TR_NOOP("Out in the world"), keys: ["killed", "raids", "fished", "bred", "traded", "slept", "advancements", "deaths"] }
+    { name: QT_TR_NOOP("Adventure"), keys: ["killed", "raids", "fished", "bred", "traded", "slept", "advancements", "deaths"] }
 ]
 // `rare`: too seldom to say by the hour, so by a hundred of them. `of`: what more of it is, more, farther, longer or more often. The two sentences end in that: "twice as far".
 const counts = {
-    flown: { name: QT_TR_NOOP("On wings"), of: "far", act: "wings", you: QT_TR_NOOP("You flew %1."), they: QT_TR_NOOP("%1 flew %2.") },
-    walked: { name: QT_TR_NOOP("On foot"), of: "far", act: "walk", you: QT_TR_NOOP("You walked %1."), they: QT_TR_NOOP("%1 walked %2.") },
+    flown: { name: QT_TR_NOOP("Flying with elytra"), of: "far", act: "wings", you: QT_TR_NOOP("You flew %1."), they: QT_TR_NOOP("%1 flew %2.") },
+    walked: { name: QT_TR_NOOP("Walking"), of: "far", act: "walk", you: QT_TR_NOOP("You walked %1."), they: QT_TR_NOOP("%1 walked %2.") },
     sailed: { name: QT_TR_NOOP("By boat"), of: "far", act: "sit", you: QT_TR_NOOP("You sailed %1."), they: QT_TR_NOOP("%1 sailed %2.") },
-    ridden: { name: QT_TR_NOOP("On rails and hooves"), of: "far", act: "sit", you: QT_TR_NOOP("You rode %1."), they: QT_TR_NOOP("%1 rode %2.") },
-    swum: { name: QT_TR_NOOP("Under water"), of: "far", you: QT_TR_NOOP("You swam %1."), they: QT_TR_NOOP("%1 swam %2.") },
+    ridden: { name: QT_TR_NOOP("Riding"), of: "far", act: "sit", you: QT_TR_NOOP("You rode %1."), they: QT_TR_NOOP("%1 rode %2.") },
+    swum: { name: QT_TR_NOOP("Swimming"), of: "far", you: QT_TR_NOOP("You swam %1."), they: QT_TR_NOOP("%1 swam %2.") },
     jumped: { name: QT_TR_NOOP("Jumps"), of: "often", act: "jump", you: QT_TR_NOOP("You jumped %1."), they: QT_TR_NOOP("%1 jumped %2.") },
     mined: { name: QT_TR_NOOP("Blocks mined"), you: QT_TR_NOOP("You mined %1."), they: QT_TR_NOOP("%1 mined %2.") },
     placed: { name: QT_TR_NOOP("Blocks placed"), you: QT_TR_NOOP("You placed %1."), they: QT_TR_NOOP("%1 placed %2.") },
-    crafted: { name: QT_TR_NOOP("Things made"), you: QT_TR_NOOP("You made %1."), they: QT_TR_NOOP("%1 made %2.") },
-    enchanted: { name: QT_TR_NOOP("Things enchanted"), you: QT_TR_NOOP("You enchanted %1."), they: QT_TR_NOOP("%1 enchanted %2.") },
-    killed: { name: QT_TR_NOOP("Monsters beaten"), you: QT_TR_NOOP("You beat %1."), they: QT_TR_NOOP("%1 beat %2.") },
-    raids: { name: QT_TR_NOOP("Villages defended"), rare: true, you: QT_TR_NOOP("You defended %1."), they: QT_TR_NOOP("%1 defended %2.") },
-    fished: { name: QT_TR_NOOP("Fish landed"), you: QT_TR_NOOP("You landed %1."), they: QT_TR_NOOP("%1 landed %2.") },
-    bred: { name: QT_TR_NOOP("Animals raised"), you: QT_TR_NOOP("You raised %1."), they: QT_TR_NOOP("%1 raised %2.") },
-    traded: { name: QT_TR_NOOP("Villager deals"), you: QT_TR_NOOP("You struck %1."), they: QT_TR_NOOP("%1 struck %2.") },
+    crafted: { name: QT_TR_NOOP("Items crafted"), you: QT_TR_NOOP("You made %1."), they: QT_TR_NOOP("%1 made %2.") },
+    enchanted: { name: QT_TR_NOOP("Items enchanted"), you: QT_TR_NOOP("You enchanted %1."), they: QT_TR_NOOP("%1 enchanted %2.") },
+    killed: { name: QT_TR_NOOP("Monsters killed"), you: QT_TR_NOOP("You beat %1."), they: QT_TR_NOOP("%1 beat %2.") },
+    raids: { name: QT_TR_NOOP("Raids won"), rare: true, you: QT_TR_NOOP("You defended %1."), they: QT_TR_NOOP("%1 defended %2.") },
+    fished: { name: QT_TR_NOOP("Fish caught"), you: QT_TR_NOOP("You caught %1."), they: QT_TR_NOOP("%1 caught %2.") },
+    bred: { name: QT_TR_NOOP("Animals bred"), you: QT_TR_NOOP("You raised %1."), they: QT_TR_NOOP("%1 raised %2.") },
+    traded: { name: QT_TR_NOOP("Villager trades"), you: QT_TR_NOOP("You made %1 trades."), they: QT_TR_NOOP("%1 made %2 trades.") },
     slept: { name: QT_TR_NOOP("Nights slept"), rare: true, you: QT_TR_NOOP("You slept through %1."), they: QT_TR_NOOP("%1 slept through %2.") },
     advancements: { name: QT_TR_NOOP("Advancements"), rare: true, you: QT_TR_NOOP("You earned %1."), they: QT_TR_NOOP("%1 earned %2.") },
     // Nobody is ahead in this one.
-    deaths: { name: QT_TR_NOOP("Deaths"), of: "often", even: true, rare: true, you: QT_TR_NOOP("You got back up %1."), they: QT_TR_NOOP("%1 got back up %2.") },
+    deaths: { name: QT_TR_NOOP("Deaths"), of: "often", even: true, rare: true, you: QT_TR_NOOP("You died %1."), they: QT_TR_NOOP("%1 died %2.") },
     hours: { of: "long", you: QT_TR_NOOP("You have played %1."), they: QT_TR_NOOP("%1 has played %2.") }
 }
 // Closer than this is as good as the same: neither is ahead.
@@ -139,7 +139,7 @@ function chapters(me, them, pack, each) {
                  mine: PeopleWords.day(m), theirs: PeopleWords.day(t), mineFull: PeopleWords.day(m), theirsFull: PeopleWords.day(t), lead: same ? "" : m < t ? "me" : "them" }
     }).sort((x, y) => Math.min(x.me, x.them) - Math.min(y.me, y.them))
     if (firsts.length > 0)
-        out.push({ name: qsTr("Who was there first"), rows: firsts })
+        out.push({ name: qsTr("Who did it first"), rows: firsts })
 
     const years = side => (side.hours && side.hours.years) || null
     const my = years(me)
@@ -156,7 +156,7 @@ function chapters(me, them, pack, each) {
         // The years share one measure, so the fullest of them all is the longest bar.
         if (all.length > 1)
             out.push({ name: qsTr("Hours, year by year"), rows: all.map(y => Object.assign(row("year-" + y, y, my[y] || 0, their[y] || 0, { kind: "hours", year: true }), { most: most }))
-                .concat(before >= 3600 || theirsBefore >= 3600 ? [Object.assign(row("year-before", qsTr("Earlier, or without a date"), before, theirsBefore, { kind: "hours", year: true, even: true, loose: true }), { most: 0 })] : []) })
+                .concat(before >= 3600 || theirsBefore >= 3600 ? [Object.assign(row("year-before", qsTr("Earlier or undated"), before, theirsBefore, { kind: "hours", year: true, even: true, loose: true }), { most: 0 })] : []) })
     }
     return out
 }
@@ -201,7 +201,7 @@ function sentence(r, name) {
         return ""
     const mine = r.lead === "me"
     if (r.kind === "first")
-        return !r.lead ? qsTr("On the very same day.") : mine ? qsTr("You were there %1 before %2.").arg(apart(r.them - r.me)).arg(name) : qsTr("%1 was there %2 before you.").arg(name).arg(apart(r.me - r.them))
+        return !r.lead ? qsTr("On the very same day.") : mine ? qsTr("You did this %1 before %2.").arg(apart(r.them - r.me)).arg(name) : qsTr("%1 did this %2 before you.").arg(name).arg(apart(r.me - r.them))
     if (r.mineFull === r.theirsFull)
         return qsTr("Exactly the same.")
     const high = Math.max(r.me, r.them)
@@ -213,7 +213,7 @@ function sentence(r, name) {
         return my ? qsTr("Only you so far.") : qsTr("Only %1 so far.").arg(name)
     const ratio = high / low
     if (ratio <= kClose)
-        return qsTr("Neck and neck.")
+        return qsTr("Almost the same.")
     if (r.year)
         return my ? qsTr("You played %1 that year.").arg(degree(ratio, "long")) : qsTr("%1 played %2 that year.").arg(name).arg(degree(ratio, "long"))
     const about = counts[r.key]
@@ -239,20 +239,20 @@ function edge(r, name) {
     if (low <= 0)
         return qsTr("Only %1").arg(r.me > r.them ? qsTr("you") : name)
     if (high / low <= kClose)
-        return qsTr("Neck and neck")
+        return qsTr("Almost the same")
     return qsTr("%1, %2").arg(who).arg(degree(high / low, r.year ? "long" : counts[r.key].of))
 }
 
 // What the difference is like, where there is something it is like.
 function gap(r) {
     if (r && r.kind === "count" && r.each)
-        return qsTr("Counted over the hours in your own worlds, without servers.")
+        return qsTr("Based on time in your own worlds, not on servers.")
     if (!r || r.kind !== "count" || r.me === null || r.them === null || !counts[r.key])
         return ""
     if (!r.lead)
         return ""
     const about = PeopleWords.trait(r.key, Math.abs(r.me - r.them))
-    return about && about.like ? qsTr("Between you: %1").arg(about.like.replace(/^(A|From|More|Farther|To) /, first => first.toLowerCase())) : ""
+    return about && about.like ? qsTr("Difference: %1").arg(about.like.replace(/^(A|From|More|Farther|To) /, first => first.toLowerCase())) : ""
 }
 
 // What the page opens on: something the two can act out, and of those the one an hour of theirs differs in most.

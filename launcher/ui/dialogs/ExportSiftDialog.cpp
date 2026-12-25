@@ -28,7 +28,7 @@ ExportSiftDialog::ExportSiftDialog(QWidget* parent, const SecretScan::Result& se
     setWindowTitle(tr("These may hold something private"));
     resize(560, 380);
     auto* layout = new QVBoxLayout(this);
-    layout->addWidget(paragraph(tr("These files stay on this PC. Tick one to include it anyway."), this));
+    layout->addWidget(paragraph(tr("These files stay on this PC. Select one to include it anyway."), this));
     m_list->setAccessibleName(windowTitle());
     m_list->setWordWrap(true);
     for (const SecretScan::Found& found : secrets.found) {

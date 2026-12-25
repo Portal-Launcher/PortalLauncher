@@ -160,7 +160,7 @@ Dialog {
         visible: dialog.plan.running === true
         width: parent.width
         wrapMode: Text.WordWrap
-        text: qsTr("%1 is running. They go in now and load the next time it starts.").arg(dialog.where)
+        text: qsTr("%1 is running. New files load the next time it starts.").arg(dialog.where)
         role: "small"
         color: Theme.warning
     }
@@ -248,14 +248,14 @@ Dialog {
 
     Section {
         visible: (dialog.plan.there || []).length > 0
-        text: qsTr("Already there, left as they are")
+        text: qsTr("Already installed")
     }
     Label {
         visible: (dialog.plan.there || []).length > 0
         width: parent.width
         wrapMode: Text.WordWrap
         maximumLineCount: 4
-        text: (dialog.plan.there || []).map(r => r.title).join(", ") + (dialog.plan.updates > 0 ? "  " + qsTr("(%Ln have an update; Update all on the instance takes them)", "", dialog.plan.updates) : "")
+        text: (dialog.plan.there || []).map(r => r.title).join(", ") + (dialog.plan.updates > 0 ? "  " + qsTr("(%Ln have an update. Use Update all on the instance to get them.)", "", dialog.plan.updates) : "")
         role: "small"
         color: Theme.textMuted
     }
@@ -276,7 +276,7 @@ Dialog {
         visible: (dialog.plan.packs || []).length > 0
         width: parent.width
         wrapMode: Text.WordWrap
-        text: qsTr("Modpacks are made as their own instance: %1").arg((dialog.plan.packs || []).map(r => r.title).join(", "))
+        text: qsTr("Modpacks install as their own instance: %1").arg((dialog.plan.packs || []).map(r => r.title).join(", "))
         role: "small"
         color: Theme.textMuted
     }

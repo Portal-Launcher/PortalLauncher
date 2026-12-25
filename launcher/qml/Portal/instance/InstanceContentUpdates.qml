@@ -113,12 +113,12 @@ Dialog {
     width: Math.min(940, parent ? parent.width - 48 : 940)
     title: {
         const n = rows.filter(o => o.counted).length
-        return n === 0 ? qsTr("Nothing waiting for %1").arg(instance ? instance.name : "") : qsTr("%Ln updates for %2", "", n).arg(instance ? instance.name : "")
+        return n === 0 ? qsTr("No updates for %1").arg(instance ? instance.name : "") : qsTr("%Ln updates for %2", "", n).arg(instance ? instance.name : "")
     }
     subtitle: {
         const s = review.state
-        const looked = s.checkedAt > 0 ? qsTr("Looked %1.").arg(Format.agoInside(s.checkedAt)) : ""
-        return looked + " " + qsTr("Each file is fetched and checked before the one it replaces is touched, and the whole run can be undone from History.")
+        const looked = s.checkedAt > 0 ? qsTr("Checked %1.").arg(Format.agoInside(s.checkedAt)) : ""
+        return looked + " " + qsTr("Each file is checked before it replaces the old one. You can undo the update from History.")
     }
 
     // The pack's own update, when there is one: it decides most of these versions.
@@ -146,7 +146,7 @@ Dialog {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 26 - packButton.width - 10
                 wrapMode: Text.WordWrap
-                text: qsTr("%1 %2 is out. The pack sets the versions of its own mods, so its update comes first; these are what is left after it.").arg(review.packName).arg(review.packVersion)
+                text: qsTr("%1 %2 is out. Update the pack first, because it sets its mods' versions. These updates are for the rest.").arg(review.packName).arg(review.packVersion)
             }
             Button {
                 id: packButton
@@ -180,7 +180,7 @@ Dialog {
             width: parent.width - 22
             wrapMode: Text.WordWrap
             role: "small"
-            text: qsTr("%1 is running. The new files are fetched now and put in place when it closes.").arg(review.instance ? review.instance.name : "")
+            text: qsTr("%1 is running. The new files download now and are installed when it closes.").arg(review.instance ? review.instance.name : "")
         }
     }
 
@@ -284,7 +284,7 @@ Dialog {
                     visible: entry.heads
                     x: 10
                     y: 10
-                    text: entry.group === "packSet" ? qsTr("Set by the pack") : entry.group === "skipped" ? qsTr("Skipped versions") : qsTr("Held")
+                    text: entry.group === "packSet" ? qsTr("Set by the pack") : entry.group === "skipped" ? qsTr("Skipped versions") : qsTr("Pinned")
                     role: "caption"
                     color: Theme.textDim
                 }
@@ -458,7 +458,7 @@ Dialog {
             id: footHover
         }
         Tip {
-            text: review.plan && review.plan.adds && review.plan.adds.length > 2 ? qsTr("Brings in %1").arg(review.plan.adds.map(a => a.title).join(", ")) : footLine.truncated ? footLine.text : ""
+            text: review.plan && review.plan.adds && review.plan.adds.length > 2 ? qsTr("Also installs %1").arg(review.plan.adds.map(a => a.title).join(", ")) : footLine.truncated ? footLine.text : ""
             // Also while the keyboard is on Update, where the whole of it is what is being agreed to.
             shown: footHover.hovered || startButton.visualFocus
         }
@@ -472,16 +472,16 @@ Dialog {
             text: {
                 const p = review.plan
                 if (review.chosenKeys.length === 0)
-                    return qsTr("Nothing chosen yet. Pick the ones to update.")
-                const bits = [qsTr("%Ln chosen", "", review.chosenKeys.length), review.sizeText(p.size)]
+                    return qsTr("Nothing selected yet.")
+                const bits = [qsTr("%Ln selected", "", review.chosenKeys.length), review.sizeText(p.size)]
                 if (p.adds.length > 2)
-                    bits.push(qsTr("brings in %1, %2 and %3 more").arg(p.adds[0].title).arg(p.adds[1].title).arg(p.adds.length - 2))
+                    bits.push(qsTr("also installs %1, %2 and %3 more").arg(p.adds[0].title).arg(p.adds[1].title).arg(p.adds.length - 2))
                 else if (p.adds.length > 0)
-                    bits.push(qsTr("brings in %1").arg(p.adds.map(a => a.title).join(qsTr(" and "))))
+                    bits.push(qsTr("also installs %1").arg(p.adds.map(a => a.title).join(qsTr(" and "))))
                 if (p.drops.length > 0)
                     bits.push(qsTr("%Ln no longer needed", "", p.drops.length))
                 if (p.risky > 0)
-                    bits.push(qsTr("%Ln worth a look first", "", p.risky))
+                    bits.push(qsTr("%Ln to check first", "", p.risky))
                 return bits.filter(b => b.length > 0).join(", ")
             }
         }
@@ -490,7 +490,7 @@ Dialog {
     actions: [
         Button {
             variant: "ghost"
-            text: qsTr("Look again")
+            text: qsTr("Check again")
             iconName: "refresh-cw"
             enabled: review.state.state !== "checking"
             onClicked: Updates.check(review.instanceId)

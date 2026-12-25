@@ -53,7 +53,7 @@ Column {
     Label {
         visible: shelf.items.length === 0 && shelf.said.state !== "loading"
         width: parent.width
-        text: shelf.said.state === "failed" || shelf.said.state === "offline" ? qsTr("Portal can't be reached right now. This fills in by itself when it answers.")
+        text: shelf.said.state === "failed" || shelf.said.state === "offline" ? qsTr("Portal can't be reached right now. This loads when it's back.")
             : qsTr("Nothing new. When a friend wears a new skin or recommends something, it shows up here.")
         color: Theme.textMuted
         wrapMode: Text.WordWrap

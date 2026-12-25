@@ -44,7 +44,7 @@ SettingRow {
         return def.length > 0 ? def : qsTr("empty")
     }
     // "Saved, was ..." must not spell out a key or a password either.
-    describe: secret ? (values => String(values[0] ?? "").length > 0 ? qsTr("one set") : qsTr("empty")) : null
+    describe: secret ? (values => String(values[0] ?? "").length > 0 ? qsTr("set") : qsTr("empty")) : null
 
     notes: [
         SettingsNote {

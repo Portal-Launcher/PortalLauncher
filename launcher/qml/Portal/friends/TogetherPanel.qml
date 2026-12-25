@@ -92,8 +92,8 @@ Column {
             who: modelData.name
             uuid: modelData.uuid || ""
             title: qsTr("%1 wants to join your world").arg(modelData.name)
-            detail: modelData.first ? qsTr("You have not added them on this PC, so Portal asks you once. Let in, they come in without asking from then on.")
-                                    : qsTr("They come into the world you are playing now. You can send them away at any time.")
+            detail: modelData.first ? qsTr("You haven't added them on this PC, so Portal asks you once. If you let them in, they can join without asking from then on.")
+                                    : qsTr("They'll join the world you're playing now. You can remove them at any time.")
             // Counted to when both PCs end the question, so the bar runs out when the answer stops counting.
             timeLeft: modelData.expires > modelData.at ? (modelData.expires - panel.now) / (modelData.expires - modelData.at)
                                                        : 1 - (panel.now - modelData.at) / panel.knockLife
@@ -103,14 +103,14 @@ Column {
                 variant: index === 0 ? "primary" : "secondary"
                 size: "sm"
                 iconName: "door-open"
-                text: qsTr("Let in")
+                text: qsTr("Accept")
                 onClicked: Together.letIn(modelData.id)
             }
             Button {
                 objectName: "knockNotNow"
                 size: "sm"
                 text: qsTr("Not now")
-                tip: qsTr("%1 is told that now is not a good time").arg(modelData.name)
+                tip: qsTr("Tells %1 that now isn't a good time").arg(modelData.name)
                 onClicked: Together.turnAway(modelData.id)
             }
         }
@@ -140,14 +140,14 @@ Column {
              : panel.step === "there" ? qsTr("You are in %1's world").arg(panel.host)
              : panel.step === "failed" ? qsTr("Could not join %1").arg(panel.host) : ""
         detail: panel.step === "asking" ? qsTr("Looking for their world.")
-              : panel.step === "waiting" ? qsTr("They were asked to let you in. The answer comes from their Portal.")
-              : panel.step === "connecting" ? qsTr("Setting up a direct line between your two PCs. On it, each of you can see the other's internet address.")
-              : panel.step === "matching" ? qsTr("The world only takes a game with the same mods, so Portal compares them first. The way in stays open for half an hour.")
+              : panel.step === "waiting" ? qsTr("They need to accept your request.")
+              : panel.step === "connecting" ? qsTr("Connecting your two PCs directly. Each of you can see the other's internet address.")
+              : panel.step === "matching" ? qsTr("You need the same mods to join, so Portal checks them first. You have half an hour to join.")
               : panel.step === "starting" ? (panel.byHand ? qsTr("%1 is already running. In Multiplayer, choose Direct Connection and paste this address.").arg(way.instanceName)
                                                           : qsTr("The game opens and joins by itself. Nothing to type."))
-              : panel.steppedOut ? qsTr("Your game is still open, and so is the way back. In Multiplayer, choose Direct Connection and paste this address.")
-              : panel.step === "there" ? (panel.byHand ? qsTr("If the game loses the world, the address below still leads there.") : "")
-              : panel.step === "failed" ? (panel.visit.problem || qsTr("Something went wrong on the way.")) : ""
+              : panel.steppedOut ? qsTr("Your game is still open. To go back, choose Direct Connection in Multiplayer and paste this address.")
+              : panel.step === "there" ? (panel.byHand ? qsTr("If you lose the connection, use this address to join again.") : "")
+              : panel.step === "failed" ? (panel.visit.problem || qsTr("Something went wrong.")) : ""
 
         extra: [
         LineQuality {
@@ -204,7 +204,7 @@ Column {
             objectName: "visitLeave"
             size: "sm"
             text: panel.step === "failed" ? qsTr("Dismiss") : panel.step === "there" ? qsTr("Disconnect") : qsTr("Cancel")
-            tip: panel.step === "there" ? qsTr("Closes the line to %1. The game shows that the connection was lost.").arg(panel.host) : ""
+            tip: panel.step === "there" ? qsTr("Disconnects you from %1's world.").arg(panel.host) : ""
             onClicked: Together.leave()
         }
     }
@@ -225,7 +225,7 @@ Column {
             urgent: true
             timeLeft: ((modelData.expires || 0) - panel.now) / panel.inviteLife(modelData)
             dismissible: panel.floating
-            dismissTip: qsTr("Keep it for later")
+            dismissTip: qsTr("Save for later")
             onDismissed: ShareFlow.putAside(modelData.id)
 
             // Over another page it folds into the bell by itself once it has been seen and left alone.
@@ -239,7 +239,7 @@ Column {
             title: pack ? qsTr("%1 invites you to a pack").arg(modelData.name) : qsTr("%1 invites you to their world").arg(modelData.name)
             // A pack travels through Modrinth. Saying yes here fetches it as a new instance; the Friends page shows it arrive.
             detail: pack ? (Friends.packsSignedIn ? qsTr("%1. It is added to your library as a new instance.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share"))
-                                                 : qsTr("%1. Shared packs come through Modrinth, so getting it asks you to sign in there.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share")))
+                                                 : qsTr("%1. Shared packs use Modrinth, so you need to sign in there to get it.").arg(modelData.game && modelData.game.name ? modelData.game.name : qsTr("A pack they share")))
                          : (panel.gameLine(modelData.game) || qsTr("They are playing now"))
 
             extra: [
@@ -280,9 +280,9 @@ Column {
         readonly property string place: instance ? qsTr("Your world in %1").arg(instance.name) : qsTr("Your world")
 
         title: here === 0 ? place : qsTr("%1, with %Ln friends in it", "", here).arg(place)
-        detail: Together.audience === "off" ? qsTr("Nobody can join. Friends do not see that it could be joined, and nobody can ask.")
-              : Together.audience === "friends" ? qsTr("Friends you added on this PC come in without asking. Anybody else on your list asks once.")
-              : qsTr("Friends can ask to come in. A yes counts until you leave this world.")
+        detail: Together.audience === "off" ? qsTr("Friends can't join or ask to join.")
+              : Together.audience === "friends" ? qsTr("Friends you added on this PC can join without asking. Other friends have to ask once.")
+              : qsTr("Friends can ask to join. If you accept, they can rejoin until you leave this world.")
 
         extra: [
             Label {
@@ -318,9 +318,9 @@ Column {
                         // What they are doing on the way: each of these is something their launcher or the line really says.
                         readonly property string doing: !modelData.here ? qsTr("connecting")
                                                       : modelData.playing ? ""
-                                                      : modelData.getting >= 0 ? qsTr("getting the mods, %1%").arg(modelData.getting)
-                                                      : modelData.looking ? qsTr("looking at the mods")
-                                                      : modelData.been ? qsTr("left the world, can come back") : qsTr("starting the game")
+                                                      : modelData.getting >= 0 ? qsTr("downloading mods, %1%").arg(modelData.getting)
+                                                      : modelData.looking ? qsTr("checking mods")
+                                                      : modelData.been ? qsTr("left the world, can rejoin") : qsTr("starting the game")
 
                         width: parent.width
                         height: 36
@@ -359,9 +359,9 @@ Column {
                             anchors.verticalCenter: parent.verticalCenter
                             size: "sm"
                             variant: "ghost"
-                            text: qsTr("Send away")
-                            tip: qsTr("Closes the line to %1. They can ask again.").arg(guest.modelData.name)
-                            Accessible.name: qsTr("Send %1 away").arg(guest.modelData.name)
+                            text: qsTr("Remove")
+                            tip: qsTr("Disconnects %1. They can ask to join again.").arg(guest.modelData.name)
+                            Accessible.name: qsTr("Remove %1 from your world").arg(guest.modelData.name)
                             onClicked: Together.sendAway(guest.modelData.id)
                         }
                     }
@@ -370,7 +370,7 @@ Column {
             Label {
                 visible: Together.audience !== "off"
                 width: parent ? parent.width : 0
-                text: qsTr("A friend who joins connects straight to this PC, so the two of you can see each other's internet address. Nothing about the world is sent to Portal.")
+                text: qsTr("Friends who join connect directly to this PC, so you can see each other's internet address.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
@@ -389,11 +389,11 @@ Column {
 
         readonly property bool playing: PortalUpdate.game !== "none"
 
-        title: qsTr("Friends can't come into your worlds right now")
-        detail: qsTr("The file of Portal that opens a world to friends is missing or was changed, so your game starts without it. Your worlds are fine, and you can still join friends.")
-                + " " + (!PortalUpdate.installer ? qsTr("Install Portal again to bring it back.")
-                         : playing ? qsTr("When you are done playing, close Minecraft and repair Portal to bring it back.")
-                         : qsTr("Repairing Portal brings it back. Portal closes while it works."))
+        title: qsTr("Friends can't join your worlds right now")
+        detail: qsTr("The Portal file that lets friends join is missing or was changed, so your game starts without it. You can still join friends.")
+                + " " + (!PortalUpdate.installer ? qsTr("Reinstall Portal to fix it.")
+                         : playing ? qsTr("When you're done playing, close Minecraft and repair Portal to fix it.")
+                         : qsTr("Repair Portal to fix it. Portal closes while it's being repaired."))
 
         Button {
             objectName: "worldsShutRepair"

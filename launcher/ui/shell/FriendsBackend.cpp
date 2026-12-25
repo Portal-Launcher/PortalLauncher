@@ -687,7 +687,7 @@ void Friends::hidePlayer(const QString& uuid, const QString& name)
         return;
     m_notes->notThisPlayer(uuid, true);
     if (m_app)
-        m_app->toastAction(QStringLiteral("info"), tr("%1 is not shown here any more").arg(name), tr("Also when you meet them again."), tr("Undo"), kShowPlayer + uuid);
+        m_app->toastAction(QStringLiteral("info"), tr("%1 is hidden").arg(name), tr("They won't show up here if you play together again."), tr("Undo"), kShowPlayer + uuid);
 }
 
 void Friends::recordPlayer(const QString& uuid, const QString& name, const QString& instance, const QString& instanceId)
@@ -953,7 +953,7 @@ void Friends::handleUnauthorized()
             else if (session == ModrinthShared::Session::Over)
                 sessionOver();
             else
-                reportFailure(tr("Could not reach Modrinth"), tr("Portal tries again by itself."));
+                reportFailure(tr("Could not reach Modrinth"), tr("Portal will try again automatically."));
         });
         return;
     }
@@ -1386,7 +1386,7 @@ void Friends::accept(const QString& userId)
                   m_portal && res.status != 0 ? res.error : tr("Check your connection and try again."));
         else
             toast(QStringLiteral("success"), name.isEmpty() ? tr("You have a new friend") : tr("You and %1 are friends").arg(name),
-                  tr("You see each other online from now on."));
+                  tr("You can now see each other online."));
         refresh();
     });
 }
@@ -1459,7 +1459,7 @@ void Friends::remove(const QString& userId)
     const QString whose = m_api->userId() + QLatin1Char(':') + userId;
     m_undoShown.insert(whose);
     m_app->toastAction(QStringLiteral("info"), tr("Removed %1 from your friends").arg(name.isEmpty() ? tr("them") : name),
-                       tr("You stop seeing each other online."), tr("Undo"), QStringLiteral("friends.undoRemove:") + whose);
+                       tr("You'll no longer see each other online."), tr("Undo"), QStringLiteral("friends.undoRemove:") + whose);
 }
 
 // The message is gone and Undo was not pressed. With another account in use by now, that account's next list sends it.
@@ -1502,9 +1502,9 @@ void Friends::deliverRemoval(const QString& userId, bool first)
         if (later) {
             const bool old = m_portal && PortalAccount::Service::get()->outdated();
             if (first)
-                toast(QStringLiteral("info"), old ? tr("This Portal is too old to talk to friends") : tr("Portal could not be reached just now"),
-                      old ? tr("They are off your list here, and the rest follows once Portal is updated.")
-                          : tr("They are off your list here, and Portal is told as soon as it answers."));
+                toast(QStringLiteral("info"), old ? tr("Update Portal to use friends") : tr("Portal could not be reached just now"),
+                      old ? tr("They're removed on this PC. Update Portal to finish removing them.")
+                          : tr("They're removed on this PC. Portal will finish removing them when it can connect."));
             // Only an update helps, and it starts Portal anew.
             if (old)
                 return;
@@ -1548,9 +1548,9 @@ void Friends::askBack(const QString& userId)
     m_api->addFriend(this, userId, [this, name](const Response& res) {
         if (res.ok)
             toast(QStringLiteral("info"), tr("Sent %1 a new friend request").arg(name.isEmpty() ? tr("them") : name),
-                  tr("They had already been taken off. They are back once they accept."));
+                  tr("They were already removed. They'll be back on your list once they accept."));
         else
-            toast(QStringLiteral("error"), tr("Could not ask %1 again").arg(name.isEmpty() ? tr("them") : name), tr("Add them by name to try again."));
+            toast(QStringLiteral("error"), tr("Could not send %1 a friend request").arg(name.isEmpty() ? tr("them") : name), tr("Add them by name to try again."));
         refresh();
     });
 }
@@ -1728,7 +1728,7 @@ void Friends::declineInvite(QObject* object)
     rebuildPeople();
     // A link that was only looked at leaves nothing on Modrinth to decline.
     if (!invite->linkId.isEmpty()) {
-        toast(QStringLiteral("info"), tr("Put the invite to %1 away").arg(invite->pack), tr("The link still works if you open it again."));
+        toast(QStringLiteral("info"), tr("Dismissed the invite to %1").arg(invite->pack), tr("The link still works if you open it again."));
         invite->deleteLater();
         return;
     }
@@ -1810,7 +1810,7 @@ void Friends::lookUpInvite(const QString& linkId, bool pasted)
         const bool agreed = m_agreed.removeAll(linkId) > 0;
         if (outcome == QLatin1String("gone")) {
             if (!pasted)
-                toast(QStringLiteral("warning"), tr("That invite does not work any more"), tr("It ran out or was used up. Ask your friend for a new link."));
+                toast(QStringLiteral("warning"), tr("That invite does not work any more"), tr("It expired or was used up. Ask your friend for a new link."));
             return;
         }
         if (outcome == QLatin1String("offline")) {

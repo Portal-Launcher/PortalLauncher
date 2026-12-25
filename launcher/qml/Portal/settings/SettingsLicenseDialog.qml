@@ -9,7 +9,7 @@ Dialog {
     objectName: "licenseDialog"
     width: Math.min(720, (parent ? parent.width : 720) - 48)
     title: qsTr("License")
-    subtitle: qsTr("Portal Launcher is released under the GNU General Public License, version 3. It also carries the notices of the projects it is built from.")
+    subtitle: qsTr("Portal Launcher is released under the GNU General Public License, version 3. It also includes the notices of the projects it is built from.")
 
     Rectangle {
         width: parent.width

@@ -18,7 +18,7 @@ Dialog {
     readonly property int chosenCount: Object.keys(chosen).filter(k => chosen[k]).length
 
     title: outfit ? qsTr("Wear %1 at launch").arg(outfit.name) : ""
-    subtitle: qsTr("Press Play on one of these instances and Portal puts this outfit on first. It stays on afterwards.")
+    subtitle: qsTr("Portal changes to this outfit when you launch one of these instances. You keep wearing it afterwards.")
 
     function show(o) {
         if (!o)
@@ -45,8 +45,8 @@ Dialog {
         if (ids.length > 0) {
             const first = Library.byId(ids[0])
             const where = ids.length === 1 && first ? first.name : qsTr("%1 instances").arg(ids.length)
-            App.toast("success", qsTr("%1 goes on with %2").arg(outfit.name).arg(where),
-                      qsTr("Press Play there and Portal puts it on your account first."))
+            App.toast("success", qsTr("%1 is worn when you launch %2").arg(outfit.name).arg(where),
+                      qsTr("Portal changes your skin before the game starts."))
         } else if (before > 0) {
             App.toast("info", qsTr("%1 is no longer tied to an instance").arg(outfit.name), "")
         }

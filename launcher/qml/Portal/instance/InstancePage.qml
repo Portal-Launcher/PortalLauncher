@@ -414,10 +414,10 @@ Item {
     property string deleteMeasuring: ""
 
     function deleteDetail(frees, sharedBytes, sharedFiles, others) {
-        const undo = (Qt.platform.os === "windows" ? qsTr("It goes to the recycle bin, and a message right after lets you undo it.") : qsTr("It goes to the trash, and a message right after lets you undo it."))
+        const undo = (Qt.platform.os === "windows" ? qsTr("It moves to the recycle bin. You can undo this right after.") : qsTr("It moves to the trash. You can undo this right after."))
         if (frees < 0)
             return undo
-        let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))
+        let text = qsTr("Emptying the bin frees up %1.").arg(InstanceWords.bytes(frees))
         if (sharedFiles > 0)
             text += " " + qsTr("%1 (%2) stay, since %3.").arg(qsTr("%Ln of its mods", "", sharedFiles)).arg(InstanceWords.bytes(sharedBytes))
                     .arg(qsTr("%Ln other instances use them too", "", others))
@@ -852,10 +852,10 @@ Item {
         function onRefused(more) {
             // Deleted one after the other they come one by one, and the open question is about all of them.
             const ids = page.refusedShots.concat(more)
-            page.confirm(ids.length === 1 ? qsTr("Delete this screenshot for good?") : qsTr("Delete %Ln screenshots for good?", "", ids.length),
-                         ids.length === 1 ? (Qt.platform.os === "windows" ? qsTr("The recycle bin did not take it. This cannot be undone.") : qsTr("The trash did not take it. This cannot be undone."))
-                                          : (Qt.platform.os === "windows" ? qsTr("The recycle bin did not take them. This cannot be undone.") : qsTr("The trash did not take them. This cannot be undone.")),
-                         qsTr("Delete for good"), () => info.screenshots.removeForGood(ids))
+            page.confirm(ids.length === 1 ? qsTr("Permanently delete this screenshot?") : qsTr("Permanently delete %Ln screenshots?", "", ids.length),
+                         ids.length === 1 ? (Qt.platform.os === "windows" ? qsTr("It couldn't be moved to the recycle bin. Deleting it can't be undone.") : qsTr("It couldn't be moved to the trash. Deleting it can't be undone."))
+                                          : (Qt.platform.os === "windows" ? qsTr("They couldn't be moved to the recycle bin. Deleting them can't be undone.") : qsTr("They couldn't be moved to the trash. Deleting them can't be undone.")),
+                         qsTr("Delete permanently"), () => info.screenshots.removeForGood(ids))
             page.refusedShots = ids
         }
     }

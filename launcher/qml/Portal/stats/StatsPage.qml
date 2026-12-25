@@ -162,7 +162,7 @@ Item {
                 width: parent.width
                 height: Math.max(implicitHeight + 40, flick.height - header.height - 60)
                 iconName: "chart-column"
-                title: qsTr("Your numbers start with your next game")
+                title: qsTr("No statistics yet")
                 detail: qsTr("How much and when you play, and what you do in each world, show up here.")
 
                 // Where a game starts from.
@@ -189,7 +189,7 @@ Item {
                 }
                 Label {
                     width: parent.width - 22
-                    text: page.play.recording === false ? qsTr("Play time is not being kept, so new games are not counted here. Settings can turn it back on.")
+                    text: page.play.recording === false ? qsTr("Play time tracking is off, so new games aren't counted. You can turn it on in Settings.")
                                                         : qsTr("The play history could not be read, so days before now are missing.")
                     role: "small"
                     color: Theme.textMuted
@@ -258,7 +258,7 @@ Item {
                         unit: streak > 0 || since === 0 ? qsTr("days", "", streak) : Words.agoParts(page.play.lastStart)[1]
                         detail: streak === 0 ? ((page.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(page.play.bestStreak)) : "")
                               : (page.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(page.play.bestStreak))
-                              : streak > 1 ? qsTr("Your best yet") : ""
+                              : streak > 1 ? qsTr("Your best streak") : ""
                         detailTone: streak > 1 && page.play.bestStreak <= streak ? Theme.positive : Theme.textDim
                     }
                     StatsTile {
@@ -280,7 +280,7 @@ Item {
                 asynchronous: true
                 sourceComponent: InstancePanel {
                     objectName: "statsLifetime"
-                    title: qsTr("Your life in Minecraft")
+                    title: qsTr("Your Minecraft history")
                     note: People.life.since > 0 ? qsTr("Since %1").arg(PeopleWords.month(People.life.since)) : ""
                     spacing: 22
 
@@ -515,7 +515,7 @@ Item {
                     Label {
                         visible: (page.play.versionUnrecorded || 0) >= 600
                         width: parent.width
-                        text: qsTr("%1 played before Portal noted versions is left out.").arg(Words.span(page.play.versionUnrecorded || 0))
+                        text: qsTr("Doesn't include %1 played before Portal tracked versions.").arg(Words.span(page.play.versionUnrecorded || 0))
                         role: "small"
                         color: Theme.textDim
                         wrapMode: Text.WordWrap

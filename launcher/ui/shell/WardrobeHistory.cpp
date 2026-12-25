@@ -133,7 +133,7 @@ QString WardrobeHistory::title(const Wardrobe::HistoryEntry& e) const
 QString WardrobeHistory::detail(const Wardrobe::HistoryEntry& e) const
 {
     if (!e.dated())
-        return e.name.isEmpty() ? tr("Portal never saw it worn") : tr("Date not known");
+        return e.name.isEmpty() ? tr("Portal hasn't seen it in use") : tr("Date not known");
     const QString times = e.spells > 1 ? tr("Worn %1 times").arg(e.spells) : QString();
     QString when;
     if (e.key == m_history.wearing())

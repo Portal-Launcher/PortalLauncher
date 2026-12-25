@@ -87,8 +87,8 @@ SetupStep {
                         width: parent.width
                         // Started from Steam's controller interface, a browser on this screen is hard to work
                         // with a pad; a phone is the easy way.
-                        text: Pad.bigScreen ? qsTr("The code shows here. Type it in on Microsoft's page from your phone or any computer. Once it is in, your player name and skin come across and this card says who you are.")
-                            : qsTr("Your browser opens the page and the code shows here, ready to copy. Once it is in, your player name and skin come across and this card says who you are.")
+                        text: Pad.bigScreen ? qsTr("The code shows here. Enter it on Microsoft's page from your phone or any computer. When you're done, your player name and skin show up here.")
+                            : qsTr("Your browser opens the page and the code shows here, ready to copy. When you're done, your player name and skin show up here.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -347,7 +347,7 @@ SetupStep {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.verticalCenterOffset: 1
                         width: parent.width
-                        text: qsTr("Nothing was saved. Try again gets you a fresh code.")
+                        text: qsTr("Nothing was saved. Try again to get a new code.")
                         role: "small"
                         color: Theme.textDim
                         wrapMode: Text.WordWrap
@@ -385,7 +385,7 @@ SetupStep {
             }
             Label {
                 width: parent.width
-                text: qsTr("Your Portal account is this Minecraft account, with nothing more to make. Friends add you by your Minecraft name, see what you play and join your worlds.")
+                text: qsTr("Your Minecraft account is also your Portal account. Friends can add you by your Minecraft name, see what you play and join your worlds.")
                 color: Theme.text
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -436,8 +436,8 @@ SetupStep {
         Label {
             width: parent.width - 22
             text: step.phase === "done" ? qsTr("More accounts can be added later from the account button in the sidebar.")
-                : step.busy ? qsTr("Changed your mind? I'll do this later cancels the sign-in and carries on.")
-                : qsTr("Later is fine. Creating instances, installing mods and every setting work without an account; only playing and the wardrobe wait for it.")
+                : step.busy ? qsTr("Press I'll do this later to cancel the sign-in and continue.")
+                : qsTr("You can do this later. You only need an account to play and to use the wardrobe.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

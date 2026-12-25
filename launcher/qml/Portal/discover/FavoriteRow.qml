@@ -131,7 +131,7 @@ Item {
         y: 33
         width: row.textWidth
         // Found by the name it had before the site renamed it: that name is what was typed.
-        text: row.former !== "" ? qsTr("Was called %1").arg(row.former) : row.summary !== "" ? row.summary : row.known ? "" : row.gone ? qsTr("Starred from a file; the site took it down before it was read") : qsTr("Starred from a file; its page has not been read yet")
+        text: row.former !== "" ? qsTr("Was called %1").arg(row.former) : row.summary !== "" ? row.summary : row.known ? "" : row.gone ? qsTr("Added from a file, but no longer on its site") : qsTr("Added from a file, not loaded yet")
         role: "small"
         color: Theme.textMuted
     }

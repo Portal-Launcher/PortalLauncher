@@ -87,7 +87,7 @@ Dialog {
     objectName: "gameDialog"
     width: Math.min(520, (parent ? parent.width : 520) - 48)
     title: qsTr("Minecraft version and loader")
-    subtitle: instance ? qsTr("What %1 runs. Mods are not changed: after a move to another version, the Health panel lists the ones that no longer fit.").arg(instance.name) : ""
+    subtitle: instance ? qsTr("Choose what %1 runs. Your mods don't change. If some don't work with the new version, the Health panel lists them.").arg(instance.name) : ""
     dismissable: !(game && game.busy)
 
     Column {
@@ -204,7 +204,7 @@ Dialog {
                 text: {
                     const missing = dialog.loaderChoices.filter(l => !l.available)
                     const picked = dialog.loader === "Vanilla"
-                        ? (dialog.currentLoader !== "Vanilla" ? qsTr("Takes %1 out. The mods stay in their folder, but the game will not load them.").arg(dialog.currentLoader) : qsTr("No mods."))
+                        ? (dialog.currentLoader !== "Vanilla" ? qsTr("Removes %1. The mods stay in their folder, but the game won't load them.").arg(dialog.currentLoader) : qsTr("No mods."))
                         : dialog.loader !== dialog.currentLoader && dialog.currentLoader !== "Vanilla" ? qsTr("Replaces %1. Mods built for it will not load on %2.").arg(dialog.currentLoader).arg(dialog.loader)
                         : ""
                     return missing.length > 0 ? (picked.length > 0 ? picked + " " : "") + missing[0].why + "." : picked

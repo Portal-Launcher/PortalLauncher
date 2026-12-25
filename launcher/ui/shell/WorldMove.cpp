@@ -193,9 +193,9 @@ void WorldMove::tell(const QString& instanceId, bool now)
     notice.act = Notices::Act::Fix;
     notice.weight = now ? Notices::Weight::Now : Notices::Weight::Soon;
     notice.image = item->icon().toString();
-    notice.title = left < 0 ? tr("The mods of %1 did not come along").arg(item->name()) : tr("%Ln mods of %1 did not come along", "", left).arg(item->name());
-    notice.detail = tr("It is on Minecraft %1 now. Bring them before you open a world in it, or what your worlds have from them is lost.").arg(move.value(QStringLiteral("minecraft")).toString());
-    notice.button = tr("Bring them");
+    notice.title = left < 0 ? tr("The mods of %1 weren't updated").arg(item->name()) : tr("%Ln mods of %1 weren't updated", "", left).arg(item->name());
+    notice.detail = tr("It's on Minecraft %1 now. Update them before you open a world in it, or you'll lose what those mods added to your worlds.").arg(move.value(QStringLiteral("minecraft")).toString());
+    notice.button = tr("Update them");
     notice.action = QStringLiteral("worldmove.bring");
     NoticeCentre::tell(notice);
 }
@@ -213,7 +213,7 @@ QString WorldMove::save()
         return document.isObject();
     });
     return free ? m_file.write(QJsonDocument(QJsonObject{ { "version", 1 }, { "moves", m_moves } }).toJson(QJsonDocument::Compact))
-                : tr("Portal can't write down what is to be done, because another program has its file open. Try again in a moment.");
+                : tr("Portal can't save this, because another program has its file open. Try again in a moment.");
 }
 
 }  // namespace Portal

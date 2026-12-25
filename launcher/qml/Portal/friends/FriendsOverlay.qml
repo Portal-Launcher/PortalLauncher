@@ -73,9 +73,9 @@ Item {
         running: Together.namesUntold && !Together.untold && !Setup.needed
         onTriggered: {
             Together.namesTold()
-            App.toastAction("info", qsTr("May Portal know your graphics card?"),
-                            qsTr("You help make Portal better. It can now also send the names of your processor and graphics card. It does not until you switch that on."),
-                            qsTr("See the switch"), "together.names")
+            App.toastAction("info", qsTr("Share the names of your processor and graphics card?"),
+                            qsTr("You help make Portal better. It can now also send the names of your processor and graphics card. This is off until you switch it on."),
+                            qsTr("Open settings"), "together.names")
         }
     }
     // Somebody who had set Portal up before the question existed: asked once, and nothing is sent until they say yes.
@@ -85,8 +85,8 @@ Item {
         onTriggered: {
             Together.helpTold()
             App.toastAction("info", qsTr("Help make Portal better?"),
-                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. It does not until you switch that on."),
-                            qsTr("See the switch"), "together.names")
+                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on."),
+                            qsTr("Open settings"), "together.names")
         }
     }
     Connections {
@@ -180,7 +180,7 @@ Item {
             elide: Text.ElideNone
             color: Theme.textMuted
             lineHeight: 1.3
-            text: Friends.signingIn ? qsTr("Finish the sign-in in your browser. Portal goes on by itself.")
+            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Portal continues automatically.")
                                     : qsTr("Your friends list and joining each other's worlds do not need it.")
         }
 
@@ -246,9 +246,9 @@ Item {
             if (problem.length > 0 && !(helpSheet.item && helpSheet.item.opened))
                 App.toast("error", qsTr("That didn't work"), problem)
             else if (what === "compare" && problem.length === 0)
-                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
+                App.toast("success", qsTr("Asked"), qsTr("You'll be told when they share how it runs."))
             else if (what === "ask" && problem.length === 0)
-                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
+                App.toast("success", qsTr("Asked"), qsTr("You'll be told when they share how it runs."))
         }
     }
 

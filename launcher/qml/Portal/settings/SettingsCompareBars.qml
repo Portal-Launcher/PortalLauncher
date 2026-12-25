@@ -16,7 +16,7 @@ Grid {
           show: v => qsTr("%1 s").arg(SettingsText.number(v, 1)), better: qsTr("%1% quicker"), worse: qsTr("%1% slower") },
         { key: "fps", title: qsTr("Average frames per second"), before: result.before.fps, after: result.after.fps, lowerIsBetter: false,
           show: v => SettingsText.number(v, 0), better: qsTr("%1% more"), worse: qsTr("%1% fewer") },
-        { key: "low", title: qsTr("Frame rate at its worst"), before: result.before.low, after: result.after.low, lowerIsBetter: false,
+        { key: "low", title: qsTr("Lowest frame rate"), before: result.before.low, after: result.after.low, lowerIsBetter: false,
           show: v => SettingsText.number(v, 0), better: qsTr("%1% more"), worse: qsTr("%1% fewer") },
         { key: "memory", title: qsTr("Memory in use"), before: result.before.memoryMb, after: result.after.memoryMb, lowerIsBetter: true,
           show: v => SettingsText.memory(v), better: qsTr("%1% less"), worse: qsTr("%1% more") }

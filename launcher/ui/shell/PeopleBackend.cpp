@@ -370,7 +370,7 @@ void PeopleBackend::report(const QString& id, const QString& why, const QString&
         return;
     service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why }, { str("version"), version } }, [this](const Reply& reply) {
         if (reply.ok)
-            say(str("success"), tr("Reported"), tr("Portal staff will check it. The player isn't told who reported them."));
+            say(str("success"), tr("Report sent"), tr("Portal staff will check it. The player isn't told who reported them."));
         else
             sayProblem(tr("The report could not be sent"), reply);
     });
@@ -388,6 +388,12 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
         const auto at = m_people.find(plain);
         if (at != m_people.end()) {
             QVariantMap profile = at->body.value(str("profile")).toMap();
+            // The number beside it goes along, before the service has said it.
+            QVariantMap counts = profile.value(str("counts")).toMap();
+            if (counts.contains(str("followers")) && profile.value(str("follows")).toBool() != follows) {
+                counts.insert(str("followers"), std::max(0, counts.value(str("followers")).toInt() + (follows ? 1 : -1)));
+                profile.insert(str("counts"), counts);
+            }
             profile.insert(str("follows"), follows);
             at->body.insert(str("profile"), profile);
         }
@@ -399,12 +405,15 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
             return;
         if (!reply.ok) {
             show(!on);
-            sayProblem(on ? tr("You could not follow %1").arg(name) : tr("%1 is still followed").arg(name), reply);
+            sayProblem(on ? tr("Could not follow %1").arg(name) : tr("Could not unfollow %1").arg(name), reply);
             return;
         }
         emit followed(plain, on);
+        // Both lists are other than they were.
+        m_circles.remove(plain + str("/people/followers"));
+        m_circles.remove(m_account + str("/people/following"));
         if (on)
-            say(str("success"), tr("Following %1").arg(name), tr("What they make public comes first for you, such as reviews in Discover. They can see that you follow them."));
+            say(str("success"), tr("Following %1").arg(name), tr("You'll see what they make public first, such as reviews in Discover. They can see that you follow them."));
         if (!m_follows.isEmpty())
             loadFollows(false);
     });
@@ -475,7 +484,7 @@ void PeopleBackend::dropFollower(const QString& id)
     const QString plain = PortalSocial::plainUuid(id);
     service()->call(this, "DELETE", str("/followers/") + plain, {}, [this](const Reply& reply) {
         if (!reply.ok)
-            sayProblem(tr("They could not be taken off your followers"), reply);
+            sayProblem(tr("Could not remove them from your followers"), reply);
         loadFollows(false);
     });
 }
@@ -825,7 +834,7 @@ void PeopleBackend::sendChoice()
             showMine();
             // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take
             // that for the answer.
-            emit refused(reply.status == 0 ? tr("Portal did not answer. What you chose is being read again.") : reply.message);
+            emit refused(reply.status == 0 ? tr("Portal did not answer. Checking whether your choice was saved.") : reply.message);
             emit mineChanged();
             if (m_saving.isEmpty())
                 loadMine();
@@ -1047,7 +1056,7 @@ void PeopleBackend::reportSkin(const QString& id, const QString& hash, const QSt
         return;
     service()->call(this, "POST", QStringLiteral("/people/%1/skins/%2/report").arg(PortalSocial::plainUuid(id), hash), { { str("why"), why } }, [this](const Reply& reply) {
         if (reply.ok)
-            say(str("success"), tr("Reported"), tr("Portal staff will check it. The player isn't told who reported them."));
+            say(str("success"), tr("Report sent"), tr("Portal staff will check it. The player isn't told who reported them."));
         else
             sayProblem(tr("The report could not be sent"), reply);
     });
@@ -1123,7 +1132,7 @@ void PeopleBackend::reportGuest(const QString& id, int line, const QString& why)
             return;
         }
         const bool own = plain == m_account;
-        say(str("success"), tr("Reported"), own ? tr("The comment is hidden from your profile, and Portal staff will check it. The person who wrote it isn't told.") : tr("Portal staff will check it. The person who wrote it isn't told."));
+        say(str("success"), tr("Report sent"), own ? tr("The comment is hidden from your profile, and Portal staff will check it. The person who wrote it isn't told.") : tr("Portal staff will check it. The person who wrote it isn't told."));
         ask(m_guests, plain, QStringLiteral("/people/%1/guests").arg(plain));
     });
 }
@@ -1347,7 +1356,7 @@ void PeopleBackend::toldWhoSees()
         return;
     service()->setPref(this, str("told"), true, [this](const Reply& reply) {
         if (!reply.ok)
-            emit refused(reply.status == 0 ? tr("Portal did not answer. Whether your friends see your page is read again as soon as it does.") : reply.message);
+            emit refused(reply.status == 0 ? tr("Portal did not answer. This setting will update when it does.") : reply.message);
     });
 }
 

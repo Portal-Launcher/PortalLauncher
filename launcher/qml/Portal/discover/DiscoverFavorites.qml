@@ -43,7 +43,7 @@ FocusScope {
     readonly property var sorts: [
         { value: "added", label: qsTr("Recently added") },
         { value: "name", label: qsTr("Name") }
-    ].concat(aimed ? [{ value: "fit", label: qsTr("What fits first") }] : [])
+    ].concat(aimed ? [{ value: "fit", label: qsTr("Compatible first") }] : [])
 
     function apply() {
         model.query = host.typed
@@ -308,7 +308,7 @@ FocusScope {
                 Label {
                     y: 4
                     width: parent.width - hideSwitch.width - 8
-                    text: qsTr("Hide what it has")
+                    text: qsTr("Hide installed")
                     role: "strong"
                 }
                 Switch {
@@ -317,7 +317,7 @@ FocusScope {
                     anchors.right: parent.right
                     y: 0
                     checked: place.host.hideInstalled
-                    Accessible.name: qsTr("Hide what %1 already has").arg(place.host.context ? place.host.context.name : "")
+                    Accessible.name: qsTr("Hide what's already in %1").arg(place.host.context ? place.host.context.name : "")
                     onClicked: {
                         place.host.setHideInstalled(!place.host.hideInstalled)
                         checked = Qt.binding(() => place.host.hideInstalled)
@@ -591,7 +591,7 @@ FocusScope {
                             height: visible ? implicitHeight : 0
                             checkable: true
                             checked: place.host.hideInstalled
-                            text: place.host.context ? qsTr("Hide what %1 has").arg(place.host.context.name) : ""
+                            text: place.host.context ? qsTr("Hide what's already in %1").arg(place.host.context.name) : ""
                             onTriggered: place.host.setHideInstalled(!place.host.hideInstalled)
                         }
                         MenuSeparator {}
@@ -844,7 +844,7 @@ FocusScope {
             height: Math.min(380, parent.height - y)
             iconName: "star"
             title: qsTr("No favorites yet")
-            detail: qsTr("Star a mod here in Discover, or in an instance's Content tab. Favorites keeps it for every instance, and adds them to a new one in one go.")
+            detail: qsTr("Star mods here in Discover or in an instance's Content tab. You can add all your favorites to an instance at once.")
 
             Button {
                 variant: "primary"

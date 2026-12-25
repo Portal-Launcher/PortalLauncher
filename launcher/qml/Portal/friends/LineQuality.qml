@@ -21,11 +21,11 @@ Item {
     readonly property color ink: quiet ? Theme.danger : busy || bars === 1 ? Theme.warning : Theme.textMuted
 
     readonly property string number: quiet ? qsTr("No answer") : delay < 0 ? "" : qsTr("%1 ms").arg(Math.max(1, delay))
-    readonly property string wayWords: !known ? "" : line.way === "sameNetwork" ? qsTr("Same network") : line.way === "relayed" ? qsTr("Through a relay") : qsTr("Straight to %1").arg(who)
-    readonly property string advice: quiet ? qsTr("Nothing is coming through right now. Portal keeps trying for a moment before it gives up.")
-                                   : busy ? qsTr("The line got slower than it was. A download or a video call on either side is a common reason.")
-                                   : bars === 1 ? (line.way === "relayed" ? qsTr("The way through the relay is long, so things in the world answer late.")
-                                                                          : qsTr("It is a long way to %1, so things in the world answer late.").arg(who)) : ""
+    readonly property string wayWords: !known ? "" : line.way === "sameNetwork" ? qsTr("Same network") : line.way === "relayed" ? qsTr("Through a relay") : qsTr("Direct to %1").arg(who)
+    readonly property string advice: quiet ? qsTr("No connection right now. Portal is still trying.")
+                                   : busy ? qsTr("The connection got slower. A download or a video call on either side is a common reason.")
+                                   : bars === 1 ? (line.way === "relayed" ? qsTr("The relay is far away, so the world may lag.")
+                                                                          : qsTr("%1 is far away, so the world may lag.").arg(who)) : ""
     readonly property string spoken: [wayWords, number, advice].filter(t => t.length > 0).join(". ")
 
     visible: known

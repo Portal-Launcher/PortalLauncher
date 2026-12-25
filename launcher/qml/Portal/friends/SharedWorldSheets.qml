@@ -78,8 +78,8 @@ Item {
     Connections {
         target: Library
         function onWorldsAtStake(instanceId, name, worlds, forGood) {
-            sheets.sheet(stake).ask(worlds.length === 1 ? qsTr("Delete %1 with the last evening in %2?").arg(name).arg(worlds[0]) : qsTr("Delete %1 with the last evening in %Ln worlds?", "", worlds.length).arg(name),
-                                    qsTr("The newest evening in %1 is only on this PC. Once it's gone, your friends can only go on from an older one. It reaches them by itself while Portal is open here and one of them is online.").arg(worlds.join(", ")),
+            sheets.sheet(stake).ask(worlds.length === 1 ? qsTr("Delete %1 and the latest save of %2?").arg(name).arg(worlds[0]) : qsTr("Delete %1 and the latest save of %Ln worlds?", "", worlds.length).arg(name),
+                                    qsTr("The latest save of %1 is only on this PC. If you delete it, your friends can only continue from an older one. It syncs while Portal is open here and one of them is online.").arg(worlds.join(", ")),
                                     qsTr("Delete anyway"), () => Library.removeAnyway(instanceId, forGood))
         }
     }

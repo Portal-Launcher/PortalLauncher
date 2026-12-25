@@ -160,7 +160,7 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
             } else {
                 // Its card says what has not gone out, once the push let go of it.
                 QMetaObject::invokeMethod(sharing(), &Sharing::refresh, Qt::QueuedConnection);
-                stop(tr("The changes are in your own instance, but the new version did not go out. Your friends still have the one before."), true);
+                stop(tr("The changes are in your own instance, but the new version wasn't sent. Your friends still have the previous one."), true);
             }
         });
     }
@@ -665,7 +665,7 @@ QVariantMap PackCrew::of(const QString& share) const
             if (set.test != test.id)
                 continue;
             if (set.who != test.who || set.who.isEmpty()) {
-                const QString by = set.by.isEmpty() ? tr("somebody you don't know") : set.who == Service::get()->id() ? tr("you") : set.by;
+                const QString by = set.by.isEmpty() ? tr("someone you don't know") : set.who == Service::get()->id() ? tr("you") : set.by;
                 if (!others.contains(by))
                     others.append(by);
             }
@@ -803,7 +803,7 @@ void PackCrew::announce(const Pack& one)
         notice.act = Notices::Act::Answer;
         notice.weight = Notices::Weight::Soon;
         notice.title = from.size() == 1 ? tr("%1 suggests %2 for %3").arg(from.constFirst(), changes(open), one.name) : tr("Waiting for you: %1 for %2").arg(changes(open), one.name);
-        notice.detail = tr("Friends get them once you say yes.");
+        notice.detail = tr("Your friends get them once you approve.");
         notice.person = from.size() == 1 ? from.constFirst() : QString();
         notice.button = tr("Take a look");
         notice.action = str("crew.show:") + one.share;
@@ -831,7 +831,7 @@ void PackCrew::announce(const Pack& one)
         notice.act = Notices::Act::See;
         notice.weight = Notices::Weight::Soon;
         notice.title = by.size() == 1 ? tr("%1 made %2 to %3").arg(by.constFirst(), changes(live), one.name) : tr("Your friends made %1 to %2").arg(changes(live), one.name);
-        notice.detail = tr("Everybody gets them. Your own copy waits for you.");
+        notice.detail = tr("Your friends get them. Your own copy isn't updated yet.");
         notice.person = by.size() == 1 ? by.constFirst() : QString();
         notice.button = tr("Take a look");
         notice.action = str("crew.show:") + one.share;
@@ -848,8 +848,8 @@ void PackCrew::announce(const Pack& one)
         notice.stamp = one.change ? one.id + str(".change") : one.id;
         notice.act = Notices::Act::See;
         notice.weight = Notices::Weight::Soon;
-        notice.title = one.change ? tr("%2 lets you change %1").arg(one.name, one.ownerName) : tr("You look after %1 with %2 now").arg(one.name, one.ownerName);
-        notice.detail = one.change ? tr("What you send goes to everybody at once, with your name on it.") : tr("Change it in your own instance, then suggest what you changed.");
+        notice.title = one.change ? tr("%2 lets you change %1").arg(one.name, one.ownerName) : tr("%2 lets you suggest changes to %1").arg(one.name, one.ownerName);
+        notice.detail = one.change ? tr("Your changes go straight to everyone, with your name on them.") : tr("Change it in your own instance, then suggest what you changed.");
         notice.person = one.ownerName;
         notice.button = tr("Take a look");
         notice.action = str("crew.show:") + one.share;
@@ -871,10 +871,10 @@ void PackCrew::announce(const Pack& one)
         notice.stamp = QString::number(answered->n);
         notice.act = Notices::Act::See;
         notice.weight = Notices::Weight::Soon;
-        notice.title = in == 0                         ? tr("%1 left %2 as it was").arg(one.ownerName, one.name)
-                       : in == static_cast<int>(answered->items.size()) ? tr("What you suggested is in %1 now").arg(one.name)
-                                                       : tr("In %3 now: %1 of your %2").arg(in).arg(changes(static_cast<int>(answered->items.size())), one.name);
-        notice.detail = in > 0 ? tr("It went out as version %1.").arg(answered->version) : answered->why;
+        notice.title = in == 0                         ? tr("%1 didn't accept your changes to %2").arg(one.ownerName, one.name)
+                       : in == static_cast<int>(answered->items.size()) ? tr("Your changes are now in %1").arg(one.name)
+                                                       : tr("%1 of your %2 made it into %3").arg(in).arg(changes(static_cast<int>(answered->items.size())), one.name);
+        notice.detail = in > 0 ? tr("They're in version %1.").arg(answered->version) : answered->why;
         notice.person = one.ownerName;
         notice.button = tr("Take a look");
         notice.action = str("crew.show:") + one.share;
@@ -897,7 +897,7 @@ void PackCrew::announce(const Pack& one)
         notice.stamp = QString::number(test.value(str("newest")).toInt());
         notice.act = Notices::Act::Update;
         notice.weight = Notices::Weight::Soon;
-        notice.title = tr("%1 more in the test %2").arg(changes(news), test.value(str("name")).toString());
+        notice.title = tr("%1 added to the test %2").arg(changes(news), test.value(str("name")).toString());
         notice.detail = tr("Only this instance changes. The pack stays as it is.");
         notice.button = tr("See what's new");
         notice.action = str("crew.bring:") + item->instanceId();
@@ -954,7 +954,7 @@ void PackCrew::apart(const QString& instanceId, const std::function<void(const A
         // Its owner has no list of what came with it. What went out is asked for.
         if (!shared->isMember()) {
             if (shared->appliedVersion < 1)
-                return failed(tr("This pack has not gone out yet."));
+                return failed(tr("No version of this pack has been shared yet."));
             versionOf(shared->id, shared->appliedVersion, now, [then, failed, out](const Version& sent) mutable {
                 if (!sent.problem.isEmpty())
                     return failed(sent.problem);
@@ -996,7 +996,7 @@ void PackCrew::apart(const QString& instanceId, const std::function<void(const A
                 const auto facts = known.facts.constFind(version);
                 // Without knowing what one of them is, it would look like it had been taken out.
                 if (facts == known.facts.cend())
-                    return failed(tr("Modrinth did not say what all of the pack's mods are. Try again in a moment."));
+                    return failed(tr("Portal could not get the details of every mod in the pack from Modrinth. Try again in a moment."));
                 file.projectId = facts->projectId;
                 m_numbers.insert(version, facts->number);
                 if (file.sha1.isEmpty())
@@ -1097,7 +1097,7 @@ void PackCrew::putRight(const QString& instanceId, const std::function<bool(cons
             for (const PackChange& change : wayBack(back))
                 changes.append(change.json());
             if (!keep({ { str("changes"), changes }, { str("off"), QJsonArray::fromStringList(on) } }))
-                return failed(tr("Nothing was changed, because Portal could not write down how to undo it."));
+                return failed(tr("Nothing was changed, because Portal could not save how to undo it."));
         }
         const int turn = m_turn;
         begin(share, instanceId, back, std::nullopt, true);
@@ -1133,7 +1133,7 @@ void PackCrew::undoRight(const QString& instanceId, const QJsonObject& was)
                 off.append(value.toString());
         }
         if (back.isEmpty() && off.isEmpty()) {
-            emit told(share, str("right"), tr("It was changed again since, so it stays as it is."));
+            emit told(share, str("right"), tr("It was changed again since then, so it can't be undone."));
             return;
         }
         const int turn = m_turn;
@@ -1171,7 +1171,7 @@ void PackCrew::suggest(const QString& instanceId, const QList<int>& which, const
         }
     }
     if (!one || items.isEmpty()) {
-        emit told(apart.share, str("suggest"), one ? tr("Choose what to send first.") : tr("You don't look after this pack any more."));
+        emit told(apart.share, str("suggest"), one ? tr("Choose what to send first.") : tr("You no longer manage this pack."));
         return;
     }
     if (items.size() > kAtOnce) {
@@ -1234,7 +1234,7 @@ void PackCrew::sendLive(Sending sending)
     const SharedPack* shared = pack(share);
     m_sending.reset();
     if (!one || !shared || !one->change) {
-        emit told(share, str("change"), tr("The pack's owner says yes to changes. You can suggest this one."));
+        emit told(share, str("change"), tr("Only the pack's owner can approve changes. You can suggest this one."));
         return;
     }
     if (sending.changes.size() > kAtOnce) {
@@ -1277,7 +1277,7 @@ void PackCrew::sendLive(Sending sending)
         if (!clash(mine, other->change))
             continue;
         sending.against.append({ i, other->change, other->places });
-        about.append(QVariantMap{ { str("index"), i }, { str("by"), other->by.isEmpty() ? tr("Somebody") : other->by }, { str("mine"), changeMap(mine) }, { str("theirs"), changeMap(other->change) } });
+        about.append(QVariantMap{ { str("index"), i }, { str("by"), other->by.isEmpty() ? tr("Someone") : other->by }, { str("mine"), changeMap(mine) }, { str("theirs"), changeMap(other->change) } });
     }
     if (!about.isEmpty()) {
         m_sending = sending;
@@ -1315,7 +1315,7 @@ void PackCrew::sendLive(Sending sending)
         if (reply.error != QLatin1String("moved") || ++sending.tries > 3) {
             // The right may be gone since the window opened.
             lookAt(list);
-            emit told(share, str("change"), reply.error == QLatin1String("moved") ? tr("Get the newest version of the pack first, then send this.") : !reply.message.isEmpty() ? reply.message : tr("Portal did not answer, so this may or may not have gone out. Send it again: it can't go out twice."));
+            emit told(share, str("change"), reply.error == QLatin1String("moved") ? tr("Get the newest version of the pack first, then send this.") : !reply.message.isEmpty() ? reply.message : tr("Portal did not answer, so this may not have been sent. Send it again. It won't be sent twice."));
             return;
         }
         Service::get()->call(this, "GET", str("/packs/") + list, {}, [this, sending, share, list](const Reply& now) {
@@ -1459,12 +1459,12 @@ void PackCrew::versionOf(const QString& share, int number, const PackNow& now, c
                 emit changed();
             }
             Version out;
-            out.problem = tr("Version %1 never went out completely, so nobody had it. Pick another one.").arg(number);
+            out.problem = tr("Version %1 was never fully uploaded, so no one got it. Pick another one.").arg(number);
             out.broken = true;
             return then(out);
         }
         if (!remote || remote->version != number)
-            return failed(tr("Modrinth's answer about version %1 made no sense.").arg(number));
+            return failed(tr("Portal could not read Modrinth's answer about version %1.").arg(number));
         resolveVersions(api, this, remote->modrinthIds, [this, remote, now, then, failed](const Classification& known) {
             for (auto it = known.facts.cbegin(); it != known.facts.cend(); ++it)
                 m_numbers.insert(it.key(), it->number);
@@ -1480,7 +1480,7 @@ void PackCrew::versionOf(const QString& share, int number, const PackNow& now, c
                 const auto same = std::find_if(now.files.cbegin(), now.files.cend(), [&](const SnapshotFile& other) { return other.source == file.source && !other.projectId.isEmpty(); });
                 // Without knowing what one of them is, it would look like it had never been there.
                 if (same == now.files.cend())
-                    return failed(tr("Modrinth does not have every mod of version %1 any more, or did not name them all just now.").arg(remote->version));
+                    return failed(tr("Some mods in version %1 are no longer on Modrinth, or Modrinth didn't list them all.").arg(remote->version));
                 file = *same;
             }
             for (const ExternalFile& file : remote->externalFiles) {
@@ -1536,7 +1536,7 @@ void PackCrew::planBack(const QString& share, int version)
     };
     auto* instance = dynamic_cast<MinecraftInstance*>(APPLICATION->instances()->getInstanceById(shared->instanceId()));
     if (!instance || !instance->loadedPackProfile())
-        return failed(tr("Portal could not read what this pack runs on, so nothing was changed."));
+        return failed(tr("Portal could not read this pack's Minecraft version and loader, so nothing was changed."));
     const QString minecraft = PortalAccount::gameOf(instance).minecraft;
     const auto from = [this, share, version, still, failed, minecraft](const PackNow& now) {
         versionOf(share, version, now, [this, version, still, failed, minecraft, now](const Version& then) {
@@ -1545,7 +1545,7 @@ void PackCrew::planBack(const QString& share, int version)
             if (!then.problem.isEmpty())
                 return failed(then.problem);
             if (then.minecraft != minecraft)
-                return failed(tr("Version %1 was for Minecraft %2. Portal can't take a pack back to another Minecraft.").arg(version).arg(then.minecraft));
+                return failed(tr("Version %1 was for Minecraft %2. Portal can't take a pack back to another Minecraft version.").arg(version).arg(then.minecraft));
             if (then.what.loader != now.loader)
                 return failed(tr("Version %1 ran on another mod loader. Portal can't take a pack back to that.").arg(version));
             m_back.changes = packDifference(now, then.what).changes;
@@ -1820,7 +1820,7 @@ void PackCrew::begin(const QString& share, const QString& instanceId, const QLis
         return stop(tr("The instance is no longer in your library."));
     if (instance->isRunning())
         return stop(tr("%1 is running. Close it, then try again.").arg(instance->name()));
-    phase(str("looking"), tr("Looking at what is there"));
+    phase(str("looking"), tr("Checking the current files"));
     scan(instanceId, [this, turn = m_turn](bool ok, const PackNow& now) {
         if (turn != m_turn)
             return;
@@ -1960,9 +1960,9 @@ void PackCrew::moveLoader()
         if (profile && !profile->isLoaded())
             (void)profile->reload(Net::Mode::Offline);
         if (uid.isEmpty() || !APPLICATION->metadataIndex()->get(uid)->hasVersion(version))
-            return stop(tr("%1 %2 is not in Portal's version list, or the list could not be loaded. The mods are in already; nothing has gone out to friends.").arg(name, version));
+            return stop(tr("%1 %2 is not in Portal's version list, or the list could not be loaded. The mods were already changed, but nothing was sent to your friends.").arg(name, version));
         if (!profile || !profile->getComponent(uid) || !profile->setComponentVersion(uid, version, true))
-            return stop(tr("%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.").arg(name, version));
+            return stop(tr("%1 could not be changed to %2. The mods were already changed, but nothing was sent to your friends.").arg(name, version));
         profile->saveNow();
         m_touched = true;
         check();
@@ -2032,10 +2032,10 @@ void PackCrew::goOut()
             if (turn != m_turn)
                 return;
             if (reply.status == 409)
-                return stop(tr("There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back."));
+                return stop(tr("There's a newer version of this pack than yours, so nothing was sent to your friends. Get that version first, then go back."));
             // Without this their changes would lie over the earlier version.
             if (!reply.ok && reply.status != 404)
-                return stop(tr("Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Send it again in a moment."), true);
+                return stop(tr("Portal did not answer, so nothing was sent to your friends. Your own copy is already back at the earlier version. Send it again in a moment."), true);
             m_work.stopLive = 0;
             goOut();
         });
@@ -2061,7 +2061,7 @@ void PackCrew::finished()
     if (m_work.note) {
         const QString root = rootOf(m_work.instanceId);
         if (!writeNote(root, *m_work.note))
-            return stop(tr("The changes are in, but Portal could not write that down. Check that the drive has room, then get them again."));
+            return stop(tr("The changes are in, but Portal could not save that. Check that the drive has room, then get them again."));
         m_tests.remove(m_work.instanceId);
         NoticeCentre::settle(str("crew.test.") + m_work.instanceId);
     }

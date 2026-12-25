@@ -24,8 +24,8 @@ FocusScope {
     property var clash: []
     readonly property bool dirty: Object.keys(change()).length > 0
     readonly property string warning: clash.length === 0 ? "" : clash.length === 1
-        ? qsTr("You also changed %1 somewhere else since. Save puts what is here in its place.").arg(called(clash[0]))
-        : qsTr("You also changed %1 parts of this somewhere else since. Save puts what is here in their place.").arg(clash.length)
+        ? qsTr("You also changed %1 somewhere else. Saving here replaces that change.").arg(called(clash[0]))
+        : qsTr("You also changed %1 parts of your profile somewhere else. Saving here replaces those changes.").arg(clash.length)
     readonly property string wrong: {
         const words = PeopleLinks.letters(draft.words.trim()).length
         const lines = draft.words.split("\n").filter(line => line.trim().length > 0).length
@@ -43,9 +43,9 @@ FocusScope {
                  pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "" }
     }
     function called(key) {
-        return key === "as" ? qsTr("the name you go by") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
+        return key === "as" ? qsTr("your nickname") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
              : key === "place" ? qsTr("your location") : key === "likes" ? qsTr("what you like to do") : key === "links" ? qsTr("your links")
-             : key === "pack" || key === "scene" ? qsTr("the picture behind you") : qsTr("your cape")
+             : key === "pack" || key === "scene" ? qsTr("your background") : qsTr("your cape")
     }
     // The account has something newer: what was typed here goes on top of it.
     function meet() {
@@ -216,21 +216,21 @@ FocusScope {
             tone: "warning"
             iconName: "circle-alert"
             title: qsTr("You can't change what you wrote right now")
-            detail: qsTr("Somebody at Portal took it off your profile. What you like, your picture and your cape can still be changed.")
+            detail: qsTr("Portal staff removed it from your profile. You can still change what you like to do, your background and your cape.")
         }
         Item { width: 1; height: 24; visible: form.muted }
 
         Part {
             first: true
             title: qsTr("About you")
-            note: qsTr("Your Minecraft name always stands above it.")
+            note: qsTr("Your Minecraft name is always shown above it.")
 
             Flow {
                 width: parent.width
                 spacing: 16
 
                 Named {
-                    label: qsTr("Name you go by")
+                    label: qsTr("Nickname")
                     width: parent.width >= 440 ? Math.round((parent.width - 16) * 0.6) : parent.width
                     Field {
                         id: goesBy
@@ -239,7 +239,7 @@ FocusScope {
                         focus: true
                         maximumLength: 24
                         text: form.draft.as
-                        Accessible.name: qsTr("Name you go by")
+                        Accessible.name: qsTr("Nickname")
                         onTextEdited: form.set("as", text)
                     }
                 }
@@ -337,7 +337,7 @@ FocusScope {
 
         Part {
             title: qsTr("Links")
-            note: qsTr("Accounts you signed in to, so everybody knows they are really yours.")
+            note: qsTr("Accounts you signed in to, so people know they're yours.")
 
             ProfileAccounts {
                 objectName: "editAccounts"
@@ -348,8 +348,8 @@ FocusScope {
         }
 
         Part {
-            title: qsTr("The picture behind you")
-            note: form.page.packs.length > 0 ? qsTr("A pack you play most, or one of Portal's own places.") : qsTr("One of Portal's own places. Packs you play join them.")
+            title: qsTr("Background")
+            note: form.page.packs.length > 0 ? qsTr("Artwork from a pack you play, or one of Portal's scenes.") : qsTr("One of Portal's scenes. Packs you play also show up here.")
 
             Grid {
                 id: pictures

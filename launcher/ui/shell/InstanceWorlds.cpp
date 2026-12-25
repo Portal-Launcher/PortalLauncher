@@ -512,7 +512,7 @@ bool InstanceWorlds::isShared(const WorldEntry* world) const
 {
     if (!m_item || !SharedWorlds::isOut(m_item->instanceId(), world->folder()))
         return false;
-    say(QStringLiteral("info"), tr("%1 is a world you keep going with friends").arg(world->name()), tr("To go back to an earlier evening, or to stop sharing it, use its own card."));
+    say(QStringLiteral("info"), tr("%1 is shared with friends").arg(world->name()), tr("To go back to an earlier save or stop sharing it, use its own card."));
     return true;
 }
 
@@ -538,7 +538,7 @@ void InstanceWorlds::restore(QObject* world, const QString& backupId)
                 return error.isEmpty() ? InstanceWorlds::tr("The backup could not be restored.") : error;
             return QString();
         },
-        [name] { say(QStringLiteral("success"), tr("Restored %1").arg(name), tr("The world as it was before is kept as a new backup.")); });
+        [name] { say(QStringLiteral("success"), tr("Restored %1").arg(name), tr("The previous version of the world was saved as a new backup.")); });
 }
 
 void InstanceWorlds::copyTo(QObject* world, QObject* target)
@@ -667,7 +667,7 @@ void InstanceWorlds::saveAs(QObject* world)
         still, QStringLiteral("zip"), tr("%1 was not saved").arg(name),
         [dir, file] {
             if (WorldEdit::linked(dir))
-                return InstanceWorlds::tr("Part of it is a link to another folder, and the file would be without that part.");
+                return InstanceWorlds::tr("Part of it is a link to another folder, which can't be included in the file.");
             QString error;
             const WorldEdit::Before before(dir);
             const auto touched = [&before] {
@@ -758,7 +758,7 @@ void InstanceWorlds::importFrom(const QVariantList& files)
                 }
                 for (const auto& [name, why] : failed)
                     say(QStringLiteral("error"), tr("%1 was not imported").arg(name),
-                        why.isEmpty() ? tr("The world could not be copied into the instance. Look whether the disk is full, then try again.") : why);
+                        why.isEmpty() ? tr("The world could not be copied into the instance. Check if the disk is full, then try again.") : why);
                 if (!refused.isEmpty())
                     say(QStringLiteral("error"),
                         refused.size() == 1 ? tr("%1 is not a world").arg(refused.first()) : tr("%Ln files are not worlds", nullptr, static_cast<int>(refused.size())),
@@ -821,7 +821,7 @@ void InstanceWorlds::restoreRemoved(QObject* world)
     // world any more goes into the backups first, like any world a backup replaces.
     if (holds(folder) || !entry->busy().isEmpty()) {
         if (entry->busy() == QLatin1String("backup"))
-            say(QStringLiteral("info"), tr("%1 is still being deleted").arg(entry->name()), tr("Once it is done, it can be brought back from the deleted worlds."));
+            say(QStringLiteral("info"), tr("%1 is still being deleted").arg(entry->name()), tr("When it's done, you can restore it from the deleted worlds."));
         return;
     }
     const QString inBin = m_inBin.take(folder);

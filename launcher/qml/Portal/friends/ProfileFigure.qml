@@ -126,7 +126,7 @@ Item {
                 width: Math.max(0, Math.min(implicitWidth, pastBar.width - pastBar.chrome))
                 anchors.verticalCenter: parent.verticalCenter
                 text: figure.previewCape ? qsTr("Cape worn until %1").arg(Social.day(figure.previewCape.last))
-                    : figure.preview ? (figure.preview.current ? qsTr("The skin they wear now") : qsTr("Worn until %1").arg(Social.day(figure.preview.last)))
+                    : figure.preview ? (figure.preview.current ? qsTr("Current skin") : qsTr("Worn until %1").arg(Social.day(figure.preview.last)))
                     : ""
                 role: "small"
                 color: Theme.text
@@ -138,7 +138,7 @@ Item {
                 variant: "ghost"
                 iconName: "undo-2"
                 text: qsTr("Now")
-                tip: qsTr("Back to what they wear now")
+                tip: qsTr("Back to current look")
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: figure.backToNow()
             }
@@ -183,7 +183,7 @@ Item {
                 if (s === "offline")
                     return ""
                 if (s === "limited")
-                    return qsTr("Minecraft asked Portal to wait")
+                    return qsTr("Mojang's servers are busy. Try again in a minute.")
                 if (s === "missing")
                     return qsTr("Minecraft has no player with this UUID")
                 if (s === "failed")
@@ -250,15 +250,15 @@ Item {
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: figure.gone ? qsTr("Nobody to show") : qsTr("No Minecraft player linked")
+                text: figure.gone ? qsTr("This account was deleted") : qsTr("No Minecraft player linked")
                 role: "heading"
             }
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: figure.gone ? qsTr("The account behind this friend was deleted, so there is no one to link a Minecraft player to.")
+                text: figure.gone ? qsTr("You can't link a Minecraft player to a deleted account.")
                     : !figure.canLink ? qsTr("Only a friend can be linked to a Minecraft player.")
-                    : qsTr("Link the account %1 plays Minecraft on. Their figure stands here then, and Portal keeps the names and skins it sees on them from that day.")
+                    : qsTr("Link the Minecraft account %1 plays on to see their skin here. Portal then keeps a history of their names and skins.")
                       .arg(figure.person.name || qsTr("they"))
                 role: "small"
                 color: Theme.textMuted
@@ -314,7 +314,7 @@ Item {
                 topPadding: 6
 
                 Label {
-                    text: qsTr("Or one of the players seen in your games")
+                    text: qsTr("Or pick a player from your games")
                     role: "group"
                     color: Theme.textMuted
                 }

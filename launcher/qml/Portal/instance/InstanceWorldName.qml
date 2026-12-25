@@ -36,7 +36,7 @@ Dialog {
 
     objectName: "worldNameDialog"
     title: copying ? qsTr("Duplicate \"%1\"").arg(world ? world.name : "") : qsTr("Rename this world")
-    subtitle: copying ? qsTr("A second world with everything in this one. What you do in one does not touch the other.")
+    subtitle: copying ? qsTr("Makes a separate copy of this world.")
                       : qsTr("The game shows the new name too. Backups and statistics stay with the world.")
 
     Column {

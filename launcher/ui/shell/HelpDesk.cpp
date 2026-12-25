@@ -325,7 +325,7 @@ void HelpDesk::announce(const Letter& one) const
     if (one.compare && one.ask && one.mine) {
         notice.stamp = str("asked");
         notice.title = tr("%1 would like to know how %2 runs for you").arg(one.otherName, pack);
-        notice.detail = tr("It helps them find out why it runs badly for somebody else. You choose what they see.");
+        notice.detail = tr("This helps them find out why it runs badly for someone else. You choose what they see.");
     } else if (one.compare && !one.ask && !one.mine && calledFor(one)) {
         notice.stamp = str("compared");
         notice.act = Notices::Act::See;
@@ -345,8 +345,8 @@ void HelpDesk::announce(const Letter& one) const
     } else if (!one.ask && one.mine && one.answered > 0) {
         notice.stamp = QString::number(one.answered, 'f', 0);
         notice.act = one.fixes.isEmpty() ? Notices::Act::See : Notices::Act::Fix;
-        notice.title = one.fixes.isEmpty() ? tr("%1 looked at %2").arg(one.otherName, pack) : tr("%1 may have found it for %2").arg(one.otherName, pack);
-        notice.detail = one.fixes.isEmpty() ? tr("They found nothing Portal could change for you.") : tr("Nothing changes until you say so.");
+        notice.title = one.fixes.isEmpty() ? tr("%1 looked at %2").arg(one.otherName, pack) : tr("%1 may have found the problem with %2").arg(one.otherName, pack);
+        notice.detail = one.fixes.isEmpty() ? tr("They didn't find a fix Portal can apply.") : tr("You choose what to change.");
     } else {
         NoticeCentre::settle(key);
         return;
@@ -357,17 +357,17 @@ void HelpDesk::announce(const Letter& one) const
 QString HelpDesk::words(const HelpFix& fix) const
 {
     if (fix.what == QLatin1String("pack"))
-        return tr("Bring the pack back to how everybody has it");
+        return tr("Reset the pack to the shared version");
     if (fix.what == QLatin1String("chip"))
         return tr("Run the game on the faster graphics chip");
     if (fix.what == QLatin1String("java"))
-        return tr("Let Portal choose the Java that fits");
+        return tr("Let Portal choose the Java version");
     if (fix.what == QLatin1String("memory"))
-        return tr("Let the game take %1").arg(gigabytes(fix.to.toInt()));
+        return tr("Give the game %1 of memory").arg(gigabytes(fix.to.toInt()));
     if (fix.what == QLatin1String("render"))
-        return tr("See %1 chunks far").arg(fix.to.toInt());
+        return tr("Set render distance to %1 chunks").arg(fix.to.toInt());
     if (fix.what == QLatin1String("simulation"))
-        return tr("Keep %1 chunks alive").arg(fix.to.toInt());
+        return tr("Set simulation distance to %1 chunks").arg(fix.to.toInt());
     if (fix.what == QLatin1String("off"))
         return tr("Switch %1 off").arg(nameOf(fix.to.toString()));
     return tr("Switch the shader off");
@@ -529,7 +529,7 @@ void HelpDesk::gather(const QString& instanceId, const std::function<void(const 
     HelpReport report;
     // Read from its file the first time somebody asks; unread, it would say Minecraft without a loader.
     if (!instance->loadedPackProfile())
-        return then(tr("Portal could not read what this instance runs on."), {});
+        return then(tr("Portal could not read this instance's Minecraft version and loader."), {});
     const PortalAccount::Game game = PortalAccount::gameOf(instance);
     report.minecraft = game.minecraft;
     report.loader = game.loader.isEmpty() ? str("vanilla") : game.loader;
@@ -815,7 +815,7 @@ void HelpDesk::apply(const QString& id, int index)
         return mark(key, str("failed"), tr("The instance is no longer in your library."));
     if (item->running() || item->launching())
         return mark(key, str("failed"), tr("Close the game first."));
-    const QString unwritten = tr("Nothing was changed, because Portal could not write down how to undo it.");
+    const QString unwritten = tr("Nothing was changed, because Portal could not save how to undo it.");
 
     if (fix.what == QLatin1String("pack")) {
         Sharing* packs = Sharing::forWindow(m_window);
@@ -855,7 +855,7 @@ void HelpDesk::apply(const QString& id, int index)
         const int was = settings.memoryMb();
         const int to = memoryFor(fix, settings.memoryCeilingMb());
         if (to == was)
-            return mark(key, str("already"), tr("The game may take that much already."));
+            return mark(key, str("already"), tr("The game can already use that much memory."));
         if (!note(instanceId, change, { { str("mb"), was }, { str("own"), item->instance()->settings()->get(str("OverrideMemory")).toBool() }, { str("to"), to } }))
             return mark(key, str("failed"), unwritten);
         settings.setMemoryMb(to);
@@ -866,10 +866,10 @@ void HelpDesk::apply(const QString& id, int index)
         if (settings.useFastChip())
             return mark(key, str("done"));
         unnote(instanceId, key);
-        mark(key, str("already"), tr("Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise."));
+        mark(key, str("already"), tr("Portal already asks for the faster chip. Your Windows or graphics driver settings override it."));
     } else if (fix.what == QLatin1String("java")) {
         if (settings.javaManaged())
-            return mark(key, str("already"), tr("Portal chooses the Java already. The page of the instance shows what to do about the crash."));
+            return mark(key, str("already"), tr("Portal already chooses the Java version. See the instance's page for help with the crash."));
         if (!note(instanceId, change, { { str("path"), settings.javaPath() } }))
             return mark(key, str("failed"), unwritten);
         settings.setJavaManaged(true);
@@ -891,7 +891,7 @@ void HelpDesk::undo(const QString& instanceId, const QString& key)
         return;
     if (item->running() || item->launching())
         return failed(tr("Close the game first."));
-    const QString changed = tr("It was changed again since, so it stays as it is.");
+    const QString changed = tr("It was changed again since then, so it can't be undone.");
     const auto done = [this, instanceId, key] {
         unnote(instanceId, key);
         mark(key, {});
@@ -950,16 +950,16 @@ void HelpDesk::swap(const QString& instanceId, const HelpChange& change, const Q
     const auto document = Sync::OptionsDocument::parse(now.readAll(), syntax);
     now.close();
     if (syntax == Sync::OptionsDocument::Syntax::ColonLines && !document.contains(option))
-        return mark(key, str("failed"), tr("This Minecraft has no such setting."));
+        return mark(key, str("failed"), tr("This Minecraft version doesn't have that setting."));
     // Without a line of its own a shader is on.
     const QString was = document.contains(option) ? document.value(option) : str("true");
     if (was == to)
-        return mark(key, str("already"), tr("It is like that already."));
+        return mark(key, str("already"), tr("It's already set that way."));
     QJsonObject before{ { str("value"), was } };
     if (syntax == Sync::OptionsDocument::Syntax::Properties)
         before.insert(str("file"), file.endsWith(kIris) ? kIris : kOptifine);
     if (!note(instanceId, change, before))
-        return mark(key, str("failed"), tr("Nothing was changed, because Portal could not write down how to undo it."));
+        return mark(key, str("failed"), tr("Nothing was changed, because Portal could not save how to undo it."));
     mark(key, str("working"));
     (void)QtConcurrent::run([file, syntax, option, to] { return swapValue(file, syntax, option, to); }).then(this, [this, instanceId, key](const Swapped& done) {
         if (!done.problem.isEmpty())
@@ -988,12 +988,12 @@ void HelpDesk::switchOff(const QString& instanceId, const HelpChange& change)
         const InstanceItem* there = m_library->itemFor(instanceId);
         const auto file = std::find_if(now.files.cbegin(), now.files.cend(), [&](const SnapshotFile& one) { return one.projectId == wanted; });
         if (!ok || !there || !there->instance() || file == now.files.cend())
-            return mark(key, str("failed"), ok ? tr("It is not here any more.") : tr("Modrinth could not be reached, so nothing was changed."));
+            return mark(key, str("failed"), ok ? tr("It isn't in this instance any more.") : tr("Modrinth could not be reached, so nothing was changed."));
         if (there->running() || there->launching())
             return mark(key, str("failed"), tr("Close the game first."));
         const QString on = there->instance()->gameRoot() + QLatin1Char('/') + file->rel;
         if (!note(instanceId, change, { { str("rel"), file->rel } }))
-            return mark(key, str("failed"), tr("Nothing was changed, because Portal could not write down how to undo it."));
+            return mark(key, str("failed"), tr("Nothing was changed, because Portal could not save how to undo it."));
         if (QFile::exists(on + str(".disabled")) || !QFile::rename(on, on + str(".disabled"))) {
             unnote(instanceId, key);
             return mark(key, str("failed"), tr("The file could not be switched off."));

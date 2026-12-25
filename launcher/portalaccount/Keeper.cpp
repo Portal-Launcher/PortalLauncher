@@ -141,7 +141,7 @@ bool passing(const Reply& reply)
 
 QString ownName(const QString& name, qint64 at)
 {
-    return Keeper::tr("%1, evening of %2").arg(name, QLocale().toString(QDateTime::fromMSecsSinceEpoch(at).date(), Keeper::tr("d MMMM", "how a day and its month are written, in Qt's letters: 3 December")));
+    return Keeper::tr("%1, %2").arg(name, QLocale().toString(QDateTime::fromMSecsSinceEpoch(at).date(), Keeper::tr("d MMMM", "how a day and its month are written, in Qt's letters: 3 December")));
 }
 
 }  // namespace
@@ -796,7 +796,7 @@ bool Keeper::settleTaken(const RoomPtr& room)
                     return later(room, {}, reply.retryAfter);
                 // Not theirs any more: they play on, nobody comes in, and it becomes a world of their own at the end.
                 if (!reply.ok)
-                    room->problem = tr("The others went on without this evening. It becomes a world of your own when you leave it.");
+                    room->problem = tr("Your friends continued without this session. When you leave, it's saved as a separate world.");
                 room->saidHere = true;
                 emit openChanged(room->instanceId);
                 touched();
@@ -831,7 +831,7 @@ bool Keeper::settleTaken(const RoomPtr& room)
             },
             [this, room](bool ok) {
                 if (!ok)
-                    return later(room, tr("Portal can't write its note about this world."));
+                    return later(room, tr("Portal can't save its data about this world."));
                 room->looking = true;
             });
         return true;
@@ -957,7 +957,7 @@ void Keeper::sendEvening(const RoomPtr& room)
                 if (passing(reply))
                     return later(room, {}, reply.retryAfter);
                 if (reply.error == QLatin1String("over") || reply.error == QLatin1String("not_next"))
-                    return ownEvening(room, tr("The others went on without this evening."));
+                    return ownEvening(room, tr("Your friends continued without this session."));
                 if (reply.error == QLatin1String("no_world"))
                     return gone(room->id, QStringLiteral("removed"));
                 return later(room, reply.message);
@@ -1001,7 +1001,7 @@ void Keeper::ownEvening(const RoomPtr& room, const QString& why)
                 return later(room, done.problem);
             room->question.clear();
             room->damage.clear();
-            room->problem = done.unreadable ? tr("This evening could not be kept. Its folder is gone, and Portal's copy of it can't be read any more.") : why;
+            room->problem = done.unreadable ? tr("This session couldn't be saved. Its folder is gone, and Portal's copy of it can't be read.") : why;
             room->failures = 0;
             write(room);
             if (done.unreadable)
@@ -1018,9 +1018,9 @@ void Keeper::takeAfterAll(const RoomPtr& room)
     const auto late = [this, room] {
         room->saidHere = true;
         if (room->open || room->starting)
-            room->problem = tr("Somebody else played it too. This evening becomes a world of your own when you leave it.");
+            room->problem = tr("Someone else played this world too. When you leave, this session is saved as a separate world.");
         else
-            ownEvening(room, tr("Somebody else played it while Portal couldn't be reached."));
+            ownEvening(room, tr("Someone else played this world while Portal couldn't be reached."));
         touched();
     };
     if (!room->seen || !room->seen->save || room->seen->out || room->seen->save->mark != taken.from)
@@ -1055,7 +1055,7 @@ void Keeper::takeAfterAll(const RoomPtr& room)
                 [this, room](bool ok) {
                     room->looking = true;
                     if (!ok)
-                        return later(room, tr("Portal can't write its note about this world."));
+                        return later(room, tr("Portal can't save its data about this world."));
                     room->asking.clear();
                     room->problem.clear();
                     room->saidHere = true;
@@ -1101,7 +1101,7 @@ void Keeper::settleFree(const RoomPtr& room)
             return takeOut(room);
         } else {
             room->wish = Wish::None;
-            room->problem = tr("The newest state of the world isn't on this PC yet.");
+            room->problem = tr("The latest save of this world isn't on this PC yet.");
             touched();
         }
     } else if (room->wish != Wish::None) {
@@ -1253,10 +1253,10 @@ void Keeper::openIt(const RoomPtr& room, const KeptWorld::Taken& taken)
                 room->starting = false;
                 switch (opened.host) {
                     case WorldKeep::HostTrouble::OtherVersion:
-                        room->problem = tr("Your things in this world are from another Minecraft version. Join once while somebody else plays it, and they are brought up to date.");
+                        room->problem = tr("Your inventory in this world is from another Minecraft version. Join once while someone else hosts it to update it.");
                         break;
                     case WorldKeep::HostTrouble::Unreadable:
-                        room->problem = tr("Portal can't read who the last host of this world was, so it wasn't opened. Everybody would have woken up with somebody else's things.");
+                        room->problem = tr("Portal can't read who hosted this world last, so it wasn't opened. Opening it could have given players each other's items.");
                         break;
                     case WorldKeep::HostTrouble::CannotWrite:
                         room->problem = tr("Portal can't write into the folder of this world.");
@@ -1303,7 +1303,7 @@ void Keeper::doGoBack(const RoomPtr& room, const KeptWorld::Taken& taken)
             const auto kept = open();
             const auto save = kept ? kept->save(to) : std::nullopt;
             if (!save)
-                return tr("That state of the world isn't on this PC.");
+                return tr("That save of the world isn't on this PC.");
             about.game = save->list.game;
             const auto made = kept->goBack(taken, *save, about, look);
             return made ? QString() : made.error();
@@ -1615,13 +1615,13 @@ void Keeper::missed(const RoomPtr& room, const QByteArray& mark, Shelf::Miss why
         case Shelf::Miss::Lost:
             // Also a friend's PC can have it, so that is still waited for.
             room->lost = mark;
-            room->problem = tr("The newest evening isn't in Google Drive any more. It comes as soon as somebody who has it is connected.");
+            room->problem = tr("The latest save isn't in Google Drive any more. Portal gets it as soon as someone who has it is online.");
             break;
         case Shelf::Miss::NoRoom:
-            room->problem = tr("There isn't enough room on this drive for the newest state. %1 more would do.").arg(QLocale().formattedDataSize(roomMissing));
+            room->problem = tr("There isn't enough space on this drive for the latest save. Free up %1 more.").arg(QLocale().formattedDataSize(roomMissing));
             break;
         case Shelf::Miss::NotKept:
-            room->problem = tr("The drive didn't take the newest state of this world.");
+            room->problem = tr("The latest save of this world couldn't be written to the drive.");
             break;
     }
     touched();
@@ -1760,11 +1760,11 @@ void Keeper::call(const RoomPtr& room, const QString& who, const QString& line)
                 if (state == State::Whole)
                     return got(room, list);
                 if (state == State::NoRoom) {
-                    room->problem = tr("There isn't enough room on this drive for the newest state. %1 more would do.").arg(QLocale().formattedDataSize(roomMissing));
+                    room->problem = tr("There isn't enough space on this drive for the latest save. Free up %1 more.").arg(QLocale().formattedDataSize(roomMissing));
                     return;
                 }
                 if (state == State::NotKept) {
-                    room->problem = tr("The drive didn't take the newest state of this world.");
+                    room->problem = tr("The latest save of this world couldn't be written to the drive.");
                 } else if (reason == QLatin1String("unreachable")) {
                     room->problem = tr("This PC and %1 could not reach each other. A phone's hotspot or another network often works.")
                                         .arg(room->seen ? room->seen->nameOf(room->gettingFrom) : QString());
@@ -2373,7 +2373,7 @@ void Keeper::setPlace(const QString& world, const QString& instanceId, const Tol
             if (const auto from = locate(all, was, key, id)) {
                 KeptWorld kept(note, homeIn(from->root, id), from->game + QStringLiteral("/saves"));
                 if (!kept.readable() || kept.taken() || !kept.waiting().isEmpty() || kept.where() != KeptWorld::Where::Home) {
-                    out.problem = tr("An evening in this world isn't put away yet.");
+                    out.problem = tr("The last session in this world isn't saved yet.");
                     return out;
                 }
                 if (QFileInfo::exists(home) || !QDir().mkpath(QFileInfo(home).path()) || !QDir().rename(homeIn(from->root, id), home))
@@ -2387,7 +2387,7 @@ void Keeper::setPlace(const QString& world, const QString& instanceId, const Tol
                     out.left = kept.taken()->random;
             }
             if (QFileInfo::exists(note) && !QFile::remove(note))
-                out.problem = tr("Portal can't write its note about this world.");
+                out.problem = tr("Portal can't save its data about this world.");
             else if (!QDir().mkpath(home) || !KeptFile::save(home + QStringLiteral("/here"), key.toLatin1()).isEmpty())
                 out.problem = tr("Portal can't write into this instance's folder.");
             return out;
@@ -2439,7 +2439,7 @@ void Keeper::goOnWithout(const QString& world, const Told& then)
 {
     const RoomPtr one = room(world);
     if (!one || !one->seen || !one->drive || !one->drive->newest)
-        return then(tr("The newest state of the world isn't on this PC yet."));
+        return then(tr("The latest save of this world isn't on this PC yet."));
     say({ { QStringLiteral("t"), QStringLiteral("keep.without") },
           { QStringLiteral("world"), world },
           { QStringLiteral("mark"), word(one->drive->newest->mark) },
@@ -2451,9 +2451,9 @@ void Keeper::goOnWithout(const QString& world, const Told& then)
             if (reply.body.value(QStringLiteral("done")).toBool())
                 return then({});
             if (!reply.body.contains(QStringLiteral("until")))
-                return then(tr("Somebody has it, or had it a moment ago. You can't go on without them yet."));
+                return then(tr("Someone has the latest save, or had it recently. You can't continue without it yet."));
             const auto until = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(reply.body.value(QStringLiteral("until")).toDouble()));
-            then(tr("You can go on without it from %1.").arg(QLocale().toString(until, QLocale::ShortFormat)));
+            then(tr("You can continue without it from %1.").arg(QLocale().toString(until, QLocale::ShortFormat)));
         });
 }
 

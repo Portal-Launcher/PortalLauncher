@@ -447,7 +447,7 @@ Item {
             readonly property int place: named.indexOf(name)
 
             MenuItem {
-                text: headingActions.group && headingActions.group.collapsed ? qsTr("Show the group") : qsTr("Fold the group")
+                text: headingActions.group && headingActions.group.collapsed ? qsTr("Expand the group") : qsTr("Collapse the group")
                 iconName: headingActions.group && headingActions.group.collapsed ? "chevron-down" : "chevron-right"
                 onTriggered: if (headingActions.group) Library.setCollapsed(headingActions.name, !headingActions.group.collapsed)
             }
@@ -1651,7 +1651,7 @@ Item {
              : qsTr("No instance fits all %1 filters").arg(lib.filters.length)
         detail: !Library.loaded ? qsTr("Your instances are still loading (%1). More may match once they are all in.").arg(page.arrivedText)
               : search.text.length > 0 ? qsTr("The filter looks at names, groups, game versions and loaders.")
-              : lib.filters.length > 1 ? qsTr("Filters of one kind add up; different kinds narrow it down.") : ""
+              : lib.filters.length > 1 ? qsTr("Remove a filter to see more instances.") : ""
 
         Button {
             iconName: "x"

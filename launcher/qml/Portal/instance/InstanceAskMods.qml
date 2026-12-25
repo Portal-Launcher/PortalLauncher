@@ -92,8 +92,8 @@ Panel {
                 id: words
                 width: parent.width - later.width - 12
                 spacing: 2
-                Label { width: parent.width; role: "strong"; text: qsTr("Would you tell a friend to try it?") }
-                Label { width: parent.width; role: "small"; color: Theme.textMuted; text: ask.answered ? qsTr("Thank you. Your friends see it beside the mod.") : qsTr("One press each. Friends see your answer beside the mod and on your profile.") }
+                Label { width: parent.width; role: "strong"; text: qsTr("Would you recommend these mods?") }
+                Label { width: parent.width; role: "small"; color: Theme.textMuted; text: ask.answered ? qsTr("Thanks. Your friends can see your answers beside each mod.") : qsTr("Friends can see your answers beside each mod and on your profile.") }
             }
             Button {
                 id: later
