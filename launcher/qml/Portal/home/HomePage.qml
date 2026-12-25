@@ -818,10 +818,7 @@ FocusScope {
                                 if (!chipTarget || chipTarget.kind === "server" || !page.shotsKnown)
                                     return ""
                                 const own = String(page.taken.screenshots.worldPictures[chipTarget.folder] || "")
-                                const view = own.length > 0 ? own : String(page.viewOf(chipTarget))
-                                // The banner shows that one already.
-                                const banner = page.poster !== null ? page.poster.file : page.heroInstance.cover
-                                return view.length > 0 && page.taken.screenshots.samePicture(view, banner) ? "" : view
+                                return own.length > 0 ? own : page.viewOf(chipTarget)
                             }
                             newShots: page.newShots
                             onShotsRequested: {
