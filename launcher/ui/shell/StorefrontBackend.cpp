@@ -44,6 +44,8 @@ constexpr int kAsked = 60;
 constexpr int kMostMods = 200;
 // A page that lacks something is tried again after this long, not at every look.
 constexpr qint64 kAgain = 30 * 60 * 1000;
+// The picks are asked for again after this long, for as long as Discover is opened.
+constexpr qint64 kPicksAgain = 2 * 60 * 60 * 1000;
 // What the service worked out is about this week for as long as this.
 constexpr int kDocumentDays = 6;
 const QString kPicture = QStringLiteral("image://discover/");
@@ -589,7 +591,7 @@ void StorefrontBackend::askPicks()
     const QString base = PortalAccount::Service::address();
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     // Not yet asked today: the page asks for all of it when it is made.
-    if (base.isEmpty() || m_documentDay != today() || now - m_documentAsked < kAgain)
+    if (base.isEmpty() || m_documentDay != today() || now - m_documentAsked < kPicksAgain)
         return;
     m_documentAsked = now;
     Discovery::fetch(this, QUrl(base + QStringLiteral("/discover")), [this](const Discovery::Reply& reply) {
