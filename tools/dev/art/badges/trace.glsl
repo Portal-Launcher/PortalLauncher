@@ -27,7 +27,7 @@ float panel(vec3 d, vec3 at, float w, float h, float soft) {
 vec3 room(vec3 d) {
     vec3 c = mix(vec3(.020, .014, .034), vec3(.085, .062, .13), smoothstep(-.6, 1., d.y));
     c += vec3(1., .95, 1.) * 9.0 * panel(d, normalize(vec3(-.75, .95, .8)), .42, .30, .10);
-    c += vec3(.62, .30, 1.) * 3.0 * panel(d, normalize(vec3(1., .12, -.25)), .20, .95, .16);
+    c += vec3(.62, .30, 1.) * (WHICH == 10 ? 1.4 : 3.0) * panel(d, normalize(vec3(1., .12, -.25)), .20, .95, .16);
     c += vec3(1., .42, .86) * 1.1 * panel(d, normalize(vec3(-1., -.35, -.35)), .16, .7, .2);
     c += vec3(.75, .72, 1.) * 1.5 * panel(d, normalize(vec3(.35, .1, 1.)), .10, .8, .22);
     // broad and low, so a face turned to the eye is never a hole
@@ -57,6 +57,8 @@ vec3 ggx(vec3 n, float r) {
 }
 void main() {
     seed = uint(gl_FragCoord.x) * 1973u + uint(gl_FragCoord.y) * 9277u + uint(pass_) * 26699u + 1u;
+    // stirred well, or neighbours draw alike and weave a pattern into what mirrors
+    seed ^= seed >> 16; seed *= 0x7feb352du; seed ^= seed >> 15; seed *= 0x846ca68bu; seed ^= seed >> 16;
     rnd(); rnd();
     vec2 j = vec2(rnd() + rnd() - 1., rnd() + rnd() - 1.) * .75 + .5;
     vec2 uv = (floor(gl_FragCoord.xy) + j) / size * 2. - 1.;
@@ -135,7 +137,7 @@ void main() {
         float fr = .05 + .95 * pow(1. - cosi, 5.), pick = max(fr, what == TINT || what == CRACKED ? .2 : .3);
         if (what == GOLD && rnd() < .62) {
             // metal: what it mirrors has its own colour
-            most = 6.; thr *= mix(base * 1.25, vec3(1., .9, .75), pow(1. - cosi, 5.)); vec3 h = ggx(n, rough); rd = reflect(rd, h); if (dot(rd, n) < 0.) rd = reflect(rd, n);
+            most = 3.; thr *= mix(base * 1.25, vec3(1., .9, .75), pow(1. - cosi, 5.)); vec3 h = ggx(n, rough); rd = reflect(rd, h); if (dot(rd, n) < 0.) rd = reflect(rd, n);
         } else if (rnd() < pick) {
             // a flat face that turns past the lamp catches it, and does not flash
             most = what == OBSIDIAN ? 1.3 : 20.; thr *= fr / pick * (what == OBSIDIAN ? vec3(1., .7, 1.6) : vec3(1.)); vec3 h = ggx(n, rough); rd = reflect(rd, h); if (dot(rd, n) < 0.) rd = reflect(rd, n); }
