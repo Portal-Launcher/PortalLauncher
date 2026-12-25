@@ -1189,8 +1189,9 @@ FocusScope {
         }
     }
 
+    // Whom somebody follows is not on their profile: only their own lists have it.
     // Which of the numbers under the picture open the people behind them. Looked at as somebody else, yours only count.
-    readonly property var openLists: own ? (seenAs === "self" && People.available ? ["friends", "followers", "following"] : []) : facts.lists || []
+    readonly property var openLists: own ? (seenAs === "self" && People.available ? ["friends", "followers", "following"] : []) : (facts.lists || []).filter(list => list !== "following")
     function openFollows(list) {
         followsLists.build().begin(list)
     }

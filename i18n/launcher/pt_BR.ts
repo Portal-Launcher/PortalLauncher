@@ -10776,10 +10776,6 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Você ainda não segue ninguém.</translation>
     </message>
     <message>
-        <source>Not following anyone yet.</source>
-        <translation>Ainda não segue ninguém.</translation>
-    </message>
-    <message>
         <source>Find a player</source>
         <translation>Encontrar um jogador</translation>
     </message>
@@ -40129,10 +40125,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>seguidores</translation>
     </message>
     <message>
-        <source>following</source>
-        <translation>seguindo</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1 copiado</translation>
     </message>
@@ -49490,6 +49482,10 @@ Tem certeza?</numerusform>
         <translation>Seus nomes antigos no Minecraft e quando o Portal viu que eles mudaram.</translation>
     </message>
     <message>
+        <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
+        <translation>Se você aparece na lista de seguidores das pessoas que você segue. Seu perfil nunca diz quem você segue.</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>Quando você entrou no Minecraft e no Portal</translation>
     </message>
@@ -49504,10 +49500,6 @@ Tem certeza?</numerusform>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>privacidade do perfil; deixar meu perfil privado; esconder meu perfil; quem pode ver minhas horas</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
-        <translation>Só você pode ver seu perfil. Seu nome e sua skin do Minecraft são sempre públicos, assim como quantas pessoas você segue e quantas seguem você.</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49730,10 +49722,6 @@ Tem certeza?</numerusform>
         <translation>Seguindo</translation>
     </message>
     <message>
-        <source>Who you follow. How many you follow always shows.</source>
-        <translation>Quem você segue. O número de pessoas que você segue sempre aparece.</translation>
-    </message>
-    <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>Os amigos veem o dia. Os outros só veem o mês.</translation>
     </message>
@@ -49752,6 +49740,10 @@ Tem certeza?</numerusform>
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>Só seus amigos no Portal podem ver seu perfil.</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
+        <translation>Só você pode ver seu perfil. Seu nome e sua skin do Minecraft são sempre públicos, assim como quantas pessoas seguem você.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>

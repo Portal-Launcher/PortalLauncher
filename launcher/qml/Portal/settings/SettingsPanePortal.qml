@@ -740,7 +740,7 @@ SettingsSection {
             { key: "names", label: qsTr("Previous names"), note: qsTr("Your old Minecraft names, and when Portal saw them change.") },
             { key: "friends", label: qsTr("Friends"), note: qsTr("Who your friends are, and how many you have.") },
             { key: "followers", late: true, label: qsTr("Followers"), note: qsTr("Who follows you. How many you have always shows.") },
-            { key: "following", late: true, label: qsTr("Following"), note: qsTr("Who you follow. How many you follow always shows.") },
+            { key: "following", late: true, label: qsTr("Following"), note: qsTr("Whether people you follow show you in their list of followers. Your profile never says who you follow.") },
             { key: "joined", label: qsTr("When you joined Minecraft and Portal"), note: qsTr("Friends see the day. Everyone else only sees the month.") },
             { key: "badges", label: qsTr("Badges"), note: qsTr("The Portal staff badge is always shown.") }
         ]
@@ -781,7 +781,7 @@ SettingsSection {
             description: People.life.tell === true ? qsTr("Nobody can see your profile yet. Choose who can, then press Show my profile.")
                        : seen.all === "everyone" ? qsTr("Everyone with a Portal account can see your whole profile.")
                        : seen.all === "friends" ? qsTr("Only your friends on Portal can see your profile.")
-                       : seen.all === "nobody" ? qsTr("Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.")
+                       : seen.all === "nobody" ? qsTr("Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.")
                        : qsTr("Each part has its own setting below.")
             keywords: "profile privacy private public visibility audience friends only everyone hours statistics packs skins comments guest book capes names location links badges"
             choiceName: "profileWho"

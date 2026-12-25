@@ -10727,10 +10727,6 @@ Are you sure you want to do this?</source>
         <translation>아직 아무도 팔로우하지 않아요.</translation>
     </message>
     <message>
-        <source>Not following anyone yet.</source>
-        <translation>아직 팔로우하는 사람이 없어요.</translation>
-    </message>
-    <message>
         <source>Find a player</source>
         <translation>플레이어 찾기</translation>
     </message>
@@ -39849,10 +39845,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>팔로워</translation>
     </message>
     <message>
-        <source>following</source>
-        <translation>팔로잉</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1 복사함</translation>
     </message>
@@ -49171,6 +49163,10 @@ Are you sure?</source>
         <translation>예전 Minecraft 이름과 Portal이 변경을 확인한 날짜예요.</translation>
     </message>
     <message>
+        <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
+        <translation>내가 팔로우하는 사람의 팔로워 목록에 내가 나올지 정해요. 누구를 팔로우하는지는 내 프로필에 나오지 않아요.</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>Minecraft와 Portal을 시작한 때</translation>
     </message>
@@ -49185,10 +49181,6 @@ Are you sure?</source>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>프로필 공개 범위; 내 프로필 비공개로 하기; 내 프로필 숨기기; 내 플레이 시간을 누가 볼 수 있나</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
-        <translation>나만 내 프로필을 볼 수 있어요. Minecraft 이름과 스킨, 팔로잉 수와 팔로워 수는 항상 공개돼 있어요.</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49411,10 +49403,6 @@ Are you sure?</source>
         <translation>팔로잉</translation>
     </message>
     <message>
-        <source>Who you follow. How many you follow always shows.</source>
-        <translation>내가 팔로우하는 사람이에요. 팔로잉 수는 항상 표시돼요.</translation>
-    </message>
-    <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>친구에게는 날짜까지 보이고, 다른 사람에게는 월까지만 보여요.</translation>
     </message>
@@ -49433,6 +49421,10 @@ Are you sure?</source>
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>Portal 친구만 내 프로필을 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
+        <translation>나만 내 프로필을 볼 수 있어요. Minecraft 이름과 스킨, 팔로워 수는 항상 공개돼 있어요.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
