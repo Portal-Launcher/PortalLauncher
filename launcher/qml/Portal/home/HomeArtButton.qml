@@ -12,6 +12,8 @@ T.Button {
     // with `glyph` the pixel pattern for a server that has none.
     property url picture
     property string glyph: ""
+    // Wide and larger, for a place somebody knows by its looks.
+    property url view
     property bool pill: false
     // Short status after the label, such as "3 online".
     property string detail: ""
@@ -19,9 +21,10 @@ T.Button {
     property string tip: ""
 
     readonly property bool hasPicture: String(picture).length > 0 || glyph.length > 0
-    readonly property int leadSize: hasPicture ? 22 : 16
+    readonly property bool viewed: String(view).length > 0
+    readonly property int leadSize: viewed ? 68 : hasPicture ? 22 : 16
     readonly property int sidePadding: pill ? 14 : 16
-    readonly property real fixedWidth: (iconName.length > 0 || hasPicture ? leadSize + 8 : 0) + (detail.length > 0 ? detailRow.implicitWidth + 8 : 0)
+    readonly property real fixedWidth: (viewed ? leadSize + 12 - sidePadding + 5 : iconName.length > 0 || hasPicture ? leadSize + 8 : 0) + (detail.length > 0 ? detailRow.implicitWidth + 8 : 0)
 
     implicitHeight: pill ? 36 : 48
     implicitWidth: Math.ceil(label.implicitWidth + fixedWidth + sidePadding * 2)
@@ -50,19 +53,31 @@ T.Button {
 
     contentItem: Item {
         Row {
-            x: control.sidePadding
+            x: control.viewed ? 5 : control.sidePadding
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: control.viewed ? 12 : 8
 
+            Loader {
+                visible: active
+                active: control.viewed
+                width: control.leadSize
+                height: 38
+                sourceComponent: Cover {
+                    source: control.view
+                    radius: Theme.radius - 4
+                    decodeSize: Qt.size(256, 144)
+                    placeholder: "transparent"
+                }
+            }
             Icon {
-                visible: control.iconName.length > 0 && !control.hasPicture
+                visible: control.iconName.length > 0 && !control.hasPicture && !control.viewed
                 name: control.iconName
                 size: 16
                 color: Theme.onArt
                 anchors.verticalCenter: parent.verticalCenter
             }
             HomeServerMark {
-                visible: control.hasPicture
+                visible: control.hasPicture && !control.viewed
                 width: control.leadSize
                 height: control.leadSize
                 radius: 6

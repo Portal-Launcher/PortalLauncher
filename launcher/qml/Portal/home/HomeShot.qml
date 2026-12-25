@@ -56,7 +56,7 @@ Item {
         radius: Theme.radiusLg
         color: "transparent"
         border.width: 1
-        border.color: tile.hot ? Theme.onArtLine : Theme.onArtRim
+        border.color: tile.hot ? Theme.onArtLineStrong : Theme.onArtRim
     }
 
     Label {

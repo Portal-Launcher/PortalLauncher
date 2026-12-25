@@ -16,7 +16,7 @@ HomeQuickRow {
     }
     readonly property var shots: (known || own).screenshots
     readonly property url taken: {
-        if (!entry || instance === null || shots.loading)
+        if (!entry || instance === null || shots.loading || shared && shared.folder.length === 0)
             return ""
         if (!isServer && String(shots.worldPictures[entry.folder] || "").length > 0)
             return shots.worldPictures[entry.folder]
@@ -36,12 +36,15 @@ HomeQuickRow {
         decodeSize: Qt.size(768, 432)
         opacity: card.isServer && card.entry.status === "unreachable" ? 0.6 : 1
     }
-    Cover {
+    // Held a little above the middle: the foot of a picture from the game is the player's own hand and bars.
+    HomeArt {
         id: view
         anchors.fill: parent
-        visible: String(source).length > 0
+        visible: ready
         source: card.taken
-        placeholder: "transparent"
+        scrim: 0
+        side: 0
+        focusY: 0.38
         decodeSize: Qt.size(768, 432)
         zoom: card.hot || card.current ? Theme.artZoom : 1
 
@@ -99,8 +102,11 @@ HomeQuickRow {
                     if (!card.entry || !card.instance)
                         return ""
                     const e = card.entry
-                    const more = !card.isServer ? Format.agoInside(e.lastPlayed) : card.online ? qsTr("%Ln online", "", e.players)
+                    const more = card.shared ? card.sharedLine : !card.isServer ? Format.agoInside(e.lastPlayed) : card.online ? qsTr("%Ln online", "", e.players)
                                : e.status === "pinging" ? "" : qsTr("offline")
+                    // Who is in it matters more than the pack, so it is not what gets cut.
+                    if (card.shared)
+                        return qsTr("%1, %2").arg(more).arg(card.instance.name)
                     return more.length > 0 ? qsTr("%1, %2").arg(card.instance.name).arg(more) : card.instance.name
                 }
                 role: "small"

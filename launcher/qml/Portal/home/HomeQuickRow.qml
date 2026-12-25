@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../friends/WorldWords.js" as WorldWords
 
 // A world or a server you can launch straight into. The whole row is the button.
 HomeRow {
@@ -9,6 +10,16 @@ HomeRow {
 
     property var entry: null
 
+    // A world friends keep going together, as SharedWorlds tells it: { ... }, or null.
+    readonly property var shared: entry !== null && entry.shared ? entry.shared : null
+    // The one thing to do with it next, and whether a click does it. Anything else is looked at first.
+    readonly property var next: shared ? WorldWords.action(shared, Date.now()) : null
+    readonly property bool goes: shared === null || next !== null && (next.key === "play" || next.key === "join")
+    readonly property bool joins: shared !== null && goes && next.key === "join"
+    // Who is in it, or who was.
+    readonly property string sharedLine: !shared ? "" : shared.state === "played" && shared.who ? qsTr("%1 is playing").arg(shared.who)
+        : shared.state === "free" && shared.lastAt > 0 ? (shared.lastMine ? Format.ago(shared.lastAt) : qsTr("%1 played %2", "a friend and when: Sam played yesterday").arg(shared.lastBy).arg(Format.agoInside(shared.lastAt)))
+        : WorldWords.state(shared)
     readonly property bool isServer: entry !== null && entry.kind === "server"
     readonly property var instance: entry ? Library.byId(entry.instanceId) : null
     readonly property bool busy: instance !== null && (instance.running || instance.launching)
@@ -17,7 +28,7 @@ HomeRow {
     readonly property bool unnamed: isServer && (String(entry.name).trim().length === 0 || String(entry.name).trim() === "Minecraft Server")
     readonly property string title: !entry ? "" : unnamed ? String(entry.address).toLowerCase() : entry.name
     readonly property string modeLabel: {
-        if (!entry || isServer)
+        if (!entry || isServer || shared)
             return ""
         switch (entry.gameMode) {
         case "creative": return qsTr("Creative")
@@ -38,8 +49,8 @@ HomeRow {
     inner: stopLoader
 
     Accessible.role: Accessible.Button
-    Accessible.name: !entry ? "" : isServer ? qsTr("Join %1").arg(title) : qsTr("Continue in %1").arg(title)
-    Accessible.description: !entry || !instance ? "" : isServer ? qsTr("%1, in %2").arg(entry.address.toLowerCase()).arg(instance.name) : modeLabel.length > 0 ? qsTr("%1, in %2").arg(modeLabel).arg(instance.name) : instance.name
+    Accessible.name: !entry ? "" : isServer || joins ? qsTr("Join %1").arg(title) : qsTr("Continue in %1").arg(title)
+    Accessible.description: !entry || !instance ? "" : shared ? qsTr("%1, %2").arg(instance.name).arg(sharedLine) : isServer ? qsTr("%1, in %2").arg(entry.address.toLowerCase()).arg(instance.name) : modeLabel.length > 0 ? qsTr("%1, in %2").arg(modeLabel).arg(instance.name) : instance.name
 
     Loader {
         active: !row.plain
@@ -112,7 +123,7 @@ HomeRow {
             // The pack it starts; two worlds can have the same name.
             Label {
                 width: Math.min(implicitWidth, parent.width - (hard.visible ? hard.width + 6 : 0))
-                text: row.instance ? row.instance.name : ""
+                text: row.shared ? row.sharedLine : row.instance ? row.instance.name : ""
                 role: "small"
                 color: Theme.textMuted
             }
@@ -136,7 +147,7 @@ HomeRow {
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
-            text: !row.entry ? "" : !row.isServer ? Format.ago(row.entry.lastPlayed)
+            text: !row.entry || row.shared ? "" : !row.isServer ? Format.ago(row.entry.lastPlayed)
                 : row.online ? Number(row.entry.players).toLocaleString(Qt.locale(), "f", 0)
                 : row.entry.status === "pinging" ? qsTr("Checking") : qsTr("Offline")
             role: "small"
@@ -150,7 +161,7 @@ HomeRow {
     // or running it becomes the real control, so the game can be stopped here.
     Rectangle {
         z: 1
-        visible: (row.hot || row.current) && !row.busy
+        visible: (row.hot || row.current) && !row.busy && row.goes
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
@@ -161,8 +172,8 @@ HomeRow {
 
         Icon {
             anchors.centerIn: parent
-            anchors.horizontalCenterOffset: 1
-            name: "play"
+            anchors.horizontalCenterOffset: row.joins ? 0 : 1
+            name: row.joins ? "door-open" : "play"
             size: 14
             color: Theme.window
         }

@@ -10,6 +10,8 @@ Item {
     property string reason: ""
     // How many there are, beside the name; below 0 says nothing.
     property int count: -1
+    // For a small part beside something larger: the name is quieter than one over a whole row.
+    property bool minor: false
     // What the name and the count take when nothing is cut.
     readonly property real nameWidth: name.implicitWidth + (amount.visible ? amount.width + 10 : 0)
     property bool more: false
@@ -34,6 +36,7 @@ Item {
             width: Math.min(implicitWidth, parent.width - (amount.visible ? amount.width + 10 : 0))
             text: heading.title
             role: "heading"
+            font.pixelSize: heading.minor ? 16 : 20
             Accessible.role: Accessible.Heading
             Accessible.name: heading.count > 0 ? qsTr("%1, %2").arg(heading.title).arg(heading.count) : heading.title
             Accessible.description: heading.reason
@@ -45,6 +48,7 @@ Item {
                 anchors.leftMargin: 10
                 text: heading.count
                 role: "heading"
+                font.pixelSize: name.font.pixelSize
                 font.weight: Font.Normal
                 tabular: true
                 color: Theme.textDim
