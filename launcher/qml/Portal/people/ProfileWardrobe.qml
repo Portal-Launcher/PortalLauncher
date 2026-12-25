@@ -3,10 +3,11 @@ import Portal
 import Portal.Backend
 import Portal.Skin
 import "../home"
+import "Capes.js" as Capes
 
 // Everything somebody has worn: a stage with them on it at the left, their skins, capes and names at the right. A skin
-// can be tried on beside them before it is worn, worn, kept, or saved as a picture. A cape is only ever looked at:
-// Minecraft lets nobody wear one they do not own, and it says so.
+// can be worn or saved to your wardrobe. A cape is only looked at: Minecraft lets nobody wear one they do not own.
+// Pressing a skin takes it off again.
 Item {
     id: place
 
@@ -15,7 +16,6 @@ Item {
     property var looks: []
     property string picked: ""         // the key of the skin on the stage, or "" for what they wear now
     property string cape: ""           // the hash of a cape hung on them to look at
-    property bool trying: false        // you stand beside them in it
 
     readonly property bool wide: width >= 860
     readonly property var worn: looks.find(l => l.now) || null
@@ -53,7 +53,7 @@ Item {
         const had = Wardrobe.keptLook(look.file).length > 0
         const skin = Wardrobe.keepLook(look.file, own ? qsTr("My older skin") : qsTr("From %1").arg(who), look.slim, false)
         if (skin)
-            App.toast("success", had ? qsTr("It is in your wardrobe already") : qsTr("Kept in your wardrobe"), qsTr("It is called %1 there.").arg(skin.name))
+            App.toast("success", had ? qsTr("Already in your wardrobe") : qsTr("Saved to your wardrobe"), skin.name)
     }
     Connections {
         target: Wardrobe
@@ -62,7 +62,7 @@ Item {
             if (!place.asking)
                 return
             place.asking = false
-            App.toast("error", qsTr("That skin was not put on"), reason)
+            App.toast("error", qsTr("The skin was not changed"), reason)
         }
     }
 
@@ -125,55 +125,20 @@ Item {
             fadeDuration: Theme.reduceMotion ? 0 : 320
             HoverHandler { id: standerOver; cursorShape: Qt.OpenHandCursor }
         }
-        // They, in the middle until you stand beside them.
         Stander {
             id: they
             objectName: "wardrobeFigure"
-            readonly property real room: stage.width
-            width: place.trying ? Math.round(room * 0.58) : room
-            height: stage.height - foot.height - 8
-            source: place.trying && place.worn ? place.worn.file : place.look ? place.look.file : ""
-            slim: place.trying && place.worn ? place.worn.slim : place.look !== null && place.look.slim
-            capeSource: People.revision < 0 ? "" : place.cape.length > 0 ? People.cape(place.cape) : place.look && (place.look.now || place.trying) && place.player.cape.file ? place.player.cape.file : place.look && place.look.cape ? place.look.cape : ""
-            Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+            width: stage.width
+            // As high with a cape as with a skin, whose buttons go meanwhile: they do not grow when one is picked.
+            height: stage.height - Math.max(foot.height, 124) - 8
+            source: place.look ? place.look.file : ""
+            slim: place.look !== null && place.look.slim
+            capeSource: People.revision < 0 ? "" : place.cape.length > 0 ? People.cape(place.cape) : place.look && place.look.now && place.player.cape.file ? place.player.cape.file : place.look && place.look.cape ? place.look.cape : ""
         }
         Connections {
             target: place
             // A cape hangs on the back.
             function onCapeChanged() { place.cape.length > 0 ? they.turnTo(156, 10) : they.resetView() }
-        }
-        Loader {
-            id: you
-            active: place.trying && place.look !== null
-            x: Math.round(stage.width * 0.42)
-            width: Math.round(stage.width * 0.58)
-            height: they.height
-            sourceComponent: Stander {
-                objectName: "wardrobeYou"
-                source: place.look.file
-                slim: place.look.slim
-                capeSource: {
-                    const mine = Wardrobe.capes.find(c => c.capeId === Wardrobe.current.capeId)
-                    return mine && mine.file ? mine.file : ""
-                }
-                yaw: -22
-                homeYaw: -22
-            }
-        }
-        // Who is who, only while there are two.
-        Repeater {
-            model: place.trying ? [place.who, qsTr("You, wearing it")] : []
-            Label {
-                required property string modelData
-                required property int index
-                x: index * stage.width / 2 + 12
-                width: stage.width / 2 - 24
-                y: 16
-                horizontalAlignment: Text.AlignHCenter
-                text: modelData
-                role: "strong"
-                color: Theme.onArt
-            }
         }
         // Dark under the words, whatever the clothes.
         Rectangle {
@@ -201,17 +166,16 @@ Item {
                 Label {
                     objectName: "wardrobeTitle"
                     width: parent.width
-                    text: place.cape.length > 0 ? place.capeName : !place.look ? "" : place.look.now ? (place.own ? qsTr("What you wear now") : qsTr("What %1 wears now").arg(place.who)) : place.look.title
+                    text: place.cape.length > 0 ? place.capeName : !place.look ? "" : place.look.now ? (place.own ? qsTr("Your current skin") : qsTr("%1's current skin").arg(place.who)) : place.look.title
                     role: "heading"
                     color: Theme.onArt
                 }
                 Label {
                     width: parent.width
                     visible: text.length > 0
-                    text: place.done ? qsTr("You wear it now. Minecraft shows it the next time you join a world.")
-                        : place.cape.length > 0 ? (place.capeMine ? qsTr("You have this one too. Put it on in your wardrobe.") : place.own ? "" : qsTr("Only to look at: a cape can't be copied to your account."))
-                        : place.look && place.look.hidden ? qsTr("Only you see this one here.")
-                        : place.look && place.look.seen && !place.own ? qsTr("Seen on this PC.") : ""
+                    text: place.cape.length > 0 ? [Capes.about(place.cape), place.capeMine ? qsTr("You have this cape too.") : ""].filter(s => s.length > 0).join(" ")
+                        : place.done ? qsTr("You're wearing this skin. Rejoin your world to see it in the game.")
+                        : place.look && place.look.hidden ? qsTr("Only you can see this skin here.") : ""
                     color: Theme.onArtMuted
                     wrapMode: Text.WordWrap
                     maximumLineCount: 3
@@ -221,11 +185,11 @@ Item {
             Flow {
                 width: parent.width
                 spacing: 8
-                visible: place.cape.length > 0 || place.look !== null
+                visible: place.cape.length === 0 && place.look !== null
 
                 Button {
                     objectName: "wardrobeWear"
-                    visible: place.cape.length === 0 && !place.done && !(place.own && place.look && place.look.now)
+                    visible: !place.done && !(place.own && place.look && place.look.now)
                     enabled: place.canWear
                     variant: "primary"
                     iconName: "shirt"
@@ -235,45 +199,18 @@ Item {
                     onClicked: wearAsk.open()
                 }
                 Button {
-                    objectName: "wardrobeBack"
-                    visible: place.done && place.cape.length === 0 && Wardrobe.wayBack.length > 0
-                    onArt: true
-                    iconName: "rotate-ccw"
-                    text: qsTr("Put mine back on")
-                    onClicked: Wardrobe.wearFromHistory(Wardrobe.wayBack)
-                }
-                Button {
                     objectName: "wardrobeKeep"
-                    visible: place.cape.length === 0 && !place.done && place.look !== null && place.look.file.length > 0
+                    visible: !place.done && place.look !== null && place.look.file.length > 0
                     onArt: true
                     iconName: "bookmark"
-                    text: qsTr("Keep it")
-                    tip: qsTr("Puts a copy in your wardrobe")
+                    text: qsTr("Save")
+                    tip: qsTr("Saves a copy to your wardrobe")
                     onClicked: place.keep()
-                }
-                Button {
-                    objectName: "wardrobeCapeOff"
-                    visible: place.cape.length > 0
-                    onArt: true
-                    iconName: "rotate-ccw"
-                    text: qsTr("Take the cape off")
-                    onClicked: place.cape = ""
-                }
-                // Beside them, you in it: before anything goes on your account.
-                Button {
-                    objectName: "wardrobeTry"
-                    visible: place.cape.length === 0 && !place.own && place.look !== null && place.look.file.length > 0
-                    onArt: true
-                    iconName: place.trying ? "x" : "users"
-                    text: place.trying ? qsTr("Only %1").arg(place.who) : qsTr("Try it on")
-                    Accessible.checkable: true
-                    Accessible.checked: place.trying
-                    onClicked: place.trying = !place.trying
                 }
                 Button {
                     id: lookMore
                     objectName: "wardrobeMore"
-                    visible: place.cape.length === 0 && place.look !== null && place.look.file.length > 0
+                    visible: place.look !== null && place.look.file.length > 0
                     onArt: true
                     iconName: "ellipsis"
                     tip: qsTr("More")
@@ -286,7 +223,7 @@ Item {
     readonly property var capes: page.capes
     readonly property string capeName: {
         const one = capes.find(c => c.hash === cape)
-        return one ? one.name || qsTr("A cape") : ""
+        return one ? Capes.name(one.hash, one.name) : ""
     }
     readonly property bool capeMine: !own && ((People.mine.profile && People.mine.profile.capes) || []).some(c => c.hash === cape)
 
@@ -329,9 +266,9 @@ Item {
                 topPadding: 12
                 width: parent.width
                 visible: text.length > 0
-                text: place.mineToChange ? (place.page.who.skins === "nobody" || !place.page.who.skins ? qsTr("Portal does not note your skins now. You can turn that on in Settings, under Your profile.")
-                                                                                                  : qsTr("Each new skin you put on joins this list. You can take any of them off."))
-                    : qsTr("The skins %1 was seen in since Portal began to note them, not every one they ever had.").arg(place.who)
+                text: place.mineToChange ? (place.page.who.skins === "nobody" || !place.page.who.skins ? qsTr("Portal isn't saving your skins. You can turn that on in Settings, under Your profile.")
+                                                                                                  : qsTr("Every new skin you wear is added here. You can delete any of them."))
+                    : qsTr("Portal adds a skin when it sees %1 change it, so older ones can be missing.").arg(place.who)
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
@@ -351,9 +288,11 @@ Item {
 
         ProfileSection {
             visible: place.capes.length > 0
-            title: place.own ? qsTr("Your capes") : qsTr("Capes seen on them")
+            title: qsTr("Capes")
 
             Flow {
+                id: capeTiles
+                readonly property int columns: Math.max(1, Math.floor((width + 10) / 280))
                 width: parent.width
                 spacing: 10
                 Repeater {
@@ -361,14 +300,12 @@ Item {
                     ProfileCape {
                         required property var modelData
                         objectName: "wardrobeCape-" + modelData.hash
-                        width: 124
-                        height: 172
+                        width: Math.floor((capeTiles.width - (capeTiles.columns - 1) * 10) / capeTiles.columns)
                         large: true
                         hash: modelData.hash
-                        name: modelData.name || qsTr("A cape")
+                        said: modelData.name || ""
                         on: place.cape === modelData.hash
                         onPicked: {
-                            place.trying = false
                             place.cape = on ? "" : modelData.hash
                             place.changed()
                         }
@@ -419,7 +356,7 @@ Item {
                 objectName: "lookRemove"
                 visible: place.mineToChange && place.look !== null && place.look.hash.length > 0 && !place.look.now
                 height: visible ? implicitHeight : 0
-                text: qsTr("Take it off my profile")
+                text: qsTr("Delete from my profile")
                 iconName: "x"
                 onTriggered: {
                     const hash = place.look.hash
@@ -429,7 +366,7 @@ Item {
             }
             MenuItem {
                 objectName: "lookReport"
-                visible: !place.own && place.look !== null && place.look.hash.length > 0
+                visible: !place.own && !place.page.staff && place.look !== null && place.look.hash.length > 0
                 height: visible ? implicitHeight : 0
                 text: qsTr("Report this skin...")
                 iconName: "flag"
@@ -443,7 +380,7 @@ Item {
             id: wearDialog
             objectName: "wearDialog"
             title: place.own ? qsTr("Wear this skin again?") : qsTr("Wear this skin of %1's?").arg(place.who)
-            subtitle: qsTr("It goes on your Minecraft account, so everybody sees you in it. A copy stays in your wardrobe, and the skin you wear now can be put back on.")
+            subtitle: qsTr("This changes the skin on your Minecraft account. The skin you wear now stays in your wardrobe.")
             actions: [
                 Button { text: qsTr("Cancel"); onClicked: wearDialog.close() },
                 Button {
@@ -463,7 +400,7 @@ Item {
         id: reportAsk
         dialog: ReportDialog {
             title: qsTr("Report this skin?")
-            subtitle: qsTr("Somebody at Portal looks at it. The player is not told who reported them.")
+            subtitle: qsTr("Portal staff will check it. The player isn't told who reported them.")
             whys: [ "rude", "sexual", "other" ]
             onReported: why => People.reportSkin(place.page.personId, place.look.hash, why)
         }

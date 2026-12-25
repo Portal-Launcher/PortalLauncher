@@ -2,27 +2,33 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "Capes.js" as Capes
 
-// One cape somebody has worn, as Mojang's own profile service signed it. Pressing it hangs it on the figure.
+// One cape somebody has: what it looks like, what it is called, and, where there is room, what it was given for.
+// Pressing it shows it on their back.
 T.AbstractButton {
     id: tile
 
     property string hash
-    property string name
+    property string said: ""           // the name the service or the account gives it
     property bool on: false
-    property bool large: false
+    property bool large: false         // with the description beside the picture
+
+    readonly property string name: Capes.name(hash, said)
+    readonly property string about: Capes.about(hash)
 
     signal picked()
 
     readonly property url file: People.revision >= 0 ? People.cape(hash) : ""
 
-    implicitWidth: 84
-    implicitHeight: 126
+    implicitWidth: large ? 270 : 84
+    implicitHeight: large ? 100 : 126
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
 
     Accessible.role: Accessible.Button
     Accessible.name: tile.name
+    Accessible.description: tile.about
     Accessible.checked: tile.on
     Accessible.onPressAction: tile.click()
     Keys.onReturnPressed: tile.click()
@@ -45,19 +51,21 @@ T.AbstractButton {
     }
     contentItem: Item {
         Image {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: tile.large ? 16 : 12
-            width: tile.large ? 60 : 40
-            height: tile.large ? 96 : 64
+            id: picture
+            x: tile.large ? 16 : Math.round((parent.width - width) / 2)
+            y: tile.large ? Math.round((parent.height - height) / 2) : 12
+            width: 40
+            height: 64
             source: tile.file.toString().length > 0 ? "image://capeface/" + encodeURIComponent(tile.file) : ""
             smooth: false
             mipmap: false
             asynchronous: true
         }
         Label {
+            visible: !tile.large
             x: 6
             width: parent.width - 12
-            y: tile.large ? 122 : 84
+            y: 84
             height: 34
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -66,6 +74,30 @@ T.AbstractButton {
             maximumLineCount: 2
             role: "caption"
             color: tile.on ? Theme.text : Theme.textMuted
+        }
+        Column {
+            visible: tile.large
+            anchors.left: picture.right
+            anchors.leftMargin: 14
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Label {
+                width: parent.width
+                text: tile.name
+                role: "strong"
+            }
+            Label {
+                width: parent.width
+                visible: text.length > 0
+                text: tile.about
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                maximumLineCount: 3
+                lineHeight: 1.2
+            }
         }
     }
 }

@@ -69,6 +69,7 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
     m_packsSoon.setSingleShot(true);
     m_packsSoon.setInterval(30);
     connect(&m_packsSoon, &QTimer::timeout, this, &PeopleBackend::lookUpPacks);
+    connect(PlayerWatch::instance(), &PlayerWatch::signedProfile, this, &PeopleBackend::tellSeen);
     // Mojang goes on giving out the old profile for a minute after a change.
     m_skinSoon.setSingleShot(true);
     m_skinSoon.setInterval(75 * 1000);
@@ -173,6 +174,7 @@ void PeopleBackend::startOver()
     m_followsAsking = false;
     m_capesTold.clear();
     m_guests.clear();
+    m_circles.clear();
     m_lately.clear();
     m_latelyAt = 0;
     m_latelyAsking = false;
@@ -331,6 +333,26 @@ QVariantMap PeopleBackend::person(const QString& id)
     return show(m_people.value(plain), str("profile"));
 }
 
+void PeopleBackend::tellSeen(const QString& plain, const QString& value, const QString& signature)
+{
+    // Only somebody whose profile is or was open here. Portal is not told whom else this PC asks Mojang about, such as
+    // the players on a server.
+    if (!available() || plain == m_account || !m_people.contains(plain))
+        return;
+    const QJsonObject profile{ { str("value"), value }, { str("signature"), signature } };
+    service()->call(this, "POST", QStringLiteral("/people/%1/seen").arg(plain), { { str("profile"), profile } }, [this, plain, account = m_account](const Reply& reply) {
+        const auto at = m_people.find(plain);
+        // Not said when it fails: the page has what it asked for itself.
+        if (!reply.ok || account != m_account || at == m_people.end())
+            return;
+        at->body = reply.body.toVariantMap();
+        at->state = str("ready");
+        at->message.clear();
+        at->at = now();
+        bump();
+    });
+}
+
 void PeopleBackend::refresh(const QString& id)
 {
     const QString plain = PortalSocial::plainUuid(id);
@@ -348,7 +370,7 @@ void PeopleBackend::report(const QString& id, const QString& why, const QString&
         return;
     service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why }, { str("version"), version } }, [this](const Reply& reply) {
         if (reply.ok)
-            say(str("success"), tr("Reported"), tr("Somebody at Portal looks at it. The player is not told who reported them."));
+            say(str("success"), tr("Reported"), tr("Portal staff will check it. The player isn't told who reported them."));
         else
             sayProblem(tr("The report could not be sent"), reply);
     });
@@ -386,6 +408,64 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
         if (!m_follows.isEmpty())
             loadFollows(false);
     });
+}
+
+QVariantMap PeopleBackend::circle(const QString& id, const QString& list)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (plain.isEmpty() || !available())
+        return { { str("state"), str("off") } };
+    const QString key = plain + str("/people/") + list;
+    const auto known = m_circles.constFind(key);
+    if (known == m_circles.cend() || (!known->asking && now() - known->asked > kFreshMs))
+        ask(m_circles, key, str("/people/") + key);
+    const Answer answer = m_circles.value(key);
+    QVariantMap out = answer.body;
+    out.insert(str("state"), answer.state);
+    return out;
+}
+
+void PeopleBackend::moreCircle(const QString& id, const QString& list)
+{
+    const QString key = PortalSocial::plainUuid(id) + str("/people/") + list;
+    const auto known = m_circles.find(key);
+    if (!available() || known == m_circles.end() || known->asking || !known->body.contains(str("next")))
+        return;
+    known->asking = true;
+    known->body.insert(str("more"), true);
+    bump();
+    const int from = known->body.value(str("next")).toInt();
+    service()->call(this, "GET", QStringLiteral("/people/%1?from=%2").arg(key).arg(from), {}, [this, key, from, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        const auto at = m_circles.find(key);
+        if (at == m_circles.end())
+            return;
+        at->asking = false;
+        at->body.remove(str("more"));
+        // Read again from the start in between: what came belongs to the list before.
+        if (reply.ok && at->body.value(str("next")).toInt() == from) {
+            const QVariantMap page = reply.body.toVariantMap();
+            at->body.insert(str("people"), at->body.value(str("people")).toList() + page.value(str("people")).toList());
+            at->body.insert(str("hidden"), at->body.value(str("hidden")).toInt() + page.value(str("hidden")).toInt());
+            if (page.contains(str("next")))
+                at->body.insert(str("next"), page.value(str("next")));
+            else
+                at->body.remove(str("next"));
+        } else if (!reply.ok) {
+            sayProblem(tr("The rest of the list could not be loaded"), reply);
+        }
+        bump();
+    });
+}
+
+void PeopleBackend::reloadCircle(const QString& id, const QString& list)
+{
+    const QString key = PortalSocial::plainUuid(id) + str("/people/") + list;
+    if (!available())
+        return;
+    ask(m_circles, key, str("/people/") + key);
+    bump();
 }
 
 void PeopleBackend::dropFollower(const QString& id)
@@ -967,7 +1047,7 @@ void PeopleBackend::reportSkin(const QString& id, const QString& hash, const QSt
         return;
     service()->call(this, "POST", QStringLiteral("/people/%1/skins/%2/report").arg(PortalSocial::plainUuid(id), hash), { { str("why"), why } }, [this](const Reply& reply) {
         if (reply.ok)
-            say(str("success"), tr("Reported"), tr("Somebody at Portal looks at it. The player is not told who reported them."));
+            say(str("success"), tr("Reported"), tr("Portal staff will check it. The player isn't told who reported them."));
         else
             sayProblem(tr("The report could not be sent"), reply);
     });
@@ -1028,7 +1108,7 @@ void PeopleBackend::removeGuest(const QString& id, int line)
         if (reply.ok)
             takeGuests(plain, reply.body.toVariantMap());
         else
-            sayProblem(tr("That line is still there"), reply);
+            sayProblem(tr("The comment was not deleted"), reply);
     });
 }
 
@@ -1043,7 +1123,7 @@ void PeopleBackend::reportGuest(const QString& id, int line, const QString& why)
             return;
         }
         const bool own = plain == m_account;
-        say(str("success"), tr("Reported"), own ? tr("The line is off your page, and somebody at Portal looks at it. Whoever wrote it is not told.") : tr("Somebody at Portal looks at it. Whoever wrote it is not told."));
+        say(str("success"), tr("Reported"), own ? tr("The comment is hidden from your profile, and Portal staff will check it. The person who wrote it isn't told.") : tr("Portal staff will check it. The person who wrote it isn't told."));
         ask(m_guests, plain, QStringLiteral("/people/%1/guests").arg(plain));
     });
 }

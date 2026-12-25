@@ -72,6 +72,8 @@ FocusScope {
     readonly property bool asks: !own && Friends.requests.some(r => r.userId === personId)
     readonly property string name: facts.name || (friend ? friend.name : "") || player.name || personName
     readonly property var badges: facts.badges || []
+    // Nobody reports Portal's own staff.
+    readonly property bool staff: badges.some(b => b.id === "staff")
     readonly property var who: mine.who || ({})
     readonly property var seen: player
     // The page by another name, for what is built later: there `page: page` would mean itself.
@@ -619,8 +621,8 @@ FocusScope {
                     width: parent.width
                     profile: page.facts
                     friendsSince: page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
-                    own: page.own && page.seenAs === "self"
-                    onListRequested: followers => page.openFollows(followers)
+                    lists: page.openLists
+                    onListRequested: list => page.openFollows(list)
                     onCopyRequested: text => player.copy(text)
                 }
 
@@ -1173,9 +1175,10 @@ FocusScope {
         }
     }
 
-    function openFollows(followers) {
-        followsLists.build().followers = followers
-        followsLists.open()
+    // Which of the numbers under the picture open the people behind them. Looked at as somebody else, yours only count.
+    readonly property var openLists: own ? (seenAs === "self" && People.available ? ["friends", "followers", "following"] : []) : facts.lists || []
+    function openFollows(list) {
+        followsLists.build().begin(list)
     }
     function compare() {
         if (comparing === "on")
@@ -1221,9 +1224,9 @@ FocusScope {
             }
             MenuItem {
                 objectName: "personFollows"
-                text: qsTr("Followers and following")
+                text: qsTr("Friends and followers")
                 iconName: "rss"
-                onTriggered: page.openFollows(true)
+                onTriggered: page.openFollows("followers")
             }
         }
     }
@@ -1262,7 +1265,7 @@ FocusScope {
             MenuSeparator {}
             MenuItem {
                 objectName: "personReport"
-                visible: page.shown && page.written.length > 0
+                visible: page.shown && !page.staff && page.written.length > 0
                 height: visible ? implicitHeight : 0
                 text: qsTr("Report what they wrote...")
                 iconName: "flag"
@@ -1370,7 +1373,10 @@ FocusScope {
     LazyDialog {
         id: followsLists
         dialog: FollowsDialog {
-            id: followsDialog
+            personId: page.personId
+            personName: page.name
+            own: page.own
+            lists: page.openLists
             onChooseRequested: page.openPrivacy()
         }
     }
@@ -1438,7 +1444,7 @@ FocusScope {
             }
             Button {
                 objectName: "personBlockReport"
-                visible: page.written.length > 0
+                visible: !page.staff && page.written.length > 0
                 variant: blockDialog.reports ? "secondary" : "ghost"
                 iconName: blockDialog.reports ? "circle-check" : "circle"
                 text: qsTr("Report what they wrote as well")

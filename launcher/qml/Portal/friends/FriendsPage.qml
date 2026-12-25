@@ -825,7 +825,7 @@ Item {
             y: page.oneLine ? 22 : 86
             width: compactButton.x - x - 8
             // How many there are, said where it is of use.
-            placeholderText: Friends.count > 1 ? qsTr("Find one of %Ln friends, or anybody", "", Friends.count) : qsTr("Find a friend, or anybody")
+            placeholderText: qsTr("Search friends or any player")
             Keys.onDownPressed: {
                 list.forceActiveFocus()
                 list.currentIndex = Math.min(1, list.count - 1)
