@@ -18,6 +18,9 @@ Item {
     property real between: 16
     // The first pack stands elsewhere on the page, and is left out of the row.
     property bool leads: false
+    // Under one another instead, beside your own screenshots: `across` lines with a small picture each.
+    property bool listed: false
+    property real listHeight: 212
     readonly property var lead: section ? section.items[0] : null
     // Of words under each name.
     property int lines: 1
@@ -71,6 +74,7 @@ Item {
     signal installRequested(var hit, Item anchor)
     signal instanceRequested(string instanceId)
     signal discoverRequested()
+    signal arrived(Item line)
     // What has the place now goes away, for the packs or to look for them again.
     signal leaving()
 
@@ -101,7 +105,7 @@ Item {
     onSectionChanged: Qt.callLater(renew)
     // The first of them gets the keyboard.
     function enter() {
-        const first = rail.itemAtIndex(0)
+        const first = listed ? listing.itemAt(0) : rail.itemAtIndex(0)
         if (first)
             first.forceActiveFocus(Qt.TabFocusReason)
     }
@@ -145,13 +149,13 @@ Item {
     }
 
     // With one line, as high as a pack of your own beside them.
-    implicitHeight: heading.height + Math.round(cardWidth * 9 / 16) + 56 + (lines - 1) * 18
+    implicitHeight: heading.height + (listed ? listHeight : Math.round(cardWidth * 9 / 16) + 56 + (lines - 1) * 18)
 
     HomeSection {
         id: heading
         width: parent.width
         // What it goes with is said where there is room for it.
-        title: picks.section && picks.section.key === "because" && picks.across > 2 ? picks.section.title : qsTr("Packs to try")
+        title: picks.section && picks.section.key === "because" && picks.across > 2 && !picks.listed ? picks.section.title : qsTr("Packs to try")
 
         Button {
             objectName: "homeDiscoverLink"
@@ -166,14 +170,14 @@ Item {
             Accessible.onPressAction: clicked()
         }
         HomeArrow {
-            visible: picks.across > 1 && rail.count > picks.across
+            visible: !picks.listed && picks.across > 1 && rail.count > picks.across
             iconName: "chevron-left"
             tip: qsTr("Previous")
             enabled: rail.contentX > rail.originX + 1
             onClicked: rail.turn(-1)
         }
         HomeArrow {
-            visible: picks.across > 1 && rail.count > picks.across
+            visible: !picks.listed && picks.across > 1 && rail.count > picks.across
             iconName: "chevron-right"
             tip: qsTr("Next")
             enabled: rail.contentX < rail.originX + rail.contentWidth - rail.width - 1
@@ -184,10 +188,10 @@ Item {
     Row {
         y: heading.height
         spacing: picks.between
-        visible: picks.loading
+        visible: picks.loading && !picks.listed
 
         Repeater {
-            model: picks.loading ? picks.across : 0
+            model: picks.loading && !picks.listed ? picks.across : 0
 
             Skeleton {
                 width: picks.cardWidth
@@ -204,10 +208,85 @@ Item {
         width: parent.width + bleed * 2
         height: parent.height - y
         front: picks
-        items: !picks.section ? [] : picks.leads ? picks.section.items.slice(1) : picks.section.items
+        visible: !picks.listed
+        items: !picks.section || picks.listed ? [] : picks.leads ? picks.section.items.slice(1) : picks.section.items
         cardWidth: picks.cardWidth
         across: picks.across
         spacing: picks.between
         lines: picks.lines
+    }
+
+    Column {
+        y: heading.height
+        width: parent.width
+        visible: picks.listed
+
+        Repeater {
+            id: listing
+            model: !picks.listed ? 0 : picks.section ? picks.section.items.slice(0, picks.across) : picks.loading ? picks.across : 0
+
+            HomeRow {
+                id: line
+                required property var modelData
+                required property int index
+                readonly property var hit: modelData && modelData.hit ? modelData.hit : null
+
+                objectName: "homePickLine" + index
+                x: -10
+                width: picks.width + 20
+                height: Math.floor(picks.listHeight / picks.across)
+                clickable: hit !== null
+                current: activeFocus
+                activeFocusOnTab: hit !== null
+                onActivated: if (hit) picks.opened(hit, line)
+                onActiveFocusChanged: if (activeFocus) picks.arrived(line)
+                Keys.onReturnPressed: event => { if (!event.isAutoRepeat) activated() }
+                Keys.onEnterPressed: event => { if (!event.isAutoRepeat) activated() }
+                Keys.onSpacePressed: event => { if (!event.isAutoRepeat) activated() }
+                Accessible.role: Accessible.Button
+                Accessible.name: hit ? hit.title : ""
+                Accessible.description: says.text
+
+                Loader {
+                    x: 10
+                    width: 72
+                    height: 40
+                    anchors.verticalCenter: parent.verticalCenter
+                    sourceComponent: line.hit ? shownArt : waitingArt
+
+                    Component {
+                        id: shownArt
+                        StoreArt {
+                            hit: line.hit
+                            radius: Theme.radiusSm
+                            decodeSize: Qt.size(256, 144)
+                        }
+                    }
+                    Component {
+                        id: waitingArt
+                        Skeleton { radius: Theme.radiusSm }
+                    }
+                }
+                Column {
+                    x: 94
+                    width: parent.width - x - 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+
+                    Label {
+                        width: parent.width
+                        text: line.hit ? line.hit.title : ""
+                        role: "strong"
+                    }
+                    Label {
+                        id: says
+                        width: parent.width
+                        text: line.hit ? line.hit.summary : ""
+                        role: "small"
+                        color: Theme.textMuted
+                    }
+                }
+            }
+        }
     }
 }

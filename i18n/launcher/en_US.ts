@@ -581,20 +581,6 @@ Are you sure?</numerusform>
 <context>
     <name>HomeAttentionRow</name>
     <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>%Ln mod update</numerusform>
-            <numerusform>%Ln mod updates</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln update</numerusform>
-            <numerusform>%Ln updates</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln mods</source>
         <translation>
             <numerusform>%Ln mod</numerusform>
@@ -623,6 +609,23 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln update</numerusform>
             <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation type="unfinished">
+            <numerusform>%Ln online</numerusform>
+            <numerusform>%Ln online</numerusform>
         </translation>
     </message>
 </context>

@@ -160,6 +160,14 @@ bool keepsFromStarting(const QList<Finding>& findings, qsizetype assetsInAll)
     return assets > 0 && assets * 10 >= assetsInAll;
 }
 
+qint64 bytesOf(const QList<Finding>& findings)
+{
+    qint64 bytes = 0;
+    for (const Finding& finding : findings)
+        bytes += std::max<qint64>(0, finding.file.size);
+    return bytes;
+}
+
 QString listed(const QList<Finding>& findings)
 {
     QStringList names;
