@@ -40,8 +40,6 @@ Column {
                     out.push({ key: "friends", n: c.friends, about: c.friends === 1 ? qsTr("friend") : qsTr("friends") })
                 if (c.followers !== undefined)
                     out.push({ key: "followers", n: c.followers, about: c.followers === 1 ? qsTr("follower") : qsTr("followers") })
-                if (c.following !== undefined)
-                    out.push({ key: "following", n: c.following, about: qsTr("following") })
                 return out
             }
 

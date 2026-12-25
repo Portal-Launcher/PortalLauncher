@@ -24,8 +24,8 @@ After 2.3.1.
 - **Look up any player.** Friends, "Search friends or any player": type any Minecraft name to see their skin, cape,
   previous names and Portal profile. They don't need Portal.
 - **Previous skins, capes and names on profiles.** Portal adds them when it sees a player change them.
-- **Followers and following.** Profiles show both numbers and who they are. You choose who can see the lists. Your friends
-  and how many you have can be hidden completely.
+- **Followers.** Profiles show how many followers somebody has, and who they are. You choose who can see the list. Your
+  friends and how many you have can be hidden completely.
 - **Cape names.** Every official cape says what it is called and how people got it.
 - **Your newest screenshot on Home.** With only a few packs, it stands beside Play and opens your screenshots.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
@@ -48,7 +48,8 @@ After 2.3.1.
 - Big numbers in Japanese, Korean and Chinese are written the way people count there.
 - Dates are written the way each language writes them.
 - Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
-- A profile that is closed to you shows how many people that player follows, not only their followers. (service)
+- Profiles no longer show how many people somebody follows. Only you see who you follow, under "Friends and followers" in
+  the menu of your profile. (service) (website)
 - **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.

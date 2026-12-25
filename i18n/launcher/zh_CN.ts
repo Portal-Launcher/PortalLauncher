@@ -10727,10 +10727,6 @@ Are you sure you want to do this?</source>
         <translation>你还没有关注任何人。</translation>
     </message>
     <message>
-        <source>Not following anyone yet.</source>
-        <translation>还没有关注任何人。</translation>
-    </message>
-    <message>
         <source>Find a player</source>
         <translation>查找玩家</translation>
     </message>
@@ -39848,10 +39844,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>关注者</translation>
     </message>
     <message>
-        <source>following</source>
-        <translation>关注</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>已复制 %1</translation>
     </message>
@@ -49170,6 +49162,10 @@ Are you sure?</source>
         <translation>你以前的 Minecraft 名称，以及 Portal 发现更改的时间。</translation>
     </message>
     <message>
+        <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
+        <translation>你是否出现在你所关注的人的关注者名单里。你的个人资料不会显示你关注了谁。</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>你加入 Minecraft 和 Portal 的时间</translation>
     </message>
@@ -49184,10 +49180,6 @@ Are you sure?</source>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>个人资料隐私; 将我的个人资料设为私密; 隐藏我的个人资料; 谁能看到我的时长</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
-        <translation>只有你能看到你的个人资料。你的 Minecraft 名称和皮肤始终是公开的，你关注的人数和关注者人数也是。</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49410,10 +49402,6 @@ Are you sure?</source>
         <translation>已关注</translation>
     </message>
     <message>
-        <source>Who you follow. How many you follow always shows.</source>
-        <translation>你关注了谁。你关注的数量始终显示。</translation>
-    </message>
-    <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>好友可以看到具体日期，其他人只能看到月份。</translation>
     </message>
@@ -49432,6 +49420,10 @@ Are you sure?</source>
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>只有你在 Portal 上的好友能看到你的个人资料。</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
+        <translation>只有你能看到你的个人资料。你的 Minecraft 名称和皮肤始终是公开的，你的关注者人数也是。</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>

@@ -10727,10 +10727,6 @@ Are you sure you want to do this?</source>
         <translation>まだ誰もフォローしていません。</translation>
     </message>
     <message>
-        <source>Not following anyone yet.</source>
-        <translation>まだ誰もフォローしていません。</translation>
-    </message>
-    <message>
         <source>Find a player</source>
         <translation>プレイヤーを探す</translation>
     </message>
@@ -39849,10 +39845,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>フォロワー</translation>
     </message>
     <message>
-        <source>following</source>
-        <translation>フォロー中</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1をコピーしました</translation>
     </message>
@@ -49171,6 +49163,10 @@ Are you sure?</source>
         <translation>以前のMinecraftの名前と、Portalが変更を確認した日です。</translation>
     </message>
     <message>
+        <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
+        <translation>フォローしている相手のフォロワーのリストに、自分が表示されるかどうかです。誰をフォローしているかは、プロフィールに表示されません。</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>MinecraftとPortalを始めた時期</translation>
     </message>
@@ -49185,10 +49181,6 @@ Are you sure?</source>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>プロフィールのプライバシー; プロフィールを非公開にする; プロフィールを隠す; プレイ時間を見られる人</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
-        <translation>プロフィールを見られるのは自分だけです。Minecraftの名前とスキン、フォロー中の人数とフォロワーの人数は、常に公開されています。</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49411,10 +49403,6 @@ Are you sure?</source>
         <translation>フォロー中</translation>
     </message>
     <message>
-        <source>Who you follow. How many you follow always shows.</source>
-        <translation>自分がフォローしている人です。人数は常に表示されます。</translation>
-    </message>
-    <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>フレンドには日付まで、ほかの人には月だけが表示されます。</translation>
     </message>
@@ -49433,6 +49421,10 @@ Are you sure?</source>
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>プロフィールを見られるのは、Portalのフレンドだけです。</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
+        <translation>プロフィールを見られるのは自分だけです。Minecraftの名前とスキン、フォロワーの人数は、常に公開されています。</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>

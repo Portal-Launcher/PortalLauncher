@@ -10825,10 +10825,6 @@ Are you sure you want to do this?</source>
         <translation>Вы пока ни на кого не подписаны.</translation>
     </message>
     <message>
-        <source>Not following anyone yet.</source>
-        <translation>Пока нет подписок.</translation>
-    </message>
-    <message>
         <source>Find a player</source>
         <translation>Найти игрока</translation>
     </message>
@@ -40409,10 +40405,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>в подписчиках</translation>
     </message>
     <message>
-        <source>following</source>
-        <translation>в подписках</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>Скопировано: %1</translation>
     </message>
@@ -49809,6 +49801,10 @@ Are you sure?</source>
         <translation>Ваши прежние имена в Minecraft и когда Portal заметил смену.</translation>
     </message>
     <message>
+        <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
+        <translation>Видно ли вас в списке подписчиков у тех, на кого вы подписаны. В вашем профиле ваши подписки не показаны.</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>Когда вы пришли в Minecraft и Portal</translation>
     </message>
@@ -49823,10 +49819,6 @@ Are you sure?</source>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>конфиденциальность профиля; сделать мой профиль закрытым; скрыть мой профиль; кто видит мои часы</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
-        <translation>Ваш профиль видите только вы. Имя и скин в Minecraft всегда видны всем, как и число ваших подписок и подписчиков.</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -50049,10 +50041,6 @@ Are you sure?</source>
         <translation>Подписки</translation>
     </message>
     <message>
-        <source>Who you follow. How many you follow always shows.</source>
-        <translation>На кого вы подписаны. Число подписок видно всегда.</translation>
-    </message>
-    <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>Друзья видят день, все остальные — только месяц.</translation>
     </message>
@@ -50071,6 +50059,10 @@ Are you sure?</source>
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>Ваш профиль видят только ваши друзья в Portal.</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
+        <translation>Ваш профиль видите только вы. Имя и скин в Minecraft всегда видны всем, как и число ваших подписчиков.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>

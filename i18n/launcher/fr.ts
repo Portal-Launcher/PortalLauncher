@@ -10776,10 +10776,6 @@ Are you sure you want to do this?</source>
         <translation>Vous ne suivez encore personne.</translation>
     </message>
     <message>
-        <source>Not following anyone yet.</source>
-        <translation>Ne suit encore personne.</translation>
-    </message>
-    <message>
         <source>Find a player</source>
         <translation>Rechercher un joueur</translation>
     </message>
@@ -40129,10 +40125,6 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>abonnés</translation>
     </message>
     <message>
-        <source>following</source>
-        <translation>suivi(s)</translation>
-    </message>
-    <message>
         <source>Copied %1</source>
         <translation>%1 copié</translation>
     </message>
@@ -49490,6 +49482,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Vos anciens noms Minecraft, et quand Portal a remarqué le changement.</translation>
     </message>
     <message>
+        <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
+        <translation>Si vous apparaissez dans la liste d’abonnés des personnes que vous suivez. Votre profil ne dit jamais qui vous suivez.</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>Votre arrivée sur Minecraft et sur Portal</translation>
     </message>
@@ -49504,10 +49500,6 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>confidentialité du profil; rendre mon profil privé; masquer mon profil; qui peut voir mes heures</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
-        <translation>Vous seul pouvez voir votre profil. Votre pseudo et votre skin Minecraft sont toujours publics, tout comme le nombre de personnes que vous suivez et qui vous suivent.</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49730,10 +49722,6 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Suivi</translation>
     </message>
     <message>
-        <source>Who you follow. How many you follow always shows.</source>
-        <translation>Qui vous suivez. Leur nombre est toujours affiché.</translation>
-    </message>
-    <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>Vos amis voient le jour. Tous les autres ne voient que le mois.</translation>
     </message>
@@ -49752,6 +49740,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>Seuls vos amis sur Portal peuvent voir votre profil.</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
+        <translation>Vous seul pouvez voir votre profil. Votre pseudo et votre skin Minecraft sont toujours publics, tout comme le nombre de personnes qui vous suivent.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>

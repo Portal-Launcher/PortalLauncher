@@ -151,7 +151,7 @@ Dialog {
                 : circle.closed ? qsTr("%1 keeps this list private.").arg(circle.personName)
                 : circle.which === "friends" ? qsTr("No friends yet.")
                 : circle.which === "followers" ? qsTr("No followers yet.")
-                : circle.own ? qsTr("You don't follow anyone yet.") : qsTr("Not following anyone yet.")
+                : qsTr("You don't follow anyone yet.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
