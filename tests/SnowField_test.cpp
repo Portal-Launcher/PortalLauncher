@@ -162,6 +162,7 @@ class SnowFieldTest : public QObject {
         pile.step(1.0F / 60, std::nullopt);
         run(pile, 0.5F, QPointF(x + 30, 240));
         QVERIFY(pile.snowman()->arm > 0);
+        QCOMPARE(pile.snowman()->looks, 0);
         pile.step(1.0F / 60, QPointF(x + 20, 236));
         QVERIFY(pile.snowman()->startled);
         run(pile, 1);

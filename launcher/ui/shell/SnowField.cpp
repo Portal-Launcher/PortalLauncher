@@ -413,9 +413,11 @@ void Pile::live(float dt, std::optional<QPointF> pointer, float draught, float g
     man.lift = m_fright > 0.12F ? 1 : int(std::lround(float(kTall) * (2.7F * still * still * still + 1.7F * still * still)));
     man.hat = m_fright > 0 ? 2 : m_age > 0.3F && m_age < 0.6F ? 1 : 0;
     man.startled = m_fright > 0;
-    // It looks after a pointer close to it. Otherwise it faces you, and looks around now and then.
+    // It faces you while it waves, and looks after a pointer close to it. Otherwise it looks around now and then.
     const float turn = hashed(int(m_time / 2.9F), 5);
-    if (pointer && std::abs(to) < 62)
+    if (waves)
+        man.looks = 0;
+    else if (pointer && std::abs(to) < 62)
         man.looks = std::abs(to) < 12 ? 0 : to < 0 ? -1 : 1;
     else
         man.looks = turn < 0.14F ? -1 : turn > 0.86F ? 1 : 0;
