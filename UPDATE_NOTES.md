@@ -87,6 +87,7 @@ After 2.3.1.
 - In the list of versions, "Latest" and "Release" line up with the install button, and the dots are gone.
 - Comparing said that a friend shows no statistics when only their hours were there. It says now what is missing and why.
 - Friends' statistics were missing in the launcher for up to three days, although the website had them. (service)
+- New collections in Discover show the same day. Before, they could be a day late.
 - "Compare" was on profiles that show you nothing to compare.
 - A short review on a profile had a box that was much too big.
 - Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.

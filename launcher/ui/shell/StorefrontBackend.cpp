@@ -247,6 +247,7 @@ StorefrontBackend::StorefrontBackend(Library* library, Discover* discover, QObje
         const QJsonObject root = QJsonDocument::fromJson(kept.readAll()).object();
         m_document = root.value(QStringLiteral("document")).toObject();
         m_documentDay = root.value(QStringLiteral("day")).toString();
+        m_picksMoved = static_cast<qint64>(root.value(QStringLiteral("moved")).toDouble());
     }
     QFile packs(cacheFile(QStringLiteral("store-mods.json")));
     if (packs.open(QIODevice::ReadOnly))
@@ -434,6 +435,7 @@ void StorefrontBackend::load(const QString& type)
     if (up && !m_next.contains(type) && !m_liveMoved) {
         if (due(type))
             build(type);
+        askPicks();
         lookAgain(false);
         return;
     }
@@ -448,14 +450,17 @@ void StorefrontBackend::load(const QString& type)
         show(type, kept);
     if (due(type))
         build(type);
+    askPicks();
     m_revision++;
     emit changed();
 }
 
-// Another day, or a page that something was missing from a while ago.
+// Another day, other picks, or a page that something was missing from a while ago.
 bool StorefrontBackend::due(const QString& type) const
 {
     const Page page = m_next.contains(type) ? m_next.value(type) : m_pages.value(type);
+    if (page.made > 0 && page.made < m_picksMoved)
+        return true;
     if (page.day == today())
         return false;
     return !page.day.isEmpty() || QDateTime::currentMSecsSinceEpoch() - page.made >= kAgain;
@@ -556,19 +561,48 @@ void StorefrontBackend::askDocument(const RunPtr& run)
     Discovery::fetch(this, QUrl(base + QStringLiteral("/discover")), [this, run](const Discovery::Reply& reply) {
         const QJsonObject document = reply.ok ? QJsonDocument::fromJson(reply.body).object() : QJsonObject();
         if (document.value(QStringLiteral("v")).toInt() == 1) {
-            m_document = document;
-            m_documentDay = today();
-            QDir().mkpath(QFileInfo(cacheFile(QStringLiteral("store-day.json"))).absolutePath());
-            QSaveFile file(cacheFile(QStringLiteral("store-day.json")));
-            if (file.open(QIODevice::WriteOnly)) {
-                file.write(QJsonDocument(QJsonObject{ { "day", m_documentDay }, { "document", m_document } }).toJson(QJsonDocument::Compact));
-                file.commit();
-            }
-            emit documentChanged();
+            keepDocument(document);
         } else if (passing(reply)) {
             run->missed.insert(QStringLiteral("document"));
         }
         step(run);
+    });
+}
+
+void StorefrontBackend::keepDocument(const QJsonObject& document)
+{
+    m_document = document;
+    m_documentDay = today();
+    m_documentAsked = QDateTime::currentMSecsSinceEpoch();
+    QDir().mkpath(QFileInfo(cacheFile(QStringLiteral("store-day.json"))).absolutePath());
+    QSaveFile file(cacheFile(QStringLiteral("store-day.json")));
+    if (file.open(QIODevice::WriteOnly)) {
+        file.write(QJsonDocument(QJsonObject{ { "day", m_documentDay }, { "document", m_document }, { "moved", static_cast<double>(m_picksMoved) } }).toJson(QJsonDocument::Compact));
+        file.commit();
+    }
+    emit documentChanged();
+}
+
+// Picks can change in the middle of a day, such as the ones for a holiday. A page made before that is made again.
+void StorefrontBackend::askPicks()
+{
+    const QString base = PortalAccount::Service::address();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // Not yet asked today: the page asks for all of it when it is made.
+    if (base.isEmpty() || m_documentDay != today() || now - m_documentAsked < kAgain)
+        return;
+    m_documentAsked = now;
+    Discovery::fetch(this, QUrl(base + QStringLiteral("/discover")), [this](const Discovery::Reply& reply) {
+        const QJsonObject document = reply.ok ? QJsonDocument::fromJson(reply.body).object() : QJsonObject();
+        if (document.value(QStringLiteral("v")).toInt() != 1)
+            return;
+        const auto same = [&](const QString& part) { return document.value(part) == m_document.value(part); };
+        if (same(QStringLiteral("week")) && same(QStringLiteral("next")))
+            return;
+        m_picksMoved = QDateTime::currentMSecsSinceEpoch();
+        keepDocument(document);
+        if (!m_type.isEmpty() && due(m_type))
+            build(m_type);
     });
 }
 
