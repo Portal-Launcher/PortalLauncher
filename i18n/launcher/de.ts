@@ -12825,6 +12825,14 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>Alle Screenshots</translation>
     </message>
     <message>
+        <source>Screenshot</source>
+        <translation>Screenshot</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>Keine Verbindung</translation>
     </message>

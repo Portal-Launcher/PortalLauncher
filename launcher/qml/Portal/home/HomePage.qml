@@ -898,7 +898,7 @@ FocusScope {
                             // while the library is small, else your week.
                             Loader {
                                 id: filler
-                                readonly property bool trying: page.shot === null && page.smallLibrary && page.picksRow !== null && page.picksRow.shown && (page.picksRow.section !== null || !page.picksRow.asked)
+                                readonly property bool trying: page.shot === null && page.smallLibrary && page.picksRow !== null && page.picksRow.shown && !page.picksRow.missed
                                 // Not before the worlds have been read, or it would come and go.
                                 active: panels.filled && Feed.scanned !== false && page.shotsKnown
                                 visible: active
@@ -1103,6 +1103,7 @@ FocusScope {
                         onInstallRequested: hit => page.installPick(hit)
                         onInstanceRequested: id => page.openInstance(Library.byId(id))
                         onDiscoverRequested: page.navigate("discover", { type: "modpack" })
+                        onSectionChanged: if (section !== null && few.activeFocus) Qt.callLater(enter)
                     }
                     Loader {
                         id: shotsRow
@@ -1110,17 +1111,26 @@ FocusScope {
                         x: picksRow.x
                         width: picksRow.width
                         height: picksRow.height
+                        onLoaded: if (few.activeFocus) item.enter()
                         sourceComponent: HomeShots {
                             objectName: "homeShots"
                             // Without the one that has a place of its own beside the hero, and the cover.
-                            shots: page.heroInstance === null ? [] : page.taken.screenshots.all.filter(s => !page.isCover(s) && (page.shot === null || s.shotId !== page.shot.shotId))
+                            shots: page.heroInstance === null ? [] : page.taken.screenshots.all.slice(0, across + 2).filter(s => !page.isCover(s) && (page.shot === null || s.shotId !== page.shot.shotId))
                             across: picksRow.across
                             cardWidth: picksRow.cardWidth
                             between: picksRow.between
                             placeOf: shot => page.placeOf(shot)
-                            Component.onCompleted: if (taken.length > 0) Qt.callLater(() => { picksRow.aside = true })
+                            Component.onCompleted: Qt.callLater(() => { if (shotsRow.active) picksRow.aside = true })
                             onOpened: page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
-                            onRetried: picksRow.again()
+                            lost: picksRow.lost
+                            onHeldChanged: picksRow.held = held
+                            Component.onDestruction: if (picksRow) picksRow.held = false
+                            onRetried: focused => {
+                                // The button goes away while it is looked for. The keyboard waits here for what comes.
+                                if (focused)
+                                    few.forceActiveFocus()
+                                picksRow.again()
+                            }
                             onArrived: card => page.reveal(card)
                         }
                     }

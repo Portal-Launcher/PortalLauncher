@@ -33,16 +33,39 @@ Item {
             if (found)
                 return found
         }
-        return null
+        // A thin day: the fullest of them, before nothing at all.
+        const some = sections.filter(s => ["because", "fresh", "quiet", "rising"].includes(s.key) && s.items.length > 1 && s.items[0].hit)
+        return some.length > 0 ? some.reduce((most, s) => s.items.length > most.items.length ? s : most) : null
     }
-    // The place is kept while the first page is on its way, and given up when there is none to be had.
-    readonly property bool loading: on && section === null && (looking.running || !patience.spent && Storefront.state === "loading")
+    // Nothing gets through. A site that is slow or in trouble by itself is another thing.
+    readonly property bool lineDown: Connection.offline || Connection.troubled || Connection.signInPage
+    // What there is no page for, in the words of the one who shows it: the internet, or the site.
+    readonly property bool lost: lineDown || back || Storefront.problem === "offline"
+    // The place is kept while the first page is on its way, however slow. Without a connection it is given up sooner.
+    readonly property bool loading: on && section === null && (looking.running || Storefront.state === "loading" && !(patience.spent && lineDown))
     readonly property bool shown: !aside && (section !== null || loading)
-    // There is none: the sites do not answer and there is no page from before.
-    readonly property bool none: on && (aside || section === null && !looking.running && (patience.spent || Storefront.state === "error"))
-    // Something else has the place now. It keeps it until the page is opened again, so that packs that come late
-    // do not take the place of what somebody is about to press.
+    // There is none, and none from before.
+    readonly property bool none: called && on && (aside || section === null && !loading)
+    onNoneChanged: {
+        if (!none)
+            return
+        missed = true
+        // The line was back before the sites had given up: nothing else would say that it is worth another try.
+        if (!extra)
+            soon.restart()
+    }
+    // That one more try has been had since the line was last down.
+    property bool extra: false
+    // Asked for since the page was made: before that nobody can say that there is none.
+    property bool called: false
+    // There was none the last time Home was opened. What stands elsewhere on the page in their place then stays.
+    property bool missed: false
+    // Something else has the place now, and is not taken away under somebody's hand: `held` while the pointer or the
+    // keyboard is on it. The packs come after that.
     property bool aside: false
+    property bool held: false
+    // The internet came back, and it has not been looked again since.
+    property bool back: false
 
     signal opened(var hit, var origin)
     signal installRequested(var hit, Item anchor)
@@ -50,33 +73,66 @@ Item {
     signal discoverRequested()
 
     // Looked for again: the place is kept once more while the answer is on its way.
-    property bool asked: false
     function again() {
-        asked = true
         aside = false
+        back = false
         patience.spent = false
         looking.restart()
         Storefront.retry()
     }
-    // The internet is back.
-    readonly property bool online: !Connection.offline
-    onOnlineChanged: if (online && none && !aside) again()
-    function load() {
-        if (on)
-            Storefront.load("modpack")
+    function renew() {
+        if (held || !none)
+            return
         if (section !== null)
             aside = false
+        else if (back)
+            again()
+    }
+    onLineDownChanged: {
+        back = !lineDown && none
+        if (lineDown)
+            extra = false
+        Qt.callLater(renew)
+    }
+    onHeldChanged: Qt.callLater(renew)
+    onSectionChanged: Qt.callLater(renew)
+    // The first of them gets the keyboard.
+    function enter() {
+        const first = rail.itemAtIndex(0)
+        if (first)
+            first.forceActiveFocus(Qt.TabFocusReason)
+    }
+    function load() {
+        if (on) {
+            Storefront.load("modpack")
+            called = true
+        }
+        if (section !== null) {
+            aside = false
+            missed = false
+        }
     }
     onOnChanged: Qt.callLater(load)
     Component.onCompleted: Qt.callLater(load)
 
+    Timer {
+        id: soon
+        interval: 3000
+        onTriggered: {
+            if (picks.none && !picks.lineDown && Storefront.problem === "offline") {
+                picks.extra = true
+                picks.back = true
+                picks.renew()
+            }
+        }
+    }
     // An answer that comes at once would look as if the button did nothing.
     Timer {
         id: looking
         interval: 900
     }
 
-    // Without a connection the sites take long to say so. A page that comes later still takes its place.
+    // Without a connection the sites take long to say so.
     Timer {
         id: patience
         property bool spent: false

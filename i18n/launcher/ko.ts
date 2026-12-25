@@ -12749,6 +12749,14 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>모든 스크린샷</translation>
     </message>
     <message>
+        <source>Screenshot</source>
+        <translation>스크린샷</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>연결 없음</translation>
     </message>

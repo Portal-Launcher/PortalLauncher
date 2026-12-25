@@ -12901,6 +12901,14 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Все снимки экрана</translation>
     </message>
     <message>
+        <source>Screenshot</source>
+        <translation>Снимок экрана</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>No connection</source>
         <translation>Нет подключения</translation>
     </message>
