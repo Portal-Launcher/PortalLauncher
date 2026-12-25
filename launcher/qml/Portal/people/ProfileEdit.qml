@@ -4,18 +4,20 @@ import Portal.Backend
 import "../friends"
 import "PeopleLinks.js" as PeopleLinks
 
-// Your profile, being written. The picture above shows every letter as it is typed; nothing goes to anybody before Save.
-// What was begun stays while the launcher runs, also when the page is left.
+// Your profile, being written. The page stays as everybody sees it: the lines are written where they stand, on the
+// picture (ProfileBanner), and what is picked instead of typed is picked here, right under it. Nothing goes to anybody
+// before Save. What was begun stays while the launcher runs, also when the page is left.
 FocusScope {
     id: form
 
     property var page: null
     readonly property var saved: page && page.mine.profile ? page.mine.profile : ({})
     readonly property bool muted: page !== null && page.mine.muted === true
-    readonly property bool wide: width >= 860
 
     // ---- What is typed
 
+    // Nothing is written or picked while a save is on its way: it would be lost with the answer.
+    readonly property bool locked: muted || page !== null && page.finishing
     property var draft: fresh()
     // What it was begun from: only what differs from that was changed here, and only that is sent. Everything else is as
     // the account has it, also when the website or another PC changed it since.
@@ -40,12 +42,12 @@ FocusScope {
         const pins = saved.pins || {}
         return { as: saved.as || "", pronouns: saved.pronouns || "", words: saved.words || "", place: saved.place || "",
                  links: (saved.links || []).map(l => l.site),
-                 pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "" }
+                 pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "", shadow: pins.shadow !== false }
     }
     function called(key) {
         return key === "as" ? qsTr("your nickname") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
              : key === "place" ? qsTr("your location") : key === "links" ? qsTr("your links")
-             : key === "pack" || key === "scene" ? qsTr("your background") : qsTr("your cape")
+             : key === "pack" || key === "scene" || key === "shadow" ? qsTr("your background") : qsTr("your cape")
     }
     // The account has something newer: what was typed here goes on top of it.
     function meet() {
@@ -96,8 +98,8 @@ FocusScope {
             out.words = words
         if (JSON.stringify(draft.links) !== JSON.stringify(was.links))
             out.links = draft.links
-        if (draft.pack !== was.pack || draft.cape !== was.cape || draft.scene !== was.scene)
-            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.scene !== was.scene ? { scene: draft.scene } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {})
+        if (draft.pack !== was.pack || draft.cape !== was.cape || draft.scene !== was.scene || draft.shadow !== was.shadow)
+            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.scene !== was.scene ? { scene: draft.scene } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {}, draft.shadow !== was.shadow ? { shadow: draft.shadow } : {})
         return out
     }
     function set(key, value) {
@@ -105,9 +107,6 @@ FocusScope {
             return
         draft = Object.assign({}, draft, { [key]: value })
         keep()
-    }
-    function take() {
-        goesBy.forceActiveFocus(Qt.TabFocusReason)
     }
     // Not kept any more: Cancel, or saved.
     function forget() {
@@ -132,75 +131,37 @@ FocusScope {
         function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive && !form.page.finishing) People.loadMine() }
     }
 
-    implicitHeight: column.height
+    implicitHeight: column.height + 36
 
-    component Field: TextField {
-        implicitHeight: 40
-        font.pixelSize: 14
-        leftPadding: 13
-        enabled: !form.muted
+    // ---- What is picked
+
+    property string tab: "background"
+    readonly property var tabs: {
+        const out = [{ key: "background", label: qsTr("Background") }]
+        if (page.capes.length > 0)
+            out.push({ key: "cape", label: qsTr("Cape") })
+        out.push({ key: "links", label: qsTr("Links") })
+        if (page.names.length > 0)
+            out.push({ key: "names", label: qsTr("Previous names") })
+        return out
     }
-    component Part: Item {
-        id: part
-        property string title
-        property string note: ""
-        property bool first: false
-        property bool here: true
-        default property alias body: inner.data
+    // The last old name was deleted: its place is gone.
+    onTabsChanged: if (!tabs.some(t => t.key === tab)) tab = "background"
 
-        width: parent ? parent.width : 0
-        visible: here
-        height: !here ? 0 : (form.wide ? Math.max(heads.height, inner.height) : heads.height + 14 + inner.height) + (first ? 0 : 28) + 28
-
-        Accessible.role: Accessible.Grouping
-        Accessible.name: title
-
-        Rectangle {
-            visible: !part.first
-            width: parent.width
-            height: 1
-            color: Theme.line
-        }
-        Column {
-            id: heads
-            y: part.first ? 0 : 28
-            width: form.wide ? 250 : parent.width
-            spacing: 4
-            Label { width: parent.width; text: part.title; role: "heading"; font.pixelSize: 17 }
-            Label {
-                visible: text.length > 0
-                width: parent.width
-                text: part.note
-                color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                lineHeight: 1.25
-            }
-        }
-        Column {
-            id: inner
-            x: form.wide ? 290 : 0
-            y: form.wide ? heads.y : heads.y + heads.height + 14
-            width: Math.min(640, parent.width - x)
-            spacing: 18
-        }
-    }
-    component Named: Column {
-        id: named
-        property string label
-        default property alias field: holder.data
-        spacing: 7
-        Label { text: named.label; role: "strong" }
-        Item {
-            id: holder
-            width: parent.width
-            height: childrenRect.height
-        }
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radiusLg
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.line
     }
 
     Column {
         id: column
-        width: parent.width
+        x: 20
+        y: 14
+        width: parent.width - 40
+        spacing: 16
 
         ProfileNotice {
             visible: form.muted
@@ -209,244 +170,196 @@ FocusScope {
             title: qsTr("You can't change what you wrote right now")
             detail: qsTr("Portal staff removed it from your profile. You can still change your background and your cape.")
         }
-        Item { width: 1; height: 24; visible: form.muted }
+        Tabs {
+            objectName: "editTabs"
+            width: parent.width
+            tabs: form.tabs
+            current: form.tab
+            onPicked: key => form.tab = key
+        }
+        Label {
+            width: parent.width
+            text: form.tab === "background" ? (form.page.packs.length > 0 ? qsTr("Artwork from a pack you play, or one of Portal's scenes.") : qsTr("One of Portal's scenes. Packs you play also show up here."))
+                : form.tab === "cape" ? qsTr("Pick a cape to show on your profile, or none to show the one you're wearing.")
+                : form.tab === "links" ? qsTr("Accounts you signed in to, so people know they're yours.")
+                : qsTr("Deleting a name can't be undone.")
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        // The shadow over the left of the background. Others see it the way you choose.
+        Row {
+            visible: form.tab === "background"
+            spacing: 10
 
-        Part {
-            first: true
-            title: qsTr("About you")
-            note: qsTr("Your Minecraft name is always shown above it.")
-
-            Flow {
-                width: parent.width
-                spacing: 16
-
-                Named {
-                    label: qsTr("Nickname")
-                    width: parent.width >= 440 ? Math.round((parent.width - 16) * 0.6) : parent.width
-                    Field {
-                        id: goesBy
-                        objectName: "editAs"
-                        width: parent.width
-                        focus: true
-                        maximumLength: 24
-                        text: form.draft.as
-                        Accessible.name: qsTr("Nickname")
-                        onTextEdited: form.set("as", text)
-                    }
-                }
-                Named {
-                    label: qsTr("Pronouns")
-                    width: parent.width >= 440 ? parent.width - 16 - Math.round((parent.width - 16) * 0.6) : parent.width
-                    Field {
-                        objectName: "editPronouns"
-                        width: parent.width
-                        maximumLength: 20
-                        text: form.draft.pronouns
-                        Accessible.name: qsTr("Pronouns")
-                        onTextEdited: form.set("pronouns", text)
-                    }
+            Switch {
+                id: shadowOn
+                objectName: "editShadow"
+                anchors.verticalCenter: parent.verticalCenter
+                checked: form.draft.shadow
+                Accessible.name: shadowWord.text
+                onToggled: {
+                    form.set("shadow", checked)
+                    checked = Qt.binding(() => form.draft.shadow)
                 }
             }
-            Named {
-                label: qsTr("Description")
-                width: parent.width
-                ShareTextArea {
-                    id: words
-                    objectName: "editWords"
+            Label {
+                id: shadowWord
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Background shadow")
+                TapHandler { onTapped: form.set("shadow", !form.draft.shadow) }
+            }
+        }
+        Loader {
+            active: form.tab === "background"
+            visible: active
+            width: parent.width
+            sourceComponent: Component {
+                Grid {
+                    id: pictures
                     width: parent.width
-                    height: Math.max(104, implicitHeight)
-                    leftPadding: 13
-                    font.pixelSize: 14
-                    enabled: !form.muted
-                    Accessible.name: qsTr("Description")
-                    Component.onCompleted: text = form.draft.words
-                    readonly property string outside: form.draft.words
-                    onOutsideChanged: if (outside !== text) text = outside
-                    onTextChanged: {
-                        // Too long is said below and not cut off; only a whole book is.
-                        const kept = text.slice(0, 2000)
-                        if (kept !== text) {
-                            const at = cursorPosition
-                            text = kept
-                            cursorPosition = Math.min(at, kept.length)
-                            return
+                    columns: Math.max(3, Math.floor((width + 10) / 132))
+                    spacing: 10
+
+                    Repeater {
+                        model: form.page.packs.slice(0, 4).concat(Scenes.names.map(name => ({ scene: name })))
+
+                        Item {
+                            id: choice
+                            required property var modelData
+                            required property int index
+                            readonly property string scene: modelData.scene || ""
+                            readonly property var about: scene.length === 0 && People.revision >= 0 ? People.pack(modelData.key) : ({})
+                            readonly property bool on: scene.length > 0 ? form.draft.scene === scene : form.draft.scene.length > 0 ? false : form.draft.pack.length > 0 ? form.draft.pack === modelData.key : index === 0
+                            objectName: "editPicture-" + index
+                            width: Math.floor((pictures.width - (pictures.columns - 1) * 10) / pictures.columns)
+                            readonly property string title: scene.length > 0 ? Scenes.title(scene) : about.title || qsTr("A pack")
+                            height: Math.round(width * 0.56)
+                            activeFocusOnTab: true
+
+                            function pick() {
+                                form.set("scene", scene)
+                                if (scene.length === 0)
+                                    form.set("pack", modelData.key)
+                            }
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.name: title
+                            Accessible.checked: on
+                            Accessible.onPressAction: pick()
+                            Keys.onReturnPressed: pick()
+                            Keys.onEnterPressed: pick()
+                            Keys.onSpacePressed: pick()
+
+                            Cover {
+                                id: small
+                                width: parent.width
+                                height: parent.height
+                                radius: Theme.radius
+                                decodeSize: Qt.size(480, 270)
+                                source: choice.scene.length > 0 ? Scenes.picture(Scenes.names.indexOf(choice.scene)) : String(choice.about.picture || "").length > 0 ? choice.about.picture : Scenes.picture(Scenes.suited(choice.modelData.key, choice.about.title || ""))
+                            }
+                            Rectangle {
+                                anchors.fill: small
+                                anchors.margins: choice.on ? -2 : 0
+                                radius: Theme.radius + (choice.on ? 2 : 0)
+                                color: "transparent"
+                                border.width: choice.on ? 3 : 1
+                                border.color: choice.on ? Theme.accent : pictureOver.hovered ? Theme.onArtLineStrong : Theme.onArtRim
+                                FocusRing { visible: choice.activeFocus }
+                            }
+                            Tip { text: choice.title; shown: pictureOver.hovered || choice.activeFocus }
+                            HoverHandler { id: pictureOver; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: choice.pick() }
                         }
-                        form.set("words", kept)
                     }
                 }
-                Label {
-                    y: words.height + 6
+            }
+        }
+        Loader {
+            active: form.tab === "cape"
+            visible: active
+            width: parent.width
+            sourceComponent: Component {
+                Flow {
+                    id: capeRow
                     width: parent.width
-                    horizontalAlignment: Text.AlignRight
-                    readonly property int letters: PeopleLinks.letters(form.draft.words.trim()).length
-                    readonly property int lines: form.draft.words.split("\n").filter(line => line.trim().length > 0).length
-                    text: lines > 4 ? qsTr("%1 of 4 lines").arg(lines) : qsTr("%1 of 300").arg(letters)
-                    role: "small"
-                    tabular: true
-                    color: lines > 4 || letters > 300 ? Theme.danger : Theme.textDim
-                }
-            }
-            Named {
-                label: qsTr("Location")
-                width: parent.width
-                Field {
-                    objectName: "editPlace"
-                    width: parent.width
-                    maximumLength: 40
-                    text: form.draft.place
-                    Accessible.name: qsTr("Location")
-                    onTextEdited: form.set("place", text)
-                }
-            }
-        }
+                    spacing: 8
 
-        Part {
-            title: qsTr("Links")
-            note: qsTr("Accounts you signed in to, so people know they're yours.")
+                    Repeater {
+                        model: form.page.capes
 
-            ProfileAccounts {
-                objectName: "editAccounts"
-                width: parent.width
-                shown: form.draft.links
-                onChosen: sites => form.set("links", sites)
-            }
-        }
-
-        Part {
-            title: qsTr("Background")
-            note: form.page.packs.length > 0 ? qsTr("Artwork from a pack you play, or one of Portal's scenes.") : qsTr("One of Portal's scenes. Packs you play also show up here.")
-
-            Grid {
-                id: pictures
-                width: parent.width
-                columns: width < 520 ? 2 : 4
-                spacing: 12
-
-                Repeater {
-                    model: form.page.packs.slice(0, 4).concat(Scenes.names.map(name => ({ scene: name })))
-
-                    Item {
-                        id: choice
-                        required property var modelData
-                        required property int index
-                        readonly property string scene: modelData.scene || ""
-                        readonly property var about: scene.length === 0 && People.revision >= 0 ? People.pack(modelData.key) : ({})
-                        readonly property bool on: scene.length > 0 ? form.draft.scene === scene : form.draft.scene.length > 0 ? false : form.draft.pack.length > 0 ? form.draft.pack === modelData.key : index === 0
-                        objectName: "editPicture-" + index
-                        width: Math.floor((pictures.width - (pictures.columns - 1) * 12) / pictures.columns)
-                        height: Math.round(width * 0.56) + (scene.length > 0 ? 0 : 26)
-                        activeFocusOnTab: true
-
-                        function pick() {
-                            form.set("scene", scene)
-                            if (scene.length === 0)
-                                form.set("pack", modelData.key)
+                        ProfileCape {
+                            required property var modelData
+                            objectName: "editCape-" + modelData.hash
+                            hash: modelData.hash
+                            said: modelData.name || ""
+                            on: form.draft.cape === modelData.hash
+                            onPicked: form.set("cape", on ? "" : modelData.hash)
                         }
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.name: scene.length > 0 ? Scenes.title(scene) : pictureName.text
-                        Accessible.checked: on
-                        Accessible.onPressAction: pick()
-                        Keys.onReturnPressed: pick()
-                        Keys.onEnterPressed: pick()
-                        Keys.onSpacePressed: pick()
-
-                        Cover {
-                            id: small
-                            width: parent.width
-                            height: parent.height - (choice.scene.length > 0 ? 0 : 26)
-                            radius: Theme.radius
-                            decodeSize: Qt.size(480, 270)
-                            source: choice.scene.length > 0 ? Scenes.picture(Scenes.names.indexOf(choice.scene)) : String(choice.about.picture || "").length > 0 ? choice.about.picture : Scenes.picture(Scenes.suited(choice.modelData.key, choice.about.title || ""))
-                        }
-                        Rectangle {
-                            anchors.fill: small
-                            anchors.margins: choice.on ? -2 : 0
-                            radius: Theme.radius + (choice.on ? 2 : 0)
-                            color: "transparent"
-                            border.width: choice.on ? 3 : 1
-                            border.color: choice.on ? Theme.accent : pictureOver.hovered ? Theme.onArtLineStrong : Theme.onArtRim
-                            FocusRing { visible: choice.activeFocus }
-                        }
-                        Label {
-                            id: pictureName
-                            y: small.height + 7
-                            width: parent.width
-                            visible: choice.scene.length === 0
-                            text: choice.about.title || qsTr("A pack")
-                            role: "small"
-                            color: choice.on ? Theme.text : Theme.textMuted
-                        }
-                        HoverHandler { id: pictureOver; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: choice.pick() }
                     }
                 }
             }
         }
-
-        Part {
-            here: form.page.capes.length > 0
-            title: qsTr("Cape on your profile")
-            note: qsTr("Pick a cape to show on your profile, or none to show the one you're wearing.")
-
-            Flow {
-                id: capeRow
-                width: parent.width
-                spacing: 8
-
-                Repeater {
-                    model: form.page.capes
-
-                    ProfileCape {
-                        required property var modelData
-                        objectName: "editCape-" + modelData.hash
-                        hash: modelData.hash
-                        said: modelData.name || ""
-                        on: form.draft.cape === modelData.hash
-                        onPicked: form.set("cape", on ? "" : modelData.hash)
+        Loader {
+            active: form.tab === "links"
+            visible: active
+            width: parent.width
+            sourceComponent: Component {
+                Item {
+                    implicitHeight: sites.height
+                    ProfileAccounts {
+                        id: sites
+                        objectName: "editAccounts"
+                        width: Math.min(640, parent.width)
+                        shown: form.draft.links
+                        onChosen: sites => form.set("links", sites)
                     }
                 }
             }
         }
+        Loader {
+            active: form.tab === "names"
+            visible: active
+            width: parent.width
+            sourceComponent: Component {
+                Item {
+                    implicitHeight: oldNames.height
+                    Column {
+                        id: oldNames
+                        width: Math.min(640, parent.width)
 
-        Part {
-            here: form.page.names.length > 0
-            title: qsTr("Previous names")
-            note: qsTr("Deleting a name can't be undone.")
+                        Repeater {
+                            model: form.page.names
 
-            Column {
-                id: oldNames
-                width: parent.width
+                            Item {
+                                id: oldName
+                                required property var modelData
+                                required property int index
+                                width: oldNames.width
+                                height: 42
 
-                Repeater {
-                    model: form.page.names
-
-                    Item {
-                        id: oldName
-                        required property var modelData
-                        required property int index
-                        width: oldNames.width
-                        height: 42
-
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: oldName.modelData.name
-                            role: "strong"
-                        }
-                        Button {
-                            objectName: "editForget-" + oldName.index
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: "sm"
-                            variant: "ghost"
-                            text: qsTr("Delete")
-                            Accessible.name: qsTr("Delete %1").arg(oldName.modelData.name)
-                            onClicked: People.change({ forgetName: oldName.modelData.name })
-                        }
-                        Rectangle {
-                            anchors.bottom: parent.bottom
-                            width: parent.width
-                            height: 1
-                            color: Theme.line
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: oldName.modelData.name
+                                    role: "strong"
+                                }
+                                Button {
+                                    objectName: "editForget-" + oldName.index
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    size: "sm"
+                                    variant: "ghost"
+                                    text: qsTr("Delete")
+                                    Accessible.name: qsTr("Delete %1").arg(oldName.modelData.name)
+                                    onClicked: People.change({ forgetName: oldName.modelData.name })
+                                }
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width
+                                    height: 1
+                                    color: Theme.line
+                                }
+                            }
                         }
                     }
                 }
