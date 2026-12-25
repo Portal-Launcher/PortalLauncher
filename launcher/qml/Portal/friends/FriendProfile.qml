@@ -73,7 +73,7 @@ FocusScope {
             return
         Wardrobe.setArmStyle(saved.id, skin.slim === true)
         App.toast("success", qsTr("Saved %1's skin to your wardrobe").arg(name),
-                  qsTr("It is called %1 there, so it stays clear whose design it is.").arg(saved.name || name))
+                  qsTr("It's called %1 there.").arg(saved.name || name))
     }
 
     // LB and RB: the friend before or after, as [ and ] and the arrows at the top do.
@@ -421,8 +421,8 @@ FocusScope {
                     tone: "warning"
                     iconName: "user-x"
                     title: qsTr("%1 is not on your friends list any more").arg(profile.modrinthName)
-                    detail: profile.onPortal ? qsTr("Removed from your friends. What Portal saw of their Minecraft player stays on this PC.")
-                                             : qsTr("Removed here or on Modrinth. What Portal saw of their Minecraft player stays on this PC.")
+                    detail: profile.onPortal ? qsTr("Removed from your friends. The history Portal saved about their Minecraft player stays on this PC.")
+                                             : qsTr("Removed here or on Modrinth. The history Portal saved about their Minecraft player stays on this PC.")
                     actionText: qsTr("Back to friends")
                     onActed: profile.closeRequested()
                 }
@@ -443,7 +443,7 @@ FocusScope {
                     iconName: "wifi-off"
                     title: qsTr("Minecraft can't be reached right now")
                     detail: player.checkedAt > 0 ? qsTr("Showing what Portal saw %1.").arg(Social.ago(player.checkedAt))
-                                                 : qsTr("Their figure and names show once it answers.")
+                                                 : qsTr("Their skin and names show up when it answers.")
                     actionText: qsTr("Try again")
                     actionName: "profileRetry"
                     onActed: player.checkNow()
@@ -453,8 +453,8 @@ FocusScope {
                     visible: profile.linked && player.status === "limited"
                     iconName: "hourglass"
                     title: qsTr("Minecraft asked Portal to slow down")
-                    detail: player.retryAt > 0 ? qsTr("Portal looks again at %1. Nothing is lost meanwhile.").arg(Qt.formatTime(new Date(player.retryAt), "HH:mm"))
-                                               : qsTr("Portal looks again in a moment.")
+                    detail: player.retryAt > 0 ? qsTr("Portal tries again at %1.").arg(Qt.formatTime(new Date(player.retryAt), "HH:mm"))
+                                               : qsTr("Portal tries again in a moment.")
                 }
                 ProfileNotice {
                     objectName: "profileNoticeMissing"
@@ -480,23 +480,23 @@ FocusScope {
                     visible: profile.linked && player.logState === "setAside"
                     tone: "warning"
                     iconName: "file-warning"
-                    title: qsTr("The record of players was damaged")
-                    detail: qsTr("It could not be read, so it was set aside as %1 and a new one started. What Portal sees from now on is kept.")
+                    title: qsTr("The saved player history was damaged")
+                    detail: qsTr("It couldn't be read, so it was renamed to %1 and a new one was started.")
                             .arg(player.setAside.split(/[\\/]/).pop())
                 }
                 ProfileNotice {
                     objectName: "profileNoticeNewer"
                     visible: profile.linked && player.logState === "newer"
                     iconName: "info"
-                    title: qsTr("This record was written by a newer Portal")
-                    detail: qsTr("It is shown as it is and left untouched. Nothing new is kept until this Portal is updated.")
+                    title: qsTr("The player history was saved by a newer version of Portal")
+                    detail: qsTr("You can still see it, but nothing new is saved until you update Portal.")
                 }
                 ProfileNotice {
                     visible: profile.linked && player.logState === "unwritable"
                     tone: "danger"
                     iconName: "hard-drive"
-                    title: qsTr("Portal could not save what it saw")
-                    detail: qsTr("The record of players could not be written to the data folder. It tries again with the next change.")
+                    title: qsTr("Portal couldn't save the player history")
+                    detail: qsTr("It couldn't be written to the data folder. Portal tries again with the next change.")
                 }
             }
 
@@ -512,7 +512,7 @@ FocusScope {
 
                 Fact {
                     label: qsTr("Friends since")
-                    value: profile.who.friendSince > 0 ? Social.day(profile.who.friendSince) : qsTr("Not said")
+                    value: profile.who.friendSince > 0 ? Social.day(profile.who.friendSince) : qsTr("Unknown")
                     detail: profile.onPortal ? (profile.who.friendSince > 0 ? qsTr("When you became friends on Portal") : qsTr("Portal did not say when"))
                           : profile.who.friendSince > 0 ? qsTr("When the request was sent, as Modrinth keeps it") : qsTr("Modrinth did not say when")
                 }
@@ -520,7 +520,7 @@ FocusScope {
                     visible: profile.linked
                     label: qsTr("Played together")
                     value: profile.met.length > 0 ? Social.ago(profile.met[0].last) : qsTr("Not yet")
-                    detail: profile.met.length === 0 ? qsTr("Noted when they are in a game with you")
+                    detail: profile.met.length === 0 ? qsTr("Shows up when you play in the same game")
                           : profile.met.length === 1 ? qsTr("In %1").arg(profile.met[0].instance)
                           : qsTr("In %1. %2 times since %3").arg(profile.met[0].instance).arg(profile.met.length).arg(Social.day(profile.met[profile.met.length - 1].first))
                 }
@@ -533,8 +533,8 @@ FocusScope {
                     visible: profile.linked
                     label: qsTr("First seen")
                     value: player.since > 0 ? Social.day(player.since) : qsTr("Today")
-                    detail: player.checkedAt > 0 ? qsTr("By Portal or your games. Minecraft last asked %1").arg(Social.ago(player.checkedAt))
-                                                 : qsTr("By Portal or your games. Minecraft not asked yet")
+                    detail: player.checkedAt > 0 ? qsTr("By Portal or your games. Last checked with Minecraft %1").arg(Social.ago(player.checkedAt))
+                                                 : qsTr("By Portal or your games. Not checked with Minecraft yet")
                 }
                 Fact {
                     visible: profile.linked
@@ -650,8 +650,8 @@ FocusScope {
                         }
                         Label {
                             width: parent.width
-                            text: packRow.modelData.role === "owner" ? qsTr("Yours. They are in it")
-                                : packRow.modelData.ownerId === profile.userId ? qsTr("Theirs. You joined it")
+                            text: packRow.modelData.role === "owner" ? qsTr("You own it, they joined")
+                                : packRow.modelData.ownerId === profile.userId ? qsTr("They own it, you joined")
                                 : qsTr("You are both in it")
                             role: "small"
                             color: Theme.textDim
@@ -680,10 +680,10 @@ FocusScope {
                 width: parent.width
                 topPadding: 14
                 text: profile.onPortal
-                      ? qsTr("Where this comes from: their name, skin and cape from Mojang's own profile service, games together from your game's player list, what they play from Portal. Mojang keeps no record of old names or skins for anyone to look up, so the history is what Portal has seen, kept on this PC only.")
+                      ? qsTr("Their name, skin and cape come from Mojang, games together from your game's player list, and what they play from Portal. Mojang doesn't share old names or skins, so the history is only what Portal has seen. It's kept on this PC only.")
                       : profile.linked
-                      ? qsTr("Where this comes from: their name, skin and cape from Mojang's own profile service, games together from your game's player list, the rest from Modrinth. Mojang keeps no record of old names or skins for anyone to look up, so the history is what Portal has seen, kept on this PC only.")
-                      : qsTr("Where this comes from: Modrinth. Once a Minecraft player is linked, their name, skin and cape come from Mojang's own profile service, and Portal keeps what it sees on this PC only.")
+                      ? qsTr("Their name, skin and cape come from Mojang, games together from your game's player list, and the rest from Modrinth. Mojang doesn't share old names or skins, so the history is only what Portal has seen. It's kept on this PC only.")
+                      : qsTr("This comes from Modrinth. Once a Minecraft player is linked, their name, skin and cape come from Mojang, and Portal keeps their history on this PC only.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap

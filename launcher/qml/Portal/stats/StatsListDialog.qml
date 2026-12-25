@@ -82,7 +82,7 @@ Dialog {
             visible: !sheet.loading && sheet.shown.length === 0
             y: field.height + 24
             width: parent.width
-            text: sheet.all.length === 0 ? qsTr("Nothing counted yet") : qsTr("Nothing matches")
+            text: sheet.all.length === 0 ? qsTr("No statistics yet") : qsTr("Nothing matches")
             role: "small"
             color: Theme.textDim
             horizontalAlignment: Text.AlignHCenter

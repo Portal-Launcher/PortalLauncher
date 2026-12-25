@@ -10,7 +10,7 @@ SetupStep {
     id: step
 
     title: qsTr("Help make Portal better?")
-    lead: qsTr("Portal can send a little about how it runs for you, so what breaks or goes unused can be found and fixed.")
+    lead: qsTr("Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.")
     footer: false
     question: true
     bodyNatural: column.height
@@ -47,7 +47,7 @@ SetupStep {
                     model: [
                         { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack.") },
                         { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor's cores, memory and how much the game gets, screens, system, Java, Portal's version and your country.") },
-                        { icon: "triangle-alert", name: qsTr("How your games start and end"), text: qsTr("How long a start took, on which version and loader, what stopped it, and whether the PC or Portal went off while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash also when it was, the exit code, the mod it came down to and whether Fix it worked.") }
+                        { icon: "triangle-alert", name: qsTr("How your games start and end"), text: qsTr("How long each start took, the Minecraft version and loader, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, the exit code, the mod that likely caused it and whether Fix it worked.") }
                     ]
 
                     Item {

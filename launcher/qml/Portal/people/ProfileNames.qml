@@ -3,8 +3,8 @@ import Portal
 import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 
-// The names somebody went by: those Portal was there to see, and those this PC has met them under. Nobody can be asked
-// for the rest, and the page says so instead of looking complete.
+// The names somebody had: those Portal saw, and those this PC has met them under. Mojang tells nobody the rest, and the
+// page says so instead of looking complete.
 ProfileSection {
     id: section
 
@@ -19,7 +19,7 @@ ProfileSection {
         const have = {}
         for (const was of said) {
             have[was.name.toLowerCase()] = true
-            out.push({ name: was.name, until: was.until, said: true })
+            out.push({ name: was.name, until: was.until || 0, said: true })
         }
         for (const seen of (player && !own ? player.names : [])) {
             const key = seen.name.toLowerCase()
@@ -33,7 +33,7 @@ ProfileSection {
     }
     readonly property int count: all.length
 
-    title: own ? qsTr("Names you had") : qsTr("Names they had")
+    title: qsTr("Names")
 
     Repeater {
         model: section.all
@@ -59,8 +59,8 @@ ProfileSection {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.modelData.now ? qsTr("Now")
-                    : row.modelData.until > 0 ? (row.modelData.said ? qsTr("Until %1") : qsTr("You met them under it, %1")).arg(section.byMonth && row.modelData.said ? PeopleWords.month(row.modelData.until) : PeopleWords.day(row.modelData.until))
-                    : qsTr("Before Portal kept dates")
+                    : row.modelData.until > 0 ? (row.modelData.said ? qsTr("Until %1") : qsTr("Seen on this PC %1")).arg(section.byMonth && row.modelData.said ? PeopleWords.month(row.modelData.until) : PeopleWords.day(row.modelData.until))
+                    : qsTr("Date unknown")
                 horizontalAlignment: Text.AlignRight
                 color: Theme.textMuted
             }
@@ -75,7 +75,7 @@ ProfileSection {
     Label {
         width: parent.width
         topPadding: 8
-        text: qsTr("Mojang stopped telling anyone a player's old names in 2022. Portal has kept each new one since it first met the player.")
+        text: qsTr("Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.")
         role: "small"
         color: Theme.textDim
         wrapMode: Text.WordWrap

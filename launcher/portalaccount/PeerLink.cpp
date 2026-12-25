@@ -277,7 +277,7 @@ QString stuckWords(Stuck why, const QString& host)
         case Stuck::TheirNetwork:
             return PeerLink::tr("%1's network blocks direct connections. It usually works when they turn off their VPN or use a phone's hotspot.").arg(host);
         case Stuck::BothWays:
-            return PeerLink::tr("Your router and %1's do not let the two PCs meet. It is enough when one of you uses a phone's hotspot or another network.")
+            return PeerLink::tr("Your router and %1's are blocking the connection. It usually works if one of you uses a phone's hotspot or another network.")
                 .arg(host);
         case Stuck::No:
             break;

@@ -10,7 +10,7 @@
     "Aspas: “ ”. Nomes de mundos e packs ficam entre aspas, como no original.",
     "O espaço é curto: prefira a forma mais curta e natural (Excluir, Baixar, Jogar).",
     "Botões no infinitivo (Instalar, Jogar); nomes de página como substantivo (Biblioteca, Configurações).",
-    "Concordância: dificuldades do Minecraft são femininas (Pacífica, Média); skin é feminino (a skin)."
+    "Concordância: dificuldades do Minecraft são femininas (Pacífica, Padrão); skin é feminino (a skin)."
   ],
   "instance": "instância",
   "instances": "instâncias",
@@ -137,7 +137,7 @@
   "sidebar": "barra lateral",
   "disk space": "espaço em disco",
   "screenshots": "capturas de tela",
-  "cheats": "comandos",
+  "cheats": "trapaças",
   "game mode": "modo de jogo",
   "survival": "Sobrevivência",
   "creative": "Criativo",
@@ -145,7 +145,7 @@
   "difficulty": "dificuldade",
   "peaceful": "Pacífica",
   "easy": "Fácil",
-  "normal": "Média",
+  "normal": "Padrão",
   "hard": "Difícil",
   "_page_names": {
     "Library": "Biblioteca",
@@ -162,7 +162,7 @@
     "backup": "O Minecraft diz «cópia», mas «backup» é o termo que os jogadores brasileiros e o Prism usam.",
     "crash": "Substantivo: falha. Verbo: «o jogo fechou inesperadamente». Evite «crashou» em textos da interface.",
     "enable": "Habilitar/desabilitar, como nas telas do Prism.",
-    "cheats": "Nome oficial do Minecraft em pt_BR («Permitir comandos»)."
+    "cheats": "Nome oficial do Minecraft em pt_BR («Permitir trapaças»)."
   },
   "_site_words": {
     "Start here": "Comece por aqui",

@@ -103,10 +103,10 @@ Row {
                     id: takeBackDialog
                     objectName: "rateTakeBack"
                     title: qsTr("Remove your review?")
-                    subtitle: qsTr("You wrote something with this answer. Taking it back removes both, for good.")
+                    subtitle: qsTr("This also deletes the review you wrote. This can't be undone.")
                     actions: [
                         Button {
-                            text: qsTr("Keep it")
+                            text: qsTr("Cancel")
                             onClicked: takeBackDialog.close()
                         },
                         Button {
@@ -125,7 +125,7 @@ Row {
             Tip {
                 // Above: the row below has the same buttons in the same place.
                 side: "top"
-                text: thumb.on ? qsTr("Press again to take it back") : rate.roomy ? "" : thumb.words.label
+                text: thumb.on ? qsTr("Press again to remove your rating") : rate.roomy ? "" : thumb.words.label
                 shown: thumb.hovered && text.length > 0 && !rate.resting
             }
         }

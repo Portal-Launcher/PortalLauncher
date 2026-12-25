@@ -32,8 +32,8 @@ Dialog {
     }
 
     objectName: "sharedWorldPlace"
-    title: qsTr("Where do you play %1?").arg(world.name || "")
-    subtitle: options.length > 0 ? qsTr("It runs %1. The world goes into the instance you choose. If its mods aren't the same, Portal gets them into one of its own.").arg(game)
+    title: qsTr("Choose an instance for %1").arg(world.name || "")
+    subtitle: options.length > 0 ? qsTr("It runs %1. The world is added to the instance you choose. If the mods don't match, Portal sets up a separate instance with the right ones.").arg(game)
                                  : qsTr("It runs %1, and none of your instances has that version. Portal can make one for it.").arg(game)
 
     Column {
@@ -113,7 +113,7 @@ Dialog {
             objectName: "sharedWorldMakePlace"
             variant: dialog.options.length === 0 || dialog.options[0].fit !== "pack" ? "primary" : "secondary"
             iconName: "plus"
-            text: qsTr("Make one for it")
+            text: qsTr("Create an instance")
             onClicked: {
                 dialog.close()
                 SharedWorlds.makePlace(dialog.worldId)

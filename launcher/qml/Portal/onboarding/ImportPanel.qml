@@ -59,7 +59,7 @@ Item {
         return out
     }
 
-    readonly property string lead: found ? qsTr("Portal looked on this PC and found %1 in %2. Choose what comes along.")
+    readonly property string lead: found ? qsTr("Portal looked on this PC and found %1 in %2. Choose what to import.")
                     .arg(qsTr("%Ln instances", "", backend.candidateCount))
                     .arg(qsTr("%Ln other launchers", "", backend.launchers.length))
                 : looking ? qsTr("Portal is looking for other launchers on this PC. It only reads; nothing in them is changed.")
@@ -606,13 +606,13 @@ Item {
                 }
                 Label {
                     width: parent.width
-                    text: panel.phase === "done" ? (!panel.outcome || panel.outcome.imported === 0 ? (panel.outcome && panel.outcome.stopped ? qsTr("Stopped before anything came in.") : qsTr("See what went wrong below."))
-                            : (panel.outcome.stopped ? qsTr("Stopped there. ") : "")
-                              + (panel.outcome.linked > 0 ? qsTr("Took %1 of space here; %2 more is linked, not stored twice.").arg(Units.bytes(panel.outcome.bytes)).arg(Units.bytes(panel.outcome.linked))
-                                                          : qsTr("Took %1 of space here.").arg(Units.bytes(panel.outcome.bytes))))
+                    text: panel.phase === "done" ? (!panel.outcome || panel.outcome.imported === 0 ? (panel.outcome && panel.outcome.stopped ? qsTr("Stopped before anything was imported.") : qsTr("See what went wrong below."))
+                            : (panel.outcome.stopped ? qsTr("Stopped. ") : "")
+                              + (panel.outcome.linked > 0 ? qsTr("Uses %1 of space. Another %2 is linked instead of copied.").arg(Units.bytes(panel.outcome.bytes)).arg(Units.bytes(panel.outcome.linked))
+                                                          : qsTr("Uses %1 of space.").arg(Units.bytes(panel.outcome.bytes))))
                         : panel.phase === "running" ? (panel.backend.importCurrent.length > 0 ? qsTr("Now: %1").arg(panel.backend.importCurrent) : qsTr("Starting"))
-                        : panel.chosen === 0 ? qsTr("Tick a launcher or open it to pick instances.")
-                        : qsTr("%1 where they are now").arg(Units.bytes(panel.backend.selectedBytes))
+                        : panel.chosen === 0 ? qsTr("Select a launcher, or open it to pick instances.")
+                        : qsTr("Current size: %1").arg(Units.bytes(panel.backend.selectedBytes))
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -648,7 +648,7 @@ Item {
                     }
                     Label {
                         width: parent.width - 25
-                        text: qsTr("%1 was left behind. %2").arg(miss.modelData.name).arg(miss.modelData.reason)
+                        text: qsTr("%1 wasn't imported. %2").arg(miss.modelData.name).arg(miss.modelData.reason)
                         role: "small"
                         color: Theme.textMuted
                         wrapMode: Text.Wrap
@@ -692,7 +692,7 @@ Item {
                 }
                 Label {
                     width: parent.width - 25
-                    text: (panel.chosen > 0 ? qsTr("Takes about %1 here.").arg(Units.bytes(panel.backend.copyBytes)) + " " : "")
+                    text: (panel.chosen > 0 ? qsTr("Needs about %1 of space.").arg(Units.bytes(panel.backend.copyBytes)) + " " : "")
                         + (panel.backend.linkShared ? qsTr("Worlds and settings are copied. Mods, resource packs and shader packs on the same drive are linked to the files already there, so they are not stored twice.")
                                                     : qsTr("Everything is copied: worlds, settings, mods and packs."))
                     role: "small"

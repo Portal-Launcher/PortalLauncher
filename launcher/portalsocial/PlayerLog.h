@@ -41,6 +41,9 @@ struct MojangProfile {
     QString skinUrl;  // empty when they wear the default
     bool slim = false;
     QString capeUrl;  // empty when there is nothing on their back
+    // The same as Mojang signed it, for whoever wants proof. Empty when it was not asked to sign.
+    QString value;
+    QString signature;
 };
 // Reads GET sessionserver.mojang.com/session/minecraft/profile/<uuid>. Texture addresses
 // that do not point at Mojang's texture host are dropped, and http becomes https.

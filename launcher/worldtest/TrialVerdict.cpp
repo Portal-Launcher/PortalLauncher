@@ -75,7 +75,7 @@ QString whatOf(const Loss& loss)
     if (!loss.things.isEmpty())
         parts.append(Words::tr("in chests: %1").arg(some(names(loss.things), 3)));
     if (!loss.carried.isEmpty())
-        parts.append(Words::tr("carried: %1").arg(some(names(loss.carried), 3)));
+        parts.append(Words::tr("in your inventory: %1").arg(some(names(loss.carried), 3)));
     if (!loss.creatures.isEmpty())
         parts.append(Words::tr("creatures: %1").arg(some(names(loss.creatures), 3)));
     if (!loss.places.isEmpty())
@@ -229,7 +229,7 @@ Verdict judge(const Facts& facts)
     bool lost = !order.isEmpty();
     if (entered) {
         if (!facts.saved)
-            out.lines.append({ QStringLiteral("unknown"), Words::tr("The game did not finish saving"), Words::tr("So what you carry and the land could not be compared afterwards.") });
+            out.lines.append({ QStringLiteral("unknown"), Words::tr("The game did not finish saving"), Words::tr("So your inventory and the terrain couldn't be compared.") });
         if (facts.saved) {
             const int before = all(facts.world.carried, held);
             const int after = all(facts.after.carried, held);
@@ -241,14 +241,14 @@ Verdict judge(const Facts& facts)
             }
             missing.sort();
             if (facts.after.unread > 0) {
-                out.lines.append({ QStringLiteral("unknown"), Words::tr("What you carry could not be compared"), Words::tr("The game's own file about you could not be read afterwards.") });
+                out.lines.append({ QStringLiteral("unknown"), Words::tr("Your inventory couldn't be compared"), Words::tr("The game's own file about you could not be read afterwards.") });
             } else if (!missing.isEmpty() || after < before) {
                 lost = true;
                 out.lines.append({ QStringLiteral("loss"),
-                                   before > after ? Words::tr("%Ln stacks you carry are gone", "", before - after) : Words::tr("Some of what you carry is gone"),
+                                   before > after ? Words::tr("%Ln stacks are missing from your inventory", "", before - after) : Words::tr("Some items in your inventory are missing"),
                                    missing.isEmpty() ? Words::tr("The game did not say which.") : some(missing, 6) + QLatin1Char('.') });
             } else if (before > 0) {
-                out.lines.append({ QStringLiteral("good"), Words::tr("You still have everything you carry"), Words::tr("All %Ln stacks, your armor and your ender chest included.", "", before) });
+                out.lines.append({ QStringLiteral("good"), Words::tr("Your inventory is unchanged"), Words::tr("All %Ln stacks, your armor and your ender chest included.", "", before) });
             }
         }
         if (facts.saved && facts.vanished > 0) {
@@ -283,13 +283,13 @@ Verdict judge(const Facts& facts)
         strangers.removeDuplicates();
         strangers.sort();
         out.lines.append({ QStringLiteral("unknown"), Words::tr("Some of your world belongs to no mod Portal knows"),
-                           Words::tr("It goes by %1. Portal can't tell which mod that is, or whether it survives.").arg(some(strangers)), {} });
+                           Words::tr("Its ID is %1. Portal can't tell which mod that is, or whether it stays.").arg(some(strangers)), {} });
     }
     if (!shut.isEmpty())
         out.lines.append({ QStringLiteral("unknown"), Words::tr("Some mod files could not be read"), some(shut) + QLatin1Char('.'), {} });
     if (!facts.unsure.isEmpty())
         out.lines.append({ QStringLiteral("unknown"),
-                           facts.unsure.size() == 1 ? Words::tr("Nobody says whether %1 fits this version").arg(facts.unsure.first()) : Words::tr("Nobody says whether %Ln mods fit this version", "", static_cast<int>(facts.unsure.size())),
+                           facts.unsure.size() == 1 ? Words::tr("It isn't known whether %1 works with this version").arg(facts.unsure.first()) : Words::tr("It isn't known whether %Ln mods work with this version", "", static_cast<int>(facts.unsure.size())),
                            facts.unsure.size() == 1 ? Words::tr("Neither Modrinth nor CurseForge knows the file. It was tried as it is.") : Words::tr("%1. They were tried as they are.").arg(some(facts.unsure)) });
     if (facts.world.unread > 0)
         out.lines.append({ QStringLiteral("unknown"),

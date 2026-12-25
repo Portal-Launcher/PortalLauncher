@@ -160,7 +160,7 @@ Swapped swapValue(const QString& path, Sync::OptionsDocument::Syntax syntax, con
     if (document.contains(key))
         out.was = document.value(key);
     if (only && out.was != *only) {
-        out.problem = Words::tr("It was changed again since, so it stays as it is.");
+        out.problem = Words::tr("It was changed again since then, so it can't be undone.");
         return out;
     }
     QByteArray after;

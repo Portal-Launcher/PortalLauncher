@@ -72,7 +72,7 @@ Dialog {
         Label {
             width: parent.width
             wrapMode: Text.Wrap
-            text: nick.text.length >= nick.maximumLength ? qsTr("That is as long as it can be: %1 letters. Their Minecraft name stays next to it.").arg(nick.maximumLength)
+            text: nick.text.length >= nick.maximumLength ? qsTr("The limit is %1 characters. Their Minecraft name stays next to it.").arg(nick.maximumLength)
                                                          : qsTr("Their Minecraft name stays next to it, and is the one shown when they ask to join your world.")
             role: "small"
             color: Theme.textDim
@@ -116,7 +116,7 @@ Dialog {
                 width: parent.width - addLabel.width - 8
                 maximumLength: 24
                 enabled: dialog.chosen.length < 8
-                placeholderText: enabled ? qsTr("New label, such as School") : qsTr("Eight labels are the most for one person")
+                placeholderText: enabled ? qsTr("New label, such as School") : qsTr("You can add up to eight labels per friend")
                 Accessible.name: qsTr("New label")
                 onAccepted: text.trim().length > 0 ? dialog.addTyped() : dialog.save()
             }

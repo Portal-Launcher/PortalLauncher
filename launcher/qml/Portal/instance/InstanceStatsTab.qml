@@ -176,7 +176,7 @@ Item {
                 width: parent.width
                 height: implicitHeight + 72
                 iconName: "chart-column"
-                title: qsTr("Your numbers start with your next game")
+                title: qsTr("No statistics yet")
                 detail: qsTr("Play time, the days you play and what you do in each world show up here.")
             }
 
@@ -194,7 +194,7 @@ Item {
                 }
                 Label {
                     width: parent.width - 22
-                    text: tab.play.recording === false ? qsTr("Play time is not kept for this instance. Its settings can turn it back on.")
+                    text: tab.play.recording === false ? qsTr("Play time isn't recorded for this instance. You can turn it on in its settings.")
                                                        : qsTr("The play history could not be read, so days before now are missing.")
                     role: "small"
                     color: Theme.textMuted
@@ -252,7 +252,7 @@ Item {
                         // Portal can't read leaves out the rest, and that may not pass for all of it.
                         readonly property var hands: tab.instanceId.length > 0 && People.life !== undefined && People.life.hands ? (People.life.hands[tab.instanceId] || null) : null
                         detail: (tab.play.sessions || 0) === 0 ? ""
-                              : hands && hands.on + hands.off >= Math.max(3600, (tab.play.seconds || 0) / 2) ? qsTr("About %1 each, hands on %2% of it").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)).arg(Math.round(100 * hands.on / (hands.on + hands.off)))
+                              : hands && hands.on + hands.off >= Math.max(3600, (tab.play.seconds || 0) / 2) ? qsTr("About %1 each, active %2% of the time").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)).arg(Math.round(100 * hands.on / (hands.on + hands.off)))
                               : qsTr("About %1 each").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions))
                     }
                     StatsTile {
@@ -263,7 +263,7 @@ Item {
                         unit: tab.resting ? "" : Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[1]
                         // The week is not over, so it is set beside a usual week, not called above or below it.
                         detail: tab.resting ? (tab.bestMonth && tab.bestMonth.seconds >= 60
-                                               ? qsTr("Most in %1, %2").arg(new Date(tab.bestMonth.start).toLocaleDateString(Qt.locale(), "MMMM")).arg(Words.span(tab.bestMonth.seconds)) : "")
+                                               ? qsTr("Most in %1, %2").arg(Words.month(tab.bestMonth.start)).arg(Words.span(tab.bestMonth.seconds)) : "")
                               : tab.weekAverage >= 60 ? qsTr("A usual week is %1").arg(Words.span(tab.weekAverage)) : ""
                     }
                     StatsTile {
@@ -281,7 +281,7 @@ Item {
                         detail: tab.resting ? ((tab.play.bestStreakEnd || 0) > 0 ? qsTr("Ended %1").arg(Words.date(tab.play.bestStreakEnd)) : "")
                               : streak === 0 ? ((tab.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(tab.play.bestStreak)) : "")
                               : (tab.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(tab.play.bestStreak))
-                              : streak > 1 ? qsTr("Your best yet") : ""
+                              : streak > 1 ? qsTr("Your best streak") : ""
                         detailTone: streak > 1 && tab.play.bestStreak <= streak ? Theme.positive : Theme.textDim
                     }
                     StatsTile {

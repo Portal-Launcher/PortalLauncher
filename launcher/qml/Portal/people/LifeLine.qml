@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import "PeopleWords.js" as PeopleWords
+import "../Dates.js" as Dates
 
 // A life in Minecraft as one picture: a bar for every year on one ground, the fullest named. A life of under three years
 // is told by the month, as far as the months are known; with fewer than three bars there is no picture, and the firsts
@@ -56,8 +57,8 @@ Item {
         const today = new Date()
         for (let m = Math.min(...known); m <= today.getFullYear() * 12 + today.getMonth(); m++) {
             const day = new Date(Math.floor(m / 12), m % 12, 1)
-            const tick = day.toLocaleDateString(Qt.locale(), "MMM")
-            out.push({ at: m, seconds: months[m] || 0, name: day.toLocaleDateString(Qt.locale(), "MMMM yyyy"), tick: tick, brief: tick, year: out.length === 0 || m % 12 === 0 ? String(day.getFullYear()) : "" })
+            const tick = Dates.say(day, "shortMonth")
+            out.push({ at: m, seconds: months[m] || 0, name: Dates.monthTitle(day, true), tick: tick, brief: tick, year: out.length === 0 || m % 12 === 0 ? String(day.getFullYear()) : "" })
         }
         return out.length < 3 ? [] : out
     }

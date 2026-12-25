@@ -72,6 +72,8 @@ FocusScope {
     readonly property bool asks: !own && Friends.requests.some(r => r.userId === personId)
     readonly property string name: facts.name || (friend ? friend.name : "") || player.name || personName
     readonly property var badges: facts.badges || []
+    // Nobody reports Portal's own staff.
+    readonly property bool staff: badges.some(b => b.id === "staff")
     readonly property var who: mine.who || ({})
     readonly property var seen: player
     // The page by another name, for what is built later: there `page: page` would mean itself.
@@ -165,8 +167,6 @@ FocusScope {
     onSeenAsChanged: place = "overview"
     readonly property bool first: place === "overview" || editing
     readonly property string stagePicture: banner.picture
-    // Up for a game, as friends see it.
-    readonly property bool up: friend !== null && (friend.upUntil || 0) > Date.now() && friend.presence !== "offline" && friend.presence !== "playing"
 
     // From Lately: that one skin on their stage.
     property string lookAsked: ""
@@ -249,7 +249,7 @@ FocusScope {
     function link() {
         // By the id: a name changes hands.
         player.copy("https://portallauncher.com/player/" + personId)
-        App.toast("success", qsTr("Copied the link to this profile"), qsTr("Whoever opens it signs in, and sees only what this profile shows them."))
+        App.toast("success", qsTr("Copied the link to this profile"), qsTr("People who open it have to sign in, and only see what this profile shows them."))
     }
 
     // For scripted runs.
@@ -319,7 +319,7 @@ FocusScope {
         function onMovementStarted() { bookStill.stop() }
     }
 
-    // Down to the guest book, once it is there.
+    // Down to the comments, once it is there.
     property bool bookAsked: false
     function toBook() {
         if (place !== "overview")
@@ -421,6 +421,21 @@ FocusScope {
                 goesBy: page.typed ? page.typed.as : page.facts.as || ""
                 pronouns: page.typed ? page.typed.pronouns : page.facts.pronouns || ""
                 words: page.typed ? page.typed.words : page.facts.words || ""
+                facts: {
+                    const out = []
+                    const place = page.typed ? page.typed.place : page.facts.place || ""
+                    if (place.length > 0)
+                        out.push({ key: "place", icon: "map-pin", text: place })
+                    const since = PeopleWords.joined(page.facts.minecraft || 0, page.facts.joined || 0)
+                    if (since.minecraft.length > 0)
+                        out.push({ key: "minecraft", icon: "gamepad-2", text: since.minecraft })
+                    if (since.portal.length > 0)
+                        out.push({ key: "joined", icon: "hexagon", text: since.portal })
+                    const friends = page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
+                    if (friends > 0)
+                        out.push({ key: "since", icon: "users", text: qsTr("Friends since %1").arg(PeopleWords.month(friends)) })
+                    return out
+                }
                 pack: page.wornPack
                 tone: page.keyLight
                 playing: page.friend !== null && page.friend.presence === "playing"
@@ -433,8 +448,6 @@ FocusScope {
                         const p = page.friend.presence
                         if (p === "playing")
                             return page.friend.playing.length > 0 ? qsTr("Playing %1").arg(page.friend.playing) : qsTr("In game")
-                        if (page.up)
-                            return page.friend.upGame ? qsTr("Up for %1").arg(page.friend.upGame) : qsTr("Up for a game")
                         if (p === "online")
                             return page.friend.idle === true ? qsTr("Away") : qsTr("Online")
                         return Friends.presenceKnown ? qsTr("Offline") : ""
@@ -484,14 +497,6 @@ FocusScope {
                         onClicked: Friends.join(page.personId)
                     }
                     Button {
-                        objectName: "personIn"
-                        visible: page.up && Friends.told[page.personId] !== page.friend.upUntil
-                        variant: "primary"
-                        iconName: "hand"
-                        text: qsTr("I'm in")
-                        onClicked: Friends.sayIn(page.personId)
-                    }
-                    Button {
                         objectName: "personAccept"
                         visible: page.asks
                         variant: "primary"
@@ -513,7 +518,7 @@ FocusScope {
                         variant: page.asked ? "secondary" : "primary"
                         onArt: page.asked
                         iconName: page.asked ? "x" : "user-plus"
-                        text: page.asked ? qsTr("Take back request") : qsTr("Add friend")
+                        text: page.asked ? qsTr("Cancel request") : qsTr("Add friend")
                         onClicked: page.asked ? Friends.cancelRequest(page.personId) : Friends.add(page.name, page.personId)
                     }
                     Button {
@@ -523,7 +528,7 @@ FocusScope {
                         onArt: true
                         iconName: page.facts.follows === true ? "check" : "rss"
                         text: page.facts.follows === true ? qsTr("Following") : qsTr("Follow")
-                        tip: page.facts.follows === true ? qsTr("Stop following") : qsTr("You hear about what they make public. They can see that you follow them.")
+                        tip: page.facts.follows === true ? qsTr("Unfollow") : qsTr("You hear about what they make public. They can see that you follow them.")
                         onClicked: People.follow(page.personId, page.name, page.facts.follows !== true)
                     }
                     Button {
@@ -630,9 +635,8 @@ FocusScope {
                 ProfileFacts {
                     width: parent.width
                     profile: page.facts
-                    friendsSince: page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
-                    own: page.own && page.seenAs === "self"
-                    onListRequested: followers => page.openFollows(followers)
+                    lists: page.openLists
+                    onListRequested: list => page.openFollows(list)
                     onCopyRequested: text => player.copy(text)
                 }
 
@@ -641,8 +645,8 @@ FocusScope {
                     objectName: "personBare"
                     visible: page.own && page.seenAs !== "self" && page.earlier.length === 0 && page.reviewed.length === 0 && page.packs.length === 0 && page.capes.length === 0 && !page.life
                     width: Math.min(parent.width, 760)
-                    text: page.seenAs === "everyone" ? qsTr("Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.")
-                                                     : qsTr("Your friends see no more than this. What is open to whom is in Settings, under Your profile.")
+                    text: page.seenAs === "everyone" ? qsTr("People who aren't your friends only see this. You can change that in Settings, under Your profile.")
+                                                     : qsTr("Your friends only see this. You can change that in Settings, under Your profile.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -693,9 +697,9 @@ FocusScope {
                     visible: page.state_ === "offline"
                     iconName: page.tooOld ? "download" : page.arriving ? "user-round" : "wifi-off"
                     title: page.off ? qsTr("Your Portal account is off") : page.tooOld ? qsTranslate("FriendsPage", "Update Portal") : page.arriving ? qsTranslate("FriendsPage", "Signing in to Portal") : qsTr("Portal can't be reached right now")
-                    detail: page.off ? (page.own ? qsTr("What is here comes from this PC, and nobody else can see it.") : qsTr("Other people's profiles come with it."))
+                    detail: page.off ? (page.own ? qsTr("What is here comes from this PC, and nobody else can see it.") : qsTr("Turn it on to see other people's profiles."))
                           : page.tooOld ? Together.problem
-                          : page.shown && page.answer.at > 0 ? qsTr("This is what it showed %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile shows once it answers.")
+                          : page.shown && page.answer.at > 0 ? qsTr("This is how it looked %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile loads when Portal can be reached again.")
                     actionText: page.off ? qsTr("Open Settings") : page.tooOld ? qsTranslate("FriendsPage", "Check for updates") : qsTr("Try again")
                     busy: page.arriving && !page.tooOld
                     onActed: {
@@ -741,7 +745,7 @@ FocusScope {
                             width: Math.min(parent.width, 680)
                             text: (People.life.kept === false ? qsTr("They would see what you wrote, your badges, capes, earlier names and the friends you share.")
                                                               : qsTr("They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share."))
-                                  + " " + qsTr("Nobody else will unless you say so, and nobody has seen any of it yet. You can change that any time.")
+                                  + " " + qsTr("Other people can't see it unless you allow it. You can change this any time.")
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
@@ -769,7 +773,7 @@ FocusScope {
                     visible: page.own && page.seenAs === "self" && page.mine.state === "ready" && People.life.kept === false
                     iconName: "chart-column"
                     title: qsTr("Only you see your hours and statistics")
-                    detail: qsTr("Portal does not keep your play statistics with your account, so your profile has nothing of them to show anybody. You can turn that on in Settings.")
+                    detail: qsTr("Your play statistics aren't saved to your account, so other people can't see them. You can turn that on in Settings.")
                     actionText: qsTr("Open Settings")
                     onActed: page.navigate("settings", { section: "portal", query: qsTr("Keep my play statistics") })
                 }
@@ -778,7 +782,7 @@ FocusScope {
                     tone: "warning"
                     iconName: "flag"
                     title: qsTr("What you wrote is not shown for now")
-                    detail: qsTr("Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing something else does not change that.")
+                    detail: qsTr("Several players reported it. It stays hidden until Portal staff have checked it, even if you change it.")
                 }
 
                 // Not in yet: the shapes it will have.
@@ -804,7 +808,7 @@ FocusScope {
                     Label {
                         width: Math.min(parent.width, 460)
                         visible: !page.isFriend
-                        text: qsTr("Players choose who sees each part of their profile, and many have never opened Portal. Their skin and cape are what Minecraft shows.")
+                        text: qsTr("They either don't use Portal or keep their profile private. You can still see their skin, cape and names.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -874,7 +878,7 @@ FocusScope {
 
                 ProfileSection {
                     visible: page.place === "overview" && (page.life !== null || page.firsts.length > 0)
-                    title: qsTr("A life in Minecraft")
+                    title: qsTr("Statistics")
 
                     Row {
                         visible: page.life !== null
@@ -927,7 +931,7 @@ FocusScope {
                         variant: "ghost"
                         size: "sm"
                         iconName: "clock"
-                        text: qsTr("There may be more hours of yours")
+                        text: qsTr("You may have more hours to add")
                         onClicked: page.navigate("stats", {})
                     }
                 }
@@ -936,7 +940,7 @@ FocusScope {
 
                 ProfileSection {
                     visible: page.place === "overview" && page.earlier.length > 0
-                    title: page.own ? qsTr("What you wore before") : qsTr("What they wore before")
+                    title: qsTr("Previous skins")
                     action: qsTr("See the wardrobe")
                     onActed: page.openPlace("wardrobe")
 
@@ -1011,7 +1015,7 @@ FocusScope {
 
                 ProfileSection {
                     visible: page.place === "played" && page.traits.length > 0
-                    title: page.own ? qsTr("What you are known for") : qsTr("Known for")
+                    title: page.own ? qsTr("Your top statistics") : qsTr("Top statistics")
 
                     Grid {
                         id: traitGrid
@@ -1076,7 +1080,7 @@ FocusScope {
                 Label {
                     visible: page.place === "overview" && !page.own && page.facts.at > 0
                     width: parent.width
-                    text: qsTr("Last brought up to date %1").arg(PeopleWords.dayAgo(page.facts.at || 0))
+                    text: qsTr("Last updated %1").arg(PeopleWords.dayAgo(page.facts.at || 0))
                     role: "small"
                     color: Theme.textMuted
                 }
@@ -1123,7 +1127,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !page.narrow
-                text: qsTr("See it as")
+                text: qsTr("View as")
                 color: Theme.textMuted
             }
             Segmented {
@@ -1185,9 +1189,11 @@ FocusScope {
         }
     }
 
-    function openFollows(followers) {
-        followsLists.build().followers = followers
-        followsLists.open()
+    // Whom somebody follows is not on their profile: only their own lists have it.
+    // Which of the numbers under the picture open the people behind them. Looked at as somebody else, yours only count.
+    readonly property var openLists: own ? (seenAs === "self" && People.available ? ["friends", "followers", "following"] : []) : (facts.lists || []).filter(list => list !== "following")
+    function openFollows(list) {
+        followsLists.build().begin(list)
     }
     function compare() {
         if (comparing === "on")
@@ -1209,13 +1215,13 @@ FocusScope {
         menu: Menu {
             MenuItem {
                 objectName: "personAsFriend"
-                text: qsTr("See it as a friend")
+                text: qsTr("View as a friend")
                 iconName: "users"
                 onTriggered: page.seenAs = "friend"
             }
             MenuItem {
                 objectName: "personAsEveryone"
-                text: qsTr("See it as everyone")
+                text: qsTr("View as everyone")
                 iconName: "globe"
                 onTriggered: page.seenAs = "everyone"
             }
@@ -1233,9 +1239,9 @@ FocusScope {
             }
             MenuItem {
                 objectName: "personFollows"
-                text: qsTr("Followers and following")
+                text: qsTr("Friends and followers")
                 iconName: "rss"
-                onTriggered: page.openFollows(true)
+                onTriggered: page.openFollows("followers")
             }
         }
     }
@@ -1274,7 +1280,7 @@ FocusScope {
             MenuSeparator {}
             MenuItem {
                 objectName: "personReport"
-                visible: page.shown && page.written.length > 0
+                visible: page.shown && !page.staff && page.written.length > 0
                 height: visible ? implicitHeight : 0
                 text: qsTr("Report what they wrote...")
                 iconName: "flag"
@@ -1348,7 +1354,7 @@ FocusScope {
                         { value: "rude", label: qsTr("It is mean or hateful") },
                         { value: "sexual", label: qsTr("It is sexual") },
                         { value: "private", label: qsTr("It gives away something private") },
-                        { value: "pretending", label: qsTr("It pretends to be somebody else") },
+                        { value: "pretending", label: qsTr("It pretends to be someone else") },
                         { value: "other", label: qsTr("Something else") }
                     ]
                     Button {
@@ -1382,7 +1388,10 @@ FocusScope {
     LazyDialog {
         id: followsLists
         dialog: FollowsDialog {
-            id: followsDialog
+            personId: page.personId
+            personName: page.name
+            own: page.own
+            lists: page.openLists
             onChooseRequested: page.openPrivacy()
         }
     }
@@ -1391,7 +1400,7 @@ FocusScope {
         dialog: Dialog {
             id: nameMcDialog
             title: qsTr("Open NameMC?")
-            subtitle: qsTr("NameMC is another site that keeps old names, skins and capes of Minecraft players. It opens in your browser and learns that somebody looked up %1. Portal takes nothing from it.").arg(page.name)
+            subtitle: qsTr("NameMC is another site that keeps old names, skins and capes of Minecraft players. It opens in your browser and can see that someone looked up %1.").arg(page.name)
             actions: [
                 Button {
                     text: qsTr("Cancel")
@@ -1414,7 +1423,7 @@ FocusScope {
         dialog: Dialog {
             id: removeDialog
             title: qsTr("Remove %1 from your friends?").arg(page.name)
-            subtitle: qsTr("You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other's guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
+            subtitle: qsTr("You'll stop seeing each other online and can't compare anymore. Packs you share with them stay shared. Comments you left on each other's profiles are deleted. You can press Undo on the message that appears. After that, you'd have to send them a new friend request.")
             actions: [
                 Button {
                     text: qsTr("Cancel")
@@ -1440,8 +1449,8 @@ FocusScope {
             objectName: "personBlockDialog"
             readonly property bool open_: Object.keys(page.who).some(part => page.who[part] === "everyone")
             title: qsTr("Block %1?").arg(page.name)
-            subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other's guest books go for good. They are not told.")
-                      + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so somebody with a second account could still read those.") : "")
+            subtitle: qsTr("They're removed from your friends list. They can't send you requests, follow you, compare with you, see your profile or read your reviews, and you won't see theirs. Comments you left on each other's profiles are deleted. They aren't told.")
+                      + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so they could still see those with a second account.") : "")
             property bool reports: false
             onAboutToShow: {
                 reports = false
@@ -1450,7 +1459,7 @@ FocusScope {
             }
             Button {
                 objectName: "personBlockReport"
-                visible: page.written.length > 0
+                visible: !page.staff && page.written.length > 0
                 variant: blockDialog.reports ? "secondary" : "ghost"
                 iconName: blockDialog.reports ? "circle-check" : "circle"
                 text: qsTr("Report what they wrote as well")

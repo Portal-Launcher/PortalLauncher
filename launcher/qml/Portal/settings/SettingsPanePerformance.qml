@@ -69,19 +69,19 @@ SettingsSection {
                     tone: Runtime.readyCount > 0 && Runtime.warmingCount === 0 ? "good" : "plain"
                     text: {
                         if (Runtime.keptIds.length === 0)
-                            return qsTr("Nothing is waiting yet. Play a game and Portal keeps it ready for next time.")
+                            return qsTr("No game is ready yet. Play one and Portal keeps it ready for next time.")
                         const ready = pane.keptNames("ready")
                         const warming = pane.keptNames("warming")
                         let line = ready.length > 0 ? qsTr("Ready now: %1.").arg(ready) : ""
                         if (warming.length > 0)
                             line += (line.length > 0 ? " " : "") + qsTr("Getting ready: %1.").arg(warming)
-                        return (line + " " + qsTr("Holding about %1 of memory.").arg(SettingsText.memory(Runtime.instantPlayUsedMb))).trim()
+                        return (line + " " + qsTr("Using about %1 of memory.").arg(SettingsText.memory(Runtime.instantPlayUsedMb))).trim()
                     }
                 },
                 SettingsNote {
                     visible: !Runtime.instantPlay
                     iconName: "info"
-                    text: qsTr("Off. Play starts the game from scratch each time, and no memory is held back.")
+                    text: qsTr("Off. Play starts the game from scratch each time.")
                 },
                 SettingsNote {
                     iconName: "boxes"
@@ -216,7 +216,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Pick Java and the garbage collector for each version")
-            description: qsTr("Each Minecraft version is built for a certain Java. Portal picks it, along with the garbage collector, the part of Java that tidies memory.")
+            description: qsTr("Each Minecraft version needs a certain Java. Portal picks it, along with the garbage collector, the part of Java that frees up memory.")
             keywords: "java gc zgc g1 garbage collector jvm arguments flags stutter"
             store: Runtime
             settingKey: "tuneJava"
@@ -268,8 +268,8 @@ SettingsSection {
         }
 
         SettingsToggleRow {
-            label: qsTr("Favour fast cores and raise priority while playing")
-            description: qsTr("Keeps the game on your processor's performance cores and tells Windows it comes first. Other apps may slow down a little until you close the game.")
+            label: qsTr("Prefer fast cores and raise priority while playing")
+            description: qsTr("Runs the game on your processor's performance cores and gives it a higher priority in Windows. Other apps may slow down a little until you close the game.")
             keywords: "cpu cores priority affinity processor efficiency performance p-core e-core"
             present: Qt.platform.os === "windows"
             store: Runtime
@@ -347,7 +347,7 @@ SettingsSection {
                 SettingsNote {
                     visible: !pane.measuring && pane.result === null && pane.example !== null
                     iconName: "info"
-                    text: qsTr("Nothing measured for this instance yet. Until you measure, Portal makes no claim about how much the boost helps.")
+                    text: qsTr("Nothing measured for this instance yet.")
                 }
             ]
         }

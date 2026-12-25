@@ -49,61 +49,61 @@ Dialog {
         switch (kind) {
         case "without":
             return {
-                title: who ? qsTr("Go on without %1's evening?").arg(who) : qsTr("Go on without this evening?"),
-                text: (!who ? qsTr("Somebody has %1 open, or their PC went away in the middle.").arg(name) : world.state === "left" ? qsTr("%1's PC went away while they had %2 open. What was built since is only there.").arg(who).arg(name)
-                                              : qsTr("The newest evening in %1 is only on %2's PC. What is here is %3 older.").arg(name).arg(who).arg(Words.evenings(Math.max(1, behind))))
-                      + " " + qsTr("If you go on now, everybody goes on from what you have here. Theirs isn't lost: it becomes a world of their own.") + (world.mine ? " " + qsTr("For 30 days you can also put it back.") : ""),
-                stay: qsTr("Wait for it"), go: qsTr("Go on without it"), look: "primary"
+                title: who ? qsTr("Continue without %1's latest save?").arg(who) : qsTr("Continue without the latest save?"),
+                text: (!who ? qsTr("Someone has %1 open, or their PC disconnected while they were playing.").arg(name) : world.state === "left" ? qsTr("%1's PC disconnected while they had %2 open. Anything built since then is only on their PC.").arg(who).arg(name)
+                                              : qsTr("The latest save of %1 is only on %2's PC. The one on this PC is %3 older.").arg(name).arg(who).arg(Words.evenings(Math.max(1, behind))))
+                      + " " + qsTr("If you continue now, everyone continues from the save on this PC. Theirs isn't lost. It becomes a separate world.") + (world.mine ? " " + qsTr("You can undo this for 30 days.") : ""),
+                stay: qsTr("Wait"), go: qsTr("Continue without it"), look: "primary"
             }
         case "alone":
             return {
                 title: qsTr("Play %1 without Portal?").arg(name),
-                text: qsTr("Portal can't see whether somebody else is playing it. If nobody is, your evening counts like any other as soon as Portal is back. If somebody is, yours becomes a world of its own."),
+                text: qsTr("Portal can't check if someone else is playing it. If no one is, your progress syncs when Portal is back online. If someone is, yours becomes a separate world."),
                 stay: qsTr("Not now"), go: qsTr("Play anyway"), look: "primary"
             }
         case "question":
             return {
-                title: qsTr("Minecraft stopped in the middle of %1").arg(name),
-                text: qsTr("Use this evening, or go back to before it? If you use it, everybody goes on from it. If you go back, it stays here as a world of your own."),
-                stay: qsTr("Go back to before it"), go: qsTr("Use this evening"), look: damage.length > 0 ? "secondary" : "primary"
+                title: qsTr("Minecraft closed unexpectedly in %1").arg(name),
+                text: qsTr("Use this save, or go back to the one before it? If you use it, everyone continues from it. If you go back, it stays on this PC as a separate world."),
+                stay: qsTr("Go back"), go: qsTr("Use this save"), look: damage.length > 0 ? "secondary" : "primary"
             }
         case "back":
             return {
-                title: qsTr("Go back to an earlier evening?"),
-                text: qsTr("%1 goes back to how it was %2, for everybody. The evenings after it stay on this PC for now, so you can change your mind.").arg(name).arg(extra ? Format.agoInside(extra.at) : ""),
-                stay: qsTr("Cancel"), go: qsTr("Go back to it"), look: "danger"
+                title: qsTr("Restore an earlier save?"),
+                text: qsTr("%1 goes back to how it was %2, for everyone. The newer saves stay on this PC for now, so you can undo this.").arg(name).arg(extra ? Format.agoInside(extra.at) : ""),
+                stay: qsTr("Cancel"), go: qsTr("Restore"), look: "danger"
             }
         case "undo":
             return {
-                title: !extra || extra.saves === 1 ? qsTr("Put that evening back?") : qsTr("Put %Ln evenings back?", "", extra.saves),
-                text: qsTr("%1 goes on from where it was before somebody went on without it, for everybody. What was played since is kept beside it in the same way, so you can change your mind.").arg(name),
-                stay: qsTr("Cancel"), go: qsTr("Put back"), look: "primary"
+                title: !extra || extra.saves === 1 ? qsTr("Restore that save?") : qsTr("Restore %Ln saves?", "", extra.saves),
+                text: qsTr("%1 goes back to where it was before someone continued without it, for everyone. What was played since is kept too, so you can undo this.").arg(name),
+                stay: qsTr("Cancel"), go: qsTr("Restore"), look: "primary"
             }
         case "end":
             return {
                 title: qsTr("Stop sharing %1?").arg(name),
-                text: qsTr("It stays with you as a world of your own. Friends who may carry it on keep the copy they have, and Portal can't take that back from their PCs."),
+                text: qsTr("It stays on your PC as your own world. Friends who can host keep their copy, and Portal can't delete it from their PCs."),
                 stay: qsTr("Cancel"), go: qsTr("Stop sharing"), look: "danger"
             }
         case "leave":
             return {
                 title: qsTr("Leave %1?").arg(name),
-                text: world.carries ? qsTr("The others go on without you. You choose whether your copy becomes a world of your own or goes.") : qsTr("The others go on without you. %1 can let you in again.").arg(world.ownerName),
+                text: world.carries ? qsTr("The others keep playing without you. You can keep your copy as your own world or delete it.") : qsTr("The others keep playing without you. %1 can add you again.").arg(world.ownerName),
                 stay: qsTr("Cancel"), go: qsTr("Leave"), look: "danger"
             }
         case "over":
             return {
                 title: qsTr("%1 is no longer shared with you").arg(name),
-                text: world.here > 0 ? qsTr("What is on this PC is yours to keep. As a world of your own it goes to Singleplayer, and nobody else sees it. Deleting it can't be undone.")
+                text: world.here > 0 ? qsTr("You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can't be undone.")
                                      : qsTr("There is no copy of it on this PC."),
-                stay: world.here > 0 ? qsTr("Delete it") : "", go: world.here > 0 ? qsTr("Keep it as my own") : qsTr("OK"), look: "primary"
+                stay: world.here > 0 ? qsTr("Delete it") : "", go: world.here > 0 ? qsTr("Keep as my own world") : qsTr("OK"), look: "primary"
             }
         case "scripts":
             return {
                 title: qsTr("%1 needs the same pack").arg(name),
-                text: qsTr("Your mods are the same, but the pack's own scripts and default settings are not, and they change the rules of the world. Portal doesn't take those from somebody's PC. Get the same version of the pack as the others.")
-                      + (world.mine ? " " + qsTr("If you changed them on purpose, play it, and the others need the same to open it.") : ""),
-                stay: world.mine ? qsTr("Not now") : "", go: world.mine ? qsTr("I changed them, play") : qsTr("OK"), look: world.mine ? "secondary" : "primary"
+                text: qsTr("You have the same mods, but different pack scripts and default settings, and those change the rules of the world. Portal can't copy them from another PC, so get the same version of the pack as the others.")
+                      + (world.mine ? " " + qsTr("If you changed them on purpose, you can still play, but the others need the same changes to open it.") : ""),
+                stay: world.mine ? qsTr("Not now") : "", go: world.mine ? qsTr("Play anyway") : qsTr("OK"), look: world.mine ? "secondary" : "primary"
             }
         }
         return { title: "", text: "", stay: "", go: "", look: "primary" }
@@ -142,7 +142,7 @@ Dialog {
         spacing: 6
 
         Label {
-            text: qsTr("Portal looked through this evening and found:")
+            text: qsTr("Portal checked this save and found:")
             role: "small"
             color: Theme.textMuted
         }

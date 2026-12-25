@@ -61,7 +61,7 @@ Item {
             size: "sm"
             variant: "primary"
             text: qsTr("Restart now")
-            tip: qsTr("Portal closes and opens again. A game that is running keeps it from restarting.")
+            tip: qsTr("Portal closes and opens again. It can't restart while a game is running.")
             onClicked: Settings.restart()
         }
     }

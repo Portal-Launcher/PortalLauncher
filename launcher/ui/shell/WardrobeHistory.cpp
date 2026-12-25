@@ -11,6 +11,7 @@
 #include <QStandardPaths>
 #include <QtConcurrentRun>
 
+#include "DateText.h"
 #include "wardrobe/SkinFiles.h"
 #include "wardrobe/SkinImports.h"
 
@@ -26,7 +27,7 @@ QString day(qint64 ms)
         return WardrobeHistory::tr("today");
     if (date == today.addDays(-1))
         return WardrobeHistory::tr("yesterday");
-    return QLocale().toString(date, date.year() == today.year() ? QStringLiteral("d MMM") : QStringLiteral("d MMM yyyy"));
+    return DateText::say(date, date.year() == today.year() ? DateText::Style::Day : DateText::Style::DayYear);
 }
 
 // "today", "yesterday" or "on 3 Dec", to follow a verb.
@@ -133,7 +134,7 @@ QString WardrobeHistory::title(const Wardrobe::HistoryEntry& e) const
 QString WardrobeHistory::detail(const Wardrobe::HistoryEntry& e) const
 {
     if (!e.dated())
-        return e.name.isEmpty() ? tr("Portal never saw it worn") : tr("Date not known");
+        return e.name.isEmpty() ? tr("Portal hasn't seen it in use") : tr("Date not known");
     const QString times = e.spells > 1 ? tr("Worn %1 times").arg(e.spells) : QString();
     QString when;
     if (e.key == m_history.wearing())
@@ -176,7 +177,7 @@ QString WardrobeHistory::group(const Wardrobe::HistoryEntry& e) const
     if (!e.dated())
         return tr("Before Portal kept a history");
     const QDate date = QDateTime::fromMSecsSinceEpoch(e.lastSeen).date();
-    return QLocale().toString(date, QStringLiteral("MMMM yyyy"));
+    return DateText::monthTitle(date);
 }
 
 int WardrobeHistory::witnessed() const

@@ -289,8 +289,8 @@ void SharedWorlds::follow()
             notice.stamp = one.world.offered;
             notice.act = Notices::Act::Answer;
             notice.weight = Notices::Weight::Now;
-            notice.title = tr("%1 wants to keep %2 going with you").arg(one.card.who, one.world.name);
-            notice.detail = one.world.offered == QLatin1String("carry") ? tr("You could play it when they are away, too.") : tr("You could come in whenever somebody has it open.");
+            notice.title = tr("%1 wants to share %2 with you").arg(one.card.who, one.world.name);
+            notice.detail = one.world.offered == QLatin1String("carry") ? tr("You can play it even when they're not online.") : tr("You can join whenever someone has it open.");
             notice.person = one.card.who;
             notice.button = tr("Take a look");
             notice.action = str("keep.show:") + one.world.id;
@@ -324,15 +324,15 @@ void SharedWorlds::followWork(const QList<Keeper::Shown>& all)
     for (const Keeper::Shown& one : all) {
         // Not to be stopped: until it is kept, the evening is only in the folder the game had.
         if (one.here.doing == PortalAccount::WorldHere::Doing::Saving)
-            row("keep", one, tr("Putting your evening in %1 away").arg(one.world.name), timeLeft(one.secondsLeft), one.progress, {});
+            row("keep", one, tr("Saving your session in %1").arg(one.world.name), timeLeft(one.secondsLeft), one.progress, {});
         if (!one.givingTo.isEmpty()) {
             Activity::Hooks hooks;
             hooks.cancel = [id = one.world.id] { Keeper::get()->stopGiving(id); };
-            row("give", one, tr("%1 is on its way to %2").arg(one.world.name, listOf(one.givingTo)), timeLeft(one.givingLeft), one.givingProgress, std::move(hooks));
+            row("give", one, tr("Sending %1 to %2").arg(one.world.name, listOf(one.givingTo)), timeLeft(one.givingLeft), one.givingProgress, std::move(hooks));
         }
         // Going on by itself the next time Portal is open, so it can be cut off without losing anything.
         if (one.shelf.is == PortalAccount::Shelf::Is::Going)
-            row("shelf", one, tr("%1 is on its way to your Google Drive").arg(one.world.name), timeLeft(one.shelf.secondsLeft), one.shelf.progress, {});
+            row("shelf", one, tr("Uploading %1 to your Google Drive").arg(one.world.name), timeLeft(one.shelf.secondsLeft), one.shelf.progress, {});
     }
     // What is left of the old ones is over. It only gets a tick when it got there: a friend can also have gone offline in
     // the middle of it.
@@ -516,7 +516,7 @@ void SharedWorlds::share(const QString& instanceId, const QString& folder, const
     if (!Service::available())
         return;
     if (isTest(instanceId)) {
-        emit told({}, str("share"), tr("This instance is a test version of a pack. Keep a world going from the pack itself."));
+        emit told({}, str("share"), tr("This instance is a test version of a pack. Share a world from the pack itself."));
         return;
     }
     const auto id = std::make_shared<QString>();
@@ -592,7 +592,7 @@ void SharedWorlds::join(const QString& id)
 void SharedWorlds::setPlace(const QString& id, const QString& instanceId)
 {
     if (isTest(instanceId)) {
-        emit told(id, str("place"), tr("This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself."));
+        emit told(id, str("place"), tr("This instance is a test version of a pack. Worlds you share with friends belong in the pack itself."));
         return;
     }
     Keeper::get()->setPlace(id, instanceId, teller(id, str("place")));
@@ -738,7 +738,7 @@ void SharedWorlds::start(const QString& world, const QString& instanceId, const 
     // As the player the others know: with another account they would wake up as somebody else.
     const QString accountId = Together::minecraftAccount();
     if (accountId.isEmpty()) {
-        Keeper::get()->startFailed(world, tr("The Minecraft account you are on Portal with is not in the launcher any more. Add it again in Settings, then play."));
+        Keeper::get()->startFailed(world, tr("The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then play."));
         return;
     }
     disconnect(m_startWatch);
@@ -776,22 +776,22 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
     using Notices::Act;
     using Notices::Weight;
     if (kind == QLatin1String("own")) {
-        say("own", detail, Act::See, Weight::Now, tr("Your evening in %1 is a world of your own now").arg(name),
-            tr("The others went on from another evening, so yours couldn't join theirs. Nothing is lost: it's called \"%1\".").arg(detail), tr("Show me"), str("keep.show:"));
+        say("own", detail, Act::See, Weight::Now, tr("Your session in %1 was saved as a separate world").arg(name),
+            tr("Your friends had already continued from another session, so yours couldn't be added. It's called \"%1\".").arg(detail), tr("Show me"), str("keep.show:"));
     } else if (kind == QLatin1String("arrived")) {
-        say("arrived", now, Act::See, Weight::Quiet, tr("%1 is up to date").arg(name), detail.isEmpty() ? QString() : tr("Everything from %1's evening is here.").arg(detail), {}, {});
+        say("arrived", now, Act::See, Weight::Quiet, tr("%1 is up to date").arg(name), detail.isEmpty() ? QString() : tr("You have everything from %1's session.").arg(detail), {}, {});
     } else if (kind == QLatin1String("handOn")) {
-        const QString title = tr("%1 had to go").arg(detail);
-        const QString text = tr("Open %1, so everybody can go on where you stopped?").arg(name);
+        const QString title = tr("%1 left").arg(detail);
+        const QString text = tr("Open %1 so everyone can keep playing?").arg(name);
         say("handOn", now, Act::Answer, Weight::Now, title, text, tr("Open it"), str("keep.play:"));
         // The others wait in front of a closed world, and this player as well: their game is most likely still up.
         Together::of(m_window)->tray(title, text, true);
     } else if (kind == QLatin1String("question")) {
-        say("question", now, Act::Fix, Weight::Now, tr("Minecraft stopped in the middle of %1").arg(name), tr("Does this evening count, or does the world go back to before it?"), tr("Decide"), str("keep.show:"));
+        say("question", now, Act::Fix, Weight::Now, tr("Minecraft closed unexpectedly in %1").arg(name), tr("Use this save, or go back to the one before it?"), tr("Choose"), str("keep.show:"));
     } else if (kind == QLatin1String("ended") || kind == QLatin1String("gone")) {
-        say("over", kind, Act::See, Weight::Soon, tr("%1 is no longer shared with you").arg(name), tr("What is on this PC stays until you say what to do with it."), tr("Take a look"), str("keep.show:"));
+        say("over", kind, Act::See, Weight::Soon, tr("%1 is no longer shared with you").arg(name), tr("Your copy stays on this PC until you choose what to do with it."), tr("Take a look"), str("keep.show:"));
     } else if (kind == QLatin1String("taken")) {
-        m_app->toast(str("info"), detail.isEmpty() ? tr("Somebody was faster") : tr("%1 was faster").arg(detail), tr("They have %1 open now. Join them.").arg(name));
+        m_app->toast(str("info"), detail.isEmpty() ? tr("Someone else opened it first") : tr("%1 opened it first").arg(detail), tr("They have %1 open now. Join them.").arg(name));
     } else if (kind == QLatin1String("connect")) {
         emit driveWanted(world);
     } else if (kind == QLatin1String("problem")) {

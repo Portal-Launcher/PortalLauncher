@@ -119,7 +119,7 @@ Item {
             variant: "ghost"
             iconName: bar.allPinned ? "pin-off" : "pin"
             text: bar.allPinned ? qsTr("Unpin") : qsTr("Pin")
-            tip: bar.allPinned ? qsTr("Take them out of the sidebar") : qsTr("Keep them in the sidebar")
+            tip: bar.allPinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
             onClicked: Library.setPinnedMany(bar.picked(), !bar.allPinned)
         }
         Button {
@@ -128,7 +128,7 @@ Item {
             iconName: "trash-2"
             text: qsTr("Delete")
             enabled: !bar.anyBusy
-            tip: bar.anyBusy ? qsTr("Stop the ones that are running first") : (Qt.platform.os === "windows" ? qsTr("To the recycle bin. One Undo brings them all back.") : qsTr("To the trash. One Undo brings them all back."))
+            tip: bar.anyBusy ? qsTr("Stop the ones that are running first") : (Qt.platform.os === "windows" ? qsTr("Moves them to the recycle bin. You can undo this.") : qsTr("Moves them to the trash. You can undo this."))
             onClicked: bar.removeRequested(bar.picked())
         }
         Rectangle {

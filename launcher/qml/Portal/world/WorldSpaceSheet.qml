@@ -193,8 +193,8 @@ T.Popup {
                 anchors.centerIn: parent
                 width: Math.min(360, parent.width - 48)
                 iconName: "map"
-                title: space.state === "missing" ? qsTr("This world is not there any more") : qsTr("No land here yet")
-                detail: space.state === "missing" ? qsTr("Its folder was moved or deleted.") : qsTr("Minecraft makes the land when somebody goes there.")
+                title: space.state === "missing" ? qsTr("World not found") : qsTr("Nothing generated here yet")
+                detail: space.state === "missing" ? qsTr("Its folder was moved or deleted.") : qsTr("Minecraft generates the land when a player goes there.")
             }
 
             // Layers
@@ -213,8 +213,8 @@ T.Popup {
                     value: sheet.layer
                     options: [
                         { value: "land", icon: "map", label: sheet.narrow ? "" : qsTr("Land"), tip: qsTr("The world from above") },
-                        { value: "size", icon: "hard-drive", label: sheet.narrow ? "" : qsTr("Size"), tip: qsTr("Where the size is") },
-                        { value: "lived", icon: "footprints", label: sheet.narrow ? "" : qsTr("Time"), tip: qsTr("Where Minecraft noted that somebody was near, and for how long") }
+                        { value: "size", icon: "hard-drive", label: sheet.narrow ? "" : qsTr("Size"), tip: qsTr("How much space each area takes up") },
+                        { value: "lived", icon: "footprints", label: sheet.narrow ? "" : qsTr("Time"), tip: qsTr("How long players have spent in each area") }
                     ]
                     onPicked: value => sheet.layer = value
                 }
@@ -289,7 +289,7 @@ T.Popup {
                             if (!u)
                                 return ""
                             return qsTr("%1, %2: ").arg(u.x).arg(u.z) + [u.damaged ? qsTr("cannot be read") : InstanceWords.bytes(u.bytes),
-                                    u.lived === 0 ? qsTr("no time noted") : sheet.span(u.lived)].filter(t => t.length > 0).join(", ")
+                                    u.lived === 0 ? qsTr("no time recorded") : sheet.span(u.lived)].filter(t => t.length > 0).join(", ")
                         }
                     }
                 }
@@ -306,7 +306,7 @@ T.Popup {
                 Repeater {
                     model: [
                         { icon: "house", tip: map.homeName, act: () => map.home() },
-                        { icon: "maximize", tip: qsTr("All of it"), act: () => map.whole(false) },
+                        { icon: "maximize", tip: qsTr("Show the whole map"), act: () => map.whole(false) },
                         { icon: "plus", tip: qsTr("Closer"), act: () => map.zoomBy(2, map.midX, map.midY) },
                         { icon: "minus", tip: qsTr("Further away"), act: () => map.zoomBy(0.5, map.midX, map.midY) }
                     ]
@@ -329,7 +329,7 @@ T.Popup {
 
             // Why the map is not all there, when it is not
             Rectangle {
-                readonly property string said: space.busy === "tighten" ? qsTr("Portal is packing this world tighter. The map goes on when that is done.")
+                readonly property string said: space.busy === "tighten" ? qsTr("Portal is packing this world. The map continues when that's done.")
                                                : space.open ? qsTr("Minecraft has this world open. This is the map from last time.")
                                                : space.waiting ? qsTr("The rest of the map is drawn when the game is closed.")
                                                : space.mapping && space.progress < 1 ? qsTr("Drawing the map, %1%").arg(Math.floor(space.progress * 100)) : ""
@@ -580,7 +580,7 @@ T.Popup {
                     spacing: 8
 
                     Label {
-                        text: qsTr("What it is")
+                        text: qsTr("By type")
                         role: "group"
                         color: Theme.textDim
                     }
@@ -670,7 +670,7 @@ T.Popup {
 
                     Label {
                         x: 12
-                        text: qsTr("Heaviest places")
+                        text: qsTr("Largest areas")
                         role: "group"
                         color: Theme.textDim
                         bottomPadding: 4

@@ -73,8 +73,8 @@ FocusScope {
         if (previous <= 0)
             return total < 60 ? qsTr("Nothing played") : ""
         if (!notable)
-            return qsTr("About the same as the seven before")
-        return change > 0 ? qsTr("%1 more than the seven before").arg(span(change)) : qsTr("%1 less than the seven before").arg(span(-change))
+            return qsTr("About the same as the week before")
+        return change > 0 ? qsTr("%1 more than the week before").arg(span(change)) : qsTr("%1 less than the week before").arg(span(-change))
     }
 
     HomePanel {

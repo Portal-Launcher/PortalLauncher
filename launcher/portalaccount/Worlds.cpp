@@ -208,13 +208,13 @@ Worlds::Worlds(QObject* parent) : QObject(parent)
     m_starting.setSingleShot(true);
     connect(&m_starting, &QTimer::timeout, this, [this] {
         if (m_visit.step == Visit::Step::Matching)
-            return visitFailed(tr("%1's world was kept open for half an hour, and the way in is closed now. Join again when you are ready.").arg(m_visit.name));
+            return visitFailed(tr("The connection to %1's world was closed after half an hour. Join again when you're ready.").arg(m_visit.name));
         if (m_visit.step != Visit::Step::Starting)
             return;
         if (m_visit.byHand)
-            visitFailed(tr("Nothing connected to the address in time, so the way into %1's world was closed. Join again when you are ready.").arg(m_visit.name));
+            visitFailed(tr("Nothing connected to the address in time, so the connection to %1's world was closed. Join again when you're ready.").arg(m_visit.name));
         else
-            visitFailed(tr("Minecraft did not get to %1's world in time, so the way in was closed. Join again to have another go.").arg(m_visit.name));
+            visitFailed(tr("Minecraft didn't reach %1's world in time. Try joining again.").arg(m_visit.name));
     });
     connect(Keeper::get(), &Keeper::openChanged, this, [this](const QString& instanceId) {
         if (instanceId.isEmpty() || instanceId == m_here)
@@ -226,7 +226,7 @@ Worlds::Worlds(QObject* parent) : QObject(parent)
             return;
         m_toldSharing.append(key);
         emit trouble(tr("Friends can't join yet"),
-                     tr("This may be a world that is shared with chosen people only, and Portal can't tell yet. It keeps looking, and friends can join as soon as it is sure."));
+                     tr("Portal is still checking whether this world is only shared with certain people. Friends can join once it knows."));
     });
     // Goodbyes come before the links' thread stops, whichever of the two the program gets to first.
     connect(qApp, &QCoreApplication::aboutToQuit, this, &Worlds::quitting);
@@ -280,9 +280,9 @@ void Worlds::accountChanged()
     if (m_visit.step != Visit::Step::None && m_visit.step != Visit::Step::Failed) {
         const QString host = m_visit.name;
         if (other)
-            visitFailed(tr("Portal is signed in with another account now, so the way into %1's world was closed.").arg(host));
+            visitFailed(tr("Portal is signed in with another account now, so the connection to %1's world was closed.").arg(host));
         else
-            visitFailed(tr("Portal is not signed in any more, so the way into %1's world was closed.").arg(host));
+            visitFailed(tr("Portal isn't signed in any more, so the connection to %1's world was closed.").arg(host));
     }
     show();
     // and what they chose about their worlds is their own
@@ -314,8 +314,8 @@ void Worlds::worldFailed(const QString& instanceId, const QString& reason)
 {
     // Said whichever world it is: hosting was switched off, and the game did not say that it closed.
     if (reason == QLatin1String("not-closed")) {
-        emit trouble(tr("Your world did not confirm that it closed"),
-                     tr("Nobody new can come in through Portal. Leave the world to be sure that it is closed."));
+        emit trouble(tr("Portal couldn't confirm that your world closed"),
+                     tr("Nobody new can join through Portal. Leave the world to be sure it is closed."));
         return;
     }
     if (instanceId != m_here)
@@ -342,8 +342,7 @@ void Worlds::worldFailed(const QString& instanceId, const QString& reason)
         emit trouble(failed, tr("Portal could not make sure that only your friends get in, so your world was not opened. %1").arg(told));
     else if (reason == QLatin1String("lan-open"))
         emit trouble(tr("Your world is open to your network already"),
-                     tr("You opened it with Open to LAN, and Portal lets friends only into a world that is open to this PC alone. Leave the world and "
-                        "enter it again without Open to LAN, and friends can come in. %1")
+                     tr("You opened it with Open to LAN, so friends can't join through Portal. Leave the world and enter it again without Open to LAN. %1")
                          .arg(told));
     else if (reason == QLatin1String("no-answer"))
         emit trouble(failed, tr("Minecraft did not answer in time. %1").arg(told));
@@ -487,7 +486,7 @@ void Worlds::show()
                 if (!m_toldSharing.contains(key)) {
                     m_toldSharing.append(key);
                     emit trouble(tr("Your world is open on your other PC"),
-                                 tr("Friends join the world you have open there. This one opens to them once that one closes."));
+                                 tr("Friends can join the world you have open there. Close it to let them join this one."));
                 }
                 return;
             }
@@ -499,8 +498,7 @@ void Worlds::show()
                 return;
             m_toldSharing.append(game);
             emit trouble(tr("Friends cannot join this world"),
-                         tr("\"What I am playing\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, "
-                            "and friends can come in."));
+                         tr("\"What I am playing\" is off, so friends can't see that you're playing. Switch it on under Settings, Sharing and privacy, to let them join."));
         });
     } else if (closing) {
         m_told.clear();
@@ -725,9 +723,8 @@ void Worlds::letIn(const QString& pass, const QString& who)
             if (!whose || m_warned.contains(whose->id))
                 return;
             m_warned.append(whose->id);
-            emit trouble(tr("Somebody else tried to come in as %1").arg(whose->name),
-                         tr("A connection that was not %1 tried to use %1's way into your world and was turned away. %1 can still come in, with a game "
-                            "that is signed in as %1.")
+            emit trouble(tr("Someone else tried to join as %1").arg(whose->name),
+                         tr("Someone who isn't %1 tried to join your world as %1 and was blocked. %1 can still join with a game that is signed in as %1.")
                              .arg(whose->name));
         });
         const QStringList early = std::exchange(one->early, {});
@@ -851,7 +848,7 @@ void Worlds::friendsChanged()
         keepDoor();
     // Whoever is not a friend any more has no visitor here either.
     if (people.loaded() && !m_visit.host.isEmpty() && onTheWayTo(m_visit.host) && !people.find(m_visit.host))
-        visitFailed(tr("%1 is not on your friends list any more, so the way into their world was closed.").arg(m_visit.name));
+        visitFailed(tr("%1 isn't on your friends list any more, so the connection to their world was closed.").arg(m_visit.name));
     if (m_knocks.removeIf([&](const Knock& knock) { return people.find(knock.who) == nullptr; }) > 0)
         emit hostingChanged();
     // somebody new on the list may have to ask, and whoever had to may be gone
@@ -875,7 +872,7 @@ void Worlds::invite(const QString& friendId)
     if (!m_shown)
         return;
     if (!door().allows(friendId)) {
-        emit trouble(tr("They are not in this world"), tr("You keep this world going with friends you chose. Its owner can add them."));
+        emit trouble(tr("They can't join this world"), tr("This world is only shared with certain friends. Its owner can add them."));
         return;
     }
     // Asking them in is the yes they would otherwise have to wait for.
@@ -936,7 +933,7 @@ void Worlds::heard(const QJsonObject& said)
             enter(text("pass"));
     } else if (kind == QLatin1String("join.no")) {
         if (m_visit.step == Visit::Step::Waiting && text("host") == m_visit.host)
-            visitFailed(tr("%1 would rather play alone right now.").arg(m_visit.name));
+            visitFailed(tr("%1 declined your request to join.").arg(m_visit.name));
     } else if (kind == QLatin1String("signal")) {
         const QString pass = text("pass");
         const QString note = text("data");
@@ -963,7 +960,7 @@ void Worlds::heard(const QJsonObject& said)
         } else if (pass == m_visit.pass && !pass.isEmpty()) {
             // The world may be closed, or it is open and this visit was ended: the words are true for both.
             if (m_visit.step == Visit::Step::Connecting || (!blink && (m_visit.step == Visit::Step::Starting || m_visit.step == Visit::Step::Matching)))
-                visitFailed(tr("The way into %1's world was closed before you got in. You can ask to join again.").arg(m_visit.name));
+                visitFailed(tr("The connection to %1's world was closed before you got in. You can ask to join again.").arg(m_visit.name));
             else if (!blink)
                 visitEnded();
         }
@@ -1051,7 +1048,7 @@ void Worlds::join(const QString& hostId, const QString& instanceId, bool sure)
         return;
     startVisit(hostId, instanceId, sure);
     if (!canJoin()) {
-        visitFailed(tr("This copy of Portal Launcher was built without the part that connects two PCs, so it cannot go into friends' worlds."));
+        visitFailed(tr("This version of Portal Launcher can't connect two PCs, so you can't join friends' worlds with it."));
         return;
     }
     setStep(Visit::Step::Asking);
@@ -1079,7 +1076,7 @@ void Worlds::acceptInvite(const Invite& invite, const QString& instanceId, bool 
         m_visit.name = invite.name;
     m_visit.game = invite.game;
     if (!canJoin()) {
-        visitFailed(tr("This copy of Portal Launcher was built without the part that connects two PCs, so it cannot go into friends' worlds."));
+        visitFailed(tr("This version of Portal Launcher can't connect two PCs, so you can't join friends' worlds with it."));
         return;
     }
     setStep(Visit::Step::Asking);
@@ -1100,7 +1097,7 @@ void Worlds::enter(const QString& pass)
     m_early.clear();
     // a yes without a way in is no way in; nothing would ever connect
     if (pass.isEmpty()) {
-        visitFailed(tr("Portal said yes without a way into %1's world. Join again to have another go.").arg(m_visit.name));
+        visitFailed(tr("Portal couldn't connect you to %1's world. Try joining again.").arg(m_visit.name));
         return;
     }
     m_visit.pass = pass;

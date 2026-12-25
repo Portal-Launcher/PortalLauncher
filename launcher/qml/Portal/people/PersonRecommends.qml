@@ -27,7 +27,6 @@ ProfileSection {
         columns: width >= 860 ? 3 : width >= 560 ? 2 : 1
         columnSpacing: 14
         rowSpacing: 14
-        readonly property bool worded: part.shown.some(r => (r.words || "").length > 0)
 
         Repeater {
             model: part.shown
@@ -38,10 +37,12 @@ ProfileSection {
                 required property int index
                 readonly property string words: modelData.words || ""
                 readonly property bool lit: over.hovered || activeFocus
+                // As high as its own words, four lines at most. A short one beside a long one stays short.
+                readonly property real textHigh: words.length > 0 ? Math.ceil(measure.implicitHeight) : 0
                 objectName: "recommends-" + index
 
                 width: Math.floor((grid.width - (grid.columns - 1) * 14) / grid.columns)
-                height: grid.worded ? 176 : 72
+                height: textHigh > 0 ? 16 + textHigh + 14 + 42 + 14 : 72
                 radius: Theme.radiusLg
                 color: lit ? Theme.raised : Theme.surface
                 border.width: 1
@@ -59,18 +60,29 @@ ProfileSection {
                 TapHandler { onTapped: part.opened(card.modelData.hit) }
 
                 Label {
-                    visible: grid.worded
-                    x: 18
-                    y: 16
+                    id: measure
+                    visible: false
                     width: parent.width - 36
-                    height: 88
-                    text: card.words.length > 0 ? card.words : card.modelData.hit.summary || ""
+                    text: card.words
                     textFormat: Text.PlainText
                     font.pixelSize: 16
                     lineHeight: 1.3
                     wrapMode: Text.Wrap
                     maximumLineCount: 4
-                    color: card.words.length > 0 ? Theme.text : Theme.textDim
+                }
+                Label {
+                    visible: card.textHigh > 0
+                    x: 18
+                    y: 16
+                    width: parent.width - 36
+                    height: card.textHigh
+                    text: card.words
+                    textFormat: Text.PlainText
+                    font.pixelSize: 16
+                    lineHeight: 1.3
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 4
+                    color: Theme.text
                 }
                 Item {
                     x: 18

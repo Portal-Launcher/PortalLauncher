@@ -627,7 +627,7 @@ void ReviewsBackend::sendSaid()
                 own = own || one.toObject().value(QStringLiteral("why")).toString() == QLatin1String("own");
             }
             if (!refused_.isEmpty())
-                emit refused(own ? QStringLiteral("own") : QStringLiteral("too_early"), own ? tr("You make this one. Players rate it.") : tr("Play it for half an hour first."));
+                emit refused(own ? QStringLiteral("own") : QStringLiteral("too_early"), own ? tr("You can't review your own project.") : tr("Play it for half an hour first."));
             service()->box().setNote(m_account, kWrote, true);
             m_people.remove(m_account);
             m_kept.clear();

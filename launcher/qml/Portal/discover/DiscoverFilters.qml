@@ -129,7 +129,7 @@ Flickable {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - hideSwitch.width - 8
-                        text: qsTr("Hide what it has")
+                        text: qsTr("Hide installed")
                         role: "strong"
                     }
                     Switch {
@@ -142,7 +142,7 @@ Flickable {
                             filters.host.setHideInstalled(checked)
                             checked = Qt.binding(() => filters.host.hideInstalled)
                         }
-                        Accessible.name: qsTr("Hide what %1 already has").arg(filters.host.context ? filters.host.context.name : "")
+                        Accessible.name: qsTr("Hide what's already in %1").arg(filters.host.context ? filters.host.context.name : "")
                     }
                 }
                 // How many are left out is said once, over the results where they would have been.
@@ -153,8 +153,8 @@ Flickable {
                     role: "small"
                     color: Theme.textMuted
                     text: !filters.host.context ? ""
-                        : !filters.host.hideInstalled ? qsTr("Things %1 already has are shown, marked installed.").arg(filters.host.context.name)
-                        : qsTr("Nothing it has is in these results.")
+                        : !filters.host.hideInstalled ? qsTr("Projects already in %1 are shown and marked as installed.").arg(filters.host.context.name)
+                        : qsTr("None of these results are in it.")
                 }
                 Label {
                     visible: filters.host.context === null
@@ -162,7 +162,7 @@ Flickable {
                     wrapMode: Text.WordWrap
                     role: "small"
                     color: Theme.textMuted
-                    text: qsTr("Pick an instance to browse for, and what it already has can be hidden.")
+                    text: qsTr("Choose an instance to hide what it already has.")
                 }
                 Button {
                     id: pickButton

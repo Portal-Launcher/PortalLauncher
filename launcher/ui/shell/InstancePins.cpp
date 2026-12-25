@@ -8,7 +8,7 @@
 namespace Portal {
 
 Pins::Pins(const QString& instanceRoot)
-    : m_file(fileIn(instanceRoot), QObject::tr("It could not be read, so mods that were kept at a version are not anymore."))
+    : m_file(fileIn(instanceRoot), QObject::tr("It could not be read, so pinned mods are no longer pinned."))
 {}
 
 QString Pins::fileIn(const QString& instanceRoot)

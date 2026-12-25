@@ -220,7 +220,7 @@ Item {
         anchors.verticalCenter: go.verticalCenter
         extent: 28
         iconName: "users"
-        tip: qsTr("Who is in it, and earlier evenings")
+        tip: qsTr("Members and earlier saves")
         onClicked: ShareFlow.showWorld(card.worldId)
     }
 

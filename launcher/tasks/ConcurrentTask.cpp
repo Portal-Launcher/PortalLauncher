@@ -85,12 +85,13 @@ bool ConcurrentTask::abort()
 
     bool suceedeed = true;
 
-    QMutableHashIterator<Task*, Task::Ptr> doing_iter(m_doing);
-    while (doing_iter.hasNext()) {
-        auto task = doing_iter.next();
-        disconnect(task->get(), &Task::aborted, this, 0);
-        suceedeed &= (task.value())->abort();
-    }
+    // Some parts end as failed when they are stopped. That is no news here any more: it would take the part out of the
+    // list this goes through, and end this task a first time before it is done.
+    const auto going = m_doing.values();
+    for (const auto& task : going)
+        disconnect(task.get(), nullptr, this, nullptr);
+    for (const auto& task : going)
+        suceedeed &= task->abort();
 
     if (suceedeed)
         emitAborted();

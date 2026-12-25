@@ -333,7 +333,7 @@ FocusScope {
                 visible: tab.servers.privacyTrouble.length > 0
                 tone: "warning"
                 text: tab.servers.privacyTrouble
-                actionText: qsTr("Read it again")
+                actionText: qsTr("Try again")
                 onTriggered: tab.servers.checkPrivacy()
             }
             EmptyList {

@@ -104,7 +104,7 @@ Item {
             case "limited":
                 form.tone = "bad"
                 form.message = Friends.source === "portal" ? (detail || qsTr("That was a lot of requests in a short time. Try %1 again later.").arg(username))
-                                                            : qsTr("Modrinth is turning away requests for a moment. Try %1 again in a minute.").arg(username)
+                                                            : qsTr("Modrinth is busy. Try %1 again in a minute.").arg(username)
                 break
             case "notFound":
                 form.tone = "bad"

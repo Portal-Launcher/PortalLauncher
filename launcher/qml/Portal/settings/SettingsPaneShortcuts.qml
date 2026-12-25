@@ -14,7 +14,7 @@ SettingsSection {
     }
 
     readonly property var areas: [
-        { title: qsTr("Getting around"), rows: [
+        { title: qsTr("Navigation"), rows: [
             { text: qsTr("Search or jump to anything"), keys: ["Ctrl+K", "Ctrl+P"] },
             { text: qsTr("Home"), keys: ["Ctrl+1"], page: "home" },
             { text: qsTr("Library"), keys: ["Ctrl+2"], page: "library" },
@@ -53,7 +53,7 @@ SettingsSection {
         ] },
         { title: qsTr("In settings"), rows: [
             { text: qsTr("Search settings"), keys: ["Ctrl+F"] },
-            { text: qsTr("Take back the last risky change"), keys: ["Ctrl+Z"] },
+            { text: qsTr("Undo the last risky change"), keys: ["Ctrl+Z"] },
             { text: qsTr("Clear the search"), keys: ["Esc"] }
         ] },
         { title: qsTr("Everywhere"), rows: [

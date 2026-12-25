@@ -258,7 +258,7 @@ bool InstanceHunt::apply(const QStringList& on, QString* why)
         std::swap(off, m_off);
         if (!write()) {
             std::swap(off, m_off);
-            *why = tr("The search could not be written down in the instance folder, so no mod was switched off. The disk may be full.");
+            *why = tr("The search could not be saved in the instance folder, so no mod was switched off. The disk may be full.");
             return false;
         }
     }
@@ -341,7 +341,7 @@ bool InstanceHunt::unchanged(QString* what) const
     if (!came.isEmpty())
         parts.append(came.size() == 1 ? tr("%1 was added").arg(came.first()) : tr("%1 files were added").arg(came.size()));
     if (!went.isEmpty())
-        parts.append(went.size() == 1 ? tr("%1 is gone").arg(went.first()) : tr("%1 files are gone").arg(went.size()));
+        parts.append(went.size() == 1 ? tr("%1 was removed").arg(went.first()) : tr("%1 files were removed").arg(went.size()));
     *what = parts.join(QLatin1String(", "));
     return false;
 }
@@ -406,7 +406,7 @@ bool InstanceHunt::start(QString* why)
         mods.append(mod);
     }
     if (mods.size() < 2) {
-        *why = tr("There have to be at least two mods on to look among.");
+        *why = tr("At least two mods have to be turned on.");
         return false;
     }
     goLive(CrashHunt::begin(mods));
@@ -440,7 +440,7 @@ bool InstanceHunt::resume(QString* why)
     const CrashHunt::State state = CrashHunt::fromJson(journal.value(QStringLiteral("state")).toObject());
     if (state.mods.isEmpty()) {
         forget();
-        *why = tr("The search that was left could not be read, so it was dropped.");
+        *why = tr("The unfinished search could not be read. Start a new one.");
         return false;
     }
     QSet<QString> baseline;
@@ -451,7 +451,7 @@ bool InstanceHunt::resume(QString* why)
     const bool switchedOff = std::any_of(state.mods.cbegin(), state.mods.cend(), [&mods](const CrashHunt::Mod& mod) { return !QFileInfo::exists(mods.filePath(mod.file)); });
     if (switchedOff || filesIn(modsDir()) != baseline) {
         forget();
-        *why = tr("The mods changed since the search stopped, so its answers no longer hold. Start it again to look among the mods as they are now.");
+        *why = tr("The mods have changed since the search stopped. Start a new search.");
         return false;
     }
     goLive(state);
@@ -606,7 +606,7 @@ void InstanceHunt::testEnded()
                         if (needy.isEmpty() || needed.isEmpty() || !on.contains(needy) || on.contains(needed))
                             continue;
                         CrashHunt::learn(self->m_state, needy, needed);
-                        self->m_note = tr("%1 needs %2, which that test had off, so it did not count. The two stay together from now on.")
+                        self->m_note = tr("%1 needs %2, which was off in that test, so the test didn't count. They'll be tested together from now on.")
                                            .arg(need.requesterName.isEmpty() ? need.requesterId : need.requesterName, need.name.isEmpty() ? need.id : need.name);
                         self->m_last.clear();
                         QString why;
@@ -635,7 +635,7 @@ void InstanceHunt::testEnded()
 void InstanceHunt::keepAnswer()
 {
     if (!write() && m_note.isEmpty())
-        m_note = tr("That answer could not be saved in the instance folder. The search goes on, but if Portal closes now it starts from the answer before.");
+        m_note = tr("That answer could not be saved in the instance folder. You can go on, but if Portal closes now, you'll have to answer it again.");
 }
 
 void InstanceHunt::answer(bool crashed)
@@ -720,7 +720,7 @@ void InstanceHunt::stop()
     if (m_live) {
         QString why;
         if (!putBack(&why)) {
-            say(QStringLiteral("warning"), tr("The search is still on"), why);
+            say(QStringLiteral("warning"), tr("The search is still running"), why);
             return;
         }
         const bool tested = m_state.tests > 0 && !CrashHunt::over(m_state);
@@ -743,7 +743,7 @@ void InstanceHunt::pause()
         return;
     QString why;
     if (!putBack(&why)) {
-        say(QStringLiteral("warning"), tr("The search is still on"), why);
+        say(QStringLiteral("warning"), tr("The search is still running"), why);
         return;
     }
     leave(true);
@@ -759,7 +759,7 @@ void InstanceHunt::forget()
         const ModHold::Answer answer = ModHold::settle(r, modsDir(), m_item->running(), &stuck);
         if (answer != ModHold::Answer::Free) {
             // The journal is all that knows what is off, so it stays until everything is back on.
-            say(QStringLiteral("warning"), tr("The search is still on"), ModHold::reason(answer, stuck));
+            say(QStringLiteral("warning"), tr("The search is still running"), ModHold::reason(answer, stuck));
             return;
         }
         QFile::remove(ModHold::journalOf(r));

@@ -78,9 +78,9 @@ Dialog {
         }
     }
 
-    title: ids.length > 1 ? qsTr("Delete %Ln instances for good?", "", ids.length) : qsTr("Delete %1 for good?").arg(instanceName)
-    subtitle: (ids.length > 1 ? listed() + " " + (Qt.platform.os === "windows" ? qsTr("The recycle bin could not take them, so this cannot be undone. Their worlds, mods and settings go with them.") : qsTr("The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them."))
-                              : (Qt.platform.os === "windows" ? qsTr("The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.") : qsTr("The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.")))
+    title: ids.length > 1 ? qsTr("Permanently delete %Ln instances?", "", ids.length) : qsTr("Permanently delete %1?").arg(instanceName)
+    subtitle: (ids.length > 1 ? listed() + " " + (Qt.platform.os === "windows" ? qsTr("They couldn't be moved to the recycle bin, so this can't be undone. Their worlds, mods and settings are deleted too.") : qsTr("They couldn't be moved to the trash, so this can't be undone. Their worlds, mods and settings are deleted too."))
+                              : (Qt.platform.os === "windows" ? qsTr("It couldn't be moved to the recycle bin, so this can't be undone. Its worlds, mods and settings are deleted too.") : qsTr("It couldn't be moved to the trash, so this can't be undone. Its worlds, mods and settings are deleted too.")))
               + (freed.length > 0 ? " " + freed : "")
     width: Math.min(480, roomWide - 48)
 
@@ -90,14 +90,14 @@ Dialog {
         Button {
             id: cancel
             objectName: "deleteCancel"
-            text: dialog.ids.length > 1 ? qsTr("Keep them") : qsTr("Keep it")
+            text: dialog.ids.length > 1 ? qsTr("Cancel") : qsTr("Cancel")
             onClicked: dialog.close()
         },
         Button {
             objectName: "deleteForGood"
             variant: "danger"
             iconName: "trash-2"
-            text: qsTr("Delete for good")
+            text: qsTr("Delete permanently")
             onClicked: {
                 const targets = dialog.ids.map(id => Library.byId(id)).filter(t => t)
                 dialog.close()

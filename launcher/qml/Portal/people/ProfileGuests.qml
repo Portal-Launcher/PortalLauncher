@@ -5,8 +5,8 @@ import "../friends"
 import "../Format.js" as Format
 import "PeopleLinks.js" as PeopleLinks
 
-// The guest book of a profile: one line from each visit, by friends, the newest first. Whose page it is takes any line
-// away; whoever wrote one takes it back.
+// The comments on a profile, by friends, the newest first. Whose page it is deletes any of them; whoever wrote one
+// deletes their own.
 ProfileSection {
     id: book
 
@@ -20,7 +20,7 @@ ProfileSection {
     property string problem: ""
     property int shown: 6
 
-    // A line begun for one person is never left standing on the page of the next; it waits on theirs.
+    // A comment begun for one person is never left standing on the page of the next; it waits on theirs.
     property var drafts: ({})
     property string whose: ""
     function turnTo() {
@@ -41,7 +41,7 @@ ProfileSection {
     }
 
     visible: said.state === "ready" && open && (lines.length > 0 || mayWrite || page.own)
-    title: qsTr("Guest book")
+    title: qsTr("Comments")
 
     // Seen is seen when it was on the screen, not when the page was opened.
     readonly property bool fresh: page.own && (page.mine.newLines || 0) > 0 && visible && inSight
@@ -101,7 +101,7 @@ ProfileSection {
                         objectName: "guestField"
                         width: parent.width
                         implicitHeight: Math.max(44, contentHeight + topPadding + bottomPadding)
-                        placeholderText: qsTr("Leave a line for %1").arg(book.page.name)
+                        placeholderText: qsTr("Write a comment")
                         Accessible.name: placeholderText
                         onTextChanged: if (length > book.most * 2) remove(book.most * 2, length)
                     }
@@ -114,7 +114,7 @@ ProfileSection {
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - send.width - 12
-                            text: book.problem.length > 0 ? book.problem : parent.letters > book.most ? qsTr("Too long by %1").arg(parent.letters - book.most) : qsTr("Whoever sees this page can read it, with your name.")
+                            text: book.problem.length > 0 ? book.problem : parent.letters > book.most ? qsTr("Too long by %1").arg(parent.letters - book.most) : qsTr("%1 and their friends can see it.").arg(book.page.name)
                             role: "small"
                             color: book.problem.length > 0 || parent.letters > book.most ? Theme.warning : Theme.textDim
                         }
@@ -126,7 +126,7 @@ ProfileSection {
                             variant: "primary"
                             busy: book.sending
                             enabled: parent.letters > 0 && parent.letters <= book.most && !book.sending
-                            text: qsTr("Write it")
+                            text: qsTr("Post")
                             onClicked: {
                                 book.sending = true
                                 book.problem = ""
@@ -141,7 +141,7 @@ ProfileSection {
         Label {
             visible: book.lines.length === 0 && book.page.own
             width: parent.width
-            text: qsTr("Nobody has written yet. Friends can leave you a line here when they visit.")
+            text: qsTr("No comments yet. Your friends can write one here.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
         }
@@ -188,7 +188,7 @@ ProfileSection {
                         lineHeight: 1.3
                     }
                 }
-                // A line is answered where its writer reads it: in their own book.
+                // A comment is answered where its writer reads it: on their own profile.
                 Button {
                     id: back
                     objectName: "guestBack-" + line.index
@@ -198,7 +198,8 @@ ProfileSection {
                     y: 17
                     size: "sm"
                     variant: "ghost"
-                    text: qsTr("Write back")
+                    text: qsTr("Reply")
+                    tip: qsTr("Comment on their profile")
                     onClicked: App.go("person", { id: line.modelData.by.id, name: line.modelData.by.name, book: true })
                 }
                 IconButton {
@@ -236,15 +237,15 @@ ProfileSection {
                 objectName: "guestRemove"
                 visible: menu.line !== null && menu.line.mayRemove === true
                 height: visible ? implicitHeight : 0
-                text: menu.mine ? qsTr("Take my line back") : qsTr("Remove this line")
+                text: qsTr("Delete")
                 iconName: "trash-2"
                 onTriggered: People.removeGuest(book.page.personId, menu.line.id)
             }
             MenuItem {
                 objectName: "guestReport"
-                visible: !menu.mine
+                visible: !menu.mine && !(menu.line !== null && (menu.line.by.badges || []).some(b => (b.id || b) === "staff"))
                 height: visible ? implicitHeight : 0
-                text: qsTr("Report this line...")
+                text: qsTr("Report")
                 iconName: "flag"
                 onTriggered: {
                     reportAsk.line = menu.line
@@ -257,7 +258,7 @@ ProfileSection {
         id: reportAsk
         property var line: null
         dialog: ReportDialog {
-            title: qsTr("Report this line?")
+            title: qsTr("Report this comment?")
             subtitle: reportAsk.line ? "\"" + reportAsk.line.words + "\"" : ""
             onReported: why => People.reportGuest(book.page.personId, reportAsk.line.id, why)
         }

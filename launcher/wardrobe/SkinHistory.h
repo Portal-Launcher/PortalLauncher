@@ -32,7 +32,7 @@ struct HistoryEntry {
     bool legacy = false;  // a 64 by 32 picture from before 1.8
     QString capeId;       // the cape the account had on with it, last time it was seen
     QString name;         // what a launcher called it, if one did
-    qint64 firstSeen = 0;  // 0: Portal never saw it worn, so nothing about when is known
+    qint64 firstSeen = 0;  // 0: Portal hasn't seen it in use, so nothing about when is known
     qint64 lastOn = 0;     // when its latest spell began
     qint64 lastSeen = 0;
     int spells = 0;  // separate times Portal saw it put on

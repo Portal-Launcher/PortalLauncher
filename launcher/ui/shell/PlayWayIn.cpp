@@ -108,7 +108,7 @@ QVariantMap WayIn::describe(const Pasted& read) const
         case Pasted::Kind::Invite:
             out["title"] = tr("A shared pack invite");
             out["icon"] = QStringLiteral("ticket");
-            actions.append(action(QStringLiteral("invite"), tr("Open the invite"), tr("See the pack, then join it or not"), QStringLiteral("ticket")));
+            actions.append(action(QStringLiteral("invite"), tr("Open the invite"), tr("See the pack before you join"), QStringLiteral("ticket")));
             break;
         case Pasted::Kind::Friend:
             out["title"] = tr("A friend link for %1").arg(read.id);
@@ -231,9 +231,9 @@ bool WayIn::paste()
     if (m_app)
         m_app->toast(QStringLiteral("info"), tr("Nothing to add from the clipboard"),
 #ifdef Q_OS_MACOS
-                     tr("Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again."));
+                     tr("Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then paste again."));
 #else
-                     tr("Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again."));
+                     tr("Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then paste again."));
 #endif
     return false;
 }

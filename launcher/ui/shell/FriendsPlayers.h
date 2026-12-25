@@ -121,6 +121,8 @@ class PlayerWatch : public QObject {
    signals:
     // Something about this player changed; an empty uuid means anyone may have.
     void changed(const QString& uuid);
+    // Mojang said who this player is now, and signed it.
+    void signedProfile(const QString& uuid, const QString& value, const QString& signature);
     void stateChanged();
 
    private:

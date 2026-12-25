@@ -37,7 +37,7 @@ Dialog {
         case "intro": return qsTr("Find the mod that breaks the game")
         case "found": return culprits.length > 1 ? qsTr("Found them") : qsTr("Found it")
         case "wentAway": return qsTr("It did not crash this time")
-        case "mixed": return qsTr("The answers do not agree")
+        case "mixed": return qsTr("The results don't match")
         case "changed": return qsTr("The mods changed during the search")
         case "ask": return qsTr("Did it get past where it crashed?")
         default: return qsTr("Test %1 of about %2").arg(hunt.round).arg(Math.max(hunt.round, hunt.rounds))
@@ -64,7 +64,7 @@ Dialog {
 
         Label {
             width: parent.width
-            text: qsTr("Portal switches some of the %1 mods off, you start the game, and each test halves the mods it could be. About %2 tests, a few minutes each.")
+            text: qsTr("Portal turns off some of the %1 mods, then you start the game. Each test rules out about half of them. It takes about %2 tests, a few minutes each.")
                   .arg(InstanceWords.count(dialog.modsOn)).arg(Math.ceil(Math.log2(Math.max(2, dialog.modsOn))) + 1)
             color: Theme.textMuted
             wrapMode: Text.WordWrap
@@ -73,7 +73,7 @@ Dialog {
         }
         Label {
             width: parent.width
-            text: qsTr("A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed halfway, and only the change you choose is made.")
+            text: qsTr("A mod is never turned off without the mods that need it. When the search ends, your mods go back to how they are now, even if Portal is closed halfway. Only the change you choose is made.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -117,8 +117,8 @@ Dialog {
                 id: lastLine
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, parent.width - 23 - (takeBack.visible ? takeBack.width + 8 : 0))
-                text: !dialog.hunt ? "" : dialog.hunt.last === "crashed" ? qsTr("Test %1 crashed, so it is among the mods that were on.").arg(dialog.hunt.tests)
-                                                                         : qsTr("Test %1 worked, so it is among the mods that were off.").arg(dialog.hunt.tests)
+                text: !dialog.hunt ? "" : dialog.hunt.last === "crashed" ? qsTr("Test %1 crashed, so the problem is one of the mods that were on.").arg(dialog.hunt.tests)
+                                                                         : qsTr("Test %1 worked, so the problem is one of the mods that were off.").arg(dialog.hunt.tests)
                 role: "small"
                 color: Theme.textMuted
             }
@@ -129,7 +129,7 @@ Dialog {
                 anchors.verticalCenter: parent.verticalCenter
                 variant: "ghost"
                 size: "sm"
-                text: qsTr("Take it back")
+                text: qsTr("Undo")
                 onClicked: dialog.health.takeBackHunt()
             }
         }
@@ -141,8 +141,8 @@ Dialog {
                 if (!h)
                     return ""
                 if (h.phase === "confirm")
-                    return h.tried.length > 0 ? qsTr("Only %1 is on for this test, with what it needs, to be sure").arg(h.tried.join(", "))
-                                              : qsTr("One mod left: this test has only it on, with what it needs, to be sure")
+                    return h.tried.length > 0 ? qsTr("This test only has %1 and the mods it needs, to confirm it").arg(h.tried.join(", "))
+                                              : qsTr("One mod left. This test only has that mod and the ones it needs, to confirm it")
                 if (h.phase === "allOn")
                     return qsTr("Every test so far worked, so this one has every mod on")
                 return qsTr("%1 of %2 mods on").arg(InstanceWords.count(h.on)).arg(InstanceWords.count(h.total))
@@ -154,7 +154,7 @@ Dialog {
         Label {
             visible: dialog.hunt !== null && dialog.hunt.phase === "search"
             width: parent.width
-            text: qsTr("It is one of %1 still in question.").arg(dialog.suspectsLeft())
+            text: qsTr("%1 mods left to check.").arg(dialog.suspectsLeft())
             role: "small"
             color: Theme.textMuted
             tabular: true
@@ -194,7 +194,7 @@ Dialog {
                 if (!h)
                     return ""
                 if (dialog.state === "ask")
-                    return qsTr("The game closed without crashing, but only you know whether it got as far as it did before.")
+                    return qsTr("The game closed without crashing, but Portal can't tell if it got as far as before.")
                 if (h.reading)
                     return qsTr("Reading how it went.")
                 if (dialog.state === "testing") {
@@ -204,7 +204,7 @@ Dialog {
                         return qsTr("It got past where it crashed before. Close the game and the next test is set up.")
                     return qsTr("Play to where it crashed before, then close the game. If it crashes, Portal sees it.")
                 }
-                return h.detects ? qsTr("Press Play. If it crashes, or gets past where it crashed before, Portal sees it; close the game and the next test is set up.")
+                return h.detects ? qsTr("Press Play. Portal can tell if it crashes or gets past where it crashed before. Close the game to set up the next test.")
                                  : qsTr("Press Play and go to where it crashed before, then close the game and say how it went.")
             }
             color: dialog.state === "testing" && dialog.hunt && dialog.hunt.seenPast ? Theme.positive : Theme.textMuted
@@ -311,7 +311,7 @@ Dialog {
         Label {
             width: parent.width
             text: dialog.culprits.length > 1 ? qsTr("The game crashes only when these are on together; turning either one off stops it. Every mod is back on for now.")
-                                             : qsTr("With this one mod off, the game runs. Every mod is back on for now; keep it off and nothing else changes.")
+                                             : qsTr("The game runs with this mod off. All your mods are back on for now. If you keep this one off, nothing else changes.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -321,7 +321,7 @@ Dialog {
             visible: dialog.instance !== null && (dialog.instance.shareRole === "member" || dialog.instance.shareRole === "owner")
             width: parent.width
             text: dialog.instance && dialog.instance.shareRole === "member"
-                  ? qsTr("This pack is the owner's: keeping a mod off lasts until their next update. The note tells them what to fix for everybody.")
+                  ? qsTr("If you keep a mod off, it comes back with the owner's next update. Send them the note so they can fix it for everyone.")
                   : qsTr("Your friends get the change with your next push.")
             role: "small"
             color: Theme.textDim
@@ -333,10 +333,10 @@ Dialog {
         visible: dialog.state === "wentAway" || dialog.state === "mixed" || dialog.state === "changed"
         width: parent.width
         text: dialog.state === "wentAway"
-              ? qsTr("With every mod on, as it was when it crashed, the game ran. The crash may come and go by itself, or need something the tests did not do. Nothing was changed, and the other ways out are still on the crash.")
+              ? qsTr("The game ran with every mod on, the same as when it crashed. The crash may be random, or need something the tests didn't do. Nothing was changed, and you can still try the other fixes for the crash.")
               : dialog.state === "mixed"
-                ? qsTr("It crashed and did not crash with the same mods on, so the search cannot name a mod. A crash that comes and goes does that. Your mods are back the way they were.")
-                : qsTr("%1, so what the tests found no longer holds. Every mod the search had switched off is back on.").arg(dialog.hunt ? dialog.hunt.changed : "")
+                ? qsTr("The game crashed in one test and ran in another with the same mods, so the search can't name a mod. The crash may be random. Your mods are back the way they were.")
+                : qsTr("%1, so the test results no longer apply. Every mod the search turned off is back on.").arg(dialog.hunt ? dialog.hunt.changed : "")
         color: Theme.textMuted
         wrapMode: Text.WordWrap
         elide: Text.ElideNone

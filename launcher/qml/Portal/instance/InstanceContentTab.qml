@@ -1448,21 +1448,21 @@ FocusScope {
                         if (j.paused)
                             return qsTr("Updates paused")
                         if (j.files.some(f => f.state === "placing"))
-                            return qsTr("Putting %Ln files in place", "", j.files.length)
+                            return qsTr("Installing %Ln files", "", j.files.length)
                         {
                             const ready = j.files.filter(f => f.state === "staged" || f.state === "done").length
-                            return qsTr("Getting %1 of %2").arg(Math.min(j.files.length, ready + 1)).arg(j.files.length)
+                            return qsTr("Downloading %1 of %2").arg(Math.min(j.files.length, ready + 1)).arg(j.files.length)
                         }
                     case "unfinished": return qsTr("%Ln updates did not finish", "", s.unfinished.count)
                     case "failedRun": return j.doneFiles > 0 ? qsTr("%1 updated, %2 did not").arg(j.doneFiles).arg(j.failedFiles) : qsTr("Nothing was updated")
                     case "pack": return qsTr("%1 %2 is out").arg(s.packName || qsTr("The pack")).arg(s.packUpdate)
-                    case "checking": return qsTr("Looking for updates")
+                    case "checking": return qsTr("Checking for updates")
                     case "failed": return qsTr("Could not check for updates")
                     case "waiting": return qsTr("%Ln updates waiting", "", s.count)
                     // Files from neither site were not looked for, so nothing is claimed about them.
                     case "current": return s.untracked > 0 ? qsTr("No updates found") : qsTr("Everything is up to date")
                     }
-                    return qsTr("Not looked for updates yet")
+                    return qsTr("Not checked for updates yet")
                 }
             }
             Label {
@@ -1482,9 +1482,9 @@ FocusScope {
                     switch (updates.mode) {
                     case "running": {
                         if (j.waitingFor === "game")
-                            return qsTr("Fetched and checked. Nothing in the instance is touched until it closes.")
+                            return qsTr("Downloaded and checked. They'll be installed when the game closes.")
                         if (j.waitingFor === "internet")
-                            return qsTr("They go on by themselves once you are back online.")
+                            return qsTr("They continue when you're back online.")
                         if (j.phase === "blocked" || j.paused)
                             return j.stage
                         const bits = [qsTr("%1 of %2").arg(updates.sizeText(j.received)).arg(updates.sizeText(j.total))]
@@ -1494,41 +1494,41 @@ FocusScope {
                             bits.push(j.secondsLeft < 60 ? qsTr("about %1 s left").arg(Math.max(1, j.secondsLeft)) : qsTr("about %1 min left").arg(Math.ceil(j.secondsLeft / 60)))
                         return bits.join(", ")
                     }
-                    case "unfinished": return qsTr("Portal closed before they were in. Nothing was left halfway.")
+                    case "unfinished": return qsTr("Portal closed before they were installed.")
                     case "failedRun": return j.error + "."
-                    case "pack": return (s.count || 0) > 0 ? qsTr("The pack sets its mods' versions, so it comes first. %Ln more are for mods you added.", "", s.count)
-                                                           : qsTr("The pack sets its mods' versions; its update brings them along.")
-                    case "checking": return s.tracked > 0 ? qsTr("Asking about %Ln files", "", s.tracked) : ""
+                    case "pack": return (s.count || 0) > 0 ? qsTr("Update the pack first, because it sets its mods' versions. %Ln more are for mods you added.", "", s.count)
+                                                           : qsTr("Updating the pack also updates its mods.")
+                    case "checking": return s.tracked > 0 ? qsTr("Checking %Ln files", "", s.tracked) : ""
                     case "failed": {
-                        const again = s.retryAt > Date.now() ? qsTr("It tries again by itself at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
+                        const again = s.retryAt > Date.now() ? qsTr("Portal tries again at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
                         return (s.problemText + " " + again).trim()
                     }
                     case "waiting": {
                         const bits = []
                         if (s.held > 0)
-                            bits.push(qsTr("%Ln more held", "", s.held))
+                            bits.push(qsTr("%Ln more pinned", "", s.held))
                         if (s.skipped > 0)
                             bits.push(qsTr("%Ln skipped", "", s.skipped))
                         const stale = s.state === "failed" || s.state === "waiting"
                         if (stale)
-                            bits.push(qsTr("as of the last look"))
+                            bits.push(qsTr("as of the last check"))
                         else if (s.checkedAt > 0)
-                            bits.push(qsTr("looked %1").arg(updates.when(s.checkedAt)))
+                            bits.push(qsTr("checked %1").arg(updates.when(s.checkedAt)))
                         return bits.join(", ") + (stale ? ". " + s.problemText : "")
                     }
                     case "current": {
                         const bits = []
                         // In a narrow window there is room for what matters most.
                         if (s.checkedAt > 0 && tab.width > 900)
-                            bits.push(qsTr("Looked %1.").arg(updates.when(s.checkedAt)))
+                            bits.push(qsTr("Checked %1.").arg(updates.when(s.checkedAt)))
                         if (s.held > 0)
-                            bits.push(qsTr("%Ln held at their versions.", "", s.held))
+                            bits.push(qsTr("%Ln pinned.", "", s.held))
                         if (s.untracked > 0)
-                            bits.push(qsTr("%Ln files are from neither site and are not looked for.", "", s.untracked))
+                            bits.push(qsTr("%Ln files aren't from Modrinth or CurseForge, so Portal can't check them.", "", s.untracked))
                         return bits.join(" ")
                     }
                     }
-                    return s.everyHours > 0 ? qsTr("Portal looks on its own every %1 hours.").arg(s.everyHours) : qsTr("Portal only looks when asked.")
+                    return s.everyHours > 0 ? qsTr("Portal checks every %1 hours.").arg(s.everyHours) : qsTr("Portal only checks when you ask.")
                 }
             }
         }
@@ -1573,7 +1573,7 @@ FocusScope {
                 extent: 28
                 iconSize: 14
                 iconName: "x"
-                tip: qsTr("Dismiss. What went in stays in, and History can undo it.")
+                tip: qsTr("Dismiss. Finished updates stay installed. You can undo them in History.")
                 onClicked: Discover.dismiss(updates.job)
             }
             Button {
@@ -1581,7 +1581,7 @@ FocusScope {
                 visible: updates.mode === "unfinished"
                 size: "sm"
                 variant: "ghost"
-                text: qsTr("Let them go")
+                text: qsTr("Discard updates")
                 onClicked: Updates.dropUnfinished(updates.instanceId)
             }
             Button {
@@ -1590,7 +1590,7 @@ FocusScope {
                 size: "sm"
                 variant: "primary"
                 iconName: "play"
-                text: qsTr("Finish them")
+                text: qsTr("Finish updates")
                 onClicked: Updates.finishUnfinished(updates.instanceId)
             }
             Button {
@@ -1627,7 +1627,7 @@ FocusScope {
                 variant: updates.mode === "failed" ? "primary" : "ghost"
                 iconName: "refresh-cw"
                 text: updates.mode === "failed" ? qsTr("Try again") : qsTr("Check now")
-                tip: !enabled ? qsTr("The site asked Portal to wait; it tries again by itself.") : ""
+                tip: !enabled ? qsTr("The site is busy. Portal tries again automatically.") : ""
                 onClicked: tab.content.check()
             }
         }
@@ -1856,7 +1856,7 @@ FocusScope {
         MenuItem {
             visible: rowMenu.target !== null && !rowMenu.target.pinned && rowMenu.target.source.length > 0
             height: visible ? implicitHeight : 0
-            text: rowMenu.target ? qsTr("Hold at %1").arg(rowMenu.target.version) : ""
+            text: rowMenu.target ? qsTr("Pin at %1").arg(rowMenu.target.version) : ""
             iconName: "pin"
             onTriggered: tab.content.hold(tab.actingItems(), "")
         }
@@ -1904,7 +1904,7 @@ FocusScope {
         MenuItem {
             visible: rowMenu.target !== null && rowMenu.target.kind === "resourcepack" && tab.content.orderKnown && rowMenu.target.enabled
             enabled: !rowMenu.many
-            text: rowMenu.target !== null && rowMenu.target.inUse ? qsTr("Take out of the game's selection") : qsTr("Select in the game")
+            text: rowMenu.target !== null && rowMenu.target.inUse ? qsTr("Deselect in the game") : qsTr("Select in the game")
             iconName: rowMenu.target !== null && rowMenu.target.inUse ? "circle-x" : "circle-check"
             onTriggered: tab.content.setInUse(rowMenu.target, !rowMenu.target.inUse)
         }
@@ -1943,7 +1943,7 @@ FocusScope {
     Dialog {
         id: newGroup
         title: qsTr("New tag")
-        subtitle: qsTr("A word of your own for these mods, such as Performance. Search finds it, and the list can be put under headings by it.")
+        subtitle: qsTr("Tags help you search and group your mods, for example Performance.")
         onOpened: {
             groupName.text = ""
             groupName.forceActiveFocus()
@@ -1983,7 +1983,7 @@ FocusScope {
     Dialog {
         id: saveLoadout
         title: qsTr("Save a loadout")
-        subtitle: qsTr("Remembers which mods are on right now, so you can come back to this set in one click.")
+        subtitle: qsTr("Saves which mods are on now, so you can switch back to them later.")
         onOpened: {
             loadoutName.text = ""
             loadoutName.forceActiveFocus()

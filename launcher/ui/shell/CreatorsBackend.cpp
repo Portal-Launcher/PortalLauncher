@@ -16,6 +16,7 @@
 #include <functional>
 
 #include "Application.h"
+#include "DateText.h"
 #include "DiscoverBackend.h"
 #include "FileSystem.h"
 #include "NoticesBackend.h"
@@ -180,7 +181,7 @@ QString agoText(double at)
 QString onDay(double at)
 {
     const QDate day = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(at)).date();
-    return day.daysTo(QDate::currentDate()) < 14 ? agoText(at) : QLocale().toString(day, QStringLiteral("d MMM yyyy"));
+    return day.daysTo(QDate::currentDate()) < 14 ? agoText(at) : DateText::say(day, DateText::Style::DayYear);
 }
 
 }  // namespace

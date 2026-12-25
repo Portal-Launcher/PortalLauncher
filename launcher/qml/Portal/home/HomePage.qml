@@ -980,7 +980,7 @@ FocusScope {
                                         text: Friends.signedIn ? qsTr("No friends online")
                                             : step === "noAccount" ? qsTr("Add your Minecraft account to see who is online.")
                                             : step === "stale" ? qsTr("Sign in to Minecraft again and your friends come back.")
-                                            : step === "down" ? (Together.downForAll === "portal" ? qsTr("Portal's friends are down for everyone right now. They come back by themselves.")
+                                            : step === "down" ? (Together.downForAll === "portal" ? qsTr("Portal's friends service is down for everyone right now. Portal reconnects automatically.")
                                                                                                   : qsTr("Minecraft's sign-in is down for everyone right now, so friends are not shown."))
                                             : step === "failed" ? qsTr("Portal could not sign you in, so friends are not shown.")
                                             : step === "connecting" ? qsTr("Signing in to Portal.")
@@ -992,7 +992,7 @@ FocusScope {
                                                   : step === "stale" ? qsTr("Sign in again")
                                                   : step === "down" ? qsTr("See status")
                                                   : step === "failed" ? qsTr("Try again")
-                                                  : step === "off" ? (Together.introduced ? qsTr("Switch on") : qsTr("Take a look"))
+                                                  : step === "off" ? (Together.introduced ? qsTr("Turn on") : qsTr("Take a look"))
                                                   : qsTr("Open Friends")
                                         onAction: {
                                             if (step === "noAccount")

@@ -557,7 +557,7 @@ void SettingsSyncBackend::finishCheck()
         // Nothing differs, so there is nothing to look through: the first copy is only a matter of
         // making the starting instance's values the shared ones. An instance that could not be looked at
         // is not written to either: nobody has seen what would change in it.
-        tellProblems(tr("Some instances could not be looked at"), review.problems);
+        tellProblems(tr("Some instances could not be checked"), review.problems);
         startSync(true, review.unseen);
         return;
     }

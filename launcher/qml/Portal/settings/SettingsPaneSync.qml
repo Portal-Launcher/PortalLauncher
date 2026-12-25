@@ -52,7 +52,7 @@ SettingsSection {
             present: !pane.on
             label: qsTr("Set up your game once")
             description: Library.count < 2 ? qsTr("Sync needs at least two instances. Once you have them, pick the one whose settings you like and Portal copies them to the rest.")
-                                           : qsTr("Pick the instance whose settings you like. Portal copies the kinds of settings you choose to your other instances, then keeps them in step whenever you change something in the game.")
+                                           : qsTr("Pick the instance whose settings you like. Portal copies the kinds of settings you choose to your other instances, and copies them again whenever you change something in the game.")
             keywords: "sync settings options.txt keybinds controls video copy same everywhere turn on enable"
             iconName: "refresh-cw"
 
@@ -248,7 +248,7 @@ SettingsSection {
 
         SettingsToggleRow {
             present: pane.on
-            label: qsTr("Sync on its own")
+            label: qsTr("Sync automatically")
             description: qsTr("When you close the game, Portal copies what you changed to the other instances. Turn this off to sync only when you press Sync now.")
             keywords: "sync automatic automatically background manual"
             store: SettingsSync

@@ -3,6 +3,7 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
+import "../Dates.js" as Dates
 
 // What opens under a row of the content list: what the file is in full, what
 // is wrong with it and what to do about that, the update that is waiting and
@@ -336,7 +337,7 @@ Item {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: panel.item && panel.item.inUse ? qsTr("Selected in the game. Packs higher in its list win where two change the same thing.")
+                text: panel.item && panel.item.inUse ? qsTr("Selected in the game. Packs higher in the list override the ones below.")
                                                    : qsTr("In the folder, but not selected in the game.")
                 role: "small"
                 color: Theme.textMuted
@@ -354,7 +355,7 @@ Item {
                     Keys.onUpPressed: event => panel.walk(event)
                     Keys.onDownPressed: event => panel.walk(event)
                     size: "sm"
-                    text: panel.item && panel.item.inUse ? qsTr("Take out") : qsTr("Select")
+                    text: panel.item && panel.item.inUse ? qsTr("Remove") : qsTr("Select")
                     onClicked: panel.content.setInUse(panel.item, !panel.item.inUse)
                 }
                 IconButton {
@@ -364,7 +365,7 @@ Item {
                     visible: panel.item !== null && panel.item.inUse
                     extent: 28
                     iconName: "arrow-up"
-                    tip: qsTr("Move up: wins over the packs below")
+                    tip: qsTr("Move up to override the packs below")
                     onClicked: panel.content.moveInOrder(panel.item, panel.item.order + 1)
                 }
                 IconButton {
@@ -409,7 +410,7 @@ Item {
             Label {
                 visible: panel.item !== null && panel.item.elsewhere.length > 0
                 width: parent.width
-                text: panel.item ? qsTr("Also asks for %1. No file here goes by that name; mods often carry such parts inside themselves.").arg(panel.item.elsewhere.join(", ")) : ""
+                text: panel.item ? qsTr("Also needs %1. No file here has that name, but another mod may include it.").arg(panel.item.elsewhere.join(", ")) : ""
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
@@ -516,7 +517,7 @@ Item {
         }
         Fact {
             label: qsTr("Added")
-            value: panel.item && panel.item.added > 0 ? Qt.locale().toString(new Date(panel.item.added), "d MMM yyyy") : ""
+            value: panel.item && panel.item.added > 0 ? Dates.say(panel.item.added, "dayYear") : ""
         }
         Fact {
             label: qsTr("From")
@@ -538,7 +539,7 @@ Item {
         }
         Fact {
             label: qsTr("Runs on")
-            value: panel.item && panel.item.side === "client" ? qsTr("Your side only") : panel.item && panel.item.side === "server" ? qsTr("The server only") : ""
+            value: panel.item && panel.item.side === "client" ? qsTr("Client only") : panel.item && panel.item.side === "server" ? qsTr("Server only") : ""
         }
         Fact {
             label: qsTr("License")

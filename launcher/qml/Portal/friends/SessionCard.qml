@@ -79,7 +79,7 @@ Item {
     readonly property color inkMuted: lead ? Theme.onArtMuted : Theme.textMuted
     readonly property bool hot: hover.hovered || current || menuUserId.length > 0
     readonly property string reason: world === "open" ? qsTr("Their world is open to friends")
-                                   : world === "ask" ? qsTr("In their own world. Ask, and they can let you in.")
+                                   : world === "ask" ? qsTr("In their own world. You can ask to join.")
                                    : Social.joinReason(instance, invite, primaryJoin, joinable)
 
     implicitHeight: lead ? 227 : 112

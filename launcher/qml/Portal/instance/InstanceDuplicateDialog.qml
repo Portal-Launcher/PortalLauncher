@@ -46,7 +46,7 @@ Dialog {
 
     objectName: "duplicateDialog"
     title: instance ? qsTr("Duplicate %1").arg(instance.name) : ""
-    subtitle: qsTr("The copy gets the same mods, packs and settings, and is yours to change without touching this one.")
+    subtitle: qsTr("The copy has the same mods, packs and settings. Changing it doesn't affect this one.")
     dismissable: !working
     onOpened: {
         problem.text = ""

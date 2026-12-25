@@ -212,7 +212,7 @@ Item {
                     Label {
                         visible: write.mine.hidden === true
                         width: Math.min(parent.width, 720)
-                        text: qsTr("Your words are hidden from others while a report about them is looked at. Your answer still counts.")
+                        text: qsTr("Your review is hidden while Portal staff check a report about it. Your rating still counts.")
                         role: "small"
                         color: Theme.warning
                         wrapMode: Text.WordWrap
@@ -220,7 +220,7 @@ Item {
                     Label {
                         visible: write.mine.reply !== undefined
                         width: Math.min(parent.width, 720)
-                        text: write.mine.reply ? qsTr("The maker answered: %1").arg(write.mine.reply.words) : ""
+                        text: write.mine.reply ? qsTr("The author replied: %1").arg(write.mine.reply.words) : ""
                         wrapMode: Text.Wrap
                         elide: Text.ElideNone
                         color: Theme.textMuted
@@ -251,7 +251,7 @@ Item {
             Label {
                 visible: write.allowed && (!write.has || write.editing)
                 width: parent.width
-                text: write.has ? qsTr("Change what you said") : qsTr("Would you recommend it?")
+                text: write.has ? qsTr("Edit your review") : qsTr("Would you recommend it?")
                 role: "title"
             }
             Row {
@@ -332,7 +332,7 @@ Item {
                     spacing: 8
 
                     Label {
-                        text: qsTr("Up to three words for it")
+                        text: qsTr("Choose up to three tags")
                         color: Theme.textMuted
                     }
                     Flow {
@@ -361,7 +361,7 @@ Item {
                         width: Math.min(parent.width, 760)
                         implicitHeight: Math.max(96, contentHeight + topPadding + bottomPadding + 16)
                         bottomPadding: 25
-                        placeholderText: qsTr("What should somebody know before they play it? (optional)")
+                        placeholderText: qsTr("Write a review (optional)")
                         onTextChanged: {
                             if (length > write.most)
                                 remove(write.most, length)
@@ -407,7 +407,7 @@ Item {
                     text: {
                         const with_ = write.played.version ? qsTr("version %1").arg(write.played.version) : ""
                         const game = write.played.game ? qsTr("Minecraft %1").arg(write.played.game) : ""
-                        return (write.audience === "nobody" ? qsTr("Kept with it: %1. No other player sees any of it.") : qsTr("Goes with it: %1. Your time is only shown to people who may see it on your profile.")).arg([Words.time(write.played.minutes, write.hit ? write.hit.type : "mod"), with_, game].filter(t => t !== "").join(", "))
+                        return (write.audience === "nobody" ? qsTr("Saved with your review: %1. Other players can't see it.") : qsTr("Shown with your review: %1. Your play time is only shown to people who can see it on your profile.")).arg([Words.time(write.played.minutes, write.hit ? write.hit.type : "mod"), with_, game].filter(t => t !== "").join(", "))
                     }
                     role: "small"
                     color: Theme.textDim
@@ -436,10 +436,10 @@ Item {
     Dialog {
         id: gone
         title: qsTr("Remove your review?")
-        subtitle: write.mine.reply !== undefined ? qsTr("Your answer, your words and the maker's answer go for good.") : qsTr("Your answer and your words go for good. You can always rate it again.")
+        subtitle: write.mine.reply !== undefined ? qsTr("This deletes your rating, your review and the author's reply. This can't be undone.") : qsTr("This deletes your rating and your review. You can rate it again at any time.")
         actions: [
             Button {
-                text: qsTr("Keep it")
+                text: qsTr("Cancel")
                 onClicked: gone.close()
             },
             Button {

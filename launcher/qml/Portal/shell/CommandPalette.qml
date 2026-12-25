@@ -58,7 +58,7 @@ T.Popup {
         { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape outfit", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
         { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", more: "theme mode look", run: () => Theme.dark = !Theme.dark },
         { title: Theme.reduceMotion ? qsTr("Turn motion back on") : qsTr("Reduce motion"), hint: qsTr("Animations in Portal"), icon: "zap", keys: "", more: "animation accessibility", shown: available("settings"), run: () => Settings.reduceMotion = !Settings.reduceMotion },
-        { title: qsTr("Fold or unfold the sidebar"), hint: "", icon: "panel-left-close", keys: "Ctrl B", more: "collapse expand hide navigation", run: () => commander.sidebarToggled() },
+        { title: qsTr("Show or hide the sidebar"), hint: "", icon: "panel-left-close", keys: "Ctrl B", more: "collapse expand hide navigation", run: () => commander.sidebarToggled() },
         { title: qsTr("Go back"), hint: "", icon: "arrow-left", keys: "Alt Left", more: "previous page history", run: () => commander.backRequested() },
         { title: qsTr("Open the instances folder"), hint: "", icon: "folder-open", keys: "", more: "explorer files directory", run: () => App.openLegacy("instancesFolder") },
         { title: qsTr("Open the logs folder"), hint: qsTr("Portal's own logs"), icon: "folder-open", keys: "", more: "explorer files directory launcher log", run: () => App.openLegacy("logsFolder") },
@@ -869,7 +869,7 @@ T.Popup {
             iconName: "search-x"
             quiet: true
             title: qsTr("No matches")
-            detail: qsTr("Nothing here goes by that name. Try fewer letters, or the start of a word.")
+            detail: qsTr("No results. Try fewer letters, or the start of a word.")
         }
     }
 }

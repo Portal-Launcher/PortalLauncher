@@ -38,7 +38,7 @@ Item {
             return qsTr("Your current skin")
         if (wearState === "signedOut")
             return qsTr("No account signed in")
-        return qsTr("No skin on the stage")
+        return qsTr("No skin selected")
     }
     readonly property string caption: {
         if (skin) {
@@ -301,7 +301,7 @@ Item {
                 size: "lg"
                 iconName: "shirt"
                 text: details.wearLabel
-                tip: details.wearState === "blocked" ? qsTr("Another skin is on its way to Minecraft") : ""
+                tip: details.wearState === "blocked" ? qsTr("Another skin change has to finish first") : ""
                 onClicked: details.wearRequested()
             }
 

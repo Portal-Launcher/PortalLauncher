@@ -167,13 +167,13 @@ Item {
                 IconButton {
                     id: offlineMark
                     objectName: "offlineMark"
-                    readonly property string words: Connection.offline ? qsTr("No internet") : Connection.signInPage ? qsTr("This network wants you to sign in first") : qsTr("The internet does not answer")
+                    readonly property string words: Connection.offline ? qsTr("No internet") : Connection.signInPage ? qsTr("This network wants you to sign in first") : qsTr("The internet isn't responding")
                     visible: Connection.offline || Connection.troubled
                     iconName: "wifi-off"
                     iconColor: Theme.warning
-                    tip: qsTr("%1. What is installed still plays.").arg(words)
+                    tip: qsTr("%1. You can still play what's installed.").arg(words)
                     Accessible.name: words
-                    Accessible.description: qsTr("What is installed still plays. Opens the connection check.")
+                    Accessible.description: qsTr("You can still play what's installed. Opens the connection check.")
                     onClicked: {
                         Connection.check()
                         bar.navigate("settings", { section: "network" })
