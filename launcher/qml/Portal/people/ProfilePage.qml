@@ -95,7 +95,7 @@ FocusScope {
         const roads = {}
         return ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n, roads)).filter(t => t !== null).slice(0, 4)
     }
-    // Everything counted, in the order of the comparison.
+    // Everything counted, by what it is about, as in the comparison.
     readonly property var counts: Compare.countsOf((record && record.card && record.card.stats) || facts.stats || {})
     readonly property var firsts: (record && record.card && record.card.firsts) || facts.firsts || []
     readonly property var packs: {
@@ -928,13 +928,13 @@ FocusScope {
                         firsts: page.firsts
                         byMonth: page.stranger
                     }
-                    Item { width: 1; height: 22; visible: lifeCounts.visible && (lifeLine.visible || page.life !== null) }
+                    Item { width: 1; height: 38; visible: lifeCounts.visible && (lifeLine.visible || page.life !== null) }
                     LifeCounts {
                         id: lifeCounts
                         objectName: "personCounts"
                         width: parent.width
                         visible: page.counts.length > 0
-                        counts: page.counts
+                        groups: page.counts
                     }
                     Item { width: 1; height: 14; visible: page.moreHours }
                     Button {

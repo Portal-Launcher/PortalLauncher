@@ -37,16 +37,13 @@ const counts = {
 const kClose = 1.03
 const firstKeys = ["world", "diamonds", "nether", "end", "dragon", "elytra", "wither", "beacon", "netherite"]
 
-// One player's counts as a profile writes them, in the order they have here: [{ key, number, label }].
+// One player's counts as a profile writes them: [{ name, counts: [{ key, number, label, like }] }].
 function countsOf(stats) {
-    const out = []
-    for (const group of groups)
-        for (const key of group.keys) {
-            const one = PeopleWords.trait(key, stats[key] || 0)
-            if (one)
-                out.push({ key: key, number: one.number, label: one.label })
-        }
-    return out
+    const used = {}
+    return groups.map(group => ({ name: qsTr(group.name), counts: group.keys.map(key => {
+        const one = PeopleWords.trait(key, stats[key] || 0, used)
+        return one ? { key: key, number: one.number, label: one.label, like: one.like } : null
+    }).filter(one => one !== null) })).filter(group => group.counts.length > 0)
 }
 
 function packsOfBoth(a, b) {
