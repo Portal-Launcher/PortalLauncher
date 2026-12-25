@@ -58,8 +58,8 @@ HomeQuickRow {
         radius: Theme.radiusLg
         gradient: Gradient {
             GradientStop { position: Math.max(0, 1 - 104 / Math.max(1, card.height)); color: Theme.alpha(Theme.obsidian, 0) }
-            GradientStop { position: Math.max(0.02, 1 - 52 / Math.max(1, card.height)); color: Theme.alpha(Theme.obsidian, 0.76) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.92) }
+            GradientStop { position: Math.max(0.02, 1 - 56 / Math.max(1, card.height)); color: Theme.alpha(Theme.obsidian, 0.88) }
+            GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.96) }
         }
     }
     Rectangle {
@@ -104,9 +104,9 @@ HomeQuickRow {
                     const e = card.entry
                     const more = card.shared ? card.sharedLine : !card.isServer ? Format.agoInside(e.lastPlayed) : card.online ? qsTr("%Ln online", "", e.players)
                                : e.status === "pinging" ? "" : qsTr("offline")
-                    // Who is in it matters more than the pack, so it is not what gets cut.
-                    if (card.shared)
-                        return qsTr("%1, %2").arg(more).arg(card.instance.name)
+                    // Who is in it matters, and there is no room for the pack beside that.
+                    if (card.shared && more.length > 0)
+                        return more
                     return more.length > 0 ? qsTr("%1, %2").arg(card.instance.name).arg(more) : card.instance.name
                 }
                 role: "small"
