@@ -12811,6 +12811,41 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     </message>
 </context>
 <context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>Capturas de tela</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>Packs para testar</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>Todas as capturas de tela</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>Sem conexão</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>Não foi possível carregar os packs para testar</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>Os packs para testar aparecem aqui quando você estiver online.</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>O site respondeu com um erro. Isso costuma se resolver em poucos minutos.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+</context>
+<context>
     <name>HomeWeek</name>
     <message>
         <source>%1 min</source>

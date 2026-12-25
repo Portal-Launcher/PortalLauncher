@@ -36,20 +36,45 @@ Item {
         return null
     }
     // The place is kept while the first page is on its way, and given up when there is none to be had.
-    readonly property bool loading: on && section === null && !patience.spent && Storefront.state === "loading"
-    readonly property bool shown: section !== null || loading
+    readonly property bool loading: on && section === null && (looking.running || !patience.spent && Storefront.state === "loading")
+    readonly property bool shown: !aside && (section !== null || loading)
+    // There is none: the sites do not answer and there is no page from before.
+    readonly property bool none: on && (aside || section === null && !looking.running && (patience.spent || Storefront.state === "error"))
+    // Something else has the place now. It keeps it until the page is opened again, so that packs that come late
+    // do not take the place of what somebody is about to press.
+    property bool aside: false
 
     signal opened(var hit, var origin)
     signal installRequested(var hit, Item anchor)
     signal instanceRequested(string instanceId)
     signal discoverRequested()
 
+    // Looked for again: the place is kept once more while the answer is on its way.
+    property bool asked: false
+    function again() {
+        asked = true
+        aside = false
+        patience.spent = false
+        looking.restart()
+        Storefront.retry()
+    }
+    // The internet is back.
+    readonly property bool online: !Connection.offline
+    onOnlineChanged: if (online && none && !aside) again()
     function load() {
         if (on)
             Storefront.load("modpack")
+        if (section !== null)
+            aside = false
     }
     onOnChanged: Qt.callLater(load)
     Component.onCompleted: Qt.callLater(load)
+
+    // An answer that comes at once would look as if the button did nothing.
+    Timer {
+        id: looking
+        interval: 900
+    }
 
     // Without a connection the sites take long to say so. A page that comes later still takes its place.
     Timer {
