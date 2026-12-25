@@ -22,10 +22,10 @@ const counts = {
     placed: { name: QT_TR_NOOP("Blocks placed"), you: QT_TR_NOOP("You placed %1."), they: QT_TR_NOOP("%1 placed %2.") },
     crafted: { name: QT_TR_NOOP("Items crafted"), you: QT_TR_NOOP("You made %1."), they: QT_TR_NOOP("%1 made %2.") },
     enchanted: { name: QT_TR_NOOP("Items enchanted"), you: QT_TR_NOOP("You enchanted %1."), they: QT_TR_NOOP("%1 enchanted %2.") },
-    killed: { name: QT_TR_NOOP("Monsters killed"), you: QT_TR_NOOP("You beat %1."), they: QT_TR_NOOP("%1 beat %2.") },
-    raids: { name: QT_TR_NOOP("Raids won"), rare: true, you: QT_TR_NOOP("You defended %1."), they: QT_TR_NOOP("%1 defended %2.") },
+    killed: { name: QT_TR_NOOP("Monsters killed"), you: QT_TR_NOOP("You killed %1."), they: QT_TR_NOOP("%1 killed %2.") },
+    raids: { name: QT_TR_NOOP("Raids won"), rare: true, you: QT_TR_NOOP("You won %1."), they: QT_TR_NOOP("%1 won %2.") },
     fished: { name: QT_TR_NOOP("Fish caught"), you: QT_TR_NOOP("You caught %1."), they: QT_TR_NOOP("%1 caught %2.") },
-    bred: { name: QT_TR_NOOP("Animals bred"), you: QT_TR_NOOP("You raised %1."), they: QT_TR_NOOP("%1 raised %2.") },
+    bred: { name: QT_TR_NOOP("Animals bred"), you: QT_TR_NOOP("You bred %1."), they: QT_TR_NOOP("%1 bred %2.") },
     traded: { name: QT_TR_NOOP("Villager trades"), you: QT_TR_NOOP("You made %1 trades."), they: QT_TR_NOOP("%1 made %2 trades.") },
     slept: { name: QT_TR_NOOP("Nights slept"), rare: true, you: QT_TR_NOOP("You slept through %1."), they: QT_TR_NOOP("%1 slept through %2.") },
     advancements: { name: QT_TR_NOOP("Advancements"), rare: true, you: QT_TR_NOOP("You earned %1."), they: QT_TR_NOOP("%1 earned %2.") },
@@ -221,8 +221,8 @@ function sentence(r, name) {
     const all = my ? qsTr(about.you).arg(by) : qsTr(about.they).arg(name).arg(by)
     if (!r.each)
         return all
-    const inside = all.replace(/^You /, you => you.toLowerCase())
-    return r.rare ? qsTr("In 100 hours, %1").arg(inside) : qsTr("In an hour, %1").arg(inside)
+    //: %1 is a whole sentence such as "You walked twice as far." and stays one: "Per hour: You walked twice as far."
+    return r.rare ? qsTr("Per 100 hours: %1").arg(all) : qsTr("Per hour: %1").arg(all)
 }
 
 // The same in a few words, for a tile that has both numbers on it: "You, twice as far".

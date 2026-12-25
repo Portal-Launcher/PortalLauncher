@@ -55,7 +55,8 @@ Dialog {
 
     actions: [
         Label {
-            anchors.verticalCenter: parent.verticalCenter
+            height: 34
+            verticalAlignment: Text.AlignVCenter
             rightPadding: 8
             text: dialog.chosenCount === 0 ? qsTr("No instance chosen") : qsTr("%Ln instances", "", dialog.chosenCount)
             role: "small"

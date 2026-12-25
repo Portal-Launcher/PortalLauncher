@@ -28,7 +28,7 @@ Dialog {
     title: qsTr("Disconnect Google Drive?")
     subtitle: drive.worlds > 0
               ? qsTr("Your worlds stay on this PC. You can leave the copies in Google Drive so friends can still get the latest save, or delete them.")
-              : qsTr("Your worlds stay on this PC. Friends can only continue them while it's on.")
+              : qsTr("Your worlds stay on this PC. Friends can only get them while it's on.")
 
     Label {
         width: parent ? parent.width : 0

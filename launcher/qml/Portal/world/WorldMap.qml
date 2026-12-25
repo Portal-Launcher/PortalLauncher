@@ -188,7 +188,7 @@ Item {
     activeFocusOnTab: true
     Accessible.role: Accessible.Graphic
     Accessible.name: place ? qsTr("Map of %1").arg(place.name) : qsTr("Map")
-    Accessible.description: under ? "" : qsTr("The heaviest places are in the list beside it")
+    Accessible.description: under ? "" : qsTr("The largest areas are in the list beside it")
 
     Keys.onPressed: event => {
         pressed = false

@@ -271,7 +271,7 @@ SettingsSection {
                 if (held.heldByBackups > 0 && held.heldElsewhere > 0)
                     return (Qt.platform.os === "windows" ? qsTr("Mods no instance uses any more. They're kept because undo (%1) or the recycle bin (%2) can still restore them, and deleted after that.") : qsTr("Mods no instance uses any more. They're kept because undo (%1) or the trash (%2) can still restore them, and deleted after that.")).arg(SettingsText.bytes(held.heldByBackups)).arg(SettingsText.bytes(held.heldElsewhere))
                 if (held.heldByBackups > 0)
-                    return qsTr("Mods no instance uses any more. They're kept so you can undo a mod update or go back to an instance's last working set, and deleted after that.")
+                    return qsTr("Mods no instance uses any more. They're kept so you can undo a mod update or go back to the last mods that worked, and deleted after that.")
                 return (Qt.platform.os === "windows" ? qsTr("Mods no instance uses any more. They're kept while an instance or mod in the recycle bin, or a copy outside Portal, still uses them.") : qsTr("Mods no instance uses any more. They're kept while an instance or mod in the trash, or a copy outside Portal, still uses them."))
             }
             keywords: "kept undo recycle bin trash backup good set held shared"

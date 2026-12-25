@@ -305,7 +305,6 @@ Item {
         // During a game no card comes up where nobody looks; the bell sums it up afterwards.
         quiet: ShareFlow.friendsVisible || Notices.holding
         onOpenRequested: id => overlay.navigate("instance", { id: id })
-        onFriendsRequested: overlay.navigate("friends", {})
     }
 
     // Playing in each other's worlds: what wants an answer shows over any page but Friends, which has it in place.

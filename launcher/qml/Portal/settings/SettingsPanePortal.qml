@@ -728,7 +728,7 @@ SettingsSection {
 
         readonly property var parts: [
             { key: "words", label: qsTr("Description"), note: qsTr("What you wrote about yourself.") },
-            { key: "name", label: qsTr("Name you go by and pronouns"), note: qsTr("Your Minecraft name always shows.") },
+            { key: "name", label: qsTr("Nickname and pronouns"), note: qsTr("Your Minecraft name always shows.") },
             { key: "place", label: qsTr("Location"), note: qsTr("As you typed it. Portal never looks up where you are.") },
             { key: "links", label: qsTr("Links"), note: qsTr("Your names on other sites.") },
             { key: "likes", label: qsTr("What you like to do") },
