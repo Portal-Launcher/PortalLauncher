@@ -389,24 +389,24 @@ void PortalUpdate::sayHeld()
             const QString from = backTo();
             shell->toastAction(
                 QStringLiteral("success"), tr("You're on Portal %1").arg(running()),
-                from.isEmpty() ? tr("The update went in, and Portal opened as it should.") : tr("Updated from %1.").arg(from),
+                from.isEmpty() ? tr("The update was installed.") : tr("Updated from %1.").arg(from),
                 tr("What's new"), QStringLiteral("portal.update.notes"));
         }
     } else if (what == QLatin1String("notin") && !notIn().isEmpty()) {
         // Said once Portal is open again; the notice keeps it, with Try again.
-        shell->toast(QStringLiteral("warning"), tr("Portal %1 didn't go in").arg(notIn()),
-                     repaired() ? tr("Something went wrong halfway, so the installer repaired Portal. You're on %1.").arg(running())
-                                : tr("It was undone, so nothing on this PC changed. You're still on %1.").arg(running()));
+        shell->toast(QStringLiteral("warning"), tr("Portal %1 couldn't be installed").arg(notIn()),
+                     repaired() ? tr("The update failed partway, so the installer repaired Portal. You're on %1.").arg(running())
+                                : tr("The update was undone. You're still on %1.").arg(running()));
     } else if (what == QLatin1String("ready") && state() == QLatin1String("ready") && notIn() != v) {
         const bool onClose = autoUpdate() || requested();
         shell->toastAction(
             QStringLiteral("info"), tr("Portal %1 is ready").arg(v),
-            onClose ? tr("It goes in when you close Portal, or now with a restart.") : tr("It goes in when you restart Portal."),
+            onClose ? tr("It installs when you close Portal, or now if you restart.") : tr("It installs when you restart Portal."),
             tr("Restart now"), QStringLiteral("portal.update.restart"));
     } else if (what == QLatin1String("out") && state() == QLatin1String("out")) {
         const QString line = summary();
         shell->toastAction(QStringLiteral("info"), tr("Portal %1 is out").arg(v),
-                           line.isEmpty() ? tr("See what's new under the bell.") : line, tr("Update"), QStringLiteral("portal.update.get"));
+                           line.isEmpty() ? tr("See what's new in your notifications.") : line, tr("Update"), QStringLiteral("portal.update.get"));
     }
 }
 

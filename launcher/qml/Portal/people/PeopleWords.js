@@ -83,24 +83,24 @@ function split(life, rough) {
 // The things a profile can show, in the order they win a tie. `number` is the count as it is written, `like` what
 // that much is like. n comes in the game's own unit.
 const traits = {
-    mined: { icon: "pickaxe", label: QT_TR_NOOP("blocks mined"), like: n => n >= 100000 ? qsTr("A tunnel you could walk %1 km through").arg(whole(n / 2000)) : n >= 3456 ? qsTr("%1 double chests, full to the lid").arg(whole(n / 3456)) : "" },
-    placed: { icon: "blocks", label: QT_TR_NOOP("blocks placed"), like: n => n >= 2600000 ? qsTr("More than the Great Pyramid") : n >= 30000 ? qsTr("A wall three high, %1 km long").arg(whole(n / 3000)) : n >= 3456 ? qsTr("%1 double chests, emptied").arg(whole(n / 3456)) : "" },
-    crafted: { icon: "hammer", label: QT_TR_NOOP("things made by hand"), like: () => "" },
+    mined: { icon: "pickaxe", label: QT_TR_NOOP("blocks mined"), like: n => n >= 100000 ? qsTr("A tunnel %1 km long").arg(whole(n / 2000)) : n >= 3456 ? qsTr("%1 full double chests").arg(whole(n / 3456)) : "" },
+    placed: { icon: "blocks", label: QT_TR_NOOP("blocks placed"), like: n => n >= 2600000 ? qsTr("More than the Great Pyramid") : n >= 30000 ? qsTr("A wall three high, %1 km long").arg(whole(n / 3000)) : n >= 3456 ? qsTr("%1 double chests of blocks").arg(whole(n / 3456)) : "" },
+    crafted: { icon: "hammer", label: QT_TR_NOOP("items crafted"), like: () => "" },
     walked: { icon: "footprints", unit: "cm", label: QT_TR_NOOP("on foot") },
-    flown: { icon: "feather", unit: "cm", label: QT_TR_NOOP("on wings") },
+    flown: { icon: "feather", unit: "cm", label: QT_TR_NOOP("with elytra") },
     sailed: { icon: "sailboat", unit: "cm", label: QT_TR_NOOP("by boat") },
-    ridden: { icon: "train-track", unit: "cm", label: QT_TR_NOOP("on rails and hooves") },
-    swum: { icon: "waves", unit: "cm", label: QT_TR_NOOP("under water") },
-    killed: { icon: "swords", label: QT_TR_NOOP("monsters beaten"), like: () => "" },
-    fished: { icon: "fish", label: QT_TR_NOOP("fish landed"), like: n => n >= 3456 ? qsTr("%1 double chests of them").arg((Math.round(n / 345.6) / 10).toLocaleString(Qt.locale(), "f", 1)) : "" },
-    bred: { icon: "heart", label: QT_TR_NOOP("animals raised"), like: () => "" },
-    traded: { icon: "gem", label: QT_TR_NOOP("deals with villagers"), like: () => "" },
-    enchanted: { icon: "sparkles", label: QT_TR_NOOP("things enchanted"), like: () => "" },
+    ridden: { icon: "train-track", unit: "cm", label: QT_TR_NOOP("riding") },
+    swum: { icon: "waves", unit: "cm", label: QT_TR_NOOP("swimming") },
+    killed: { icon: "swords", label: QT_TR_NOOP("monsters killed"), like: () => "" },
+    fished: { icon: "fish", label: QT_TR_NOOP("fish caught"), like: n => n >= 3456 ? qsTr("%1 double chests of fish").arg((Math.round(n / 345.6) / 10).toLocaleString(Qt.locale(), "f", 1)) : "" },
+    bred: { icon: "heart", label: QT_TR_NOOP("animals bred"), like: () => "" },
+    traded: { icon: "gem", label: QT_TR_NOOP("villager trades"), like: () => "" },
+    enchanted: { icon: "sparkles", label: QT_TR_NOOP("items enchanted"), like: () => "" },
     slept: { icon: "bed", label: QT_TR_NOOP("nights slept through"), like: () => "" },
     jumped: { icon: "chevrons-up", label: QT_TR_NOOP("jumps"), like: n => n * 1.25 >= 8849 ? qsTr("Everest, climbed %1 times").arg(whole(n * 1.25 / 8849)) : "" },
-    raids: { icon: "flag", label: QT_TR_NOOP("villages defended"), like: () => "" },
+    raids: { icon: "flag", label: QT_TR_NOOP("raids won"), like: () => "" },
     advancements: { icon: "trophy", label: QT_TR_NOOP("advancements"), like: () => "" },
-    deaths: { icon: "skull", label: QT_TR_NOOP("times back on their feet"), like: () => "" }
+    deaths: { icon: "skull", label: QT_TR_NOOP("deaths"), like: () => "" }
 }
 
 // { icon, number, label, like } of one thing, or null when this Portal does not know it.
@@ -119,7 +119,7 @@ const firsts = {
     world: { label: QT_TR_NOOP("First world") },
     diamonds: { label: QT_TR_NOOP("First diamonds") },
     nether: { label: QT_TR_NOOP("First Nether trip") },
-    end: { label: QT_TR_NOOP("First sight of the End") },
+    end: { label: QT_TR_NOOP("First End trip") },
     dragon: { label: QT_TR_NOOP("First dragon") },
     elytra: { label: QT_TR_NOOP("First flight") },
     wither: { label: QT_TR_NOOP("First Wither") },
@@ -138,24 +138,24 @@ function first(key) {
 const badges = {
     staff: { by: "staff", name: QT_TR_NOOP("Portal staff"), says: QT_TR_NOOP("Works on Portal."), since: QT_TR_NOOP("On the team since %1"),
              how: QT_TR_NOOP("Only for the people who make Portal. It always shows, so nobody can pretend to be one.") },
-    early: { by: "date", name: QT_TR_NOOP("Early supporter"), says: QT_TR_NOOP("Was here before almost anybody else."), since: QT_TR_NOOP("Here since %1"),
-             how: QT_TR_NOOP("For the first players to join Portal. Once that time is over, nobody new can get it.") },
-    years: { by: "date", off: true, name: QT_TR_NOOP("Years on Portal"), says: QT_TR_NOOP("A candle for being here this long."), since: QT_TR_NOOP("Reached in %1"),
-             how: QT_TR_NOOP("Comes by itself when you have been on Portal for a year, and counts on every year after.") },
+    early: { by: "date", name: QT_TR_NOOP("Early supporter"), says: QT_TR_NOOP("One of the first players on Portal."), since: QT_TR_NOOP("Here since %1"),
+             how: QT_TR_NOOP("For the first players to join Portal. Only available for a limited time.") },
+    years: { by: "date", off: true, name: QT_TR_NOOP("Years on Portal"), says: QT_TR_NOOP("For every year on Portal."), since: QT_TR_NOOP("Reached in %1"),
+             how: QT_TR_NOOP("Given automatically after a year on Portal, and updated every year.") },
     creator: { by: "self", name: QT_TR_NOOP("Creator"), says: QT_TR_NOOP("Makes mods or packs that other people play."), since: QT_TR_NOOP("Creator since %1"),
                how: QT_TR_NOOP("Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.") },
     maker: { by: "team", name: QT_TR_NOOP("Contributor"), says: QT_TR_NOOP("Made a part of Portal: code, art or words."), since: QT_TR_NOOP("Since %1"),
              how: QT_TR_NOOP("Make something that becomes a part of Portal.") },
     guide: { by: "team", name: QT_TR_NOOP("Curator"), says: QT_TR_NOOP("Makes collections for Discover."), since: QT_TR_NOOP("Since %1"),
-             how: QT_TR_NOOP("The Portal team gives it by hand. Whoever has it can make collections on Portal's website.") },
+             how: QT_TR_NOOP("Given by the Portal team. Curators can make collections on Portal's website.") },
     bugs: { by: "team", name: QT_TR_NOOP("Bug hunter"), says: QT_TR_NOOP("Found a bug and helped get it fixed."), since: QT_TR_NOOP("Since %1"),
-            how: QT_TR_NOOP("Report a bug well enough that it gets fixed because of you.") },
-    words: { by: "team", name: QT_TR_NOOP("Translator"), says: QT_TR_NOOP("Helped Portal speak another language."), since: QT_TR_NOOP("Since %1"),
+            how: QT_TR_NOOP("Report a bug and help get it fixed.") },
+    words: { by: "team", name: QT_TR_NOOP("Translator"), says: QT_TR_NOOP("Helped translate Portal."), since: QT_TR_NOOP("Since %1"),
              how: QT_TR_NOOP("Translate Portal, or make a translation better.") },
     tester: { by: "team", name: QT_TR_NOOP("Tester"), says: QT_TR_NOOP("Tries new versions of Portal before everybody else."), since: QT_TR_NOOP("Since %1"),
               how: QT_TR_NOOP("Help test Portal. With this badge you can choose early versions in Settings.") },
-    lock: { by: "team", name: QT_TR_NOOP("Locksmith"), says: QT_TR_NOOP("Found a weak spot and told us privately, so it could be fixed."), since: QT_TR_NOOP("Since %1"),
-            how: QT_TR_NOOP("Find a way around Portal's security, and tell the Portal team and nobody else.") }
+    lock: { by: "team", name: QT_TR_NOOP("Locksmith"), says: QT_TR_NOOP("Found a security problem and reported it privately."), since: QT_TR_NOOP("Since %1"),
+            how: QT_TR_NOOP("Find a security problem in Portal and report it only to the Portal team.") }
 }
 const badgeIds = Object.keys(badges).filter(id => !badges[id].off)
 const badgesShown = 5
@@ -181,7 +181,7 @@ function badgeGiven(id, until) {
         return qsTr("Portal team only")
     if (id === "early")
         return until > 0 && until <= Date.now() ? qsTr("No longer given") : qsTr("For now")
-    return known.by === "team" ? qsTr("Given by the Portal team") : known.by === "self" ? qsTr("Ask for it here") : qsTr("Comes by itself")
+    return known.by === "team" ? qsTr("Given by the Portal team") : known.by === "self" ? qsTr("Ask for it here") : qsTr("Given automatically")
 }
 
 // When somebody joined Minecraft and Portal: { minecraft, portal }, each a sentence or "".

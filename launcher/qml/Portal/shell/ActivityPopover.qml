@@ -37,7 +37,7 @@ Popover {
             x: 38
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - x - lineAct.width - 26
-            text: Connection.offline ? qsTr("No internet connection") : pop.lineDown ? qsTr("The servers do not answer") : qsTr("Held to %1").arg(Connection.limit)
+            text: Connection.offline ? qsTr("No internet connection") : pop.lineDown ? qsTr("The servers aren't responding") : qsTr("Limited to %1").arg(Connection.limit)
             role: "small"
             color: pop.lineDown ? Theme.text : Theme.textMuted
             elide: Text.ElideRight

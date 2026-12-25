@@ -121,7 +121,7 @@ Item {
         wrapMode: Text.WordWrap
         lineHeight: 1.3
         text: slot.canTie
-              ? qsTr("An outfit keeps a skin with its arm style and cape. Wear one in a click, or tie it to an instance so it goes on when that instance starts.")
-              : qsTr("An outfit keeps a skin with its arm style and cape, so the whole look goes on in a click.")
+              ? qsTr("An outfit saves a skin with its arm style and cape. Wear it with one click, or automatically when you launch an instance.")
+              : qsTr("An outfit saves a skin with its arm style and cape, so you can wear them all with one click.")
     }
 }

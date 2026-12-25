@@ -164,14 +164,14 @@ T.Popup {
             Label {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Working sets")
+                text: qsTr("Working versions")
                 role: "title"
             }
             Label {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("One per clean exit")
+                text: qsTr("Saved after each normal exit")
                 role: "small"
                 color: Theme.textDim
             }

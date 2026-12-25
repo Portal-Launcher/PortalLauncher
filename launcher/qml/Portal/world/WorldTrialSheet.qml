@@ -28,9 +28,9 @@ Dialog {
         const lines = view.result.lines || []
         return [
             { tone: "fetch", word: qsTr("Only you can download") },
-            { tone: "loss", word: qsTr("Doesn't survive") },
-            { tone: "good", word: qsTr("Survives") },
-            { tone: "unknown", word: qsTr("Can't be told") },
+            { tone: "loss", word: qsTr("Lost") },
+            { tone: "good", word: qsTr("Stays") },
+            { tone: "unknown", word: qsTr("Unknown") },
             { tone: "note", word: qsTr("Makes no difference") }
         ].map(g => ({ tone: g.tone, word: g.word, lines: lines.filter(l => l.tone === g.tone) })).filter(g => g.lines.length > 0)
     }
@@ -95,10 +95,10 @@ Dialog {
         view.backUp([view.folder].concat(everyWorld ? others.map(w => w.folder) : []))
     }
     function whyOver(over) {
-        return over === "version" ? qsTr("The instance runs another version by now, so this no longer holds.")
-             : over === "mods" ? qsTr("Its mods have changed since, so try it again before you rely on this.")
-             : over === "old" ? qsTr("Try it again before you change for real.")
-             : qsTr("You played the world since, so try it again before you rely on this.")
+        return over === "version" ? qsTr("The instance is on another version now, so this result is out of date.")
+             : over === "mods" ? qsTr("Its mods have changed since this test. Try again before you change the version.")
+             : over === "old" ? qsTr("This test is old. Try again before you change the version.")
+             : qsTr("You've played the world since this test. Try again before you change the version.")
     }
     // What becomes of the mods, in a sentence or two; empty when they stay as they are.
     function modsWord(result) {
@@ -107,7 +107,7 @@ Dialog {
         if ((result.updates || 0) > 0)
             parts.push(qsTr("%Ln mods get the versions they were tried with.", "", result.updates))
         if ((result.adds || 0) > 0)
-            parts.push(qsTr("%Ln more come along, because they need them.", "", result.adds))
+            parts.push(qsTr("%Ln more are added, because those need them.", "", result.adds))
         if (off.length > 0)
             parts.push(qsTr("Switched off, because there is no new version of it in the test: %1.").arg(off.length > 6 ? qsTr("%1 and %Ln more", "", off.length - 5).arg(off.slice(0, 5).join(", ")) : off.join(", ")))
         return parts.join(" ")
@@ -173,8 +173,8 @@ Dialog {
     title: face === "pick" ? qsTr("Try %1 on another version").arg(worldName)
          : face === "working" ? qsTr("Trying %1 on %2").arg(worldName).arg(view.trying)
          : worldName
-    subtitle: face === "pick" ? qsTr("Portal copies the world and your mods, opens the copy in the new version for half a minute and tells you what survived. Your own world is only read.")
-            : face === "working" ? qsTr("This is a copy. You can close this and do something else in Portal; the bell tells you when it is done.")
+    subtitle: face === "pick" ? qsTr("Portal copies the world and your mods, opens the copy in the new version for half a minute and shows what still works. Your own world isn't changed.")
+            : face === "working" ? qsTr("This is a copy. You can close this and keep using Portal. You'll get a notification when it's done.")
             : ""
 
     // ---- What to try it on
@@ -187,7 +187,7 @@ Dialog {
             objectName: "trialProblem"
             visible: view.problem.length > 0
             urgent: true
-            title: qsTr("The test did not get to an answer")
+            title: qsTr("The test couldn't finish")
             detail: view.problem
         }
         TrialNote {
@@ -235,8 +235,8 @@ Dialog {
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     lineHeight: 1.3
-                    text: view.packState === "ready" ? (String(view.pack.minecraft || "").length > 0 ? qsTr("The newest version of the pack, for Minecraft %1. The mods you added yourself come along.").arg(view.pack.minecraft)
-                                                                                                    : qsTr("The newest version of the pack. The mods you added yourself come along."))
+                    text: view.packState === "ready" ? (String(view.pack.minecraft || "").length > 0 ? qsTr("The newest version of the pack, for Minecraft %1. The mods you added yourself are included.").arg(view.pack.minecraft)
+                                                                                                    : qsTr("The newest version of the pack. The mods you added yourself are included."))
                         : view.packState === "newest" ? qsTr("You have the newest version of the pack, so there is nothing to try yet.")
                         : qsTr("The versions of the pack could not be fetched. Check the connection.")
                 }
@@ -328,7 +328,7 @@ Dialog {
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.3
-            text: qsTr("Minecraft opens by itself, without sound, and closes again. Leave its window alone. It does not count as playing, and friends do not see it.")
+            text: qsTr("Minecraft opens without sound and closes again by itself. Don't use its window. This doesn't count as play time, and friends don't see it.")
         }
     }
 
@@ -344,7 +344,7 @@ Dialog {
                 { key: "fetch", text: qsTr("Fetching %1 and reading what is in your world").arg(view.trying) },
                 { key: "start", text: qsTr("Starting Minecraft") },
                 { key: "open", text: qsTr("Opening the copy") },
-                { key: "look", text: qsTr("In the world, looking around") },
+                { key: "look", text: qsTr("Checking the world") },
                 { key: "compare", text: qsTr("Closing it and comparing") }
             ]
 
@@ -426,7 +426,7 @@ Dialog {
             visible: view.asking
             urgent: true
             title: qsTr("Minecraft may be asking something")
-            detail: qsTr("Look at its window and answer there. Whatever you pick, it is only the copy.")
+            detail: qsTr("Answer in its window. Your choice only affects the copy.")
         }
     }
 
@@ -441,14 +441,14 @@ Dialog {
             objectName: "trialLeft"
             visible: view.left !== 0 && !sheet.applying
             urgent: true
-            title: view.left < 0 ? qsTr("The mods did not come along") : qsTr("%Ln mods did not come along", "", view.left)
-            detail: qsTr("The instance is on the new version. Bring them before you open a world in it, or what your worlds have from them is lost. The backups are made.")
+            title: view.left < 0 ? qsTr("The mods weren't updated") : qsTr("%Ln mods weren't updated", "", view.left)
+            detail: qsTr("The instance is on the new version. Update the mods before you open a world in it, or everything your worlds have from them is lost. The backups are made.")
 
             Button {
                 objectName: "trialBring"
                 size: "sm"
                 variant: "primary"
-                text: view.bringing ? qsTr("Bringing them") : qsTr("Bring them")
+                text: view.bringing ? qsTr("Updating them") : qsTr("Update them")
                 busy: view.bringing
                 enabled: !view.bringing
                 onClicked: view.bringMods()
@@ -541,8 +541,8 @@ Dialog {
 
         Label {
             width: parent.width
-            text: sheet.others.length === 0 ? qsTr("Changing for real backs the world up first. That backup is the only way back to %1.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                : qsTr("Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.", "", sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
+            text: sheet.others.length === 0 ? qsTr("Portal backs up the world before changing the version. That backup is the only way back to %1.").arg(sheet.instance ? sheet.instance.mcVersion : "")
+                : qsTr("This changes the whole instance, including %Ln other worlds that weren't tested. The backups are the only way back to %1.", "", sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -592,7 +592,7 @@ Dialog {
             visible: sheet.face === "apply" || (sheet.face === "result" && sheet.canApply)
             // Losing something is the player's to choose, and then not what the dialog pushes.
             variant: view.result.outcome === "works" ? "primary" : "ghost"
-            text: view.backingUp ? qsTr("Backing up") : view.bringing ? qsTr("Bringing the mods") : sheet.applying ? qsTr("Changing") : qsTr("Change for real")
+            text: view.backingUp ? qsTr("Backing up") : view.bringing ? qsTr("Updating the mods") : sheet.applying ? qsTr("Changing") : qsTr("Change version")
             busy: sheet.applying
             enabled: !sheet.applying && !(sheet.instance && (sheet.instance.running || sheet.instance.launching))
             onClicked: sheet.apply()

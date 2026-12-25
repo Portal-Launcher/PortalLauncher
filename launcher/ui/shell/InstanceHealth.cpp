@@ -593,7 +593,7 @@ void InstanceHealth::rebuild()
                                      { "kind", "javaBug" },
                                      { "severity", "warning" },
                                      { "title", tr("Java %1 can crash the game").arg(version) },
-                                     { "detail", coming ? tr("The fixed Java is on its way.") : tr("It has a bug in how it clears memory. A newer Java 25 fixes it.") },
+                                     { "detail", coming ? tr("Downloading the fixed Java.") : tr("It has a bug in how it clears memory. A newer Java 25 fixes it.") },
                                      { "fixLabel", coming ? QString() : tr("Get the fixed one") } });
     }
 
@@ -621,7 +621,7 @@ void InstanceHealth::rebuild()
                                                       ? tr("It stopped before test %1. Some mods are still off; they are switched back on before you play.")
                                                       : tr("It stopped before test %1. Your mods are all back on."))
                                                      .arg(m_hunt->pausedTest()) },
-                                     { "fixLabel", tr("Pick up the search") } });
+                                     { "fixLabel", tr("Continue the search") } });
     }
 
     if (m_content && !m_content->loading()) {
@@ -684,7 +684,7 @@ void InstanceHealth::rebuild()
                                          { "kind", "stops" },
                                          { "severity", "warning" },
                                          { "title", one.title },
-                                         { "detail", one.detail + QLatin1Char(' ') + tr("The game would stop before it opens.") },
+                                         { "detail", one.detail + QLatin1Char(' ') + tr("The game won't start like this.") },
                                          { "fixLabel", one.fixLabel } });
         }
         readMods();
@@ -697,7 +697,7 @@ void InstanceHealth::rebuild()
                 { "kind", "mismatch" },
                 { "severity", "warning" },
                 { "title", wrong.size() == 1 ? tr("%1 may not match this instance").arg(names.first()) : tr("%1 mods may not match this instance").arg(wrong.size()) },
-                { "detail", wrong.size() == 1 ? wrong.first()->issue() : tr("Among them %1.").arg(names.mid(0, 3).join(QLatin1String(", "))) },
+                { "detail", wrong.size() == 1 ? wrong.first()->issue() : tr("Including %1.").arg(names.mid(0, 3).join(QLatin1String(", "))) },
                 { "fixLabel", QString() } });
         }
     }
@@ -841,16 +841,16 @@ void InstanceHealth::findWaysOut()
         for (const QString& key : CrashLadder::order(facts)) {
             QVariantMap way{ { "key", key } };
             if (key == QLatin1String("resume")) {
-                way.insert(QStringLiteral("label"), tr("Pick up the search at test %1").arg(m_hunt->pausedTest()));
+                way.insert(QStringLiteral("label"), tr("Continue the search at test %1").arg(m_hunt->pausedTest()));
                 way.insert(QStringLiteral("icon"), QStringLiteral("search"));
                 way.insert(QStringLiteral("detail"), ModHold::held(inst->instanceRoot())
                                                              ? tr("It stopped halfway. Some mods are still off; they are switched back on before you play.")
                                                              : tr("It stopped halfway. Your mods are all back on."));
             } else if (key == QLatin1String("memory")) {
-                way.insert(QStringLiteral("label"), tr("Give it %1").arg(gigabytes(memoryTo)));
+                way.insert(QStringLiteral("label"), tr("Give it %1 of memory").arg(gigabytes(memoryTo)));
                 way.insert(QStringLiteral("icon"), QStringLiteral("memory-stick"));
                 way.insert(QStringLiteral("detail"), kind == QLatin1String("memory") ? tr("It has %1 now.").arg(gigabytes(inst->settings()->get(QStringLiteral("MaxMemAlloc")).toInt()))
-                                                                                     : tr("Less for the game leaves Java some of its own."));
+                                                                                     : tr("Giving the game less leaves more memory for Java itself."));
                 way.insert(QStringLiteral("value"), memoryTo);
             } else if (key == QLatin1String("java")) {
                 way.insert(QStringLiteral("label"), tr("Use Java %1").arg(java.value(QStringLiteral("major")).toInt()));
@@ -868,7 +868,7 @@ void InstanceHealth::findWaysOut()
                 const QString name = need.value(QStringLiteral("name")).toString();
                 way.insert(QStringLiteral("label"), tr("Get %1").arg(name));
                 way.insert(QStringLiteral("icon"), QStringLiteral("download"));
-                way.insert(QStringLiteral("detail"), tr("%1 needs it. Discover opens on it, for this instance.").arg(need.value(QStringLiteral("requesterName")).toString()));
+                way.insert(QStringLiteral("detail"), tr("%1 needs it. Opens it in Discover for this instance.").arg(need.value(QStringLiteral("requesterName")).toString()));
                 way.insert(QStringLiteral("value"), name.isEmpty() ? need.value(QStringLiteral("id")).toString() : name);
             } else if (key == QLatin1String("updateDependency")) {
                 // A CurseForge file name says the mod, the game and the loader again; the row keeps what is new.
@@ -882,14 +882,14 @@ void InstanceHealth::findWaysOut()
             } else if (key == QLatin1String("update")) {
                 way.insert(QStringLiteral("label"), tr("Update %1 to %2").arg(suspectName, ::Updates::shownVersion(suspect->updateVersion(), suspectName)));
                 way.insert(QStringLiteral("icon"), QStringLiteral("arrow-up"));
-                way.insert(QStringLiteral("detail"), suspect->pinned() ? tr("It is held at %1; this takes the newer one anyway.").arg(suspect->version()) : QString());
+                way.insert(QStringLiteral("detail"), suspect->pinned() ? tr("It's pinned at %1. This updates it anyway.").arg(suspect->version()) : QString());
                 way.insert(QStringLiteral("value"), suspect->fileId());
             } else if (key == QLatin1String("look")) {
                 way.insert(QStringLiteral("label"), tr("Look for a newer %1").arg(suspectName));
                 way.insert(QStringLiteral("icon"), QStringLiteral("refresh-cw"));
-                way.insert(QStringLiteral("detail"), tr("Asks Modrinth and CurseForge. It keeps the mod."));
+                way.insert(QStringLiteral("detail"), tr("Checks Modrinth and CurseForge."));
             } else if (key == QLatin1String("goBack")) {
-                way.insert(QStringLiteral("label"), tr("Go back to the last working set"));
+                way.insert(QStringLiteral("label"), tr("Go back to the last mods that worked"));
                 way.insert(QStringLiteral("icon"), QStringLiteral("history"));
             } else if (key == QLatin1String("fix")) {
                 way.insert(QStringLiteral("label"), tr("Turn off %1").arg(suspectName));
@@ -907,7 +907,7 @@ void InstanceHealth::findWaysOut()
             } else if (key == QLatin1String("note")) {
                 way.insert(QStringLiteral("label"), owner.isEmpty() ? tr("Copy a note for the owner") : tr("Copy a note for %1").arg(owner));
                 way.insert(QStringLiteral("icon"), QStringLiteral("clipboard-copy"));
-                way.insert(QStringLiteral("detail"), tr("What crashed and the pack version, to paste wherever you two talk. Portal cannot send it for you."));
+                way.insert(QStringLiteral("detail"), tr("Copies what crashed and the pack version, so you can send it to them."));
             }
             actions.append(way);
         }
@@ -952,7 +952,7 @@ QVariantMap InstanceHealth::act(const QString& key)
         if (m_settings)
             m_settings->setMemoryMb(to);
         dismissCrash();
-        return QVariantMap{ { "title", tr("The game now gets %1").arg(gigabytes(to)) }, { "detail", tr("Play to see whether that was it.") }, { "undo", true }, { "token", token } };
+        return QVariantMap{ { "title", tr("The game now gets %1 of memory").arg(gigabytes(to)) }, { "detail", tr("Start the game to see if that fixed it.") }, { "undo", true }, { "token", token } };
     }
     if (key == QLatin1String("java")) {
         SettingsObject* s = inst->settings();
@@ -965,7 +965,7 @@ QVariantMap InstanceHealth::act(const QString& key)
             m_settings->setJavaPath(way.value(QStringLiteral("value")).toString());
         dismissCrash();
         return QVariantMap{ { "title", tr("Java %1 for this instance").arg(way.value(QStringLiteral("major")).toInt()) },
-                            { "detail", tr("Play to see whether that was it.") },
+                            { "detail", tr("Start the game to see if that fixed it.") },
                             { "undo", true },
                             { "token", token } };
     }
@@ -984,7 +984,7 @@ QVariantMap InstanceHealth::act(const QString& key)
     if (key == QLatin1String("look")) {
         if (m_content)
             m_content->check();
-        return QVariantMap{ { "title", tr("Looking for newer versions") }, { "detail", tr("The crash row offers the update if there is one.") }, { "undo", false } };
+        return QVariantMap{ { "title", tr("Looking for newer versions") }, { "detail", tr("If there's an update, you'll see it next to the crash.") }, { "undo", false } };
     }
     if (key == QLatin1String("note")) {
         copyNote();
@@ -1039,14 +1039,14 @@ void InstanceHealth::copyNote()
     if (!found.isEmpty())
         lines.append(tr("Portal found it runs without %1 %2.").arg(found, hunt.toMap().value(QStringLiteral("culpritVersion")).toString()));
     else if (!m_crash.value(QStringLiteral("suspect")).toString().isEmpty())
-        lines.append(tr("The suspect is %1 %2.").arg(m_crash.value(QStringLiteral("suspect")).toString(), m_crash.value(QStringLiteral("suspectVersion")).toString()).trimmed());
+        lines.append(tr("The cause may be %1 %2.").arg(m_crash.value(QStringLiteral("suspect")).toString(), m_crash.value(QStringLiteral("suspectVersion")).toString()).trimmed());
     const QString link = LogUpload::lastLink(m_item->instanceId());
     if (!link.isEmpty())
         lines.append(tr("The log: %1").arg(link));
     QGuiApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));
     const QString owner = ownerName();
     say(QStringLiteral("success"), tr("The note is on your clipboard"),
-        link.isEmpty() ? tr("Upload the log from the Logs tab first and the note carries its link.")
+        link.isEmpty() ? tr("To include a link to the log, upload it from the Logs tab first.")
                        : (owner.isEmpty() ? tr("Paste it to the owner.") : tr("Paste it to %1.").arg(owner)));
 }
 
@@ -1065,7 +1065,7 @@ bool InstanceHealth::resumeHunt()
 {
     QString why;
     if (!m_hunt->resume(&why)) {
-        say(QStringLiteral("warning"), tr("The search did not pick up"), why);
+        say(QStringLiteral("warning"), tr("The search could not continue"), why);
         return false;
     }
     return true;

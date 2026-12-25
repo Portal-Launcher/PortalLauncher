@@ -59,7 +59,7 @@ Item {
                 if (!j)
                     return ""
                 const total = files.rows.length
-                const bits = [qsTr("%1 of %2 in place").arg(j.doneFiles).arg(total)]
+                const bits = [qsTr("%1 of %2 installed").arg(j.doneFiles).arg(total)]
                 if (j.total > 0 && j.received < j.total && files.live)
                     bits.push(qsTr("%1 of %2").arg(files.sizeText(j.received)).arg(files.sizeText(j.total)))
                 if (j.speed > 1 && files.live && !j.paused)
@@ -94,7 +94,7 @@ Item {
                 variant: "ghost"
                 iconName: "x"
                 text: qsTr("Cancel")
-                tip: qsTr("Stops it. Mods already in place stay, each one whole; the rest are left as they were.")
+                tip: qsTr("Mods that are already installed stay. The rest aren't changed.")
                 onClicked: Discover.cancel(files.job)
             }
             Button {
@@ -159,7 +159,7 @@ Item {
                 x: 34
                 y: 7
                 width: parent.width - x - actions.width - 12
-                text: file.f.isNew ? qsTr("%1, newly needed").arg(file.f.title) : file.f.title
+                text: file.f.isNew ? qsTr("%1, now required").arg(file.f.title) : file.f.title
                 role: "strong"
                 color: file.f.state === "cancelled" ? Theme.textDim : Theme.text
             }
@@ -177,12 +177,12 @@ Item {
                     case "fetching": return qsTr("%1 of %2").arg(files.sizeText(f.received)).arg(files.sizeText(f.size))
                     case "queued": return versions + "  /  " + qsTr("Waiting its turn")
                     case "paused": return versions + "  /  " + qsTr("Paused")
-                    case "staged": return versions + "  /  " + (f.fromPool ? qsTr("Already on this PC, copied over") : qsTr("Fetched and checked"))
-                    case "placing": return qsTr("Putting it in place")
-                    case "done": return versions + "  /  " + (f.fromPool ? qsTr("In place, copied from this PC") : qsTr("In place"))
-                    case "cancelled": return versions + "  /  " + qsTr("Let go, left as it was")
+                    case "staged": return versions + "  /  " + (f.fromPool ? qsTr("Already on this PC, copied over") : qsTr("Downloaded and checked"))
+                    case "placing": return qsTr("Installing")
+                    case "done": return versions + "  /  " + (f.fromPool ? qsTr("Installed, copied from this PC") : qsTr("Installed"))
+                    case "cancelled": return versions + "  /  " + qsTr("Skipped, not changed")
                     case "browser":
-                    case "failed": return f.problem === "offline" && f.retryIn > 0 ? versions + "  /  " + qsTr("Waits for the internet") : f.problemText + ". " + f.fix + (f.retryIn > 0 ? " " + qsTr("(in %1 s)").arg(f.retryIn) : "")
+                    case "failed": return f.problem === "offline" && f.retryIn > 0 ? versions + "  /  " + qsTr("Waiting for internet") : f.problemText + ". " + f.fix + (f.retryIn > 0 ? " " + qsTr("(in %1 s)").arg(f.retryIn) : "")
                     }
                     return versions
                 }
@@ -216,7 +216,7 @@ Item {
                     visible: file.bad || file.f.state === "browser" || file.f.state === "cancelled"
                     size: "sm"
                     iconName: file.f.state === "browser" ? "external-link" : file.f.problem === "withdrawn" ? "refresh-cw" : "rotate-ccw"
-                    text: file.f.state === "cancelled" ? qsTr("Get it after all") : file.f.fixLabel
+                    text: file.f.state === "cancelled" ? qsTr("Download anyway") : file.f.fixLabel
                     onClicked: {
                         if (file.f.state === "browser")
                             App.openExternal(file.f.url)
@@ -245,7 +245,7 @@ Item {
                     extent: 28
                     iconSize: 14
                     iconName: "x"
-                    tip: qsTr("Leave this one as it is")
+                    tip: qsTr("Skip this one")
                     onClicked: Updates.cancelFile(files.job, file.f.key)
                 }
             }

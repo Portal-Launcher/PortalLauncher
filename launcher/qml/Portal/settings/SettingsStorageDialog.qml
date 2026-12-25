@@ -159,7 +159,7 @@ Dialog {
             if (dlg.tab === "stale" && Storage.staleInstances.length > 0)
                 return qsTr("%1 using %2. Archiving packs each into one smaller file and takes it out of your library.").arg(qsTr("%Ln instances", "", Storage.staleInstances.length)).arg(SettingsText.bytes(Storage.staleBytes))
             if (dlg.tab === "archived" && Storage.archives.length > 0)
-                return qsTr("Kept as one file each in %1. Restore any of them and it returns to your library as it was.").arg(Storage.archiveFolder)
+                return qsTr("Stored as one file each in %1. Restore one to put it back in your library.").arg(Storage.archiveFolder)
             return ""
         }
         color: Theme.textMuted
@@ -277,13 +277,13 @@ Dialog {
             visible: dlg.rows.length === 0
             quiet: dlg.words.length > 0
             iconName: dlg.words.length > 0 ? "search-x" : dlg.tab === "stale" ? "check" : dlg.tab === "archived" ? "archive" : "package-open"
-            title: dlg.words.length > 0 ? qsTr("Nothing is called \"%1\"").arg(dlg.filter.trim())
+            title: dlg.words.length > 0 ? qsTr("No results for \"%1\"").arg(dlg.filter.trim())
                  : dlg.tab === "stale" ? qsTr("Nothing has been left alone that long")
                  : dlg.tab === "archived" ? qsTr("No archives yet")
                  : qsTr("No instances yet")
             detail: dlg.words.length > 0 ? ""
                   : dlg.tab === "stale" ? qsTr("Every instance was played in the last %1 months.").arg(Storage.staleMonths)
-                  : dlg.tab === "archived" ? qsTr("Archive an instance you are not using and it takes less room, and comes back whenever you want it.")
+                  : dlg.tab === "archived" ? qsTr("Archive an instance you aren't using to save space. You can restore it at any time.")
                   : ""
         }
     }

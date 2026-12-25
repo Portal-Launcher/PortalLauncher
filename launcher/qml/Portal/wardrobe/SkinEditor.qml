@@ -590,7 +590,7 @@ Item {
                     Label {
                         visible: editor.recent.length === 0
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Colors you paint with land here")
+                        text: qsTr("Colors you use show up here")
                         role: "small"
                         color: Theme.textDim
                     }

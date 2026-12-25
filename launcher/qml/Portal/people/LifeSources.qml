@@ -15,9 +15,9 @@ Column {
     readonly property var doubts: life.doubts || []
     readonly property var folder: life.folder || ({})
     readonly property var rows: [
-        { icon: "clock", seconds: life.dated || 0, label: qsTr("Timed by Portal"), says: qsTr("Each session, from the day Portal began to write them down.") },
-        { icon: "archive", seconds: life.undated || 0, label: qsTr("From before that"), says: qsTr("What your instances had on their counters. Nothing says when it was, so no year has it. A copied instance counts once.") },
-        { icon: "globe", seconds: life.worlds || 0, label: qsTr("Brought along by worlds"), says: qsTr("Some worlds came here with time already on their own clocks. A world counts once, wherever it lies.") }
+        { icon: "clock", seconds: life.dated || 0, label: qsTr("Timed by Portal"), says: qsTr("Every session since Portal started recording them.") },
+        { icon: "archive", seconds: life.undated || 0, label: qsTr("Older play time"), says: qsTr("From your instances' play time counters. They have no dates, so they aren't part of any year. A copied instance counts once.") },
+        { icon: "globe", seconds: life.worlds || 0, label: qsTr("From imported worlds"), says: qsTr("Some worlds already had play time when they were added to Portal. Each world counts only once.") }
     ].filter(r => r.seconds >= 3600)
     property bool open: false
 
@@ -41,7 +41,7 @@ Column {
 
             Label {
                 id: hands
-                text: qsTr("Hands on the game %1").arg(PeopleWords.hoursLong(sources.life.on || 0))
+                text: qsTr("Active %1").arg(PeopleWords.hoursLong(sources.life.on || 0))
                 role: "strong"
                 tabular: true
             }
@@ -73,7 +73,7 @@ Column {
         }
         Label {
             width: Math.min(parent.width, 640)
-            text: qsTr("Away starts five minutes after your last key, click or stick, or when another window is in front. With a controller Portal can't read, a long quiet counts as neither. All of it counts as played, and no other player sees this.")
+            text: qsTr("Away starts five minutes after your last input, or when another window is in front. If Portal can't read your controller, long stretches without input count as neither. All of it counts as play time, and other players can't see this.")
             role: "small"
             color: Theme.textMuted
             wrapMode: Text.WordWrap
@@ -142,8 +142,8 @@ Column {
     Question {
         visible: (sources.life.unnamed || 0) >= 3600
         name: "lifeClaim"
-        title: qsTr("Are %1 from before yours?").arg(PeopleWords.hoursLong(sources.life.unnamed || 0))
-        detail: qsTr("More than one person has played on this PC, and nothing says who played them. They count for nobody until one of you says so.")
+        title: qsTr("Are %1 of older play time yours?").arg(PeopleWords.hoursLong(sources.life.unnamed || 0))
+        detail: qsTr("More than one person has played on this PC, and there's no record of who played these hours. They aren't counted until one of you claims them.")
         yes: qsTr("They are mine")
         onAgreed: People.claimHours()
     }
@@ -154,7 +154,7 @@ Column {
             required property var modelData
             required property int index
             name: "lifeDoubt-" + index
-            title: modelData.of ? qsTr("%1 looks like a copy of %2").arg(modelData.name).arg(modelData.of) : qsTr("%1 came with hours on it").arg(modelData.name)
+            title: modelData.of ? qsTr("%1 looks like a copy of %2").arg(modelData.name).arg(modelData.of) : qsTr("%1 already had play time when it was added").arg(modelData.name)
             detail: modelData.of ? qsTr("Its %1 are not counted, so that none count twice.").arg(PeopleWords.hoursLong(modelData.seconds))
                                  : qsTr("Its file does not say who played those %1, so they are not counted.").arg(PeopleWords.hoursLong(modelData.seconds))
             yes: modelData.of ? qsTr("Count them too") : qsTr("They are mine")
@@ -245,7 +245,7 @@ Column {
         Label {
             visible: (sources.life.pcs || 0) > 1
             width: parent.width
-            text: qsTr("Together from %1 PCs.").arg(sources.life.pcs)
+            text: qsTr("Combined from %1 PCs.").arg(sources.life.pcs)
             role: "small"
             color: Theme.textMuted
         }

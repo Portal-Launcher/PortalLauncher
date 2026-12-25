@@ -237,7 +237,6 @@ set(Launcher_BUG_TRACKER_URL "https://github.com/Portal-Launcher/PortalLauncher/
 
 # Translations Platform URL
 set(Launcher_TRANSLATIONS_URL "https://github.com/Portal-Launcher/PortalLauncher/tree/main/i18n" CACHE STRING "Where to read how Portal is translated and how to help.")
-set(Launcher_TRANSLATION_FILES_URL "https://i18n.prismlauncher.org/" CACHE STRING "URL for the translations files.")
 
 # Matrix and the subreddit are upstream Prism's communities; Portal users
 # should not be sent there for support. Empty URLs hide the menu entries.

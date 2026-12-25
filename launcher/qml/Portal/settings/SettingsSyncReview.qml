@@ -100,12 +100,12 @@ Dialog {
             spacing: 16
 
             SettingsLink {
-                text: review.words.length > 0 ? qsTr("Tick all shown") : qsTr("Tick all")
+                text: review.words.length > 0 ? qsTr("Select all shown") : qsTr("Select all")
                 onClicked: SettingsSync.setSkipped(review.shownIds, false)
             }
             SettingsLink {
                 objectName: "syncReviewUntickAll"
-                text: review.words.length > 0 ? qsTr("Untick all shown") : qsTr("Untick all")
+                text: review.words.length > 0 ? qsTr("Untick all shown") : qsTr("Deselect all")
                 onClicked: SettingsSync.setSkipped(review.shownIds, true)
             }
         }
@@ -479,7 +479,7 @@ Dialog {
             objectName: "syncReviewApply"
             variant: "primary"
             enabled: SettingsSync.selectedCount > 0
-            text: SettingsSync.selectedCount === 0 ? qsTr("Nothing ticked")
+            text: SettingsSync.selectedCount === 0 ? qsTr("Nothing selected")
                 : SettingsSync.selectedCount === SettingsSync.pendingCount ? qsTr("Sync %1 in %2").arg(qsTr("%Ln settings", "", SettingsSync.selectedCount)).arg(qsTr("%Ln instances", "", review.instanceCount))
                 : qsTr("Sync %1 of %2 settings").arg(SettingsSync.selectedCount).arg(SettingsSync.pendingCount)
             onClicked: {

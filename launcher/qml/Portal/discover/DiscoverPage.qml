@@ -317,8 +317,8 @@ FocusScope {
     readonly property string trouble: showFront ? Storefront.problem : Discover.searchError
     readonly property string errorTitle: page.trouble === "rateLimited" ? qsTr("Searching too fast") : page.trouble === "server" ? qsTr("%1 is having trouble").arg(sourceText) : qsTr("Can't reach %1").arg(sourceText)
     readonly property string errorDetail: page.trouble === "rateLimited" ? showFront ? qsTr("%1 asked us to slow down. Give it a minute, then try again.").arg(sourceText) : qsTr("%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.").arg(sourceText).arg(Discover.retryAfter)
-        : page.trouble === "server" ? qsTr("The service answered with an error, so this one is on their side. It usually clears up within minutes.")
-        : qsTr("Check your connection. Your search and filters are kept, and anything already in the install queue keeps its place.")
+        : page.trouble === "server" ? qsTr("The site had an error. Try again in a few minutes.")
+        : qsTr("Check your connection. Your search, filters and install queue are kept.")
 
     // Active filters, as the chips above the results.
     readonly property var chips: {
@@ -346,11 +346,11 @@ FocusScope {
         if (context !== null && compatOnly)
             out.push({ label: qsTr("Include what doesn't fit %1").arg(context.name), icon: "", run: () => page.compatOnly = false })
         if (categories.length > 0)
-            out.push({ label: categories.length === 1 ? qsTr("Drop %1").arg(Discover.categoryLabel(categories[0])) : qsTr("Drop the categories"), icon: "x", run: () => page.categories = [] })
+            out.push({ label: categories.length === 1 ? qsTr("Remove %1").arg(Discover.categoryLabel(categories[0])) : qsTr("Remove the categories"), icon: "x", run: () => page.categories = [] })
         if (versions.length > 0)
-            out.push({ label: versions.length === 1 ? qsTr("Drop %1").arg(versions[0]) : qsTr("Any game version"), icon: "x", run: () => page.versions = [] })
+            out.push({ label: versions.length === 1 ? qsTr("Remove %1").arg(versions[0]) : qsTr("Any game version"), icon: "x", run: () => page.versions = [] })
         if (loaders.length > 0)
-            out.push({ label: loaders.length === 1 ? qsTr("Drop %1").arg(Discover.loaderLabel(loaders[0])) : qsTr("Any loader"), icon: "x", run: () => page.loaders = [] })
+            out.push({ label: loaders.length === 1 ? qsTr("Remove %1").arg(Discover.loaderLabel(loaders[0])) : qsTr("Any loader"), icon: "x", run: () => page.loaders = [] })
         if (environment !== "" || openSource)
             out.push({ label: qsTr("Clear all filters"), icon: "x", run: () => page.clearFilters() })
         if (source !== "all")
@@ -1069,8 +1069,8 @@ FocusScope {
             if (page.visible)
                 page.openManual(job)
             else
-                App.toast("info", job.kind === "modUpdate" ? qsTr("An update in %1 waits for a file").arg(job.instanceName) : qsTr("%1 needs files from CurseForge").arg(job.title),
-                          job.kind === "modUpdate" ? qsTr("CurseForge gives it out only on its own site. Open Discover to download it.") : qsTr("Open Discover to download them."))
+                App.toast("info", job.kind === "modUpdate" ? qsTr("An update in %1 needs a file").arg(job.instanceName) : qsTr("%1 needs files from CurseForge").arg(job.title),
+                          job.kind === "modUpdate" ? qsTr("It can only be downloaded from CurseForge's site. Open Discover to get it.") : qsTr("Open Discover to download them."))
         }
         function onQueueChanged() {
             if (Discover.queue.length > 0)

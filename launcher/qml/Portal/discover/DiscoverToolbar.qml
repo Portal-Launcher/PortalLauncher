@@ -46,7 +46,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, parent.width - tools.width - (countLabel.visible ? countLabel.width : 0) - countWords.width - 56)
             visible: host.type === "modpack" && !host.busy && !host.failed
-            text: qsTr("Each pack installs as an instance of its own.")
+            text: qsTr("Each modpack installs as its own instance.")
             role: "small"
             color: Theme.textDim
         }

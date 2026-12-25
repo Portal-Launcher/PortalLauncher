@@ -81,7 +81,7 @@ QtObject {
             if (!j)
                 return ""
             if (j.waitingFor === "internet")
-                return qsTr("Goes on by itself once you are back online")
+                return qsTr("Continues when you're back online")
             return j.instanceName !== "" ? qsTr("For %1").arg(j.instanceName) : qsTr("Waiting for its turn")
         case "working":
             if (!j)

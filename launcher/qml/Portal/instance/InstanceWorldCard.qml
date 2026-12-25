@@ -263,7 +263,7 @@ Item {
         Label {
             id: countedNone
             visible: card.showCounted && !figures.ok
-            text: figures.unreadable ? qsTr("Statistics could not be read") : qsTr("Nothing counted yet")
+            text: figures.unreadable ? qsTr("Statistics could not be read") : qsTr("No statistics yet")
             width: Math.max(0, Math.min(implicitWidth, figures.width))
             role: "small"
             color: Theme.textMuted
@@ -359,7 +359,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             extent: 28
             iconName: "users"
-            tip: qsTr("Keep it going together")
+            tip: qsTr("Share world")
             enabled: !card.busy
             onClicked: card.shareRequested()
         }

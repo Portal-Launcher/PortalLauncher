@@ -145,7 +145,7 @@ Item {
                 if (card.owner)
                     return card.pack.lastPush > 0 ? qsTr("Pushed %1").arg(Social.ago(card.pack.lastPush)) : qsTr("Version %1").arg(card.pack.version)
                 if (card.pack.ended)
-                    return qsTr("Not shared with you any more")
+                    return qsTr("No longer shared with you")
                 const by = card.pack.ownerName
                 if (card.pack.updateAvailable) {
                     if (card.pack.update.firstInstall)

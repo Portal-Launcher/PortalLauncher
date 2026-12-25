@@ -227,7 +227,7 @@ function kindLabel(kind) {
     case "placed": return qsTr("Placed")
     case "crafted": return qsTr("Crafted")
     case "used": return qsTr("Used")
-    case "broken": return qsTr("Worn out")
+    case "broken": return qsTr("Broken")
     case "picked_up": return qsTr("Picked up")
     case "dropped": return qsTr("Dropped")
     case "killed": return qsTr("Mobs killed")
@@ -258,7 +258,7 @@ const ways = {
     "crouch": { label: QT_TR_NOOP("Sneaking"), icon: "person-standing" },
     "swim": { label: QT_TR_NOOP("Swimming"), icon: "waves" },
     "walk_on_water": { label: QT_TR_NOOP("On water"), icon: "waves" },
-    "walk_under_water": { label: QT_TR_NOOP("Under water"), icon: "waves" },
+    "walk_under_water": { label: QT_TR_NOOP("Swimming"), icon: "waves" },
     "fly": { label: QT_TR_NOOP("Flying"), icon: "plane" },
     "aviate": { label: QT_TR_NOOP("Gliding"), icon: "feather" },
     "boat": { label: QT_TR_NOOP("By boat"), icon: "sailboat" },
@@ -495,16 +495,16 @@ function serverReach(inst, agentOff, account, counts) {
             return { text: qsTr("Servers are not counted: this instance starts without the Portal agent."), action: "agent" }
     }
     if (!account.signedIn)
-        return { text: qsTr("Servers are counted with a Portal account that keeps your play statistics."), action: "account" }
+        return { text: qsTr("To count servers, use a Portal account with Keep my play statistics turned on."), action: "account" }
     if (!account.keeps)
-        return { text: qsTr("Servers are counted while Keep my play statistics is on."), action: "account" }
+        return { text: qsTr("To count servers, turn on Keep my play statistics."), action: "account" }
     // Only for the account's own player: a game started with another Minecraft account is not counted.
     const who = account.player && account.player.length > 0 ? account.player : ""
     if (inst)
-        return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1. Realms are not counted yet.").arg(who)
-                                      : qsTr("Servers are counted by Portal's helper. Realms are not counted yet."), action: "" }
-    return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1, in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet.").arg(who)
-                                  : qsTr("Servers are counted by Portal's helper in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet."), action: "" }
+        return { text: who.length > 0 ? qsTr("Portal counts servers while you play as %1. Realms aren't counted yet.").arg(who)
+                                      : qsTr("Portal counts servers too. Realms aren't counted yet."), action: "" }
+    return { text: who.length > 0 ? qsTr("Portal counts servers while you play as %1, in the Minecraft versions it was tested with. Instances where it doesn't work say so. Realms aren't counted yet.").arg(who)
+                                  : qsTr("Portal counts servers in the Minecraft versions it was tested with. Instances where it doesn't work say so. Realms aren't counted yet."), action: "" }
 }
 
 // What a row of figures says to a screen reader from its one focus stop: each figure's own words, from the

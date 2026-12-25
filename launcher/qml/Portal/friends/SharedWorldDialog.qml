@@ -91,8 +91,8 @@ Dialog {
                     dialog.problem = problem
                 } else {
                     dialog.close()
-                    App.toast("success", qsTr("%1 is a world you keep going together now").arg(dialog.fresh.name),
-                              dialog.picked === 1 ? qsTr("Your friend hears of it and says yes or no.") : qsTr("Your friends hear of it and say yes or no."))
+                    App.toast("success", qsTr("%1 is now a shared world").arg(dialog.fresh.name),
+                              dialog.picked === 1 ? qsTr("Your friend can accept or decline.") : qsTr("Your friends can accept or decline."))
                 }
             } else if (id === dialog.worldId) {
                 dialog.working = false
@@ -109,10 +109,10 @@ Dialog {
 
     objectName: "sharedWorldDialog"
     width: Math.min(560, roomWide - 48)
-    title: making ? qsTr("Keep %1 going together").arg(fresh.name) : there ? (offered ? qsTr("%1 wants to keep %2 going with you").arg(world.who).arg(world.name) : world.name) : ""
-    subtitle: making ? qsTr("You and your friends take turns: whoever has time opens it, the others come in, and everybody gets what was built. Only one of you has it open at a time.")
+    title: making ? qsTr("Share %1").arg(fresh.name) : there ? (offered ? qsTr("%1 wants to share %2 with you").arg(world.who).arg(world.name) : world.name) : ""
+    subtitle: making ? qsTr("You and your friends take turns hosting the world. The others join whoever has it open, and everyone gets the changes. Only one person can have it open at a time.")
             : !there ? ""
-            : offered ? (world.offered === "carry" ? qsTr("You can carry it on when nobody else is there, or only come in while somebody has it open.") : qsTr("You can come in whenever somebody has it open."))
+            : offered ? (world.offered === "carry" ? qsTr("You can host it when no one else is playing, or only join when someone has it open.") : qsTr("You can join whenever someone has it open."))
             : Words.state(world) + (Words.detail(world, Date.now(), Format.agoInside).length > 0 ? ". " + Words.detail(world, Date.now(), Format.agoInside) : "")
 
     Column {
@@ -153,9 +153,9 @@ Dialog {
 
             Repeater {
                 model: !dialog.offered ? [] : dialog.world.offered === "carry" ? [
-                    { icon: "globe", title: qsTr("Carry it on"), text: dialog.world.bytes > 0 ? qsTr("You get a copy of the world. It takes about %1 here.").arg(Social.bytes(dialog.world.bytes * 2)) : qsTr("You get a copy of the world. It takes about twice its size here.") },
-                    { icon: "door-open", title: qsTr("Only come in"), text: qsTr("Nothing is kept on this PC. You join whoever has it open.") }
-                ] : [{ icon: "door-open", title: qsTr("Come in"), text: qsTr("Nothing is kept on this PC. You join whoever has it open.") }]
+                    { icon: "globe", title: qsTr("Join and host"), text: dialog.world.bytes > 0 ? qsTr("You get a copy of the world. It takes about %1 here.").arg(Social.bytes(dialog.world.bytes * 2)) : qsTr("You get a copy of the world. It takes about twice its size here.") },
+                    { icon: "door-open", title: qsTr("Only join"), text: qsTr("You join when someone has it open. No copy is saved on this PC.") }
+                ] : [{ icon: "door-open", title: qsTr("Join"), text: qsTr("You join when someone has it open. No copy is saved on this PC.") }]
 
                 IconPoint {
                     required property var modelData
@@ -196,7 +196,7 @@ Dialog {
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
             Accessible.role: Accessible.List
-            Accessible.name: qsTr("Who is in it")
+            Accessible.name: qsTr("Members")
 
             SmoothWheel {
                 flickable: list
@@ -242,7 +242,7 @@ Dialog {
                         color: row.stranger ? Theme.warning : Theme.textMuted
                         text: row.stranger ? qsTr("Not your friend yet, so you can't join each other")
                             : row.member ? Words.person(row.member, dialog.world.number)
-                            : row.may === "carry" ? qsTr("Gets a copy, and can open it without you") : row.may === "play" ? qsTr("Joins while somebody has it open") : ""
+                            : row.may === "carry" ? qsTr("Gets a copy and can host without you") : row.may === "play" ? qsTr("Can join when someone has it open") : ""
                     }
                 }
                 Select {
@@ -252,9 +252,9 @@ Dialog {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     width: 156
-                    model: [qsTr("Not in it"), qsTr("May come in"), qsTr("May carry it on")]
+                    model: [qsTr("No access"), qsTr("Can join"), qsTr("Can host")]
                     currentIndex: row.may === "carry" ? 2 : row.may === "play" ? 1 : 0
-                    Accessible.name: qsTr("What %1 may do").arg(row.modelData.name)
+                    Accessible.name: qsTr("What %1 can do").arg(row.modelData.name)
                     onActivated: index => {
                         dialog.choose(row.modelData, index === 2 ? "carry" : index === 1 ? "play" : "")
                         // It shows what is in force, and that is what the service says.
@@ -295,7 +295,7 @@ Dialog {
                 x: 56
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 56 - hintGo.width - 12
-                text: qsTr("With Google Drive connected, they can also play on while your PC is off.")
+                text: qsTr("Connect Google Drive so they can play while your PC is off.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -313,7 +313,7 @@ Dialog {
         Label {
             visible: dialog.there && !dialog.world.mine && dialog.world.carries && dialog.world.shelfless && SharedWorlds.drive.state === "connected"
             width: parent.width
-            text: dialog.there ? qsTr("%1 hasn't connected Google Drive yet. Until then it only travels while both PCs are on.").arg(dialog.world.ownerName) : ""
+            text: dialog.there ? qsTr("%1 hasn't connected Google Drive yet. Until then the world only syncs while both PCs are on.").arg(dialog.world.ownerName) : ""
             role: "small"
             color: Theme.textMuted
             wrapMode: Text.WordWrap
@@ -327,7 +327,7 @@ Dialog {
             spacing: 2
 
             Label {
-                text: qsTr("Left out when somebody went on")
+                text: qsTr("Saves that were left out")
                 role: "strong"
                 bottomPadding: 4
             }
@@ -353,7 +353,7 @@ Dialog {
                         x: 56
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 56 - putBack.width - 12
-                        text: qsTr("%Ln evenings, the last %1", "", left.modelData.saves).arg(Format.agoInside(left.modelData.at))
+                        text: qsTr("%Ln saves, the last %1", "", left.modelData.saves).arg(Format.agoInside(left.modelData.at))
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -365,7 +365,7 @@ Dialog {
                         anchors.verticalCenter: parent.verticalCenter
                         size: "sm"
                         variant: "ghost"
-                        text: qsTr("Put back")
+                        text: qsTr("Restore")
                         enabled: dialog.there && (dialog.world.state === "free" || dialog.world.state === "missing" || dialog.world.state === "getting")
                         onClicked: dialog.askRequested(dialog.worldId, "undo", left.modelData)
                     }
@@ -380,7 +380,7 @@ Dialog {
             spacing: 2
 
             Label {
-                text: qsTr("Earlier evenings")
+                text: qsTr("Earlier saves")
                 role: "heading"
                 topPadding: 8
                 bottomPadding: 6
@@ -415,7 +415,7 @@ Dialog {
                         anchors.verticalCenter: parent.verticalCenter
                         size: "sm"
                         variant: "ghost"
-                        text: qsTr("Go back to it")
+                        text: qsTr("Restore")
                         enabled: dialog.world.state === "free"
                         onClicked: dialog.askRequested(dialog.worldId, "back", evening.modelData)
                     }
@@ -429,8 +429,8 @@ Dialog {
             visible: dialog.anyCarries && dialog.mayChange
             width: parent ? parent.width : 0
             text: dialog.making && dialog.fresh.size > 0
-                  ? qsTr("Everybody who may carry it on gets a copy of the world, and could keep it. It takes about %1 more on this PC.").arg(Social.bytes(dialog.fresh.size))
-                  : qsTr("Everybody who may carry it on gets a copy of the world, and could keep it.")
+                  ? qsTr("Everyone who can host gets a copy of the world and can keep it. It takes about %1 more on this PC.").arg(Social.bytes(dialog.fresh.size))
+                  : qsTr("Everyone who can host gets a copy of the world and can keep it.")
             role: "small"
             color: Theme.textMuted
             wrapMode: Text.WordWrap
@@ -465,14 +465,14 @@ Dialog {
         Button {
             visible: dialog.offered
             variant: dialog.offered && dialog.world.offered === "carry" ? "secondary" : "primary"
-            text: dialog.offered && dialog.world.offered === "carry" ? qsTr("Only come in") : qsTr("Count me in")
+            text: dialog.offered && dialog.world.offered === "carry" ? qsTr("Only join") : qsTr("Accept")
             onClicked: SharedWorlds.agree(dialog.worldId, true, false)
         },
         Button {
             objectName: "sharedWorldCarry"
             visible: dialog.offered && dialog.world.offered === "carry"
             variant: "primary"
-            text: qsTr("Carry it on")
+            text: qsTr("Join and host")
             onClicked: SharedWorlds.agree(dialog.worldId, true, true)
         },
         Button {
@@ -487,7 +487,7 @@ Dialog {
             iconName: "users"
             busy: dialog.working
             enabled: dialog.picked > 0 && !dialog.working
-            text: qsTr("Keep it going together")
+            text: qsTr("Share world")
             onClicked: {
                 dialog.problem = ""
                 dialog.working = true

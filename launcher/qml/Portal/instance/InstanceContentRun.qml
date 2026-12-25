@@ -38,12 +38,12 @@ Dialog {
         if (!j)
             return ""
         if (j.waitingFor === "game")
-            return qsTr("The new files are fetched and checked. They go in as soon as the game is closed; nothing has been touched yet.")
+            return qsTr("The new files are downloaded and will be installed when the game closes.")
         if (j.waitingFor === "internet" && j.phase !== "done" && j.phase !== "failed")
-            return qsTr("What is fetched already is kept. The rest follows by itself once you are back online, and nothing in the instance has been touched.")
+            return qsTr("Files already downloaded are kept, and the rest download when you're back online. Nothing in the instance has changed yet.")
         if (j.phase === "done" || j.phase === "failed")
-            return j.doneFiles > 0 ? qsTr("History on the Content tab puts every one of them back in one step.") : qsTr("The instance is exactly as it was.")
-        return qsTr("Each file is fetched and checked first; a mod's old file is only set aside once its new one is ready. A failure or a cancel leaves that mod as it was.")
+            return j.doneFiles > 0 ? qsTr("You can undo this from History on the Content tab.") : qsTr("Nothing in the instance was changed.")
+        return qsTr("Each file is downloaded and checked before it replaces the old one. If an update fails or you cancel it, that mod doesn't change.")
     }
 
     DiscoverQueueFiles {

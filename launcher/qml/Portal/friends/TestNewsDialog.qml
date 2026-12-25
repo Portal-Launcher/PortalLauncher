@@ -36,7 +36,7 @@ Dialog {
 
                 Label {
                     width: parent.width
-                    text: one.modelData.me ? qsTr("From you") : one.modelData.by.length > 0 ? qsTr("From %1").arg(one.modelData.by) : qsTr("From somebody you don't know")
+                    text: one.modelData.me ? qsTr("From you") : one.modelData.by.length > 0 ? qsTr("From %1").arg(one.modelData.by) : qsTr("From someone you don't know")
                     role: "title"
                 }
                 Label {
@@ -68,7 +68,7 @@ Dialog {
             objectName: "testNewsGet"
             variant: "primary"
             iconName: "download"
-            text: qsTr("Get them")
+            text: qsTr("Update")
             onClicked: {
                 Crew.bring(dialog.instanceId, dialog.test.newest)
                 dialog.close()

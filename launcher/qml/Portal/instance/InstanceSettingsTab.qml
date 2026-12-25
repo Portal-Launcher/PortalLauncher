@@ -342,7 +342,7 @@ Item {
                 SettingsFact {
                     label: qsTr("Memory")
                     value: tab.gigabytes(tab.prefs.memoryMb)
-                    detail: tab.prefs.own.memoryMb === true ? qsTr("Its own. Settings gives %1.").arg(tab.gigabytes(tab.prefs.memoryDefaultMb))
+                    detail: tab.prefs.own.memoryMb === true ? qsTr("Set for this instance. Settings has %1.").arg(tab.gigabytes(tab.prefs.memoryDefaultMb))
                                                             : qsTr("From Settings")
                     valueColor: tab.prefs.own.memoryMb === true ? Theme.accentText : Theme.text
                     meter: Rectangle {
@@ -404,7 +404,7 @@ Item {
                     width: parent.width - advancedSwitch.width - 22
                     anchors.verticalCenter: parent.verticalCenter
                     text: tab.busy ? qsTr("The game is open. Changes here take effect the next time you launch.")
-                                   : qsTr("Change a row and it is set for this instance only. The arrow beside it goes back to Settings.")
+                                   : qsTr("Changes here only apply to this instance. The arrow beside a setting goes back to the one in Settings.")
                     color: tab.busy ? Theme.warning : Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -443,7 +443,7 @@ Item {
                 }
                 InstanceSettingRow {
                     title: qsTr("Group")
-                    detail: qsTr("Where it sits in your library.")
+                    detail: qsTr("Its group in your library.")
 
                     Select {
                         id: groupSelect
@@ -522,8 +522,8 @@ Item {
                     id: newestRow
                     key: "stayOnNewest"
                     kind: "toggle"
-                    title: qsTr("Always move to the newest Minecraft")
-                    detail: qsTr("Before each launch Portal looks for a newer Minecraft and moves this instance to it. Mods are not updated along with it, so this suits instances without mods.")
+                    title: qsTr("Always update to the newest Minecraft")
+                    detail: qsTr("Before each launch, Portal moves this instance to the newest Minecraft version. Mods aren't updated, so this is best for instances without mods.")
                 }
                 InstanceSettingRow {
                     key: "newestKind"
@@ -543,7 +543,7 @@ Item {
                     stacked: true
                     present: tab.prefs.has("components")
                     title: qsTr("Components")
-                    detail: qsTr("What this instance is put together from, in the order it is loaded. Changing a version here skips the checks that Change above makes.")
+                    detail: qsTr("The parts of this instance, in the order they load. Changing a version here skips the checks that Change above makes.")
 
                     Column {
                         width: partsRow.slotWidth
@@ -684,7 +684,7 @@ Item {
                                                 enabled: part.modelData.canRevert && !tab.busy
                                                 onTriggered: {
                                                     const one = part.modelData
-                                                    tab.host.confirm(qsTr("Revert \"%1\"?").arg(one.name), qsTr("Everything you changed in its file is thrown away for the description the launcher ships. This cannot be undone."),
+                                                    tab.host.confirm(qsTr("Revert \"%1\"?").arg(one.name), qsTr("Your changes to its file are deleted and replaced with the original. This can't be undone."),
                                                                      qsTr("Revert"), () => tab.parts.revert(one.uid))
                                                 }
                                             }
@@ -893,26 +893,26 @@ Item {
                     kind: "toggle"
                     present: tab.prefs.has("playTime")
                     title: qsTr("Keep track of play time")
-                    detail: qsTr("Off, the hours played in this instance stop where they are.")
+                    detail: qsTr("When this is off, time played in this instance isn't counted.")
                 }
                 InstanceSettingRow {
                     key: "countPlayTime"
                     kind: "toggle"
                     present: tab.prefs.has("playTime")
                     title: qsTr("Count toward your total play time")
-                    detail: qsTr("The total under Settings, General adds up every instance that counts. Off for a test or a server instance you leave running.")
+                    detail: qsTr("Includes this instance in the total under Settings, General. Turn it off for a test or a server instance you leave running.")
                 }
                 InstanceSettingRow {
                     key: "discordHidden"
                     kind: "toggle"
                     title: qsTr("Hide from Discord")
-                    detail: qsTr("While you play this instance, friends on Discord see nothing from Portal, not even that the launcher is open.")
+                    detail: qsTr("Friends on Discord won't see that you're playing this instance or that Portal is open.")
                 }
                 InstanceSettingRow {
                     key: "noPortalAgent"
                     kind: "toggle"
-                    title: qsTr("No Portal agent")
-                    detail: qsTr("Minecraft starts without the small helper that keeps your statistics on servers. Worlds on this PC are still counted.")
+                    title: qsTr("Start without the Portal agent")
+                    detail: qsTr("Your statistics on servers aren't recorded. Worlds on this PC still are.")
                 }
             }
 
@@ -927,7 +927,7 @@ Item {
                     defaultText: tab.gigabytes(tab.prefs.memoryDefaultMb)
                     describe: values => tab.gigabytes(values[0])
                     title: qsTr("Memory")
-                    detail: qsTr("How much RAM Minecraft may use. More is not always better: past what the pack needs, Java only spends longer tidying up.")
+                    detail: qsTr("How much RAM Minecraft can use. Giving it more than the pack needs can make the game slower.")
 
                     Item {
                         width: memoryRow.slotWidth
@@ -1010,8 +1010,8 @@ Item {
                     unit: qsTr("MB")
                     from: 128
                     to: Math.max(128, tab.prefs.memoryMb)
-                    title: qsTr("Memory to start with")
-                    detail: qsTr("What Java takes at launch, before it grows to the amount set under Memory.")
+                    title: qsTr("Starting memory")
+                    detail: qsTr("How much memory Java takes at launch. It can grow to the amount set under Memory.")
                 }
                 InstanceSettingRow {
                     key: "lowMemoryWarning"
@@ -1027,8 +1027,8 @@ Item {
                     own: tab.prefs.own.java === true
                     defaultText: tab.prefs.javaDefaultText
                     title: qsTr("Java")
-                    detail: own && tab.prefs.javaMissing ? qsTr("The Java picked here is not there any more, so the game cannot start with it. Pick another, or the arrow goes back to the one in Settings.")
-                          : own && javaRow.listed.length === 0 && !tab.prefs.javaScanning ? qsTr("No Java was found on this PC. Browse to one, or the arrow goes back to the one in Settings.")
+                    detail: own && tab.prefs.javaMissing ? qsTr("The Java chosen here is missing, so the game can't start. Choose another, or use the arrow to go back to the one in Settings.")
+                          : own && javaRow.listed.length === 0 && !tab.prefs.javaScanning ? qsTr("No Java was found on this PC. Browse for one, or use the arrow to go back to the one in Settings.")
                           : own ? qsTr("This instance always starts with the Java picked here. Portal will not update or replace it.")
                                 : tab.prefs.javaManaged && tab.prefs.javaDefaultText === qsTr("managed by Portal") ? qsTr("Portal picks the right Java for this version of Minecraft and keeps it up to date.")
                                 : qsTr("Uses the Java chosen in Settings.")
@@ -1189,7 +1189,7 @@ Item {
                     keptIn: qsTr("In game options")
                     detail: tab.options.graphics.length === 0 ? qsTr("Start the game once, then you can choose between OpenGL and Vulkan here.")
                           : tab.options.locked ? qsTr("Close the game to change this.")
-                          : qsTr("What Minecraft draws with. Vulkan is newer; OpenGL is the one to try when the picture is wrong or a mod asks for it.")
+                          : qsTr("What Minecraft uses to draw the game. Vulkan is newer. Try OpenGL if the picture looks wrong or a mod needs it.")
                     dimmed: tab.options.graphics.length === 0 || tab.options.locked
 
                     Segmented {
@@ -1210,7 +1210,7 @@ Item {
                     own: tab.prefs.boostOwn
                     defaultText: tab.prefs.boostDefault ? qsTr("on") : qsTr("off")
                     title: qsTr("Runtime boost")
-                    detail: qsTr("Portal Runtime tunes how Java and the game's process run this instance, and times each launch. Turn it off to rule it out when a mod misbehaves.")
+                    detail: qsTr("Portal Runtime tunes how Java runs this instance and times each launch. Turn it off to check if it's causing a problem with a mod.")
                     toggle: boostSwitch
                     onResetRequested: tab.prefs.resetOwn(["boost"])
 
@@ -1232,7 +1232,7 @@ Item {
                     key: "gcTuning"
                     kind: "toggle"
                     title: qsTr("Steadier frames")
-                    detail: dimmed ? qsTr("The boost picks the garbage collector itself while it is on.")
+                    detail: dimmed ? qsTr("Runtime boost chooses the garbage collector while it's on.")
                                    : qsTr("A garbage collector set up for short pauses instead of raw throughput.")
                     // Portal Runtime's Java arguments take the place of this preset.
                     dimmed: tab.host.detail.has("boost") && tab.prefs.boost
@@ -1303,13 +1303,13 @@ Item {
 
                 Group {
                     title: qsTr("Sync")
-                    note: qsTr("Settings sync keeps the game's own settings the same across your instances. Which kinds are shared is chosen once in Settings.")
+                    note: qsTr("Settings sync keeps Minecraft's settings the same across your instances. Choose what to sync in Settings.")
 
                     InstanceSettingRow {
-                        title: qsTr("Take part in settings sync")
+                        title: qsTr("Sync game settings")
                         detail: !SettingsSync.enabled ? qsTr("Settings sync is switched off.")
-                              : tab.syncMember ? qsTr("Changes made in the game reach the other instances, and theirs reach this one.")
-                              : qsTr("This instance keeps its own settings. The others keep syncing without it.")
+                              : tab.syncMember ? qsTr("Settings you change in the game sync with your other instances.")
+                              : qsTr("This instance keeps its own settings.")
 
                         Button {
                             objectName: "openSyncSettings"
@@ -1326,7 +1326,7 @@ Item {
                                 tab.setSyncMember(checked)
                                 checked = Qt.binding(() => tab.syncMember)
                             }
-                            Accessible.name: qsTr("Take part in settings sync")
+                            Accessible.name: qsTr("Sync game settings")
                         }
                     }
 
@@ -1343,7 +1343,7 @@ Item {
                             advanced: true
                             title: qsTr("Share %1").arg(modelData.title.charAt(0).toLowerCase() + modelData.title.slice(1))
                             detail: !shared ? qsTr("Off for every instance. Turn it on in Settings to use it here.")
-                                  : !tab.syncMember ? qsTr("This instance is not taking part in settings sync.")
+                                  : !tab.syncMember ? qsTr("Settings sync is off for this instance.")
                                   : modelData.detail
                             dimmed: !tab.syncMember || !shared
                             toggle: kindSwitch
@@ -1374,7 +1374,7 @@ Item {
                     mono: true
                     fieldWidth: 340
                     title: qsTr("Before the instance is read")
-                    detail: qsTr("Runs first of all, before Portal looks at the instance's files.")
+                    detail: qsTr("Runs first, before Portal reads the instance's files.")
                 }
                 InstanceSettingRow {
                     objectName: "preLaunchRow"
@@ -1429,7 +1429,7 @@ Item {
                     key: "onlineFixes"
                     kind: "toggle"
                     title: qsTr("Fix skins and sounds in very old versions")
-                    detail: qsTr("For Minecraft from before 1.6, which asks servers that are long gone.")
+                    detail: qsTr("For Minecraft versions before 1.6, which use servers that no longer exist.")
                 }
                 InstanceSettingRow {
                     id: packsRow
@@ -1445,7 +1445,7 @@ Item {
                         font.family: Theme.fontMono
                         font.pixelSize: 12
                         text: tab.prefs.values.dataPacksPath ?? ""
-                        placeholderText: qsTr("Folder, from the game folder")
+                        placeholderText: qsTr("Folder inside the game folder")
                         onEditingFinished: tab.prefs.set("dataPacksPath", text)
                         Accessible.name: qsTr("Data packs folder")
                     }
@@ -1585,7 +1585,7 @@ Item {
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Asking for the versions")
+                    text: qsTr("Loading versions")
                     color: Theme.textMuted
                 }
             }

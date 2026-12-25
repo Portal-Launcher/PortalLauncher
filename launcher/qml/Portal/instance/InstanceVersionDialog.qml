@@ -57,7 +57,7 @@ Dialog {
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: dialog.item ? qsTr("Asking for the versions of %1").arg(dialog.item.name) : ""
+                text: dialog.item ? qsTr("Loading versions of %1").arg(dialog.item.name) : ""
                 color: Theme.textMuted
             }
         }

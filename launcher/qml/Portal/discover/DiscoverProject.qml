@@ -893,8 +893,8 @@ FocusScope {
         title: view.missing ? qsTr("Project not found") : qsTr("Can't load this page")
         detail: view.missing ? qsTr("It may have been removed or renamed, or the link points to the wrong place.")
             : Discover.projectError === "rateLimited" ? qsTr("The site asked us to slow down. Try again in a moment.")
-            : Discover.projectError === "server" ? qsTr("The site answered with an error, so this one is on their side. It usually clears up within minutes.")
-            : view.bare ? qsTr("Check your connection and try again.") : qsTr("Check your connection. The header above is what the search already knew.")
+            : Discover.projectError === "server" ? qsTr("The site had an error. Try again in a few minutes.")
+            : view.bare ? qsTr("Check your connection and try again.") : qsTr("Check your connection. Only the basics from the search are shown.")
 
         Button {
             objectName: "projectRetry"

@@ -2705,8 +2705,8 @@ class PortalAccountTest : public QObject {
         const QVariantList empty = PortalAccount::heldWords(QJsonObject{ { "name", "Steve" }, { "prefs", QJsonObject{ { "stats", false }, { "help", QJsonValue::Null } } } }, {}, {}, {}, {});
         QCOMPARE(empty.size(), full.size());
         QCOMPARE(what(empty, 4), QString("Nothing"));
-        QCOMPARE(what(empty, 6), QString("Nothing, and they are turned off"));
-        QCOMPARE(what(empty, 7), QString("Nothing, and it is not turned on"));
+        QCOMPARE(what(empty, 6), QString("Nothing (turned off)"));
+        QCOMPARE(what(empty, 7), QString("Nothing (not turned on)"));
     }
 
     // ---- one PC, several accounts; several PCs, one account

@@ -37,7 +37,6 @@
 #include "TranslationsModel.h"
 
 #include <QCoreApplication>
-#include <QCryptographicHash>
 #include <QDebug>
 #include <QDir>
 #include <QElapsedTimer>
@@ -56,11 +55,7 @@
 #include <utility>
 #include <vector>
 
-#include "BuildConfig.h"
 #include "FileSystem.h"
-#include "Json.h"
-#include "net/ChecksumValidator.h"
-#include "net/NetJob.h"
 
 #include "POTranslator.h"
 
@@ -70,11 +65,9 @@
 static constexpr QLatin1String g_defaultLangCode("en_US");
 
 namespace {
-enum class FileType : std::uint8_t { None, Qm, Po };
-
-// A language with less of Portal than this is listed, with how much it has, but never picked for anybody by itself:
-// a window that is half one language and half English reads worse than English alone.
-constexpr double AutoPickPercent = 90.0;
+// Portal offers a language once it is this complete, and not before: a window that is half one language and half English
+// reads worse than English alone. A little under all of it, so a sentence added since does not take the language away.
+constexpr double CompletePercent = 90.0;
 
 // Qt's own words come in a file per module; these are the ones Portal's windows show.
 const QStringList QtModules = { QStringLiteral("qtbase"), QStringLiteral("qtdeclarative"), QStringLiteral("qtwebengine") };
@@ -105,35 +98,7 @@ struct Language {
     {
         if (!name.isEmpty())
             return name;
-        QString result;
-        if (key == "es_UY") {
-            result = u8"Español de Latinoamérica";
-        } else if (key == "es_AR") {
-            result = u8"Español de Argentina";
-        } else if (key == "en_NZ") {
-            result = u8"New Zealand English";  // No idea why qt translates this to just english and not to New Zealand English
-        } else if (key == "en@pirate" || key == "en_US@pirate") {
-            result = u8"Tongue of the High Seas";
-        } else if (key == "en@uwu" || key == "en_US@uwu") {
-            result = u8"Cute Engwish";
-        } else if (key == "tok") {
-            result = u8"toki pona";
-        } else if (key == "uz") {
-            result = u8"Özbekça";
-        } else if (key == "zh_Hant_HK") {
-            result = u8"繁體中文 (香港)";
-        } else if (key == "nan") {
-            result = u8"閩南語";  // Using traditional Chinese script. Not sure if we should use simplified instead?
-        } else {
-            result = locale.nativeLanguageName();
-            // Two of a language's countries would read the same (Português, Português); Qt already tells some apart
-            // itself (British English), and those keep their own name.
-            const QString territory = locale.nativeTerritoryName();
-            if (!territory.isEmpty() && key.contains('_') && !key.contains('@') &&
-                result == QLocale(locale.language()).nativeLanguageName())
-                result = QStringLiteral("%1 (%2)").arg(result, territory);
-        }
-
+        QString result = locale.nativeLanguageName();
         if (result.isEmpty()) {
             result = key;
         }
@@ -149,7 +114,7 @@ struct Language {
         return 100.0 * static_cast<double>(translated) / static_cast<double>(total);
     }
 
-    bool complete() const { return percentTranslated() >= AutoPickPercent; }
+    bool complete() const { return percentTranslated() >= CompletePercent; }
 
     QString key;
     QLocale locale;
@@ -160,11 +125,8 @@ struct Language {
     unsigned translated = 0;
     unsigned total = 0;
 
-    // a community language's file, from Prism's translations index
-    QString fileName;
-    std::size_t fileSize = 0;
-    QString fileSha1;
-    FileType localFileType = FileType::None;
+    // Somebody working on this translation put a .po file beside the launcher.
+    bool localFile = false;
 };
 
 namespace {
@@ -224,7 +186,8 @@ struct Catalog {
     QMultiHash<QString, QString> also;
 };
 
-// Every language Portal knows, from the two files built into it. Read in well under a millisecond.
+// Every language Portal offers, from the two files built into it: those that are finished. The others in the list are
+// there for translators to start from. Read in well under a millisecond.
 Catalog readCatalog()
 {
     Catalog catalog;
@@ -242,7 +205,8 @@ Catalog readCatalog()
         lang.total = static_cast<unsigned>(counts.value(QStringLiteral("total")).toInt());
         for (const QJsonValue& alias : entry.value(QStringLiteral("also")).toArray())
             catalog.also.insert(alias.toString(), lang.key);
-        catalog.languages.append(lang);
+        if (lang.key == g_defaultLangCode || (lang.bundled && lang.complete()))
+            catalog.languages.append(lang);
     }
     if (std::ranges::none_of(catalog.languages, [](const Language& l) { return l.key == g_defaultLangCode; })) {
         Language english(g_defaultLangCode);
@@ -252,12 +216,11 @@ Catalog readCatalog()
     return catalog;
 }
 
-QStringList autoPickable(const QList<Language>& languages)
+QStringList codesOf(const QList<Language>& languages)
 {
     QStringList codes;
     for (const Language& l : languages)
-        if (l.key == g_defaultLangCode || (l.bundled && l.complete()))
-            codes.append(l.key);
+        codes.append(l.key);
     return codes;
 }
 }  // namespace
@@ -350,7 +313,7 @@ void TranslationsModel::installEarly()
     QElapsedTimer timer;
     timer.start();
     const Catalog catalog = readCatalog();
-    QString code = bestMatch(systemWanted(), autoPickable(catalog.languages), catalog.also);
+    QString code = bestMatch(systemWanted(), codesOf(catalog.languages), catalog.also);
     if (code.isEmpty())
         code = g_defaultLangCode;
     Installed& installed = early();
@@ -372,14 +335,6 @@ struct TranslationsModel::Private {
     bool m_followSystem = true;
     Installed m_installed;
 
-    Net::Request* m_indexTask = nullptr;
-    bool m_indexLoaded = false;
-    QString m_afterIndex;
-    QString m_downloadingTranslation;
-    NetJob::Ptr m_downloadJob;
-    NetJob::Ptr m_indexJob;
-    QString m_nextDownload;
-
     QFileSystemWatcher* watcher = nullptr;
 };
 
@@ -395,10 +350,10 @@ TranslationsModel::TranslationsModel(const QString& path, QObject* parent) : QAb
     early() = Installed{};
 
     const QString saved = APPLICATION->settings()->get("Language").toString();
+    // One of Prism Launcher's partly translated languages, from when Portal still offered them: the PC's from now on.
+    if (!saved.isEmpty() && findLanguage(saved) == d->m_languages.end())
+        APPLICATION->settings()->set("Language", QString());
     selectLanguage(saved);
-    // A language that comes from Prism's translations is checked for a newer file once a start, in the background.
-    if (auto lang = findLanguageAsOptional(d->m_selectedLanguage); lang && !lang->bundled)
-        updateLanguage(lang->key);
 
     d->watcher = new QFileSystemWatcher(this);
     connect(d->watcher, &QFileSystemWatcher::directoryChanged, this, &TranslationsModel::translationDirChanged);
@@ -411,12 +366,8 @@ TranslationsModel::~TranslationsModel() = default;
 void TranslationsModel::loadCatalog()
 {
     Catalog catalog = readCatalog();
-    // Portal's own languages first, then the rest; by name within each, the way they are written.
-    std::ranges::stable_sort(catalog.languages, [](const Language& a, const Language& b) {
-        if (a.bundled != b.bundled)
-            return a.bundled;
-        return QString::localeAwareCompare(a.languageName(), b.languageName()) < 0;
-    });
+    // By name, the way they are written.
+    std::ranges::stable_sort(catalog.languages, [](const Language& a, const Language& b) { return QString::localeAwareCompare(a.languageName(), b.languageName()) < 0; });
     beginResetModel();
     d->m_languages = catalog.languages;
     d->m_also = catalog.also;
@@ -426,94 +377,23 @@ void TranslationsModel::loadCatalog()
 void TranslationsModel::translationDirChanged(const QString& path)
 {
     qDebug() << "Translations folder changed:" << path;
+    const auto before = findLanguageAsOptional(d->m_selectedLanguage);
+    const bool hadFile = before && before->localFile;
     reloadLocalFiles();
-    // a file for the language in use came in or changed: read it again
-    if (auto lang = findLanguageAsOptional(d->m_selectedLanguage); lang && !lang->bundled) {
+    // a file for the language in use came in, changed or went: read it again
+    if (auto lang = findLanguageAsOptional(d->m_selectedLanguage); lang && (lang->localFile || hadFile)) {
         d->m_installed.code.clear();
         selectLanguage(d->m_followSystem ? QString() : d->m_selectedLanguage);
     }
 }
 
-void TranslationsModel::indexReceived()
-{
-    qDebug() << "Got the translations index";
-    d->m_indexJob.reset();
-    d->m_indexLoaded = true;
-    reloadLocalFiles();
-    if (!d->m_afterIndex.isEmpty()) {
-        const QString key = std::exchange(d->m_afterIndex, QString());
-        downloadTranslation(key);
-    }
-}
-
-namespace {
-// Prism's index: which file each language is in, its size and checksum.
-void readIndex(const QString& path, QList<Language>& languages)
-{
-    auto parse = [&languages, &path] -> Result<> {
-        TRY_INTO(const auto& doc, Json::requireObject(path))
-
-        TRY_INTO(const auto& fileType, Json::requireString(doc, "file_type"))
-        if (fileType != "MMC-TRANSLATION-INDEX") {
-            return std::unexpected("index file is of unknown file type " + fileType);
-        }
-        TRY_INTO(const auto& version, Json::requireInteger(doc, "version"))
-        if (version > 2) {
-            return std::unexpected(QString("index file is of unknown format version %1").arg(version));
-        }
-        TRY_INTO(const auto& langObjs, Json::requireObject(doc, "languages"))
-        for (auto iter = langObjs.begin(); iter != langObjs.end(); ++iter) {
-            auto found = std::ranges::find_if(languages, [&](const Language& l) { return l.key == iter.key(); });
-            // Portal's own languages are built in: Prism's file for one of them would only be older words.
-            if (found == languages.end() || found->bundled)
-                continue;
-            TRY_INTO(const auto& langObj, Json::requireObject(iter.value()))
-            TRY_INTO(found->fileName, Json::requireString(langObj, "file"))
-            TRY_INTO(found->fileSha1, Json::requireString(langObj, "sha1"))
-            TRY_INTO(found->fileSize, Json::requireInteger(langObj, "size"))
-        }
-        return {};
-    };
-    if (auto res = parse(); !res) {
-        qCritical() << "The translations index could not be read:" << res.error();
-    }
-}
-}  // namespace
-
 void TranslationsModel::reloadLocalFiles()
 {
-    const auto indexPath = d->m_dir.absoluteFilePath("index_v2.json");
-    if (QFileInfo::exists(indexPath))
-        readIndex(indexPath, d->m_languages);
-
     for (Language& l : d->m_languages)
-        if (!l.bundled)
-            l.localFileType = FileType::None;
-    const auto entries = d->m_dir.entryInfoList({ "mmc_*.qm", "*.po" }, QDir::Files | QDir::NoDotAndDotDot);
-    for (const auto& entry : entries) {
-        QString langCode;
-        FileType fileType = FileType::None;
-        if (entry.completeSuffix() == "qm") {
-            langCode = entry.baseName().remove(0, 4);
-            fileType = FileType::Qm;
-        } else if (entry.completeSuffix() == "po") {
-            langCode = entry.baseName();
-            fileType = FileType::Po;
-        } else {
-            continue;
-        }
-        auto found = findLanguage(langCode);
-        if (found != d->m_languages.end()) {
-            // A .po beside the launcher is somebody working on a translation: it wins over what is built in.
-            if (!found->bundled || fileType == FileType::Po)
-                found->localFileType = std::max(fileType, found->localFileType);
-        } else if (fileType == FileType::Po) {
-            Language local(langCode);
-            local.localFileType = FileType::Po;
-            beginInsertRows({}, d->m_languages.size(), d->m_languages.size());
-            d->m_languages.append(local);
-            endInsertRows();
-        }
+        l.localFile = false;
+    for (const auto& entry : d->m_dir.entryInfoList({ "*.po" }, QDir::Files | QDir::NoDotAndDotDot)) {
+        if (auto found = findLanguage(entry.baseName()); found != d->m_languages.end())
+            found->localFile = true;
     }
     emit dataChanged(index(0, 0), index(d->m_languages.size() - 1, 1));
 }
@@ -610,7 +490,7 @@ std::optional<Language> TranslationsModel::findLanguageAsOptional(const QString&
 
 QString TranslationsModel::systemLanguage() const
 {
-    const QString code = bestMatch(systemWanted(), autoPickable(d->m_languages), d->m_also);
+    const QString code = bestMatch(systemWanted(), codesOf(d->m_languages), d->m_also);
     return code.isEmpty() ? QString(g_defaultLangCode) : code;
 }
 
@@ -624,9 +504,7 @@ QVariantList TranslationsModel::languageList() const
     QVariantList list;
     for (const Language& l : d->m_languages)
         list.append(QVariantMap{ { "code", l.key },
-                                 { "name", l.languageName() },
-                                 { "percent", qRound(l.percentTranslated()) },
-                                 { "complete", l.bundled && l.complete() } });
+                                 { "name", l.languageName() } });
     return list;
 }
 
@@ -668,22 +546,9 @@ bool TranslationsModel::selectLanguage(QString key) const
     useFontsOf(langCode);
     d->m_installed.remove();
     bool successful = true;
-    if (langPtr && langPtr->bundled && langPtr->localFileType != FileType::Po) {
-        putBuiltIn(d->m_installed, langCode);
-    } else {
-        // English under it, Qt's words if this Qt has them, then the language's own file from Prism's translations.
-        putBuiltIn(d->m_installed, g_defaultLangCode);
-        for (const QString& module : QtModules)
-            put(d->m_installed, loaded(QLibraryInfo::path(QLibraryInfo::TranslationsPath) + QStringLiteral("/%1_%2.qm").arg(module, langCode)));
-        successful = false;
-        if (langPtr && langPtr->localFileType == FileType::Po) {
-            successful = put(d->m_installed, std::make_unique<POTranslator>(FS::PathCombine(d->m_dir.path(), langCode + ".po")));
-        } else if (langPtr && langPtr->localFileType == FileType::Qm) {
-            auto t = std::make_unique<QTranslator>();
-            if (t->load("mmc_" + langCode, d->m_dir.path()))
-                successful = put(d->m_installed, std::move(t));
-        }
-    }
+    putBuiltIn(d->m_installed, langCode);
+    if (langPtr && langPtr->localFile)
+        successful = put(d->m_installed, std::make_unique<POTranslator>(FS::PathCombine(d->m_dir.path(), langCode + ".po")));
     d->m_installed.code = langCode;
     qInfo() << "Language:" << langCode << (d->m_followSystem ? "(this PC's)" : "(picked)") << "in" << timer.elapsed() << "ms";
     return successful;
@@ -701,100 +566,4 @@ QModelIndex TranslationsModel::selectedIndex() const
 QString TranslationsModel::selectedLanguage() const
 {
     return d->m_selectedLanguage;
-}
-
-void TranslationsModel::downloadIndex()
-{
-    if (d->m_indexJob || d->m_downloadJob) {
-        return;
-    }
-    qDebug() << "Downloading the translations index";
-    d->m_indexJob.reset(new NetJob("Translations Index", APPLICATION->network()));
-    const MetaEntryPtr entry = APPLICATION->metacache()->resolveEntry("translations", "index_v2.json");
-    entry->setStale(true);
-    auto task = Net::Request::makeCached(QUrl(BuildConfig.TRANSLATION_FILES_URL + "index_v2.json"), entry);
-    d->m_indexTask = task.get();
-    d->m_indexJob->addNetAction(task);
-    d->m_indexJob->setAskRetry(false);
-    connect(d->m_indexJob.get(), &NetJob::failed, this, &TranslationsModel::indexFailed);
-    connect(d->m_indexJob.get(), &NetJob::succeeded, this, &TranslationsModel::indexReceived);
-    d->m_indexJob->start();
-}
-
-void TranslationsModel::updateLanguage(const QString& key)
-{
-    auto found = findLanguageAsOptional(key);
-    // Portal's own languages are in the launcher already: nothing to fetch, and nothing to ask the network.
-    if (!found.has_value() || found->bundled) {
-        return;
-    }
-    if (!d->m_indexLoaded) {
-        d->m_afterIndex = key;
-        downloadIndex();
-        return;
-    }
-    downloadTranslation(key);
-}
-
-void TranslationsModel::downloadTranslation(const QString& key)
-{
-    if (d->m_downloadJob) {
-        d->m_nextDownload = key;
-        return;
-    }
-    auto lang = findLanguageAsOptional(key);
-    if (!lang.has_value() || lang->fileName.isEmpty()) {
-        qWarning() << "Prism's translations have no file for" << key;
-        return;
-    }
-
-    d->m_downloadingTranslation = key;
-    const MetaEntryPtr entry = APPLICATION->metacache()->resolveEntry("translations", "mmc_" + key + ".qm");
-    entry->setStale(true);
-
-    auto dl = Net::Request::makeCached(QUrl(BuildConfig.TRANSLATION_FILES_URL + lang->fileName), entry);
-    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, lang->fileSha1));
-    dl->setProgress(dl->getProgress(), lang->fileSize);
-
-    d->m_downloadJob.reset(new NetJob("Translation for " + key, APPLICATION->network()));
-    d->m_downloadJob->addNetAction(dl);
-    d->m_downloadJob->setAskRetry(false);
-
-    connect(d->m_downloadJob.get(), &NetJob::succeeded, this, &TranslationsModel::dlGood);
-    connect(d->m_downloadJob.get(), &NetJob::failed, this, &TranslationsModel::dlFailed);
-
-    d->m_downloadJob->start();
-}
-
-void TranslationsModel::downloadNext()
-{
-    if (!d->m_nextDownload.isEmpty()) {
-        downloadTranslation(d->m_nextDownload);
-        d->m_nextDownload.clear();
-    }
-}
-
-void TranslationsModel::dlFailed(const QString& reason)
-{
-    qCritical() << "Translations Download Failed:" << reason;
-    d->m_downloadJob.reset();
-    downloadNext();
-}
-
-void TranslationsModel::dlGood()
-{
-    qDebug() << "Got translation:" << d->m_downloadingTranslation;
-    reloadLocalFiles();
-    if (d->m_downloadingTranslation == d->m_selectedLanguage) {
-        d->m_installed.code.clear();
-        selectLanguage(d->m_followSystem ? QString() : d->m_selectedLanguage);
-    }
-    d->m_downloadJob.reset();
-    downloadNext();
-}
-
-void TranslationsModel::indexFailed(const QString& reason) const
-{
-    qCritical() << "Translations Index Download Failed:" << reason;
-    d->m_indexJob.reset();
 }

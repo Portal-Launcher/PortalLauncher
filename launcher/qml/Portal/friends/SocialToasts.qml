@@ -194,7 +194,7 @@ Item {
                     Label {
                         id: titleLabel
                         width: parent.width
-                        text: card.kind === "in" ? qsTr("%1 is in").arg(card.called) : card.kind === "world" ? (!card.friend ? "" : card.friend.world === "ask" ? qsTr("You can ask to join %1").arg(card.called) : qsTr("%1's world is open to you").arg(card.called))
+                        text: card.kind === "in" ? qsTr("%1 wants to play").arg(card.called) : card.kind === "world" ? (!card.friend ? "" : card.friend.world === "ask" ? qsTr("You can ask to join %1").arg(card.called) : qsTr("%1's world is open to you").arg(card.called))
                             : card.kind === "playing" ? (card.friend ? qsTr("%1 started playing").arg(card.called) : "")
                             : !card.invite ? "" : card.installed ? qsTr("%1 is installed").arg(card.invite.pack) : card.invite.from.length > 0 ? qsTr("%1 invited you to a pack").arg(card.invite.from) : qsTr("You are invited to a pack")
                         role: "strong"
@@ -204,7 +204,7 @@ Item {
                     Label {
                         id: detailLabel
                         width: parent.width
-                        text: card.kind === "in" ? (Together.hosting ? qsTr("Your world is open to them.") : qsTr("They are invited as soon as you open your world to friends."))
+                        text: card.kind === "in" ? (Together.hosting ? qsTr("Your world is open to them.") : qsTr("They'll be invited when you open your world to friends."))
                             : card.kind !== "invite" ? (card.friend ? card.friend.playing + (card.friend.server.length > 0 ? qsTr(", on %1").arg(card.friend.server) : "") : "")
                             : card.invite ? (card.installing ? card.invite.stage : card.installed ? (card.invite.from.length > 0 ? qsTr("From %1. It is in your library.").arg(card.invite.from) : qsTr("It is in your library."))
                                 : card.invite.pack) : ""
@@ -275,7 +275,7 @@ Item {
                             visible: card.kind === "in"
                             size: "sm"
                             iconName: "users"
-                            text: qsTr("See who is in")
+                            text: qsTr("See who wants to play")
                             onClicked: {
                                 host.friendsRequested()
                                 host.drop(card.userId, card.inviteId)

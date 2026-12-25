@@ -1288,7 +1288,7 @@ void InstanceContent::setInUse(QObject* object, bool on)
         files.append(item->fileName());
     else
         files.removeAll(item->fileName());
-    writeOrder(files, on ? tr("Selected %1 in the game").arg(item->name()) : tr("Took %1 out of the game's selection").arg(item->name()));
+    writeOrder(files, on ? tr("Selected %1 in the game").arg(item->name()) : tr("Deselected %1 in the game").arg(item->name()));
 }
 
 void InstanceContent::moveInOrder(QObject* object, int to)
@@ -1460,7 +1460,7 @@ void InstanceContent::setEnabled(const QVariantList& list, bool on)
     if (!stuck.isEmpty()) {
         const QString what = stuck.size() == 1 ? namesOf(stuck).constFirst() : tr("%1 files").arg(stuck.size());
         say(QStringLiteral("error"), on ? tr("%1 is still off").arg(what) : tr("%1 is still on").arg(what),
-            tr("Only a file that no other program has open can be switched. A pack that is a folder cannot."));
+            tr("Another program may have it open. Packs that are folders can't be turned on or off."));
         keys.removeIf([&stuck](const QString& key) { return stuck.contains(key); });
         todo.removeIf([&stuck](ContentItem* item) { return stuck.contains(item->fileId()); });
         if (keys.isEmpty())
@@ -1952,7 +1952,7 @@ void InstanceContent::check()
     if (!m_item || !updates)
         return;
     if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
-        say(QStringLiteral("warning"), tr("Updates are off"), tr("Portal does not keep notes of where mods came from, so it cannot ask about newer versions."));
+        say(QStringLiteral("warning"), tr("Updates are off"), tr("Portal isn't saving where mods came from, so it can't check for newer versions."));
         return;
     }
     updates->check(m_item->instanceId());
@@ -2057,7 +2057,7 @@ void InstanceContent::hold(const QVariantList& list, const QString& reason)
     for (const QString& key : std::as_const(keys))
         updates->hold(id, key, reason);
     const QString what = names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size());
-    recordChoice(tr("Held %1").arg(what), reason.trimmed().isEmpty() ? tr("Update all leaves it as it is") : reason.trimmed(), [id, keys] {
+    recordChoice(tr("Pinned %1").arg(what), reason.trimmed().isEmpty() ? tr("Update all skips it") : reason.trimmed(), [id, keys] {
         if (UpdatesBackend* updates = UpdatesBackend::active()) {
             for (const QString& key : keys)
                 updates->release(id, key);
@@ -2084,7 +2084,7 @@ void InstanceContent::release(const QVariantList& list)
         return;
     for (auto it = reasons.cbegin(); it != reasons.cend(); ++it)
         updates->release(id, it.key());
-    recordChoice(tr("Let go of %1").arg(names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size())), tr("Updates reach it again"), [id, reasons] {
+    recordChoice(tr("Unpinned %1").arg(names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size())), tr("It gets updates again"), [id, reasons] {
         if (UpdatesBackend* updates = UpdatesBackend::active()) {
             for (auto it = reasons.cbegin(); it != reasons.cend(); ++it)
                 updates->hold(id, it.key(), it.value());
@@ -2104,7 +2104,7 @@ void InstanceContent::skipVersion(QObject* object)
     if (key.isEmpty() || version.isEmpty())
         return;
     updates->skip(id, key);
-    recordChoice(tr("Skipped %1 %2").arg(item->name(), version), tr("A newer version than that is offered again"), [id, key] {
+    recordChoice(tr("Skipped %1 %2").arg(item->name(), version), tr("You'll still be offered newer versions"), [id, key] {
         if (UpdatesBackend* updates = UpdatesBackend::active())
             updates->unskip(id, key);
     });
@@ -2304,7 +2304,7 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
         return;
     if (m_updating) {
         say(QStringLiteral("error"), tr("Could not change %1").arg(name),
-            tr("%1 is already updating. Pick the version again once that run is done.").arg(m_item->name()));
+            tr("%1 is already updating. Pick the version again when that's done.").arg(m_item->name()));
         return;
     }
 
@@ -2561,7 +2561,7 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
     m_activeLoadout.clear();
     refreshLoadouts();
 
-    record(tr("Went back to a working set"),
+    record(tr("Went back to mods that worked"),
            tr("%1, %2 changes").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))).arg(done),
            [this, left = std::make_shared<QList<Swap>>(swaps), on, off] {
                QStringList failed;

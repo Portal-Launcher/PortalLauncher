@@ -98,6 +98,21 @@ class TranslationsTest : public QObject {
         QCoreApplication::removeTranslator(&en);
     }
 
+    // Only a finished language can be picked, so each one marked as built in has to be there in full.
+    void everyOfferedLanguageIsFinished()
+    {
+        QFile file(QStringLiteral(":/i18n/status.json"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonObject counts = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("languages")).toObject();
+        for (const QString& code : bundled()) {
+            if (code == QLatin1String("en_US"))
+                continue;
+            const QJsonObject one = counts.value(code).toObject();
+            QVERIFY2(one.value(QStringLiteral("total")).toInt() > 0, qPrintable(code));
+            QVERIFY2(one.value(QStringLiteral("percent")).toDouble() >= 99.9, qPrintable(code));
+        }
+    }
+
     void pcLanguagePicksTheRightOne_data()
     {
         QTest::addColumn<QStringList>("wanted");

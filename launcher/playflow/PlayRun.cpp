@@ -178,7 +178,7 @@ void PlayRun::ask(const QString& what,
                               { "notes", notes },
                               { "choices", choices },
                               { "blocked", false } };
-    emit stage(tr("Waiting for you"), -1);
+    emit stage(tr("Waiting for your answer"), -1);
     emit asked(m_question);
 }
 

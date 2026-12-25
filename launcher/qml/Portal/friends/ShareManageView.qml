@@ -157,7 +157,7 @@ Item {
                     anchors.top: changesTitle.bottom
                     anchors.topMargin: 12
                     width: parent.width
-                    text: qsTr("Mods, resource packs or config files in this instance are not what was pushed last. The launcher wrote down no list for that push, so it cannot say which. Pushing sends the instance as it is now.")
+                    text: qsTr("This instance has changed since the last push. Portal has no list of what was in that push, so it can't show the changes. Pushing sends the instance as it is now.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -302,7 +302,7 @@ Item {
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: !view.pack ? "" : view.justPushed ? qsTr("Version %1 is out").arg(view.pack.version) : qsTr("Members have everything")
+                    text: !view.pack ? "" : view.justPushed ? qsTr("Version %1 is out").arg(view.pack.version) : qsTr("Nothing new to push")
                     role: "heading"
                 }
                 Item { width: 1; height: 8 }
@@ -345,7 +345,7 @@ Item {
                     }
                     Label {
                         objectName: "boardSummary"
-                        text: view.health === null ? "" : !view.pack.membersKnown ? qsTr("Asking Modrinth who is in this pack") : view.health.total === 0 ? qsTr("Nobody has joined yet") : view.board ? Social.healthLine(view.health) : qsTr("%Ln people and you", "", view.otherCount)
+                        text: view.health === null ? "" : !view.pack.membersKnown ? qsTr("Loading members") : view.health.total === 0 ? qsTr("Nobody has joined yet") : view.board ? Social.healthLine(view.health) : qsTr("%Ln people and you", "", view.otherCount)
                         role: "title"
                         color: !view.board || view.healthTone === "good" ? Theme.text : view.healthInk
                         anchors.verticalCenter: parent.verticalCenter
@@ -635,7 +635,7 @@ Item {
 
                             Button {
                                 size: "sm"
-                                text: qsTr("Keep")
+                                text: qsTr("Cancel")
                                 onClicked: view.confirmingId = ""
                             }
                             Button {
@@ -702,7 +702,7 @@ Item {
                 objectName: "shareCrew"
                 visible: Crew.available && view.pack !== null
                 iconName: "users"
-                text: qsTr("Look after it together")
+                text: qsTr("Manage together")
                 onClicked: {
                     const id = view.pack.packId
                     view.finished()

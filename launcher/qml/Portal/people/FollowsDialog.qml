@@ -37,7 +37,7 @@ Dialog {
     }
 
     width: Math.min(460, (parent ? parent.width : 460) - 32)
-    title: lists.length > 1 ? (own ? qsTr("Your people") : personName) : names(which)
+    title: lists.length > 1 ? (own ? qsTr("Friends and followers") : personName) : names(which)
     subtitle: lists.length > 1 || own ? "" : personName
 
     onAboutToShow: if (own) People.loadFollows(which === "followers")
@@ -137,7 +137,7 @@ Dialog {
             visible: circle.hidden > 0
             width: parent.width
             text: circle.shown.length > 0 ? (circle.hidden === 1 ? qsTr("1 more keeps this private.") : qsTr("%1 more keep this private.").arg(circle.hidden))
-                                          : (circle.hidden === 1 ? qsTr("1 person, who keeps this private.") : qsTr("%1 people, who keep this private.").arg(circle.hidden))
+                                          : (circle.hidden === 1 ? qsTr("1 person is hidden because they keep this private.") : qsTr("%1 people are hidden because they keep this private.").arg(circle.hidden))
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

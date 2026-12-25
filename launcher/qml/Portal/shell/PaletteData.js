@@ -22,7 +22,7 @@ function settingsEntries() {
         ["general", qsTr("Check for updates when Portal starts")],
         ["general", qsTr("Double-clicking an instance")],
         ["general", qsTr("Close Portal when the game starts")],
-        ["general", qsTr("Where instances live")],
+        ["general", qsTr("Instance folders")],
         ["appearance", qsTr("Theme")],
         ["appearance", qsTr("Accent color")],
         ["appearance", qsTr("Interface size")],

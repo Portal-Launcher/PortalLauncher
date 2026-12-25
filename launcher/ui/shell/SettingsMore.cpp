@@ -480,7 +480,7 @@ void SettingsMore::testJava(const QString& path)
             setJavaTest(QStringLiteral("good"),
                         tr("Java %1 (%2) starts with this memory and these arguments.").arg(result.javaVersion.toString(), result.realPlatform));
         } else if (result.validity == Validity::ReturnedInvalidData) {
-            setJavaTest(QStringLiteral("bad"), tr("That program started but did not answer like Java does."));
+            setJavaTest(QStringLiteral("bad"), tr("That program started, but it doesn't seem to be Java."));
         } else {
             // What Java itself printed names the argument it choked on.
             const QStringList lines = result.errorLog.split(QLatin1Char('\n'), Qt::SkipEmptyParts);

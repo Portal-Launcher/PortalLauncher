@@ -571,7 +571,7 @@ void InstanceScreenshots::favorite(const QStringList& ids, bool on)
     if (!m_book)
         return;
     if (m_book->later()) {
-        say(QStringLiteral("error"), tr("Favorites cannot be changed here"), tr("A newer version of Portal keeps them in a way this one cannot write."));
+        say(QStringLiteral("error"), tr("Favorites cannot be changed here"), tr("They were saved by a newer version of Portal. Update Portal to change them."));
         return;
     }
     m_book->star(ids, on);
@@ -853,8 +853,8 @@ void InstanceScreenshots::binned(const QString& root, const QList<Binned>& gone,
         return;
     if (root != m_root) {
         say(QStringLiteral("error"), stayed.size() == 1 ? tr("A screenshot could not be deleted") : tr("%Ln screenshots could not be deleted", nullptr, static_cast<int>(stayed.size())),
-            stayed.size() == 1 ? (OnWindows ? tr("The recycle bin did not take it.") : tr("The trash did not take it."))
-                               : (OnWindows ? tr("The recycle bin did not take them.") : tr("The trash did not take them.")));
+            stayed.size() == 1 ? (OnWindows ? tr("It could not be moved to the recycle bin.") : tr("It could not be moved to the trash."))
+                               : (OnWindows ? tr("They could not be moved to the recycle bin.") : tr("They could not be moved to the trash.")));
         return;
     }
     QStringList ids;

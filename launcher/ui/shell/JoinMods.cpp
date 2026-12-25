@@ -565,7 +565,7 @@ void JoinMods::make()
             return;
         BaseInstance* instance = APPLICATION->instances()->getInstanceById(*made);
         if (!instance || !writeNote(instance->instanceRoot(), { m_way.friendId, {} }))
-            return fail(tr("The instance was made, but Portal could not note whose world it is for. Check that the drive has room, then try again."));
+            return fail(tr("The instance was made, but Portal could not save whose world it's for. Check that the drive has room, then try again."));
         m_targetId = *made;
         emit changed();
         fill(*made);
@@ -726,7 +726,7 @@ void JoinMods::closed(const QString& friendId)
         return;
     if (Discover::active())
         Discover::active()->cancel(job);
-    m_app->toast(QStringLiteral("info"), tr("%1's world is not open to you any more").arg(name), tr("Portal stopped fetching its mods."));
+    m_app->toast(QStringLiteral("info"), tr("You can't join %1's world any more").arg(name), tr("Portal stopped downloading its mods."));
 }
 
 void JoinMods::lab(const QVariantMap& command)

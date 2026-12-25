@@ -58,14 +58,14 @@ QtObject {
 
     // Before the first of a profile goes to friends, its owner is told and can choose.
     readonly property var profile: People.life === undefined || People.life.tell !== true || !(People.life.total >= 3600) ? [] : [{ key: "profile", act: "answer", weight: "soon",
-        title: qsTr("Show your profile to your friends?"), detail: qsTr("Nobody sees it until you say so. Have a look, and choose who sees what."), icon: "user-round",
-        button: qsTr("Look"), page: "person", args: { id: "me" } }]
+        title: qsTr("Show your profile to your friends?"), detail: qsTr("Nobody can see it yet. Take a look, and choose who sees what."), icon: "user-round",
+        button: qsTr("View"), page: "person", args: { id: "me" } }]
     onProfileChanged: Notices.publish("profile", profile)
 
     // A badge the service gave. It is told to its owner alone, and shows once they put it on.
     readonly property var badges: !People.available || !People.mine || !People.mine.badges ? [] : People.mine.badges.filter(b => b.isNew).map(b => ({
         key: "badge." + b.id, stamp: String(b.n || 1), act: "see", weight: "soon", title: qsTr("You have a new badge: %1").arg(PeopleWords.badge(b.id, b.n).name),
-        detail: PeopleWords.badge(b.id, b.n).says, icon: "award", button: qsTr("Look"), page: "badges" }))
+        detail: PeopleWords.badge(b.id, b.n).says, icon: "award", button: qsTr("View"), page: "badges" }))
     onBadgesChanged: Notices.publish("badges", badges)
 
     // Somebody commented on the player's profile.

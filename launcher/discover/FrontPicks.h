@@ -26,6 +26,7 @@ struct Collection {
     QString text;
     QString by;    // who made it, by name
     QString byId;  // their Portal account; empty for Portal's own
+    bool byStaff = false;  // Portal staff, whom nobody reports
     QString kind;  // the page it belongs to; empty for the one it is on
     // One picture that stands for all of it, out of the gallery of something in it; empty when nobody chose one.
     QString cover;

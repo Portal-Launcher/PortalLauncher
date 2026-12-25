@@ -30,7 +30,7 @@ Menu {
             enabled: !joined && !asked
             onTriggered: {
                 Sharing.invite(modelData, [menu.personId])
-                App.toast("success", qsTr("Invited %1 to %2").arg(menu.name).arg(modelData.name), qsTr("It shows in their Portal, and waits there if they are away."))
+                App.toast("success", qsTr("Invited %1 to %2").arg(menu.name).arg(modelData.name), qsTr("They'll see it in Portal the next time they're online."))
             }
         }
         onObjectAdded: (index, object) => menu.insertItem(index + 1, object)

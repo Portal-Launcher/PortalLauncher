@@ -124,8 +124,8 @@ Dialog {
         case "review": return plan ? qsTr("From %1 to %2, in the instance %3.").arg(plan.from).arg(plan.to).arg(plan.instanceName) : ""
         case "confirmBack": return qsTr("Go back to %1, the version before the last update.").arg(back.version)
         case "working": return hit ? hit.title : ""
-        case "updated": return Discover.canRollBack ? qsTr("The instance is up to date. If something is wrong, its page can take it back to %1.").arg(j.fromVersion) : qsTr("The instance is up to date.")
-        case "rolledBack": return qsTr("The instance is as it was. Your worlds and your own mods were not touched.")
+        case "updated": return Discover.canRollBack ? qsTr("The instance is up to date. If something is wrong, you can go back to %1 on its page.").arg(j.fromVersion) : qsTr("The instance is up to date.")
+        case "rolledBack": return qsTr("The instance wasn't changed. Neither were your worlds and your own mods.")
         case "failed": return j.error
         }
         return ""
@@ -399,7 +399,7 @@ Dialog {
         }
         Label {
             width: parent.width
-            text: dialog.job && dialog.job.kind === "rollback" ? qsTr("Your worlds are not touched. You can close this window; it carries on in the queue.") : qsTr("Your worlds and your own mods are not touched. You can close this window; it carries on in the queue.")
+            text: dialog.job && dialog.job.kind === "rollback" ? qsTr("Your worlds are not touched. You can close this window; it continues in the queue.") : qsTr("Your worlds and your own mods are not touched. You can close this window; it continues in the queue.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -439,7 +439,7 @@ Dialog {
                     anchors.verticalCenter: parent.verticalCenter
                     text: {
                         if (dialog.mode === "rolledBack")
-                            return qsTr("%1 is running again. Updating is still one click away.").arg(dialog.job ? dialog.job.versionNumber : "")
+                            return qsTr("The instance is back on %1. You can update again at any time.").arg(dialog.job ? dialog.job.versionNumber : "")
                         const p = dialog.plan
                         if (!p)
                             return ""
@@ -456,7 +456,7 @@ Dialog {
         Label {
             visible: dialog.mode === "updated" && dialog.back.available
             width: parent.width
-            text: qsTr("Not right? Roll back puts %1 back, with your worlds and your own mods as they are.").arg(dialog.back.version)
+            text: qsTr("If something is wrong, you can roll back to %1. Your worlds and your own mods stay as they are.").arg(dialog.back.version)
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

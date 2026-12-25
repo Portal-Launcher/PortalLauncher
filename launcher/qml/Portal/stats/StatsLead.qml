@@ -100,7 +100,7 @@ T.AbstractButton {
             spacing: 4
 
             Label {
-                text: lead.life ? qsTr("Played in all") : qsTr("Played in your library")
+                text: lead.life ? qsTr("Total time played") : qsTr("Played in your library")
                 role: "strong"
                 font.pixelSize: 14
                 color: Theme.onArt

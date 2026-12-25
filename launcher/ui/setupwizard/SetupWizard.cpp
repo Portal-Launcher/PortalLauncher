@@ -1,7 +1,6 @@
 #include "SetupWizard.h"
 
 #include "JavaWizardPage.h"
-#include "LanguageWizardPage.h"
 
 #include <Application.h>
 #include <FileSystem.h>

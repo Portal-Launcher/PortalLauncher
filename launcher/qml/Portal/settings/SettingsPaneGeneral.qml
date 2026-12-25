@@ -8,7 +8,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("General")
-    intro: qsTr("How Portal itself behaves: the language it speaks, how it updates, and what happens when you play.")
+    intro: qsTr("Language, updates, and what happens when you play.")
 
     readonly property var more: SettingsUi.more
 
@@ -23,7 +23,7 @@ SettingsSection {
         SettingsSelectRow {
             id: languageRow
             label: qsTr("Language")
-            description: qsTr("The language Portal speaks, switched as soon as you pick one. Minecraft keeps its own language setting.")
+            description: qsTr("Portal's language. Minecraft has its own language setting.")
                 + (Settings.languagesLeftOut ? " " + qsTr("Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.") : "")
             keywords: "translation locale language english deutsch français español português русский 中文 日本語 한국어"
             store: Settings
@@ -74,27 +74,27 @@ SettingsSection {
                                           && (phase === "ready" || phase === "out" || phase === "fetching")
 
             label: phase === "unopened" ? qsTr("Portal %1 had trouble opening after the update").arg(PortalUpdate.running)
-                 : notIn ? qsTr("Portal %1 didn't go in").arg(next)
-                 : back && phase === "failed" ? qsTr("Going back to %1 did not come through").arg(PortalUpdate.pinned)
+                 : notIn ? qsTr("Portal %1 couldn't be installed").arg(next)
+                 : back && phase === "failed" ? qsTr("Couldn't go back to %1").arg(PortalUpdate.pinned)
                  : back && phase === "ready" ? qsTr("Ready to go back to %1").arg(next)
-                 : back && phase === "fetching" ? qsTr("Getting Portal %1 to go back").arg(next)
+                 : back && phase === "fetching" ? qsTr("Downloading Portal %1 to go back").arg(next)
                  : phase === "ready" ? qsTr("Portal %1 is ready").arg(next)
-                 : phase === "fetching" && next.length > 0 ? qsTr("Getting Portal %1").arg(next)
+                 : phase === "fetching" && next.length > 0 ? qsTr("Downloading Portal %1").arg(next)
                  : phase === "out" && next.length > 0 ? qsTr("Portal %1 is out").arg(next)
-                 : phase === "pinned" ? qsTr("On %1 by choice").arg(PortalUpdate.pinned.length > 0 ? PortalUpdate.pinned : PortalUpdate.running)
-                 : phase === "failed" && next.length > 0 ? qsTr("Portal %1 did not come through").arg(next)
+                 : phase === "pinned" ? qsTr("Staying on %1").arg(PortalUpdate.pinned.length > 0 ? PortalUpdate.pinned : PortalUpdate.running)
+                 : phase === "failed" && next.length > 0 ? qsTr("Couldn't download Portal %1").arg(next)
                  : qsTr("Portal %1").arg(PortalUpdate.running)
             searchName: qsTr("Check for updates")
             answers: qsTr("what version do i have; is portal up to date; update portal; new version")
-            description: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
-                       : notIn && PortalUpdate.repaired ? qsTr("Something went wrong halfway, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
-                       : notIn ? qsTr("It was undone, so nothing on this PC changed. You're still on %1.").arg(PortalUpdate.running)
+            description: phase === "unopened" ? qsTr("Portal closed while it was opening after the update. If it happens again, go back to %1 until a fixed version is out.").arg(PortalUpdate.backTo)
+                       : notIn && PortalUpdate.repaired ? qsTr("The update failed partway, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
+                       : notIn ? qsTr("The update was undone. You're still on %1.").arg(PortalUpdate.running)
                        : back && phase === "failed" ? qsTr("Nothing on this PC was changed.")
                        : back ? qsTr("You stay on it until you choose to go back to updates.")
                        : phase === "pinned" ? qsTr("You chose to stay on this version, so Portal does not update.")
                        : phase === "failed" && next.length > 0 ? qsTr("Nothing on this PC was changed. Try again now, or Portal tries by itself at its next check.")
                        : (phase === "ready" || phase === "out" || phase === "fetching") && PortalUpdate.summary.length > 0 ? PortalUpdate.summary
-                       : phase === "ready" ? qsTr("Fetched and checked.")
+                       : phase === "ready" ? qsTr("Downloaded and ready to install.")
                        : phase === "out" || phase === "fetching" ? qsTr("A newer version of Portal.")
                        : PortalUpdate.runsEarly ? qsTr("An early version of Portal, for testers.") : qsTr("The version of Portal on this PC.")
             keywords: "update version new release install check upgrade restart latest current"
@@ -127,10 +127,10 @@ SettingsSection {
                     : updateRow.phase === "checking" ? qsTr("Checking")
                     : qsTr("Check now")
                 Accessible.name: updateRow.phase === "ready" && updateRow.back ? qsTr("Restart now to go back to Portal %1").arg(updateRow.next)
-                               : updateRow.notIn && updateRow.phase === "ready" ? qsTr("Try putting in Portal %1 again").arg(updateRow.next)
-                               : updateRow.phase === "ready" ? qsTr("Restart now to put in Portal %1").arg(updateRow.next)
+                               : updateRow.notIn && updateRow.phase === "ready" ? qsTr("Try installing Portal %1 again").arg(updateRow.next)
+                               : updateRow.phase === "ready" ? qsTr("Restart now to install Portal %1").arg(updateRow.next)
                                : updateRow.phase === "out" ? qsTr("Update to Portal %1").arg(updateRow.next)
-                               : updateRow.phase === "failed" && updateRow.next.length > 0 ? qsTr("Try getting Portal %1 again").arg(updateRow.next)
+                               : updateRow.phase === "failed" && updateRow.next.length > 0 ? qsTr("Try downloading Portal %1 again").arg(updateRow.next)
                                : updateRow.phase === "checking" || updateRow.phase === "idle" || updateRow.phase === "current" || updateRow.phase === "failed" ? qsTr("Check for a newer version of Portal")
                                : text
                 onClicked: {
@@ -164,7 +164,7 @@ SettingsSection {
                 objectName: "updateStop"
                 visible: updateRow.phase === "fetching" && PortalUpdate.requested && !PortalUpdate.autoUpdate && !updateRow.back
                 text: qsTr("Stop")
-                Accessible.name: qsTr("Stop getting Portal %1").arg(updateRow.next)
+                Accessible.name: qsTr("Stop downloading Portal %1").arg(updateRow.next)
                 onClicked: PortalUpdate.stopFetch()
             }
 
@@ -180,7 +180,7 @@ SettingsSection {
                         value: Math.max(0, PortalUpdate.progress)
                         indeterminate: PortalUpdate.progress < 0 && !PortalUpdate.paused
                         tone: PortalUpdate.paused ? Theme.mix(Theme.line, Theme.accent, 0.45) : Theme.accent
-                        Accessible.name: qsTr("Getting Portal %1").arg(updateRow.next)
+                        Accessible.name: qsTr("Downloading Portal %1").arg(updateRow.next)
                     }
                 }
             ]
@@ -205,23 +205,23 @@ SettingsSection {
                 SettingsNote {
                     visible: updateRow.phase === "fetching"
                     iconName: PortalUpdate.paused ? "pause" : "download"
-                    text: PortalUpdate.paused ? qsTr("Paused while you play. It goes on when the game closes.")
-                        : PortalUpdate.total > 0 ? qsTr("Fetching %1 of %2.").arg(SettingsText.bytes(Math.max(1, PortalUpdate.done))).arg(SettingsText.bytes(PortalUpdate.total))
-                        : qsTr("Getting ready to fetch.")
+                    text: PortalUpdate.paused ? qsTr("Paused while you play. It continues when the game closes.")
+                        : PortalUpdate.total > 0 ? qsTr("Downloaded %1 of %2.").arg(SettingsText.bytes(Math.max(1, PortalUpdate.done))).arg(SettingsText.bytes(PortalUpdate.total))
+                        : qsTr("Preparing the download.")
                 },
                 SettingsNote {
                     // When a ready update goes in, true to the switch and to whether Update was pressed.
                     visible: updateRow.phase === "ready" && !updateRow.playing && !PortalUpdate.restartArmed && !PortalUpdate.handedOver
                              && PortalUpdate.error.length === 0
                     iconName: "rotate-cw"
-                    text: updateRow.notIn ? qsTr("It goes in only when you try again.")
-                        : PortalUpdate.autoUpdate || PortalUpdate.requested ? qsTr("It goes in when you close Portal, or now with a restart.")
-                        : qsTr("It goes in when you restart Portal.")
+                    text: updateRow.notIn ? qsTr("It only installs when you try again.")
+                        : PortalUpdate.autoUpdate || PortalUpdate.requested ? qsTr("It installs when you close Portal, or now if you restart.")
+                        : qsTr("It installs when you restart Portal.")
                 },
                 SettingsNote {
                     visible: PortalUpdate.leftToInstaller && updateRow.phase === "ready"
                     iconName: "info"
-                    text: qsTr("The installer has Portal open now, so this waits for it.")
+                    text: qsTr("The installer is using Portal right now, so this waits until it's done.")
                 },
                 SettingsNote {
                     readonly property bool closes: updateRow.phase === "ready" || ((updateRow.phase === "out" || updateRow.phase === "failed") && !updateRow.helper)
@@ -235,7 +235,7 @@ SettingsSection {
                 SettingsNote {
                     visible: (updateRow.phase === "out" || updateRow.phase === "failed") && !updateRow.helper && !updateRow.playing && !PortalUpdate.restartArmed
                     iconName: "info"
-                    text: qsTr("Updating closes Portal while the new version goes in, then opens it again. Your instances are not touched.")
+                    text: qsTr("Portal closes to install the new version, then opens again. Your instances aren't touched.")
                 },
                 SettingsNote {
                     // What went wrong; on a ready update, why Restart now did not go.
@@ -250,7 +250,7 @@ SettingsSection {
             label: qsTr("Update automatically")
             answers: qsTr("auto update; automatic updates; turn off update checks; stop updating by itself; update in the background")
             description: PortalUpdate.state === "pinned" || PortalUpdate.goingBack ? qsTr("Waits while you stay on %1 by choice, and turns back on when you go back to updates.").arg(PortalUpdate.pinned)
-                       : Settings.autoUpdate ? qsTr("New versions are fetched in the background while no game runs, and go in when you close Portal. The installer shows this same switch.")
+                       : Settings.autoUpdate ? qsTr("New versions download in the background while no game is running, and install when you close Portal.")
                        : qsTr("Off, Portal still looks every few hours and tells you when a new version is out, then waits for you.")
             keywords: "automatic auto update check checks background download install startup notify silent often interval quiet"
             present: Settings.has.updates === true && PortalUpdate.way === "helper"
@@ -374,14 +374,14 @@ SettingsSection {
         function called(name) { return name === "beta" ? qsTr("Next version") : name.charAt(0).toUpperCase() + name.slice(1) }
 
         title: qsTr("Early versions")
-        caption: open ? qsTr("You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.") : ""
+        caption: open ? qsTr("You're a Portal tester, so you can choose early versions. They can break, so back up worlds you care about.") : ""
 
         SettingsToggleRow {
             objectName: "earlyVersionsRow"
             label: qsTr("Every early version")
             searchName: qsTr("Early versions")
             answers: qsTr("update channel; beta updates; get new versions early; preview builds; test portal")
-            description: qsTr("Whatever came out last, from any test.")
+            description: qsTr("The newest version from any test.")
             keywords: "release preview version beta stable tester test channel update"
             present: early.open
             checked: PortalUpdate.everyEarly
@@ -397,7 +397,7 @@ SettingsSection {
                 SettingsNote {
                     visible: PortalUpdate.picked.length > 1
                     iconName: "info"
-                    text: qsTr("Portal runs one version at a time: of the tests you pick, the one that came out last.")
+                    text: qsTr("Portal runs one version at a time. If you pick several tests, you get the newest version.")
                 },
                 SettingsNote {
                     visible: PortalUpdate.runsEarly && !PortalUpdate.everyEarly && PortalUpdate.picked.length === 0

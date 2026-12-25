@@ -56,7 +56,7 @@ Rectangle {
                 }
                 Label {
                     width: parent.width
-                    text: card.snapshot ? qsTr("Saved when the game last closed cleanly, %1. It changes %2.").arg(Qt.locale().toString(new Date(card.snapshot.when), "ddd d MMM, HH:mm")).arg(qsTr("%Ln mods", "", card.diff.length)) : ""
+                    text: card.snapshot ? qsTr("Saved %1, the last time the game closed without crashing. It changes %2.").arg(Qt.locale().toString(new Date(card.snapshot.when), "ddd d MMM, HH:mm")).arg(qsTr("%Ln mods", "", card.diff.length)) : ""
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

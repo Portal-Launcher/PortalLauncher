@@ -53,7 +53,7 @@ Rectangle {
 
                 Label {
                     width: parent.width
-                    text: card.entry.me ? qsTr("You") : card.entry.by && card.entry.by.length > 0 ? card.entry.by : qsTr("Somebody who has left")
+                    text: card.entry.me ? qsTr("You") : card.entry.by && card.entry.by.length > 0 ? card.entry.by : qsTr("Someone who left")
                     role: "strong"
                 }
                 Label {
@@ -84,7 +84,7 @@ Rectangle {
                     change: modelData
                     pickable: card.owner && modelData.state === "waiting" && card.open.length > 1
                     picked: card.skipped.indexOf(modelData.index) < 0
-                    outcome: modelData.state === "in" ? qsTr("In version %1").arg(modelData.version) : modelData.state === "no" ? qsTr("Left out") : modelData.state === "back" ? qsTr("Taken back") : ""
+                    outcome: modelData.state === "in" ? qsTr("In version %1").arg(modelData.version) : modelData.state === "no" ? qsTr("Declined") : modelData.state === "back" ? qsTr("Withdrawn") : ""
                     outcomeInk: modelData.state === "in" ? Theme.positive : Theme.textDim
                     onPickRequested: on => card.skipped = on ? card.skipped.filter(i => i !== modelData.index) : card.skipped.concat([modelData.index])
                 }
@@ -98,7 +98,7 @@ Rectangle {
                 visible: card.owner && card.open.length > 0
                 size: "sm"
                 variant: "ghost"
-                text: card.chosen.length === card.open.length ? qsTr("Leave it out") : qsTr("Leave out %1").arg(card.chosen.length)
+                text: card.chosen.length === card.open.length ? qsTr("Decline") : qsTr("Decline %1").arg(card.chosen.length)
                 enabled: card.chosen.length > 0 && !card.busy
                 onClicked: card.declined(card.entry.n, card.chosen)
             }
@@ -106,7 +106,7 @@ Rectangle {
                 objectName: "crewTake-" + card.entry.n
                 visible: card.owner && card.open.length > 0
                 size: "sm"
-                text: card.chosen.length === card.open.length ? qsTr("Take it in") : qsTr("Take in %1").arg(card.chosen.length)
+                text: card.chosen.length === card.open.length ? qsTr("Accept") : qsTr("Accept %1").arg(card.chosen.length)
                 enabled: card.chosen.length > 0 && !card.busy
                 onClicked: card.taken(card.entry.n, card.chosen)
             }
@@ -116,7 +116,7 @@ Rectangle {
                 size: "sm"
                 variant: "ghost"
                 enabled: !card.busy
-                text: card.owner ? qsTr("Take it out") : qsTr("Take back")
+                text: card.owner ? qsTr("Remove") : qsTr("Withdraw")
                 tip: card.entry.live > 0 ? qsTr("Everybody goes back to what the pack had before") : ""
                 onClicked: card.takenBack(card.entry.n)
             }

@@ -163,7 +163,7 @@ Dialog {
 
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("%1, place %2 of %3").arg(about.name).arg(index + 1).arg(picker.on.length)
-                    Accessible.description: qsTr("Takes it off your profile. The left and right arrow keys move it.")
+                    Accessible.description: qsTr("Removes it from your profile. The left and right arrow keys move it.")
                     Accessible.onPressAction: picker.toggle(modelData)
                     Keys.onReturnPressed: picker.toggle(modelData)
                     Keys.onEnterPressed: picker.toggle(modelData)
@@ -213,7 +213,7 @@ Dialog {
                 y: 34
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: picker.have.length > 0 ? qsTr("You show none. Press one of yours to put it here.") : qsTr("You have none yet. Below is how to get one.")
+                text: picker.have.length > 0 ? qsTr("You aren't showing any badges. Pick one of yours to show it here.") : qsTr("You don't have any badges yet. See below how to get one.")
                 color: Theme.textMuted
             }
         }
@@ -232,7 +232,7 @@ Dialog {
             spacing: 12
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Portal can't be reached, so yours are not marked.")
+                text: qsTr("Portal can't be reached, so it can't show which badges you have.")
                 color: Theme.textMuted
             }
             Button {
@@ -273,7 +273,7 @@ Dialog {
                 Label {
                     visible: row.opensRest
                     y: 14
-                    text: qsTr("Others")
+                    text: qsTr("All badges")
                     role: "title"
                 }
                 Rectangle {
@@ -365,7 +365,7 @@ Dialog {
                             Accessible.name: qsTr("Show %1 on your profile").arg(row.about.name)
                             onToggled: picker.toggle(row.modelData)
                         }
-                        Tip { text: qsTr("Five are shown already. Take one off first."); shown: row.full && fullOver.hovered }
+                        Tip { text: qsTr("You're already showing five. Remove one first."); shown: row.full && fullOver.hovered }
                         HoverHandler { id: fullOver; enabled: row.full }
                         Button {
                             id: ask

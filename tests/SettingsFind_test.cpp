@@ -197,7 +197,7 @@ class SettingsFindTest : public QObject {
         QTest::newRow("blocked mods") << "blocked mods" << "Look for them on Modrinth first";
         QTest::newRow("dependencies") << "dependencies" << "Install what a mod needs";
         QTest::newRow("modpack updates") << "modpack update" << "Look for modpack updates";
-        QTest::newRow("timeout") << "timeout" << "Wait for a server";
+        QTest::newRow("timeout") << "timeout" << "Server timeout";
         QTest::newRow("parallel downloads") << "parallel downloads" << "Downloads at once";
         QTest::newRow("curseforge key") << "curseforge key" << "CurseForge API key";
         QTest::newRow("discord") << "discord" << "Show on Discord that I am playing";

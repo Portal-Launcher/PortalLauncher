@@ -85,10 +85,10 @@ QString clauseFor(const QString& problem)
     if (problem == QLatin1String("browser"))
         return UpdateRun::tr("it only downloads in a browser");
     if (problem == QLatin1String("noPermission"))
-        return UpdateRun::tr("Portal may not write to the folder");
+        return UpdateRun::tr("Portal isn't allowed to write to the folder");
     if (problem == QLatin1String("missing"))
         return UpdateRun::tr("the old file is gone");
-    return UpdateRun::tr("it could not be put in place");
+    return UpdateRun::tr("it could not be installed");
 }
 
 }  // namespace
@@ -598,7 +598,7 @@ void UpdateRun::swap()
     }
     if (m_hold) {
         if (m_job)
-            m_job->setStage(tr("Ready to put in place"));
+            m_job->setStage(tr("Ready to install"));
         publish();
         return;
     }
@@ -635,7 +635,7 @@ void UpdateRun::swap()
             m_items[at].state = QStringLiteral("placing");
     }
     if (m_job)
-        m_job->setStage(tr("Putting the new files in place"));
+        m_job->setStage(tr("Installing the new files"));
     publish();
 
     const Updates::Journal journal = m_journal;
@@ -926,7 +926,7 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         return tr("No connection");
     }
     if (problem == QLatin1String("rateLimited")) {
-        *fix = tr("It tries again by itself in a moment.");
+        *fix = tr("Portal will try again in a moment.");
         *fixLabel = tr("Try again now");
         return tr("The site asked Portal to slow down");
     }
@@ -936,7 +936,7 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         return tr("The site is having trouble");
     }
     if (problem == QLatin1String("hashMismatch")) {
-        *fix = tr("It was thrown away and nothing was changed. Download it again.");
+        *fix = tr("It was deleted and nothing was changed. Download it again.");
         *fixLabel = tr("Download again");
         return tr("The file arrived damaged");
     }
@@ -946,13 +946,13 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         return tr("The disk is full");
     }
     if (problem == QLatin1String("inUse")) {
-        *fix = tr("Close what has it open, usually the game, then try again.");
+        *fix = tr("Close the program that has it open, usually the game, then try again.");
         *fixLabel = tr("Try again");
         return tr("Another program has the old file open");
     }
     if (problem == QLatin1String("withdrawn")) {
-        *fix = tr("Look again for the newest one.");
-        *fixLabel = tr("Look again");
+        *fix = tr("Check again for the newest version.");
+        *fixLabel = tr("Check again");
         return tr("Its author took this version down");
     }
     if (problem == QLatin1String("browser")) {
@@ -961,18 +961,18 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         return tr("Its author only allows downloads in a browser");
     }
     if (problem == QLatin1String("noPermission")) {
-        *fix = tr("Check who may write to the mods folder, then try again.");
+        *fix = tr("Check the permissions of the mods folder, then try again.");
         *fixLabel = tr("Try again");
-        return tr("Portal may not write to the mods folder");
+        return tr("Portal isn't allowed to write to the mods folder");
     }
     if (problem == QLatin1String("missing")) {
-        *fix = tr("Look again to see what is there now.");
-        *fixLabel = tr("Look again");
+        *fix = tr("Check again to see what's there now.");
+        *fixLabel = tr("Check again");
         return tr("The old file is gone from the folder");
     }
     *fix = tr("Nothing was changed. Try again.");
     *fixLabel = tr("Try again");
-    return tr("It could not be put in place");
+    return tr("It could not be installed");
 }
 
 void UpdateRun::publish()
