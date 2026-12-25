@@ -84,12 +84,12 @@ export const marks = {
     g.fillStyle = deep; g.beginPath(); g.roundRect(1.6, 7.4, 12.8, 8.2, 1.2); g.fill();
     g.fillStyle = onLight ? '#ffd6ff' : glow; g.fillRect(6.5, 8.9, 3, 2.7); g.fillRect(7.25, 11.2, 1.5, 3);
   },
-  // A present in its own colours: a lid wider than the chest, the ribbon down the middle, two loops on top.
+  // Portal's chest under snow, tied up: a lid wider than the chest, the ribbon down the middle, two loops on top.
   christmas(g, onLight) {
-    const gold = ramp(g, onLight ? [[0, '#e0a01c'], [1, '#a86a08']] : [[0, '#ffe08a'], [1, '#e79a1e']], 8, 0, 8, 16);
-    g.fillStyle = ramp(g, onLight ? [[0, '#c01f33'], [1, '#8a1024']] : [[0, '#d22c40'], [1, '#a01228']], 8, 8, 8, 16); g.fillRect(2, 8.6, 12, 6.9);
-    g.fillStyle = ramp(g, onLight ? [[0, '#dd3247'], [1, '#c22338']] : [[0, '#ff5c6c'], [1, '#e2374c']], 8, 5, 8, 9); g.fillRect(1, 5, 14, 3.8);
-    g.fillStyle = gold; g.fillRect(6.7, 5, 2.6, 10.5);
-    g.strokeStyle = gold; g.lineWidth = 1.5; g.lineJoin = 'miter'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(8, 4.6); g.lineTo(8 + s * 2, 1.2); g.lineTo(8 + s * 4.6, 1.6); g.lineTo(8 + s * 4.2, 4.3); g.closePath(); g.stroke(); }
+    const pale = onLight ? '#c3b2ee' : inks(g, false).pale, red = ramp(g, onLight ? [[0, '#e0304a'], [1, '#c81e38']] : [[0, '#ff5a6e'], [1, '#e02c46']], 8, 0, 8, 16);
+    g.fillStyle = ramp(g, onLight ? [[0, '#5a30b0'], [1, '#3a1a80']] : [[0, '#8a5cf0'], [1, '#6236c4']], 8, 5, 8, 16); g.fillRect(2, 9.4, 12, 6.1); g.fillRect(1, 6, 14, 2.8);
+    g.fillStyle = pale; g.fillRect(1, 5, 14, 2); g.fillRect(3, 6.6, 1.6, 1.4); g.fillRect(11.6, 6.6, 1.6, 1.4);
+    g.fillStyle = red; g.fillRect(6.7, 5, 2.6, 10.5);
+    g.strokeStyle = red; g.lineWidth = 1.5; g.lineJoin = 'miter'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(8, 4.6); g.lineTo(8 + s * 2, 1.2); g.lineTo(8 + s * 4.6, 1.6); g.lineTo(8 + s * 4.2, 4.3); g.closePath(); g.stroke(); }
   },
 };
