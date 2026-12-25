@@ -1047,6 +1047,12 @@ FocusScope {
                     width: page.usable
                     height: Math.max(ownRow.visible ? 42 + Math.round(page.placeWidth * 9 / 16) + 56 : 0, picksRow.visible || shotsRow.active ? picksRow.height : 0)
                     visible: page.smallLibrary && (own.length > 0 || picksRow.shown || shotsRow.active)
+                    // The keyboard stays here until there is something to go to.
+                    function waitForPicks() {
+                        few.forceActiveFocus()
+                        if (picksRow.section !== null)
+                            Qt.callLater(picksRow.enter)
+                    }
 
                     HomeSection {
                         visible: few.own.length > 0
@@ -1104,6 +1110,7 @@ FocusScope {
                         onInstanceRequested: id => page.openInstance(Library.byId(id))
                         onDiscoverRequested: page.navigate("discover", { type: "modpack" })
                         onSectionChanged: if (section !== null && few.activeFocus) Qt.callLater(enter)
+                        onLeaving: if (shotsRow.item && shotsRow.item.keyed) few.waitForPicks()
                     }
                     Loader {
                         id: shotsRow
@@ -1125,10 +1132,10 @@ FocusScope {
                             lost: picksRow.lost
                             onHeldChanged: picksRow.held = held
                             Component.onDestruction: if (picksRow) picksRow.held = false
-                            onRetried: focused => {
+                            onRetried: keyed => {
                                 // The button goes away while it is looked for. The keyboard waits here for what comes.
-                                if (focused)
-                                    few.forceActiveFocus()
+                                if (keyed)
+                                    few.waitForPicks()
                                 picksRow.again()
                             }
                             onArrived: card => page.reveal(card)

@@ -71,6 +71,8 @@ Item {
     signal installRequested(var hit, Item anchor)
     signal instanceRequested(string instanceId)
     signal discoverRequested()
+    // What has the place now goes away, for the packs or to look for them again.
+    signal leaving()
 
     // Looked for again: the place is kept once more while the answer is on its way.
     function again() {
@@ -81,11 +83,12 @@ Item {
         Storefront.retry()
     }
     function renew() {
-        if (held || !none)
+        if (held || !none || section === null && !back)
             return
+        leaving()
         if (section !== null)
             aside = false
-        else if (back)
+        else
             again()
     }
     onLineDownChanged: {
