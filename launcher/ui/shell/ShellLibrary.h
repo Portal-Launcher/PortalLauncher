@@ -20,6 +20,7 @@
 #include "playflow/PlayRun.h"
 #include "tasks/Task.h"
 
+class SettingsObject;
 class BaseInstance;
 
 namespace Portal {
@@ -308,6 +309,9 @@ class Library : public ItemSource {
     // Instances on their way to the recycle bin (or gone for good). Their rows leave at once;
     // the move itself runs on another thread and the list hears about it afterwards.
     QSet<QString> m_leaving;
+    // Their settings are not saved meanwhile. Saving makes the folder, and an instance that had just gone to the bin came
+    // back as an empty one.
+    QHash<QString, QPointer<SettingsObject>> m_unsaved;
     QSet<QString> m_sureOf;
     // While the instances come in after the window opened, the library fills in a few times a second.
     QTimer m_fillTimer;

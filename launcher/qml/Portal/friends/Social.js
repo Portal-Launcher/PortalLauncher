@@ -1,4 +1,5 @@
 .pragma library
+.import "../Dates.js" as Dates
 
 // Text helpers for the friends page and the share flow.
 
@@ -78,7 +79,7 @@ function until(ms) {
 
 // A day as people write it: "3 Mar 2026".
 function day(ms) {
-    return Qt.formatDate(new Date(ms), "d MMM yyyy")
+    return Dates.say(ms, "dayYear")
 }
 
 // When something was seen, from first to last: "3 Mar 2026", "3 Mar to 9 Apr 2026",
@@ -91,7 +92,7 @@ function stretch(first, last) {
     if (a.toDateString() === b.toDateString())
         return day(last)
     if (a.getFullYear() === b.getFullYear())
-        return qsTr("%1 to %2").arg(Qt.formatDate(a, "d MMM")).arg(day(last))
+        return qsTr("%1 to %2").arg(Dates.say(a, "day")).arg(day(last))
     return qsTr("%1 to %2").arg(day(first)).arg(day(last))
 }
 

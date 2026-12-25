@@ -1157,7 +1157,7 @@ void Sharing::invite(QObject* object, const QStringList& userIds)
         if (!guard || !m_packs.contains(guard))
             return;
         if (!res.ok) {
-            toast(QStringLiteral("error"), tr("The invite did not go out"), res.error.isEmpty() ? tr("Check your connection and try again.") : res.error);
+            toast(QStringLiteral("error"), tr("The invite wasn't sent"), res.error.isEmpty() ? tr("Check your connection and try again.") : res.error);
             return;
         }
         for (const QString& id : ids) {
@@ -1179,7 +1179,7 @@ void Sharing::inviteThroughPortal(SharedPack* pack, const QString& friendId)
     QPointer<SharedPack> guard(pack);
     const QString name = m_friends->user(friendId).username;
     const auto failed = [this, name](const QString& why) {
-        toast(QStringLiteral("error"), tr("The invite to %1 did not go out").arg(name), why.isEmpty() ? tr("Check your connection and try again.") : why);
+        toast(QStringLiteral("error"), tr("The invite to %1 wasn't sent").arg(name), why.isEmpty() ? tr("Check your connection and try again.") : why);
     };
     api()->createInvite(this, pack->m_packId, 7 * 24 * 3600, 1, [this, guard, friendId, name, failed](const Response& res) {
         if (!guard || !m_packs.contains(guard))
@@ -1270,9 +1270,9 @@ void Sharing::tellHeld(const ModrinthSharedPublishTask* task, const QString& nam
         return;
     const auto& held = task->newlyHeld();
     App::current()->toast(QStringLiteral("warning"),
-                          held.size() == 1 ? tr("%1 stayed on this PC").arg(held.first().path) : tr("%Ln config files of %1 stayed on this PC", "", held.size()).arg(name),
-                          held.size() == 1 ? tr("%1. Friends of %2 play without that file's changes. You can send it from the pack's window.").arg(held.first().why, name)
-                                           : tr("They look like they hold passwords or keys. You can see them in the pack's window."));
+                          held.size() == 1 ? tr("%1 wasn't shared").arg(held.first().path) : tr("%Ln config files of %1 weren't shared", "", held.size()).arg(name),
+                          held.size() == 1 ? tr("%1. Friends who play %2 won't get that file's changes. You can send it from the pack's window.").arg(held.first().why, name)
+                                           : tr("They may contain passwords or keys. You can see them in the pack's window."));
 }
 
 void Sharing::letHeldGo(QObject* object)
@@ -1288,7 +1288,7 @@ void Sharing::letHeldGo(QObject* object)
         notes.held.removeIf([&file](const auto& one) { return one.path == file.path; });
     }
     if (!notes.save(pack->m_root)) {
-        toast(QStringLiteral("error"), tr("That could not be written down"), tr("The pack's folder cannot be written to right now. Try again in a moment."));
+        toast(QStringLiteral("error"), tr("That could not be saved"), tr("The pack's folder cannot be written to right now. Try again in a moment."));
         return;
     }
     pack->m_notes = notes;
@@ -1360,7 +1360,7 @@ void Sharing::push(QObject* object, const QString&)
             notes.save(guard->m_root);
             toast(QStringLiteral("success"), tr("Version %1 of %2 is out").arg(attachment->appliedVersion).arg(guard->m_name),
                   left.isEmpty() ? tr("Friends get it the next time they play.")
-                                 : tr("Friends get it the next time they play. Not in it: %1.").arg(left.join(QStringLiteral(", "))));
+                                 : tr("Friends get it the next time they play. Not included: %1.").arg(left.join(QStringLiteral(", "))));
         } else {
             notes.save(guard->m_root);
             toast(QStringLiteral("info"), tr("%1 was already up to date").arg(guard->m_name));
@@ -1379,7 +1379,7 @@ void Sharing::push(QObject* object, const QString&)
             return;
         emit pushEnded(guard->m_packId, false);
         setBusy(guard, QString(), 0, QString());
-        toast(QStringLiteral("error"), tr("The update for %1 did not go out").arg(guard->m_name), reason);
+        toast(QStringLiteral("error"), tr("The update for %1 wasn't sent").arg(guard->m_name), reason);
     });
     connect(task, &Task::aborted, this, [this, guard] {
         if (!guard)
@@ -1448,7 +1448,7 @@ void Sharing::update(QObject* object)
             rows.append(QVariantMap{ { QStringLiteral("name"), row.name }, { QStringLiteral("what"), row.what } });
         guard->m_question = { { QStringLiteral("title"), question.title() }, { QStringLiteral("detail"), question.detail() }, { QStringLiteral("yes"), question.yes() }, { QStringLiteral("rows"), rows } };
         guard->m_answer = std::move(answer);
-        setBusy(guard, guard->m_busy, guard->m_progress, tr("Waiting for you"));
+        setBusy(guard, guard->m_busy, guard->m_progress, tr("Waiting for your answer"));
         emit guard->questionChanged();
         emit asked(guard);
     });
@@ -1499,7 +1499,7 @@ void Sharing::update(QObject* object)
     });
     connect(task, &Task::finished, task, &QObject::deleteLater);
     if (Activity* activity = Activity::current())
-        activity->track(task, QStringLiteral("share"), tr("Updating %1 from its share").arg(pack->m_name), pack->m_instanceId);
+        activity->track(task, QStringLiteral("share"), tr("Updating shared pack %1").arg(pack->m_name), pack->m_instanceId);
     task->start();
 }
 
@@ -1520,7 +1520,7 @@ void Sharing::answerUpdate(QObject* object, bool take)
     const auto answer = std::exchange(pack->m_answer, nullptr);
     pack->m_saidNo = !take;
     if (take)
-        setBusy(pack, pack->m_busy, 0, tr("Putting it in"));
+        setBusy(pack, pack->m_busy, 0, tr("Adding the changes"));
     endQuestion(pack);
     answer(take);
 }
@@ -1637,7 +1637,7 @@ void Sharing::stop(QObject* object)
         detach(pack);
         return;
     }
-    setBusy(pack, QStringLiteral("stopping"), 0, tr("Taking the pack down"));
+    setBusy(pack, QStringLiteral("stopping"), 0, tr("Removing the pack from Modrinth"));
     QPointer<SharedPack> guard(pack);
     api()->deletePack(this, pack->m_packId, [this, guard](const Response& res) {
         if (!guard || !m_packs.contains(guard))
@@ -1649,17 +1649,17 @@ void Sharing::stop(QObject* object)
         }
         // Still there, and only this PC knows which pack it is: letting go of it now would leave it up for good.
         if (res.status == 401) {
-            toast(QStringLiteral("error"), tr("%1 is still shared").arg(guard->m_name), tr("Your Modrinth sign-in has run out. Sign in again, then stop sharing."));
+            toast(QStringLiteral("error"), tr("%1 is still shared").arg(guard->m_name), tr("Your Modrinth sign-in has expired. Sign in again, then stop sharing."));
             return;
         }
         if (res.status == 403 && m_app) {
             m_app->toastAction(QStringLiteral("warning"), tr("%1 is still shared").arg(guard->m_name),
-                               tr("Another Modrinth account shares it. Sign in with that one to take it down, or let go of it on this PC only."), tr("Let go here"),
+                               tr("Another Modrinth account shares it. Sign in with that account to stop sharing, or disconnect the pack on this PC only."), tr("Disconnect here"),
                                QStringLiteral("sharing.letGo:") + guard->m_instanceId);
             return;
         }
         toast(QStringLiteral("error"), tr("Could not stop sharing %1").arg(guard->m_name),
-              tr("Modrinth did not take the pack down. It is still shared. Check your connection and try again."));
+              tr("Modrinth could not remove the pack, so it's still shared. Check your connection and try again."));
     });
 }
 

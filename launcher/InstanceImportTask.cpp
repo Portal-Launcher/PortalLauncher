@@ -280,7 +280,7 @@ void InstanceImportTask::extractFinished()
     for (const char* note : { ".portal-swap", ".portal-hunt.json", "portal-runs.json", "portal-frames.txt", "portal-help-undo.json" }) {
         const QString path = FS::PathCombine(m_stagingPath, QLatin1String(note));
         if (const QFileInfo info(path); (info.exists() || info.isSymLink()) && !FS::deletePath(path)) {
-            emitFailed(tr("This pack carries notes of another launcher that could not be taken out, so nothing was imported."));
+            emitFailed(tr("This pack contains files from another launcher that couldn't be removed, so nothing was imported."));
             return;
         }
     }
@@ -297,10 +297,10 @@ void InstanceImportTask::extractFinished()
         }
     } else if (const QFileInfo stray(unpackedCfg); stray.exists() || stray.isSymLink()) {
         if (!QFile::remove(unpackedCfg)) {
-            emitFailed(tr("This pack carries launcher settings of its own (instance.cfg) that could not be taken out, so nothing was imported."));
+            emitFailed(tr("This pack contains its own launcher settings (instance.cfg) that couldn't be removed, so nothing was imported."));
             return;
         }
-        logWarning(tr("This pack carried launcher settings of its own (instance.cfg). They were left out."));
+        logWarning(tr("This pack contained its own launcher settings (instance.cfg). They were not imported."));
     }
 
     switch (m_modpackType) {

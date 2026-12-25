@@ -119,6 +119,8 @@ MojangProfile parseMojangProfile(const QByteArray& json)
         const auto decoded = QByteArray::fromBase64Encoding(property.value(QStringLiteral("value")).toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
         if (!decoded)
             return out;
+        out.value = property.value(QStringLiteral("value")).toString();
+        out.signature = property.value(QStringLiteral("signature")).toString();
         const QJsonObject textures = QJsonDocument::fromJson(*decoded).object().value(QStringLiteral("textures")).toObject();
         const QJsonObject skin = textures.value(QStringLiteral("SKIN")).toObject();
         out.skinUrl = textureUrl(skin);

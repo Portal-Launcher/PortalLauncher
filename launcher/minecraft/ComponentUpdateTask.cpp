@@ -64,9 +64,16 @@ bool ComponentUpdateTask::canAbort() const
 
 bool ComponentUpdateTask::abort()
 {
+    // The last one to stop ends this task, and that empties the list. So they are taken out of it before any is stopped.
+    QList<Task::Ptr> going;
+    for (const auto& status : std::as_const(d->remoteLoadStatusList)) {
+        if (status.task && !status.finished) {
+            going.append(status.task);
+        }
+    }
     bool aborted = true;
-    for (const auto& status : d->remoteLoadStatusList) {
-        if (status.task && !status.task->abort()) {
+    for (const auto& task : going) {
+        if (!task->abort()) {
             aborted = false;
         }
     }

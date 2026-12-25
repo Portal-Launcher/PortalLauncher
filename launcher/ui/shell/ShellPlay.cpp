@@ -373,8 +373,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
             emit self->launchStarting(guard->instanceId(), account ? account->internalId() : QString(), offline || without);
         if (controller && without && App::current())
             App::current()->toast(QStringLiteral("info"), tr("%1 starts without signing in").arg(guard->name()),
-                                  silent ? tr("There is no internet right now. Your worlds work as always, and servers may not let you in.")
-                                         : tr("Microsoft did not answer. Your worlds work as always, and servers may not let you in."));
+                                  silent ? tr("There is no internet right now. You can play your worlds, but servers may not let you in.")
+                                         : tr("Microsoft did not answer. You can play your worlds, but servers may not let you in."));
         return controller;
     };
 
@@ -434,7 +434,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
     connect(run, &PlayRun::pushTrouble, this, [guard](const QString& reason) {
         if (App::current())
             App::current()->toast(QStringLiteral("warning"), tr("Your changes to %1 were not sent").arg(guard ? guard->name() : QString()),
-                                  reason.isEmpty() ? tr("They go out with the next push.") : reason);
+                                  reason.isEmpty() ? tr("They'll be sent with the next push.") : reason);
     });
     connect(run, &PlayRun::packUpdateWanted, this, [this, guard, instanceId, target, run] {
         const QString key = guard ? Discovery::projectKey(guard->packType() == QLatin1String("flame") ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), guard->packProject())
@@ -540,9 +540,8 @@ void Library::askToStop(InstanceItem* item)
         { "instanceId", item->instanceId() },
         { "instanceName", item->name() },
         { "title", tr("Stop %1?").arg(item->name()) },
-        { "detail", item->running() ? tr("The game is closed at once, without saving. Whatever happened since your world last saved is lost; Minecraft saves every few "
-                                         "minutes and when you leave to the title screen.")
-                                    : tr("It is still starting from somewhere else. Stopping it now loses nothing.") },
+        { "detail", item->running() ? tr("The game will close right away without saving. You'll lose anything since your world last saved. Minecraft saves every few minutes and when you leave to the title screen.")
+                                    : tr("It's still starting, so you won't lose anything.") },
         { "items", QStringList() },
         { "choices", choices },
         { "blocked", false } });
@@ -583,9 +582,8 @@ bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
     if (files.isEmpty())
         return true;
     const int count = static_cast<int>(files.size());
-    return askInPlace(packName, tr("Put in %Ln files nobody has checked?", "", count),
-                      tr("This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked "
-                         "them. Only put them in if you trust where the pack came from.", "", count),
+    return askInPlace(packName, tr("Add %Ln unchecked files?", "", count),
+                      tr("This pack has %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only add them if you trust where the pack came from.", "", count),
                       files);
 }
 
@@ -605,7 +603,7 @@ bool Library::askInPlace(const QString& packName, const QString& title, const QS
         { "detail", detail },
         { "items", QVariant(items) },
         { "choices", QVariantList{ QVariantMap{ { "key", "stop" }, { "label", tr("Don't install") }, { "tone", "secondary" }, { "fix", false } },
-                                   QVariantMap{ { "key", "take" }, { "label", tr("Put them in") }, { "tone", "primary" }, { "fix", false } } } },
+                                   QVariantMap{ { "key", "take" }, { "label", tr("Add them") }, { "tone", "primary" }, { "fix", false } } } },
     };
     // The pack's task waits here, as a question from Play does, until the window answers. Closing
     // the window, or the question, is a no.
@@ -686,8 +684,8 @@ void Library::stageAsk(QObject* object, const QString& what)
         hooks.mods.look = [] { return new WorkerTask([](WorkerTask::Job&) { return Result<>{}; }); };
         hooks.mods.question = [what] {
             if (what == QLatin1String("modsMany"))
-                return PlayRun::ModQuestion{ tr("%Ln things would stop the game before it opens", "", 4),
-                                             tr("Portal can put %Ln of them right by itself.", "", 3),
+                return PlayRun::ModQuestion{ tr("%Ln problems will stop the game from starting", "", 4),
+                                             tr("Portal can fix %Ln of them.", "", 3),
                                              { QStringLiteral("Fabric API is missing, for Sodium Extra, Litematica and 6 more"), QStringLiteral("MaLiLib is switched off, and Litematica can't run without it"),
                                                QStringLiteral("Cloth Config 11.1.118 is too old for Better Statistics Screen"), QStringLiteral("Old Combat Mod is not made for Minecraft 1.21.1") },
                                              { QString(), QString(), QString(), tr("Portal found no version that fits. Turn it off to play without it.") },

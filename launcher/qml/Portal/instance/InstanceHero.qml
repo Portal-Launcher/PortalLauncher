@@ -416,7 +416,7 @@ Item {
                 MenuItem {
                     objectName: "instanceReview"
                     visible: hero.instance !== null && !!hero.instance.pack.project && Reviews.available
-                    text: qsTr("What did you think of it?")
+                    text: qsTr("Write a review")
                     iconName: "message-square"
                     onTriggered: hero.reviewRequested()
                 }

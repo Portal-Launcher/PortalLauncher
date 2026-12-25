@@ -33,7 +33,7 @@ Dialog {
 
     title: {
         switch (shownStage) {
-        case "interrupted": return qsTr("A move was cut off")
+        case "interrupted": return qsTr("The move was interrupted")
         case "working": return qsTr("Moving your instances")
         case "moved": return qsTr("Your instances have moved")
         case "removing": return qsTr("Removing the old copy")
@@ -44,10 +44,10 @@ Dialog {
     subtitle: {
         switch (shownStage) {
         case "interrupted": return qsTr("Portal closed while it was copying them. They are still in the old folder, and nothing was removed.")
-        case "working": return SyncedFolders.undoing ? qsTr("Taking the copy back. Your instances stay where they were.")
+        case "working": return SyncedFolders.undoing ? qsTr("Removing the copy. Your instances stay where they were.")
                                                      : qsTr("Portal copies every file, compares the copy with the original, and only then starts using it. Nothing is removed from the old folder.")
         case "moved": return qsTr("Portal uses the new folder from now on. The old copy is still there: remove it once you have seen that everything is in place.")
-        case "removing": return qsTr("Only files that are still what Portal copied are removed.")
+        case "removing": return qsTr("Only files that haven't changed since Portal copied them are removed.")
         case "failed": return qsTr("%1 Your instances are still in the old folder, and nothing was removed.").arg(SyncedFolders.error)
         default: return qsTr("%1 uploads files while the game is still writing them. That can damage worlds, bring back old versions of files, and slow the game down. A folder that stays on this PC is the safe place for them.").arg(service)
         }
@@ -240,7 +240,7 @@ Dialog {
             enabled: dialog.shownStage !== "ask" || (SyncedFolders.to.length > 0 && SyncedFolders.problem.length === 0 && !SyncedFolders.looking)
             text: {
                 switch (dialog.shownStage) {
-                case "interrupted": return qsTr("Go on")
+                case "interrupted": return qsTr("Continue")
                 case "failed": return qsTr("Try again")
                 case "moved": return qsTr("Remove the old copy")
                 default: return qsTr("Move them")

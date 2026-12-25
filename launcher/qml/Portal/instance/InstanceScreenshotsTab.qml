@@ -585,7 +585,7 @@ FocusScope {
         visible: tab.every.length > 0 && tab.pictures.length === 0
         quiet: true
         title: tab.place.length > 0 ? qsTr("No favorites from here") : qsTr("No favorites yet")
-        detail: tab.place.length > 0 ? "" : qsTr("The star on a screenshot puts it here.")
+        detail: tab.place.length > 0 ? "" : qsTr("Select the star on a screenshot to add it here.")
 
         Button {
             text: qsTr("Show all")

@@ -197,7 +197,7 @@ void InstanceGame::change(const QString& mcVersion, const QString& loader, const
     profile->resolve(Net::Mode::Online);
     m_task = profile->getCurrentTask();
     if (!m_task || !m_task->isRunning()) {
-        done(true, tr("Now on %1").arg(what), tr("The game files are fetched the next time you play."));
+        done(true, tr("Now on %1").arg(what), tr("The game files will be downloaded the next time you play."));
         return;
     }
     QPointer<MinecraftInstance> guard(inst);
@@ -206,9 +206,9 @@ void InstanceGame::change(const QString& mcVersion, const QString& loader, const
         if (guard)
             guard->getPackProfile()->saveNow();
         if (ok)
-            done(true, tr("Now on %1").arg(what), tr("The game files are fetched the next time you play."));
+            done(true, tr("Now on %1").arg(what), tr("The game files will be downloaded the next time you play."));
         else
-            done(false, tr("Set to %1, but its details could not be fetched").arg(what), tr("Check the connection. They are asked for again when you play."));
+            done(false, tr("Set to %1, but its details could not be downloaded").arg(what), tr("Check your connection. Portal will try again when you play."));
     });
 }
 

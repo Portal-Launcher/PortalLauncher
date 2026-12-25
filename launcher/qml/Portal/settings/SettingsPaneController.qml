@@ -18,11 +18,11 @@ SettingsSection {
 
     title: qsTr("Controller")
     intro: !supported ? qsTr("Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.")
-         : qsTr("Portal works with an Xbox controller, a Steam Deck's own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.")
+         : qsTr("Works with Xbox controllers, the Steam Deck's controls, and any controller that Steam presents as an Xbox controller. You can switch between the controller and the mouse or keyboard at any time.")
 
     readonly property var areas: [
-        { title: qsTr("Getting around"), rows: [
-            { text: qsTr("Move"), does: qsTr("Left stick or the pad") },
+        { title: qsTr("Navigation"), rows: [
+            { text: qsTr("Move"), does: qsTr("Left stick or D-pad") },
             { text: qsTr("Choose what is selected"), does: qsTr("A") },
             { text: qsTr("Go back, or close a menu"), does: qsTr("B") },
             { text: qsTr("More actions for what is selected"), does: qsTr("X") },
@@ -30,13 +30,13 @@ SettingsSection {
             { text: qsTr("Search or jump to anything"), does: qsTr("Menu") },
             { text: qsTr("Between the page, the sidebar and the top bar"), does: qsTr("View") }
         ] },
-        { title: qsTr("Across a page"), rows: [
+        { title: qsTr("Tabs and scrolling"), rows: [
             { text: qsTr("Next or previous tab, page or section"), does: qsTr("RB and LB") },
-            { text: qsTr("A screen down or up"), does: qsTr("RT and LT") },
+            { text: qsTr("Page down or up"), does: qsTr("RT and LT") },
             { text: qsTr("Scroll, or turn a skin"), does: qsTr("Right stick") }
         ] },
         { title: qsTr("Typing"), rows: [
-            { text: qsTr("Type the key that is lit"), does: qsTr("A") },
+            { text: qsTr("Type the highlighted key"), does: qsTr("A") },
             { text: qsTr("Delete"), does: qsTr("X") },
             { text: qsTr("Space"), does: qsTr("Y") },
             { text: qsTr("Move along the text"), does: qsTr("LB and RB") },

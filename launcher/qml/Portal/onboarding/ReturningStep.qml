@@ -52,7 +52,7 @@ SetupStep {
                 { icon: "check", text: qsTr("Everything you had is here: %1 and %2, untouched.")
                     .arg(qsTr("%Ln instances", "", Setup.existing.instances))
                     .arg(qsTr("%Ln accounts", "", Setup.existing.accounts)) },
-                { icon: "layout-grid", text: qsTr("The library, instance pages and settings are rebuilt. The game starts the way it always did.") }
+                { icon: "layout-grid", text: qsTr("The library, instance pages and settings are new. Starting the game works the same as before.") }
             ]
 
             Row {
@@ -109,7 +109,7 @@ SetupStep {
                 x: 46
                 y: 25 - height / 2
                 width: parent.width - x - keep.width - 24
-                text: qsTr("Your appearance came along: %1.").arg(Theme.dark ? qsTr("dark") : qsTr("light"))
+                text: qsTr("Your appearance settings were kept: %1.").arg(Theme.dark ? qsTr("dark") : qsTr("light"))
                 color: Theme.textMuted
             }
             Button {
@@ -120,7 +120,7 @@ SetupStep {
                 y: 11
                 variant: "ghost"
                 size: "sm"
-                text: step.changing ? qsTr("Keep this") : qsTr("Change")
+                text: step.changing ? qsTr("Done") : qsTr("Change")
                 onClicked: step.changing = !step.changing
             }
             SetupAppearanceChoices {

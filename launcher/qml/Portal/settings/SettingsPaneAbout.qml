@@ -8,7 +8,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("About")
-    intro: qsTr("The version you are running, and the people and projects Portal stands on.")
+    intro: qsTr("The version you're running, and the people and projects behind Portal.")
 
     readonly property var linkNames: ({
         site: { name: qsTr("Website"), detail: "portallauncher.com", icon: "globe", words: "" },
@@ -110,7 +110,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Portal's log")
-            description: qsTr("Everything Portal noted since it started. Sign-in tokens, your account names and this PC's user name are taken out before it is shown, copied or shared.")
+            description: qsTr("Portal's log since it started. Sign-in tokens, your account names and this PC's user name are removed before it's shown, copied or shared.")
             keywords: "launcher log logs diagnostics debug troubleshoot share upload mclogs paste support help"
             iconName: "file-text"
 
@@ -234,7 +234,7 @@ SettingsSection {
     }
 
     SettingsGroup {
-        title: qsTr("What is new")
+        title: qsTr("What's new")
 
         Repeater {
             model: Settings.releaseNotes
@@ -246,7 +246,7 @@ SettingsSection {
                 required property int index
 
                 label: qsTr("Version %1").arg(modelData.version)
-                searchName: qsTr("What is new")
+                searchName: qsTr("What's new")
                 keywords: "changelog release notes new " + modelData.notes.join(" ")
 
                 present: Settings.has.releaseNotes === true

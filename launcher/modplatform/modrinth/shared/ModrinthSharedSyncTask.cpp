@@ -233,7 +233,7 @@ void ModrinthSharedSyncTask::askLatest(bool again)
                 if (m_soft && version.value("portal_unsure").toBool()) {
                     m_newer = true;
                     softOrFail(PortalAccount::Service::available() && !PortalAccount::Service::get()->signedIn()
-                                   ? tr("There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.")
+                                   ? tr("There is a newer version of this pack. Friends changed mods in the one you have, and you have to be signed in to Portal to see whether those stay. Sign in, or update by hand.")
                                    : tr("There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play."));
                     return;
                 }
@@ -275,7 +275,7 @@ void ModrinthSharedSyncTask::askLatest(bool again)
 
 void ModrinthSharedSyncTask::accessOver()
 {
-    const QString message = tr("This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.");
+    const QString message = tr("This pack is no longer shared with you, so it won't get updates. You keep the instance and your worlds.");
     if (!std::exchange(m_attachment.ended, true)) {
         (void)m_attachment.save(m_instance->instanceRoot());
         m_trouble = message;
@@ -1039,7 +1039,7 @@ void ModrinthSharedSyncTask::swapIn()
     };
     for (const QString& rel : std::as_const(m_settled.own)) {
         if (!putAway(rel, rel)) {
-            softOrFail(tr("Your own version of %1 could not be put away first.").arg(QFileInfo(rel).fileName()));
+            softOrFail(tr("Your own version of %1 couldn't be backed up first.").arg(QFileInfo(rel).fileName()));
             return;
         }
     }
@@ -1053,7 +1053,7 @@ void ModrinthSharedSyncTask::swapIn()
             return;
         }
         if (config.choice == ModrinthShared::ConfigChoice::PackOverOwn && !putAway(rel, config.rel)) {
-            softOrFail(tr("Your own version of %1 could not be put away first.").arg(config.rel));
+            softOrFail(tr("Your own version of %1 couldn't be backed up first.").arg(config.rel));
             return;
         }
     }

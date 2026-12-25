@@ -38,7 +38,7 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Show on Discord that I am playing")
             answers: qsTr("discord status; rich presence; show what i play on discord")
-            description: qsTr("Friends on Discord see which instance you are playing and for how long. Portal tells the Discord app on this PC, and nothing ever appears over your game.")
+            description: qsTr("Friends on Discord see which instance you're playing and for how long.")
             keywords: "discord rich presence status activity"
             store: Settings
             settingKey: "discordPresence"
@@ -51,7 +51,7 @@ SettingsSection {
                 tone: status === "noId" ? "warning" : status === "refused" ? "danger" : status === "live" ? "good" : "plain"
                 text: status === "noId" ? qsTr("Nothing is shown until an application ID is filled in below. It is a number of 17 to 20 digits.")
                     : status === "refused" ? qsTr("Discord does not know this application ID. Check the number below.")
-                    : status === "waiting" ? qsTr("Looking for the Discord app. Your status appears by itself once it is open.")
+                    : status === "waiting" ? qsTr("Looking for the Discord app. Your status shows up when it's open.")
                     : status === "live" ? qsTr("Connected to Discord.") : ""
             }
         }
@@ -59,7 +59,7 @@ SettingsSection {
         SettingRow {
             id: previewRow
             label: qsTr("How it looks")
-            description: qsTr("An example with the game you played last, drawn the way the real one is put together. A button on it is seen by your friends only: Discord leaves it out of your own view.")
+            description: qsTr("An example with the last game you played. Only your friends see the buttons, because Discord hides them from you.")
             keywords: "preview example card discord status idle away"
             dim: !Settings.discordPresence
 
@@ -87,15 +87,15 @@ SettingsSection {
         }
 
         SettingsChoiceRow {
-            label: qsTr("How much to tell")
-            description: qsTr("Just Minecraft says that you are playing it and leaves out everything about which instance: no name, no picture, no link and none of your own words.")
+            label: qsTr("What Discord shows")
+            description: qsTr("Just Minecraft only shows that you're playing Minecraft, without the instance's name, picture or link, or your own text.")
             keywords: "discord privacy private anonymous hide name streamer"
             store: Settings
             settingKey: "discordDetail"
             choiceName: "discordDetail"
             dim: !Settings.discordPresence
             options: [
-                { value: "pack", label: qsTr("What is switched on below") },
+                { value: "pack", label: qsTr("What's turned on below") },
                 { value: "minecraft", label: qsTr("Just Minecraft") }
             ]
         }
@@ -140,7 +140,7 @@ SettingsSection {
 
     SettingsGroup {
         title: qsTr("On the Discord card")
-        caption: Settings.discordDetail === "minecraft" ? qsTr("Waits while only Minecraft is told.") : qsTr("The example above changes along. One instance can be kept out of it in its own Settings tab.")
+        caption: Settings.discordDetail === "minecraft" ? qsTr("Not used while Just Minecraft is selected.") : qsTr("The example above updates as you change these. You can hide a single instance in its own Settings tab.")
 
         SettingsToggleRow {
             label: qsTr("Name of the instance")
@@ -152,7 +152,7 @@ SettingsSection {
 
             notes: SettingsNote {
                 visible: !pane.cardClosed && pane.more.discordName === false && (pane.more.discordIcon === true || pane.more.discordButton === true)
-                text: qsTr("The picture and the button still give away which modpack it is.")
+                text: qsTr("The picture and the button still show which modpack it is.")
             }
         }
         SettingsToggleRow {
@@ -167,7 +167,7 @@ SettingsSection {
         }
         SettingsToggleRow {
             label: qsTr("Version of Minecraft")
-            description: qsTr("Left out where the name of the instance says it already.")
+            description: qsTr("Not shown if the instance's name already includes it.")
             keywords: "discord game version number"
             store: pane.more
             settingKey: "discordVersion"
@@ -175,7 +175,7 @@ SettingsSection {
         }
         SettingsToggleRow {
             label: qsTr("Mod loader")
-            description: qsTr("Fabric, Quilt, Forge or NeoForge. Minecraft without one says nothing here.")
+            description: qsTr("Fabric, Quilt, Forge or NeoForge. Nothing is shown for Minecraft without one.")
             keywords: "discord fabric quilt forge neoforge"
             store: pane.more
             settingKey: "discordLoader"
@@ -183,7 +183,7 @@ SettingsSection {
         }
         SettingsToggleRow {
             label: qsTr("Time since the game started")
-            description: qsTr("Discord counts it up by itself.")
+            description: qsTr("Counts up while you play.")
             keywords: "discord elapsed timer session how long"
             store: pane.more
             settingKey: "discordElapsed"
@@ -191,7 +191,7 @@ SettingsSection {
         }
         SettingsToggleRow {
             label: qsTr("Hours played so far")
-            description: qsTr("All the hours in this instance before today's game, once there is at least one.")
+            description: qsTr("Your hours in this instance before this session. Shown once there's at least one.")
             keywords: "discord total hours"
             store: pane.more
             settingKey: "discordPlayed"
@@ -214,16 +214,16 @@ SettingsSection {
             dim: pane.cardClosed
         }
         SettingsToggleRow {
-            label: qsTr("Also while no game runs")
-            description: qsTr("Says that you are choosing what to play, and Idle once another program has been in front for five minutes.")
+            label: qsTr("Show when no game is running")
+            description: qsTr("Says that you're choosing what to play, or Idle after another program has been in front for five minutes.")
             keywords: "discord launcher open idle away browsing"
             store: pane.more
             settingKey: "discordLauncher"
             dim: !Settings.discordPresence
         }
         SettingsTextRow {
-            label: qsTr("First line in your words")
-            description: qsTr("Empty, Portal writes it. These fill themselves in: {name}, {version}, {loader} and {playtime}.")
+            label: qsTr("Custom first line")
+            description: qsTr("Leave it empty to use Portal's text. You can use {name}, {version}, {loader} and {playtime}.")
             keywords: "discord custom text template details"
             store: pane.more
             settingKey: "discordLine1"
@@ -232,8 +232,8 @@ SettingsSection {
             dim: pane.cardClosed
         }
         SettingsTextRow {
-            label: qsTr("Second line in your words")
-            description: qsTr("The same for the line under it. A part that is switched off above stays out here too.")
+            label: qsTr("Custom second line")
+            description: qsTr("Works the same way. Anything turned off above isn't shown here either.")
             keywords: "discord custom text template state"
             store: pane.more
             settingKey: "discordLine2"

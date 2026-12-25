@@ -60,8 +60,8 @@ Column {
 
     // Who sees these numbers, in one line.
     readonly property bool keeps: Together.available && Together.signedIn && Together.prefs.stats !== false
-    readonly property string privacy: keeps ? qsTr("Worlds are counted by Minecraft on this PC. What you see here is also kept with your Portal account.")
-                                            : qsTr("Worlds are counted by Minecraft on this PC. Nothing here leaves it.")
+    readonly property string privacy: keeps ? qsTr("From Minecraft's own statistics on this PC. They're also saved to your Portal account.")
+                                            : qsTr("From Minecraft's own statistics on this PC. They aren't sent anywhere.")
     // The places the figures add up, said when there is more than one: advancements are each world's own.
     readonly property int placesCounted: (all.worlds || 0) + (all.servers || 0)
     readonly property int distinctAdvancements: all.advancementDistinct !== undefined ? all.advancementDistinct : (all.advancementCount || 0)
@@ -122,7 +122,7 @@ Column {
         EmptyList {
             visible: !game.waiting && !game.hasNumbers
             width: parent.width
-            text: game.unreadable.length > 0 ? qsTr("The worlds here could not be read") : qsTr("Your numbers start with your next game")
+            text: game.unreadable.length > 0 ? qsTr("The worlds here could not be read") : qsTr("No statistics yet")
             detail: game.unreadable.length > 0 ? qsTr("Minecraft may have been saving them. They are read again when the game closes.")
                                                : qsTr("Minecraft counts what you mine, build and fight in each world. It shows here once you play.")
         }
@@ -173,7 +173,7 @@ Column {
                     label: qsTr("Deaths")
                     value: Words.count(game.custom["minecraft:deaths"] || 0)
                     // Killed by names only the mobs; falls, lava and the rest are deaths too.
-                    detail: (game.custom["minecraft:deaths"] || 0) === 0 ? qsTr("Not once")
+                    detail: (game.custom["minecraft:deaths"] || 0) === 0 ? qsTr("Never")
                           : game.mostly(game.tops.killed_by, game.custom["minecraft:deaths"] || 0, qsTr("Most often by %1, %2 times"), qsTr("Mostly by %1"))
                 }
                 // Before 1.12 the game has no advancements: what was fought instead.
@@ -229,7 +229,7 @@ Column {
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("Getting around: %1").arg(movesList.Accessible.description)
         width: parent.width
-        title: qsTr("Getting around")
+        title: qsTr("Travel")
         spacing: 12
 
         StatsMoves {

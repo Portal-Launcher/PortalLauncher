@@ -344,7 +344,7 @@
         <translation>这个账户没有保存登录信息。重新登录后才能使用。</translation>
     </message>
     <message>
-        <source>It could not be read, so you are signed out. Sign in again to carry on.</source>
+        <source>It couldn&apos;t be read, so you&apos;re signed out. Sign in again to continue.</source>
         <translation>无法读取，因此你已退出登录。重新登录即可继续。</translation>
     </message>
     <message>
@@ -448,11 +448,11 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>没有网络连接</translation>
     </message>
     <message>
-        <source>The servers do not answer</source>
+        <source>The servers aren&apos;t responding</source>
         <translation>服务器没有响应</translation>
     </message>
     <message>
-        <source>Held to %1</source>
+        <source>Limited to %1</source>
         <translation>限速 %1</translation>
     </message>
     <message>
@@ -555,8 +555,8 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>短时间内请求太多。稍后再试着添加 %1。</translation>
     </message>
     <message>
-        <source>Modrinth is turning away requests for a moment. Try %1 again in a minute.</source>
-        <translation>Modrinth 暂时拒绝请求。一分钟后再试着添加 %1。</translation>
+        <source>Modrinth is busy. Try %1 again in a minute.</source>
+        <translation>Modrinth 正忙。一分钟后再试着添加 %1。</translation>
     </message>
     <message>
         <source>Minecraft has no player called &quot;%1&quot;. Check the spelling.</source>
@@ -733,20 +733,20 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>完成后将关闭</translation>
     </message>
     <message>
-        <source>You can leave the PC. Portal closes by itself after this:</source>
-        <translation>你可以离开电脑了。以下内容完成后，Portal 会自动关闭：</translation>
+        <source>Portal closes when this is done:</source>
+        <translation>完成以下任务后，Portal 会自动关闭：</translation>
     </message>
     <message>
-        <source>Portal closes when these have stopped. Anything stopped part way is taken back out.</source>
-        <translation>这些任务停止后 Portal 会关闭。中途停止的内容会被移除。</translation>
+        <source>Portal closes when these have stopped. Anything unfinished is removed.</source>
+        <translation>这些任务停止后 Portal 会关闭。未完成的内容会被移除。</translation>
     </message>
     <message>
-        <source>Closing now would cut this off:</source>
-        <translation>现在关闭会中断此任务：</translation>
+        <source>Closing now will stop this:</source>
+        <translation>现在关闭会停止此任务：</translation>
     </message>
     <message>
-        <source>Closing now would cut these off:</source>
-        <translation>现在关闭会中断以下任务：</translation>
+        <source>Closing now will stop these:</source>
+        <translation>现在关闭会停止以下任务：</translation>
     </message>
     <message>
         <source>Stay</source>
@@ -795,8 +795,8 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>浅色</translation>
     </message>
     <message>
-        <source>Covers and artwork keep their own colors. The accent marks what you can act on.</source>
-        <translation>封面和插图保留原有颜色。强调色用于标示可以操作的地方。</translation>
+        <source>Covers and artwork keep their own colors. The accent color is used for buttons and selections.</source>
+        <translation>封面和插图保留原有颜色。强调色用于按钮和选中的内容。</translation>
     </message>
 </context>
 <context>
@@ -1140,7 +1140,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation>同时打开两个可能会互相覆盖设置、账户和实例。关闭另一个，然后重试。如果那台电脑是在它打开时关机的，仍然打开即可。</translation>
+        <translation>同时打开两个可能会互相覆盖设置、账户和实例。关闭另一个，然后重试。如果那台电脑没有关闭它就关机了，选择“仍然打开”即可。</translation>
     </message>
     <message>
         <source>Open anyway</source>
@@ -1538,24 +1538,32 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1，第 %2 位，共 %3 位</translation>
     </message>
     <message>
-        <source>Takes it off your profile. The left and right arrow keys move it.</source>
-        <translation>从你的个人资料中取下。用左右方向键移动它。</translation>
+        <source>Removes it from your profile. The left and right arrow keys move it.</source>
+        <translation>从你的个人资料中移除。用左右方向键移动它。</translation>
     </message>
     <message>
-        <source>You show none. Press one of yours to put it here.</source>
-        <translation>你还没有展示徽章。点击一枚你拥有的，把它放到这里。</translation>
+        <source>You aren&apos;t showing any badges. Pick one of yours to show it here.</source>
+        <translation>你还没有展示徽章。选择一枚你拥有的，就会显示在这里。</translation>
     </message>
     <message>
-        <source>You have none yet. Below is how to get one.</source>
-        <translation>你还没有徽章。下面是获得的方法。</translation>
+        <source>You don&apos;t have any badges yet. See below how to get one.</source>
+        <translation>你还没有徽章。下面有获得的方法。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached, so it can&apos;t show which badges you have.</source>
+        <translation>无法连接到 Portal，所以无法显示你拥有哪些徽章。</translation>
+    </message>
+    <message>
+        <source>All badges</source>
+        <translation>所有徽章</translation>
+    </message>
+    <message>
+        <source>You&apos;re already showing five. Remove one first.</source>
+        <translation>已经展示了五枚。先移除一枚。</translation>
     </message>
     <message>
         <source>Your badges are set to &quot;Only you&quot;, so nobody else sees these.</source>
         <translation>你的徽章设为“仅自己”，所以其他人看不到这些。</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t be reached, so yours are not marked.</source>
-        <translation>无法连接到 Portal，所以没有标出你拥有的徽章。</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -1566,20 +1574,12 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>先连接你的 Modrinth 账户。</translation>
     </message>
     <message>
-        <source>Others</source>
-        <translation>其他徽章</translation>
-    </message>
-    <message>
         <source>New</source>
         <translation>新</translation>
     </message>
     <message>
         <source>Show %1 on your profile</source>
         <translation>在你的个人资料中展示“%1”</translation>
-    </message>
-    <message>
-        <source>Five are shown already. Take one off first.</source>
-        <translation>已经展示了五枚。先取下一枚。</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -1616,6 +1616,25 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Profiler aborted</source>
         <translation>分析器已停止运作</translation>
+    </message>
+</context>
+<context>
+    <name>BigNumbers</name>
+    <message>
+        <source>billion</source>
+        <translation>十亿</translation>
+    </message>
+    <message>
+        <source>million</source>
+        <translation>百万</translation>
+    </message>
+    <message>
+        <source>%1 billion</source>
+        <translation>%1 十亿</translation>
+    </message>
+    <message>
+        <source>%1 million</source>
+        <translation>%1 百万</translation>
     </message>
 </context>
 <context>
@@ -1723,6 +1742,189 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1, on your account</source>
         <translation>%1，在你的账户中</translation>
+    </message>
+</context>
+<context>
+    <name>Capes</name>
+    <message>
+        <source>For everyone who went to MINECON 2011.</source>
+        <translation>赠予所有参加 2011 年 MINECON 的人。</translation>
+    </message>
+    <message>
+        <source>For everyone who went to MINECON 2012.</source>
+        <translation>赠予所有参加 2012 年 MINECON 的人。</translation>
+    </message>
+    <message>
+        <source>For everyone who went to MINECON 2013.</source>
+        <translation>赠予所有参加 2013 年 MINECON 的人。</translation>
+    </message>
+    <message>
+        <source>For everyone who went to MINECON 2015.</source>
+        <translation>赠予所有参加 2015 年 MINECON 的人。</translation>
+    </message>
+    <message>
+        <source>For everyone who went to MINECON 2016.</source>
+        <translation>赠予所有参加 2016 年 MINECON 的人。</translation>
+    </message>
+    <message>
+        <source>The first cape for people who work at Mojang.</source>
+        <translation>Mojang 员工的第一款披风。</translation>
+    </message>
+    <message>
+        <source>For people who worked at Mojang, before the Mojang Studios cape.</source>
+        <translation>赠予 Mojang 的员工，早于 Mojang Studios 披风。</translation>
+    </message>
+    <message>
+        <source>For people who work at Mojang Studios.</source>
+        <translation>赠予 Mojang Studios 的员工。</translation>
+    </message>
+    <message>
+        <source>For people who helped translate Minecraft.</source>
+        <translation>赠予帮助翻译 Minecraft 的人。</translation>
+    </message>
+    <message>
+        <source>For people who helped translate Minecraft into Chinese.</source>
+        <translation>赠予帮助将 Minecraft 翻译成中文的人。</translation>
+    </message>
+    <message>
+        <source>For translating Minecraft into Japanese. Only one player has it.</source>
+        <translation>将 Minecraft 翻译成日语获得，只有一名玩家拥有。</translation>
+    </message>
+    <message>
+        <source>For moderators of the Minecraft bug tracker.</source>
+        <translation>赠予 Minecraft 漏洞追踪器的管理员。</translation>
+    </message>
+    <message>
+        <source>For winners of a Cobalt League tournament in 2016.</source>
+        <translation>赠予 2016 年 Cobalt League 锦标赛的冠军。</translation>
+    </message>
+    <message>
+        <source>For the best players of Scrolls, another game by Mojang.</source>
+        <translation>赠予 Mojang 另一款游戏 Scrolls 的顶尖玩家。</translation>
+    </message>
+    <message>
+        <source>For people whose maps are on Minecraft Realms.</source>
+        <translation>赠予有地图在 Minecraft Realms 上架的人。</translation>
+    </message>
+    <message>
+        <source>For the player who bought the one millionth copy of Minecraft.</source>
+        <translation>赠予购买第一百万份 Minecraft 的玩家。</translation>
+    </message>
+    <message>
+        <source>Given to one player.</source>
+        <translation>只赠予了一名玩家。</translation>
+    </message>
+    <message>
+        <source>Named after Oxeye Game Studio. Very few people have it.</source>
+        <translation>以 Oxeye Game Studio 命名，拥有的人极少。</translation>
+    </message>
+    <message>
+        <source>A test cape. Very few people have it.</source>
+        <translation>测试披风，拥有的人极少。</translation>
+    </message>
+    <message>
+        <source>For moving a Mojang account to a Microsoft account.</source>
+        <translation>将 Mojang 账户迁移到 Microsoft 账户获得。</translation>
+    </message>
+    <message>
+        <source>For owning both Java and Bedrock Edition before June 2022.</source>
+        <translation>2022 年 6 月前同时拥有 Java 版和基岩版获得。</translation>
+    </message>
+    <message>
+        <source>For voting in the 2023 Mob Vote.</source>
+        <translation>参与 2023 年生物投票获得。</translation>
+    </message>
+    <message>
+        <source>Free in 2024, for Minecraft&apos;s 15th anniversary.</source>
+        <translation>2024 年免费赠送，庆祝 Minecraft 15 周年。</translation>
+    </message>
+    <message>
+        <source>For watching Minecraft on Twitch in 2024.</source>
+        <translation>2024 年在 Twitch 上观看 Minecraft 获得。</translation>
+    </message>
+    <message>
+        <source>For watching Minecraft on TikTok in 2024.</source>
+        <translation>2024 年在 TikTok 上观看 Minecraft 获得。</translation>
+    </message>
+    <message>
+        <source>For finishing the challenges at the MCC 15th anniversary party in 2024.</source>
+        <translation>2024 年完成 MCC 15 周年派对的挑战获得。</translation>
+    </message>
+    <message>
+        <source>For visiting Minecraft Experience: Villager Rescue.</source>
+        <translation>参观 Minecraft Experience: Villager Rescue 获得。</translation>
+    </message>
+    <message>
+        <source>For a challenge in the Eerie Mojang Office Party event.</source>
+        <translation>完成 Eerie Mojang Office Party 活动的挑战获得。</translation>
+    </message>
+    <message>
+        <source>For watching Minecraft on Twitch in 2025, for A Minecraft Movie.</source>
+        <translation>2025 年在 Twitch 上观看 Minecraft 获得，为《A Minecraft Movie》推出。</translation>
+    </message>
+    <message>
+        <source>For watching Minecraft on TikTok in 2025, for A Minecraft Movie.</source>
+        <translation>2025 年在 TikTok 上观看 Minecraft 获得，为《A Minecraft Movie》推出。</translation>
+    </message>
+    <message>
+        <source>For finishing the challenges in the A Minecraft Movie event in 2025.</source>
+        <translation>2025 年完成《A Minecraft Movie》活动的挑战获得。</translation>
+    </message>
+    <message>
+        <source>For playing Bedrock Edition with a Microsoft account.</source>
+        <translation>使用 Microsoft 账户游玩基岩版获得。</translation>
+    </message>
+    <message>
+        <source>Free for every player.</source>
+        <translation>所有玩家均可免费获得。</translation>
+    </message>
+    <message>
+        <source>Free from the Minecraft Marketplace.</source>
+        <translation>在 Minecraft 市场中免费获得。</translation>
+    </message>
+    <message>
+        <source>From the Copper Age promotions in 2025.</source>
+        <translation>2025 年铜器时代推广活动获得。</translation>
+    </message>
+    <message>
+        <source>For the Spear Mayhem challenge in 2025.</source>
+        <translation>2025 年参加 Spear Mayhem 挑战获得。</translation>
+    </message>
+    <message>
+        <source>For visiting Minecraft Experience: Moonlight Trail.</source>
+        <translation>参观 Minecraft Experience: Moonlight Trail 获得。</translation>
+    </message>
+    <message>
+        <source>For a quest at TwitchCon Rotterdam in 2026.</source>
+        <translation>2026 年在 TwitchCon Rotterdam 完成任务获得。</translation>
+    </message>
+    <message>
+        <source>For watching Minecraft on Twitch or TikTok in 2026.</source>
+        <translation>2026 年在 Twitch 或 TikTok 上观看 Minecraft 获得。</translation>
+    </message>
+    <message>
+        <source>For pre-ordering Minecraft Dungeons II.</source>
+        <translation>预购 Minecraft Dungeons II 获得。</translation>
+    </message>
+    <message>
+        <source>For playing both Minecraft Dungeons games.</source>
+        <translation>玩过两部 Minecraft Dungeons 游戏获得。</translation>
+    </message>
+    <message>
+        <source>For watching the launch of Minecraft Dungeons II in 2026.</source>
+        <translation>2026 年观看 Minecraft Dungeons II 发布活动获得。</translation>
+    </message>
+    <message>
+        <source>For a code in Minecraft Dungeons II in December 2026.</source>
+        <translation>2026 年 12 月用 Minecraft Dungeons II 中的代码获得。</translation>
+    </message>
+    <message>
+        <source>From the Snowball Showdown event in December 2026.</source>
+        <translation>2026 年 12 月 Snowball Showdown 活动获得。</translation>
+    </message>
+    <message>
+        <source>Unknown cape</source>
+        <translation>未知披风</translation>
     </message>
 </context>
 <context>
@@ -2038,8 +2240,8 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Portal 中的动画</translation>
     </message>
     <message>
-        <source>Fold or unfold the sidebar</source>
-        <translation>收起或展开侧边栏</translation>
+        <source>Show or hide the sidebar</source>
+        <translation>显示或隐藏侧边栏</translation>
     </message>
     <message>
         <source>Go back</source>
@@ -2454,27 +2656,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>无匹配结果</translation>
     </message>
     <message>
-        <source>Nothing here goes by that name. Try fewer letters, or the start of a word.</source>
-        <translation>没有叫这个名字的内容。试试少输几个字，或只输入词的开头。</translation>
+        <source>No results. Try fewer letters, or the start of a word.</source>
+        <translation>没有结果。试试少输几个字，或只输入词的开头。</translation>
     </message>
 </context>
 <context>
     <name>Compare</name>
     <message>
-        <source>On the way</source>
-        <translation>在路上</translation>
-    </message>
-    <message>
         <source>Building</source>
         <translation>建造</translation>
-    </message>
-    <message>
-        <source>Out in the world</source>
-        <translation>在外闯荡</translation>
-    </message>
-    <message>
-        <source>On wings</source>
-        <translation>鞘翅飞行</translation>
     </message>
     <message>
         <source>You flew %1.</source>
@@ -2483,10 +2673,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1 flew %2.</source>
         <translation>%1 飞行的距离%2。</translation>
-    </message>
-    <message>
-        <source>On foot</source>
-        <translation>步行</translation>
     </message>
     <message>
         <source>You walked %1.</source>
@@ -2509,20 +2695,12 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 乘船的距离%2。</translation>
     </message>
     <message>
-        <source>On rails and hooves</source>
-        <translation>矿车与坐骑</translation>
-    </message>
-    <message>
         <source>You rode %1.</source>
         <translation>你乘矿车和坐骑的距离%1。</translation>
     </message>
     <message>
         <source>%1 rode %2.</source>
         <translation>%1 乘矿车和坐骑的距离%2。</translation>
-    </message>
-    <message>
-        <source>Under water</source>
-        <translation>水下</translation>
     </message>
     <message>
         <source>You swam %1.</source>
@@ -2569,10 +2747,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 放置的方块%2。</translation>
     </message>
     <message>
-        <source>Things made</source>
-        <translation>制作的物品</translation>
-    </message>
-    <message>
         <source>You made %1.</source>
         <translation>你制作的物品%1。</translation>
     </message>
@@ -2581,76 +2755,12 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 制作的物品%2。</translation>
     </message>
     <message>
-        <source>Things enchanted</source>
-        <translation>附魔的物品</translation>
-    </message>
-    <message>
         <source>You enchanted %1.</source>
         <translation>你附魔的物品%1。</translation>
     </message>
     <message>
         <source>%1 enchanted %2.</source>
         <translation>%1 附魔的物品%2。</translation>
-    </message>
-    <message>
-        <source>Monsters beaten</source>
-        <translation>击败的怪物</translation>
-    </message>
-    <message>
-        <source>You beat %1.</source>
-        <translation>你击败的怪物%1。</translation>
-    </message>
-    <message>
-        <source>%1 beat %2.</source>
-        <translation>%1 击败的怪物%2。</translation>
-    </message>
-    <message>
-        <source>Villages defended</source>
-        <translation>守住的村庄</translation>
-    </message>
-    <message>
-        <source>You defended %1.</source>
-        <translation>你守住的村庄%1。</translation>
-    </message>
-    <message>
-        <source>%1 defended %2.</source>
-        <translation>%1 守住的村庄%2。</translation>
-    </message>
-    <message>
-        <source>Fish landed</source>
-        <translation>钓到的鱼</translation>
-    </message>
-    <message>
-        <source>You landed %1.</source>
-        <translation>你钓到的鱼%1。</translation>
-    </message>
-    <message>
-        <source>%1 landed %2.</source>
-        <translation>%1 钓到的鱼%2。</translation>
-    </message>
-    <message>
-        <source>Animals raised</source>
-        <translation>养大的动物</translation>
-    </message>
-    <message>
-        <source>You raised %1.</source>
-        <translation>你养大的动物%1。</translation>
-    </message>
-    <message>
-        <source>%1 raised %2.</source>
-        <translation>%1 养大的动物%2。</translation>
-    </message>
-    <message>
-        <source>Villager deals</source>
-        <translation>与村民的交易</translation>
-    </message>
-    <message>
-        <source>You struck %1.</source>
-        <translation>你与村民的交易%1。</translation>
-    </message>
-    <message>
-        <source>%1 struck %2.</source>
-        <translation>%1 与村民的交易%2。</translation>
     </message>
     <message>
         <source>Nights slept</source>
@@ -2681,14 +2791,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>死亡次数</translation>
     </message>
     <message>
-        <source>You got back up %1.</source>
-        <translation>你重新站起来的次数%1。</translation>
-    </message>
-    <message>
-        <source>%1 got back up %2.</source>
-        <translation>%1 重新站起来的次数%2。</translation>
-    </message>
-    <message>
         <source>You have played %1.</source>
         <translation>你玩的时间%1。</translation>
     </message>
@@ -2717,15 +2819,115 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1（每 100 小时）</translation>
     </message>
     <message>
-        <source>Who was there first</source>
-        <translation>谁先到达</translation>
-    </message>
-    <message>
         <source>Hours, year by year</source>
         <translation>历年时长</translation>
     </message>
     <message>
-        <source>Earlier, or without a date</source>
+        <source>Travel</source>
+        <translation>移动</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <translation>冒险</translation>
+    </message>
+    <message>
+        <source>Flying with elytra</source>
+        <translation>鞘翅飞行</translation>
+    </message>
+    <message>
+        <source>Walking</source>
+        <translation>步行</translation>
+    </message>
+    <message>
+        <source>Riding</source>
+        <translation>骑乘</translation>
+    </message>
+    <message>
+        <source>Swimming</source>
+        <translation>游泳</translation>
+    </message>
+    <message>
+        <source>Items crafted</source>
+        <translation>制作的物品</translation>
+    </message>
+    <message>
+        <source>Items enchanted</source>
+        <translation>附魔的物品</translation>
+    </message>
+    <message>
+        <source>Monsters killed</source>
+        <translation>击败的怪物</translation>
+    </message>
+    <message>
+        <source>You killed %1.</source>
+        <translation>你击败的怪物%1。</translation>
+    </message>
+    <message>
+        <source>%1 killed %2.</source>
+        <translation>%1 击败的怪物%2。</translation>
+    </message>
+    <message>
+        <source>Raids won</source>
+        <translation>获胜的袭击</translation>
+    </message>
+    <message>
+        <source>You won %1.</source>
+        <translation>你获胜的袭击%1。</translation>
+    </message>
+    <message>
+        <source>%1 won %2.</source>
+        <translation>%1 获胜的袭击%2。</translation>
+    </message>
+    <message>
+        <source>Fish caught</source>
+        <translation>钓到的鱼</translation>
+    </message>
+    <message>
+        <source>You caught %1.</source>
+        <translation>你钓到的鱼%1。</translation>
+    </message>
+    <message>
+        <source>%1 caught %2.</source>
+        <translation>%1 钓到的鱼%2。</translation>
+    </message>
+    <message>
+        <source>Animals bred</source>
+        <translation>繁殖的动物</translation>
+    </message>
+    <message>
+        <source>You bred %1.</source>
+        <translation>你繁殖的动物%1。</translation>
+    </message>
+    <message>
+        <source>%1 bred %2.</source>
+        <translation>%1 繁殖的动物%2。</translation>
+    </message>
+    <message>
+        <source>Villager trades</source>
+        <translation>与村民的交易</translation>
+    </message>
+    <message>
+        <source>You made %1 trades.</source>
+        <translation>你与村民交易的次数%1。</translation>
+    </message>
+    <message>
+        <source>%1 made %2 trades.</source>
+        <translation>%1 与村民交易的次数%2。</translation>
+    </message>
+    <message>
+        <source>You died %1.</source>
+        <translation>你死亡的次数%1。</translation>
+    </message>
+    <message>
+        <source>%1 died %2.</source>
+        <translation>%1 死亡的次数%2。</translation>
+    </message>
+    <message>
+        <source>Who did it first</source>
+        <translation>谁先做到</translation>
+    </message>
+    <message>
+        <source>Earlier or undated</source>
         <translation>更早或没有日期</translation>
     </message>
     <message>
@@ -2793,12 +2995,25 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         </translation>
     </message>
     <message>
-        <source>In 100 hours, %1</source>
-        <translation>按每 100 小时算：%1</translation>
+        <source>You did this %1 before %2.</source>
+        <translation>你比 %2 早 %1 做到。</translation>
     </message>
     <message>
-        <source>In an hour, %1</source>
-        <translation>按每小时算：%1</translation>
+        <source>%1 did this %2 before you.</source>
+        <translation>%1 比你早 %2 做到。</translation>
+    </message>
+    <message>
+        <source>Almost the same.</source>
+        <translation>几乎一样。</translation>
+    </message>
+    <message>
+        <source>Per 100 hours: %1</source>
+        <extracomment>%1 is a whole sentence such as &quot;You walked twice as far.&quot; and stays one: &quot;Per hour: You walked twice as far.&quot;</extracomment>
+        <translation>每 100 小时：%1</translation>
+    </message>
+    <message>
+        <source>Per hour: %1</source>
+        <translation>每小时：%1</translation>
     </message>
     <message>
         <source>On the very same day</source>
@@ -2829,16 +3044,20 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>你</translation>
     </message>
     <message>
-        <source>Neck and neck</source>
-        <translation>不相上下</translation>
+        <source>Almost the same</source>
+        <translation>几乎一样</translation>
+    </message>
+    <message>
+        <source>Based on time in your own worlds, not on servers.</source>
+        <translation>按在自己世界中的时长计算，不含服务器。</translation>
+    </message>
+    <message>
+        <source>Difference: %1</source>
+        <translation>相差：%1</translation>
     </message>
     <message>
         <source>%1, %2</source>
         <translation>%1，%2</translation>
-    </message>
-    <message>
-        <source>Counted over the hours in your own worlds, without servers.</source>
-        <translation>按在自己世界里的小时数计算，不含服务器。</translation>
     </message>
     <message>
         <source>%1 years</source>
@@ -2847,14 +3066,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>On the very same day.</source>
         <translation>恰好在同一天。</translation>
-    </message>
-    <message>
-        <source>You were there %1 before %2.</source>
-        <translation>你比 %2 早 %1 到达。</translation>
-    </message>
-    <message>
-        <source>%1 was there %2 before you.</source>
-        <translation>%1 比你早 %2 到达。</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -2877,20 +3088,12 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>目前只有 %1。</translation>
     </message>
     <message>
-        <source>Neck and neck.</source>
-        <translation>不相上下。</translation>
-    </message>
-    <message>
         <source>You played %1 that year.</source>
         <translation>那一年你玩的时间%1。</translation>
     </message>
     <message>
         <source>%1 played %2 that year.</source>
         <translation>那一年 %1 玩的时间%2。</translation>
-    </message>
-    <message>
-        <source>Between you: %1</source>
-        <translation>相差：%1</translation>
     </message>
 </context>
 <context>
@@ -2926,22 +3129,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>全部</translation>
     </message>
     <message>
-        <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
-        <translation>你的游戏统计没有保存在你的账户中，所以没有可以拿来对比的数据。</translation>
-    </message>
-    <message>
-        <source>Your side is empty because you have not said yet who may see your profile.</source>
-        <translation>你这边是空的，因为你还没有设置谁能看到你的个人资料。</translation>
-    </message>
-    <message>
-        <source>You keep your statistics to yourself, so only %1&apos;s are here.</source>
-        <translation>你的统计只有你自己能看到，所以这里只有 %1 的统计。</translation>
-    </message>
-    <message>
-        <source>Your numbers are on their way to your account. They will be here the next time you look.</source>
-        <translation>你的数据正在同步到你的账户，下次查看时就会显示在这里。</translation>
-    </message>
-    <message>
         <source>%1 shows no statistics yet.</source>
         <translation>%1 还没有显示统计。</translation>
     </message>
@@ -2954,12 +3141,32 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>你和 %1 的对比</translation>
     </message>
     <message>
+        <source>Statistics that either of you hides from friends aren&apos;t shown.</source>
+        <translation>你们任何一方对好友隐藏的统计都不会显示。</translation>
+    </message>
+    <message>
         <source>You</source>
         <translation>你</translation>
     </message>
     <message>
         <source>Back</source>
         <translation>返回</translation>
+    </message>
+    <message>
+        <source>Your play statistics aren&apos;t saved to your account, so there&apos;s nothing to compare.</source>
+        <translation>你的游戏统计没有保存到你的账户，所以没有可对比的内容。</translation>
+    </message>
+    <message>
+        <source>Your side is empty because you haven&apos;t chosen who can see your profile yet.</source>
+        <translation>你这边是空的，因为你还没有设置谁能看到你的个人资料。</translation>
+    </message>
+    <message>
+        <source>Only you can see your statistics, so only %1&apos;s are shown here.</source>
+        <translation>你的统计只有你自己能看到，所以这里只显示 %1 的统计。</translation>
+    </message>
+    <message>
+        <source>Your statistics are still uploading to your account. Check back later.</source>
+        <translation>你的统计仍在上传到你的账户。稍后再来看看。</translation>
     </message>
     <message>
         <source>What to compare</source>
@@ -2974,12 +3181,16 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>按每小时</translation>
     </message>
     <message>
+        <source>All statistics compared</source>
+        <translation>全部统计对比</translation>
+    </message>
+    <message>
         <source>You are ahead in %1, %2 in %3.</source>
         <translation>你领先 %1 项，%2 领先 %3 项。</translation>
     </message>
     <message>
-        <source>What either of you hides from friends is not here.</source>
-        <translation>你们任何一方对好友隐藏的内容，都不会出现在这里。</translation>
+        <source>Loading both profiles</source>
+        <translation>正在加载双方的个人资料</translation>
     </message>
     <message>
         <source>%1 since %2</source>
@@ -2994,16 +3205,12 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>选择谁能看到</translation>
     </message>
     <message>
-        <source>Getting both sides</source>
-        <translation>正在获取双方的数据</translation>
-    </message>
-    <message>
-        <source>You two no longer compare.</source>
-        <translation>你们已不再对比。</translation>
-    </message>
-    <message>
         <source>Portal can&apos;t be reached right now.</source>
         <translation>目前无法连接到 Portal。</translation>
+    </message>
+    <message>
+        <source>You can&apos;t compare with each other anymore.</source>
+        <translation>你们不能再互相对比了。</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -3012,10 +3219,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>There is nothing to compare here yet.</source>
         <translation>这里还没有可以对比的内容。</translation>
-    </message>
-    <message>
-        <source>Every number of you two</source>
-        <translation>你们两人的全部数据</translation>
     </message>
 </context>
 <context>
@@ -3033,7 +3236,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1。你：%2。%3：%4。</translation>
     </message>
     <message>
-        <source>Earlier, or without a date: you %1, %2 %3 hours.</source>
+        <source>Earlier or undated: you %1, %2 %3 hours.</source>
         <translation>更早或没有日期：你 %1 小时，%2 %3 小时。</translation>
     </message>
 </context>
@@ -3375,7 +3578,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Turning its overlay off for Portal, or updating it, usually fixes this.</source>
-        <translation>为 Portal 关闭它的覆盖层，或更新它，通常就能解决这个问题。</translation>
+        <translation>为 Portal 关闭它的叠加层，或更新它，通常就能解决这个问题。</translation>
     </message>
     <message>
         <source>Portal found something it could not go on from and stopped.</source>
@@ -3395,7 +3598,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Programs that watch or change other programs (antivirus, overlays, recorders) put such files in. Updating or pausing the one it belongs to may help.</source>
-        <translation>监视或修改其他程序的程序（杀毒软件、覆盖层、录屏软件）会放入这类文件。更新或暂停其所属的程序可能会有帮助。</translation>
+        <translation>会监视或修改其他程序的软件（杀毒软件、叠加层、录屏软件）会放入这类文件。更新或暂停相应的软件可能会有帮助。</translation>
     </message>
     <message>
         <source>Portal went in circles until it had no room left.</source>
@@ -3597,7 +3800,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Copy its worlds</source>
-        <translation>复制其世界</translation>
+        <translation>复制它的世界</translation>
     </message>
     <message>
         <source>Choose another</source>
@@ -3616,8 +3819,8 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>或粘贴链接或 CurseForge 分享码</translation>
     </message>
     <message>
-        <source>The game version, loader, mods and settings come from the instance you pick. Its hours played are not carried over.</source>
-        <translation>游戏版本、加载器、Mod 和设置都来自你选择的实例。它的游戏时长不会被带过来。</translation>
+        <source>The game version, loader, mods and settings come from the instance you pick. Its play time isn&apos;t copied.</source>
+        <translation>游戏版本、加载器、Mod 和设置都来自你选择的实例。游戏时长不会复制。</translation>
     </message>
     <message>
         <source>The game version, loader and mods come from the file. Files a pack marks as optional are left switched off.</source>
@@ -3628,12 +3831,12 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 版本</translation>
     </message>
     <message>
-        <source>%1 (the usual pick)</source>
-        <translation>%1（常用选择）</translation>
-    </message>
-    <message>
         <source>%1 (recommended)</source>
         <translation>%1（推荐）</translation>
+    </message>
+    <message>
+        <source>%1 (default)</source>
+        <translation>%1（默认）</translation>
     </message>
     <message>
         <source>Memory</source>
@@ -4037,43 +4240,39 @@ Are you sure?</source>
         <source>%1, %2 and %3 more.</source>
         <translation>%1、%2 以及另外 %3 个。</translation>
     </message>
-    <message>
-        <source>Delete %1 for good?</source>
-        <translation>永久删除 %1？</translation>
-    </message>
-    <message>
-        <source>The recycle bin could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
-        <translation>无法移入回收站，所以此操作无法撤销。它们的世界、Mod 和设置会一并删除。</translation>
-    </message>
-    <message>
-        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
-        <translation>无法移入回收站，所以此操作无法撤销。它们的世界、Mod 和设置会一并删除。</translation>
-    </message>
-    <message>
-        <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
-        <translation>无法移入回收站，所以此操作无法撤销。它的世界、Mod 和设置会一并删除。</translation>
-    </message>
-    <message>
-        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
-        <translation>无法移入回收站，所以此操作无法撤销。它的世界、Mod 和设置会一并删除。</translation>
-    </message>
-    <message>
-        <source>Keep them</source>
-        <translation>保留</translation>
-    </message>
-    <message>
-        <source>Keep it</source>
-        <translation>保留</translation>
-    </message>
-    <message>
-        <source>Delete for good</source>
-        <translation>永久删除</translation>
-    </message>
     <message numerus="yes">
-        <source>Delete %Ln instances for good?</source>
+        <source>Permanently delete %Ln instances?</source>
         <translation>
             <numerusform>永久删除 %Ln 个实例？</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Permanently delete %1?</source>
+        <translation>永久删除 %1？</translation>
+    </message>
+    <message>
+        <source>They couldn&apos;t be moved to the recycle bin, so this can&apos;t be undone. Their worlds, mods and settings are deleted too.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。它们的世界、Mod 和设置也会被删除。</translation>
+    </message>
+    <message>
+        <source>They couldn&apos;t be moved to the trash, so this can&apos;t be undone. Their worlds, mods and settings are deleted too.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。它们的世界、Mod 和设置也会被删除。</translation>
+    </message>
+    <message>
+        <source>It couldn&apos;t be moved to the recycle bin, so this can&apos;t be undone. Its worlds, mods and settings are deleted too.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。它的世界、Mod 和设置也会被删除。</translation>
+    </message>
+    <message>
+        <source>It couldn&apos;t be moved to the trash, so this can&apos;t be undone. Its worlds, mods and settings are deleted too.</source>
+        <translation>无法移入回收站，所以此操作无法撤销。它的世界、Mod 和设置也会被删除。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Delete permanently</source>
+        <translation>永久删除</translation>
     </message>
 </context>
 <context>
@@ -4235,12 +4434,12 @@ Are you sure?</source>
 <context>
     <name>DiscoverBlockedDialog</name>
     <message>
-        <source>Carrying on</source>
-        <translation>正在继续</translation>
-    </message>
-    <message>
         <source>Download %1 by hand</source>
         <translation>手动下载 %1</translation>
+    </message>
+    <message>
+        <source>Continuing</source>
+        <translation>正在继续</translation>
     </message>
     <message>
         <source>Every file is here. %1 is installing.</source>
@@ -4251,12 +4450,12 @@ Are you sure?</source>
         <translation>%1 的作者不允许其他启动器从 %2 下载这些文件。打开每个页面并下载文件，Portal 会从你的下载文件夹中找到它们。</translation>
     </message>
     <message>
-        <source>Done watching</source>
-        <translation>停止监视</translation>
-    </message>
-    <message>
         <source>Watching</source>
         <translation>正在监视</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完成</translation>
     </message>
     <message>
         <source>Check now</source>
@@ -4295,8 +4494,8 @@ Are you sure?</source>
         <translation>打开下载页面</translation>
     </message>
     <message>
-        <source>%1 of %2 required files found. The install carries on by itself once they are all here.</source>
-        <translation>已找到 %2 个必需文件中的 %1 个。全部找到后会自动继续安装。</translation>
+        <source>%1 of %2 required files found. The install continues once you have them all.</source>
+        <translation>已找到 %2 个必需文件中的 %1 个。全部找到后会继续安装。</translation>
     </message>
     <message>
         <source>Cancel the install</source>
@@ -4376,8 +4575,8 @@ Are you sure?</source>
         <translation>%1 至 %2</translation>
     </message>
     <message>
-        <source>Goes on by itself once you are back online</source>
-        <translation>恢复联网后会自动继续</translation>
+        <source>Continues when you&apos;re back online</source>
+        <translation>恢复联网后会继续</translation>
     </message>
     <message>
         <source>For %1</source>
@@ -4479,8 +4678,8 @@ Are you sure?</source>
         <translation>无法加载更新内容。</translation>
     </message>
     <message>
-        <source>The author did not write down what changed.</source>
-        <translation>作者没有写更新内容。</translation>
+        <source>The author didn&apos;t say what changed.</source>
+        <translation>作者没有说明更新内容。</translation>
     </message>
 </context>
 <context>
@@ -4597,20 +4796,8 @@ Are you sure?</source>
         <translation>名称</translation>
     </message>
     <message>
-        <source>What fits first</source>
-        <translation>合适的优先</translation>
-    </message>
-    <message>
         <source>Kinds and lists</source>
         <translation>类型和列表</translation>
-    </message>
-    <message>
-        <source>Hide what it has</source>
-        <translation>隐藏已有的</translation>
-    </message>
-    <message>
-        <source>Hide what %1 already has</source>
-        <translation>隐藏 %1 已有的内容</translation>
     </message>
     <message>
         <source>Kind</source>
@@ -4674,7 +4861,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Everything in %1 that fits, in one go</source>
-        <translation>一次性添加 %1 中所有合适的内容</translation>
+        <translation>一次性添加“%1”中所有兼容的内容</translation>
     </message>
     <message>
         <source>Every favorite that fits, in one go</source>
@@ -4701,8 +4888,8 @@ Are you sure?</source>
         <translation>全部重新检查</translation>
     </message>
     <message>
-        <source>Hide what %1 has</source>
-        <translation>隐藏 %1 已有的</translation>
+        <source>Star mods here in Discover or in an instance&apos;s Content tab. You can add all your favorites to an instance at once.</source>
+        <translation>在“发现”或实例的“内容”标签页中为 Mod 加星标。你可以将所有收藏一次性添加到实例中。</translation>
     </message>
     <message>
         <source>Rename %1</source>
@@ -4753,16 +4940,12 @@ Are you sure?</source>
         <translation>还没有收藏</translation>
     </message>
     <message>
-        <source>Star a mod here in Discover, or in an instance&apos;s Content tab. Favorites keeps it for every instance, and adds them to a new one in one go.</source>
-        <translation>在“发现”或实例的“内容”标签页中为 Mod 加星标。收藏会为所有实例保留它们，并能一次性添加到新实例中。</translation>
-    </message>
-    <message>
         <source>Browse mods</source>
         <translation>浏览 Mod</translation>
     </message>
     <message>
         <source>Nothing in %1 matches &quot;%2&quot;</source>
-        <translation>%1 中没有与“%2”匹配的内容</translation>
+        <translation>“%1”中没有与“%2”匹配的内容</translation>
     </message>
     <message>
         <source>%1 has all of these</source>
@@ -4770,7 +4953,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing in %1 yet</source>
-        <translation>%1 中还没有内容</translation>
+        <translation>“%1”中还没有内容</translation>
     </message>
     <message>
         <source>No %1 in Favorites</source>
@@ -4797,6 +4980,18 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 个收藏已从其网站下架</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Compatible first</source>
+        <translation>兼容的优先</translation>
+    </message>
+    <message>
+        <source>Hide installed</source>
+        <translation>隐藏已安装的</translation>
+    </message>
+    <message>
+        <source>Hide what&apos;s already in %1</source>
+        <translation>隐藏 %1 中已有的内容</translation>
     </message>
     <message numerus="yes">
         <source>%Ln that %2 already has are hidden</source>
@@ -4857,31 +5052,31 @@ Are you sure?</source>
         <translation>%1，已展开</translation>
     </message>
     <message>
-        <source>%1, folded</source>
+        <source>%1, collapsed</source>
         <translation>%1，已折叠</translation>
     </message>
 </context>
 <context>
     <name>DiscoverFilters</name>
     <message>
-        <source>Hide what it has</source>
-        <translation>隐藏已有的</translation>
+        <source>Hide installed</source>
+        <translation>隐藏已安装的</translation>
     </message>
     <message>
-        <source>Hide what %1 already has</source>
-        <translation>隐藏 %1 已有的内容</translation>
+        <source>Hide what&apos;s already in %1</source>
+        <translation>隐藏 %1 中已有的内容</translation>
     </message>
     <message>
-        <source>Things %1 already has are shown, marked installed.</source>
-        <translation>%1 已有的内容会显示出来，并标记为已安装。</translation>
+        <source>Projects already in %1 are shown and marked as installed.</source>
+        <translation>%1 中已有的项目会显示出来，并标记为已安装。</translation>
     </message>
     <message>
-        <source>Nothing it has is in these results.</source>
-        <translation>它已有的内容都不在这些结果中。</translation>
+        <source>None of these results are in it.</source>
+        <translation>这些结果都不在该实例中。</translation>
     </message>
     <message>
-        <source>Pick an instance to browse for, and what it already has can be hidden.</source>
-        <translation>选择要为其浏览的实例，就可以隐藏它已有的内容。</translation>
+        <source>Choose an instance to hide what it already has.</source>
+        <translation>选择一个实例，即可隐藏它已有的内容。</translation>
     </message>
     <message>
         <source>Browse for an instance</source>
@@ -5024,12 +5219,12 @@ Are you sure?</source>
         <translation>正在更新</translation>
     </message>
     <message>
-        <source>Only what works here</source>
-        <translation>只显示适用的</translation>
-    </message>
-    <message>
         <source>Showing everything</source>
         <translation>显示全部内容</translation>
+    </message>
+    <message>
+        <source>Compatible only</source>
+        <translation>仅显示兼容的</translation>
     </message>
     <message>
         <source>Only show what works with this instance</source>
@@ -5057,10 +5252,6 @@ Are you sure?</source>
         <translation>将 %1 添加到</translation>
     </message>
     <message>
-        <source>None of your instances can take it</source>
-        <translation>你的实例都无法添加它</translation>
-    </message>
-    <message>
         <source>Filter instances</source>
         <translation>筛选实例</translation>
     </message>
@@ -5077,8 +5268,18 @@ Are you sure?</source>
         <translation>兼容</translation>
     </message>
     <message>
-        <source>Can&apos;t take it</source>
-        <translation>无法添加</translation>
+        <source>Doesn&apos;t work with any of your instances</source>
+        <translation>与你的所有实例都不兼容</translation>
+    </message>
+    <message numerus="yes">
+        <source>Works with %Ln instances</source>
+        <translation>
+            <numerusform>与 %Ln 个实例兼容</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not compatible</source>
+        <translation>不兼容</translation>
     </message>
     <message>
         <source>Update to %1</source>
@@ -5103,12 +5304,6 @@ Are you sure?</source>
     <message>
         <source>Create an instance first.</source>
         <translation>先创建一个实例。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances can take it</source>
-        <translation>
-            <numerusform>%Ln 个实例可以添加</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -5182,19 +5377,31 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.</source>
-        <translation>%1 要求放慢速度。%2 秒后重试。你的搜索和筛选条件会保留。</translation>
+        <translation>%1 提示请求过于频繁。%2 秒后重试。你的搜索和筛选条件会保留。</translation>
     </message>
     <message>
         <source>%1 asked us to slow down. Give it a minute, then try again.</source>
-        <translation>%1 要求我们放慢速度。等一分钟再重试。</translation>
+        <translation>%1 提示请求过于频繁。等一分钟再重试。</translation>
     </message>
     <message>
-        <source>The service answered with an error, so this one is on their side. It usually clears up within minutes.</source>
-        <translation>服务返回了错误，问题出在对方。通常几分钟内就会恢复。</translation>
+        <source>The site had an error. Try again in a few minutes.</source>
+        <translation>网站出现错误。几分钟后再试。</translation>
     </message>
     <message>
-        <source>Check your connection. Your search and filters are kept, and anything already in the install queue keeps its place.</source>
-        <translation>检查一下网络连接。你的搜索和筛选条件会保留，安装队列中的内容也会保持原有位置。</translation>
+        <source>Check your connection. Your search, filters and install queue are kept.</source>
+        <translation>检查一下网络连接。你的搜索、筛选条件和安装队列都会保留。</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>移除 %1</translation>
+    </message>
+    <message>
+        <source>Remove the categories</source>
+        <translation>移除分类</translation>
+    </message>
+    <message>
+        <source>An update in %1 needs a file</source>
+        <translation>%1 中的一项更新需要一个文件</translation>
     </message>
     <message>
         <source>Runs on client</source>
@@ -5221,14 +5428,6 @@ Are you sure?</source>
         <translation>包括不适用于 %1 的内容</translation>
     </message>
     <message>
-        <source>Drop %1</source>
-        <translation>移除 %1</translation>
-    </message>
-    <message>
-        <source>Drop the categories</source>
-        <translation>移除分类</translation>
-    </message>
-    <message>
         <source>Any game version</source>
         <translation>任意游戏版本</translation>
     </message>
@@ -5249,20 +5448,16 @@ Are you sure?</source>
         <translation>试试 Modrinth</translation>
     </message>
     <message>
-        <source>An update in %1 waits for a file</source>
-        <translation>%1 中的一项更新正在等待文件</translation>
-    </message>
-    <message>
         <source>%1 needs files from CurseForge</source>
         <translation>%1 需要来自 CurseForge 的文件</translation>
     </message>
     <message>
-        <source>CurseForge gives it out only on its own site. Open Discover to download it.</source>
-        <translation>CurseForge 只在其官网提供它。打开“发现”下载。</translation>
-    </message>
-    <message>
         <source>Open Discover to download them.</source>
         <translation>打开“发现”下载它们。</translation>
+    </message>
+    <message>
+        <source>It can only be downloaded from CurseForge&apos;s site. Open Discover to get it.</source>
+        <translation>它只能从 CurseForge 网站下载。打开“发现”获取它。</translation>
     </message>
     <message>
         <source>Discover</source>
@@ -5289,7 +5484,7 @@ Are you sure?</source>
     <name>DiscoverPartError</name>
     <message>
         <source>The site asked us to slow down.</source>
-        <translation>网站要求放慢速度。</translation>
+        <translation>网站提示请求过于频繁。</translation>
     </message>
     <message>
         <source>The site answered with an error.</source>
@@ -5451,19 +5646,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>The site asked us to slow down. Try again in a moment.</source>
-        <translation>网站要求放慢速度。稍后再试。</translation>
+        <translation>网站提示请求过于频繁。稍后再试。</translation>
     </message>
     <message>
-        <source>The site answered with an error, so this one is on their side. It usually clears up within minutes.</source>
-        <translation>网站返回了错误，问题出在对方。通常几分钟内就会恢复。</translation>
+        <source>The site had an error. Try again in a few minutes.</source>
+        <translation>网站出现错误。几分钟后再试。</translation>
+    </message>
+    <message>
+        <source>Check your connection. Only the basics from the search are shown.</source>
+        <translation>检查一下网络连接。目前只显示搜索结果中的基本信息。</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>
         <translation>检查网络连接后重试。</translation>
-    </message>
-    <message>
-        <source>Check your connection. The header above is what the search already knew.</source>
-        <translation>检查一下网络连接。上方的标题是搜索时已获取的信息。</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -5503,12 +5698,12 @@ Are you sure?</source>
         <translation>依赖</translation>
     </message>
     <message>
-        <source>Have it</source>
-        <translation>已有</translation>
+        <source>Installed</source>
+        <translation>已安装</translation>
     </message>
     <message>
-        <source>Comes along</source>
-        <translation>会一并安装</translation>
+        <source>Included</source>
+        <translation>已包含</translation>
     </message>
     <message>
         <source>Works with</source>
@@ -5578,8 +5773,8 @@ Are you sure?</source>
         <translation>还剩约 %1 分钟</translation>
     </message>
     <message>
-        <source>%1 of %2 in place</source>
-        <translation>已就位 %1/%2</translation>
+        <source>%1 of %2 installed</source>
+        <translation>已安装 %1/%2</translation>
     </message>
     <message>
         <source>%1 of %2</source>
@@ -5602,8 +5797,44 @@ Are you sure?</source>
         <translation>取消</translation>
     </message>
     <message>
-        <source>Stops it. Mods already in place stay, each one whole; the rest are left as they were.</source>
-        <translation>停止它。已就位的 Mod 会完整保留；其余的保持原样。</translation>
+        <source>Mods that are already installed stay. The rest aren&apos;t changed.</source>
+        <translation>已安装的 Mod 会保留，其余的不会改动。</translation>
+    </message>
+    <message>
+        <source>%1, now required</source>
+        <translation>%1，现在需要</translation>
+    </message>
+    <message>
+        <source>Downloaded and checked</source>
+        <translation>已下载并校验</translation>
+    </message>
+    <message>
+        <source>Installing</source>
+        <translation>正在安装</translation>
+    </message>
+    <message>
+        <source>Installed, copied from this PC</source>
+        <translation>已安装，从这台电脑复制</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message>
+        <source>Skipped, not changed</source>
+        <translation>已跳过，未改动</translation>
+    </message>
+    <message>
+        <source>Waiting for internet</source>
+        <translation>正在等待网络连接</translation>
+    </message>
+    <message>
+        <source>Download anyway</source>
+        <translation>仍然下载</translation>
+    </message>
+    <message>
+        <source>Skip this one</source>
+        <translation>跳过这一项</translation>
     </message>
     <message>
         <source>Try the failed ones again</source>
@@ -5612,10 +5843,6 @@ Are you sure?</source>
     <message>
         <source>Files</source>
         <translation>文件</translation>
-    </message>
-    <message>
-        <source>%1, newly needed</source>
-        <translation>%1，新增依赖</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -5634,36 +5861,8 @@ Are you sure?</source>
         <translation>这台电脑上已有，已复制过来</translation>
     </message>
     <message>
-        <source>Fetched and checked</source>
-        <translation>已获取并校验</translation>
-    </message>
-    <message>
-        <source>Putting it in place</source>
-        <translation>正在放置</translation>
-    </message>
-    <message>
-        <source>In place, copied from this PC</source>
-        <translation>已就位，从这台电脑复制</translation>
-    </message>
-    <message>
-        <source>In place</source>
-        <translation>已就位</translation>
-    </message>
-    <message>
-        <source>Let go, left as it was</source>
-        <translation>已放弃，保持原样</translation>
-    </message>
-    <message>
         <source>(in %1 s)</source>
         <translation>（%1 秒后）</translation>
-    </message>
-    <message>
-        <source>Waits for the internet</source>
-        <translation>等待网络连接</translation>
-    </message>
-    <message>
-        <source>Get it after all</source>
-        <translation>还是获取它</translation>
     </message>
     <message>
         <source>Pause this one</source>
@@ -5672,10 +5871,6 @@ Are you sure?</source>
     <message>
         <source>Resume this one</source>
         <translation>继续这一项</translation>
-    </message>
-    <message>
-        <source>Leave this one as it is</source>
-        <translation>保持这一项不变</translation>
     </message>
 </context>
 <context>
@@ -5721,10 +5916,6 @@ Are you sure?</source>
         <translation>还剩约 %1 分钟</translation>
     </message>
     <message>
-        <source>Download them in your browser to carry on</source>
-        <translation>在浏览器中下载它们以继续</translation>
-    </message>
-    <message>
         <source>Install queue</source>
         <translation>安装队列</translation>
     </message>
@@ -5767,10 +5958,6 @@ Are you sure?</source>
     <message>
         <source>New instance</source>
         <translation>新建实例</translation>
-    </message>
-    <message>
-        <source>Waits for the internet, then goes on by itself</source>
-        <translation>等待网络连接，之后自动继续</translation>
     </message>
     <message>
         <source>In %1. Undo is in its History.</source>
@@ -5825,8 +6012,8 @@ Are you sure?</source>
         <translation>%2 中的 %1</translation>
     </message>
     <message>
-        <source>Each file is fetched and checked first; a mod&apos;s old file is only set aside once its new one is ready.</source>
-        <translation>每个文件都会先获取并校验；Mod 的新文件就绪后，旧文件才会被移到一边。</translation>
+        <source>Every file is downloaded and checked before the old one is replaced.</source>
+        <translation>每个文件都会先下载并校验，然后才替换旧文件。</translation>
     </message>
     <message>
         <source>Open the instance</source>
@@ -5866,11 +6053,19 @@ Are you sure?</source>
             <numerusform>另有 %Ln 项等待中</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Download them in your browser to continue</source>
+        <translation>在浏览器中下载它们以继续</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln others finished</source>
         <translation>
             <numerusform>其他 %Ln 项已完成</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Waiting for internet, then continues</source>
+        <translation>正在等待网络连接，之后会继续</translation>
     </message>
     <message numerus="yes">
         <source>%Ln files to download by hand</source>
@@ -5951,16 +6146,16 @@ Are you sure?</source>
         <translation>没有网络连接，无法加载其余内容。</translation>
     </message>
     <message>
-        <source>%1 asked for a short break. There is more to see.</source>
-        <translation>%1 要求稍等一会儿。后面还有更多内容。</translation>
-    </message>
-    <message>
         <source> and </source>
         <translation> 和 </translation>
     </message>
     <message>
-        <source>%1 stopped answering. There is more to see.</source>
-        <translation>%1 停止响应了。后面还有更多内容。</translation>
+        <source>%1 is limiting requests right now. There are more results.</source>
+        <translation>%1 目前限制了请求次数。还有更多结果。</translation>
+    </message>
+    <message>
+        <source>%1 stopped answering. There are more results.</source>
+        <translation>%1 停止响应了。还有更多结果。</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -5983,12 +6178,20 @@ Are you sure?</source>
         <translation>Portal 无法打开这个链接</translation>
     </message>
     <message>
-        <source>Its page opens for %1. Nothing is added until you say so there.</source>
-        <translation>会为“%1”打开它的页面。在那里确认之前，不会添加任何内容。</translation>
+        <source>Opens its page, where you can add it to %1.</source>
+        <translation>打开它的页面，你可以在那里将它添加到 %1。</translation>
     </message>
     <message>
-        <source>Nothing is downloaded until you say so on the next page.</source>
-        <translation>在下一页确认之前，不会下载任何内容。</translation>
+        <source>Opens its page, where you can install it.</source>
+        <translation>打开它的页面，你可以在那里安装它。</translation>
+    </message>
+    <message>
+        <source>Searched %1. Check the spelling, or try a shorter search.</source>
+        <translation>已搜索 %1。检查一下拼写，或试试更短的关键词。</translation>
+    </message>
+    <message>
+        <source>Searched %1. Try removing a filter.</source>
+        <translation>已搜索 %1。试试移除一个筛选条件。</translation>
     </message>
     <message>
         <source>Links to a project on Modrinth or CurseForge open here, and so does a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
@@ -5997,14 +6200,6 @@ Are you sure?</source>
     <message>
         <source>%1 on %2</source>
         <translation>%2 上的 %1</translation>
-    </message>
-    <message>
-        <source>Looked through %1. Check the spelling, or try a shorter search.</source>
-        <translation>已搜索 %1。检查一下拼写，或试试更短的关键词。</translation>
-    </message>
-    <message>
-        <source>Looked through %1. Loosening one of these usually helps.</source>
-        <translation>已搜索 %1。放宽其中一个条件通常会有帮助。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln that %2 already has are hidden</source>
@@ -6058,7 +6253,7 @@ Are you sure?</source>
     <name>DiscoverToolbar</name>
     <message>
         <source>Searching %1</source>
-        <translation>正在搜索 %1</translation>
+        <translation>正在 %1 中搜索</translation>
     </message>
     <message>
         <source>No results</source>
@@ -6077,7 +6272,7 @@ Are you sure?</source>
         <translation> （关键词“%1”）</translation>
     </message>
     <message>
-        <source>Each pack installs as an instance of its own.</source>
+        <source>Each modpack installs as its own instance.</source>
         <translation>每个整合包都会安装为独立的实例。</translation>
     </message>
     <message>
@@ -6176,16 +6371,8 @@ Are you sure?</source>
         <translation>回到 %1，即上次更新之前的版本。</translation>
     </message>
     <message>
-        <source>The instance is up to date. If something is wrong, its page can take it back to %1.</source>
-        <translation>实例已是最新。如果出现问题，可以在它的页面中退回到 %1。</translation>
-    </message>
-    <message>
         <source>The instance is up to date.</source>
         <translation>实例已是最新。</translation>
-    </message>
-    <message>
-        <source>The instance is as it was. Your worlds and your own mods were not touched.</source>
-        <translation>实例已恢复原样。你的世界和你自己添加的 Mod 都没有被改动。</translation>
     </message>
     <message>
         <source>%1 to download</source>
@@ -6220,18 +6407,6 @@ Are you sure?</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <source>Your worlds are not touched. You can close this window; it carries on in the queue.</source>
-        <translation>你的世界不会被改动。你可以关闭此窗口；它会在队列中继续进行。</translation>
-    </message>
-    <message>
-        <source>Your worlds and your own mods are not touched. You can close this window; it carries on in the queue.</source>
-        <translation>你的世界和你自己添加的 Mod 不会被改动。你可以关闭此窗口；它会在队列中继续进行。</translation>
-    </message>
-    <message>
-        <source>%1 is running again. Updating is still one click away.</source>
-        <translation>已恢复使用 %1。更新仍然只需点一下。</translation>
-    </message>
-    <message>
         <source>%1 is now on %2.</source>
         <translation>%1 现在为 %2。</translation>
     </message>
@@ -6242,10 +6417,6 @@ Are you sure?</source>
     <message>
         <source>%1 added, %2 removed, %3 updated.</source>
         <translation>新增 %1 项，移除 %2 项，更新 %3 项。</translation>
-    </message>
-    <message>
-        <source>Not right? Roll back puts %1 back, with your worlds and your own mods as they are.</source>
-        <translation>不对劲？回滚会恢复 %1，你的世界和你自己添加的 Mod 保持原样。</translation>
     </message>
     <message>
         <source>Nothing was changed. The instance still runs %1.</source>
@@ -6270,6 +6441,30 @@ Are you sure?</source>
     <message>
         <source>Try again</source>
         <translation>重试</translation>
+    </message>
+    <message>
+        <source>The instance is up to date. If something is wrong, you can go back to %1 on its page.</source>
+        <translation>实例已是最新。如果出现问题，可以在它的页面中退回到 %1。</translation>
+    </message>
+    <message>
+        <source>The instance wasn&apos;t changed. Neither were your worlds and your own mods.</source>
+        <translation>实例没有改动。你的世界和你自己添加的 Mod 也没有改动。</translation>
+    </message>
+    <message>
+        <source>Your worlds are not touched. You can close this window; it continues in the queue.</source>
+        <translation>你的世界不会被改动。你可以关闭此窗口；它会在队列中继续进行。</translation>
+    </message>
+    <message>
+        <source>Your worlds and your own mods are not touched. You can close this window; it continues in the queue.</source>
+        <translation>你的世界和你自己添加的 Mod 不会被改动。你可以关闭此窗口；它会在队列中继续进行。</translation>
+    </message>
+    <message>
+        <source>The instance is back on %1. You can update again at any time.</source>
+        <translation>实例已恢复到 %1。你可以随时再次更新。</translation>
+    </message>
+    <message>
+        <source>If something is wrong, you can roll back to %1. Your worlds and your own mods stay as they are.</source>
+        <translation>如果出现问题，你可以回滚到 %1。你的世界和你自己添加的 Mod 保持不变。</translation>
     </message>
     <message>
         <source>Hide</source>
@@ -6465,12 +6660,12 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Christmas and winter picks until January 3</source>
-        <translation>圣诞和冬季精选，截至 1 月 3 日</translation>
-    </message>
-    <message>
         <source>Happy holidays</source>
         <translation>节日快乐</translation>
+    </message>
+    <message>
+        <source>Christmas and winter picks until January 3</source>
+        <translation>圣诞和冬季精选，截至 1 月 3 日</translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6567,10 +6762,6 @@ Are you sure?</source>
     <message>
         <source>Automation on a small, dead planet</source>
         <translation>在一颗荒芜的小星球上搞自动化</translation>
-    </message>
-    <message>
-        <source>Horror modpacks</source>
-        <translation>恐怖整合包</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6809,10 +7000,6 @@ Are you sure?</source>
         <translation>可以发现地牢、酒馆和其他地点</translation>
     </message>
     <message>
-        <source>New villages, pillager outposts and ships</source>
-        <translation>新的村庄、掠夺者前哨站和船只</translation>
-    </message>
-    <message>
         <source>Quiet ruins with small stories in them</source>
         <translation>安静的遗迹，藏着小故事</translation>
     </message>
@@ -6883,10 +7070,6 @@ Are you sure?</source>
     <message>
         <source>Strongholds with more rooms to search</source>
         <translation>房间更多的要塞，值得慢慢搜</translation>
-    </message>
-    <message>
-        <source>Furniture and decoration</source>
-        <translation>家具与装饰</translation>
     </message>
     <message>
         <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
@@ -7083,10 +7266,6 @@ Are you sure?</source>
     <message>
         <source>Many small effects you notice while playing</source>
         <translation>许多游玩时会留意到的小特效</translation>
-    </message>
-    <message>
-        <source>Leaves fall from the trees</source>
-        <translation>树上会飘下落叶</translation>
     </message>
     <message>
         <source>Footsteps that match the ground you walk on</source>
@@ -7549,10 +7728,6 @@ Are you sure?</source>
         <translation>加载以上所有光影的 Mod</translation>
     </message>
     <message>
-        <source>Shaders for slower PCs</source>
-        <translation>适合低配电脑的光影</translation>
-    </message>
-    <message>
         <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
         <translation>有阴影和更好的光照，又不会掉太多帧。一次只用一个。</translation>
     </message>
@@ -7607,10 +7782,6 @@ Are you sure?</source>
     <message>
         <source>Soft pastel colors with several presets</source>
         <translation>柔和的粉彩色调，有多种预设</translation>
-    </message>
-    <message>
-        <source>Looks like an old VHS tape</source>
-        <translation>像老式 VHS 录像带</translation>
     </message>
     <message>
         <source>Looks like a PlayStation 1 game</source>
@@ -8168,6 +8339,30 @@ Are you sure?</source>
         <source>Snow golems that really hurt monsters</source>
         <translation>真能伤到怪物的雪傀儡</translation>
     </message>
+    <message>
+        <source>Horror modpacks</source>
+        <translation>恐怖整合包</translation>
+    </message>
+    <message>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>新的村庄、掠夺者前哨站和船只</translation>
+    </message>
+    <message>
+        <source>Furniture and decoration</source>
+        <translation>家具与装饰</translation>
+    </message>
+    <message>
+        <source>Leaves fall from the trees</source>
+        <translation>树上会飘下落叶</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>适合较慢电脑的光影</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>看起来像旧录像带</translation>
+    </message>
 </context>
 <context>
     <name>DoneStep</name>
@@ -8176,7 +8371,7 @@ Are you sure?</source>
         <translation>已登录为 %1。</translation>
     </message>
     <message>
-        <source>Your instances are still coming in.</source>
+        <source>Your instances are still being imported.</source>
         <translation>你的实例仍在导入中。</translation>
     </message>
     <message>
@@ -8217,10 +8412,6 @@ Are you sure?</source>
         <translation>Google Drive 已连接</translation>
     </message>
     <message>
-        <source>Worlds you keep going with friends go there by themselves.</source>
-        <translation>你与好友共享的世界会自动存到那里。</translation>
-    </message>
-    <message>
         <source>Connect Google Drive again</source>
         <translation>重新连接 Google Drive</translation>
     </message>
@@ -8229,36 +8420,12 @@ Are you sure?</source>
         <translation>连接 Google Drive</translation>
     </message>
     <message>
-        <source>Google ended the connection to %1. That happens when it was taken back there, or not used for half a year.</source>
-        <translation>Google 结束了与 %1 的连接。在 Google 那边撤销了授权，或半年没有使用，就会这样。</translation>
-    </message>
-    <message>
-        <source>Then friends can play on while your PC is off. The newest evening of every world you keep going together waits in your Google Drive, and Portal gets it from there.</source>
-        <translation>这样你的电脑关机时，好友也能接着玩。你们共享的每个世界的最新进度都会存放在你的 Google Drive 中，Portal 会从那里获取。</translation>
-    </message>
-    <message>
         <source>Portal sees only its own files</source>
         <translation>Portal 只能看到自己的文件</translation>
     </message>
     <message>
-        <source>It gets a folder of its own there. Everything else in your Drive stays closed to it.</source>
-        <translation>它在那里有自己的文件夹。你的 Google Drive 中的其他内容它都看不到。</translation>
-    </message>
-    <message>
-        <source>It uses your room</source>
-        <translation>占用你的空间</translation>
-    </message>
-    <message>
-        <source>A world takes up its size once, after that only what an evening changed. Portal always leaves 2 GB free.</source>
-        <translation>每个世界只占用一次它本身的大小，之后只占用每次游玩改动的部分。Portal 始终会留出 2 GB 空闲空间。</translation>
-    </message>
-    <message>
-        <source>The worlds are sealed</source>
-        <translation>世界已加密</translation>
-    </message>
-    <message>
-        <source>Only friends who may carry a world on can open it. Portal&apos;s servers can&apos;t. Google could, because the key lies in your Drive too.</source>
-        <translation>只有可以接着玩的好友才能打开。Portal 的服务器打不开。Google 有能力打开，因为密钥也在你的 Google Drive 中。</translation>
+        <source>Only friends who can host a world can open it. Portal&apos;s servers can&apos;t. Google could, because the key is in your Drive too.</source>
+        <translation>只有可当房主的好友才能打开世界。Portal 的服务器打不开。Google 有能力打开，因为密钥也在你的 Google Drive 中。</translation>
     </message>
     <message>
         <source>What friends may see</source>
@@ -8269,7 +8436,35 @@ Are you sure?</source>
         <translation>他们从你的 Google Drive 获取，所以可能会看到你 Google 账户的名称、头像，也许还有邮箱地址。</translation>
     </message>
     <message>
-        <source>Finish it in your browser. This window goes on by itself.</source>
+        <source>Your shared worlds are saved there automatically.</source>
+        <translation>你的共享世界会自动保存到那里。</translation>
+    </message>
+    <message>
+        <source>Google ended the connection to %1. This happens when Portal&apos;s access is removed there or not used for six months.</source>
+        <translation>Google 结束了与 %1 的连接。如果在 Google 中移除了 Portal 的访问权限，或六个月没有使用，就会这样。</translation>
+    </message>
+    <message>
+        <source>Friends can play your shared worlds while your PC is off. The latest save of each world is kept in your Google Drive, and Portal gets it from there.</source>
+        <translation>你的电脑关机时，好友也能玩你的共享世界。每个世界的最新存档都保存在你的 Google Drive 中，Portal 会从那里获取。</translation>
+    </message>
+    <message>
+        <source>It uses its own folder and can&apos;t open anything else in your Drive.</source>
+        <translation>它使用自己的文件夹，无法打开你 Google Drive 中的其他内容。</translation>
+    </message>
+    <message>
+        <source>It uses your storage</source>
+        <translation>占用你的存储空间</translation>
+    </message>
+    <message>
+        <source>A world takes up its full size once, then only what changes each session. Portal always leaves 2 GB free.</source>
+        <translation>每个世界只占用一次完整大小，之后每次游玩只占用改动的部分。Portal 始终会留出 2 GB 空闲空间。</translation>
+    </message>
+    <message>
+        <source>The worlds are encrypted</source>
+        <translation>世界已加密</translation>
+    </message>
+    <message>
+        <source>Finish in your browser. This window continues automatically.</source>
         <translation>在浏览器中完成操作。此窗口会自动继续。</translation>
     </message>
     <message>
@@ -8296,20 +8491,20 @@ Are you sure?</source>
         <translation>断开 Google Drive？</translation>
     </message>
     <message>
-        <source>Your worlds stay on this PC. What lies in Google Drive can stay too, so friends still get the last evening from there, or go with it.</source>
-        <translation>你的世界会留在这台电脑上。Google Drive 中的内容可以保留，这样好友仍能从那里获取最新进度；也可以一并删除。</translation>
-    </message>
-    <message>
-        <source>Your worlds stay on this PC. Friends can only play on while it&apos;s on.</source>
-        <translation>你的世界会留在这台电脑上。只有这台电脑开着时，好友才能接着玩。</translation>
+        <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
+        <translation>你的世界会留在这台电脑上。只有这台电脑开着时，好友才能获取它们。</translation>
     </message>
     <message>
         <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
         <translation>Google 没有响应，所以那里的内容还没有全部删除。稍后重试。</translation>
     </message>
     <message>
-        <source>Another PC of yours stays connected. To end it for all of them, take Portal&apos;s access back in your Google account.</source>
-        <translation>你的其他电脑会保持连接。要让所有电脑都断开，在你的 Google 账户中撤销 Portal 的访问权限。</translation>
+        <source>Your worlds stay on this PC. You can leave the copies in Google Drive so friends can still get the latest save, or delete them.</source>
+        <translation>你的世界会留在这台电脑上。你可以保留 Google Drive 中的副本，这样好友仍能获取最新存档；也可以删除它们。</translation>
+    </message>
+    <message>
+        <source>Another PC of yours stays connected. To disconnect all of them, remove Portal&apos;s access in your Google account.</source>
+        <translation>你的其他电脑会保持连接。要全部断开，在你的 Google 账户中移除 Portal 的访问权限。</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -8507,12 +8702,12 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>全部打包成一个 zip，Portal、Prism 和 MultiMC 都能导入。</translation>
     </message>
     <message>
-        <source>A Modrinth pack: mods are listed by where they come from, the rest is packed in.</source>
-        <translation>Modrinth 整合包：Mod 按来源列出，其余内容打包在内。</translation>
+        <source>A Modrinth pack. Mods are listed as links, everything else is included in the file.</source>
+        <translation>Modrinth 整合包。Mod 以链接形式列出，其余内容都包含在文件中。</translation>
     </message>
     <message>
-        <source>A CurseForge pack: mods are listed by where they come from, the rest is packed in.</source>
-        <translation>CurseForge 整合包：Mod 按来源列出，其余内容打包在内。</translation>
+        <source>A CurseForge pack. Mods are listed as links, everything else is included in the file.</source>
+        <translation>CurseForge 整合包。Mod 以链接形式列出，其余内容都包含在文件中。</translation>
     </message>
     <message>
         <source>Export as</source>
@@ -8543,8 +8738,8 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>整合包作者（可选）</translation>
     </message>
     <message>
-        <source>What comes along</source>
-        <translation>包含的内容</translation>
+        <source>What to include</source>
+        <translation>要包含的内容</translation>
     </message>
     <message>
         <source>Worlds</source>
@@ -8563,10 +8758,6 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>你的游戏设置和服务器列表</translation>
     </message>
     <message>
-        <source>Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.</source>
-        <translation>Mod、资源包、光影和配置文件也会一并包含。日志、崩溃报告和缓存始终不会包含。</translation>
-    </message>
-    <message>
         <source>Play time</source>
         <translation>游戏时长</translation>
     </message>
@@ -8577,6 +8768,10 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>List switched-off mods as optional</source>
         <translation>将已禁用的 Mod 列为可选</translation>
+    </message>
+    <message>
+        <source>Mods, resource packs, shaders and configs are included too. Logs, crash reports and caches aren&apos;t.</source>
+        <translation>Mod、资源包、光影和配置文件也会包含在内。日志、崩溃报告和缓存不会包含。</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -8763,18 +8958,6 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>没有发现隐私内容</translation>
     </message>
     <message>
-        <source>Not looked through for passwords and keys yet. That happens before the file is written.</source>
-        <translation>还没有检查其中的密码和密钥。写入文件之前会进行检查。</translation>
-    </message>
-    <message>
-        <source>Look now</source>
-        <translation>立即检查</translation>
-    </message>
-    <message>
-        <source>The files could not be looked through. Is the drive they are on connected?</source>
-        <translation>无法检查这些文件。它们所在的磁盘连接了吗？</translation>
-    </message>
-    <message>
         <source>Try again</source>
         <translation>重试</translation>
     </message>
@@ -8783,8 +8966,20 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>这些文件可能包含隐私内容</translation>
     </message>
     <message>
-        <source>Nothing was written yet. They stay on this PC unless you include them. Export again when you have looked.</source>
-        <translation>还没有写入任何内容。除非你选择包含，否则它们会留在这台电脑上。查看之后再次导出。</translation>
+        <source>Not checked for passwords and keys yet. Portal checks before it saves the file.</source>
+        <translation>还没有检查其中的密码和密钥。Portal 会在保存文件之前检查。</translation>
+    </message>
+    <message>
+        <source>Check now</source>
+        <translation>立即检查</translation>
+    </message>
+    <message>
+        <source>The files couldn&apos;t be checked. Is the drive they&apos;re on connected?</source>
+        <translation>无法检查这些文件。它们所在的磁盘连接了吗？</translation>
+    </message>
+    <message>
+        <source>Nothing has been exported yet. These files are left out unless you include them. Check them, then export again.</source>
+        <translation>还没有导出任何内容。除非你选择包含，否则这些文件不会导出。检查它们，然后再次导出。</translation>
     </message>
     <message>
         <source>They stay on this PC unless you include them.</source>
@@ -8819,8 +9014,8 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>无法检查 %1。如果不确定里面有什么，就不要包含它。</translation>
     </message>
     <message>
-        <source>Servers you keep private stay out</source>
-        <translation>私密服务器不会被导出</translation>
+        <source>Private servers are left out</source>
+        <translation>私密服务器不会导出</translation>
     </message>
 </context>
 <context>
@@ -8837,8 +9032,8 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>这些文件可能包含隐私内容</translation>
     </message>
     <message>
-        <source>These files stay on this PC. Tick one to include it anyway.</source>
-        <translation>这些文件会留在这台电脑上。勾选某个文件即可仍然包含它。</translation>
+        <source>These files stay on this PC. Select one to include it anyway.</source>
+        <translation>这些文件会留在这台电脑上。选中某个文件即可仍然包含它。</translation>
     </message>
     <message>
         <source>%1. The pack may need this file to work.</source>
@@ -9314,12 +9509,12 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Failed to find pack version %1</source>
-        <translation>无法找到包版本 %1</translation>
+        <translation>找不到整合包版本 %1</translation>
     </message>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>无法解析包清单：
+        <translation>无法解析整合包清单：
 </translation>
     </message>
     <message>
@@ -9461,7 +9656,7 @@ Are you sure you want to do this?</source>
         <translation>所有实例、想试试、科技整合包</translation>
     </message>
     <message>
-        <source>There is a list called that already. This one will be %1.</source>
+        <source>You already have a list with that name. This one will be called %1.</source>
         <translation>已经有同名列表了。这个列表将命名为 %1。</translation>
     </message>
     <message>
@@ -9524,12 +9719,12 @@ Are you sure you want to do this?</source>
         <translation>曾用名 %1</translation>
     </message>
     <message>
-        <source>Starred from a file; the site took it down before it was read</source>
-        <translation>从文件中加星标；网站在读取前将其下架了</translation>
+        <source>Added from a file, but no longer on its site</source>
+        <translation>从文件中添加，但已从其网站下架</translation>
     </message>
     <message>
-        <source>Starred from a file; its page has not been read yet</source>
-        <translation>从文件中加星标；尚未读取其页面</translation>
+        <source>Added from a file, not loaded yet</source>
+        <translation>从文件中添加，尚未加载</translation>
     </message>
     <message>
         <source>Add to</source>
@@ -9669,8 +9864,22 @@ Are you sure you want to do this?</source>
         <translation>正在读取 %1 已有的内容</translation>
     </message>
     <message>
-        <source>%1 is running. They go in now and load the next time it starts.</source>
-        <translation>%1 正在运行。它们现在就会放入，并在下次启动时加载。</translation>
+        <source>%1 is running. New files load the next time it starts.</source>
+        <translation>%1 正在运行。新文件会在下次启动时加载。</translation>
+    </message>
+    <message>
+        <source>Already installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message numerus="yes">
+        <source>(%Ln have an update. Use Update all on the instance to get them.)</source>
+        <translation>
+            <numerusform>（%Ln 项有更新。在实例中点击“全部更新”即可获取。）</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Modpacks install as their own instance: %1</source>
+        <translation>整合包会安装为独立的实例：%1</translation>
     </message>
     <message>
         <source>Will be added, with anything they need</source>
@@ -9685,20 +9894,12 @@ Are you sure you want to do this?</source>
         <translation>%1。%2</translation>
     </message>
     <message>
-        <source>Already there, left as they are</source>
-        <translation>已存在，保持原样</translation>
-    </message>
-    <message>
         <source>Left out</source>
         <translation>未包含</translation>
     </message>
     <message>
         <source>No longer listed on their sites: %1</source>
         <translation>已从其网站下架：%1</translation>
-    </message>
-    <message>
-        <source>Modpacks are made as their own instance: %1</source>
-        <translation>整合包会创建为独立实例：%1</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -9730,12 +9931,6 @@ Are you sure you want to do this?</source>
         <source>%Ln are modpacks</source>
         <translation>
             <numerusform>%Ln 项是整合包</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>(%Ln have an update; Update all on the instance takes them)</source>
-        <translation>
-            <numerusform>（%Ln 项有更新；在实例中点击“全部更新”即可更新）</numerusform>
         </translation>
     </message>
 </context>
@@ -9773,17 +9968,23 @@ Are you sure you want to do this?</source>
         <source>You have all of them already.</source>
         <translation>你已经全部拥有了。</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln entries can&apos;t be found and are skipped.</source>
+        <translation>
+            <numerusform>%Ln 个条目找不到，已跳过。</numerusform>
+        </translation>
+    </message>
     <message>
         <source> and %1 more</source>
         <translation> 以及另外 %1 项</translation>
     </message>
     <message>
-        <source>Put them in your list %1 too</source>
-        <translation>同时放入你的列表 %1</translation>
+        <source>Also add them to your list %1</source>
+        <translation>同时添加到你的列表“%1”</translation>
     </message>
     <message>
-        <source>Keep them together as the list %1</source>
-        <translation>将它们一起保存为列表 %1</translation>
+        <source>Also add them to a list called %1</source>
+        <translation>同时添加到名为“%1”的列表</translation>
     </message>
     <message>
         <source>Each one is looked up on Modrinth and CurseForge once added. Nothing is installed.</source>
@@ -9808,12 +10009,6 @@ Are you sure you want to do this?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln entries name nothing that can be found and are left out.</source>
-        <translation>
-            <numerusform>%Ln 个条目指向的内容找不到，已略过。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>Add %Ln</source>
         <translation>
             <numerusform>添加 %Ln 项</numerusform>
@@ -9835,8 +10030,12 @@ Are you sure you want to do this?</source>
         <translation>Minecraft 中没有叫“%1”的玩家。对方可能改过名字。</translation>
     </message>
     <message>
-        <source>Mojang is turning away questions for a moment. Try again in a minute.</source>
-        <translation>Mojang 暂时不接受更多查询。一分钟后再试。</translation>
+        <source>Mojang&apos;s servers are busy. Try again in a minute.</source>
+        <translation>Mojang 的服务器正忙。一分钟后再试。</translation>
+    </message>
+    <message>
+        <source>Search by Minecraft name. They don&apos;t have to use Portal.</source>
+        <translation>按 Minecraft 名称搜索。对方不一定要使用 Portal。</translation>
     </message>
     <message>
         <source>Mojang could not be reached. Try again in a moment.</source>
@@ -9845,10 +10044,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Find a player</source>
         <translation>查找玩家</translation>
-    </message>
-    <message>
-        <source>By their Minecraft name, whether they use Portal or not.</source>
-        <translation>通过 Minecraft 名称查找，对方用不用 Portal 都可以。</translation>
     </message>
     <message>
         <source>Minecraft name</source>
@@ -9870,15 +10065,15 @@ Are you sure you want to do this?</source>
         <translation>选一个，Portal 马上为你设置好。每一份这样的设置叫做一个实例；你想要多少个都可以。</translation>
     </message>
     <message>
-        <source>%1 is ready. It is in your library whenever you want it.</source>
-        <translation>%1 已准备好。随时可以在游戏库中找到它。</translation>
-    </message>
-    <message>
         <source>%1 is in your library. Sign in from the sidebar when you want to play it.</source>
         <translation>%1 已在你的游戏库中。想玩的时候，从侧边栏登录即可。</translation>
     </message>
     <message>
-        <source>%1 could not be set up. Pick something else, or carry on and try again later.</source>
+        <source>%1 is ready in your library.</source>
+        <translation>%1 已准备好，就在你的游戏库中。</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t be set up. Pick something else, or continue and try again later.</source>
         <translation>无法设置 %1。选择其他内容，或先继续，稍后再试。</translation>
     </message>
     <message>
@@ -9934,12 +10129,12 @@ Are you sure you want to do this?</source>
         <translation>当前下载量最高的整合包。它的 Mod 和设置会一并带来。</translation>
     </message>
     <message>
-        <source>The pack sites could not be reached. Discover has them once you are online.</source>
-        <translation>无法连接整合包网站。联网后可以在“发现”中找到它们。</translation>
-    </message>
-    <message>
         <source>Fetching the list</source>
         <translation>正在获取列表</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load modpacks. You can find them in Discover when you&apos;re online.</source>
+        <translation>无法加载整合包。联网后可以在“发现”中找到它们。</translation>
     </message>
     <message>
         <source>%1, Minecraft %2, %3</source>
@@ -10057,7 +10252,7 @@ Are you sure you want to do this?</source>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>无法解析包清单：
+        <translation>无法解析整合包清单：
 </translation>
     </message>
     <message>
@@ -10080,7 +10275,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Mysterious trailing dots removed from Minecraft version while importing pack.</source>
-        <translation>导入包时从 Minecraft 版本移除了神秘的尾随点。</translation>
+        <translation>导入整合包时，移除了 Minecraft 版本号末尾多余的点。</translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
@@ -10126,7 +10321,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The modpack is trying to download a file outside of the instance folder (%1). This is a security risk and isn&apos;t allowed.</source>
-        <translation>该整合包尝试在实例文件夹（%1）之外下载文件。这存在安全风险，启动器不允许这种行为。</translation>
+        <translation>该整合包试图把文件下载到实例文件夹之外（%1）。这存在安全风险，因此不允许。</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -10444,26 +10639,6 @@ Are you sure you want to do this?</source>
         <translation>已关注</translation>
     </message>
     <message>
-        <source>They see what you made public, and nothing more.</source>
-        <translation>他们只能看到你公开的内容，仅此而已。</translation>
-    </message>
-    <message>
-        <source>You hear about what they make public, like their reviews.</source>
-        <translation>他们公开的内容会通知你，例如评价。</translation>
-    </message>
-    <message>
-        <source>You follow</source>
-        <translation>你关注的人</translation>
-    </message>
-    <message>
-        <source>Follow you, %1 new</source>
-        <translation>关注你的人，%1 位新增</translation>
-    </message>
-    <message>
-        <source>Follow you</source>
-        <translation>关注你的人</translation>
-    </message>
-    <message>
         <source>Which list</source>
         <translation>哪个列表</translation>
     </message>
@@ -10472,20 +10647,28 @@ Are you sure you want to do this?</source>
         <translation>新</translation>
     </message>
     <message>
-        <source>You follow them too</source>
-        <translation>你也关注了对方</translation>
-    </message>
-    <message>
         <source>Nothing public yet</source>
         <translation>还没有公开的内容</translation>
     </message>
     <message>
-        <source>Nobody yet. Set a part of your profile to Everyone, and there is something to follow you for.</source>
-        <translation>还没有人。把个人资料的某个部分设为“所有人”，别人才有内容可以关注。</translation>
+        <source>Friends</source>
+        <translation>好友</translation>
     </message>
     <message>
-        <source>Nobody yet. Find a player by their Minecraft name and press Follow.</source>
-        <translation>还没有人。通过 Minecraft 名称查找玩家，然后点击“关注”。</translation>
+        <source>Friends and followers</source>
+        <translation>好友与关注者</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>你关注了对方</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>你</translation>
+    </message>
+    <message>
+        <source>Your friend</source>
+        <translation>你的好友</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -10504,20 +10687,52 @@ Are you sure you want to do this?</source>
         <translation>取消关注 %1</translation>
     </message>
     <message>
+        <source>Show more</source>
+        <translation>显示更多</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more are hidden.</source>
+        <translation>
+            <numerusform>另有 %Ln 人被隐藏。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln people are hidden.</source>
+        <translation>
+            <numerusform>有 %Ln 人被隐藏。</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Portal can&apos;t be reached, so this list can&apos;t be shown.</source>
         <translation>无法连接到 Portal，所以无法显示此列表。</translation>
     </message>
     <message>
-        <source>The list could not be read. Try again in a moment.</source>
-        <translation>无法读取列表。稍后重试。</translation>
+        <source>The list could not be loaded. Try again in a moment.</source>
+        <translation>无法加载列表。稍后再试。</translation>
     </message>
     <message>
-        <source>Choose who sees what</source>
-        <translation>选择谁能看到什么</translation>
+        <source>%1 keeps this list private.</source>
+        <translation>%1 没有公开这个列表。</translation>
+    </message>
+    <message>
+        <source>No friends yet.</source>
+        <translation>还没有好友。</translation>
+    </message>
+    <message>
+        <source>No followers yet.</source>
+        <translation>还没有关注者。</translation>
+    </message>
+    <message>
+        <source>You don&apos;t follow anyone yet.</source>
+        <translation>你还没有关注任何人。</translation>
     </message>
     <message>
         <source>Find a player</source>
         <translation>查找玩家</translation>
+    </message>
+    <message>
+        <source>Who can see this</source>
+        <translation>谁可以看到</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -10609,10 +10824,6 @@ Are you sure you want to do this?</source>
         <translation>备注名</translation>
     </message>
     <message>
-        <source>That is as long as it can be: %1 letters. Their Minecraft name stays next to it.</source>
-        <translation>最多 %1 个字符，已经到上限了。对方的 Minecraft 名称仍会显示在旁边。</translation>
-    </message>
-    <message>
         <source>Their Minecraft name stays next to it, and is the one shown when they ask to join your world.</source>
         <translation>对方的 Minecraft 名称仍会显示在旁边；对方请求加入你的世界时，显示的也是那个名称。</translation>
     </message>
@@ -10625,8 +10836,12 @@ Are you sure you want to do this?</source>
         <translation>新标签，例如“同学”</translation>
     </message>
     <message>
-        <source>Eight labels are the most for one person</source>
-        <translation>每个人最多 8 个标签</translation>
+        <source>The limit is %1 characters. Their Minecraft name stays next to it.</source>
+        <translation>最多 %1 个字符。对方的 Minecraft 名称仍会显示在旁边。</translation>
+    </message>
+    <message>
+        <source>You can add up to eight labels per friend</source>
+        <translation>每位好友最多添加八个标签</translation>
     </message>
     <message>
         <source>New label</source>
@@ -10656,8 +10871,8 @@ Are you sure you want to do this?</source>
         <translation>已将 %1 的皮肤保存到你的衣橱</translation>
     </message>
     <message>
-        <source>It is called %1 there, so it stays clear whose design it is.</source>
-        <translation>它在那里的名称是 %1，这样就能清楚知道这是谁的设计。</translation>
+        <source>It&apos;s called %1 there.</source>
+        <translation>它在那里的名称是 %1。</translation>
     </message>
     <message>
         <source>Profile of %1</source>
@@ -10776,12 +10991,84 @@ Are you sure you want to do this?</source>
         <translation>%1 已不在你的好友列表中</translation>
     </message>
     <message>
-        <source>Removed from your friends. What Portal saw of their Minecraft player stays on this PC.</source>
-        <translation>已从你的好友中删除。Portal 看到的对方 Minecraft 玩家信息会保留在这台电脑上。</translation>
+        <source>Removed from your friends. The history Portal saved about their Minecraft player stays on this PC.</source>
+        <translation>已从你的好友中移除。Portal 保存的对方 Minecraft 玩家历史记录会留在这台电脑上。</translation>
     </message>
     <message>
-        <source>Removed here or on Modrinth. What Portal saw of their Minecraft player stays on this PC.</source>
-        <translation>已在这里或 Modrinth 上删除。Portal 看到的对方 Minecraft 玩家信息会保留在这台电脑上。</translation>
+        <source>Removed here or on Modrinth. The history Portal saved about their Minecraft player stays on this PC.</source>
+        <translation>已在这里或 Modrinth 上移除。Portal 保存的对方 Minecraft 玩家历史记录会留在这台电脑上。</translation>
+    </message>
+    <message>
+        <source>Their skin and names show up when it answers.</source>
+        <translation>收到响应后会显示对方的皮肤和名称。</translation>
+    </message>
+    <message>
+        <source>Portal tries again at %1.</source>
+        <translation>Portal 会在 %1 重试。</translation>
+    </message>
+    <message>
+        <source>Portal tries again in a moment.</source>
+        <translation>Portal 稍后会重试。</translation>
+    </message>
+    <message>
+        <source>The saved player history was damaged</source>
+        <translation>保存的玩家历史记录已损坏</translation>
+    </message>
+    <message>
+        <source>It couldn&apos;t be read, so it was renamed to %1 and a new one was started.</source>
+        <translation>无法读取，所以已将其重命名为 %1，并新建了一份。</translation>
+    </message>
+    <message>
+        <source>The player history was saved by a newer version of Portal</source>
+        <translation>玩家历史记录由更新版本的 Portal 保存</translation>
+    </message>
+    <message>
+        <source>You can still see it, but nothing new is saved until you update Portal.</source>
+        <translation>你仍然可以查看，但在更新 Portal 之前不会保存新内容。</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t save the player history</source>
+        <translation>Portal 无法保存玩家历史记录</translation>
+    </message>
+    <message>
+        <source>It couldn&apos;t be written to the data folder. Portal tries again with the next change.</source>
+        <translation>无法写入数据文件夹。下次有改动时 Portal 会再试。</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>未知</translation>
+    </message>
+    <message>
+        <source>Shows up when you play in the same game</source>
+        <translation>你们一起玩同一局游戏时会显示</translation>
+    </message>
+    <message>
+        <source>By Portal or your games. Last checked with Minecraft %1</source>
+        <translation>由 Portal 或你的游戏记录。上次向 Minecraft 核对：%1</translation>
+    </message>
+    <message>
+        <source>By Portal or your games. Not checked with Minecraft yet</source>
+        <translation>由 Portal 或你的游戏记录。尚未向 Minecraft 核对</translation>
+    </message>
+    <message>
+        <source>You own it, they joined</source>
+        <translation>你所有，对方已加入</translation>
+    </message>
+    <message>
+        <source>They own it, you joined</source>
+        <translation>对方所有，你已加入</translation>
+    </message>
+    <message>
+        <source>Their name, skin and cape come from Mojang, games together from your game&apos;s player list, and what they play from Portal. Mojang doesn&apos;t share old names or skins, so the history is only what Portal has seen. It&apos;s kept on this PC only.</source>
+        <translation>对方的名称、皮肤和披风来自 Mojang，一起玩过的游戏来自你游戏中的玩家列表，对方在玩什么来自 Portal。Mojang 不提供旧名称或旧皮肤，所以历史记录只包含 Portal 看到过的内容，并且只保存在这台电脑上。</translation>
+    </message>
+    <message>
+        <source>Their name, skin and cape come from Mojang, games together from your game&apos;s player list, and the rest from Modrinth. Mojang doesn&apos;t share old names or skins, so the history is only what Portal has seen. It&apos;s kept on this PC only.</source>
+        <translation>对方的名称、皮肤和披风来自 Mojang，一起玩过的游戏来自你游戏中的玩家列表，其余来自 Modrinth。Mojang 不提供旧名称或旧皮肤，所以历史记录只包含 Portal 看到过的内容，并且只保存在这台电脑上。</translation>
+    </message>
+    <message>
+        <source>This comes from Modrinth. Once a Minecraft player is linked, their name, skin and cape come from Mojang, and Portal keeps their history on this PC only.</source>
+        <translation>这些信息来自 Modrinth。关联 Minecraft 玩家后，对方的名称、皮肤和披风来自 Mojang，Portal 只会把对方的历史记录保存在这台电脑上。</translation>
     </message>
     <message>
         <source>Back to friends</source>
@@ -10816,24 +11103,12 @@ Are you sure you want to do this?</source>
         <translation>显示的是 Portal %1 看到的内容。</translation>
     </message>
     <message>
-        <source>Their figure and names show once it answers.</source>
-        <translation>收到响应后会显示对方的形象和名称。</translation>
-    </message>
-    <message>
         <source>Try again</source>
         <translation>重试</translation>
     </message>
     <message>
         <source>Minecraft asked Portal to slow down</source>
-        <translation>Minecraft 要求 Portal 放慢速度</translation>
-    </message>
-    <message>
-        <source>Portal looks again at %1. Nothing is lost meanwhile.</source>
-        <translation>Portal 会在 %1 再次查看。在此期间不会丢失任何内容。</translation>
-    </message>
-    <message>
-        <source>Portal looks again in a moment.</source>
-        <translation>Portal 马上会再次查看。</translation>
+        <translation>Minecraft 提示请求过于频繁</translation>
     </message>
     <message>
         <source>Minecraft has no player with this UUID now</source>
@@ -10860,36 +11135,8 @@ Are you sure you want to do this?</source>
         <translation>Portal 会在几分钟后再次查询。</translation>
     </message>
     <message>
-        <source>The record of players was damaged</source>
-        <translation>玩家记录已损坏</translation>
-    </message>
-    <message>
-        <source>It could not be read, so it was set aside as %1 and a new one started. What Portal sees from now on is kept.</source>
-        <translation>无法读取，所以已将其另存为 %1 并重新开始记录。从现在起 Portal 看到的内容都会保留。</translation>
-    </message>
-    <message>
-        <source>This record was written by a newer Portal</source>
-        <translation>这条记录由更新版本的 Portal 写入</translation>
-    </message>
-    <message>
-        <source>It is shown as it is and left untouched. Nothing new is kept until this Portal is updated.</source>
-        <translation>它会按原样显示，不做任何改动。在这个 Portal 更新之前，不会保存任何新内容。</translation>
-    </message>
-    <message>
-        <source>Portal could not save what it saw</source>
-        <translation>Portal 无法保存看到的内容</translation>
-    </message>
-    <message>
-        <source>The record of players could not be written to the data folder. It tries again with the next change.</source>
-        <translation>无法将玩家记录写入数据文件夹。下次有改动时会再试。</translation>
-    </message>
-    <message>
         <source>Friends since</source>
         <translation>成为好友于</translation>
-    </message>
-    <message>
-        <source>Not said</source>
-        <translation>未提供</translation>
     </message>
     <message>
         <source>When you became friends on Portal</source>
@@ -10914,10 +11161,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Not yet</source>
         <translation>还没有</translation>
-    </message>
-    <message>
-        <source>Noted when they are in a game with you</source>
-        <translation>对方和你一起游戏时会记录</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -10948,14 +11191,6 @@ Are you sure you want to do this?</source>
         <translation>今天</translation>
     </message>
     <message>
-        <source>By Portal or your games. Minecraft last asked %1</source>
-        <translation>由 Portal 或你的游戏记录。Minecraft 上次查询于 %1</translation>
-    </message>
-    <message>
-        <source>By Portal or your games. Minecraft not asked yet</source>
-        <translation>由 Portal 或你的游戏记录。尚未查询 Minecraft</translation>
-    </message>
-    <message>
         <source>Minecraft UUID</source>
         <translation>Minecraft UUID</translation>
     </message>
@@ -10972,32 +11207,12 @@ Are you sure you want to do this?</source>
         <translation>对方</translation>
     </message>
     <message>
-        <source>Yours. They are in it</source>
-        <translation>你的。对方已加入</translation>
-    </message>
-    <message>
-        <source>Theirs. You joined it</source>
-        <translation>对方的。你已加入</translation>
-    </message>
-    <message>
         <source>You are both in it</source>
         <translation>你们都在其中</translation>
     </message>
     <message>
         <source>No packs in common yet. Invite them to one you share and they get the same mods you have.</source>
         <translation>还没有共同的整合包。邀请对方加入你分享的整合包，对方就会拥有和你一样的 Mod。</translation>
-    </message>
-    <message>
-        <source>Where this comes from: their name, skin and cape from Mojang&apos;s own profile service, games together from your game&apos;s player list, what they play from Portal. Mojang keeps no record of old names or skins for anyone to look up, so the history is what Portal has seen, kept on this PC only.</source>
-        <translation>信息来源：名称、皮肤和披风来自 Mojang 自己的档案服务，一起玩过的游戏来自你游戏中的玩家列表，对方在玩什么来自 Portal。Mojang 不保存可供任何人查询的旧名称或旧皮肤记录，所以历史记录是 Portal 看到的内容，只保存在这台电脑上。</translation>
-    </message>
-    <message>
-        <source>Where this comes from: their name, skin and cape from Mojang&apos;s own profile service, games together from your game&apos;s player list, the rest from Modrinth. Mojang keeps no record of old names or skins for anyone to look up, so the history is what Portal has seen, kept on this PC only.</source>
-        <translation>信息来源：名称、皮肤和披风来自 Mojang 自己的档案服务，一起玩过的游戏来自你游戏中的玩家列表，其余来自 Modrinth。Mojang 不保存可供任何人查询的旧名称或旧皮肤记录，所以历史记录是 Portal 看到的内容，只保存在这台电脑上。</translation>
-    </message>
-    <message>
-        <source>Where this comes from: Modrinth. Once a Minecraft player is linked, their name, skin and cape come from Mojang&apos;s own profile service, and Portal keeps what it sees on this PC only.</source>
-        <translation>信息来源：Modrinth。关联 Minecraft 玩家后，对方的名称、皮肤和披风来自 Mojang 自己的档案服务，Portal 只会把看到的内容保存在这台电脑上。</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -11041,7 +11256,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Unlink Minecraft account</source>
-        <translation>取消关联 Minecraft 账户</translation>
+        <translation>解除关联 Minecraft 账户</translation>
     </message>
     <message>
         <source>Block...</source>
@@ -11136,14 +11351,6 @@ Are you sure you want to do this?</source>
         <translation>已删除的 Modrinth 账户</translation>
     </message>
     <message>
-        <source>Up for %1</source>
-        <translation>找人玩 %1</translation>
-    </message>
-    <message>
-        <source>Up for a game</source>
-        <translation>找人一起玩</translation>
-    </message>
-    <message>
         <source>Away</source>
         <translation>离开</translation>
     </message>
@@ -11202,14 +11409,6 @@ Are you sure you want to do this?</source>
         <translation>已删除的 Modrinth 账户</translation>
     </message>
     <message>
-        <source>Up for %1</source>
-        <translation>找人玩 %1</translation>
-    </message>
-    <message>
-        <source>Up for a game</source>
-        <translation>找人一起玩</translation>
-    </message>
-    <message>
         <source>Away</source>
         <translation>离开</translation>
     </message>
@@ -11265,24 +11464,24 @@ Are you sure you want to do this?</source>
         <translation>查找好友</translation>
     </message>
     <message>
-        <source>May Portal know your graphics card?</source>
-        <translation>可以让 Portal 知道你的显卡型号吗？</translation>
-    </message>
-    <message>
-        <source>You help make Portal better. It can now also send the names of your processor and graphics card. It does not until you switch that on.</source>
-        <translation>你正在帮助 Portal 变得更好。现在还可以发送你的处理器和显卡型号。在你开启之前不会发送。</translation>
-    </message>
-    <message>
-        <source>See the switch</source>
-        <translation>查看开关</translation>
-    </message>
-    <message>
         <source>Help make Portal better?</source>
         <translation>帮助 Portal 变得更好？</translation>
     </message>
     <message>
-        <source>Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. It does not until you switch that on.</source>
-        <translation>Portal 可以发送它在你这里的运行情况：你的电脑类型、游戏如何启动和结束，以及你使用哪些功能。在你开启之前，什么都不会发送。</translation>
+        <source>Share the names of your processor and graphics card?</source>
+        <translation>分享你的处理器和显卡型号？</translation>
+    </message>
+    <message>
+        <source>You help make Portal better. It can now also send the names of your processor and graphics card. This is off until you switch it on.</source>
+        <translation>你正在帮助 Portal 变得更好。现在还可以发送你的处理器和显卡型号。此项默认关闭，由你决定是否开启。</translation>
+    </message>
+    <message>
+        <source>Open settings</source>
+        <translation>打开设置</translation>
+    </message>
+    <message>
+        <source>Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on.</source>
+        <translation>Portal 可以发送它在你这里的运行情况：你的电脑类型、游戏如何启动和结束，以及你使用哪些功能。此项默认关闭，由你决定是否开启。</translation>
     </message>
     <message>
         <source>Sign in to add %1</source>
@@ -11321,6 +11520,10 @@ Are you sure you want to do this?</source>
         <translation>整合包保存在 Modrinth 上，好友的启动器会从那里获取它和后续更新。你需要一个免费的 Modrinth 账户，加入整合包的每个人也都需要。</translation>
     </message>
     <message>
+        <source>Finish signing in in your browser. Portal continues automatically.</source>
+        <translation>在浏览器中完成登录。Portal 会自动继续。</translation>
+    </message>
+    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>好友列表和加入彼此的世界都不需要它。</translation>
     </message>
@@ -11341,8 +11544,8 @@ Are you sure you want to do this?</source>
         <translation>已发出请求</translation>
     </message>
     <message>
-        <source>You hear about it when they show you how it runs.</source>
-        <translation>对方向你展示运行情况时，你会收到通知。</translation>
+        <source>You&apos;ll be told when they share how it runs.</source>
+        <translation>对方分享运行情况时，你会收到通知。</translation>
     </message>
     <message>
         <source>You are on Portal as %1</source>
@@ -11367,10 +11570,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
         <translation>你的 Portal 账户就是你的 Minecraft 账户。好友通过你的 Minecraft 名称添加你，你也通过他们的名称添加他们。你可以在“设置”的“账户”中关闭它。</translation>
-    </message>
-    <message>
-        <source>Finish the sign-in in your browser. Portal goes on by itself.</source>
-        <translation>在浏览器中完成登录。Portal 会自动继续。</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
@@ -11421,7 +11620,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Unlink Minecraft account</source>
-        <translation>取消关联 Minecraft 账户</translation>
+        <translation>解除关联 Minecraft 账户</translation>
     </message>
     <message>
         <source>Block...</source>
@@ -11430,14 +11629,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Remove friend...</source>
         <translation>删除好友…</translation>
-    </message>
-    <message>
-        <source>You will hear when %1&apos;s world is open to you</source>
-        <translation>%1 的世界对你开放时，你会收到通知</translation>
-    </message>
-    <message>
-        <source>Not while you are in a game yourself.</source>
-        <translation>你自己在游戏中时不会通知。</translation>
     </message>
     <message>
         <source>Don&apos;t show this player</source>
@@ -11468,10 +11659,6 @@ Are you sure you want to do this?</source>
         <translation>已邀请 %1 加入 %2</translation>
     </message>
     <message>
-        <source>It shows in their Portal, and waits there if they are away.</source>
-        <translation>邀请会显示在对方的 Portal 中，对方不在时也会一直保留。</translation>
-    </message>
-    <message>
         <source>They get a notification on Modrinth.</source>
         <translation>对方会在 Modrinth 上收到通知。</translation>
     </message>
@@ -11480,8 +11667,20 @@ Are you sure you want to do this?</source>
         <translation>将 %1 从好友中删除？</translation>
     </message>
     <message>
-        <source>You stop seeing each other online. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
-        <translation>你们将不再看到彼此在线。和对方共享的整合包仍保持共享。点击消息上的“撤销”可以恢复；之后再添加对方，就需要发送对方要接受的请求。</translation>
+        <source>You&apos;ll be told when you can join %1&apos;s world</source>
+        <translation>可以加入 %1 的世界时，你会收到通知</translation>
+    </message>
+    <message>
+        <source>Not while you&apos;re in a game yourself.</source>
+        <translation>你自己在游戏中时除外。</translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>对方下次在线时会在 Portal 中看到。</translation>
+    </message>
+    <message>
+        <source>You stop seeing each other online. Packs you share with them stay shared. You can undo this in the message that appears. After that, you have to send a new request.</source>
+        <translation>你们将不再看到彼此在线。和对方共享的整合包仍保持共享。你可以在随后出现的消息中撤销，之后就需要重新发送好友请求。</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -11494,6 +11693,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Block %1?</source>
         <translation>屏蔽 %1？</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list and can&apos;t send you requests, see when you&apos;re online or ask to join your world. They aren&apos;t told. You can undo it in Settings, under Account.</source>
+        <translation>对方会从你的好友列表中移除，不能再向你发送请求、查看你是否在线或请求加入你的世界。对方不会收到通知。你可以在“设置”的“账户”中撤销。</translation>
     </message>
     <message>
         <source>Block</source>
@@ -11564,58 +11767,36 @@ Are you sure you want to do this?</source>
         <translation>退出 Modrinth 登录</translation>
     </message>
     <message>
-        <source>Up for a game?</source>
-        <translation>找人一起玩</translation>
+        <source>No friends to show</source>
+        <translation>没有可显示的好友</translation>
     </message>
     <message>
-        <source>Your friends see it until you play, or for 12 hours</source>
-        <translation>好友会一直看到，直到你开始游戏，最长 12 小时</translation>
+        <source>No friends here match &quot;%1&quot;</source>
+        <translation>这里没有与“%1”匹配的好友</translation>
     </message>
     <message>
-        <source>Any game</source>
-        <translation>玩什么都行</translation>
+        <source>No friends match &quot;%1&quot;</source>
+        <translation>没有与“%1”匹配的好友</translation>
+    </message>
+    <message>
+        <source>Only some of your friends are shown.</source>
+        <translation>只显示了部分好友。</translation>
+    </message>
+    <message>
+        <source>If this is someone&apos;s Minecraft name, you can look them up.</source>
+        <translation>如果这是某个人的 Minecraft 名称，你可以查找对方。</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>开启</translation>
     </message>
     <message>
         <source>Add friend</source>
         <translation>添加好友</translation>
     </message>
     <message>
-        <source>Show friends as people</source>
-        <translation>以人物显示好友</translation>
-    </message>
-    <message>
-        <source>Show friends in lines</source>
-        <translation>以列表显示好友</translation>
-    </message>
-    <message numerus="yes">
-        <source>Find one of %Ln friends, or anybody</source>
-        <translation>
-            <numerusform>在 %Ln 位好友中查找，或查找任何人</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Find a friend, or anybody</source>
-        <translation>查找好友或任何人</translation>
-    </message>
-    <message>
-        <source>Nobody matches &quot;%1&quot;</source>
-        <translation>没有与“%1”匹配的人</translation>
-    </message>
-    <message>
-        <source>Nobody here right now</source>
-        <translation>这里现在没有人</translation>
-    </message>
-    <message>
-        <source>Nobody here matches &quot;%1&quot;</source>
-        <translation>这里没有与“%1”匹配的人</translation>
-    </message>
-    <message>
         <source>Check the spelling, or search by the pack someone is playing.</source>
         <translation>检查一下拼写，或按对方正在玩的整合包搜索。</translation>
-    </message>
-    <message>
-        <source>Not one of your friends. Is that somebody&apos;s Minecraft name?</source>
-        <translation>好友里没有。这是某个人的 Minecraft 名称吗？</translation>
     </message>
     <message>
         <source>Open %1&apos;s profile</source>
@@ -11634,10 +11815,6 @@ Are you sure you want to do this?</source>
         <translation>无法连接到 Portal</translation>
     </message>
     <message>
-        <source>It can be your connection, or Portal itself. Your friends are still your friends. They show up here by themselves as soon as it answers, and your games keep working.</source>
-        <translation>可能是你的网络连接有问题，也可能是 Portal 自身的问题。你的好友都还在，Portal 一有响应，他们就会自动出现在这里。你的游戏不受影响。</translation>
-    </message>
-    <message>
         <source>No friends yet</source>
         <translation>还没有好友</translation>
     </message>
@@ -11650,24 +11827,12 @@ Are you sure you want to do this?</source>
         <translation>通过 Modrinth 用户名添加好友。你能看到对方何时在线、正在玩什么。</translation>
     </message>
     <message>
-        <source>Lately</source>
-        <translation>最近动态</translation>
-    </message>
-    <message>
         <source>Shared with friends</source>
         <translation>与好友分享</translation>
     </message>
     <message>
-        <source>Worlds you keep going</source>
-        <translation>与好友共享的世界</translation>
-    </message>
-    <message>
         <source>From Modrinth</source>
         <translation>来自 Modrinth</translation>
-    </message>
-    <message>
-        <source>Not on Portal yet. They join your friends here by themselves when they sign in to Portal.</source>
-        <translation>对方还没用 Portal。对方登录 Portal 后会自动出现在你的好友中。</translation>
     </message>
     <message>
         <source>Remove %1. Nothing changes on Modrinth.</source>
@@ -11684,18 +11849,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Shared packs</source>
         <translation>共享整合包</translation>
-    </message>
-    <message>
-        <source>The file that says which shared pack this is got damaged, so it gets no updates. The instance and your worlds are fine. Let go of the pack to share it again, or to join again with a new invite.</source>
-        <translation>记录这是哪个共享整合包的文件已损坏，所以它收不到更新。实例和你的世界都没有问题。与整合包解除关联后，你可以重新分享它，或用新的邀请重新加入。</translation>
-    </message>
-    <message>
-        <source>Let go of the pack</source>
-        <translation>与整合包解除关联</translation>
-    </message>
-    <message>
-        <source>Share an instance and friends get the same mods you have. When you change something, their copy follows.</source>
-        <translation>分享一个实例，好友就能获得和你一样的 Mod。你做出更改时，对方的副本也会跟着更新。</translation>
     </message>
     <message>
         <source>Once you have an instance, share it here and friends get the same mods you have.</source>
@@ -11762,36 +11915,8 @@ Are you sure you want to do this?</source>
         <translation>好友和共享整合包使用 Modrinth 账户。使用 Modrinth App 的好友也能加入你的整合包。</translation>
     </message>
     <message>
-        <source>Friends on Portal go by their Minecraft names. Sign in with Microsoft and yours is set up by itself: no second account, no password.</source>
-        <translation>Portal 上的好友以 Minecraft 名称相称。用 Microsoft 登录，你的名称就会自动设置好：无需第二个账户，也无需密码。</translation>
-    </message>
-    <message>
-        <source>Showing Portal that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.</source>
-        <translation>正在向 Portal 证明这个 Minecraft 账户属于你。你的 Microsoft 登录信息只保留在这台电脑上。</translation>
-    </message>
-    <message>
-        <source>Your Minecraft sign-in ran out. Portal uses it to know who you are, so friends come back as soon as you are signed in.</source>
-        <translation>你的 Minecraft 登录已过期。Portal 用它来识别你的身份，所以只要你重新登录，好友就会回来。</translation>
-    </message>
-    <message>
-        <source>It isn&apos;t your PC or your connection: Portal&apos;s own service isn&apos;t answering anyone right now. Friends come back by themselves as soon as it does, and your games keep working.</source>
-        <translation>不是你的电脑或网络的问题：Portal 自己的服务现在对所有人都没有响应。服务恢复后好友会自动回来，游戏照常可玩。</translation>
-    </message>
-    <message>
-        <source>Microsoft&apos;s sign-in isn&apos;t answering anyone right now, so Portal can&apos;t tell who you are yet. Nothing on this PC needs fixing, and Portal tries again by itself.</source>
-        <translation>Microsoft 登录现在对所有人都没有响应，所以 Portal 还无法确认你是谁。这台电脑上不需要修复任何东西，Portal 会自动重试。</translation>
-    </message>
-    <message>
         <source>Check your connection, then try again.</source>
         <translation>检查网络连接，然后重试。</translation>
-    </message>
-    <message>
-        <source>Add friends by their Minecraft names, see what they play and join each other&apos;s worlds, with no second account. Switching it on sends your Minecraft name and ID to Portal&apos;s service, and keeps the launcher settings that are about you there for your next PC. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.</source>
-        <translation>通过 Minecraft 名称添加好友，看看对方在玩什么，加入彼此的世界，无需第二个账户。开启后，你的 Minecraft 名称和 ID 会发送到 Portal 的服务，与你相关的启动器设置也会保存在那里，方便你在下一台电脑上使用。你的 Microsoft 登录信息只保留在这台电脑上。开启之前不会发送任何内容。</translation>
-    </message>
-    <message>
-        <source>Friends, playing in each other&apos;s worlds, and what follows you to another PC all use it. Switch it on and you are signed in with your Minecraft account.</source>
-        <translation>好友、在彼此的世界中游玩，以及随你转到另一台电脑的内容，都会用到它。开启后，你会以 Minecraft 账户登录。</translation>
     </message>
     <message>
         <source>Add an account</source>
@@ -11822,10 +11947,6 @@ Are you sure you want to do this?</source>
         <translation>添加到收藏</translation>
     </message>
     <message>
-        <source>They come off your friends list and can no longer send you requests, see when you are online or ask to join your world. They are not told. You can undo it in Settings, under Account.</source>
-        <translation>他们会从你的好友列表中移除，不能再向你发送请求、查看你是否在线或请求加入你的世界。对方不会收到通知。你可以在“设置”的“账户”中撤销。</translation>
-    </message>
-    <message>
         <source>Your profile</source>
         <translation>你的个人资料</translation>
     </message>
@@ -11838,24 +11959,88 @@ Are you sure you want to do this?</source>
         <translation>账户设置</translation>
     </message>
     <message>
-        <source>Favorites</source>
-        <translation>收藏</translation>
+        <source>Find a player</source>
+        <translation>查找玩家</translation>
     </message>
     <message>
-        <source>Only part of your friends is shown.</source>
-        <translation>只显示了部分好友。</translation>
+        <source>Show friends as cards</source>
+        <translation>以卡片显示好友</translation>
+    </message>
+    <message>
+        <source>Show friends as a list</source>
+        <translation>以列表显示好友</translation>
+    </message>
+    <message>
+        <source>Search friends or any player</source>
+        <translation>搜索好友或任何玩家</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>收藏</translation>
     </message>
     <message>
         <source>Show everybody</source>
         <translation>显示所有人</translation>
     </message>
     <message>
-        <source>Signing in</source>
-        <translation>正在登录</translation>
+        <source>It could be your connection or Portal&apos;s servers. Your friends show up again when Portal answers, and your games keep working.</source>
+        <translation>可能是你的网络连接有问题，也可能是 Portal 的服务器有问题。Portal 恢复响应后，你的好友会重新显示，游戏不受影响。</translation>
     </message>
     <message>
-        <source>Switch on</source>
-        <translation>开启</translation>
+        <source>Recent activity</source>
+        <translation>最近动态</translation>
+    </message>
+    <message>
+        <source>Shared worlds</source>
+        <translation>共享世界</translation>
+    </message>
+    <message>
+        <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
+        <translation>对方还没用 Portal。对方登录 Portal 后会添加到你的好友中。</translation>
+    </message>
+    <message>
+        <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
+        <translation>将此实例关联到共享整合包的文件已损坏，所以它收不到更新。实例和你的世界都没有问题。解除与整合包的关联后，你可以重新分享它，或用新的邀请重新加入。</translation>
+    </message>
+    <message>
+        <source>Unlink the pack</source>
+        <translation>解除与整合包的关联</translation>
+    </message>
+    <message>
+        <source>Share an instance and friends get the same mods you have. When you change something, they get the update.</source>
+        <translation>分享一个实例，好友就能获得和你一样的 Mod。你做出更改时，对方会收到更新。</translation>
+    </message>
+    <message>
+        <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
+        <translation>Portal 上的好友使用 Minecraft 名称。用 Microsoft 登录后，你的 Portal 账户会自动设置好。</translation>
+    </message>
+    <message>
+        <source>Confirming that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.</source>
+        <translation>正在确认这个 Minecraft 账户属于你。你的 Microsoft 登录信息只保留在这台电脑上。</translation>
+    </message>
+    <message>
+        <source>Your Minecraft sign-in expired. Sign in again to see your friends.</source>
+        <translation>你的 Minecraft 登录已过期。重新登录即可查看好友。</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s servers are down, so it isn&apos;t your PC or your connection. Your friends come back when the servers do, and your games keep working.</source>
+        <translation>Portal 的服务器出现故障，不是你的电脑或网络的问题。服务器恢复后好友会重新显示，游戏不受影响。</translation>
+    </message>
+    <message>
+        <source>Microsoft&apos;s sign-in is down, so Portal can&apos;t sign you in yet. Nothing on this PC needs fixing, and Portal keeps trying.</source>
+        <translation>Microsoft 登录服务出现故障，所以 Portal 暂时无法为你登录。这台电脑上不需要修复任何东西，Portal 会继续重试。</translation>
+    </message>
+    <message>
+        <source>Add friends by their Minecraft names, see what they play and join each other&apos;s worlds. Switching it on sends your Minecraft name and ID to Portal&apos;s service, and saves your personal launcher settings there for your other PCs. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.</source>
+        <translation>通过 Minecraft 名称添加好友，看看对方在玩什么，加入彼此的世界。开启后，你的 Minecraft 名称和 ID 会发送到 Portal 的服务，你的个人启动器设置也会保存在那里，供你的其他电脑使用。你的 Microsoft 登录信息只保留在这台电脑上。开启之前不会发送任何内容。</translation>
+    </message>
+    <message>
+        <source>You need it for friends, joining each other&apos;s worlds and syncing to your other PCs. Switch it on to sign in with your Minecraft account.</source>
+        <translation>好友、加入彼此的世界，以及与你的其他电脑同步，都需要它。开启后即可用你的 Minecraft 账户登录。</translation>
+    </message>
+    <message>
+        <source>Signing in</source>
+        <translation>正在登录</translation>
     </message>
     <message>
         <source>What Portal keeps</source>
@@ -12371,16 +12556,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>服务器</translation>
     </message>
     <message>
-        <source>Old ones</source>
-        <translation>归档</translation>
-    </message>
-    <message>
         <source>Favorite</source>
         <translation>收藏</translation>
     </message>
     <message>
         <source>Heart</source>
         <translation>爱心</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>归档</translation>
     </message>
     <message>
         <source>Combat</source>
@@ -12503,16 +12688,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>编辑分组</translation>
     </message>
     <message>
-        <source>%1 goes in it.</source>
-        <translation>%1 会放进这个分组。</translation>
+        <source>%1 will be added.</source>
+        <translation>将添加 %1。</translation>
     </message>
     <message>
-        <source>%1 and %2 go in it.</source>
-        <translation>%1 和 %2 会放进这个分组。</translation>
+        <source>%1 and %2 will be added.</source>
+        <translation>将添加 %1 和 %2。</translation>
     </message>
     <message>
-        <source>%1, %2 and %3 more go in it.</source>
-        <translation>%1、%2 和另外 %3 个会放进这个分组。</translation>
+        <source>%1, %2 and %3 more will be added.</source>
+        <translation>将添加 %1、%2 和另外 %3 个。</translation>
     </message>
     <message>
         <source>Name</source>
@@ -12562,12 +12747,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1，%2 个实例</translation>
     </message>
     <message>
-        <source>Folded</source>
-        <translation>已折叠</translation>
-    </message>
-    <message>
         <source>Open</source>
         <translation>打开</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>已折叠</translation>
     </message>
     <message>
         <source>Edit group</source>
@@ -12589,10 +12774,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1 的发现</translation>
     </message>
     <message>
-        <source>What help changed here</source>
-        <translation>好友帮忙改了什么</translation>
-    </message>
-    <message>
         <source>Show %1 how %2 runs</source>
         <translation>让 %1 看看 %2 的运行情况</translation>
     </message>
@@ -12601,28 +12782,32 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>让 %1 帮忙</translation>
     </message>
     <message>
-        <source>Play for a while. You can undo what didn&apos;t help.</source>
-        <translation>先玩一会儿。没有帮助的更改可以撤销。</translation>
+        <source>Changes from your friends&apos; help</source>
+        <translation>好友帮忙做的更改</translation>
     </message>
     <message>
-        <source>This is all they get to see. No files, no log, and nobody else&apos;s name.</source>
-        <translation>对方只能看到这些。没有文件，没有日志，也没有其他人的名字。</translation>
+        <source>Play for a while. You can undo what didn&apos;t help.</source>
+        <translation>先玩一会儿。没有帮助的更改可以撤销。</translation>
     </message>
     <message>
         <source>Portal compared it with how it runs for you.</source>
         <translation>Portal 已将它与你这里的运行情况进行了比较。</translation>
     </message>
     <message>
-        <source>%1 has it now</source>
-        <translation>%1 已收到</translation>
+        <source>They only see what&apos;s listed here.</source>
+        <translation>对方只能看到这里列出的内容。</translation>
     </message>
     <message>
-        <source>You hear about it here when they answer.</source>
-        <translation>对方回复后，这里会通知你。</translation>
+        <source>You choose what to change, and you can undo each change later.</source>
+        <translation>由你选择要更改什么，之后每项更改都可以撤销。</translation>
     </message>
     <message>
         <source>Sent to %1</source>
         <translation>已发送给 %1</translation>
+    </message>
+    <message>
+        <source>You&apos;ll see their answer here.</source>
+        <translation>对方回复后会显示在这里。</translation>
     </message>
     <message>
         <source>They decide what to change.</source>
@@ -12633,8 +12818,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1 能看到这里的运行情况（%2）</translation>
     </message>
     <message>
+        <source>Withdraw</source>
+        <translation>撤回</translation>
+    </message>
+    <message>
         <source>This pack is not on this PC, so there is nothing to show.</source>
         <translation>这个整合包不在这台电脑上，所以没有可以展示的内容。</translation>
+    </message>
+    <message>
+        <source>You need a friend with a Portal account to ask for help. Add one on the Friends page.</source>
+        <translation>需要有一位拥有 Portal 账户的好友才能求助。在“好友”页面添加一位。</translation>
     </message>
     <message>
         <source>%1, made the pack</source>
@@ -12657,8 +12850,58 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>也许</translation>
     </message>
     <message>
-        <source>Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.</source>
-        <translation>Portal 没有找到能解释问题的原因。对方发来的内容在下面，你们可以一起讨论。</translation>
+        <source>Portal found nothing that explains it. What they sent is below.</source>
+        <translation>Portal 没有找到能解释问题的原因。对方发来的内容在下面。</translation>
+    </message>
+    <message>
+        <source>Ask friends who play the same pack. More answers make the difference easier to find.</source>
+        <translation>问问玩同一个整合包的好友。回复越多，越容易找出差别。</translation>
+    </message>
+    <message>
+        <source>%1 hasn&apos;t answered yet. You&apos;ll see their answer here.</source>
+        <translation>%1 还没有回复。对方回复后会显示在这里。</translation>
+    </message>
+    <message>
+        <source>Suggested by %1, %2</source>
+        <translation>由 %1 建议，%2</translation>
+    </message>
+    <message>
+        <source>Done. Play to see if it helped.</source>
+        <translation>已完成。玩一下，看看有没有改善。</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>应用</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>Deletes it for both of you</source>
+        <translation>会为你们双方删除</translation>
+    </message>
+    <message>
+        <source>Keep the change</source>
+        <translation>保留更改</translation>
+    </message>
+    <message>
+        <source>Keep all changes</source>
+        <translation>保留全部更改</translation>
+    </message>
+    <message>
+        <source>You won&apos;t be able to undo them here</source>
+        <translation>之后无法在这里撤销这些更改</translation>
+    </message>
+    <message numerus="yes">
+        <source>Suggest %Ln changes</source>
+        <translation>
+            <numerusform>建议 %Ln 项更改</numerusform>
+        </translation>
     </message>
     <message>
         <source>How it runs for others</source>
@@ -12685,10 +12928,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>显示</translation>
     </message>
     <message>
-        <source>Ask friends who play the same pack. The more it runs well for, the clearer the difference.</source>
-        <translation>问问玩同一个整合包的好友。运行流畅的人越多，差别就越明显。</translation>
-    </message>
-    <message>
         <source>Ask others</source>
         <translation>询问其他人</translation>
     </message>
@@ -12711,20 +12950,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1 去掉了其中一部分。</translation>
     </message>
     <message>
-        <source>%1 has not answered yet. You hear about it here when they do.</source>
-        <translation>%1 还没有回复。对方回复后，这里会通知你。</translation>
-    </message>
-    <message>
         <source>%1 found nothing Portal could change for you. Ask them what they think.</source>
         <translation>%1 没有发现 Portal 能帮你更改的地方。问问对方怎么看。</translation>
-    </message>
-    <message>
-        <source>Done. Play to see whether that was it.</source>
-        <translation>已完成。玩一下，看看问题是不是出在这里。</translation>
-    </message>
-    <message>
-        <source>%1&apos;s idea, %2</source>
-        <translation>%1 的建议，%2</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -12735,62 +12962,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>重试</translation>
     </message>
     <message>
-        <source>Do it</source>
-        <translation>应用</translation>
-    </message>
-    <message>
         <source>No, thanks</source>
         <translation>不用了</translation>
-    </message>
-    <message>
-        <source>We are done</source>
-        <translation>问题已处理</translation>
-    </message>
-    <message>
-        <source>It disappears for both of you</source>
-        <translation>双方都不会再看到它</translation>
-    </message>
-    <message>
-        <source>Keep it</source>
-        <translation>保留</translation>
-    </message>
-    <message>
-        <source>Keep them all</source>
-        <translation>全部保留</translation>
-    </message>
-    <message>
-        <source>They stay, and can&apos;t be undone here any more</source>
-        <translation>更改会保留，之后无法再在这里撤销</translation>
-    </message>
-    <message numerus="yes">
-        <source>Propose %Ln changes</source>
-        <translation>
-            <numerusform>建议 %Ln 项更改</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Take it back</source>
-        <translation>撤回</translation>
     </message>
     <message>
         <source>the game</source>
         <translation>游戏</translation>
     </message>
     <message>
-        <source>Nothing changes until you press it, and each can be undone, also after you played.</source>
-        <translation>点击“应用”之前不会做任何更改。每一项都可以撤销，玩过之后也行。</translation>
-    </message>
-    <message>
-        <source>Help goes to a friend with a Portal account, and you have none yet. Add one on the Friends page.</source>
-        <translation>只有拥有 Portal 账户的好友才能帮忙，而你还没有这样的好友。在“好友”页面添加一位。</translation>
-    </message>
-    <message>
         <source>They see which parts you left out, not what was in them.</source>
         <translation>对方会看到你去掉了哪些部分，但看不到其中的内容。</translation>
-    </message>
-    <message>
-        <source>Put it away</source>
-        <translation>移除</translation>
     </message>
     <message>
         <source>Close</source>
@@ -12816,8 +12997,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>无法读取 %1。</translation>
     </message>
     <message>
-        <source>It was changed again since, so it stays as it is.</source>
-        <translation>它之后又被改过，所以保持现状。</translation>
+        <source>It was changed again since then, so it can&apos;t be undone.</source>
+        <translation>它之后又被更改过，所以无法撤销。</translation>
     </message>
     <message>
         <source>%1 could not be written.</source>
@@ -12999,12 +13180,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>垂直同步已关闭</translation>
     </message>
     <message>
-        <source>Held at %1 frames a second at most</source>
-        <translation>帧率上限为每秒 %1 帧</translation>
-    </message>
-    <message>
         <source>No limit on frames</source>
         <translation>帧率无上限</translation>
+    </message>
+    <message>
+        <source>Limited to %1 frames per second</source>
+        <translation>帧率上限为每秒 %1 帧</translation>
     </message>
     <message numerus="yes">
         <source>It takes %Ln seconds to the title screen</source>
@@ -13226,8 +13407,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>帮助 Portal 变得更好？</translation>
     </message>
     <message>
-        <source>Portal can send a little about how it runs for you, so what breaks or goes unused can be found and fixed.</source>
-        <translation>Portal 可以发送少量关于它在你这里运行情况的信息，以便发现并修复出问题或没人用的地方。</translation>
+        <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
+        <translation>Portal 可以发送一些关于你如何使用它以及它运行情况的数据，帮助修复问题并改进 Portal。</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -13250,8 +13431,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>你的游戏如何启动和结束</translation>
     </message>
     <message>
-        <source>How long a start took, on which version and loader, what stopped it, and whether the PC or Portal went off while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash also when it was, the exit code, the mod it came down to and whether Fix it worked.</source>
-        <translation>启动用了多久、使用哪个版本和加载器、什么原因导致启动中断，以及游玩时电脑或 Portal 是否意外关闭。你第一次拥有实例、按下“开始游戏”和进入游戏的时间。在服务器上，是否统计到了数据。发生崩溃时，还包括崩溃时间、退出代码、最终定位到的 Mod，以及“修复”是否有效。</translation>
+        <source>How long each start took, the Minecraft version and loader, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, the exit code, the mod that likely caused it and whether Fix it worked.</source>
+        <translation>每次启动用了多久、Minecraft 版本和加载器、什么原因导致启动中断，以及游玩时电脑或 Portal 是否关闭。你第一次拥有实例、按下“开始游戏”和进入游戏的时间。在服务器上，是否统计了数据。发生崩溃时，还包括崩溃时间、退出代码、可能导致崩溃的 Mod，以及“修复”是否有效。</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
@@ -13287,10 +13468,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Reading Portal&apos;s skins folder and the launchers on this PC. Nothing is changed and nothing is sent.</source>
         <translation>正在读取 Portal 的皮肤文件夹和这台电脑上的启动器。不会更改任何内容，也不会发送任何内容。</translation>
-    </message>
-    <message>
-        <source>Nothing to add. Portal looked in its own skins folder, the Minecraft Launcher, Prism Launcher and its relatives, and ATLauncher.</source>
-        <translation>没有可添加的内容。Portal 查看了自己的皮肤文件夹、Minecraft 启动器、Prism Launcher 及其同类启动器，以及 ATLauncher。</translation>
     </message>
     <message>
         <source>Every skin found here is in the history already.</source>
@@ -13329,6 +13506,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>
             <numerusform>皮肤文件夹中有 %Ln 个文件不是 Minecraft 可用的皮肤，已略过。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Nothing to add. Portal looked in its own skins folder, the Minecraft Launcher, Prism Launcher and similar launchers, and ATLauncher.</source>
+        <translation>没有可添加的内容。Portal 查看了自己的皮肤文件夹、Minecraft 启动器、Prism Launcher 及类似的启动器，以及 ATLauncher。</translation>
     </message>
     <message numerus="yes">
         <source>Add %Ln to the history</source>
@@ -13559,12 +13740,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>正在连接</translation>
     </message>
     <message>
-        <source>Go back in</source>
-        <translation>回到世界</translation>
-    </message>
-    <message>
         <source>Matching mods</source>
         <translation>正在比对 Mod</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>重新加入</translation>
     </message>
     <message>
         <source>Starting</source>
@@ -13634,10 +13815,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>正在游戏</translation>
     </message>
     <message>
-        <source>Ready for its first game</source>
-        <translation>准备好第一次开玩了</translation>
-    </message>
-    <message>
         <source>%1, %2 in the last seven days</source>
         <translation>%1，最近七天玩了 %2</translation>
     </message>
@@ -13672,6 +13849,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Played %1</source>
         <translation>%1 玩过</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>还没玩过</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -13771,6 +13952,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>需要处理</translation>
     </message>
     <message>
+        <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
+        <translation>Portal 的好友服务目前出现故障，所有人都无法使用。Portal 会自动重新连接。</translation>
+    </message>
+    <message>
         <source>Friends online</source>
         <translation>在线好友</translation>
     </message>
@@ -13789,10 +13974,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Sign in to Minecraft again and your friends come back.</source>
         <translation>重新登录 Minecraft，好友就会回来。</translation>
-    </message>
-    <message>
-        <source>Portal&apos;s friends are down for everyone right now. They come back by themselves.</source>
-        <translation>Portal 好友现在对所有人都不可用。稍后会自动恢复。</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in is down for everyone right now, so friends are not shown.</source>
@@ -13835,12 +14016,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>重试</translation>
     </message>
     <message>
-        <source>Switch on</source>
-        <translation>开启</translation>
-    </message>
-    <message>
         <source>Take a look</source>
         <translation>看看</translation>
+    </message>
+    <message>
+        <source>Turn on</source>
+        <translation>开启</translation>
     </message>
     <message>
         <source>Open Friends</source>
@@ -14064,20 +14245,20 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1：%2</translation>
     </message>
     <message>
-        <source>About the same as the seven before</source>
-        <translation>和前七天差不多</translation>
-    </message>
-    <message>
-        <source>%1 more than the seven before</source>
-        <translation>比前七天多 %1</translation>
-    </message>
-    <message>
-        <source>%1 less than the seven before</source>
-        <translation>比前七天少 %1</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>每日游戏时长，最近七天共 %1</translation>
+    </message>
+    <message>
+        <source>About the same as the week before</source>
+        <translation>和前一周差不多</translation>
+    </message>
+    <message>
+        <source>%1 more than the week before</source>
+        <translation>比前一周多 %1</translation>
+    </message>
+    <message>
+        <source>%1 less than the week before</source>
+        <translation>比前一周少 %1</translation>
     </message>
     <message>
         <source>Nothing played</source>
@@ -14351,10 +14532,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>跳过</translation>
     </message>
     <message>
-        <source>Portal looked on this PC and found %1 in %2. Choose what comes along.</source>
-        <translation>Portal 在这台电脑上的 %2 中找到了 %1。选择要一起带过来的内容。</translation>
-    </message>
-    <message>
         <source>Portal is looking for other launchers on this PC. It only reads; nothing in them is changed.</source>
         <translation>Portal 正在查找这台电脑上的其他启动器。只会读取，不会更改其中的任何内容。</translation>
     </message>
@@ -14427,24 +14604,40 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>未选择任何内容</translation>
     </message>
     <message>
-        <source>Stopped before anything came in.</source>
+        <source>Stopped before anything was imported.</source>
         <translation>在导入任何内容之前就已停止。</translation>
+    </message>
+    <message>
+        <source>Stopped. </source>
+        <translation>已停止。 </translation>
+    </message>
+    <message>
+        <source>Uses %1 of space. Another %2 is linked instead of copied.</source>
+        <translation>占用 %1 空间。另有 %2 以链接方式共享，没有复制。</translation>
+    </message>
+    <message>
+        <source>Uses %1 of space.</source>
+        <translation>占用 %1 空间。</translation>
+    </message>
+    <message>
+        <source>Select a launcher, or open it to pick instances.</source>
+        <translation>选择一个启动器，或展开它来挑选实例。</translation>
+    </message>
+    <message>
+        <source>Current size: %1</source>
+        <translation>当前大小：%1</translation>
+    </message>
+    <message>
+        <source>%1 wasn&apos;t imported. %2</source>
+        <translation>%1 未导入。%2</translation>
+    </message>
+    <message>
+        <source>Needs about %1 of space.</source>
+        <translation>约需要 %1 空间。</translation>
     </message>
     <message>
         <source>See what went wrong below.</source>
         <translation>在下方查看出了什么问题。</translation>
-    </message>
-    <message>
-        <source>Stopped there. </source>
-        <translation>已在此处停止。 </translation>
-    </message>
-    <message>
-        <source>Took %1 of space here; %2 more is linked, not stored twice.</source>
-        <translation>在这里占用了 %1 空间；另有 %2 以链接方式共享，没有重复存储。</translation>
-    </message>
-    <message>
-        <source>Took %1 of space here.</source>
-        <translation>在这里占用了 %1 空间。</translation>
     </message>
     <message>
         <source>Now: %1</source>
@@ -14455,24 +14648,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>正在启动</translation>
     </message>
     <message>
-        <source>Tick a launcher or open it to pick instances.</source>
-        <translation>勾选一个启动器，或展开它来挑选实例。</translation>
-    </message>
-    <message>
-        <source>%1 where they are now</source>
-        <translation>在原位置占用 %1</translation>
-    </message>
-    <message>
-        <source>%1 was left behind. %2</source>
-        <translation>%1 未导入。%2</translation>
-    </message>
-    <message>
         <source>That is more than the %1 free on the drive your library is on. Choose fewer.</source>
         <translation>这超过了游戏库所在磁盘的 %1 可用空间。少选一些。</translation>
-    </message>
-    <message>
-        <source>Takes about %1 here.</source>
-        <translation>在这里约占用 %1。</translation>
     </message>
     <message>
         <source>Worlds and settings are copied. Mods, resource packs and shader packs on the same drive are linked to the files already there, so they are not stored twice.</source>
@@ -14495,6 +14672,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>
             <numerusform>%Ln 个实例</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Portal looked on this PC and found %1 in %2. Choose what to import.</source>
+        <translation>Portal 在这台电脑上的 %2 中找到了 %1。选择要导入的内容。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln other launchers</source>
@@ -14630,8 +14811,8 @@ What would you like to do with %2?</source>
 你想如何处理 %2？</translation>
     </message>
     <message>
-        <source>Keep it</source>
-        <translation>保留</translation>
+        <source>Keep both</source>
+        <translation>两个都保留</translation>
     </message>
     <message>
         <source>Disable it</source>
@@ -14663,16 +14844,16 @@ What would you like to do with %2?</source>
 <context>
     <name>InstanceAskMods</name>
     <message>
-        <source>Would you tell a friend to try it?</source>
-        <translation>你会叫好友也试试吗？</translation>
+        <source>Would you recommend these mods?</source>
+        <translation>你会推荐这些 Mod 吗？</translation>
     </message>
     <message>
-        <source>Thank you. Your friends see it beside the mod.</source>
-        <translation>谢谢。好友会在这个 Mod 旁边看到它。</translation>
+        <source>Thanks. Your friends can see your answers beside each mod.</source>
+        <translation>谢谢。好友可以在每个 Mod 旁边看到你的回答。</translation>
     </message>
     <message>
-        <source>One press each. Friends see your answer beside the mod and on your profile.</source>
-        <translation>每个只需点一下。好友会在 Mod 旁边和你的个人资料上看到你的回答。</translation>
+        <source>Friends can see your answers beside each mod and on your profile.</source>
+        <translation>好友可以在每个 Mod 旁边和你的个人资料上看到你的回答。</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -14812,24 +14993,12 @@ What would you like to do with %2?</source>
         <translation>关闭这个</translation>
     </message>
     <message>
-        <source>Selected in the game. Packs higher in its list win where two change the same thing.</source>
-        <translation>已在游戏中选用。两个包修改同一内容时，列表中靠上的优先。</translation>
-    </message>
-    <message>
         <source>In the folder, but not selected in the game.</source>
         <translation>在文件夹中，但未在游戏中选用。</translation>
     </message>
     <message>
-        <source>Take out</source>
-        <translation>移出</translation>
-    </message>
-    <message>
         <source>Select</source>
         <translation>选择</translation>
-    </message>
-    <message>
-        <source>Move up: wins over the packs below</source>
-        <translation>上移：优先于下方的包</translation>
     </message>
     <message>
         <source>Move down</source>
@@ -14844,8 +15013,20 @@ What would you like to do with %2?</source>
         <translation>%1（已关闭）</translation>
     </message>
     <message>
-        <source>Also asks for %1. No file here goes by that name; mods often carry such parts inside themselves.</source>
-        <translation>还需要 %1。这里没有叫这个名字的文件；Mod 常常把这类部件内置在自身中。</translation>
+        <source>Selected in the game. Packs higher in the list override the ones below.</source>
+        <translation>已在游戏中选用。列表中靠上的包会覆盖下方的包。</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Move up to override the packs below</source>
+        <translation>上移以覆盖下方的包</translation>
+    </message>
+    <message>
+        <source>Also needs %1. No file here has that name, but another mod may include it.</source>
+        <translation>还需要 %1。这里没有叫这个名字的文件，但可能有其他 Mod 内置了它。</translation>
     </message>
     <message>
         <source>and %1 more</source>
@@ -14936,12 +15117,12 @@ What would you like to do with %2?</source>
         <translation>运行环境</translation>
     </message>
     <message>
-        <source>Your side only</source>
-        <translation>仅你这边</translation>
+        <source>Client only</source>
+        <translation>仅客户端</translation>
     </message>
     <message>
-        <source>The server only</source>
-        <translation>仅服务器</translation>
+        <source>Server only</source>
+        <translation>仅服务端</translation>
     </message>
     <message>
         <source>License</source>
@@ -14977,8 +15158,8 @@ What would you like to do with %2?</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <source>Held at %1</source>
-        <translation>已锁定在 %1</translation>
+        <source>Pinned at %1</source>
+        <translation>已固定在 %1</translation>
     </message>
     <message>
         <source>You skipped %1</source>
@@ -15005,8 +15186,68 @@ What would you like to do with %2?</source>
         <translation>更新</translation>
     </message>
     <message>
-        <source>Held: let go of it first</source>
-        <translation>已锁定：先解除锁定</translation>
+        <source>Unpin it first</source>
+        <translation>先取消固定</translation>
+    </message>
+    <message>
+        <source>Installed: %1. New: %2.</source>
+        <translation>已安装：%1。新版本：%2。</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot;, pinned %2.</source>
+        <translation>“%1”，%2固定。</translation>
+    </message>
+    <message>
+        <source>Update all skips it. No reason was given.</source>
+        <translation>“全部更新”会跳过它。未填写原因。</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>取消固定</translation>
+    </message>
+    <message>
+        <source>You won&apos;t be offered this version. You&apos;ll still see versions newer than %1.</source>
+        <translation>不会再提示此版本。你仍会看到比 %1 更新的版本。</translation>
+    </message>
+    <message>
+        <source>Stop skipping</source>
+        <translation>不再跳过</translation>
+    </message>
+    <message>
+        <source>The modpack sets this version. If you update it here, the pack&apos;s next update changes it back.</source>
+        <translation>此版本由整合包决定。如果你在这里更新，整合包下次更新时会改回来。</translation>
+    </message>
+    <message>
+        <source>Also installs %1, which it now needs.</source>
+        <translation>还会安装 %1，它现在需要这个。</translation>
+    </message>
+    <message>
+        <source>No longer needs %1. Nothing else here uses it, but it stays until you remove it.</source>
+        <translation>不再需要 %1。这里也没有其他内容使用它，但它会保留，直到你将其移除。</translation>
+    </message>
+    <message>
+        <source>Loading changes</source>
+        <translation>正在加载更新内容</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load the changes. Close the details and open them again to retry.</source>
+        <translation>无法加载更新内容。关闭详情后重新打开即可重试。</translation>
+    </message>
+    <message>
+        <source>Read more</source>
+        <translation>阅读更多</translation>
+    </message>
+    <message>
+        <source>Pin at %1</source>
+        <translation>固定在 %1</translation>
+    </message>
+    <message>
+        <source>Reason, for example: breaks my waypoints</source>
+        <translation>原因，例如：会弄坏我的路径点</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>固定</translation>
     </message>
     <message>
         <source>Release</source>
@@ -15017,50 +15258,6 @@ What would you like to do with %2?</source>
         <translation>%1 发布</translation>
     </message>
     <message>
-        <source>In full, yours is %1 and the new one is %2.</source>
-        <translation>完整版本号：你的是 %1，新的是 %2。</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot;, held %2.</source>
-        <translation>“%1”，%2锁定。</translation>
-    </message>
-    <message>
-        <source>Update all leaves it as it is. No reason was given.</source>
-        <translation>“全部更新”不会改动它。未填写原因。</translation>
-    </message>
-    <message>
-        <source>Let go</source>
-        <translation>解除锁定</translation>
-    </message>
-    <message>
-        <source>It is not counted or offered. A version newer than %1 is.</source>
-        <translation>此版本不会计入，也不会提示。比 %1 更新的版本会。</translation>
-    </message>
-    <message>
-        <source>Offer it again</source>
-        <translation>重新提示</translation>
-    </message>
-    <message>
-        <source>It came with the modpack, which decides its version. An update here lasts until the pack&apos;s next update puts the pack&apos;s own back.</source>
-        <translation>它随整合包附带，版本由整合包决定。在这里更新后，会一直保持到整合包下次更新时换回整合包自己的版本。</translation>
-    </message>
-    <message>
-        <source>Brings in %1, which it now needs.</source>
-        <translation>会一并安装 %1，它现在需要这个。</translation>
-    </message>
-    <message>
-        <source>No longer needs %1. Nothing else here does either; it stays until you remove it.</source>
-        <translation>不再需要 %1。这里也没有其他内容需要它；它会一直保留，直到你将其删除。</translation>
-    </message>
-    <message>
-        <source>Reading what changed</source>
-        <translation>正在读取更新内容</translation>
-    </message>
-    <message>
-        <source>What changed could not be loaded. It is read again when the details open next.</source>
-        <translation>无法加载更新内容。下次打开详情时会重新读取。</translation>
-    </message>
-    <message>
         <source>Its author did not write down what changed.</source>
         <translation>作者没有写明更新内容。</translation>
     </message>
@@ -15069,24 +15266,8 @@ What would you like to do with %2?</source>
         <translation>收起</translation>
     </message>
     <message>
-        <source>Read all of it</source>
-        <translation>阅读全部</translation>
-    </message>
-    <message>
-        <source>Hold at %1</source>
-        <translation>锁定在 %1</translation>
-    </message>
-    <message>
         <source>Skip %1</source>
         <translation>跳过 %1</translation>
-    </message>
-    <message>
-        <source>Why, for later: breaks my waypoints</source>
-        <translation>原因（备忘）：会弄坏我的路径点</translation>
-    </message>
-    <message>
-        <source>Hold</source>
-        <translation>锁定</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -15168,20 +15349,16 @@ What would you like to do with %2?</source>
         <translation>只在服务器上起作用</translation>
     </message>
     <message>
-        <source>Its author does not call this version finished</source>
-        <translation>作者认为此版本尚未完成</translation>
+        <source>Pinned: %1</source>
+        <translation>已固定：%1</translation>
+    </message>
+    <message>
+        <source>Pinned at this version. Update all skips it.</source>
+        <translation>已固定在此版本。“全部更新”会跳过它。</translation>
     </message>
     <message>
         <source>Stored once on disk and shared, so it takes no extra room here</source>
         <translation>在磁盘上只存一份并共享，因此这里不额外占用空间</translation>
-    </message>
-    <message>
-        <source>Held: %1</source>
-        <translation>已锁定：%1</translation>
-    </message>
-    <message>
-        <source>Held at this version. Update all leaves it as it is.</source>
-        <translation>已锁定在此版本。“全部更新”不会改动它。</translation>
     </message>
     <message>
         <source>Local file</source>
@@ -15212,6 +15389,10 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>这里还有 %Ln 个 Mod 需要它</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The author marked this version as alpha or beta</source>
+        <translation>作者将此版本标记为 alpha 或 beta 版</translation>
     </message>
     <message numerus="yes">
         <source>Also in %Ln instances</source>
@@ -15251,24 +15432,24 @@ What would you like to do with %2?</source>
         <translation>已暂停</translation>
     </message>
     <message>
-        <source>The new files are fetched and checked. They go in as soon as the game is closed; nothing has been touched yet.</source>
-        <translation>新文件已下载并校验。游戏一关闭就会放入；目前尚未改动任何内容。</translation>
+        <source>The new files are downloaded and will be installed when the game closes.</source>
+        <translation>新文件已下载，会在游戏关闭后安装。</translation>
     </message>
     <message>
-        <source>What is fetched already is kept. The rest follows by itself once you are back online, and nothing in the instance has been touched.</source>
-        <translation>已获取的内容会保留。恢复联网后会自动继续获取其余部分，实例中的内容没有任何改动。</translation>
+        <source>Files already downloaded are kept, and the rest download when you&apos;re back online. Nothing in the instance has changed yet.</source>
+        <translation>已下载的文件会保留，其余的会在恢复联网后继续下载。实例中的内容还没有任何改动。</translation>
     </message>
     <message>
-        <source>History on the Content tab puts every one of them back in one step.</source>
-        <translation>在“内容”标签页的“历史记录”中，可一步将它们全部还原。</translation>
+        <source>You can undo this from History on the Content tab.</source>
+        <translation>你可以在“内容”标签页的“历史记录”中撤销。</translation>
     </message>
     <message>
-        <source>The instance is exactly as it was.</source>
-        <translation>实例完全保持原样。</translation>
+        <source>Nothing in the instance was changed.</source>
+        <translation>实例中的内容没有任何改动。</translation>
     </message>
     <message>
-        <source>Each file is fetched and checked first; a mod&apos;s old file is only set aside once its new one is ready. A failure or a cancel leaves that mod as it was.</source>
-        <translation>每个文件都会先下载并校验；只有新文件准备好后，Mod 的旧文件才会被移走。失败或取消都会让该 Mod 保持原样。</translation>
+        <source>Each file is downloaded and checked before it replaces the old one. If an update fails or you cancel it, that mod doesn&apos;t change.</source>
+        <translation>每个文件都会先下载并校验，然后才替换旧文件。如果更新失败或被你取消，那个 Mod 不会改动。</translation>
     </message>
     <message>
         <source>Hide</source>
@@ -15461,6 +15642,118 @@ What would you like to do with %2?</source>
         <source>Data packs</source>
         <translation>数据包</translation>
     </message>
+    <message numerus="yes">
+        <source>Installing %Ln files</source>
+        <translation>
+            <numerusform>正在安装 %Ln 个文件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Downloading %1 of %2</source>
+        <translation>正在下载 %1/%2</translation>
+    </message>
+    <message>
+        <source>Not checked for updates yet</source>
+        <translation>还没有检查过更新</translation>
+    </message>
+    <message>
+        <source>Downloaded and checked. They&apos;ll be installed when the game closes.</source>
+        <translation>已下载并校验。会在游戏关闭后安装。</translation>
+    </message>
+    <message>
+        <source>They continue when you&apos;re back online.</source>
+        <translation>恢复联网后会继续。</translation>
+    </message>
+    <message>
+        <source>Portal closed before they were installed.</source>
+        <translation>Portal 在安装它们之前关闭了。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Update the pack first, because it sets its mods&apos; versions. %Ln more are for mods you added.</source>
+        <translation>
+            <numerusform>先更新整合包，因为其中 Mod 的版本由它决定。另有 %Ln 个更新针对你添加的 Mod。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Updating the pack also updates its mods.</source>
+        <translation>更新整合包时，其中的 Mod 也会一并更新。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Checking %Ln files</source>
+        <translation>
+            <numerusform>正在检查 %Ln 个文件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal tries again at %1.</source>
+        <translation>Portal 会在 %1 重试。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more pinned</source>
+        <translation>
+            <numerusform>另有 %Ln 个已固定</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>as of the last check</source>
+        <translation>截至上次检查</translation>
+    </message>
+    <message>
+        <source>checked %1</source>
+        <translation>%1检查过</translation>
+    </message>
+    <message>
+        <source>Checked %1.</source>
+        <translation>%1检查过。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln pinned.</source>
+        <translation>
+            <numerusform>%Ln 个已固定。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files aren&apos;t from Modrinth or CurseForge, so Portal can&apos;t check them.</source>
+        <translation>
+            <numerusform>%Ln 个文件不来自 Modrinth 或 CurseForge，所以 Portal 无法检查它们。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal checks every %1 hours.</source>
+        <translation>Portal 每 %1 小时检查一次。</translation>
+    </message>
+    <message>
+        <source>Portal only checks when you ask.</source>
+        <translation>Portal 只在你要求时检查。</translation>
+    </message>
+    <message>
+        <source>Dismiss. Finished updates stay installed. You can undo them in History.</source>
+        <translation>关闭提示。已完成的更新会保留，可在“历史记录”中撤销。</translation>
+    </message>
+    <message>
+        <source>Discard updates</source>
+        <translation>放弃更新</translation>
+    </message>
+    <message>
+        <source>Finish updates</source>
+        <translation>完成更新</translation>
+    </message>
+    <message>
+        <source>The site is busy. Portal tries again automatically.</source>
+        <translation>网站正忙。Portal 会自动重试。</translation>
+    </message>
+    <message>
+        <source>Pin at %1</source>
+        <translation>固定在 %1</translation>
+    </message>
+    <message>
+        <source>Tags help you search and group your mods, for example Performance.</source>
+        <translation>标签可以帮你搜索 Mod 并为它们分组，例如“性能”。</translation>
+    </message>
+    <message>
+        <source>Saves which mods are on now, so you can switch back to them later.</source>
+        <translation>保存当前启用了哪些 Mod，以后可以切换回来。</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>历史记录</translation>
@@ -15646,10 +15939,6 @@ What would you like to do with %2?</source>
         <translation>更新已暂停</translation>
     </message>
     <message>
-        <source>Getting %1 of %2</source>
-        <translation>正在获取 %1/%2</translation>
-    </message>
-    <message>
         <source>%1 updated, %2 did not</source>
         <translation>%1 个已更新，%2 个未更新</translation>
     </message>
@@ -15666,10 +15955,6 @@ What would you like to do with %2?</source>
         <translation>整合包</translation>
     </message>
     <message>
-        <source>Looking for updates</source>
-        <translation>正在检查更新</translation>
-    </message>
-    <message>
         <source>Could not check for updates</source>
         <translation>无法检查更新</translation>
     </message>
@@ -15682,18 +15967,6 @@ What would you like to do with %2?</source>
         <translation>没有找到更新</translation>
     </message>
     <message>
-        <source>Not looked for updates yet</source>
-        <translation>还没有检查过更新</translation>
-    </message>
-    <message>
-        <source>Fetched and checked. Nothing in the instance is touched until it closes.</source>
-        <translation>已下载并校验。在游戏关闭前不会改动实例中的任何内容。</translation>
-    </message>
-    <message>
-        <source>They go on by themselves once you are back online.</source>
-        <translation>恢复联网后会自动继续。</translation>
-    </message>
-    <message>
         <source>%1/s</source>
         <translation>%1/s</translation>
     </message>
@@ -15704,38 +15977,6 @@ What would you like to do with %2?</source>
     <message>
         <source>about %1 min left</source>
         <translation>还剩约 %1 分钟</translation>
-    </message>
-    <message>
-        <source>Portal closed before they were in. Nothing was left halfway.</source>
-        <translation>Portal 在它们放入前关闭了。没有留下只完成一半的内容。</translation>
-    </message>
-    <message>
-        <source>The pack sets its mods&apos; versions; its update brings them along.</source>
-        <translation>整合包决定其 Mod 的版本；整合包更新会一并带来这些更新。</translation>
-    </message>
-    <message>
-        <source>It tries again by itself at %1.</source>
-        <translation>将在 %1 自动重试。</translation>
-    </message>
-    <message>
-        <source>as of the last look</source>
-        <translation>以上次检查为准</translation>
-    </message>
-    <message>
-        <source>looked %1</source>
-        <translation>%1检查过</translation>
-    </message>
-    <message>
-        <source>Looked %1.</source>
-        <translation>%1检查过。</translation>
-    </message>
-    <message>
-        <source>Portal looks on its own every %1 hours.</source>
-        <translation>Portal 每 %1 小时自动检查一次。</translation>
-    </message>
-    <message>
-        <source>Portal only looks when asked.</source>
-        <translation>Portal 只在你要求时检查。</translation>
     </message>
     <message>
         <source>Details</source>
@@ -15752,18 +15993,6 @@ What would you like to do with %2?</source>
     <message>
         <source>Try again</source>
         <translation>重试</translation>
-    </message>
-    <message>
-        <source>Dismiss. What went in stays in, and History can undo it.</source>
-        <translation>关闭提示。已放入的内容会保留，可在“历史记录”中撤销。</translation>
-    </message>
-    <message>
-        <source>Let them go</source>
-        <translation>放弃更新</translation>
-    </message>
-    <message>
-        <source>Finish them</source>
-        <translation>完成更新</translation>
     </message>
     <message>
         <source>Update the pack</source>
@@ -15784,10 +16013,6 @@ What would you like to do with %2?</source>
     <message>
         <source>Check now</source>
         <translation>立即检查</translation>
-    </message>
-    <message>
-        <source>The site asked Portal to wait; it tries again by itself.</source>
-        <translation>网站要求 Portal 稍等；它会自动重试。</translation>
     </message>
     <message>
         <source>%1 selected</source>
@@ -15850,10 +16075,6 @@ What would you like to do with %2?</source>
         <translation>跳过 %1</translation>
     </message>
     <message>
-        <source>Hold at %1</source>
-        <translation>锁定在 %1</translation>
-    </message>
-    <message>
         <source>Change version</source>
         <translation>修改版本</translation>
     </message>
@@ -15874,12 +16095,12 @@ What would you like to do with %2?</source>
         <translation>移除标签</translation>
     </message>
     <message>
-        <source>Take out of the game&apos;s selection</source>
-        <translation>从游戏的选用中移出</translation>
-    </message>
-    <message>
         <source>Select in the game</source>
         <translation>在游戏中选用</translation>
+    </message>
+    <message>
+        <source>Deselect in the game</source>
+        <translation>在游戏中取消选用</translation>
     </message>
     <message>
         <source>Open project page</source>
@@ -15898,10 +16119,6 @@ What would you like to do with %2?</source>
         <translation>新建标签</translation>
     </message>
     <message>
-        <source>A word of your own for these mods, such as Performance. Search finds it, and the list can be put under headings by it.</source>
-        <translation>给这些 Mod 起一个你自己的词，例如“性能”。搜索能找到它，列表也可以按它分组显示。</translation>
-    </message>
-    <message>
         <source>Name, for example Performance</source>
         <translation>名称，例如“性能”</translation>
     </message>
@@ -15916,10 +16133,6 @@ What would you like to do with %2?</source>
     <message>
         <source>Save a loadout</source>
         <translation>保存配置方案</translation>
-    </message>
-    <message>
-        <source>Remembers which mods are on right now, so you can come back to this set in one click.</source>
-        <translation>记住当前启用了哪些 Mod，之后一键即可回到这个组合。</translation>
     </message>
     <message>
         <source>Name, for example Building night</source>
@@ -15960,16 +16173,14 @@ What would you like to do with %2?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Putting %Ln files in place</source>
-        <translation>
-            <numerusform>正在放入 %Ln 个文件</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln updates did not finish</source>
         <translation>
             <numerusform>%Ln 个更新未完成</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Checking for updates</source>
+        <translation>正在检查更新</translation>
     </message>
     <message numerus="yes">
         <source>%Ln updates waiting</source>
@@ -15978,39 +16189,9 @@ What would you like to do with %2?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>The pack sets its mods&apos; versions, so it comes first. %Ln more are for mods you added.</source>
-        <translation>
-            <numerusform>整合包决定其 Mod 的版本，因此排在最前。另有 %Ln 个更新针对你添加的 Mod。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Asking about %Ln files</source>
-        <translation>
-            <numerusform>正在查询 %Ln 个文件</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln more held</source>
-        <translation>
-            <numerusform>另有 %Ln 个已锁定</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln skipped</source>
         <translation>
             <numerusform>已跳过 %Ln 个</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln held at their versions.</source>
-        <translation>
-            <numerusform>%Ln 个已锁定版本。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln files are from neither site and are not looked for.</source>
-        <translation>
-            <numerusform>%Ln 个文件不来自这两个网站，不会检查更新。</numerusform>
         </translation>
     </message>
 </context>
@@ -16025,28 +16206,28 @@ What would you like to do with %2?</source>
         <translation>%1 MB</translation>
     </message>
     <message>
-        <source>Nothing waiting for %1</source>
-        <translation>%1 没有待处理的更新</translation>
-    </message>
-    <message>
-        <source>Looked %1.</source>
-        <translation>%1检查过。</translation>
-    </message>
-    <message>
-        <source>Each file is fetched and checked before the one it replaces is touched, and the whole run can be undone from History.</source>
-        <translation>每个文件都会先下载并校验，然后才改动被替换的文件；整个过程可在“历史记录”中撤销。</translation>
-    </message>
-    <message>
-        <source>%1 %2 is out. The pack sets the versions of its own mods, so its update comes first; these are what is left after it.</source>
-        <translation>%1 %2 已发布。整合包决定其自带 Mod 的版本，因此先更新整合包；以下是之后剩下的更新。</translation>
-    </message>
-    <message>
         <source>Update the pack</source>
         <translation>更新整合包</translation>
     </message>
     <message>
-        <source>%1 is running. The new files are fetched now and put in place when it closes.</source>
-        <translation>%1 正在运行。新文件现在就会下载，并在它关闭时放入。</translation>
+        <source>No updates for %1</source>
+        <translation>%1 没有更新</translation>
+    </message>
+    <message>
+        <source>Checked %1.</source>
+        <translation>%1检查过。</translation>
+    </message>
+    <message>
+        <source>Each file is checked before it replaces the old one. You can undo the update from History.</source>
+        <translation>每个文件都会先校验，然后才替换旧文件。你可以在“历史记录”中撤销更新。</translation>
+    </message>
+    <message>
+        <source>%1 %2 is out. Update the pack first, because it sets its mods&apos; versions. These updates are for the rest.</source>
+        <translation>%1 %2 已发布。先更新整合包，因为其中 Mod 的版本由它决定。以下是其余内容的更新。</translation>
+    </message>
+    <message>
+        <source>%1 is running. The new files download now and are installed when it closes.</source>
+        <translation>%1 正在运行。新文件现在下载，并在它关闭后安装。</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -16061,36 +16242,48 @@ What would you like to do with %2?</source>
         <translation>已跳过的版本</translation>
     </message>
     <message>
-        <source>Held</source>
-        <translation>已锁定</translation>
+        <source>Pinned</source>
+        <translation>已固定</translation>
+    </message>
+    <message>
+        <source>Also installs %1</source>
+        <translation>还会安装 %1</translation>
+    </message>
+    <message>
+        <source>Nothing selected yet.</source>
+        <translation>还没有选择任何内容。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected</source>
+        <translation>
+            <numerusform>已选择 %Ln 个</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>also installs %1, %2 and %3 more</source>
+        <translation>还会安装 %1、%2 和另外 %3 个</translation>
+    </message>
+    <message>
+        <source>also installs %1</source>
+        <translation>还会安装 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to check first</source>
+        <translation>
+            <numerusform>%Ln 个需要先检查</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Check again</source>
+        <translation>重新检查</translation>
     </message>
     <message>
         <source>Update %1</source>
         <translation>更新 %1</translation>
     </message>
     <message>
-        <source>Brings in %1</source>
-        <translation>会一并安装 %1</translation>
-    </message>
-    <message>
-        <source>Nothing chosen yet. Pick the ones to update.</source>
-        <translation>还没有选择。挑选要更新的项目。</translation>
-    </message>
-    <message>
-        <source>brings in %1, %2 and %3 more</source>
-        <translation>会一并安装 %1、%2 和另外 %3 个</translation>
-    </message>
-    <message>
-        <source>brings in %1</source>
-        <translation>会一并安装 %1</translation>
-    </message>
-    <message>
         <source> and </source>
         <translation> 和 </translation>
-    </message>
-    <message>
-        <source>Look again</source>
-        <translation>重新查找</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -16107,21 +16300,9 @@ What would you like to do with %2?</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln chosen</source>
-        <translation>
-            <numerusform>已选择 %Ln 个</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln no longer needed</source>
         <translation>
             <numerusform>%Ln 个不再需要</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln worth a look first</source>
-        <translation>
-            <numerusform>%Ln 个值得先看看</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -16157,8 +16338,8 @@ What would you like to do with %2?</source>
         <translation>复制 %1</translation>
     </message>
     <message>
-        <source>The copy gets the same mods, packs and settings, and is yours to change without touching this one.</source>
-        <translation>副本会带有相同的 Mod、包和设置，你可以随意修改，不会影响这个实例。</translation>
+        <source>The copy has the same mods, packs and settings. Changing it doesn&apos;t affect this one.</source>
+        <translation>副本带有相同的 Mod、包和设置。更改副本不会影响这个实例。</translation>
     </message>
     <message>
         <source>Name</source>
@@ -16196,8 +16377,8 @@ What would you like to do with %2?</source>
         <translation>Minecraft 版本和加载器</translation>
     </message>
     <message>
-        <source>What %1 runs. Mods are not changed: after a move to another version, the Health panel lists the ones that no longer fit.</source>
-        <translation>%1 运行的内容。Mod 不会被更改：切换到其他版本后，“健康”面板会列出不再适配的 Mod。</translation>
+        <source>Choose what %1 runs. Your mods don&apos;t change. If some don&apos;t work with the new version, the Health panel lists them.</source>
+        <translation>选择 %1 运行的版本。你的 Mod 不会改变。如果有 Mod 与新版本不兼容，“健康”面板会列出它们。</translation>
     </message>
     <message>
         <source>Minecraft version</source>
@@ -16240,12 +16421,12 @@ What would you like to do with %2?</source>
         <translation>Mod 加载器</translation>
     </message>
     <message>
-        <source>Takes %1 out. The mods stay in their folder, but the game will not load them.</source>
-        <translation>将移除 %1。Mod 会留在文件夹中，但游戏不会加载它们。</translation>
-    </message>
-    <message>
         <source>No mods.</source>
         <translation>没有 Mod。</translation>
+    </message>
+    <message>
+        <source>Removes %1. The mods stay in their folder, but the game won&apos;t load them.</source>
+        <translation>将移除 %1。Mod 会留在文件夹中，但游戏不会加载它们。</translation>
     </message>
     <message>
         <source>Replaces %1. Mods built for it will not load on %2.</source>
@@ -16284,11 +16465,11 @@ What would you like to do with %2?</source>
     <name>InstanceGoodSet</name>
     <message>
         <source>Go back to %1</source>
-        <translation>回到 %1</translation>
+        <translation>退回到 %1</translation>
     </message>
     <message>
-        <source>Saved when the game last closed cleanly, %1. It changes %2.</source>
-        <translation>在游戏上次正常关闭时保存（%1）。会更改 %2。</translation>
+        <source>Saved %1, the last time the game closed without crashing. It changes %2.</source>
+        <translation>%1保存，那是游戏上一次没有崩溃就关闭的时候。会更改 %2。</translation>
     </message>
     <message>
         <source>Go back</source>
@@ -16392,8 +16573,8 @@ What would you like to do with %2?</source>
         <translation>固定到侧边栏</translation>
     </message>
     <message>
-        <source>What did you think of it?</source>
-        <translation>你觉得怎么样？</translation>
+        <source>Write a review</source>
+        <translation>撰写评价</translation>
     </message>
     <message>
         <source>Change version or loader</source>
@@ -16459,12 +16640,12 @@ What would you like to do with %2?</source>
         <translation>撤销</translation>
     </message>
     <message>
-        <source>Working sets</source>
-        <translation>可用组合</translation>
+        <source>Working versions</source>
+        <translation>正常运行的版本</translation>
     </message>
     <message>
-        <source>One per clean exit</source>
-        <translation>每次正常退出保存一份</translation>
+        <source>Saved after each normal exit</source>
+        <translation>每次正常退出后保存</translation>
     </message>
     <message>
         <source>Go back</source>
@@ -16508,10 +16689,6 @@ What would you like to do with %2?</source>
         <translation>这次没有崩溃</translation>
     </message>
     <message>
-        <source>The answers do not agree</source>
-        <translation>结果相互矛盾</translation>
-    </message>
-    <message>
         <source>The mods changed during the search</source>
         <translation>排查期间 Mod 发生了变化</translation>
     </message>
@@ -16524,36 +16701,8 @@ What would you like to do with %2?</source>
         <translation>第 %1 次测试，共约 %2 次</translation>
     </message>
     <message>
-        <source>Portal switches some of the %1 mods off, you start the game, and each test halves the mods it could be. About %2 tests, a few minutes each.</source>
-        <translation>Portal 会关闭 %1 个 Mod 中的一部分，然后由你启动游戏，每次测试都会把可疑范围缩小一半。大约需要 %2 次测试，每次几分钟。</translation>
-    </message>
-    <message>
-        <source>A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed halfway, and only the change you choose is made.</source>
-        <translation>关闭某个 Mod 时，依赖它的 Mod 也会一起关闭。查找结束后，所有 Mod 都会恢复到现在的状态，即使 Portal 中途关闭也一样，最终只会应用你选择的更改。</translation>
-    </message>
-    <message>
         <source>Tests never get the owner&apos;s latest version or push anything to your friends.</source>
         <translation>测试不会获取所有者的最新版本，也不会向你的好友推送任何内容。</translation>
-    </message>
-    <message>
-        <source>Test %1 crashed, so it is among the mods that were on.</source>
-        <translation>第 %1 次测试崩溃了，所以它在当时开启的 Mod 之中。</translation>
-    </message>
-    <message>
-        <source>Test %1 worked, so it is among the mods that were off.</source>
-        <translation>第 %1 次测试正常，所以它在当时关闭的 Mod 之中。</translation>
-    </message>
-    <message>
-        <source>Take it back</source>
-        <translation>撤回</translation>
-    </message>
-    <message>
-        <source>Only %1 is on for this test, with what it needs, to be sure</source>
-        <translation>为了确认，这次测试只开启 %1 及其所需的内容</translation>
-    </message>
-    <message>
-        <source>One mod left: this test has only it on, with what it needs, to be sure</source>
-        <translation>只剩一个 Mod：为了确认，这次测试只开启它及其所需的内容</translation>
     </message>
     <message>
         <source>Every test so far worked, so this one has every mod on</source>
@@ -16564,20 +16713,12 @@ What would you like to do with %2?</source>
         <translation>已开启 %1/%2 个 Mod</translation>
     </message>
     <message>
-        <source>It is one of %1 still in question.</source>
-        <translation>它在仍有嫌疑的 %1 个 Mod 之中。</translation>
-    </message>
-    <message>
         <source>Off for this test: %1 and %2 more</source>
         <translation>本次测试关闭：%1 和另外 %2 个</translation>
     </message>
     <message>
         <source>Off for this test: %1</source>
         <translation>本次测试关闭：%1</translation>
-    </message>
-    <message>
-        <source>The game closed without crashing, but only you know whether it got as far as it did before.</source>
-        <translation>游戏没有崩溃就关闭了，但只有你知道它是否玩到了之前的地方。</translation>
     </message>
     <message>
         <source>Reading how it went.</source>
@@ -16594,10 +16735,6 @@ What would you like to do with %2?</source>
     <message>
         <source>Play to where it crashed before, then close the game. If it crashes, Portal sees it.</source>
         <translation>玩到之前崩溃的地方，然后关闭游戏。如果崩溃了，Portal 会察觉到。</translation>
-    </message>
-    <message>
-        <source>Press Play. If it crashes, or gets past where it crashed before, Portal sees it; close the game and the next test is set up.</source>
-        <translation>点击“开始游戏”。如果崩溃，或越过了之前崩溃的地方，Portal 会察觉到；关闭游戏后，下一次测试就会准备好。</translation>
     </message>
     <message>
         <source>Press Play and go to where it crashed before, then close the game and say how it went.</source>
@@ -16628,27 +16765,71 @@ What would you like to do with %2?</source>
         <translation>只有这些 Mod 同时开启时游戏才会崩溃；关闭其中任意一个就不会了。目前所有 Mod 都已重新开启。</translation>
     </message>
     <message>
-        <source>With this one mod off, the game runs. Every mod is back on for now; keep it off and nothing else changes.</source>
-        <translation>关闭这一个 Mod 后，游戏就能正常运行。目前所有 Mod 都已重新开启；保持它关闭即可，其他都不会改变。</translation>
-    </message>
-    <message>
-        <source>This pack is the owner&apos;s: keeping a mod off lasts until their next update. The note tells them what to fix for everybody.</source>
-        <translation>这个整合包属于所有者：保持某个 Mod 关闭只会持续到对方下次更新。说明会告诉对方需要为大家修复什么。</translation>
-    </message>
-    <message>
         <source>Your friends get the change with your next push.</source>
         <translation>你下次推送更新时，好友就会收到这项更改。</translation>
     </message>
     <message>
-        <source>With every mod on, as it was when it crashed, the game ran. The crash may come and go by itself, or need something the tests did not do. Nothing was changed, and the other ways out are still on the crash.</source>
-        <translation>开启全部 Mod（与崩溃时相同）时，游戏正常运行。崩溃可能时有时无，也可能需要测试中没做过的操作才会出现。没有做任何更改，崩溃页面上的其他解决办法仍然可用。</translation>
+        <source>The results don&apos;t match</source>
+        <translation>结果不一致</translation>
     </message>
     <message>
-        <source>It crashed and did not crash with the same mods on, so the search cannot name a mod. A crash that comes and goes does that. Your mods are back the way they were.</source>
-        <translation>开启同样的 Mod 时，游戏有时崩溃、有时不崩溃，因此排查无法确定是哪个 Mod。时有时无的崩溃就会这样。你的 Mod 已恢复原样。</translation>
+        <source>Portal turns off some of the %1 mods, then you start the game. Each test rules out about half of them. It takes about %2 tests, a few minutes each.</source>
+        <translation>Portal 会关闭 %1 个 Mod 中的一部分，然后由你启动游戏。每次测试能排除大约一半的 Mod。大约需要 %2 次测试，每次几分钟。</translation>
     </message>
     <message>
-        <source>%1, so what the tests found no longer holds. Every mod the search had switched off is back on.</source>
+        <source>A mod is never turned off without the mods that need it. When the search ends, your mods go back to how they are now, even if Portal is closed halfway. Only the change you choose is made.</source>
+        <translation>关闭某个 Mod 时，依赖它的 Mod 也会一起关闭。排查结束后，你的 Mod 会恢复到现在的状态，即使 Portal 中途关闭也一样。最终只会应用你选择的更改。</translation>
+    </message>
+    <message>
+        <source>Test %1 crashed, so the problem is one of the mods that were on.</source>
+        <translation>第 %1 次测试崩溃了，所以问题出在当时开启的某个 Mod 上。</translation>
+    </message>
+    <message>
+        <source>Test %1 worked, so the problem is one of the mods that were off.</source>
+        <translation>第 %1 次测试正常，所以问题出在当时关闭的某个 Mod 上。</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <source>This test only has %1 and the mods it needs, to confirm it</source>
+        <translation>为了确认，这次测试只开启 %1 及其所需的 Mod</translation>
+    </message>
+    <message>
+        <source>One mod left. This test only has that mod and the ones it needs, to confirm it</source>
+        <translation>只剩一个 Mod。为了确认，这次测试只开启它及其所需的 Mod</translation>
+    </message>
+    <message>
+        <source>%1 mods left to check.</source>
+        <translation>还剩 %1 个 Mod 需要检查。</translation>
+    </message>
+    <message>
+        <source>The game closed without crashing, but Portal can&apos;t tell if it got as far as before.</source>
+        <translation>游戏没有崩溃就关闭了，但 Portal 无法判断它是否运行到了之前的地方。</translation>
+    </message>
+    <message>
+        <source>Press Play. Portal can tell if it crashes or gets past where it crashed before. Close the game to set up the next test.</source>
+        <translation>点击“开始游戏”。如果游戏崩溃，或越过了之前崩溃的地方，Portal 能检测到。关闭游戏即可准备下一次测试。</translation>
+    </message>
+    <message>
+        <source>The game runs with this mod off. All your mods are back on for now. If you keep this one off, nothing else changes.</source>
+        <translation>关闭这个 Mod 后，游戏能正常运行。目前所有 Mod 都已重新开启。如果保持这个 Mod 关闭，其他都不会改变。</translation>
+    </message>
+    <message>
+        <source>If you keep a mod off, it comes back with the owner&apos;s next update. Send them the note so they can fix it for everyone.</source>
+        <translation>如果你保持某个 Mod 关闭，它会随所有者的下次更新重新开启。把说明发给对方，对方就能为所有人修复它。</translation>
+    </message>
+    <message>
+        <source>The game ran with every mod on, the same as when it crashed. The crash may be random, or need something the tests didn&apos;t do. Nothing was changed, and you can still try the other fixes for the crash.</source>
+        <translation>开启全部 Mod（与崩溃时相同）时，游戏正常运行。崩溃可能是随机的，也可能需要测试中没做过的操作才会出现。没有做任何更改，你仍然可以尝试这次崩溃的其他修复方法。</translation>
+    </message>
+    <message>
+        <source>The game crashed in one test and ran in another with the same mods, so the search can&apos;t name a mod. The crash may be random. Your mods are back the way they were.</source>
+        <translation>开启同样的 Mod，游戏在一次测试中崩溃，在另一次中却正常运行，所以排查无法确定是哪个 Mod。崩溃可能是随机的。你的 Mod 已恢复原样。</translation>
+    </message>
+    <message>
+        <source>%1, so the test results no longer apply. Every mod the search turned off is back on.</source>
         <translation>%1，因此测试结果已不再适用。排查中关闭的所有 Mod 都已重新开启。</translation>
     </message>
     <message>
@@ -16737,20 +16918,20 @@ What would you like to do with %2?</source>
         <translation>无法修复 %1 的权限</translation>
     </message>
     <message>
-        <source>This pack carries notes of another launcher that could not be taken out, so nothing was imported.</source>
-        <translation>这个整合包带有其他启动器的记录，而且无法去除，所以没有导入任何内容。</translation>
+        <source>This pack contains files from another launcher that couldn&apos;t be removed, so nothing was imported.</source>
+        <translation>此整合包带有其他启动器的文件，而且无法移除，所以没有导入任何内容。</translation>
+    </message>
+    <message>
+        <source>This pack contains its own launcher settings (instance.cfg) that couldn&apos;t be removed, so nothing was imported.</source>
+        <translation>此整合包带有自己的启动器设置（instance.cfg），而且无法移除，所以没有导入任何内容。</translation>
+    </message>
+    <message>
+        <source>This pack contained its own launcher settings (instance.cfg). They were not imported.</source>
+        <translation>此整合包带有自己的启动器设置（instance.cfg），这些设置没有导入。</translation>
     </message>
     <message>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
         <translation>无法读取此 zip 中的设置（instance.cfg），因此未导入任何内容。</translation>
-    </message>
-    <message>
-        <source>This pack carries launcher settings of its own (instance.cfg) that could not be taken out, so nothing was imported.</source>
-        <translation>此整合包带有无法移除的启动器设置（instance.cfg），因此未导入任何内容。</translation>
-    </message>
-    <message>
-        <source>This pack carried launcher settings of its own (instance.cfg). They were left out.</source>
-        <translation>此整合包带有自己的启动器设置（instance.cfg），已略过。</translation>
     </message>
 </context>
 <context>
@@ -16831,14 +17012,6 @@ What would you like to do with %2?</source>
         <translation>添加到收藏</translation>
     </message>
     <message>
-        <source>Show all of it</source>
-        <translation>显示全部</translation>
-    </message>
-    <message>
-        <source>Look closer</source>
-        <translation>放大查看</translation>
-    </message>
-    <message>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
@@ -16863,6 +17036,14 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>已将 %Ln 张截图移到回收站</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>放大</translation>
     </message>
     <message numerus="yes">
         <source>Moved %Ln screenshots to the trash</source>
@@ -16970,7 +17151,7 @@ Pack update available: %1</source>
     <name>InstanceLogsTab</name>
     <message>
         <source>Go back to %1</source>
-        <translation>回到 %1</translation>
+        <translation>退回到 %1</translation>
     </message>
     <message>
         <source>Show in the log</source>
@@ -16991,6 +17172,14 @@ Pack update available: %1</source>
     <message>
         <source>Game log</source>
         <translation>游戏日志</translation>
+    </message>
+    <message>
+        <source>Waiting for the game to write to the log</source>
+        <translation>正在等待游戏写入日志</translation>
+    </message>
+    <message>
+        <source>The log shows up here when the game starts.</source>
+        <translation>游戏启动后，日志会显示在这里。</translation>
     </message>
     <message>
         <source>Play</source>
@@ -17141,12 +17330,34 @@ Pack update available: %1</source>
         <translation>要将此日志上传到 %1 吗？</translation>
     </message>
     <message>
-        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.</source>
-        <translation>任何拥有链接的人都能查看。Portal 会先移除能认出你的信息：登录令牌、你的 Windows 用户名和账户名，包括它们出现在文件夹路径中的地方。</translation>
+        <source>Anyone with the link can read it. Portal first removes sign-in tokens, your Windows user name and your account names, including in folder paths.</source>
+        <translation>任何拥有链接的人都能查看。Portal 会先移除登录令牌、你的 Windows 用户名和账户名，包括文件夹路径中的。</translation>
     </message>
     <message>
-        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
-        <translation>任何拥有链接的人都能查看。Portal 会先移除能认出你的信息：登录令牌、你在这台电脑上的用户名和账户名，包括它们出现在文件夹路径中的地方。</translation>
+        <source>Anyone with the link can read it. Portal first removes sign-in tokens, your user name on this computer and your account names, including in folder paths.</source>
+        <translation>任何拥有链接的人都能查看。Portal 会先移除登录令牌、你在这台电脑上的用户名和账户名，包括文件夹路径中的。</translation>
+    </message>
+    <message>
+        <source>Uploads to %1, the service chosen in Settings under Network. You won&apos;t be asked again for this service.</source>
+        <translation>上传到 %1，即在“设置”的“网络”中选择的服务。之后使用此服务时不会再询问。</translation>
+    </message>
+    <message>
+        <source>Deselect this line</source>
+        <translation>取消选择这一行</translation>
+    </message>
+    <message>
+        <source>Select this line</source>
+        <translation>选择这一行</translation>
+    </message>
+    <message>
+        <source>Select up to this line</source>
+        <translation>选择到这一行</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy the %Ln selected lines</source>
+        <translation>
+            <numerusform>复制选中的 %Ln 行</numerusform>
+        </translation>
     </message>
     <message>
         <source>What is sent: %1 of %2.</source>
@@ -17155,10 +17366,6 @@ Pack update available: %1</source>
     <message>
         <source>What is sent: %1, the log on screen.</source>
         <translation>发送内容：%1，即屏幕上的日志。</translation>
-    </message>
-    <message>
-        <source>Where: %1, the service chosen in Settings under Network. This question is not asked again for it.</source>
-        <translation>发送到：%1，即在“设置”的“网络”中选择的服务。之后不会再为它询问。</translation>
     </message>
     <message>
         <source>This log has lines %1 to %2.</source>
@@ -17189,25 +17396,13 @@ Pack update available: %1</source>
         <translation>转到</translation>
     </message>
     <message>
-        <source>Let go of this line</source>
-        <translation>取消选择这一行</translation>
-    </message>
-    <message>
-        <source>Choose this line</source>
-        <translation>选择这一行</translation>
-    </message>
-    <message>
-        <source>Choose up to this line</source>
-        <translation>选择到这一行</translation>
-    </message>
-    <message>
         <source>Copy line</source>
         <translation>复制这一行</translation>
     </message>
     <message numerus="yes">
         <source>%Ln older lines are not shown here. The log file has the rest.</source>
         <translation>
-            <numerusform>还有 %Ln 行较早的内容未在此显示，其余内容在日志文件中。</numerusform>
+            <numerusform>还有 %Ln 行较早的内容未在此显示，完整内容在日志文件中。</numerusform>
         </translation>
     </message>
     <message>
@@ -17219,16 +17414,8 @@ Pack update available: %1</source>
         <translation>此文件是空的，或无法读取</translation>
     </message>
     <message>
-        <source>Waiting for the game&apos;s first line</source>
-        <translation>正在等待游戏的第一行日志</translation>
-    </message>
-    <message>
         <source>Nothing logged yet</source>
         <translation>还没有日志</translation>
-    </message>
-    <message>
-        <source>The game writes here from the moment it starts.</source>
-        <translation>游戏一启动就会在这里写入内容。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln errors</source>
@@ -17246,12 +17433,6 @@ Pack update available: %1</source>
         <source>%Ln lines</source>
         <translation>
             <numerusform>%Ln 行</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Copy the %Ln chosen lines</source>
-        <translation>
-            <numerusform>复制选中的 %Ln 行</numerusform>
         </translation>
     </message>
 </context>
@@ -17369,16 +17550,8 @@ Pack update available: %1</source>
         <translation>游戏选项</translation>
     </message>
     <message>
-        <source>What %1 keeps in options.txt. Changes are saved as you make them.</source>
-        <translation>%1 保存在 options.txt 中的内容。更改会即时保存。</translation>
-    </message>
-    <message>
         <source>Search settings, keys and values</source>
         <translation>搜索设置、按键和值</translation>
-    </message>
-    <message>
-        <source>The game is open, and it writes this file when it closes. Close it to change anything here.</source>
-        <translation>游戏正在运行，关闭时会写入此文件。关闭游戏后才能在这里更改。</translation>
     </message>
     <message>
         <source>There is no options.txt yet. Minecraft makes it the first time it runs: start the game once, close it, and its settings are here.</source>
@@ -17389,10 +17562,6 @@ Pack update available: %1</source>
         <translation>无法读取 options.txt。</translation>
     </message>
     <message>
-        <source>Nothing here matches that.</source>
-        <translation>没有匹配的内容。</translation>
-    </message>
-    <message>
         <source>options.txt has no settings in it.</source>
         <translation>options.txt 中没有任何设置。</translation>
     </message>
@@ -17401,8 +17570,20 @@ Pack update available: %1</source>
         <translation>%1 也在使用</translation>
     </message>
     <message>
-        <source>Leave %1 without a key</source>
-        <translation>让 %1 不绑定按键</translation>
+        <source>Settings for %1, saved in options.txt. Changes save automatically.</source>
+        <translation>%1 的设置，保存在 options.txt 中。更改会自动保存。</translation>
+    </message>
+    <message>
+        <source>Close the game to change these settings. It overwrites this file when it closes.</source>
+        <translation>关闭游戏后才能更改这些设置。游戏关闭时会覆盖此文件。</translation>
+    </message>
+    <message>
+        <source>No settings match your search.</source>
+        <translation>没有与搜索匹配的设置。</translation>
+    </message>
+    <message>
+        <source>Clear the key for %1</source>
+        <translation>清除 %1 的按键</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -17516,14 +17697,6 @@ Pack update available: %1</source>
         <translation>先关闭游戏</translation>
     </message>
     <message>
-        <source>Drop it</source>
-        <translation>放弃排查</translation>
-    </message>
-    <message>
-        <source>Forgets the answers so far. Your mods stay as they are.</source>
-        <translation>清除目前为止的回答。你的 Mod 保持原样。</translation>
-    </message>
-    <message>
         <source>Ask a friend</source>
         <translation>询问好友</translation>
     </message>
@@ -17542,14 +17715,6 @@ Pack update available: %1</source>
     <message>
         <source>This is the test %1</source>
         <translation>这是测试版 %1</translation>
-    </message>
-    <message>
-        <source>Nothing new comes here any more. Keep playing it, or delete it when you are done.</source>
-        <translation>这里不会再有新内容。可以继续玩，玩够了再删除。</translation>
-    </message>
-    <message>
-        <source>It sits beside %1. Nothing you do here reaches the pack or its worlds.</source>
-        <translation>它与 %1 相互独立。你在这里做的任何事都不会影响整合包及其世界。</translation>
     </message>
     <message>
         <source>Add to the test</source>
@@ -17592,6 +17757,12 @@ Pack update available: %1</source>
     <message>
         <source>Update</source>
         <translation>更新</translation>
+    </message>
+    <message numerus="yes">
+        <source>Update all skips the %Ln pinned mods.</source>
+        <translation>
+            <numerusform>“全部更新”会跳过 %Ln 个已固定的 Mod。</numerusform>
+        </translation>
     </message>
     <message>
         <source>Review</source>
@@ -17670,8 +17841,12 @@ Pack update available: %1</source>
         <translation>还没有世界或截图</translation>
     </message>
     <message>
-        <source>A world shows here once you create one in game, a picture once you press F2.</source>
-        <translation>在游戏中创建世界后，它会显示在这里；按 F2 截图后，图片也会显示在这里。</translation>
+        <source>Worlds you create and screenshots you take show up here.</source>
+        <translation>你创建的世界和截取的截图会显示在这里。</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>缩小</translation>
     </message>
     <message>
         <source>About the pack</source>
@@ -17718,10 +17893,6 @@ Pack update available: %1</source>
         <translation>收起</translation>
     </message>
     <message>
-        <source>Show all of it</source>
-        <translation>显示全部</translation>
-    </message>
-    <message>
         <source>%1 switched off</source>
         <translation>已关闭 %1 个</translation>
     </message>
@@ -17746,12 +17917,12 @@ Pack update available: %1</source>
         <translation>仅在这台电脑上</translation>
     </message>
     <message>
-        <source>Yours, with %1</source>
-        <translation>你的，与 %1 一起</translation>
-    </message>
-    <message>
         <source>Yours</source>
         <translation>你的</translation>
+    </message>
+    <message>
+        <source>Shared with %1</source>
+        <translation>与 %1 共享</translation>
     </message>
     <message>
         <source>%1&apos;s pack</source>
@@ -17843,6 +18014,14 @@ Pack update available: %1</source>
             <numerusform>%Ln 个 Mod 更新</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Deletes the results so far. Your mods don&apos;t change.</source>
+        <translation>删除目前为止的结果。你的 Mod 不会改变。</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln new changes in the test %1</source>
         <translation>
@@ -17850,14 +18029,16 @@ Pack update available: %1</source>
         </translation>
     </message>
     <message>
+        <source>This test won&apos;t get any more changes. You can keep playing it or delete it.</source>
+        <translation>此测试不会再有新的更改。你可以继续玩，也可以将其删除。</translation>
+    </message>
+    <message>
+        <source>This is separate from %1. Nothing you do here affects the pack or its worlds.</source>
+        <translation>它与 %1 相互独立。你在这里做的任何事都不会影响整合包及其世界。</translation>
+    </message>
+    <message>
         <source>See what&apos;s new</source>
         <translation>查看新内容</translation>
-    </message>
-    <message numerus="yes">
-        <source>Update all leaves the %Ln mods held at their versions.</source>
-        <translation>
-            <numerusform>“全部更新”不会改动已锁定版本的 %Ln 个 Mod。</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -17898,7 +18079,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Went back to %1</source>
-        <translation>已回到 %1</translation>
+        <translation>已退回到 %1</translation>
     </message>
     <message>
         <source>%1 is off</source>
@@ -17911,18 +18092,6 @@ Pack update available: %1</source>
     <message>
         <source>The version of %1 can be changed while it is not running.</source>
         <translation>%1 没有运行时才能更改版本。</translation>
-    </message>
-    <message>
-        <source>It goes to the recycle bin, and a message right after lets you undo it.</source>
-        <translation>它会被移到回收站，紧接着出现的提示可以让你撤销。</translation>
-    </message>
-    <message>
-        <source>It goes to the trash, and a message right after lets you undo it.</source>
-        <translation>它会被移到回收站，紧接着出现的提示可以让你撤销。</translation>
-    </message>
-    <message>
-        <source>%1 comes back once the bin is emptied.</source>
-        <translation>清空回收站后会释放 %1。</translation>
     </message>
     <message>
         <source>%1 (%2) stay, since %3.</source>
@@ -17979,33 +18148,33 @@ Pack update available: %1</source>
         </translation>
     </message>
     <message>
-        <source>Delete this screenshot for good?</source>
+        <source>Permanently delete this screenshot?</source>
         <translation>永久删除这张截图？</translation>
     </message>
     <message numerus="yes">
-        <source>Delete %Ln screenshots for good?</source>
+        <source>Permanently delete %Ln screenshots?</source>
         <translation>
             <numerusform>永久删除 %Ln 张截图？</numerusform>
         </translation>
     </message>
     <message>
-        <source>The recycle bin did not take it. This cannot be undone.</source>
-        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+        <source>It couldn&apos;t be moved to the recycle bin. Deleting it can&apos;t be undone.</source>
+        <translation>无法移入回收站。删除后无法撤销。</translation>
     </message>
     <message>
-        <source>The trash did not take it. This cannot be undone.</source>
-        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+        <source>It couldn&apos;t be moved to the trash. Deleting it can&apos;t be undone.</source>
+        <translation>无法移入回收站。删除后无法撤销。</translation>
     </message>
     <message>
-        <source>The recycle bin did not take them. This cannot be undone.</source>
-        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+        <source>They couldn&apos;t be moved to the recycle bin. Deleting them can&apos;t be undone.</source>
+        <translation>无法移入回收站。删除后无法撤销。</translation>
     </message>
     <message>
-        <source>The trash did not take them. This cannot be undone.</source>
-        <translation>无法移入回收站，所以此操作无法撤销。</translation>
+        <source>They couldn&apos;t be moved to the trash. Deleting them can&apos;t be undone.</source>
+        <translation>无法移入回收站。删除后无法撤销。</translation>
     </message>
     <message>
-        <source>Delete for good</source>
+        <source>Delete permanently</source>
         <translation>永久删除</translation>
     </message>
     <message>
@@ -18025,6 +18194,18 @@ Pack update available: %1</source>
         <translation>
             <numerusform>其中 %Ln 个 Mod</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>It moves to the recycle bin. You can undo this right after.</source>
+        <translation>它会移到回收站。你可以在之后立即撤销。</translation>
+    </message>
+    <message>
+        <source>It moves to the trash. You can undo this right after.</source>
+        <translation>它会移到回收站。你可以在之后立即撤销。</translation>
+    </message>
+    <message>
+        <source>Emptying the bin frees up %1.</source>
+        <translation>清空回收站可释放 %1。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln other instances use them too</source>
@@ -18080,6 +18261,10 @@ Pack update available: %1</source>
         <translation>截图</translation>
     </message>
     <message>
+        <source>Select the star on a screenshot to add it here.</source>
+        <translation>点击截图上的星标，即可将它添加到这里。</translation>
+    </message>
+    <message>
         <source>Use as cover</source>
         <translation>设为封面</translation>
     </message>
@@ -18118,10 +18303,6 @@ Pack update available: %1</source>
     <message>
         <source>No favorites yet</source>
         <translation>还没有收藏</translation>
-    </message>
-    <message>
-        <source>The star on a screenshot puts it here.</source>
-        <translation>点一下截图上的星标，它就会出现在这里。</translation>
     </message>
     <message>
         <source>Show all</source>
@@ -18231,8 +18412,8 @@ Pack update available: %1</source>
         </translation>
     </message>
     <message>
-        <source>Take %1 out of their server lists too? A copy of each list is kept in the backups folder of its instance.</source>
-        <translation>也从它们的服务器列表中移除 %1 吗？每份列表都会在所属实例的备份文件夹中保留一份副本。</translation>
+        <source>Remove %1 from their server lists too? A copy of each list is saved in the instance&apos;s backups folder.</source>
+        <translation>也从它们的服务器列表中移除 %1 吗？每份列表的副本都会保存在实例的备份文件夹中。</translation>
     </message>
     <message>
         <source>Running</source>
@@ -18243,11 +18424,11 @@ Pack update available: %1</source>
         <translation>正在运行的实例，会在游戏关闭后再更改列表。</translation>
     </message>
     <message>
-        <source>Leave them</source>
-        <translation>保留</translation>
+        <source>Not now</source>
+        <translation>以后再说</translation>
     </message>
     <message>
-        <source>Take it out</source>
+        <source>Remove</source>
         <translation>移除</translation>
     </message>
 </context>
@@ -18337,10 +18518,6 @@ Pack update available: %1</source>
         <translation>服务器</translation>
     </message>
     <message>
-        <source>Read it again</source>
-        <translation>重新读取</translation>
-    </message>
-    <message>
         <source>No saved servers</source>
         <translation>没有保存的服务器</translation>
     </message>
@@ -18385,6 +18562,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>已移除 %Ln 个服务器</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
     </message>
     <message numerus="yes">
         <source>%Ln online</source>
@@ -18590,10 +18771,6 @@ Pack update available: %1</source>
         <translation>内存</translation>
     </message>
     <message>
-        <source>Its own. Settings gives %1.</source>
-        <translation>单独设置。设置中为 %1。</translation>
-    </message>
-    <message>
         <source>From Settings</source>
         <translation>来自设置</translation>
     </message>
@@ -18615,7 +18792,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>One row is set here; the rest follow Settings</source>
-        <translation>这里单独设置了一行；其余跟随设置</translation>
+        <translation>这里单独设置了一行，其余跟随“设置”</translation>
     </message>
     <message>
         <source>Set here; the rest follow Settings</source>
@@ -18634,10 +18811,6 @@ Pack update available: %1</source>
         <translation>游戏正在运行。这里的更改会在下次启动时生效。</translation>
     </message>
     <message>
-        <source>Change a row and it is set for this instance only. The arrow beside it goes back to Settings.</source>
-        <translation>更改某一行后，它只对此实例生效。旁边的箭头可恢复为跟随设置。</translation>
-    </message>
-    <message>
         <source>This instance</source>
         <translation>此实例</translation>
     </message>
@@ -18648,10 +18821,6 @@ Pack update available: %1</source>
     <message>
         <source>Group</source>
         <translation>分组</translation>
-    </message>
-    <message>
-        <source>Where it sits in your library.</source>
-        <translation>它在你游戏库中的位置。</translation>
     </message>
     <message>
         <source>No group</source>
@@ -18698,14 +18867,6 @@ Pack update available: %1</source>
         <translation>先关闭游戏</translation>
     </message>
     <message>
-        <source>Always move to the newest Minecraft</source>
-        <translation>始终升级到最新的 Minecraft</translation>
-    </message>
-    <message>
-        <source>Before each launch Portal looks for a newer Minecraft and moves this instance to it. Mods are not updated along with it, so this suits instances without mods.</source>
-        <translation>每次启动前，Portal 会查找更新的 Minecraft 并将此实例升级过去。Mod 不会随之更新，所以这适合没有 Mod 的实例。</translation>
-    </message>
-    <message>
         <source>Which versions count as newest</source>
         <translation>哪些版本算作最新</translation>
     </message>
@@ -18728,10 +18889,6 @@ Pack update available: %1</source>
     <message>
         <source>Components</source>
         <translation>组件</translation>
-    </message>
-    <message>
-        <source>What this instance is put together from, in the order it is loaded. Changing a version here skips the checks that Change above makes.</source>
-        <translation>此实例由哪些部分组成，按加载顺序排列。在这里更改版本会跳过上方“更改”所做的检查。</translation>
     </message>
     <message>
         <source>Customized</source>
@@ -18784,10 +18941,6 @@ Pack update available: %1</source>
     <message>
         <source>Revert &quot;%1&quot;?</source>
         <translation>要还原“%1”吗？</translation>
-    </message>
-    <message>
-        <source>Everything you changed in its file is thrown away for the description the launcher ships. This cannot be undone.</source>
-        <translation>你在其文件中所做的所有更改都会被丢弃，换回启动器自带的描述。此操作无法撤销。</translation>
     </message>
     <message>
         <source>Revert</source>
@@ -18938,40 +19091,16 @@ Pack update available: %1</source>
         <translation>记录游戏时长</translation>
     </message>
     <message>
-        <source>Off, the hours played in this instance stop where they are.</source>
-        <translation>关闭后，此实例的游戏时长将停止累计。</translation>
-    </message>
-    <message>
         <source>Count toward your total play time</source>
         <translation>计入你的总游戏时长</translation>
-    </message>
-    <message>
-        <source>The total under Settings, General adds up every instance that counts. Off for a test or a server instance you leave running.</source>
-        <translation>“设置 &gt; 常规”中的总时长会累加所有计入的实例。测试实例或一直运行的服务器实例可以关闭此项。</translation>
     </message>
     <message>
         <source>Hide from Discord</source>
         <translation>对 Discord 隐藏</translation>
     </message>
     <message>
-        <source>While you play this instance, friends on Discord see nothing from Portal, not even that the launcher is open.</source>
-        <translation>玩这个实例时，Discord 上的好友看不到任何来自 Portal 的信息，甚至看不到启动器已打开。</translation>
-    </message>
-    <message>
-        <source>No Portal agent</source>
-        <translation>不使用 Portal 代理</translation>
-    </message>
-    <message>
-        <source>Minecraft starts without the small helper that keeps your statistics on servers. Worlds on this PC are still counted.</source>
-        <translation>Minecraft 启动时不带用于在服务器上记录统计数据的小助手。这台电脑上的世界仍会计入。</translation>
-    </message>
-    <message>
         <source>Java and memory</source>
         <translation>Java 和内存</translation>
-    </message>
-    <message>
-        <source>How much RAM Minecraft may use. More is not always better: past what the pack needs, Java only spends longer tidying up.</source>
-        <translation>Minecraft 可以使用多少内存。并非越多越好：超出整合包所需后，Java 只会花更长时间整理内存。</translation>
     </message>
     <message>
         <source>Recommended %1</source>
@@ -18990,14 +19119,6 @@ Pack update available: %1</source>
         <translation>MB</translation>
     </message>
     <message>
-        <source>Memory to start with</source>
-        <translation>初始内存</translation>
-    </message>
-    <message>
-        <source>What Java takes at launch, before it grows to the amount set under Memory.</source>
-        <translation>Java 启动时占用的内存，之后会增长到“内存”中设置的大小。</translation>
-    </message>
-    <message>
         <source>Warn when the PC is short on memory</source>
         <translation>电脑内存不足时发出警告</translation>
     </message>
@@ -19006,12 +19127,72 @@ Pack update available: %1</source>
         <translation>每次启动此实例前检查。</translation>
     </message>
     <message>
-        <source>The Java picked here is not there any more, so the game cannot start with it. Pick another, or the arrow goes back to the one in Settings.</source>
-        <translation>这里选择的 Java 已不存在，因此游戏无法用它启动。选择其他 Java，或点击箭头恢复使用设置中的 Java。</translation>
+        <source>Set for this instance. Settings has %1.</source>
+        <translation>为此实例单独设置。“设置”中为 %1。</translation>
     </message>
     <message>
-        <source>No Java was found on this PC. Browse to one, or the arrow goes back to the one in Settings.</source>
-        <translation>这台电脑上没有找到 Java。浏览选择一个，或点击箭头恢复使用设置中的 Java。</translation>
+        <source>Changes here only apply to this instance. The arrow beside a setting goes back to the one in Settings.</source>
+        <translation>这里的更改只对此实例生效。设置旁边的箭头可恢复为“设置”中的值。</translation>
+    </message>
+    <message>
+        <source>Its group in your library.</source>
+        <translation>它在游戏库中的分组。</translation>
+    </message>
+    <message>
+        <source>Always update to the newest Minecraft</source>
+        <translation>始终更新到最新的 Minecraft</translation>
+    </message>
+    <message>
+        <source>Before each launch, Portal moves this instance to the newest Minecraft version. Mods aren&apos;t updated, so this is best for instances without mods.</source>
+        <translation>每次启动前，Portal 会将此实例升级到最新的 Minecraft 版本。Mod 不会随之更新，所以最适合没有 Mod 的实例。</translation>
+    </message>
+    <message>
+        <source>The parts of this instance, in the order they load. Changing a version here skips the checks that Change above makes.</source>
+        <translation>此实例的组成部分，按加载顺序排列。在这里更改版本会跳过上方“更改”所做的检查。</translation>
+    </message>
+    <message>
+        <source>Your changes to its file are deleted and replaced with the original. This can&apos;t be undone.</source>
+        <translation>你对其文件所做的更改会被删除，并替换为原始文件。此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>When this is off, time played in this instance isn&apos;t counted.</source>
+        <translation>关闭后，不再统计在此实例中的游戏时长。</translation>
+    </message>
+    <message>
+        <source>Includes this instance in the total under Settings, General. Turn it off for a test or a server instance you leave running.</source>
+        <translation>将此实例计入“设置”的“常规”中的总时长。测试实例或一直运行的服务器实例可以关闭此项。</translation>
+    </message>
+    <message>
+        <source>Friends on Discord won&apos;t see that you&apos;re playing this instance or that Portal is open.</source>
+        <translation>Discord 上的好友看不到你在玩这个实例，也看不到 Portal 已打开。</translation>
+    </message>
+    <message>
+        <source>Start without the Portal agent</source>
+        <translation>不使用 Portal 代理启动</translation>
+    </message>
+    <message>
+        <source>Your statistics on servers aren&apos;t recorded. Worlds on this PC still are.</source>
+        <translation>不记录你在服务器上的统计。这台电脑上的世界仍会记录。</translation>
+    </message>
+    <message>
+        <source>How much RAM Minecraft can use. Giving it more than the pack needs can make the game slower.</source>
+        <translation>Minecraft 可以使用多少内存。分配得超过整合包所需，反而可能让游戏变慢。</translation>
+    </message>
+    <message>
+        <source>Starting memory</source>
+        <translation>初始内存</translation>
+    </message>
+    <message>
+        <source>How much memory Java takes at launch. It can grow to the amount set under Memory.</source>
+        <translation>Java 启动时占用的内存。之后可增长到“内存”中设置的大小。</translation>
+    </message>
+    <message>
+        <source>The Java chosen here is missing, so the game can&apos;t start. Choose another, or use the arrow to go back to the one in Settings.</source>
+        <translation>这里选择的 Java 已不存在，因此游戏无法启动。选择其他 Java，或用箭头恢复为“设置”中的 Java。</translation>
+    </message>
+    <message>
+        <source>No Java was found on this PC. Browse for one, or use the arrow to go back to the one in Settings.</source>
+        <translation>这台电脑上没有找到 Java。浏览选择一个，或用箭头恢复为“设置”中的 Java。</translation>
     </message>
     <message>
         <source>This instance always starts with the Java picked here. Portal will not update or replace it.</source>
@@ -19166,8 +19347,52 @@ Pack update available: %1</source>
         <translation>关闭游戏后才能更改。</translation>
     </message>
     <message>
-        <source>What Minecraft draws with. Vulkan is newer; OpenGL is the one to try when the picture is wrong or a mod asks for it.</source>
-        <translation>Minecraft 用来绘制画面的方式。Vulkan 较新；画面出错或某个 Mod 要求时，可以试试 OpenGL。</translation>
+        <source>What Minecraft uses to draw the game. Vulkan is newer. Try OpenGL if the picture looks wrong or a mod needs it.</source>
+        <translation>Minecraft 用来绘制画面的方式。Vulkan 较新。如果画面不正常或某个 Mod 需要，可以试试 OpenGL。</translation>
+    </message>
+    <message>
+        <source>Portal Runtime tunes how Java runs this instance and times each launch. Turn it off to check if it&apos;s causing a problem with a mod.</source>
+        <translation>Portal Runtime 会调整 Java 运行此实例的方式，并为每次启动计时。可以关闭它，看看某个 Mod 的问题是否由它引起。</translation>
+    </message>
+    <message>
+        <source>Runtime boost chooses the garbage collector while it&apos;s on.</source>
+        <translation>开启“运行加速”时，由它选择垃圾回收器。</translation>
+    </message>
+    <message>
+        <source>Settings sync keeps Minecraft&apos;s settings the same across your instances. Choose what to sync in Settings.</source>
+        <translation>设置同步让 Minecraft 的设置在你的各个实例之间保持一致。在“设置”中选择要同步的内容。</translation>
+    </message>
+    <message>
+        <source>Sync game settings</source>
+        <translation>同步游戏设置</translation>
+    </message>
+    <message>
+        <source>Settings you change in the game sync with your other instances.</source>
+        <translation>你在游戏中更改的设置会与其他实例同步。</translation>
+    </message>
+    <message>
+        <source>This instance keeps its own settings.</source>
+        <translation>此实例保留自己的设置。</translation>
+    </message>
+    <message>
+        <source>Settings sync is off for this instance.</source>
+        <translation>此实例已关闭设置同步。</translation>
+    </message>
+    <message>
+        <source>Runs first, before Portal reads the instance&apos;s files.</source>
+        <translation>最先运行，在 Portal 读取实例文件之前。</translation>
+    </message>
+    <message>
+        <source>For Minecraft versions before 1.6, which use servers that no longer exist.</source>
+        <translation>用于 1.6 之前的 Minecraft 版本，它们使用的服务器已不存在。</translation>
+    </message>
+    <message>
+        <source>Folder inside the game folder</source>
+        <translation>游戏文件夹中的文件夹</translation>
+    </message>
+    <message>
+        <source>Loading versions</source>
+        <translation>正在加载版本列表</translation>
     </message>
     <message>
         <source>on</source>
@@ -19182,16 +19407,8 @@ Pack update available: %1</source>
         <translation>运行加速</translation>
     </message>
     <message>
-        <source>Portal Runtime tunes how Java and the game&apos;s process run this instance, and times each launch. Turn it off to rule it out when a mod misbehaves.</source>
-        <translation>Portal Runtime 会调整 Java 和游戏进程运行此实例的方式，并为每次启动计时。某个 Mod 出现异常时，可以关闭它来排除影响。</translation>
-    </message>
-    <message>
         <source>Steadier frames</source>
         <translation>更稳定的帧率</translation>
-    </message>
-    <message>
-        <source>The boost picks the garbage collector itself while it is on.</source>
-        <translation>开启加速时，它会自行选择垃圾回收器。</translation>
     </message>
     <message>
         <source>A garbage collector set up for short pauses instead of raw throughput.</source>
@@ -19238,24 +19455,8 @@ Pack update available: %1</source>
         <translation>同步</translation>
     </message>
     <message>
-        <source>Settings sync keeps the game&apos;s own settings the same across your instances. Which kinds are shared is chosen once in Settings.</source>
-        <translation>设置同步会让游戏自身的设置在你的各个实例之间保持一致。要共享哪些类型，在“设置”中统一选择。</translation>
-    </message>
-    <message>
-        <source>Take part in settings sync</source>
-        <translation>参与设置同步</translation>
-    </message>
-    <message>
         <source>Settings sync is switched off.</source>
         <translation>设置同步已关闭。</translation>
-    </message>
-    <message>
-        <source>Changes made in the game reach the other instances, and theirs reach this one.</source>
-        <translation>在游戏中所做的更改会同步到其他实例，其他实例的更改也会同步到这里。</translation>
-    </message>
-    <message>
-        <source>This instance keeps its own settings. The others keep syncing without it.</source>
-        <translation>此实例保留自己的设置。其他实例会继续同步，不包括它。</translation>
     </message>
     <message>
         <source>Open Settings</source>
@@ -19270,10 +19471,6 @@ Pack update available: %1</source>
         <translation>已对所有实例关闭。在“设置”中开启后才能在这里使用。</translation>
     </message>
     <message>
-        <source>This instance is not taking part in settings sync.</source>
-        <translation>此实例未参与设置同步。</translation>
-    </message>
-    <message>
         <source>Commands and environment</source>
         <translation>命令和环境</translation>
     </message>
@@ -19284,10 +19481,6 @@ Pack update available: %1</source>
     <message>
         <source>Before the instance is read</source>
         <translation>读取实例之前</translation>
-    </message>
-    <message>
-        <source>Runs first of all, before Portal looks at the instance&apos;s files.</source>
-        <translation>最先运行，在 Portal 查看实例文件之前。</translation>
     </message>
     <message>
         <source>Before the game starts</source>
@@ -19342,20 +19535,12 @@ Pack update available: %1</source>
         <translation>修复非常旧的版本中的皮肤和声音</translation>
     </message>
     <message>
-        <source>For Minecraft from before 1.6, which asks servers that are long gone.</source>
-        <translation>用于 1.6 之前的 Minecraft，它们会请求早已关闭的服务器。</translation>
-    </message>
-    <message>
         <source>Data packs for every world</source>
         <translation>用于所有世界的数据包</translation>
     </message>
     <message>
         <source>A folder of data packs that mods such as Global Packs load into each world. Portal lists and manages the packs in it.</source>
         <translation>供 Global Packs 等 Mod 加载到每个世界的数据包文件夹。Portal 会列出并管理其中的数据包。</translation>
-    </message>
-    <message>
-        <source>Folder, from the game folder</source>
-        <translation>文件夹（相对于游戏文件夹）</translation>
     </message>
     <message>
         <source>Data packs folder</source>
@@ -19452,10 +19637,6 @@ Pack update available: %1</source>
     <message>
         <source>Only versions that go with this instance&apos;s Minecraft are listed.</source>
         <translation>只列出与此实例的 Minecraft 版本相符的版本。</translation>
-    </message>
-    <message>
-        <source>Asking for the versions</source>
-        <translation>正在获取版本列表</translation>
     </message>
     <message>
         <source>No versions could be listed. Check the connection and open this again.</source>
@@ -19588,16 +19769,8 @@ Pack update available: %1</source>
 <context>
     <name>InstanceStatsTab</name>
     <message>
-        <source>Your numbers start with your next game</source>
-        <translation>你的数据会从下一次游戏开始记录</translation>
-    </message>
-    <message>
         <source>Play time, the days you play and what you do in each world show up here.</source>
         <translation>游戏时长、你游玩的日子以及你在每个世界中做的事都会显示在这里。</translation>
-    </message>
-    <message>
-        <source>Play time is not kept for this instance. Its settings can turn it back on.</source>
-        <translation>此实例不记录游戏时长。可以在它的设置中重新开启。</translation>
     </message>
     <message>
         <source>The play history could not be read, so days before now are missing.</source>
@@ -19616,8 +19789,16 @@ Pack update available: %1</source>
         <translation>游戏时段</translation>
     </message>
     <message>
-        <source>About %1 each, hands on %2% of it</source>
-        <translation>平均每次约 %1，其中 %2% 的时间在实际操作</translation>
+        <source>No statistics yet</source>
+        <translation>还没有统计</translation>
+    </message>
+    <message>
+        <source>Play time isn&apos;t recorded for this instance. You can turn it on in its settings.</source>
+        <translation>此实例不记录游戏时长。可以在它的设置中开启。</translation>
+    </message>
+    <message>
+        <source>About %1 each, active %2% of the time</source>
+        <translation>平均每次约 %1，其中 %2% 的时间在操作</translation>
     </message>
     <message>
         <source>About %1 each</source>
@@ -19670,8 +19851,8 @@ Pack update available: %1</source>
         <translation>最佳 %1</translation>
     </message>
     <message>
-        <source>Your best yet</source>
-        <translation>你的最佳纪录</translation>
+        <source>Your best streak</source>
+        <translation>你的最长连续纪录</translation>
     </message>
     <message>
         <source>Longest session</source>
@@ -19721,8 +19902,8 @@ Pack update available: %1</source>
         <translation>Mod 会保持在你选择的版本。“全部更新”会跳过已固定的 Mod，直到你取消固定。</translation>
     </message>
     <message>
-        <source>Asking for the versions of %1</source>
-        <translation>正在获取 %1 的版本列表</translation>
+        <source>Loading versions of %1</source>
+        <translation>正在加载 %1 的版本列表</translation>
     </message>
     <message>
         <source>This file was not installed from Modrinth or CurseForge, so the launcher has no other versions of it to offer.</source>
@@ -19906,8 +20087,28 @@ Pack update available: %1</source>
         <translation>%1 KB</translation>
     </message>
     <message>
-        <source>You made this one</source>
-        <translation>你手动创建的</translation>
+        <source>Made by you</source>
+        <translation>由你创建</translation>
+    </message>
+    <message>
+        <source>Before restoring a backup</source>
+        <translation>还原备份之前</translation>
+    </message>
+    <message>
+        <source>today&apos;s working mods</source>
+        <translation>今天正常运行的 Mod</translation>
+    </message>
+    <message>
+        <source>yesterday&apos;s working mods</source>
+        <translation>昨天正常运行的 Mod</translation>
+    </message>
+    <message>
+        <source>%1&apos;s working mods</source>
+        <translation>%1 正常运行的 Mod</translation>
+    </message>
+    <message>
+        <source>the working mods from %1</source>
+        <translation>%1 正常运行的 Mod</translation>
     </message>
     <message>
         <source>Before an update</source>
@@ -19918,28 +20119,8 @@ Pack update available: %1</source>
         <translation>你删除了这个世界</translation>
     </message>
     <message>
-        <source>Before you restored another one</source>
-        <translation>还原另一个备份前</translation>
-    </message>
-    <message>
         <source>Before launch</source>
         <translation>启动前</translation>
-    </message>
-    <message>
-        <source>today&apos;s working set</source>
-        <translation>今天的可用组合</translation>
-    </message>
-    <message>
-        <source>yesterday&apos;s working set</source>
-        <translation>昨天的可用组合</translation>
-    </message>
-    <message>
-        <source>%1&apos;s working set</source>
-        <translation>%1 的可用组合</translation>
-    </message>
-    <message>
-        <source>the working set from %1</source>
-        <translation>%1 的可用组合</translation>
     </message>
     <message>
         <source>Beta</source>
@@ -20016,6 +20197,14 @@ Pack update available: %1</source>
         <translation>游戏内 %1，挖掘 %2 个方块，%3 个进度</translation>
     </message>
     <message>
+        <source>No statistics yet</source>
+        <translation>还没有统计</translation>
+    </message>
+    <message>
+        <source>Share world</source>
+        <translation>共享世界</translation>
+    </message>
+    <message>
         <source>Played %1</source>
         <translation>%1 玩过</translation>
     </message>
@@ -20048,10 +20237,6 @@ Pack update available: %1</source>
     <message>
         <source>cheats on</source>
         <translation>已开启作弊</translation>
-    </message>
-    <message>
-        <source>Nothing counted yet</source>
-        <translation>还没有统计数据</translation>
     </message>
     <message>
         <source>Its statistics file is too big to read</source>
@@ -20088,10 +20273,6 @@ Pack update available: %1</source>
     <message>
         <source>Back up now</source>
         <translation>立即备份</translation>
-    </message>
-    <message>
-        <source>Keep it going together</source>
-        <translation>和好友一起接着玩</translation>
     </message>
     <message>
         <source>Played %1, backed up %2</source>
@@ -20147,8 +20328,8 @@ Pack update available: %1</source>
         <translation>重命名这个世界</translation>
     </message>
     <message>
-        <source>A second world with everything in this one. What you do in one does not touch the other.</source>
-        <translation>再创建一个内容完全相同的世界。在其中一个里做什么，都不会影响另一个。</translation>
+        <source>Makes a separate copy of this world.</source>
+        <translation>为这个世界创建独立的副本。</translation>
     </message>
     <message>
         <source>The game shows the new name too. Backups and statistics stay with the world.</source>
@@ -20344,8 +20525,12 @@ Pack update available: %1</source>
         </translation>
     </message>
     <message>
-        <source>Keep it going together</source>
-        <translation>和好友一起接着玩</translation>
+        <source>Share world</source>
+        <translation>共享世界</translation>
+    </message>
+    <message>
+        <source>Choose a backup to restore. The current world is backed up first.</source>
+        <translation>选择要还原的备份。会先备份当前世界。</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -20396,10 +20581,6 @@ Pack update available: %1</source>
         <translation>还原“%1”</translation>
     </message>
     <message>
-        <source>Pick a moment to go back to. The world as it is now is saved as a new backup first.</source>
-        <translation>选择要回到的时间点。世界的当前状态会先另存为一个新备份。</translation>
-    </message>
-    <message>
         <source>Backups</source>
         <translation>备份</translation>
     </message>
@@ -20433,8 +20614,8 @@ Pack update available: %1</source>
         <translation>你已经有 %1 了。</translation>
     </message>
     <message>
-        <source>That invite ran out or was used up. Ask for a new link.</source>
-        <translation>这个邀请已过期或已用完。去要一个新链接吧。</translation>
+        <source>That invite expired or was already used. Ask for a new link.</source>
+        <translation>这个邀请已过期或已被使用。让对方发一个新链接。</translation>
     </message>
     <message>
         <source>Could not reach Modrinth. Try again in a moment.</source>
@@ -21014,12 +21195,12 @@ You can change the Java version in the settings later.
         <translation>等待中</translation>
     </message>
     <message>
-        <source>Go back in</source>
-        <translation>回到世界</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>正在游戏</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>重新加入</translation>
     </message>
     <message>
         <source>Connecting</source>
@@ -21086,8 +21267,8 @@ You can change the Java version in the settings later.
         <translation>重试</translation>
     </message>
     <message>
-        <source>On the way into %1&apos;s world</source>
-        <translation>正在进入 %1 的世界</translation>
+        <source>Joining %1&apos;s world</source>
+        <translation>正在加入 %1 的世界</translation>
     </message>
     <message>
         <source>%1&apos;s world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
@@ -21161,28 +21342,12 @@ You can change the Java version in the settings later.
         <translation>Mod 还没有准备齐</translation>
     </message>
     <message>
-        <source>The mod sites could not be asked</source>
-        <translation>无法查询 Mod 网站</translation>
-    </message>
-    <message>
         <source>It runs %1. Portal is asking Modrinth and CurseForge for the mods you don&apos;t have.</source>
         <translation>它运行的是 %1。Portal 正在向 Modrinth 和 CurseForge 查询你没有的 Mod。</translation>
     </message>
     <message>
         <source>The game starts by itself when everything is here. Your own instances stay as they are.</source>
         <translation>全部准备好后，游戏会自动启动。你自己的实例保持不变。</translation>
-    </message>
-    <message>
-        <source>Its author only allows downloads from CurseForge itself. Open its page and download the file; Portal finds it in your Downloads folder and goes on by itself.</source>
-        <translation>作者只允许从 CurseForge 网站下载。打开它的页面并下载文件，Portal 会在你的下载文件夹中找到它，然后自动继续。</translation>
-    </message>
-    <message>
-        <source>Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.</source>
-        <translation>这些作者只允许从 CurseForge 网站下载。打开每个页面并下载文件，Portal 会在你的下载文件夹中找到它们，然后自动继续。</translation>
-    </message>
-    <message>
-        <source>It runs %1. Portal can put the same mods into an instance of its own, &quot;%2&quot;. Your other instances stay as they are.</source>
-        <translation>它运行的是 %1。Portal 可以把相同的 Mod 放进一个单独的实例“%2”。你的其他实例保持不变。</translation>
     </message>
     <message>
         <source>It runs %1, and something changed since you last played there. Portal brings &quot;%2&quot; up to date.</source>
@@ -21213,20 +21378,10 @@ You can change the Java version in the settings later.
         <translation>它运行的是 %1。Portal 会为它创建实例“%2”，然后带你进去。</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without them. Ask %1 for them.</source>
-        <translation>
-            <numerusform>其中 %Ln 个在 Modrinth 和 CurseForge 上都没有，而 Portal 不会获取这两个网站以外的内容。没有它们，你可能进不去。向 %1 要一下。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln of them could not be looked up, because a mod site did not answer.</source>
         <translation>
             <numerusform>其中 %Ln 个无法查询，因为有 Mod 网站没有响应。</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Joining without them uses &quot;%1&quot; as it is, and the world may turn you away.</source>
-        <translation>不装这些直接加入时，会按原样使用“%1”，对方的世界可能会拒绝你进入。</translation>
     </message>
     <message>
         <source>your friends</source>
@@ -21249,6 +21404,10 @@ You can change the Java version in the settings later.
         <translation>%1 使用了你没有的 Mod</translation>
     </message>
     <message>
+        <source>Couldn&apos;t reach the mod sites</source>
+        <translation>无法连接到 Mod 网站</translation>
+    </message>
+    <message>
         <source>Portal can&apos;t get a mod of %1</source>
         <translation>Portal 无法获取 %1 的一个 Mod</translation>
     </message>
@@ -21265,8 +21424,30 @@ You can change the Java version in the settings later.
         <translation>%1 需要另一个实例</translation>
     </message>
     <message>
-        <source>Playing without them in &quot;%1&quot; changes the world for everybody: what those mods added to it is gone.</source>
-        <translation>在“%1”中不装这些 Mod 就玩，会改变所有人的世界：这些 Mod 添加到世界里的内容都会消失。</translation>
+        <source>Its author only allows downloads from CurseForge itself. Open its page and download the file. Portal finds it in your Downloads folder and continues automatically.</source>
+        <translation>作者只允许从 CurseForge 网站下载。打开它的页面并下载文件。Portal 会在你的“下载”文件夹中找到它，然后自动继续。</translation>
+    </message>
+    <message>
+        <source>Their authors only allow downloads from CurseForge itself. Open each page and download the file. Portal finds it in your Downloads folder and continues automatically.</source>
+        <translation>这些作者只允许从 CurseForge 网站下载。打开每个页面并下载文件。Portal 会在你的“下载”文件夹中找到它们，然后自动继续。</translation>
+    </message>
+    <message>
+        <source>It runs %1. Portal can install the same mods in a separate instance, &quot;%2&quot;. Your other instances stay as they are.</source>
+        <translation>它运行的是 %1。Portal 可以在独立的实例“%2”中安装相同的 Mod。你的其他实例保持不变。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of them aren&apos;t on Modrinth or CurseForge, so Portal can&apos;t download them. You may not get in without them. Ask %1 for them.</source>
+        <translation>
+            <numerusform>其中 %Ln 个不在 Modrinth 或 CurseForge 上，所以 Portal 无法下载。没有它们，你可能进不去。向 %1 要一下。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Playing without them in &quot;%1&quot; removes everything those mods added to the world, for everyone.</source>
+        <translation>在“%1”中不带这些 Mod 游玩，会移除它们添加到世界中的所有内容，对所有人都是如此。</translation>
+    </message>
+    <message>
+        <source>Joining without them uses &quot;%1&quot; as it is, and the world may not let you in.</source>
+        <translation>不安装它们直接加入时，会原样使用“%1”，而那个世界可能不让你进入。</translation>
     </message>
     <message>
         <source>Mods of %1</source>
@@ -21468,21 +21649,10 @@ You can change the Java version in the settings later.
     </message>
 </context>
 <context>
-    <name>LanguageWizardPage</name>
-    <message>
-        <source>Language</source>
-        <translation>语言</translation>
-    </message>
-    <message>
-        <source>Select the language to use in %1</source>
-        <translation>设置 %1 使用的语言</translation>
-    </message>
-</context>
-<context>
     <name>LatelyShelf</name>
     <message>
-        <source>Portal can&apos;t be reached right now. This fills in by itself when it answers.</source>
-        <translation>目前无法连接到 Portal。恢复连接后，这里会自动显示内容。</translation>
+        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
+        <translation>目前无法连接到 Portal。恢复后会加载这里的内容。</translation>
     </message>
     <message>
         <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
@@ -21501,8 +21671,8 @@ You can change the Java version in the settings later.
         <translation>%1 不推荐 %2</translation>
     </message>
     <message>
-        <source>%1 wrote in your guest book</source>
-        <translation>%1 在你的留言簿里留了言</translation>
+        <source>%1 commented on your profile</source>
+        <translation>%1 在你的个人资料上留言了</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -22361,8 +22531,8 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
         <translation>正在查看这台电脑上的启动器。</translation>
     </message>
     <message>
-        <source>No other launcher on this PC has saved skins. Portal looks in the Minecraft Launcher, Prism Launcher and its relatives, and ATLauncher.</source>
-        <translation>这台电脑上的其他启动器都没有保存皮肤。Portal 会查看 Minecraft Launcher、Prism Launcher 及其衍生启动器，以及 ATLauncher。</translation>
+        <source>No other launcher on this PC has saved skins. Portal looks in the Minecraft Launcher, Prism Launcher and similar launchers, and ATLauncher.</source>
+        <translation>这台电脑上的其他启动器都没有保存皮肤。Portal 会查看 Minecraft 启动器、Prism Launcher 及类似的启动器，以及 ATLauncher。</translation>
     </message>
     <message>
         <source>Every skin they have is in your wardrobe already.</source>
@@ -22455,11 +22625,11 @@ Please try again.</source>
     </message>
     <message>
         <source>Third Party Packs</source>
-        <translation>第三方包</translation>
+        <translation>第三方整合包</translation>
     </message>
     <message>
         <source>Failed to download some pack lists: %1</source>
-        <translation>下载一些包列表时出错：%1</translation>
+        <translation>部分整合包列表下载失败：%1</translation>
     </message>
 </context>
 <context>
@@ -22525,7 +22695,7 @@ Please try again.</source>
     </message>
     <message>
         <source>FTB private packs</source>
-        <translation>FTB 私人包</translation>
+        <translation>FTB 私有整合包</translation>
     </message>
     <message>
         <source>Failed to download pack information for code %1.
@@ -22547,7 +22717,7 @@ Should it be removed now?</source>
     </message>
     <message>
         <source>Are you sure you want to remove pack %1?</source>
-        <translation>是否确定要删除包 %1 ？</translation>
+        <translation>确定要删除整合包“%1”吗？</translation>
     </message>
 </context>
 <context>
@@ -22632,28 +22802,28 @@ Reason:
         <translation>固定</translation>
     </message>
     <message>
-        <source>Take them out of the sidebar</source>
-        <translation>将它们移出侧边栏</translation>
+        <source>Moves them to the recycle bin. You can undo this.</source>
+        <translation>将它们移到回收站。可以撤销。</translation>
     </message>
     <message>
-        <source>Keep them in the sidebar</source>
-        <translation>将它们保留在侧边栏中</translation>
+        <source>Moves them to the trash. You can undo this.</source>
+        <translation>将它们移到回收站。可以撤销。</translation>
     </message>
     <message>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
+        <source>Unpin from sidebar</source>
+        <translation>从侧边栏取消固定</translation>
+    </message>
+    <message>
+        <source>Pin to sidebar</source>
+        <translation>固定到侧边栏</translation>
+    </message>
+    <message>
         <source>Stop the ones that are running first</source>
         <translation>先停止正在运行的实例</translation>
-    </message>
-    <message>
-        <source>To the recycle bin. One Undo brings them all back.</source>
-        <translation>移到回收站。撤销一次即可全部恢复。</translation>
-    </message>
-    <message>
-        <source>To the trash. One Undo brings them all back.</source>
-        <translation>移到回收站。撤销一次即可全部恢复。</translation>
     </message>
     <message>
         <source>Select all %1</source>
@@ -22806,14 +22976,6 @@ Reason:
         <translation>未分组</translation>
     </message>
     <message>
-        <source>Show the group</source>
-        <translation>展开分组</translation>
-    </message>
-    <message>
-        <source>Fold the group</source>
-        <translation>折叠分组</translation>
-    </message>
-    <message>
         <source>Edit group</source>
         <translation>编辑分组</translation>
     </message>
@@ -22842,6 +23004,10 @@ Reason:
         <translation>
             <numerusform>已将 %Ln 个实例移到 %1</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Remove a filter to see more instances.</source>
+        <translation>移除一个筛选条件即可看到更多实例。</translation>
     </message>
     <message>
         <source>%1 instances</source>
@@ -22874,6 +23040,14 @@ Reason:
     <message>
         <source>Filter instances</source>
         <translation>筛选实例</translation>
+    </message>
+    <message>
+        <source>Expand the group</source>
+        <translation>展开分组</translation>
+    </message>
+    <message>
+        <source>Collapse the group</source>
+        <translation>折叠分组</translation>
     </message>
     <message>
         <source>Filters %1</source>
@@ -22968,10 +23142,6 @@ Reason:
         <translation>筛选会匹配名称、分组、游戏版本和加载器。</translation>
     </message>
     <message>
-        <source>Filters of one kind add up; different kinds narrow it down.</source>
-        <translation>同类筛选条件会叠加放宽，不同类则会缩小范围。</translation>
-    </message>
-    <message>
         <source>Clear the search</source>
         <translation>清除搜索</translation>
     </message>
@@ -23050,44 +23220,8 @@ Reason:
         <translation>由 Portal 计时</translation>
     </message>
     <message>
-        <source>Each session, from the day Portal began to write them down.</source>
-        <translation>从 Portal 开始记录那天起的每个游戏时段。</translation>
-    </message>
-    <message>
-        <source>From before that</source>
-        <translation>在那之前</translation>
-    </message>
-    <message>
-        <source>What your instances had on their counters. Nothing says when it was, so no year has it. A copied instance counts once.</source>
-        <translation>你的实例计数器上原有的时长。没有记录说明是什么时候玩的，所以不计入任何年份。复制的实例只计一次。</translation>
-    </message>
-    <message>
-        <source>Brought along by worlds</source>
-        <translation>随世界带来的时长</translation>
-    </message>
-    <message>
-        <source>Some worlds came here with time already on their own clocks. A world counts once, wherever it lies.</source>
-        <translation>有些世界来到这里时，自己的计时器上已经有时间了。无论放在哪里，每个世界只计一次。</translation>
-    </message>
-    <message>
-        <source>Hands on the game %1</source>
-        <translation>实际操作 %1</translation>
-    </message>
-    <message>
         <source>Away %1</source>
         <translation>离开 %1</translation>
-    </message>
-    <message>
-        <source>Away starts five minutes after your last key, click or stick, or when another window is in front. With a controller Portal can&apos;t read, a long quiet counts as neither. All of it counts as played, and no other player sees this.</source>
-        <translation>最后一次按键、点击或推动摇杆五分钟后，或切换到其他窗口时，开始算作离开。如果 Portal 无法读取你的手柄，长时间没有操作时两边都不算。这些时间全部计入游戏时长，其他玩家看不到。</translation>
-    </message>
-    <message>
-        <source>Are %1 from before yours?</source>
-        <translation>以前的 %1 是你玩的吗？</translation>
-    </message>
-    <message>
-        <source>More than one person has played on this PC, and nothing says who played them. They count for nobody until one of you says so.</source>
-        <translation>这台电脑上不止一个人玩过，而且没有记录说明是谁玩的。在你们中有人认领之前，不会算在任何人头上。</translation>
     </message>
     <message>
         <source>They are mine</source>
@@ -23098,8 +23232,44 @@ Reason:
         <translation>%1 看起来是 %2 的副本</translation>
     </message>
     <message>
-        <source>%1 came with hours on it</source>
-        <translation>%1 带有原来的游戏时长</translation>
+        <source>Every session since Portal started recording them.</source>
+        <translation>从 Portal 开始记录那天起的每个游戏时段。</translation>
+    </message>
+    <message>
+        <source>Older play time</source>
+        <translation>更早的游戏时长</translation>
+    </message>
+    <message>
+        <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
+        <translation>来自你的实例的游戏时长计数。它们没有日期，所以不计入任何年份。复制的实例只计一次。</translation>
+    </message>
+    <message>
+        <source>From imported worlds</source>
+        <translation>来自导入的世界</translation>
+    </message>
+    <message>
+        <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
+        <translation>有些世界在添加到 Portal 时已有游戏时长。每个世界只计一次。</translation>
+    </message>
+    <message>
+        <source>Active %1</source>
+        <translation>操作中 %1</translation>
+    </message>
+    <message>
+        <source>Away starts five minutes after your last input, or when another window is in front. If Portal can&apos;t read your controller, long stretches without input count as neither. All of it counts as play time, and other players can&apos;t see this.</source>
+        <translation>最后一次操作五分钟后，或切换到其他窗口时，开始算作离开。如果 Portal 无法读取你的手柄，长时间没有操作时两边都不算。这些时间全部计入游戏时长，其他玩家看不到。</translation>
+    </message>
+    <message>
+        <source>Are %1 of older play time yours?</source>
+        <translation>之前的 %1 游戏时长是你的吗？</translation>
+    </message>
+    <message>
+        <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
+        <translation>这台电脑上不止一个人玩过，而且没有记录说明这些时长是谁玩的。在你们中有人认领之前，不会计入。</translation>
+    </message>
+    <message>
+        <source>%1 already had play time when it was added</source>
+        <translation>添加 %1 时它已有游戏时长</translation>
     </message>
     <message>
         <source>Its %1 are not counted, so that none count twice.</source>
@@ -23138,7 +23308,7 @@ Reason:
         <translation>这些时长的来源</translation>
     </message>
     <message>
-        <source>Together from %1 PCs.</source>
+        <source>Combined from %1 PCs.</source>
         <translation>合并自 %1 台电脑。</translation>
     </message>
     <message>
@@ -23165,24 +23335,24 @@ Reason:
         <translation>通过中继</translation>
     </message>
     <message>
-        <source>Straight to %1</source>
+        <source>Direct to %1</source>
         <translation>直连 %1</translation>
     </message>
     <message>
-        <source>Nothing is coming through right now. Portal keeps trying for a moment before it gives up.</source>
-        <translation>现在收不到任何数据。Portal 会再尝试一会儿，然后才放弃。</translation>
+        <source>No connection right now. Portal is still trying.</source>
+        <translation>目前没有连接。Portal 仍在尝试。</translation>
     </message>
     <message>
-        <source>The line got slower than it was. A download or a video call on either side is a common reason.</source>
-        <translation>连接比之前慢了。常见原因是有一方正在下载或视频通话。</translation>
+        <source>The connection got slower. A download or a video call on either side is a common reason.</source>
+        <translation>连接变慢了。常见原因是有一方正在下载或视频通话。</translation>
     </message>
     <message>
-        <source>The way through the relay is long, so things in the world answer late.</source>
-        <translation>经过中继的路线较长，所以世界里的反应会慢一些。</translation>
+        <source>The relay is far away, so the world may lag.</source>
+        <translation>中继服务器距离较远，所以世界可能会卡顿。</translation>
     </message>
     <message>
-        <source>It is a long way to %1, so things in the world answer late.</source>
-        <translation>你和 %1 相距较远，所以世界里的反应会慢一些。</translation>
+        <source>%1 is far away, so the world may lag.</source>
+        <translation>%1 距离较远，所以世界可能会卡顿。</translation>
     </message>
 </context>
 <context>
@@ -23386,12 +23556,12 @@ Reason:
         <translation>以前</translation>
     </message>
     <message>
-        <source>Until lately</source>
-        <translation>穿到不久前</translation>
+        <source>Recently</source>
+        <translation>最近</translation>
     </message>
     <message>
-        <source>From earlier</source>
-        <translation>以前穿过</translation>
+        <source>Older skin</source>
+        <translation>以前的皮肤</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -24651,7 +24821,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>The instance updated to pack version %1 successfully.</source>
-        <translation>实例已成功升级到整合包版本 %1。</translation>
+        <translation>实例已更新到整合包版本 %1。</translation>
     </message>
     <message>
         <source>Update Failed</source>
@@ -24659,7 +24829,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>The instance failed to update to pack version %1. Please check launcher logs for more information.</source>
-        <translation>无法将实例升级到整合包版本 %1。请查看启动器日志以获取更多信息。</translation>
+        <translation>无法将实例更新到整合包版本 %1。更多信息见启动器日志。</translation>
     </message>
     <message>
         <source>Update from URL</source>
@@ -24683,8 +24853,8 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>你将要将整合包升级到新版本。
-这可能会对实例的文件作出不可逆转的改动。
+        <translation>你即将把整合包更新到新版本。
+这可能会对实例的文件造成不可逆转的改动。
 因此强烈建议你先备份该实例。
 
 你确定要继续吗？</translation>
@@ -24695,8 +24865,8 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>你将要将整合包升级到版本 “%1”。
-这可能会对实例的文件作出不可逆转的改动。
+        <translation>你即将把整合包更新到版本“%1”。
+这可能会对实例的文件造成不可逆转的改动。
 因此强烈建议你先备份该实例。
 
 你确定要继续吗？</translation>
@@ -25110,7 +25280,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable MangoHud&apos;s advanced performance overlay.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;启用 MangoHud 的高级性能覆盖&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;启用 MangoHud 的高级性能叠加层。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Enable MangoHud</source>
@@ -25184,12 +25354,12 @@ It is most likely you will need to change the path - please refer to the mod&apo
 <context>
     <name>MissingInstance</name>
     <message>
-        <source>This instance is gone</source>
-        <translation>这个实例不见了</translation>
+        <source>Instance not found</source>
+        <translation>找不到实例</translation>
     </message>
     <message>
-        <source>It may have been deleted, or moved out of the instances folder. Nothing in your library points to it any more.</source>
-        <translation>它可能已被删除，或被移出了实例文件夹。游戏库中已没有指向它的内容。</translation>
+        <source>It may have been deleted, or moved out of the instances folder.</source>
+        <translation>它可能已被删除，或被移出了实例文件夹。</translation>
     </message>
     <message>
         <source>Back to the library</source>
@@ -26445,6 +26615,12 @@ Takes effect with your next push.</source>
         <source>The owner uploaded them, and nobody else has checked them.</source>
         <translation>它们由所有者上传，没有其他人检查过。</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln config files are included. Nobody has checked those either.</source>
+        <translation>
+            <numerusform>还包含 %Ln 个配置文件，同样没有人检查过。</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Only say yes if you trust whoever shares this pack.</source>
         <translation>只有信任分享这个整合包的人时才同意。</translation>
@@ -26457,12 +26633,6 @@ Takes effect with your next push.</source>
         <source>This version changes %Ln config files, and nobody else has checked them.</source>
         <translation>
             <numerusform>这个版本更改了 %Ln 个配置文件，还没有其他人检查过。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln config files come along, which nobody has checked either.</source>
-        <translation>
-            <numerusform>还会带来 %Ln 个配置文件，同样没有人检查过。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -26683,16 +26853,8 @@ Takes effect with your next push.</source>
         <translation>你已退出 Modrinth 登录，而共享整合包要通过它获取。</translation>
     </message>
     <message>
-        <source>There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.</source>
-        <translation>这个整合包有更新的版本。好友更改过你现有版本中的 Mod，只有登录 Portal 后才能知道这些更改是否会保留。登录，或手动更新。</translation>
-    </message>
-    <message>
         <source>There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play.</source>
         <translation>这个整合包有更新的版本，但 Portal 没能及时确认好友更改的 Mod 是否会保留。下次游戏时会再试一次。</translation>
-    </message>
-    <message>
-        <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
-        <translation>这个整合包已不再与你共享，或者所有者已将它撤下。它不会再有更新。实例和你的世界都会保留。</translation>
     </message>
     <message>
         <source>The shared-instances service returned an invalid version.</source>
@@ -26823,10 +26985,6 @@ Takes effect with your next push.</source>
         <translation>这个实例的文件一直在变动。关闭正在使用它们的程序，然后重新更新。</translation>
     </message>
     <message>
-        <source>Your own version of %1 could not be put away first.</source>
-        <translation>无法先把你自己的 %1 保存起来。</translation>
-    </message>
-    <message>
         <source>The shared config files could not be written.</source>
         <translation>无法写入共享配置文件。</translation>
     </message>
@@ -26897,6 +27055,14 @@ Takes effect with your next push.</source>
         <translation>对此实例文件的更改中途停止了，有一个需要放回的文件正被其他程序占用。关闭可能在使用它的程序，然后重试：会先把文件恢复好。</translation>
     </message>
     <message>
+        <source>There is a newer version of this pack. Friends changed mods in the one you have, and you have to be signed in to Portal to see whether those stay. Sign in, or update by hand.</source>
+        <translation>这个整合包有更新的版本。好友更改过你现有版本中的 Mod，需要登录 Portal 才能知道这些更改是否会保留。登录，或手动更新。</translation>
+    </message>
+    <message>
+        <source>This pack is no longer shared with you, so it won&apos;t get updates. You keep the instance and your worlds.</source>
+        <translation>这个整合包已不再与你共享，所以不会再收到更新。实例和你的世界都会保留。</translation>
+    </message>
+    <message>
         <source>Shared pack update</source>
         <translation>共享整合包更新</translation>
     </message>
@@ -26911,6 +27077,10 @@ Takes effect with your next push.</source>
     <message>
         <source>Could not create a temporary folder for the shared config files.</source>
         <translation>无法为共享配置文件创建临时文件夹。</translation>
+    </message>
+    <message>
+        <source>Your own version of %1 couldn&apos;t be backed up first.</source>
+        <translation>无法先备份你自己的 %1。</translation>
     </message>
     <message>
         <source>Left out: %1, which is not a config file</source>
@@ -27610,7 +27780,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>%1 invites you to their world</source>
-        <translation>%1 邀请你进入他们的世界</translation>
+        <translation>来自 %1 的世界邀请</translation>
     </message>
     <message>
         <source>Answer</source>
@@ -27663,36 +27833,44 @@ Your own files are never modified.</source>
         <translation>向好友展示你的个人资料？</translation>
     </message>
     <message>
-        <source>Nobody sees it until you say so. Have a look, and choose who sees what.</source>
-        <translation>在你同意之前，没有人能看到。先看一看，选择谁能看到什么。</translation>
+        <source>Nobody can see it yet. Take a look, and choose who sees what.</source>
+        <translation>目前还没有人能看到。先看一看，再选择谁能看到什么。</translation>
     </message>
     <message>
-        <source>Look</source>
-        <translation>看看</translation>
+        <source>View</source>
+        <translation>查看</translation>
+    </message>
+    <message>
+        <source>New comment on your profile</source>
+        <translation>你的个人资料上有新留言</translation>
+    </message>
+    <message>
+        <source>%1 new comments on your profile</source>
+        <translation>你的个人资料上有 %1 条新留言</translation>
+    </message>
+    <message>
+        <source>Friends can now see your skins and comment on your profile</source>
+        <translation>好友现在可以看到你的皮肤，并在你的个人资料上留言</translation>
+    </message>
+    <message>
+        <source>Each new skin you wear is added to your profile. You can turn either off in Settings.</source>
+        <translation>你换上的每款新皮肤都会添加到你的个人资料。你可以在“设置”中分别关闭这两项。</translation>
+    </message>
+    <message>
+        <source>Your profile now shows who your friends and followers are</source>
+        <translation>你的个人资料现在会显示你的好友和关注者都有谁</translation>
+    </message>
+    <message>
+        <source>You can choose who sees each list in Settings.</source>
+        <translation>你可以在设置里选择谁能看到每份名单。</translation>
     </message>
     <message>
         <source>You have a new badge: %1</source>
         <translation>你获得了新徽章：%1</translation>
     </message>
     <message>
-        <source>A new line in your guest book</source>
-        <translation>你的留言簿里有一条新留言</translation>
-    </message>
-    <message>
-        <source>%1 new lines in your guest book</source>
-        <translation>你的留言簿里有 %1 条新留言</translation>
-    </message>
-    <message>
         <source>Read</source>
         <translation>查看</translation>
-    </message>
-    <message>
-        <source>Friends can now see the skins you wear, and write in your guest book</source>
-        <translation>现在，好友能看到你穿的皮肤，还能在你的留言簿里留言</translation>
-    </message>
-    <message>
-        <source>Portal notes each skin you put on from today, for your profile. You can turn either off in Settings.</source>
-        <translation>从今天起，Portal 会把你换上的每款皮肤记到个人资料上。这两项都可以在“设置”中单独关闭。</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -27773,8 +27951,8 @@ Your own files are never modified.</source>
         <translation>新</translation>
     </message>
     <message>
-        <source>Put away</source>
-        <translation>收起</translation>
+        <source>Dismiss</source>
+        <translation>关闭</translation>
     </message>
     <message>
         <source>Show</source>
@@ -27797,12 +27975,12 @@ Your own files are never modified.</source>
         <translation>没有待处理事项</translation>
     </message>
     <message>
-        <source>Invites, updates and what needs a look show up here.</source>
-        <translation>邀请、更新和需要查看的内容会显示在这里。</translation>
+        <source>Invites, updates and problems show up here.</source>
+        <translation>邀请、更新和问题会显示在这里。</translation>
     </message>
     <message>
-        <source>Updates and what needs a look show up here.</source>
-        <translation>更新和需要查看的内容会显示在这里。</translation>
+        <source>Updates and problems show up here.</source>
+        <translation>更新和问题会显示在这里。</translation>
     </message>
 </context>
 <context>
@@ -27819,8 +27997,8 @@ Your own files are never modified.</source>
         <translation>把以前的皮肤添加到个人资料</translation>
     </message>
     <message>
-        <source>Portal remembers these on this PC. Pick the ones you want on your profile; they go there without a date. The rest stays here.</source>
-        <translation>这些是 Portal 在这台电脑上记住的皮肤。选出想放到个人资料上的，它们不会带日期。其余的只留在这里。</translation>
+        <source>These skins are saved on this PC. Pick the ones you want to add to your profile. They&apos;ll be added without a date.</source>
+        <translation>这些皮肤保存在这台电脑上。选择要添加到个人资料的皮肤，它们添加后不带日期。</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -28060,20 +28238,20 @@ Are you sure?</source>
         <translation>启动时穿上 %1</translation>
     </message>
     <message>
-        <source>Press Play on one of these instances and Portal puts this outfit on first. It stays on afterwards.</source>
-        <translation>在其中任意一个实例上点击“开始游戏”，Portal 会先穿上这套装扮。之后也会一直穿着。</translation>
-    </message>
-    <message>
         <source>%1 instances</source>
         <translation>%1 个实例</translation>
     </message>
     <message>
-        <source>%1 goes on with %2</source>
-        <translation>启动 %2 时会穿上 %1</translation>
+        <source>Portal changes to this outfit when you launch one of these instances. You keep wearing it afterwards.</source>
+        <translation>启动其中任意一个实例时，Portal 会换上这套装扮。之后也会一直穿着。</translation>
     </message>
     <message>
-        <source>Press Play there and Portal puts it on your account first.</source>
-        <translation>在那里点击“开始游戏”，Portal 会先把它穿到你的账户上。</translation>
+        <source>%1 is worn when you launch %2</source>
+        <translation>启动 %2 时穿上 %1</translation>
+    </message>
+    <message>
+        <source>Portal changes your skin before the game starts.</source>
+        <translation>Portal 会在游戏启动前更换你的皮肤。</translation>
     </message>
     <message>
         <source>%1 is no longer tied to an instance</source>
@@ -28152,12 +28330,12 @@ Are you sure?</source>
         <translation>保存这套造型</translation>
     </message>
     <message>
-        <source>An outfit keeps a skin with its arm style and cape. Wear one in a click, or tie it to an instance so it goes on when that instance starts.</source>
-        <translation>装扮会把皮肤连同手臂样式和披风一起保存。一键即可穿上，或绑定到某个实例，在该实例启动时自动穿上。</translation>
+        <source>An outfit saves a skin with its arm style and cape. Wear it with one click, or automatically when you launch an instance.</source>
+        <translation>装扮会保存皮肤及其手臂样式和披风。可以一键穿上，也可以在启动某个实例时自动穿上。</translation>
     </message>
     <message>
-        <source>An outfit keeps a skin with its arm style and cape, so the whole look goes on in a click.</source>
-        <translation>装扮会把皮肤连同手臂样式和披风一起保存，一键就能换上整套造型。</translation>
+        <source>An outfit saves a skin with its arm style and cape, so you can wear them all with one click.</source>
+        <translation>装扮会保存皮肤及其手臂样式和披风，一键即可全部穿上。</translation>
     </message>
 </context>
 <context>
@@ -28167,24 +28345,24 @@ Are you sure?</source>
         <translation>添加 %1</translation>
     </message>
     <message>
-        <source>Takes out %1</source>
-        <translation>移除 %1</translation>
-    </message>
-    <message>
         <source>Changes %1</source>
         <translation>更改 %1</translation>
+    </message>
+    <message>
+        <source>Removes %1</source>
+        <translation>移除 %1</translation>
     </message>
     <message>
         <source>The pack has another version of it by now</source>
         <translation>整合包中现在已是它的另一个版本</translation>
     </message>
     <message>
-        <source>You changed this too. Making it a version uses this one.</source>
-        <translation>你也改了这一项。做成新版本时会以这里的为准。</translation>
+        <source>You changed this too. Publishing uses this one.</source>
+        <translation>你也改了这一项。发布后会以这里的为准。</translation>
     </message>
     <message>
-        <source>This was changed in the meantime too. Taking it in uses this one.</source>
-        <translation>这一项在此期间也被改过。采纳后会以这里的为准。</translation>
+        <source>This was changed in the meantime too. Accepting uses this one.</source>
+        <translation>这一项在此期间也被改过。接受后会以这里的为准。</translation>
     </message>
 </context>
 <context>
@@ -28194,44 +28372,44 @@ Are you sure?</source>
         <translation>你</translation>
     </message>
     <message>
-        <source>Somebody who has left</source>
+        <source>Someone who left</source>
         <translation>已退出的成员</translation>
+    </message>
+    <message>
+        <source>Declined</source>
+        <translation>已拒绝</translation>
+    </message>
+    <message>
+        <source>Withdrawn</source>
+        <translation>已撤回</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>拒绝</translation>
+    </message>
+    <message>
+        <source>Decline %1</source>
+        <translation>拒绝 %1</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>接受</translation>
+    </message>
+    <message>
+        <source>Accept %1</source>
+        <translation>接受 %1</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Withdraw</source>
+        <translation>撤回</translation>
     </message>
     <message>
         <source>In version %1</source>
         <translation>已加入版本 %1</translation>
-    </message>
-    <message>
-        <source>Left out</source>
-        <translation>未采纳</translation>
-    </message>
-    <message>
-        <source>Taken back</source>
-        <translation>已撤回</translation>
-    </message>
-    <message>
-        <source>Leave it out</source>
-        <translation>不采纳</translation>
-    </message>
-    <message>
-        <source>Leave out %1</source>
-        <translation>不采纳 %1 项</translation>
-    </message>
-    <message>
-        <source>Take it in</source>
-        <translation>采纳</translation>
-    </message>
-    <message>
-        <source>Take in %1</source>
-        <translation>采纳 %1 项</translation>
-    </message>
-    <message>
-        <source>Take back</source>
-        <translation>撤回</translation>
-    </message>
-    <message>
-        <source>Take it out</source>
-        <translation>移除</translation>
     </message>
     <message>
         <source>Everybody goes back to what the pack had before</source>
@@ -28245,36 +28423,12 @@ Are you sure?</source>
         <translation>你</translation>
     </message>
     <message>
-        <source>Somebody</source>
-        <translation>某人</translation>
-    </message>
-    <message>
         <source>You went back to version %1</source>
         <translation>你退回到了版本 %1</translation>
     </message>
     <message>
         <source>%1 went back to version %2</source>
         <translation>%1 退回到了版本 %2</translation>
-    </message>
-    <message>
-        <source>Your change was taken out</source>
-        <translation>你的更改已被移除</translation>
-    </message>
-    <message>
-        <source>%1&apos;s change was taken out</source>
-        <translation>%1 的更改已被移除</translation>
-    </message>
-    <message>
-        <source>%1&apos;s suggestion was left out</source>
-        <translation>%1 的建议未被采纳</translation>
-    </message>
-    <message>
-        <source>%1 took a suggestion back</source>
-        <translation>%1 撤回了一条建议</translation>
-    </message>
-    <message>
-        <source>Your suggestion was left out</source>
-        <translation>你的建议未被采纳</translation>
     </message>
     <message>
         <source>%1 more</source>
@@ -28290,28 +28444,12 @@ Are you sure?</source>
         <translation>%1 %2</translation>
     </message>
     <message>
-        <source>Looking after %1</source>
-        <translation>维护“%1”</translation>
-    </message>
-    <message>
-        <source>Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.</source>
-        <translation>你选择的好友可以对这个整合包提出更改建议。在你同意之前，什么都不会加入。</translation>
-    </message>
-    <message>
-        <source>Your friends suggest, you say yes, and everybody gets a new version.</source>
-        <translation>好友提建议，你来同意，然后大家都会收到新版本。</translation>
-    </message>
-    <message>
         <source>Everything your friends do to this pack is here, and you can undo it.</source>
         <translation>好友对这个整合包做的一切都在这里，你都可以撤销。</translation>
     </message>
     <message>
         <source>Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.</source>
         <translation>在你自己的实例中更改整合包，然后发送。大家下次游戏时就会收到，并会看到你的名字。</translation>
-    </message>
-    <message>
-        <source>Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.</source>
-        <translation>在你自己的实例中更改整合包，然后提出建议。%1 同意后，大家都会收到。</translation>
     </message>
     <message>
         <source>Its owner</source>
@@ -28350,24 +28488,12 @@ Are you sure?</source>
         <translation>整合包这样无法启动，所以还没有发给你的好友</translation>
     </message>
     <message>
-        <source>Putting it in</source>
-        <translation>正在放入</translation>
-    </message>
-    <message>
         <source>Send it again</source>
         <translation>重新发送</translation>
     </message>
     <message>
-        <source>Put it right</source>
-        <translation>去修复</translation>
-    </message>
-    <message>
         <source>Send it anyway</source>
         <translation>仍然发送</translation>
-    </message>
-    <message>
-        <source>Somebody changed the same thing meanwhile. Whose should count?</source>
-        <translation>在此期间有人改了同样的内容。以谁的为准？</translation>
     </message>
     <message>
         <source>Mine</source>
@@ -28378,20 +28504,12 @@ Are you sure?</source>
         <translation>以后再说</translation>
     </message>
     <message>
-        <source>Do it like this</source>
-        <translation>就这样处理</translation>
-    </message>
-    <message>
         <source>Back to version %1</source>
         <translation>退回到版本 %1</translation>
     </message>
     <message>
         <source>Looking at that version</source>
         <translation>正在查看该版本</translation>
-    </message>
-    <message>
-        <source>Your own copy is like that already, but it has not gone out to your friends.</source>
-        <translation>你自己的副本已经是这样了，但还没有发给你的好友。</translation>
     </message>
     <message>
         <source>The pack is like that already.</source>
@@ -28408,16 +28526,6 @@ Are you sure?</source>
     <message>
         <source>This goes to %1 as a suggestion.</source>
         <translation>这会作为建议发给 %1。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln changes your friends made since are taken out too.</source>
-        <translation>
-            <numerusform>你的好友在那之后做的 %Ln 项更改也会被移除。</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You changed something here that has not gone out yet. Mods go back too. Settings, and files that are not on Modrinth, go out with this version.</source>
-        <translation>你在这里有尚未发布的更改。Mod 也会一并退回。设置和不在 Modrinth 上的文件会随这个版本发布。</translation>
     </message>
     <message>
         <source>That version also had files that are not on Modrinth. Portal can&apos;t bring them back: %1</source>
@@ -28456,16 +28564,8 @@ Are you sure?</source>
         <translation>正在查看你的文件</translation>
     </message>
     <message>
-        <source>What you changed is on its way to %1.</source>
-        <translation>你的更改已发给 %1。</translation>
-    </message>
-    <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
         <translation>还没有更改。在此实例中添加、更新或关闭一个 Mod，然后再回来。</translation>
-    </message>
-    <message>
-        <source>Nothing has changed since you started looking after it together. From now on every version says who changed what.</source>
-        <translation>从你们一起维护到现在，还没有任何更改。以后每个版本都会注明谁改了什么。</translation>
     </message>
     <message>
         <source>Only plays</source>
@@ -28488,24 +28588,12 @@ Are you sure?</source>
         <translation>所有者</translation>
     </message>
     <message>
-        <source>%1 can then put mods from Modrinth on the PC of everybody who plays this pack, also while you are away. You hear about each change, and can undo it or take this back at any time.</source>
-        <translation>之后，%1 可以把 Modrinth 上的 Mod 装到每个玩这个整合包的人的电脑上，你不在时也可以。每次更改都会通知你，你可以随时撤销更改或收回这项权限。</translation>
-    </message>
-    <message>
         <source>Let %1 change it</source>
         <translation>允许 %1 更改</translation>
     </message>
     <message>
         <source>Not on Modrinth, so only the owner can add it: %1</source>
         <translation>不在 Modrinth 上，所以只有所有者才能添加：%1</translation>
-    </message>
-    <message>
-        <source>Why? Your friend reads this first</source>
-        <translation>为什么？好友会先看到这段话</translation>
-    </message>
-    <message>
-        <source>Waiting for your yes</source>
-        <translation>等待你同意</translation>
     </message>
     <message>
         <source>Waiting for %1</source>
@@ -28521,14 +28609,14 @@ Are you sure?</source>
         <translation>添加了 %1</translation>
     </message>
     <message>
-        <source>took out %1</source>
-        <comment>after You: You took out Sodium</comment>
-        <translation>移除了 %1</translation>
-    </message>
-    <message>
         <source>changed %1</source>
         <comment>after You: You changed Sodium</comment>
         <translation>更改了 %1</translation>
+    </message>
+    <message>
+        <source>removed %1</source>
+        <comment>after You: You took out Sodium</comment>
+        <translation>移除了 %1</translation>
     </message>
     <message>
         <source>added %1</source>
@@ -28536,30 +28624,13 @@ Are you sure?</source>
         <translation>添加了 %1</translation>
     </message>
     <message>
-        <source>took out %1</source>
-        <comment>after a name: Mia took out Sodium</comment>
-        <translation>移除了 %1</translation>
-    </message>
-    <message>
         <source>changed %1</source>
         <comment>after a name: Mia changed Sodium</comment>
         <translation>更改了 %1</translation>
     </message>
     <message>
-        <source>What changed in it was not written down</source>
-        <translation>没有记录其中更改了什么</translation>
-    </message>
-    <message>
         <source>Everybody has what you changed.</source>
         <translation>你的更改大家都有了。</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is waiting for you. Get that first, so your changes are to what everybody has.</source>
-        <translation>整合包有新版本在等你。先获取它，这样你的更改才会基于大家现有的版本。</translation>
-    </message>
-    <message>
-        <source>Why? Everybody can read this</source>
-        <translation>为什么？所有人都能看到</translation>
     </message>
     <message numerus="yes">
         <source>Send %Ln changes</source>
@@ -28577,51 +28648,13 @@ Are you sure?</source>
         <source>Ask %1 first</source>
         <translation>先问问 %1</translation>
     </message>
-    <message numerus="yes">
-        <source>You changed %Ln things here yourself. They go out in the same version as what you take in.</source>
-        <translation>
-            <numerusform>你自己在这里改了 %Ln 处。它们会和你采纳的更改一起在同一个版本中发布。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Everybody has these</source>
         <translation>大家已有这些更改</translation>
     </message>
     <message>
-        <source>Make it a version</source>
-        <translation>做成新版本</translation>
-    </message>
-    <message>
-        <source>Your own copy doesn&apos;t have them yet. Making it a version puts them there too.</source>
-        <translation>你自己的副本还没有这些更改。做成新版本后，你这里也会有。</translation>
-    </message>
-    <message>
-        <source>You started going back to an earlier version, and that has not gone out yet. Once your next version is out, nobody has these any more.</source>
-        <translation>你已开始退回到较早的版本，但还没有发布。你的下一个版本发布后，大家就不再有这些更改。</translation>
-    </message>
-    <message>
-        <source>Keep them</source>
-        <translation>保留</translation>
-    </message>
-    <message>
         <source>Your friends want different things for %1</source>
         <translation>你的好友对 %1 有不同的想法</translation>
-    </message>
-    <message>
-        <source>Somebody who has left</source>
-        <translation>已退出的成员</translation>
-    </message>
-    <message>
-        <source>Take this one</source>
-        <translation>采用这个</translation>
-    </message>
-    <message>
-        <source>The others are left out</source>
-        <translation>其他的不会被采纳</translation>
-    </message>
-    <message>
-        <source>Take in all %1</source>
-        <translation>全部采纳（%1 项）</translation>
     </message>
     <message>
         <source>What changed</source>
@@ -28636,12 +28669,153 @@ Are you sure?</source>
         <translation>退回到版本 %1</translation>
     </message>
     <message>
-        <source>Choose a friend under People, and what they suggest shows up here.</source>
+        <source>removed %1</source>
+        <comment>after a name: Mia took out Sodium</comment>
+        <translation>移除了 %1</translation>
+    </message>
+    <message>
+        <source>There&apos;s no record of what changed</source>
+        <translation>没有关于更改内容的记录</translation>
+    </message>
+    <message>
+        <source>Someone</source>
+        <translation>某人</translation>
+    </message>
+    <message>
+        <source>Your change was removed</source>
+        <translation>你的更改已被移除</translation>
+    </message>
+    <message>
+        <source>%1&apos;s change was removed</source>
+        <translation>%1 的更改已被移除</translation>
+    </message>
+    <message>
+        <source>Your suggestion was declined</source>
+        <translation>你的建议被拒绝了</translation>
+    </message>
+    <message>
+        <source>%1&apos;s suggestion was declined</source>
+        <translation>%1 的建议被拒绝了</translation>
+    </message>
+    <message>
+        <source>%1 withdrew a suggestion</source>
+        <translation>%1 撤回了一条建议</translation>
+    </message>
+    <message>
+        <source>Manage %1</source>
+        <translation>管理“%1”</translation>
+    </message>
+    <message>
+        <source>Friends you choose can suggest changes to this pack. You approve each change first.</source>
+        <translation>你选择的好友可以对这个整合包提出更改建议。每项更改都要先经过你同意。</translation>
+    </message>
+    <message>
+        <source>Your friends suggest changes. When you accept them, everyone gets a new version.</source>
+        <translation>好友会提出更改建议。你接受后，所有人都会收到新版本。</translation>
+    </message>
+    <message>
+        <source>Change the pack in your own instance, then suggest what you changed. If %1 accepts it, everyone gets it.</source>
+        <translation>在你自己的实例中更改整合包，然后将更改作为建议发出。如果 %1 接受，所有人都会收到。</translation>
+    </message>
+    <message>
+        <source>Adding the changes</source>
+        <translation>正在添加更改</translation>
+    </message>
+    <message>
+        <source>Open the instance</source>
+        <translation>打开实例</translation>
+    </message>
+    <message>
+        <source>Someone else changed the same thing. Which one do you want to use?</source>
+        <translation>有人改了同样的内容。要使用哪一个？</translation>
+    </message>
+    <message>
+        <source>Use these</source>
+        <translation>使用这些</translation>
+    </message>
+    <message>
+        <source>Your own copy is already like that, but your friends don&apos;t have it yet.</source>
+        <translation>你自己的副本已经是这样了，但你的好友还没有。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes your friends made since then are removed too.</source>
+        <translation>
+            <numerusform>你的好友在那之后做的 %Ln 项更改也会被移除。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You have changes here that you haven&apos;t sent yet. Mods go back too. Settings, and files that aren&apos;t on Modrinth, are sent with this version.</source>
+        <translation>你在这里有尚未发布的更改。Mod 也会一并退回。设置和不在 Modrinth 上的文件会随这个版本发布。</translation>
+    </message>
+    <message>
+        <source>Your changes were sent to %1.</source>
+        <translation>你的更改已发给 %1。</translation>
+    </message>
+    <message>
+        <source>There&apos;s a newer version of the pack. Update first, so your changes are based on it.</source>
+        <translation>整合包有更新的版本。先更新，这样你的更改才会基于新版本。</translation>
+    </message>
+    <message>
+        <source>Reason (everyone can read this)</source>
+        <translation>原因（所有人都能看到）</translation>
+    </message>
+    <message>
+        <source>Reason (your friend reads this first)</source>
+        <translation>原因（好友会先看到）</translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln things here yourself. They&apos;re sent in the same version as the changes you accept.</source>
+        <translation>
+            <numerusform>你自己在这里改了 %Ln 处。它们会和你接受的更改一起在同一个版本中发布。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Publish as a version</source>
+        <translation>发布为新版本</translation>
+    </message>
+    <message>
+        <source>Your own copy doesn&apos;t have them yet. Publishing them as a version adds them there too.</source>
+        <translation>你自己的副本还没有这些更改。发布为新版本后，你这里也会有。</translation>
+    </message>
+    <message>
+        <source>You started going back to an earlier version but haven&apos;t sent it yet. After your next version, nobody has these changes any more.</source>
+        <translation>你已开始退回到较早的版本，但还没有发布。你的下一个版本发布后，所有人都不会再有这些更改。</translation>
+    </message>
+    <message>
+        <source>Keep the changes</source>
+        <translation>保留更改</translation>
+    </message>
+    <message>
+        <source>Someone who left</source>
+        <translation>已退出的成员</translation>
+    </message>
+    <message>
+        <source>Use this one</source>
+        <translation>使用这个</translation>
+    </message>
+    <message>
+        <source>The others are declined</source>
+        <translation>其他的会被拒绝</translation>
+    </message>
+    <message>
+        <source>Waiting for your approval</source>
+        <translation>等待你同意</translation>
+    </message>
+    <message>
+        <source>Accept all %1</source>
+        <translation>全部接受（%1 项）</translation>
+    </message>
+    <message>
+        <source>Choose a friend under People. Their suggestions show up here.</source>
         <translation>在“成员”中选择一位好友，对方的建议就会显示在这里。</translation>
     </message>
     <message>
-        <source>A test is an instance of its own beside the pack, with your settings and without your worlds. Only those who press Try it get it.</source>
-        <translation>测试版是整合包之外的独立实例，带有你的设置，但不含你的世界。只有点击“试一试”的人才会获得它。</translation>
+        <source>Nothing has changed since you started managing it together. From now on, every version shows who changed what.</source>
+        <translation>从你们开始一起管理到现在，还没有任何更改。从现在起，每个版本都会显示谁改了什么。</translation>
+    </message>
+    <message>
+        <source>A test is a separate instance of the pack, with your settings and without your worlds. Only people who press Try it get it.</source>
+        <translation>测试版是整合包的独立实例，带有你的设置，但不含你的世界。只有点击“试一试”的人才会获得它。</translation>
     </message>
     <message>
         <source>What do you want to try?</source>
@@ -28694,12 +28868,28 @@ Are you sure?</source>
         <translation>目前与版本 %1 相同。</translation>
     </message>
     <message>
-        <source>Your test instance goes to the bin with the worlds you made in it. The pack and its worlds stay as they are.</source>
-        <translation>你的测试实例和你在其中创建的世界会一起移到回收站。整合包和它的世界保持不变。</translation>
+        <source>Your test instance and the worlds you made in it go to the recycle bin. The pack and its worlds aren&apos;t changed.</source>
+        <translation>你的测试实例和你在其中创建的世界会移到回收站。整合包和它的世界不会改变。</translation>
     </message>
     <message>
-        <source>Stay in it</source>
-        <translation>留下</translation>
+        <source>End test</source>
+        <translation>结束测试</translation>
+    </message>
+    <message>
+        <source>Add to the pack</source>
+        <translation>添加到整合包</translation>
+    </message>
+    <message>
+        <source>Suggest for the pack</source>
+        <translation>建议加入整合包</translation>
+    </message>
+    <message>
+        <source>%1 can then put mods from Modrinth on the PC of everyone who plays this pack, even while you&apos;re away. You&apos;re told about each change, and can undo it or remove this permission at any time.</source>
+        <translation>之后，%1 可以把 Modrinth 上的 Mod 安装到每个玩这个整合包的人的电脑上，你不在时也可以。每次更改都会通知你，你可以随时撤销更改或取消这项权限。</translation>
+    </message>
+    <message>
+        <source>Stop managing it</source>
+        <translation>不再管理</translation>
     </message>
     <message>
         <source>Leave the test</source>
@@ -28710,20 +28900,8 @@ Are you sure?</source>
         <translation>退出</translation>
     </message>
     <message>
-        <source>Drop it</source>
-        <translation>结束测试</translation>
-    </message>
-    <message>
         <source>The test ends. Instances made for it stay until they are deleted.</source>
         <translation>测试会结束。为它创建的实例会保留，直到被删除。</translation>
-    </message>
-    <message>
-        <source>Put it in the pack</source>
-        <translation>加入整合包</translation>
-    </message>
-    <message>
-        <source>Suggest it for the pack</source>
-        <translation>建议加入整合包</translation>
     </message>
     <message>
         <source>Open</source>
@@ -28742,12 +28920,12 @@ Are you sure?</source>
         <translation>没有叫这个名字的好友</translation>
     </message>
     <message>
-        <source>Add friends on the Friends page first. Only they can look after a pack with you.</source>
-        <translation>先在“好友”页面添加好友。只有好友才能和你一起维护整合包。</translation>
-    </message>
-    <message>
         <source>Nobody else yet.</source>
         <translation>还没有其他人。</translation>
+    </message>
+    <message>
+        <source>Add friends on the Friends page first. Only friends can manage a pack with you.</source>
+        <translation>先在“好友”页面添加好友。只有好友才能和你一起管理整合包。</translation>
     </message>
     <message>
         <source>Those you chose find this in Portal once they have your next version of the pack.</source>
@@ -28764,10 +28942,6 @@ Are you sure?</source>
     <message>
         <source>Asks %1 to show you how the pack runs there</source>
         <translation>请求 %1 让你看看整合包在对方那里的运行情况</translation>
-    </message>
-    <message>
-        <source>Stop looking after it</source>
-        <translation>不再维护</translation>
     </message>
     <message>
         <source>See the update</source>
@@ -28854,8 +29028,8 @@ Are you sure?</source>
         <translation>已邀请 %1 加入 %2</translation>
     </message>
     <message>
-        <source>It shows in their Portal, and waits there if they are away.</source>
-        <translation>邀请会显示在对方的 Portal 中，对方不在时也会一直保留。</translation>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>对方下次在线时会在 Portal 中看到。</translation>
     </message>
     <message>
         <source>Share an instance</source>
@@ -28924,40 +29098,8 @@ Are you sure?</source>
         <translation>整合包已在你的游戏库中，但文件没有下载完。最新版本是 %1。</translation>
     </message>
     <message>
-        <source>You said no to these changes, so Play leaves the pack alone. You can still bring them in here.</source>
-        <translation>你拒绝了这些更改，所以“开始游戏”不会改动整合包。你仍然可以在这里装上它们。</translation>
-    </message>
-    <message>
-        <source>%1 changed the pack. %2 allows that. It comes in the next time you play, or update now and look it over first.</source>
-        <translation>%1 更改了整合包，%2 允许对方这样做。下次游戏时会自动装上，也可以现在更新，先看一看。</translation>
-    </message>
-    <message>
         <source>A friend</source>
         <translation>一位好友</translation>
-    </message>
-    <message>
-        <source>You said no to version %1, so Play leaves it alone. You can still bring it in here.</source>
-        <translation>你拒绝了版本 %1，所以“开始游戏”不会安装它。你仍然可以在这里安装。</translation>
-    </message>
-    <message>
-        <source>%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.</source>
-        <translation>%1 %3推送了版本 %2。下次游戏时会自动装上，也可以现在更新，先看一看。</translation>
-    </message>
-    <message>
-        <source>%1 changed something since, which is in it too.</source>
-        <translation>之后 %1 又做了更改，也包含在内。</translation>
-    </message>
-    <message>
-        <source>%1 pushed version %2. It comes in the next time you play, or update now and look it over first.</source>
-        <translation>%1 推送了版本 %2。下次游戏时会自动装上，也可以现在更新，先看一看。</translation>
-    </message>
-    <message>
-        <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
-        <translation>这个整合包已不再与你共享，或者所有者已将它撤下。它不会再有更新。实例和你的世界都会保留。</translation>
-    </message>
-    <message>
-        <source>You are on version %1. Whether there is a newer one could not be found out just now.</source>
-        <translation>你使用的是版本 %1。暂时无法确定是否有更新的版本。</translation>
     </message>
     <message>
         <source>You are on version %1. A newer one is still being uploaded.</source>
@@ -28988,10 +29130,6 @@ Are you sure?</source>
         <translation>可选 Mod</translation>
     </message>
     <message>
-        <source>%1 left these up to you. You can change your mind later.</source>
-        <translation>%1 把这些交给你决定。之后可以随时改主意。</translation>
-    </message>
-    <message>
         <source>New choice</source>
         <translation>新选项</translation>
     </message>
@@ -29012,16 +29150,12 @@ Are you sure?</source>
         <translation>退出整合包</translation>
     </message>
     <message>
-        <source>The owner&apos;s settings come along. You are asked before any of them change.</source>
-        <translation>所有者的设置也会一并带来。更改任何设置之前都会先问你。</translation>
-    </message>
-    <message>
-        <source>Look after it together</source>
-        <translation>一起维护</translation>
-    </message>
-    <message>
         <source>Changes and tests</source>
         <translation>更改与测试版</translation>
+    </message>
+    <message>
+        <source>Manage together</source>
+        <translation>一起管理</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -29036,20 +29170,12 @@ Are you sure?</source>
         <translation>打开实例</translation>
     </message>
     <message>
-        <source>What this version brings and replaces</source>
-        <translation>这个版本新增和替换的内容</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
         <source>Update now</source>
-        <translation>现在升级</translation>
-    </message>
-    <message>
-        <source>Do not update</source>
-        <translation>不更新</translation>
+        <translation>立即更新</translation>
     </message>
     <message>
         <source>Ready to play with everyone again.</source>
@@ -29091,11 +29217,59 @@ Are you sure?</source>
             <numerusform>这个整合包里有 %Ln 人</numerusform>
         </translation>
     </message>
+    <message>
+        <source>You declined these changes, so Play doesn&apos;t add them. You can still add them here.</source>
+        <translation>你拒绝了这些更改，所以“开始游戏”不会添加它们。你仍然可以在这里添加。</translation>
+    </message>
+    <message>
+        <source>%1 changed the pack, and %2 allows that. It installs the next time you play. Update now to see the changes first.</source>
+        <translation>%1 更改了整合包，%2 允许对方这样做。更改会在你下次游戏时安装。要先查看更改，可以现在更新。</translation>
+    </message>
+    <message>
+        <source>You declined version %1, so Play doesn&apos;t install it. You can still install it here.</source>
+        <translation>你拒绝了版本 %1，所以“开始游戏”不会安装它。你仍然可以在这里安装。</translation>
+    </message>
+    <message>
+        <source>%1 pushed version %2 %3. It installs the next time you play. Update now to see the changes first.</source>
+        <translation>%1 %3推送了版本 %2。它会在你下次游戏时安装。要先查看更改，可以现在更新。</translation>
+    </message>
+    <message>
+        <source>It also includes changes from %1.</source>
+        <translation>还包含 %1 的更改。</translation>
+    </message>
+    <message>
+        <source>%1 pushed version %2. It installs the next time you play. Update now to see the changes first.</source>
+        <translation>%1 推送了版本 %2。它会在你下次游戏时安装。要先查看更改，可以现在更新。</translation>
+    </message>
+    <message>
+        <source>This pack is no longer shared with you, so it won&apos;t get updates. You keep the instance and your worlds.</source>
+        <translation>这个整合包已不再与你共享，所以不会再收到更新。实例和你的世界都会保留。</translation>
+    </message>
+    <message>
+        <source>You are on version %1. Portal couldn&apos;t check for a newer one.</source>
+        <translation>你使用的是版本 %1。Portal 无法检查是否有更新的版本。</translation>
+    </message>
+    <message>
+        <source>%1 made these optional. You can change this later.</source>
+        <translation>%1 将这些设为可选。你可以稍后更改。</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln files are not from Modrinth. You are asked about them next.</source>
         <translation>
             <numerusform>有 %Ln 个文件不是来自 Modrinth，接下来会逐一询问你。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This update includes the owner&apos;s settings. You&apos;ll be asked before any of yours change.</source>
+        <translation>此更新包含所有者的设置。更改你的任何设置之前都会先询问你。</translation>
+    </message>
+    <message>
+        <source>What this version adds and replaces</source>
+        <translation>这个版本新增和替换的内容</translation>
+    </message>
+    <message>
+        <source>Don&apos;t update</source>
+        <translation>不更新</translation>
     </message>
 </context>
 <context>
@@ -29230,8 +29404,8 @@ Are you sure?</source>
         <translation>游戏启动后关闭 Portal</translation>
     </message>
     <message>
-        <source>Where instances live</source>
-        <translation>实例存放位置</translation>
+        <source>Instance folders</source>
+        <translation>实例文件夹</translation>
     </message>
     <message>
         <source>Theme</source>
@@ -29362,106 +29536,7 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>PeopleLinks</name>
-    <message>
-        <source>Building</source>
-        <translation>建造</translation>
-    </message>
-    <message>
-        <source>building</source>
-        <translation>建造</translation>
-    </message>
-    <message>
-        <source>Redstone</source>
-        <translation>红石</translation>
-    </message>
-    <message>
-        <source>redstone</source>
-        <translation>红石</translation>
-    </message>
-    <message>
-        <source>Exploring</source>
-        <translation>探索</translation>
-    </message>
-    <message>
-        <source>exploring</source>
-        <translation>探索</translation>
-    </message>
-    <message>
-        <source>Fighting</source>
-        <translation>战斗</translation>
-    </message>
-    <message>
-        <source>fighting</source>
-        <translation>战斗</translation>
-    </message>
-    <message>
-        <source>Farming</source>
-        <translation>种田</translation>
-    </message>
-    <message>
-        <source>farming</source>
-        <translation>种田</translation>
-    </message>
-    <message>
-        <source>Speedrunning</source>
-        <translation>速通</translation>
-    </message>
-    <message>
-        <source>speedrunning</source>
-        <translation>速通</translation>
-    </message>
-    <message>
-        <source>Making mods</source>
-        <translation>制作 Mod</translation>
-    </message>
-    <message>
-        <source>making mods</source>
-        <translation>制作 Mod</translation>
-    </message>
-    <message>
-        <source>Running servers</source>
-        <translation>开服务器</translation>
-    </message>
-    <message>
-        <source>running servers</source>
-        <translation>开服务器</translation>
-    </message>
-    <message>
-        <source>Roleplay</source>
-        <translation>角色扮演</translation>
-    </message>
-    <message>
-        <source>roleplay</source>
-        <translation>角色扮演</translation>
-    </message>
-    <message>
-        <source>Collecting</source>
-        <translation>收集</translation>
-    </message>
-    <message>
-        <source>collecting</source>
-        <translation>收集</translation>
-    </message>
-    <message>
-        <source>Into %1</source>
-        <translation>喜欢%1</translation>
-    </message>
-    <message>
-        <source>Into %1 and %2</source>
-        <translation>喜欢%1和%2</translation>
-    </message>
-</context>
-<context>
     <name>PeopleWords</name>
-    <message>
-        <source>%1 billion</source>
-        <translation>%1 十亿</translation>
-    </message>
-    <message>
-        <source>%1 million</source>
-        <translation>%1 百万</translation>
-    </message>
     <message>
         <source>Under an hour</source>
         <translation>不到一小时</translation>
@@ -29492,7 +29567,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from London to Paris</source>
-        <translation>从伦敦到巴黎 %1 趟</translation>
+        <translation>从伦敦到巴黎距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from London to Paris</source>
@@ -29508,7 +29583,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from Paris to Berlin</source>
-        <translation>从巴黎到柏林 %1 趟</translation>
+        <translation>从巴黎到柏林距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from Paris to Berlin</source>
@@ -29524,7 +29599,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from Berlin to Rome</source>
-        <translation>从柏林到罗马 %1 趟</translation>
+        <translation>从柏林到罗马距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from Berlin to Rome</source>
@@ -29540,7 +29615,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from New York to Los Angeles</source>
-        <translation>从纽约到洛杉矶 %1 趟</translation>
+        <translation>从纽约到洛杉矶距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from New York to Los Angeles</source>
@@ -29556,7 +29631,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from London to Tokyo</source>
-        <translation>从伦敦到东京 %1 趟</translation>
+        <translation>从伦敦到东京距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from London to Tokyo</source>
@@ -29580,7 +29655,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times to the Moon</source>
-        <translation>到月球 %1 趟</translation>
+        <translation>地球到月球距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from here to the Moon</source>
@@ -29591,12 +29666,8 @@ Are you sure?</source>
         <translation>挖掘的方块</translation>
     </message>
     <message>
-        <source>A tunnel you could walk %1 km through</source>
-        <translation>一条能走 %1 公里的隧道</translation>
-    </message>
-    <message>
-        <source>%1 double chests, full to the lid</source>
-        <translation>能装满 %1 个大箱子</translation>
+        <source>Given automatically</source>
+        <translation>自动颁发</translation>
     </message>
     <message>
         <source>blocks placed</source>
@@ -29611,56 +29682,12 @@ Are you sure?</source>
         <translation>一堵三格高、%1 公里长的墙</translation>
     </message>
     <message>
-        <source>%1 double chests, emptied</source>
-        <translation>搬空了 %1 个大箱子</translation>
-    </message>
-    <message>
-        <source>things made by hand</source>
-        <translation>亲手制作的物品</translation>
-    </message>
-    <message>
         <source>on foot</source>
         <translation>步行</translation>
     </message>
     <message>
-        <source>on wings</source>
-        <translation>鞘翅飞行</translation>
-    </message>
-    <message>
         <source>by boat</source>
         <translation>乘船</translation>
-    </message>
-    <message>
-        <source>on rails and hooves</source>
-        <translation>乘矿车和骑乘</translation>
-    </message>
-    <message>
-        <source>under water</source>
-        <translation>水下行进</translation>
-    </message>
-    <message>
-        <source>monsters beaten</source>
-        <translation>击败的怪物</translation>
-    </message>
-    <message>
-        <source>fish landed</source>
-        <translation>钓到的鱼</translation>
-    </message>
-    <message>
-        <source>%1 double chests of them</source>
-        <translation>能装 %1 个大箱子</translation>
-    </message>
-    <message>
-        <source>animals raised</source>
-        <translation>繁殖的动物</translation>
-    </message>
-    <message>
-        <source>deals with villagers</source>
-        <translation>与村民的交易</translation>
-    </message>
-    <message>
-        <source>things enchanted</source>
-        <translation>附魔的物品</translation>
     </message>
     <message>
         <source>nights slept through</source>
@@ -29675,16 +29702,8 @@ Are you sure?</source>
         <translation>登上珠穆朗玛峰 %1 次</translation>
     </message>
     <message>
-        <source>villages defended</source>
-        <translation>守护的村庄</translation>
-    </message>
-    <message>
         <source>advancements</source>
         <translation>进度</translation>
-    </message>
-    <message>
-        <source>times back on their feet</source>
-        <translation>重新站起来的次数</translation>
     </message>
     <message>
         <source>%1 km</source>
@@ -29701,10 +29720,6 @@ Are you sure?</source>
     <message>
         <source>First Nether trip</source>
         <translation>首次前往下界</translation>
-    </message>
-    <message>
-        <source>First sight of the End</source>
-        <translation>首次见到末地</translation>
     </message>
     <message>
         <source>First dragon</source>
@@ -29743,6 +29758,22 @@ Are you sure?</source>
         <translation>自 %1 起就在这里</translation>
     </message>
     <message>
+        <source>One of the first players on Portal.</source>
+        <translation>最早使用 Portal 的玩家之一。</translation>
+    </message>
+    <message>
+        <source>For the first players to join Portal. Only available for a limited time.</source>
+        <translation>颁发给最早加入 Portal 的玩家。仅在限定时间内可获得。</translation>
+    </message>
+    <message>
+        <source>For every year on Portal.</source>
+        <translation>在 Portal 上每满一年都会获得。</translation>
+    </message>
+    <message>
+        <source>Given automatically after a year on Portal, and updated every year.</source>
+        <translation>加入 Portal 满一年时自动颁发，之后每年更新。</translation>
+    </message>
+    <message>
         <source>Curator</source>
         <translation>鉴赏家</translation>
     </message>
@@ -29751,12 +29782,32 @@ Are you sure?</source>
         <translation>为“发现”制作合集。</translation>
     </message>
     <message>
+        <source>Given by the Portal team. Curators can make collections on Portal&apos;s website.</source>
+        <translation>由 Portal 团队颁发。鉴赏家可以在 Portal 网站上制作合集。</translation>
+    </message>
+    <message>
+        <source>Report a bug and help get it fixed.</source>
+        <translation>报告 Bug 并帮助修复它。</translation>
+    </message>
+    <message>
+        <source>Helped translate Portal.</source>
+        <translation>帮助翻译了 Portal。</translation>
+    </message>
+    <message>
         <source>Tries new versions of Portal before everybody else.</source>
         <translation>比其他人更早试用 Portal 的新版本。</translation>
     </message>
     <message>
         <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
         <translation>帮忙测试 Portal。有了这枚徽章，你可以在设置里选择抢先版本。</translation>
+    </message>
+    <message>
+        <source>Found a security problem and reported it privately.</source>
+        <translation>发现了安全问题并私下报告。</translation>
+    </message>
+    <message>
+        <source>Find a security problem in Portal and report it only to the Portal team.</source>
+        <translation>发现 Portal 的安全问题，并且只报告给 Portal 团队。</translation>
     </message>
     <message>
         <source>A badge</source>
@@ -29771,36 +29822,84 @@ Are you sure?</source>
         <translation>自%1起</translation>
     </message>
     <message>
+        <source>A tunnel %1 km long</source>
+        <translation>一条 %1 公里长的隧道</translation>
+    </message>
+    <message>
+        <source>%1 full double chests</source>
+        <translation>装满 %1 个大箱子</translation>
+    </message>
+    <message>
+        <source>%1 double chests of blocks</source>
+        <translation>能装满 %1 个大箱子的方块</translation>
+    </message>
+    <message>
+        <source>items crafted</source>
+        <translation>制作的物品</translation>
+    </message>
+    <message>
+        <source>with elytra</source>
+        <translation>鞘翅飞行</translation>
+    </message>
+    <message>
+        <source>riding</source>
+        <translation>骑乘</translation>
+    </message>
+    <message>
+        <source>swimming</source>
+        <translation>游泳</translation>
+    </message>
+    <message>
+        <source>monsters killed</source>
+        <translation>击败的怪物</translation>
+    </message>
+    <message>
+        <source>fish caught</source>
+        <translation>钓到的鱼</translation>
+    </message>
+    <message>
+        <source>%1 double chests of fish</source>
+        <translation>能装满 %1 个大箱子的鱼</translation>
+    </message>
+    <message>
+        <source>animals bred</source>
+        <translation>繁殖的动物</translation>
+    </message>
+    <message>
+        <source>villager trades</source>
+        <translation>与村民的交易</translation>
+    </message>
+    <message>
+        <source>items enchanted</source>
+        <translation>附魔的物品</translation>
+    </message>
+    <message>
+        <source>raids won</source>
+        <translation>获胜的袭击</translation>
+    </message>
+    <message>
+        <source>deaths</source>
+        <translation>死亡次数</translation>
+    </message>
+    <message>
+        <source>First End trip</source>
+        <translation>首次前往末地</translation>
+    </message>
+    <message>
         <source>Works on Portal.</source>
-        <translation>参与制作 Portal。</translation>
+        <translation>参与开发 Portal。</translation>
     </message>
     <message>
         <source>Only for the people who make Portal. It always shows, so nobody can pretend to be one.</source>
         <translation>只属于制作 Portal 的人。它始终显示，所以没有人能冒充。</translation>
     </message>
     <message>
-        <source>Was here before almost anybody else.</source>
-        <translation>几乎比所有人都更早来到这里。</translation>
-    </message>
-    <message>
-        <source>For the first players to join Portal. Once that time is over, nobody new can get it.</source>
-        <translation>颁发给最早加入 Portal 的玩家。这段时间过后，就无法再获得。</translation>
-    </message>
-    <message>
         <source>Years on Portal</source>
         <translation>Portal 周年</translation>
     </message>
     <message>
-        <source>A candle for being here this long.</source>
-        <translation>在这里待了这么久，点上一支蜡烛。</translation>
-    </message>
-    <message>
         <source>Reached in %1</source>
         <translation>达成于 %1</translation>
-    </message>
-    <message>
-        <source>Comes by itself when you have been on Portal for a year, and counts on every year after.</source>
-        <translation>加入 Portal 满一年时自动获得，之后每年累计。</translation>
     </message>
     <message>
         <source>Creator</source>
@@ -29831,10 +29930,6 @@ Are you sure?</source>
         <translation>做出成为 Portal 一部分的东西。</translation>
     </message>
     <message>
-        <source>The Portal team gives it by hand. Whoever has it can make collections on Portal&apos;s website.</source>
-        <translation>由 Portal 团队亲自颁发。拥有它的人可以在 Portal 网站上制作合集。</translation>
-    </message>
-    <message>
         <source>Bug hunter</source>
         <translation>Bug 猎人</translation>
     </message>
@@ -29843,16 +29938,8 @@ Are you sure?</source>
         <translation>发现了 Bug，并帮助修复了它。</translation>
     </message>
     <message>
-        <source>Report a bug well enough that it gets fixed because of you.</source>
-        <translation>把 Bug 报告得足够清楚，让它因你而得到修复。</translation>
-    </message>
-    <message>
         <source>Translator</source>
         <translation>译者</translation>
-    </message>
-    <message>
-        <source>Helped Portal speak another language.</source>
-        <translation>帮助 Portal 说另一种语言。</translation>
     </message>
     <message>
         <source>Translate Portal, or make a translation better.</source>
@@ -29867,14 +29954,6 @@ Are you sure?</source>
         <translation>锁匠</translation>
     </message>
     <message>
-        <source>Found a weak spot and told us privately, so it could be fixed.</source>
-        <translation>发现了安全弱点并私下告诉我们，让它得以修复。</translation>
-    </message>
-    <message>
-        <source>Find a way around Portal&apos;s security, and tell the Portal team and nobody else.</source>
-        <translation>找到绕过 Portal 安全防护的方法，并且只告诉 Portal 团队。</translation>
-    </message>
-    <message>
         <source>1 year on Portal</source>
         <translation>Portal 1 周年</translation>
     </message>
@@ -29886,7 +29965,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>One candle for every year.</source>
-        <translation>每一年，一支蜡烛。</translation>
+        <translation>每年一支蜡烛。</translation>
     </message>
     <message>
         <source>Portal team only</source>
@@ -29907,10 +29986,6 @@ Are you sure?</source>
     <message>
         <source>Ask for it here</source>
         <translation>在这里申请</translation>
-    </message>
-    <message>
-        <source>Comes by itself</source>
-        <translation>自动获得</translation>
     </message>
     <message>
         <source>Playing since %1</source>
@@ -30289,12 +30364,12 @@ Are you sure?</source>
         <translation>它的 Mod 还没有适用于这个版本的</translation>
     </message>
     <message>
-        <source>The version of this instance changed, and mods its worlds are built with did not come along. A world you open now loses what it has from them.</source>
-        <translation>此实例的版本变了，而它的世界所依赖的一些 Mod 没有一起过来。现在打开世界，会丢失其中来自这些 Mod 的内容。</translation>
+        <source>This instance&apos;s version changed, but some mods its worlds use weren&apos;t updated. If you open a world now, it loses everything from those mods.</source>
+        <translation>此实例的版本变了，但它的世界使用的一些 Mod 没有更新。如果现在打开世界，会丢失来自这些 Mod 的所有内容。</translation>
     </message>
     <message>
-        <source>Bring them</source>
-        <translation>带过来</translation>
+        <source>Update them</source>
+        <translation>更新它们</translation>
     </message>
     <message>
         <source>Not enough free memory</source>
@@ -30348,8 +30423,8 @@ Are you sure?</source>
         <translation>按现状开始游戏</translation>
     </message>
     <message>
-        <source>Waiting for you</source>
-        <translation>等待你的操作</translation>
+        <source>Waiting for your answer</source>
+        <translation>等待你的回复</translation>
     </message>
     <message>
         <source>Play without the update</source>
@@ -30445,8 +30520,8 @@ Are you sure?</source>
         <translation>暂时无法检查 %1</translation>
     </message>
     <message>
-        <source>Microsoft gave no useful answer. The saved sign-in is kept; try again in a few minutes.</source>
-        <translation>Microsoft 没有给出有效的响应。已保存的登录会保留；几分钟后再试。</translation>
+        <source>Something went wrong at Microsoft. Your saved sign-in is kept. Try again in a few minutes.</source>
+        <translation>Microsoft 那边出了问题。已保存的登录会保留。几分钟后再试。</translation>
     </message>
     <message>
         <source>%1 needs to sign in again</source>
@@ -30666,28 +30741,40 @@ Are you sure?</source>
         <translation>代理没有放行</translation>
     </message>
     <message>
-        <source>Everything answers, but slowly</source>
-        <translation>都有响应，但很慢</translation>
+        <source>Portal can reach everything it needs. If a download failed, try it again.</source>
+        <translation>Portal 可以连接到所需的一切服务。如果有下载失败，再试一次。</translation>
+    </message>
+    <message>
+        <source>Connect to Wi-Fi or plug in a cable. You can still play what&apos;s installed.</source>
+        <translation>连接 Wi-Fi 或插上网线。已安装的内容仍然可以玩。</translation>
+    </message>
+    <message>
+        <source>The usual cause is an antivirus that scans HTTPS, or a school or work network that monitors traffic. Turn that scanning off, or try another network.</source>
+        <translation>常见原因是杀毒软件在扫描 HTTPS，或者学校、公司的网络在监控流量。关闭这项扫描，或换一个网络试试。</translation>
+    </message>
+    <message>
+        <source>No internet connection</source>
+        <translation>没有网络连接</translation>
+    </message>
+    <message>
+        <source>This PC is on a network, but nothing gets through. Restart your router, and check whether a firewall or VPN is blocking Portal.</source>
+        <translation>这台电脑已连接网络，但什么都连不通。重启路由器，并检查是否有防火墙或 VPN 拦截了 Portal。</translation>
     </message>
     <message>
         <source>Downloads will work and take longer. Another download on your network, or weak Wi-Fi, is the usual reason.</source>
         <translation>下载可以进行，但会更慢。通常是因为网络中有其他下载，或 Wi-Fi 信号弱。</translation>
     </message>
     <message>
+        <source>Your connection is slow</source>
+        <translation>你的网络连接较慢</translation>
+    </message>
+    <message>
         <source>Your connection works</source>
         <translation>你的网络连接正常</translation>
     </message>
     <message>
-        <source>Every service Portal needs answered. If a download failed a moment ago, try it again.</source>
-        <translation>Portal 需要的所有服务都有响应。如果刚才有下载失败，再试一次。</translation>
-    </message>
-    <message>
         <source>This PC is not on a network</source>
         <translation>这台电脑没有连接网络</translation>
-    </message>
-    <message>
-        <source>Connect to Wi-Fi or plug in a cable. What is installed still plays.</source>
-        <translation>连接 Wi-Fi 或插上网线。已安装的内容仍然可以玩。</translation>
     </message>
     <message>
         <source>This network wants you to sign in first</source>
@@ -30698,12 +30785,12 @@ Are you sure?</source>
         <translation>在浏览器中打开任意网站，在那里登录，然后重新检查。</translation>
     </message>
     <message>
-        <source>The proxy does not let Portal through</source>
-        <translation>代理不放行 Portal</translation>
-    </message>
-    <message>
         <source>Check its address and sign-in under Proxy, or choose None there.</source>
         <translation>在“代理服务器”下检查它的地址和登录信息，或在那里选择“无”。</translation>
+    </message>
+    <message>
+        <source>The proxy is blocking Portal</source>
+        <translation>代理拦截了 Portal</translation>
     </message>
     <message>
         <source>This PC&apos;s clock is wrong</source>
@@ -30720,24 +30807,12 @@ Are you sure?</source>
         <translation>安全连接被拒绝</translation>
     </message>
     <message>
-        <source>Usually an antivirus that scans HTTPS, or a school or work network that reads along. Turn that scanning off, or try another network.</source>
-        <translation>通常是因为杀毒软件在扫描 HTTPS，或者学校、公司的网络在查看流量。关闭这项扫描，或换一个网络试试。</translation>
-    </message>
-    <message>
         <source>No server&apos;s address can be found</source>
         <translation>找不到任何服务器的地址</translation>
     </message>
     <message>
         <source>The DNS server does not answer. Restart your router, or choose another DNS server in your system&apos;s network settings.</source>
         <translation>DNS 服务器没有响应。重启路由器，或在系统的网络设置中更换 DNS 服务器。</translation>
-    </message>
-    <message>
-        <source>Nothing answers</source>
-        <translation>全都没有响应</translation>
-    </message>
-    <message>
-        <source>This PC is on a network, but nothing gets through. Restart your router, and see whether a firewall or VPN is holding Portal back.</source>
-        <translation>这台电脑已连接网络，但什么都连不通。重启路由器，再看看是不是防火墙或 VPN 拦住了 Portal。</translation>
     </message>
     <message>
         <source>%1: no answer</source>
@@ -30793,7 +30868,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This build is packed in a way Portal does not know how to unpack.</source>
-        <translation>这个版本的打包方式 Portal 不知道如何解压。</translation>
+        <translation>Portal 不支持这个版本的压缩格式，无法解压。</translation>
     </message>
     <message>
         <source>Install Java</source>
@@ -30808,8 +30883,8 @@ Are you sure?</source>
         <translation>正在解压</translation>
     </message>
     <message>
-        <source>it stopped</source>
-        <translation>已中断</translation>
+        <source>it was stopped</source>
+        <translation>已被停止</translation>
     </message>
     <message>
         <source>The download finished, but there was no Java program in it.</source>
@@ -30836,12 +30911,12 @@ Are you sure?</source>
         <translation>%1 已就绪</translation>
     </message>
     <message>
-        <source>Play to see whether that was it.</source>
-        <translation>玩一下，看看问题是否出在这里。</translation>
-    </message>
-    <message>
         <source>Undo</source>
         <translation>撤销</translation>
+    </message>
+    <message>
+        <source>Start the game to see if that fixed it.</source>
+        <translation>启动游戏，看看问题是否解决。</translation>
     </message>
     <message>
         <source>Java %1 can crash the game</source>
@@ -31245,10 +31320,6 @@ Are you sure?</source>
         <translation>无法连接到 %1。检查网络连接。</translation>
     </message>
     <message>
-        <source>%1 asked us to slow down. Try again in a minute.</source>
-        <translation>%1 要求我们放慢速度。一分钟后再试。</translation>
-    </message>
-    <message>
         <source>%1 no longer has this.</source>
         <translation>%1 上已不再有这个项目。</translation>
     </message>
@@ -31271,10 +31342,6 @@ Are you sure?</source>
     <message>
         <source>%1 did not update</source>
         <translation>%1 未能更新</translation>
-    </message>
-    <message>
-        <source>%1 did not go back</source>
-        <translation>%1 未能回退</translation>
     </message>
     <message>
         <source>%1 did not install</source>
@@ -31313,10 +31380,6 @@ Are you sure?</source>
         <translation>已开启它需要的 %1。</translation>
     </message>
     <message>
-        <source>It also needs %1, and nothing in this instance loads mods. Add a mod loader on the instance&apos;s page first.</source>
-        <translation>它还需要 %1，但这个实例中没有可以加载 Mod 的东西。先在实例页面添加 Mod 加载器。</translation>
-    </message>
-    <message>
         <source>It also needs %1, which has nothing that fits this instance.</source>
         <translation>它还需要 %1，但没有适合这个实例的版本。</translation>
     </message>
@@ -31347,10 +31410,6 @@ Are you sure?</source>
     <message>
         <source>Switched on %1, which they need.</source>
         <translation>已开启它们需要的 %1。</translation>
-    </message>
-    <message>
-        <source>Left out, with no build for it: %1.</source>
-        <translation>因没有适用版本而略过：%1。</translation>
     </message>
     <message>
         <source>%1 is a beta, the only build there is.</source>
@@ -31405,10 +31464,6 @@ Are you sure?</source>
         <translation>这个实例没有 Mod 加载器。</translation>
     </message>
     <message>
-        <source>something its page does not name</source>
-        <translation>页面上没有写明名称的内容</translation>
-    </message>
-    <message>
         <source>%1 needs %2. %3</source>
         <translation>%1 需要 %2。%3</translation>
     </message>
@@ -31431,6 +31486,26 @@ Are you sure?</source>
     <message>
         <source>Downloading</source>
         <translation>正在下载</translation>
+    </message>
+    <message>
+        <source>%1 is getting too many requests. Try again in a minute.</source>
+        <translation>%1 收到的请求过多。一分钟后再试。</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t go back to the earlier version</source>
+        <translation>%1 无法退回到较早的版本</translation>
+    </message>
+    <message>
+        <source>It also needs %1, but this instance has no mod loader. Add one on the instance&apos;s page first.</source>
+        <translation>它还需要 %1，但这个实例没有 Mod 加载器。先在实例页面添加一个。</translation>
+    </message>
+    <message>
+        <source>Skipped, because there&apos;s no version for this instance: %1.</source>
+        <translation>已跳过，因为没有适用于此实例的版本：%1。</translation>
+    </message>
+    <message>
+        <source>an unnamed project</source>
+        <translation>未命名的项目</translation>
     </message>
     <message>
         <source>Installing</source>
@@ -31607,23 +31682,23 @@ Are you sure?</source>
     </message>
     <message>
         <source>Switch to the game to change worlds.</source>
-        <translation>切换到游戏中以更换世界。</translation>
+        <translation>切换到游戏中才能更换世界。</translation>
     </message>
     <message>
         <source>Joining %1</source>
         <translation>正在加入 %1</translation>
     </message>
     <message>
-        <source>%1 connects as soon as the game is up.</source>
-        <translation>游戏启动后，%1 会立即连接。</translation>
+        <source>%1 will join the server once the game has loaded.</source>
+        <translation>游戏加载完成后，%1 会加入服务器。</translation>
+    </message>
+    <message>
+        <source>%1 will open this world when it starts.</source>
+        <translation>%1 启动后会打开这个世界。</translation>
     </message>
     <message>
         <source>Opening %1</source>
         <translation>正在打开 %1</translation>
-    </message>
-    <message>
-        <source>%1 starts straight in this world.</source>
-        <translation>%1 会直接进入这个世界。</translation>
     </message>
 </context>
 <context>
@@ -31637,20 +31712,32 @@ Are you sure?</source>
         <translation>你的好友</translation>
     </message>
     <message>
+        <source>You can now see each other online.</source>
+        <translation>你们现在可以看到彼此是否在线。</translation>
+    </message>
+    <message>
+        <source>You&apos;ll no longer see each other online.</source>
+        <translation>你们将不再看到彼此是否在线。</translation>
+    </message>
+    <message>
+        <source>Update Portal to use friends</source>
+        <translation>更新 Portal 以使用好友功能</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed on this PC. Update Portal to finish removing them.</source>
+        <translation>已在这台电脑上移除对方。更新 Portal 即可完成移除。</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed on this PC. Portal will finish removing them when it can connect.</source>
+        <translation>已在这台电脑上移除对方。Portal 恢复连接后会完成移除。</translation>
+    </message>
+    <message>
         <source>Sent %1 a new friend request</source>
         <translation>已向 %1 发送新的好友请求</translation>
     </message>
     <message>
         <source>them</source>
         <translation>对方</translation>
-    </message>
-    <message>
-        <source>They had already been taken off. They are back once they accept.</source>
-        <translation>他们之前已被移除。对方接受后就会回来。</translation>
-    </message>
-    <message>
-        <source>Could not ask %1 again</source>
-        <translation>无法再次向 %1 发送请求</translation>
     </message>
     <message>
         <source>Add them by name to try again.</source>
@@ -31697,6 +31784,14 @@ Are you sure?</source>
         <translation>检查网络连接，然后重试。</translation>
     </message>
     <message>
+        <source>%1 is hidden</source>
+        <translation>已隐藏 %1</translation>
+    </message>
+    <message>
+        <source>They won&apos;t show up here if you play together again.</source>
+        <translation>以后再次一起玩时，对方也不会显示在这里。</translation>
+    </message>
+    <message>
         <source>Could not sign in to Modrinth</source>
         <translation>无法登录 Modrinth</translation>
     </message>
@@ -31713,6 +31808,10 @@ Are you sure?</source>
         <translation>Modrinth 拒绝了会话</translation>
     </message>
     <message>
+        <source>Portal will try again automatically.</source>
+        <translation>Portal 会自动重试。</translation>
+    </message>
+    <message>
         <source>Your Modrinth session ended</source>
         <translation>你的 Modrinth 会话已结束</translation>
     </message>
@@ -31723,6 +31822,10 @@ Are you sure?</source>
     <message>
         <source>Sign in again to see your friends.</source>
         <translation>重新登录以查看你的好友。</translation>
+    </message>
+    <message>
+        <source>It expired or was used up. Ask your friend for a new link.</source>
+        <translation>它已过期或已被使用。向好友要一个新链接。</translation>
     </message>
     <message>
         <source>Modrinth rejected your token</source>
@@ -31741,20 +31844,8 @@ Are you sure?</source>
         <translation>切换回那个账户即可更改。</translation>
     </message>
     <message>
-        <source>%1 is not shown here any more</source>
-        <translation>这里不再显示 %1</translation>
-    </message>
-    <message>
-        <source>Also when you meet them again.</source>
-        <translation>以后再遇到也不显示。</translation>
-    </message>
-    <message>
         <source>Could not reach Modrinth</source>
         <translation>无法连接到 Modrinth</translation>
-    </message>
-    <message>
-        <source>Portal tries again by itself.</source>
-        <translation>Portal 会自动重试。</translation>
     </message>
     <message>
         <source>Check it under Settings, APIs.</source>
@@ -31767,22 +31858,6 @@ Are you sure?</source>
     <message>
         <source>Showing the last list. Check your connection.</source>
         <translation>显示的是上次的列表。检查网络连接。</translation>
-    </message>
-    <message>
-        <source>Your friends were not told</source>
-        <translation>没能告诉你的好友</translation>
-    </message>
-    <message>
-        <source>%1 knows you are in</source>
-        <translation>已告诉 %1 算你一个</translation>
-    </message>
-    <message>
-        <source>Their invite shows up here.</source>
-        <translation>对方的邀请会显示在这里。</translation>
-    </message>
-    <message>
-        <source>%1 was not told</source>
-        <translation>没能告诉 %1</translation>
     </message>
     <message>
         <source>Could not accept %1</source>
@@ -31803,10 +31878,6 @@ Are you sure?</source>
     <message>
         <source>You and %1 are friends</source>
         <translation>你和 %1 成为了好友</translation>
-    </message>
-    <message>
-        <source>You see each other online from now on.</source>
-        <translation>从现在起你们能看到彼此的在线状态。</translation>
     </message>
     <message>
         <source>Could not decline the request</source>
@@ -31841,24 +31912,8 @@ Are you sure?</source>
         <translation>已将 %1 从好友中移除</translation>
     </message>
     <message>
-        <source>You stop seeing each other online.</source>
-        <translation>你们将不再看到彼此的在线状态。</translation>
-    </message>
-    <message>
-        <source>This Portal is too old to talk to friends</source>
-        <translation>这个版本的 Portal 太旧，无法连接好友</translation>
-    </message>
-    <message>
         <source>Portal could not be reached just now</source>
         <translation>暂时无法连接到 Portal</translation>
-    </message>
-    <message>
-        <source>They are off your list here, and the rest follows once Portal is updated.</source>
-        <translation>对方已从这里的列表中移除，其余的会在 Portal 更新后完成。</translation>
-    </message>
-    <message>
-        <source>They are off your list here, and Portal is told as soon as it answers.</source>
-        <translation>对方已从这里的列表中移除，Portal 一有响应就会同步。</translation>
     </message>
     <message>
         <source>Could not remove the friend</source>
@@ -31869,6 +31924,14 @@ Are you sure?</source>
         <translation>他们已回到你的列表中。再试一次。</translation>
     </message>
     <message>
+        <source>They were already removed. They&apos;ll be back on your list once they accept.</source>
+        <translation>对方之前已被移除。对方接受后会重新出现在你的列表中。</translation>
+    </message>
+    <message>
+        <source>Could not send %1 a friend request</source>
+        <translation>无法向 %1 发送好友请求</translation>
+    </message>
+    <message>
         <source>Getting the pack</source>
         <translation>正在获取整合包</translation>
     </message>
@@ -31877,12 +31940,12 @@ Are you sure?</source>
         <translation>无法安装 %1</translation>
     </message>
     <message>
-        <source>Put the invite to %1 away</source>
-        <translation>已收起加入“%1”的邀请</translation>
-    </message>
-    <message>
         <source>The link still works if you open it again.</source>
         <translation>再次打开链接仍然有效。</translation>
+    </message>
+    <message>
+        <source>Dismissed the invite to %1</source>
+        <translation>已关闭加入“%1”的邀请</translation>
     </message>
     <message>
         <source>Declined the invite to %1</source>
@@ -31907,10 +31970,6 @@ Are you sure?</source>
     <message>
         <source>That invite does not work any more</source>
         <translation>这个邀请已失效</translation>
-    </message>
-    <message>
-        <source>It ran out or was used up. Ask your friend for a new link.</source>
-        <translation>它已过期或已用完。向好友要一个新链接吧。</translation>
     </message>
     <message>
         <source>Could not open the invite</source>
@@ -31990,8 +32049,8 @@ Are you sure?</source>
         <translation>%1 想知道 %2 在你那里运行得怎么样</translation>
     </message>
     <message>
-        <source>It helps them find out why it runs badly for somebody else. You choose what they see.</source>
-        <translation>这能帮对方找出它在别人那里运行不佳的原因。对方能看到什么由你决定。</translation>
+        <source>This helps them find out why it runs badly for someone else. You choose what they see.</source>
+        <translation>这能帮对方找出它在别人那里运行不佳的原因。你可以选择对方能看到什么。</translation>
     </message>
     <message>
         <source>%1 showed you how %2 runs</source>
@@ -32022,40 +32081,72 @@ Are you sure?</source>
         <translation>%1 看过了 %2</translation>
     </message>
     <message>
-        <source>%1 may have found it for %2</source>
-        <translation>%1 可能找到了 %2 的问题所在</translation>
+        <source>%1 may have found the problem with %2</source>
+        <translation>%1 可能找到了“%2”的问题</translation>
     </message>
     <message>
-        <source>They found nothing Portal could change for you.</source>
-        <translation>对方没有发现 Portal 能帮你更改的地方。</translation>
+        <source>They didn&apos;t find a fix Portal can apply.</source>
+        <translation>对方没有找到 Portal 可以应用的修复方法。</translation>
     </message>
     <message>
-        <source>Nothing changes until you say so.</source>
-        <translation>在你同意之前不会做任何更改。</translation>
+        <source>You choose what to change.</source>
+        <translation>由你选择要更改什么。</translation>
     </message>
     <message>
-        <source>Bring the pack back to how everybody has it</source>
-        <translation>把整合包恢复成和大家一样</translation>
+        <source>Reset the pack to the shared version</source>
+        <translation>将整合包重置为共享的版本</translation>
+    </message>
+    <message>
+        <source>Let Portal choose the Java version</source>
+        <translation>让 Portal 选择 Java 版本</translation>
+    </message>
+    <message>
+        <source>Give the game %1 of memory</source>
+        <translation>给游戏分配 %1 内存</translation>
+    </message>
+    <message>
+        <source>Set render distance to %1 chunks</source>
+        <translation>将渲染距离设为 %1 区块</translation>
+    </message>
+    <message>
+        <source>Set simulation distance to %1 chunks</source>
+        <translation>将模拟距离设为 %1 区块</translation>
+    </message>
+    <message>
+        <source>Portal could not read this instance&apos;s Minecraft version and loader.</source>
+        <translation>Portal 无法读取此实例的 Minecraft 版本和加载器。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because Portal could not save how to undo it.</source>
+        <translation>没有做任何更改，因为 Portal 无法保存撤销所需的信息。</translation>
+    </message>
+    <message>
+        <source>The game can already use that much memory.</source>
+        <translation>游戏已经可以使用这么多内存。</translation>
+    </message>
+    <message>
+        <source>Portal already asks for the faster chip. Your Windows or graphics driver settings override it.</source>
+        <translation>Portal 已经请求使用较快的显卡，但 Windows 或显卡驱动的设置覆盖了它。</translation>
+    </message>
+    <message>
+        <source>Portal already chooses the Java version. See the instance&apos;s page for help with the crash.</source>
+        <translation>Portal 已经在自动选择 Java 版本。关于这次崩溃的帮助，查看实例的页面。</translation>
+    </message>
+    <message>
+        <source>It was changed again since then, so it can&apos;t be undone.</source>
+        <translation>它之后又被更改过，所以无法撤销。</translation>
+    </message>
+    <message>
+        <source>This Minecraft version doesn&apos;t have that setting.</source>
+        <translation>这个 Minecraft 版本没有该设置。</translation>
+    </message>
+    <message>
+        <source>It&apos;s already set that way.</source>
+        <translation>已经是这样了。</translation>
     </message>
     <message>
         <source>Run the game on the faster graphics chip</source>
         <translation>在较快的显卡上运行游戏</translation>
-    </message>
-    <message>
-        <source>Let Portal choose the Java that fits</source>
-        <translation>让 Portal 选择合适的 Java</translation>
-    </message>
-    <message>
-        <source>Let the game take %1</source>
-        <translation>给游戏分配 %1 内存</translation>
-    </message>
-    <message>
-        <source>See %1 chunks far</source>
-        <translation>将渲染距离设为 %1 区块</translation>
-    </message>
-    <message>
-        <source>Keep %1 chunks alive</source>
-        <translation>将模拟距离设为 %1 区块</translation>
     </message>
     <message>
         <source>Switch %1 off</source>
@@ -32068,10 +32159,6 @@ Are you sure?</source>
     <message>
         <source>The instance is no longer in your library.</source>
         <translation>实例已不在你的游戏库中。</translation>
-    </message>
-    <message>
-        <source>Portal could not read what this instance runs on.</source>
-        <translation>Portal 无法读取此实例的 Minecraft 版本和加载器。</translation>
     </message>
     <message>
         <source>It is about the pack %1.</source>
@@ -32090,28 +32177,8 @@ Are you sure?</source>
         <translation>先关闭游戏。</translation>
     </message>
     <message>
-        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
-        <translation>Portal 无法记录如何撤销，所以没有做任何更改。</translation>
-    </message>
-    <message>
         <source>This is not a shared pack any more.</source>
         <translation>这已不再是共享整合包。</translation>
-    </message>
-    <message>
-        <source>The game may take that much already.</source>
-        <translation>游戏已经可以使用这么多内存。</translation>
-    </message>
-    <message>
-        <source>Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise.</source>
-        <translation>Portal 已经在要求使用较快的显卡，但 Windows 或显卡驱动的设置优先生效。</translation>
-    </message>
-    <message>
-        <source>Portal chooses the Java already. The page of the instance shows what to do about the crash.</source>
-        <translation>Portal 已经在自动选择 Java。实例页面会说明这次崩溃需要怎么处理。</translation>
-    </message>
-    <message>
-        <source>It was changed again since, so it stays as it is.</source>
-        <translation>它之后又被改过，所以保持现状。</translation>
     </message>
     <message>
         <source>The file could not be switched on. Another program may have it open.</source>
@@ -32122,24 +32189,16 @@ Are you sure?</source>
         <translation>无法读取 %1。游戏会在第一次运行时写入它。</translation>
     </message>
     <message>
-        <source>This Minecraft has no such setting.</source>
-        <translation>这个 Minecraft 没有此设置。</translation>
-    </message>
-    <message>
-        <source>It is like that already.</source>
-        <translation>已经是这样了。</translation>
-    </message>
-    <message>
         <source>There is no shader to switch off here.</source>
         <translation>这里没有可以关闭的光影。</translation>
     </message>
     <message>
-        <source>It is not here any more.</source>
-        <translation>它已不在这里。</translation>
-    </message>
-    <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
         <translation>无法连接到 Modrinth，所以没有做任何更改。</translation>
+    </message>
+    <message>
+        <source>It isn&apos;t in this instance any more.</source>
+        <translation>它已不在这个实例中。</translation>
     </message>
     <message>
         <source>The file could not be switched off.</source>
@@ -32312,10 +32371,6 @@ Are you sure?</source>
         <translation>已在游戏中选用 %1</translation>
     </message>
     <message>
-        <source>Took %1 out of the game&apos;s selection</source>
-        <translation>已将 %1 移出游戏的选用列表</translation>
-    </message>
-    <message>
         <source>Moved %1 in the resource pack order</source>
         <translation>已调整 %1 在资源包顺序中的位置</translation>
     </message>
@@ -32334,6 +32389,10 @@ Are you sure?</source>
     <message>
         <source>Changing files while Minecraft is open can crash it.</source>
         <translation>在 Minecraft 运行时更改文件可能导致崩溃。</translation>
+    </message>
+    <message>
+        <source>Another program may have it open. Packs that are folders can&apos;t be turned on or off.</source>
+        <translation>可能有其他程序打开了它。文件夹形式的包无法开启或关闭。</translation>
     </message>
     <message>
         <source>Enabled %1</source>
@@ -32364,16 +32423,16 @@ Are you sure?</source>
         <translation>%1 个文件</translation>
     </message>
     <message>
+        <source>Deselected %1 in the game</source>
+        <translation>已在游戏中取消选用 %1</translation>
+    </message>
+    <message>
         <source>%1 is still off</source>
         <translation>%1 仍处于关闭状态</translation>
     </message>
     <message>
         <source>%1 is still on</source>
         <translation>%1 仍处于开启状态</translation>
-    </message>
-    <message>
-        <source>Only a file that no other program has open can be switched. A pack that is a folder cannot.</source>
-        <translation>只有没被其他程序打开的文件才能切换。文件夹形式的包无法切换。</translation>
     </message>
     <message>
         <source>%1 of %2 mods on</source>
@@ -32432,32 +32491,12 @@ Are you sure?</source>
         <translation>更新已关闭</translation>
     </message>
     <message>
-        <source>Portal does not keep notes of where mods came from, so it cannot ask about newer versions.</source>
-        <translation>Portal 没有记录这些 Mod 的来源，因此无法检查是否有新版本。</translation>
-    </message>
-    <message>
-        <source>Held %1</source>
-        <translation>已锁定 %1</translation>
-    </message>
-    <message>
-        <source>Update all leaves it as it is</source>
-        <translation>“全部更新”时会保持不变</translation>
-    </message>
-    <message>
-        <source>Let go of %1</source>
-        <translation>已解除锁定 %1</translation>
-    </message>
-    <message>
-        <source>Updates reach it again</source>
-        <translation>它会重新接收更新</translation>
+        <source>Went back to mods that worked</source>
+        <translation>已退回到正常运行的 Mod</translation>
     </message>
     <message>
         <source>Skipped %1 %2</source>
         <translation>已跳过 %1 %2</translation>
-    </message>
-    <message>
-        <source>A newer version than that is offered again</source>
-        <translation>比它更新的版本会再次提示</translation>
     </message>
     <message>
         <source>Finding the file&apos;s download source</source>
@@ -32476,16 +32515,32 @@ Are you sure?</source>
         <translation>“全部更新”时会跳过它</translation>
     </message>
     <message>
+        <source>Portal isn&apos;t saving where mods came from, so it can&apos;t check for newer versions.</source>
+        <translation>Portal 没有保存 Mod 的来源，因此无法检查是否有新版本。</translation>
+    </message>
+    <message>
+        <source>Pinned %1</source>
+        <translation>已固定 %1</translation>
+    </message>
+    <message>
+        <source>It gets updates again</source>
+        <translation>它会重新获得更新</translation>
+    </message>
+    <message>
+        <source>You&apos;ll still be offered newer versions</source>
+        <translation>仍会提示更新的版本</translation>
+    </message>
+    <message>
         <source>Could not change %1</source>
         <translation>无法更改 %1</translation>
     </message>
     <message>
-        <source>%1 is already updating. Pick the version again once that run is done.</source>
-        <translation>%1 已在更新中。等这次完成后再选一次版本。</translation>
-    </message>
-    <message>
         <source>Unpinned %1</source>
         <translation>已取消固定 %1</translation>
+    </message>
+    <message>
+        <source>%1 is already updating. Pick the version again when that&apos;s done.</source>
+        <translation>%1 已在更新中。完成后再重新选择版本。</translation>
     </message>
     <message>
         <source>%1 files could not be put back</source>
@@ -32498,10 +32553,6 @@ Are you sure?</source>
     <message>
         <source>They are in use, or the trash is not available.</source>
         <translation>它们正在使用中，或回收站不可用。</translation>
-    </message>
-    <message>
-        <source>Went back to a working set</source>
-        <translation>已回到一个可用组合</translation>
     </message>
     <message>
         <source>%1, %2 changes</source>
@@ -32559,16 +32610,16 @@ Are you sure?</source>
         <translation>当前为 %1</translation>
     </message>
     <message>
-        <source>The game files are fetched the next time you play.</source>
-        <translation>游戏文件会在你下次开始游戏时获取。</translation>
+        <source>The game files will be downloaded the next time you play.</source>
+        <translation>游戏文件会在你下次开始游戏时下载。</translation>
     </message>
     <message>
-        <source>Set to %1, but its details could not be fetched</source>
-        <translation>已设为 %1，但无法获取它的详细信息</translation>
+        <source>Set to %1, but its details could not be downloaded</source>
+        <translation>已设为 %1，但无法下载它的详细信息</translation>
     </message>
     <message>
-        <source>Check the connection. They are asked for again when you play.</source>
-        <translation>检查网络连接。你开始游戏时会再次获取它们。</translation>
+        <source>Check your connection. Portal will try again when you play.</source>
+        <translation>检查网络连接。你开始游戏时 Portal 会重试。</translation>
     </message>
 </context>
 <context>
@@ -32614,12 +32665,80 @@ Are you sure?</source>
         <translation>Java %1 可能导致游戏崩溃</translation>
     </message>
     <message>
-        <source>The fixed Java is on its way.</source>
-        <translation>修复版 Java 正在下载。</translation>
+        <source>Continue the search</source>
+        <translation>继续排查</translation>
+    </message>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>这样游戏无法启动。</translation>
+    </message>
+    <message>
+        <source>Including %1.</source>
+        <translation>包括 %1。</translation>
+    </message>
+    <message>
+        <source>Continue the search at test %1</source>
+        <translation>从第 %1 次测试继续排查</translation>
+    </message>
+    <message>
+        <source>Give it %1 of memory</source>
+        <translation>分配 %1 内存</translation>
+    </message>
+    <message>
+        <source>Giving the game less leaves more memory for Java itself.</source>
+        <translation>给游戏少分配一些，可以为 Java 本身留出更多内存。</translation>
+    </message>
+    <message>
+        <source>%1 needs it. Opens it in Discover for this instance.</source>
+        <translation>%1 需要它。会在“发现”中为此实例打开它。</translation>
+    </message>
+    <message>
+        <source>It&apos;s pinned at %1. This updates it anyway.</source>
+        <translation>它已固定在 %1。此操作仍会更新它。</translation>
+    </message>
+    <message>
+        <source>Checks Modrinth and CurseForge.</source>
+        <translation>检查 Modrinth 和 CurseForge。</translation>
+    </message>
+    <message>
+        <source>Go back to the last mods that worked</source>
+        <translation>退回到上次正常运行的 Mod</translation>
+    </message>
+    <message>
+        <source>Copies what crashed and the pack version, so you can send it to them.</source>
+        <translation>复制崩溃的内容和整合包版本，方便你发给对方。</translation>
+    </message>
+    <message>
+        <source>The game now gets %1 of memory</source>
+        <translation>现在给游戏分配了 %1 内存</translation>
+    </message>
+    <message>
+        <source>Start the game to see if that fixed it.</source>
+        <translation>启动游戏，看看问题是否解决。</translation>
+    </message>
+    <message>
+        <source>If there&apos;s an update, you&apos;ll see it next to the crash.</source>
+        <translation>如果有更新，会显示在崩溃信息旁边。</translation>
+    </message>
+    <message>
+        <source>The cause may be %1 %2.</source>
+        <translation>原因可能是 %1 %2。</translation>
+    </message>
+    <message>
+        <source>To include a link to the log, upload it from the Logs tab first.</source>
+        <translation>要附上日志链接，先在“日志”标签页上传日志。</translation>
+    </message>
+    <message>
+        <source>The search could not continue</source>
+        <translation>排查无法继续</translation>
     </message>
     <message>
         <source>It has a bug in how it clears memory. A newer Java 25 fixes it.</source>
         <translation>它在清理内存时有 bug。较新的 Java 25 修复了这个问题。</translation>
+    </message>
+    <message>
+        <source>Downloading the fixed Java.</source>
+        <translation>正在下载修复后的 Java。</translation>
     </message>
     <message>
         <source>Get the fixed one</source>
@@ -32640,10 +32759,6 @@ Are you sure?</source>
     <message>
         <source>It stopped before test %1. Your mods are all back on.</source>
         <translation>排查在第 %1 次测试之前停止了。你的 Mod 都已重新开启。</translation>
-    </message>
-    <message>
-        <source>Pick up the search</source>
-        <translation>继续排查</translation>
     </message>
     <message>
         <source>%1 will not load</source>
@@ -32674,24 +32789,12 @@ Are you sure?</source>
         <translation>保留较新的</translation>
     </message>
     <message>
-        <source>The game would stop before it opens.</source>
-        <translation>游戏会在打开之前停止。</translation>
-    </message>
-    <message>
         <source>%1 may not match this instance</source>
         <translation>%1 可能与此实例不匹配</translation>
     </message>
     <message>
         <source>%1 mods may not match this instance</source>
         <translation>%1 个 Mod 可能与此实例不匹配</translation>
-    </message>
-    <message>
-        <source>Among them %1.</source>
-        <translation>其中包括 %1。</translation>
-    </message>
-    <message>
-        <source>Pick up the search at test %1</source>
-        <translation>从第 %1 次测试继续排查</translation>
     </message>
     <message>
         <source>It stopped halfway. Some mods are still off; they are switched back on before you play.</source>
@@ -32702,16 +32805,8 @@ Are you sure?</source>
         <translation>中途停止了。你的 Mod 已全部重新开启。</translation>
     </message>
     <message>
-        <source>Give it %1</source>
-        <translation>分配 %1</translation>
-    </message>
-    <message>
         <source>It has %1 now.</source>
         <translation>它现在有 %1。</translation>
-    </message>
-    <message>
-        <source>Less for the game leaves Java some of its own.</source>
-        <translation>给游戏少分配一些，Java 自己也能留出一些。</translation>
     </message>
     <message>
         <source>Use Java %1</source>
@@ -32742,10 +32837,6 @@ Are you sure?</source>
         <translation>获取 %1</translation>
     </message>
     <message>
-        <source>%1 needs it. Discover opens on it, for this instance.</source>
-        <translation>%1 需要它。“发现”会为此实例打开它。</translation>
-    </message>
-    <message>
         <source>Update %1 to %2</source>
         <translation>将 %1 更新到 %2</translation>
     </message>
@@ -32758,20 +32849,8 @@ Are you sure?</source>
         <translation>撤销 %1 的更新</translation>
     </message>
     <message>
-        <source>It is held at %1; this takes the newer one anyway.</source>
-        <translation>它被锁定在 %1；此操作仍会换成更新的版本。</translation>
-    </message>
-    <message>
         <source>Look for a newer %1</source>
         <translation>查找更新的 %1</translation>
-    </message>
-    <message>
-        <source>Asks Modrinth and CurseForge. It keeps the mod.</source>
-        <translation>向 Modrinth 和 CurseForge 查询。Mod 会保留。</translation>
-    </message>
-    <message>
-        <source>Go back to the last working set</source>
-        <translation>回到上一个可用组合</translation>
     </message>
     <message>
         <source>Its blocks and items are gone from worlds while it is off.</source>
@@ -32798,20 +32877,8 @@ Are you sure?</source>
         <translation>复制一段说明给 %1</translation>
     </message>
     <message>
-        <source>What crashed and the pack version, to paste wherever you two talk. Portal cannot send it for you.</source>
-        <translation>包含崩溃原因和整合包版本，可以粘贴到你们平时聊天的地方。Portal 无法替你发送。</translation>
-    </message>
-    <message>
         <source>The newest %1 Portal knows of is %2, and %3 needs %4 or later.</source>
         <translation>Portal 已知最新的 %1 是 %2，而 %3 需要 %4 或更高版本。</translation>
-    </message>
-    <message>
-        <source>The game now gets %1</source>
-        <translation>现在给游戏分配了 %1</translation>
-    </message>
-    <message>
-        <source>Play to see whether that was it.</source>
-        <translation>玩一下，看看问题是否出在这里。</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -32824,10 +32891,6 @@ Are you sure?</source>
     <message>
         <source>Looking for newer versions</source>
         <translation>正在查找新版本</translation>
-    </message>
-    <message>
-        <source>The crash row offers the update if there is one.</source>
-        <translation>如果有更新，崩溃提示行会提供更新。</translation>
     </message>
     <message>
         <source>Open %1 to undo that</source>
@@ -32850,20 +32913,12 @@ Are you sure?</source>
         <translation>Portal 发现去掉 %1 %2 后就能运行。</translation>
     </message>
     <message>
-        <source>The suspect is %1 %2.</source>
-        <translation>可疑的是 %1 %2。</translation>
-    </message>
-    <message>
         <source>The log: %1</source>
         <translation>日志：%1</translation>
     </message>
     <message>
         <source>The note is on your clipboard</source>
         <translation>说明已复制到剪贴板</translation>
-    </message>
-    <message>
-        <source>Upload the log from the Logs tab first and the note carries its link.</source>
-        <translation>先在“日志”标签页上传日志，说明中就会附上链接。</translation>
     </message>
     <message>
         <source>Paste it to the owner.</source>
@@ -32876,10 +32931,6 @@ Are you sure?</source>
     <message>
         <source>The search did not start</source>
         <translation>排查未能开始</translation>
-    </message>
-    <message>
-        <source>The search did not pick up</source>
-        <translation>排查未能继续</translation>
     </message>
     <message>
         <source>%1 is turned off</source>
@@ -32905,10 +32956,6 @@ Are you sure?</source>
         <translation>先关闭游戏。</translation>
     </message>
     <message>
-        <source>The search could not be written down in the instance folder, so no mod was switched off. The disk may be full.</source>
-        <translation>无法将排查记录写入实例文件夹，所以没有关闭任何 Mod。磁盘可能已满。</translation>
-    </message>
-    <message>
         <source>Some files could not be renamed. They may be open in another program.</source>
         <translation>部分文件无法重命名。它们可能在其他程序中打开着。</translation>
     </message>
@@ -32921,14 +32968,6 @@ Are you sure?</source>
         <translation>添加了 %1 个文件</translation>
     </message>
     <message>
-        <source>%1 is gone</source>
-        <translation>%1 不见了</translation>
-    </message>
-    <message>
-        <source>%1 files are gone</source>
-        <translation>%1 个文件不见了</translation>
-    </message>
-    <message>
         <source>The mods are still being read.</source>
         <translation>仍在读取 Mod。</translation>
     </message>
@@ -32937,28 +32976,40 @@ Are you sure?</source>
         <translation>之前排查时关闭的 Mod 已重新开启，正在读取。稍后再试。</translation>
     </message>
     <message>
-        <source>There have to be at least two mods on to look among.</source>
-        <translation>至少要有两个已启用的 Mod 才能排查。</translation>
-    </message>
-    <message>
-        <source>The search that was left could not be read, so it was dropped.</source>
-        <translation>无法读取上次未完成的排查，因此已将其丢弃。</translation>
-    </message>
-    <message>
-        <source>The mods changed since the search stopped, so its answers no longer hold. Start it again to look among the mods as they are now.</source>
-        <translation>排查停止后 Mod 有所变动，之前的结论已不再适用。重新开始，在当前的 Mod 中排查。</translation>
-    </message>
-    <message>
         <source>The game did not start. %1</source>
         <translation>游戏没有启动。%1</translation>
     </message>
     <message>
-        <source>%1 needs %2, which that test had off, so it did not count. The two stay together from now on.</source>
-        <translation>%1 需要 %2，而那次测试关闭了它，因此不计入结果。从现在起这两个会一起开关。</translation>
+        <source>The search could not be saved in the instance folder, so no mod was switched off. The disk may be full.</source>
+        <translation>无法将排查保存到实例文件夹，所以没有关闭任何 Mod。磁盘可能已满。</translation>
     </message>
     <message>
-        <source>That answer could not be saved in the instance folder. The search goes on, but if Portal closes now it starts from the answer before.</source>
-        <translation>无法将这个回答保存到实例文件夹。排查会继续，但如果 Portal 现在关闭，就会从上一个回答重新开始。</translation>
+        <source>%1 was removed</source>
+        <translation>%1 已被移除</translation>
+    </message>
+    <message>
+        <source>%1 files were removed</source>
+        <translation>%1 个文件已被移除</translation>
+    </message>
+    <message>
+        <source>At least two mods have to be turned on.</source>
+        <translation>至少要有两个 Mod 处于开启状态。</translation>
+    </message>
+    <message>
+        <source>The unfinished search could not be read. Start a new one.</source>
+        <translation>无法读取未完成的排查。重新开始排查。</translation>
+    </message>
+    <message>
+        <source>The mods have changed since the search stopped. Start a new search.</source>
+        <translation>排查停止后 Mod 有所变动。重新开始排查。</translation>
+    </message>
+    <message>
+        <source>%1 needs %2, which was off in that test, so the test didn&apos;t count. They&apos;ll be tested together from now on.</source>
+        <translation>%1 需要 %2，而那次测试关闭了它，因此那次测试不计入结果。从现在起它们会一起测试。</translation>
+    </message>
+    <message>
+        <source>That answer could not be saved in the instance folder. You can go on, but if Portal closes now, you&apos;ll have to answer it again.</source>
+        <translation>无法将这个回答保存到实例文件夹。你可以继续，但如果 Portal 现在关闭，就需要重新回答。</translation>
     </message>
     <message>
         <source>Not finished yet</source>
@@ -32977,7 +33028,7 @@ Are you sure?</source>
         <translation>其他一切都已恢复原样。</translation>
     </message>
     <message>
-        <source>The search is still on</source>
+        <source>The search is still running</source>
         <translation>排查仍在进行</translation>
     </message>
 </context>
@@ -33127,8 +33178,8 @@ Are you sure?</source>
         <translation>无法在这里更改收藏</translation>
     </message>
     <message>
-        <source>A newer version of Portal keeps them in a way this one cannot write.</source>
-        <translation>较新版本的 Portal 改了收藏的保存方式，这个版本无法写入。</translation>
+        <source>They were saved by a newer version of Portal. Update Portal to change them.</source>
+        <translation>它们由更新版本的 Portal 保存。更新 Portal 后才能更改。</translation>
     </message>
     <message>
         <source>Cover changed</source>
@@ -33207,19 +33258,19 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
-        <source>The recycle bin did not take it.</source>
-        <translation>无法移入回收站。</translation>
+        <source>It could not be moved to the recycle bin.</source>
+        <translation>无法将它移入回收站。</translation>
     </message>
     <message>
-        <source>The trash did not take it.</source>
-        <translation>无法移入回收站。</translation>
+        <source>It could not be moved to the trash.</source>
+        <translation>无法将它移入回收站。</translation>
     </message>
     <message>
-        <source>The recycle bin did not take them.</source>
+        <source>They could not be moved to the recycle bin.</source>
         <translation>无法将它们移入回收站。</translation>
     </message>
     <message>
-        <source>The trash did not take them.</source>
+        <source>They could not be moved to the trash.</source>
         <translation>无法将它们移入回收站。</translation>
     </message>
     <message>
@@ -33426,14 +33477,6 @@ Are you sure?</source>
         <translation>已备份“%1”</translation>
     </message>
     <message>
-        <source>%1 is a world you keep going with friends</source>
-        <translation>%1 是你与好友共享的世界</translation>
-    </message>
-    <message>
-        <source>To go back to an earlier evening, or to stop sharing it, use its own card.</source>
-        <translation>要回到较早的进度或停止共享，使用它自己的卡片。</translation>
-    </message>
-    <message>
         <source>Close the game first</source>
         <translation>先关闭游戏</translation>
     </message>
@@ -33452,10 +33495,6 @@ Are you sure?</source>
     <message>
         <source>Restored %1</source>
         <translation>已还原 %1</translation>
-    </message>
-    <message>
-        <source>The world as it was before is kept as a new backup.</source>
-        <translation>世界原来的样子已另存为一个新备份。</translation>
     </message>
     <message>
         <source>%1 was not copied to %2</source>
@@ -33516,8 +33555,8 @@ Are you sure?</source>
         <translation>%1 未保存</translation>
     </message>
     <message>
-        <source>Part of it is a link to another folder, and the file would be without that part.</source>
-        <translation>其中一部分是指向其他文件夹的链接，保存的文件会缺少这部分。</translation>
+        <source>When it&apos;s done, you can restore it from the deleted worlds.</source>
+        <translation>删除完成后，可以从已删除的世界中还原它。</translation>
     </message>
     <message>
         <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
@@ -33545,6 +33584,10 @@ Are you sure?</source>
             <numerusform>已导入 %Ln 个世界</numerusform>
         </translation>
     </message>
+    <message>
+        <source>The world could not be copied into the instance. Check if the disk is full, then try again.</source>
+        <translation>无法将这个世界复制到实例中。检查磁盘是否已满，然后重试。</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln files are not worlds</source>
         <translation>
@@ -33556,16 +33599,28 @@ Are you sure?</source>
         <translation>世界 (*.zip)</translation>
     </message>
     <message>
+        <source>%1 is shared with friends</source>
+        <translation>“%1”是与好友共享的世界</translation>
+    </message>
+    <message>
+        <source>To go back to an earlier save or stop sharing it, use its own card.</source>
+        <translation>要还原较早的存档或停止共享，使用它自己的卡片。</translation>
+    </message>
+    <message>
+        <source>The previous version of the world was saved as a new backup.</source>
+        <translation>世界之前的版本已另存为新备份。</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, which can&apos;t be included in the file.</source>
+        <translation>其中一部分是指向其他文件夹的链接，无法包含在文件中。</translation>
+    </message>
+    <message>
         <source>Imported %1</source>
         <translation>已导入 %1</translation>
     </message>
     <message>
         <source>%1 was not imported</source>
         <translation>%1 没有导入</translation>
-    </message>
-    <message>
-        <source>The world could not be copied into the instance. Look whether the disk is full, then try again.</source>
-        <translation>无法将这个世界复制到实例中。看看磁盘是否已满，然后重试。</translation>
     </message>
     <message>
         <source>%1 is not a world</source>
@@ -33594,10 +33649,6 @@ Are you sure?</source>
     <message>
         <source>%1 is still being deleted</source>
         <translation>%1 仍在删除中</translation>
-    </message>
-    <message>
-        <source>Once it is done, it can be brought back from the deleted worlds.</source>
-        <translation>删除完成后，可以从已删除的世界中找回。</translation>
     </message>
     <message>
         <source>There is no backup of this world to restore.</source>
@@ -33632,7 +33683,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This build is packed in a way Portal does not know how to unpack.</source>
-        <translation>这个版本的打包方式 Portal 不知道如何解压。</translation>
+        <translation>Portal 不支持这个版本的压缩格式，无法解压。</translation>
     </message>
     <message>
         <source>Downloading</source>
@@ -33694,8 +33745,16 @@ Are you sure?</source>
         <translation>正在创建实例</translation>
     </message>
     <message>
-        <source>The instance was made, but Portal could not note whose world it is for. Check that the drive has room, then try again.</source>
-        <translation>实例已创建，但 Portal 无法记录它用于谁的世界。检查磁盘是否有足够空间，然后重试。</translation>
+        <source>The instance was made, but Portal could not save whose world it&apos;s for. Check that the drive has room, then try again.</source>
+        <translation>实例已创建，但 Portal 无法保存它用于谁的世界。检查磁盘是否有足够空间，然后重试。</translation>
+    </message>
+    <message>
+        <source>You can&apos;t join %1&apos;s world any more</source>
+        <translation>你无法再加入 %1 的世界</translation>
+    </message>
+    <message>
+        <source>Portal stopped downloading its mods.</source>
+        <translation>Portal 已停止下载它的 Mod。</translation>
     </message>
     <message>
         <source>The instance could not be made.</source>
@@ -33725,14 +33784,6 @@ Are you sure?</source>
         <source>The download did not finish.</source>
         <translation>下载没有完成。</translation>
     </message>
-    <message>
-        <source>%1&apos;s world is not open to you any more</source>
-        <translation>%1 的世界已不再对你开放</translation>
-    </message>
-    <message>
-        <source>Portal stopped fetching its mods.</source>
-        <translation>Portal 已停止获取它的 Mod。</translation>
-    </message>
 </context>
 <context>
     <name>Portal::Library</name>
@@ -33743,10 +33794,6 @@ Are you sure?</source>
     <message>
         <source>%1 is starting</source>
         <translation>%1 正在启动</translation>
-    </message>
-    <message>
-        <source>Its files are fetched as part of that.</source>
-        <translation>它的文件会在此过程中一并获取。</translation>
     </message>
     <message>
         <source>Sign in first</source>
@@ -33785,8 +33832,12 @@ Are you sure?</source>
         <translation>没有需要修复的内容</translation>
     </message>
     <message>
-        <source>Every game file of %1 is in one piece.</source>
-        <translation>%1 的游戏文件全部完好。</translation>
+        <source>Its files will be downloaded as it starts.</source>
+        <translation>它的文件会在启动时下载。</translation>
+    </message>
+    <message>
+        <source>All game files of %1 are fine.</source>
+        <translation>%1 的所有游戏文件都完好。</translation>
     </message>
     <message>
         <source>%1 is ready to play</source>
@@ -33913,12 +33964,52 @@ Are you sure?</source>
         <translation>%1 将在未登录的情况下启动</translation>
     </message>
     <message>
-        <source>There is no internet right now. Your worlds work as always, and servers may not let you in.</source>
-        <translation>目前没有网络连接。你的世界照常可玩，但服务器可能不让你加入。</translation>
+        <source>There is no internet right now. You can play your worlds, but servers may not let you in.</source>
+        <translation>目前没有网络连接。你可以玩自己的世界，但服务器可能不让你加入。</translation>
     </message>
     <message>
-        <source>Microsoft did not answer. Your worlds work as always, and servers may not let you in.</source>
-        <translation>Microsoft 没有响应。你的世界照常可玩，但服务器可能不让你加入。</translation>
+        <source>Microsoft did not answer. You can play your worlds, but servers may not let you in.</source>
+        <translation>Microsoft 没有响应。你可以玩自己的世界，但服务器可能不让你加入。</translation>
+    </message>
+    <message>
+        <source>They&apos;ll be sent with the next push.</source>
+        <translation>它们会随下一次推送发送。</translation>
+    </message>
+    <message>
+        <source>The game will close right away without saving. You&apos;ll lose anything since your world last saved. Minecraft saves every few minutes and when you leave to the title screen.</source>
+        <translation>游戏会立即关闭，不会保存。世界上次保存之后的内容都会丢失。Minecraft 每隔几分钟以及你返回标题画面时会保存。</translation>
+    </message>
+    <message>
+        <source>It&apos;s still starting, so you won&apos;t lose anything.</source>
+        <translation>它仍在启动，所以不会丢失任何内容。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Add %Ln unchecked files?</source>
+        <translation>
+            <numerusform>添加 %Ln 个未经检查的文件？</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>This pack has %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only add them if you trust where the pack came from.</source>
+        <translation>
+            <numerusform>这个整合包有 %Ln 个不是来自 Modrinth 或 CurseForge 的文件，所以这两个网站都没有检查过它们。只有信任整合包的来源时才添加。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add them</source>
+        <translation>添加</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln 个问题会导致游戏无法启动</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal 可以修复其中 %Ln 个。</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
@@ -33937,10 +34028,6 @@ Are you sure?</source>
     <message>
         <source>Your changes to %1 were not sent</source>
         <translation>你对 %1 的改动没有发送</translation>
-    </message>
-    <message>
-        <source>They go out with the next push.</source>
-        <translation>它们会随下一次推送发出。</translation>
     </message>
     <message>
         <source>%1 didn&apos;t start</source>
@@ -33963,32 +34050,6 @@ Are you sure?</source>
         <translation>停止 %1？</translation>
     </message>
     <message>
-        <source>The game is closed at once, without saving. Whatever happened since your world last saved is lost; Minecraft saves every few minutes and when you leave to the title screen.</source>
-        <translation>游戏会立即关闭，不会保存。世界上次保存之后发生的一切都会丢失；Minecraft 每隔几分钟以及你返回标题画面时会保存。</translation>
-    </message>
-    <message>
-        <source>It is still starting from somewhere else. Stopping it now loses nothing.</source>
-        <translation>它仍在从别处启动。现在停止不会丢失任何内容。</translation>
-    </message>
-    <message numerus="yes">
-        <source>This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</source>
-        <translation>
-            <numerusform>这个整合包带有 %Ln 个不是来自 Modrinth 或 CurseForge 的文件，所以这两个网站都没有检查过它们。只有信任整合包的来源时才放入。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln things would stop the game before it opens</source>
-        <translation>
-            <numerusform>有 %Ln 个问题会让游戏在打开之前停止</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can put %Ln of them right by itself.</source>
-        <translation>
-            <numerusform>Portal 可以自动修复其中 %Ln 个。</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>Portal 没有找到合适的版本。关闭它即可继续游戏。</translation>
     </message>
@@ -34000,20 +34061,10 @@ Are you sure?</source>
         <source>Don&apos;t install</source>
         <translation>不安装</translation>
     </message>
-    <message>
-        <source>Put them in</source>
-        <translation>放入</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln files were missing or damaged and have been downloaded again.</source>
         <translation>
             <numerusform>%Ln 个文件缺失或损坏，已重新下载。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Put in %Ln files nobody has checked?</source>
-        <translation>
-            <numerusform>要放入 %Ln 个没人检查过的文件吗？</numerusform>
         </translation>
     </message>
 </context>
@@ -34153,36 +34204,12 @@ Are you sure?</source>
         <translation>%1 为“%3”建议了 %2</translation>
     </message>
     <message>
-        <source>Friends get them once you say yes.</source>
-        <translation>你同意后，好友就会收到。</translation>
-    </message>
-    <message>
         <source>Take a look</source>
         <translation>看看</translation>
     </message>
     <message>
-        <source>You look after %1 with %2 now</source>
-        <translation>你现在和 %2 一起维护“%1”</translation>
-    </message>
-    <message>
         <source>Change it in your own instance, then suggest what you changed.</source>
         <translation>在你自己的实例中更改，然后把更改作为建议提出。</translation>
-    </message>
-    <message>
-        <source>%1 left %2 as it was</source>
-        <translation>%1 没有采纳你对“%2”的建议</translation>
-    </message>
-    <message>
-        <source>What you suggested is in %1 now</source>
-        <translation>你的建议已加入“%1”</translation>
-    </message>
-    <message>
-        <source>It went out as version %1.</source>
-        <translation>已作为版本 %1 发布。</translation>
-    </message>
-    <message>
-        <source>%1 more in the test %2</source>
-        <translation>测试版 %2 又有了 %1</translation>
     </message>
     <message>
         <source>Only this instance changes. The pack stays as it is.</source>
@@ -34197,20 +34224,12 @@ Are you sure?</source>
         <translation>无法连接到 Modrinth，所以 Portal 无法判断这里有什么不同。</translation>
     </message>
     <message>
-        <source>Modrinth did not say what all of the pack&apos;s mods are. Try again in a moment.</source>
-        <translation>Modrinth 没有说明整合包中的所有 Mod 分别是什么。稍后再试。</translation>
-    </message>
-    <message>
         <source>Close the game first.</source>
         <translation>先关闭游戏。</translation>
     </message>
     <message>
         <source>Choose what to send first.</source>
         <translation>先选择要发送的内容。</translation>
-    </message>
-    <message>
-        <source>You don&apos;t look after this pack any more.</source>
-        <translation>你已不再维护这个整合包。</translation>
     </message>
     <message>
         <source>Portal is still putting changes into another pack. Try again when it is done.</source>
@@ -34225,20 +34244,8 @@ Are you sure?</source>
         <translation>“%1”正在运行。关闭它，然后重试。</translation>
     </message>
     <message>
-        <source>Looking at what is there</source>
-        <translation>正在查看现有内容</translation>
-    </message>
-    <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
         <translation>无法连接到 Modrinth，所以没有做任何更改。</translation>
-    </message>
-    <message>
-        <source>The changes are in your own instance, but the new version did not go out. Your friends still have the one before.</source>
-        <translation>更改已在你自己的实例中，但新版本没有发布。你的好友仍在使用之前的版本。</translation>
-    </message>
-    <message>
-        <source>somebody you don&apos;t know</source>
-        <translation>你不认识的人</translation>
     </message>
     <message>
         <source>you</source>
@@ -34263,36 +34270,12 @@ Are you sure?</source>
         <translation>你的好友对“%2”做了 %1</translation>
     </message>
     <message>
-        <source>Everybody gets them. Your own copy waits for you.</source>
-        <translation>大家都会收到。你自己的副本在等你处理。</translation>
-    </message>
-    <message>
         <source>%2 lets you change %1</source>
         <translation>%2 允许你更改“%1”</translation>
     </message>
     <message>
-        <source>What you send goes to everybody at once, with your name on it.</source>
-        <translation>你发送的内容会立即发给所有人，并注明你的名字。</translation>
-    </message>
-    <message>
-        <source>In %3 now: %1 of your %2</source>
-        <translation>你的 %2中有 %1 项已加入“%3”</translation>
-    </message>
-    <message>
         <source>See what&apos;s new</source>
         <translation>查看新内容</translation>
-    </message>
-    <message>
-        <source>This pack has not gone out yet.</source>
-        <translation>这个整合包还没有发布过。</translation>
-    </message>
-    <message>
-        <source>Nothing was changed, because Portal could not write down how to undo it.</source>
-        <translation>Portal 无法记录如何撤销，所以没有做任何更改。</translation>
-    </message>
-    <message>
-        <source>It was changed again since, so it stays as it is.</source>
-        <translation>它之后又被改过，所以保持现状。</translation>
     </message>
     <message>
         <source>More than 100 changes at once are too many. Send them in parts.</source>
@@ -34301,18 +34284,6 @@ Are you sure?</source>
     <message>
         <source>Get the newest version of the pack first, then send this.</source>
         <translation>先获取整合包的最新版本，然后再发送。</translation>
-    </message>
-    <message>
-        <source>The pack&apos;s owner says yes to changes. You can suggest this one.</source>
-        <translation>更改需要整合包的所有者同意。你可以把这一项作为建议提出。</translation>
-    </message>
-    <message>
-        <source>Somebody</source>
-        <translation>某人</translation>
-    </message>
-    <message>
-        <source>Portal did not answer, so this may or may not have gone out. Send it again: it can&apos;t go out twice.</source>
-        <translation>Portal 没有响应，所以无法确定这是否已经发布。重新发送即可：不会重复发布。</translation>
     </message>
     <message>
         <source>Portal could not be reached. Nothing was sent.</source>
@@ -34331,18 +34302,6 @@ Are you sure?</source>
         <translation>Modrinth 上已不再有版本 %1。</translation>
     </message>
     <message>
-        <source>Version %1 never went out completely, so nobody had it. Pick another one.</source>
-        <translation>版本 %1 没有完整发布过，所以谁都没有用过它。选择其他版本。</translation>
-    </message>
-    <message>
-        <source>Modrinth&apos;s answer about version %1 made no sense.</source>
-        <translation>Modrinth 返回的版本 %1 信息无法识别。</translation>
-    </message>
-    <message>
-        <source>Modrinth does not have every mod of version %1 any more, or did not name them all just now.</source>
-        <translation>Modrinth 上已不再有版本 %1 的全部 Mod，或者刚才没有列出全部。</translation>
-    </message>
-    <message>
         <source>Get the newest version of the pack first.</source>
         <translation>先获取整合包的最新版本。</translation>
     </message>
@@ -34351,11 +34310,99 @@ Are you sure?</source>
         <translation>无法连接到 Modrinth，所以 Portal 无法判断整合包里有什么。</translation>
     </message>
     <message>
-        <source>Portal could not read what this pack runs on, so nothing was changed.</source>
+        <source>The changes are in your own instance, but the new version wasn&apos;t sent. Your friends still have the previous one.</source>
+        <translation>更改已在你自己的实例中，但新版本没有发送。你的好友仍在使用之前的版本。</translation>
+    </message>
+    <message>
+        <source>someone you don&apos;t know</source>
+        <translation>你不认识的人</translation>
+    </message>
+    <message>
+        <source>Your friends get them once you approve.</source>
+        <translation>你同意后，好友就会收到。</translation>
+    </message>
+    <message>
+        <source>Your friends get them. Your own copy isn&apos;t updated yet.</source>
+        <translation>你的好友会收到。你自己的副本还没有更新。</translation>
+    </message>
+    <message>
+        <source>%2 lets you suggest changes to %1</source>
+        <translation>%2 允许你对“%1”提出更改建议</translation>
+    </message>
+    <message>
+        <source>Your changes go straight to everyone, with your name on them.</source>
+        <translation>你的更改会直接发给所有人，并注明你的名字。</translation>
+    </message>
+    <message>
+        <source>%1 didn&apos;t accept your changes to %2</source>
+        <translation>%1 没有接受你对“%2”的更改</translation>
+    </message>
+    <message>
+        <source>Your changes are now in %1</source>
+        <translation>你的更改已加入“%1”</translation>
+    </message>
+    <message>
+        <source>%1 of your %2 made it into %3</source>
+        <translation>你的 %2中有 %1 项已加入“%3”</translation>
+    </message>
+    <message>
+        <source>They&apos;re in version %1.</source>
+        <translation>它们在版本 %1 中。</translation>
+    </message>
+    <message>
+        <source>%1 added to the test %2</source>
+        <translation>%1已添加到测试版“%2”</translation>
+    </message>
+    <message>
+        <source>No version of this pack has been shared yet.</source>
+        <translation>这个整合包还没有共享过任何版本。</translation>
+    </message>
+    <message>
+        <source>Portal could not get the details of every mod in the pack from Modrinth. Try again in a moment.</source>
+        <translation>Portal 无法从 Modrinth 获取整合包中每个 Mod 的详细信息。稍后再试。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because Portal could not save how to undo it.</source>
+        <translation>没有做任何更改，因为 Portal 无法保存撤销所需的信息。</translation>
+    </message>
+    <message>
+        <source>It was changed again since then, so it can&apos;t be undone.</source>
+        <translation>它之后又被更改过，所以无法撤销。</translation>
+    </message>
+    <message>
+        <source>You no longer manage this pack.</source>
+        <translation>你已不再管理这个整合包。</translation>
+    </message>
+    <message>
+        <source>Only the pack&apos;s owner can approve changes. You can suggest this one.</source>
+        <translation>只有整合包的所有者可以批准更改。你可以把这一项作为建议提出。</translation>
+    </message>
+    <message>
+        <source>Someone</source>
+        <translation>某人</translation>
+    </message>
+    <message>
+        <source>Portal did not answer, so this may not have been sent. Send it again. It won&apos;t be sent twice.</source>
+        <translation>Portal 没有响应，所以这可能没有发送出去。重新发送即可，不会重复发送。</translation>
+    </message>
+    <message>
+        <source>Version %1 was never fully uploaded, so no one got it. Pick another one.</source>
+        <translation>版本 %1 没有完整上传过，所以没有人收到过它。选择其他版本。</translation>
+    </message>
+    <message>
+        <source>Portal could not read Modrinth&apos;s answer about version %1.</source>
+        <translation>Portal 无法读取 Modrinth 返回的版本 %1 信息。</translation>
+    </message>
+    <message>
+        <source>Some mods in version %1 are no longer on Modrinth, or Modrinth didn&apos;t list them all.</source>
+        <translation>版本 %1 中的一些 Mod 已不在 Modrinth 上，或者 Modrinth 没有列出全部 Mod。</translation>
+    </message>
+    <message>
+        <source>Portal could not read this pack&apos;s Minecraft version and loader, so nothing was changed.</source>
         <translation>Portal 无法读取此整合包的 Minecraft 版本和加载器，所以没有做任何更改。</translation>
     </message>
     <message>
-        <source>Version %1 was for Minecraft %2. Portal can&apos;t take a pack back to another Minecraft.</source>
+        <source>Version %1 was for Minecraft %2. Portal can&apos;t take a pack back to another Minecraft version.</source>
         <translation>版本 %1 适用于 Minecraft %2。Portal 无法把整合包退回到其他 Minecraft 版本。</translation>
     </message>
     <message>
@@ -34373,6 +34420,10 @@ Are you sure?</source>
     <message>
         <source>More than 100 things are different. That is too much for one suggestion.</source>
         <translation>有超过 100 处不同。对一条建议来说太多了。</translation>
+    </message>
+    <message>
+        <source>Checking the current files</source>
+        <translation>正在检查当前文件</translation>
     </message>
     <message>
         <source>This pack does not run on %1 any more, so nothing was changed.</source>
@@ -34407,12 +34458,16 @@ Are you sure?</source>
         <translation>正在将 %1 切换到 %2</translation>
     </message>
     <message>
-        <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded. The mods are in already; nothing has gone out to friends.</source>
-        <translation>%1 %2 不在 Portal 的版本列表中，或者无法加载该列表。Mod 已经装好；还没有向好友发布任何内容。</translation>
+        <source>There&apos;s a newer version of this pack than yours, so nothing was sent to your friends. Get that version first, then go back.</source>
+        <translation>这个整合包有比你的更新的版本，所以没有向你的好友发送任何内容。先获取那个版本，然后再退回。</translation>
     </message>
     <message>
-        <source>%1 could not be changed to %2. The mods are in already; nothing has gone out to friends.</source>
-        <translation>无法将 %1 切换到 %2。Mod 已经装好；还没有向好友发布任何内容。</translation>
+        <source>Portal did not answer, so nothing was sent to your friends. Your own copy is already back at the earlier version. Send it again in a moment.</source>
+        <translation>Portal 没有响应，所以没有向你的好友发送任何内容。你自己的副本已经退回到较早的版本。稍后重新发送。</translation>
+    </message>
+    <message>
+        <source>The changes are in, but Portal could not save that. Check that the drive has room, then get them again.</source>
+        <translation>更改已添加，但 Portal 无法保存这一状态。检查磁盘是否有足够空间，然后重新获取。</translation>
     </message>
     <message>
         <source>Checking that it still starts</source>
@@ -34423,24 +34478,20 @@ Are you sure?</source>
         <translation>这个整合包已不再共享。</translation>
     </message>
     <message>
+        <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded. The mods were already changed, but nothing was sent to your friends.</source>
+        <translation>%1 %2 不在 Portal 的版本列表中，或者无法加载该列表。Mod 已经更改，但没有向你的好友发送任何内容。</translation>
+    </message>
+    <message>
+        <source>%1 could not be changed to %2. The mods were already changed, but nothing was sent to your friends.</source>
+        <translation>无法将 %1 更改为 %2。Mod 已经更改，但没有向你的好友发送任何内容。</translation>
+    </message>
+    <message>
         <source>Making the new version</source>
         <translation>正在制作新版本</translation>
     </message>
     <message>
-        <source>There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back.</source>
-        <translation>这个整合包有比这里更新的版本，所以没有向好友发布任何内容。先获取那个版本，然后再退回。</translation>
-    </message>
-    <message>
-        <source>Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Send it again in a moment.</source>
-        <translation>Portal 没有响应，所以没有向好友发布任何内容。你自己的副本已经退回到较早的版本。稍后重新发送。</translation>
-    </message>
-    <message>
         <source>The changes are in your instance. Sign in to Modrinth to send them to your friends.</source>
         <translation>更改已在你的实例中。登录 Modrinth 即可发送给你的好友。</translation>
-    </message>
-    <message>
-        <source>The changes are in, but Portal could not write that down. Check that the drive has room, then get them again.</source>
-        <translation>更改已装好，但 Portal 无法记录这一点。检查磁盘是否有足够空间，然后重新获取。</translation>
     </message>
     <message>
         <source>Not every file could be switched. Another program may have one open; try again in a moment.</source>
@@ -34537,35 +34588,39 @@ Are you sure?</source>
         <translation>无法连接到 Portal。没有做任何更改。</translation>
     </message>
     <message>
-        <source>Reported</source>
-        <translation>已举报</translation>
-    </message>
-    <message>
-        <source>Somebody at Portal looks at it. The player is not told who reported them.</source>
-        <translation>Portal 的工作人员会查看。对方不会知道是谁举报的。</translation>
-    </message>
-    <message>
         <source>The report could not be sent</source>
         <translation>无法发送举报</translation>
-    </message>
-    <message>
-        <source>You could not follow %1</source>
-        <translation>无法关注 %1</translation>
-    </message>
-    <message>
-        <source>%1 is still followed</source>
-        <translation>仍在关注 %1</translation>
     </message>
     <message>
         <source>Following %1</source>
         <translation>已关注 %1</translation>
     </message>
     <message>
-        <source>What they make public comes first for you, such as reviews in Discover. They can see that you follow them.</source>
-        <translation>对方公开的内容会优先向你显示，例如“发现”中的评价。对方会看到你已关注。</translation>
+        <source>Report sent</source>
+        <translation>举报已发送</translation>
     </message>
     <message>
-        <source>They could not be taken off your followers</source>
+        <source>Portal staff will check it. The player isn&apos;t told who reported them.</source>
+        <translation>Portal 工作人员会检查它。该玩家不会知道是谁举报的。</translation>
+    </message>
+    <message>
+        <source>Could not follow %1</source>
+        <translation>无法关注 %1</translation>
+    </message>
+    <message>
+        <source>Could not unfollow %1</source>
+        <translation>无法取消关注 %1</translation>
+    </message>
+    <message>
+        <source>You&apos;ll see what they make public first, such as reviews in Discover. They can see that you follow them.</source>
+        <translation>对方公开的内容会优先向你显示，例如“发现”中的评价。对方可以看到你关注了自己。</translation>
+    </message>
+    <message>
+        <source>The rest of the list could not be loaded</source>
+        <translation>无法加载列表的其余部分</translation>
+    </message>
+    <message>
+        <source>Could not remove them from your followers</source>
         <translation>无法将对方从你的关注者中移除</translation>
     </message>
     <message>
@@ -34581,8 +34636,28 @@ Are you sure?</source>
         <translation>账户仍处于连接状态</translation>
     </message>
     <message>
-        <source>Portal did not answer. What you chose is being read again.</source>
-        <translation>Portal 没有响应。正在重新读取你的选择。</translation>
+        <source>Portal did not answer. Checking whether your choice was saved.</source>
+        <translation>Portal 没有响应。正在检查你的选择是否已保存。</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Your comment was not posted.</source>
+        <translation>无法连接到 Portal。你的留言没有发布。</translation>
+    </message>
+    <message>
+        <source>The comment was not deleted</source>
+        <translation>留言没有删除</translation>
+    </message>
+    <message>
+        <source>The comment is hidden from your profile, and Portal staff will check it. The person who wrote it isn&apos;t told.</source>
+        <translation>这条留言已从你的个人资料中隐藏，Portal 工作人员会检查它。写下它的人不会收到通知。</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. The person who wrote it isn&apos;t told.</source>
+        <translation>Portal 工作人员会检查它。写下它的人不会收到通知。</translation>
+    </message>
+    <message>
+        <source>Portal did not answer. This setting will update when it does.</source>
+        <translation>Portal 没有响应。恢复响应后，此设置会更新。</translation>
     </message>
     <message>
         <source>Those skins were not added</source>
@@ -34592,33 +34667,9 @@ Are you sure?</source>
         <source>That skin is still on your profile</source>
         <translation>那款皮肤还在你的个人资料上</translation>
     </message>
-    <message>
-        <source>Portal could not be reached. Your line was not sent.</source>
-        <translation>无法连接到 Portal。你的留言没有发送。</translation>
-    </message>
-    <message>
-        <source>That line is still there</source>
-        <translation>那条留言还在</translation>
-    </message>
-    <message>
-        <source>The line is off your page, and somebody at Portal looks at it. Whoever wrote it is not told.</source>
-        <translation>留言已从你的页面上移除，Portal 的工作人员会查看。写留言的人不会收到通知。</translation>
-    </message>
-    <message>
-        <source>Somebody at Portal looks at it. Whoever wrote it is not told.</source>
-        <translation>Portal 的工作人员会查看。写留言的人不会收到通知。</translation>
-    </message>
-    <message>
-        <source>Portal did not answer. Whether your friends see your page is read again as soon as it does.</source>
-        <translation>Portal 没有响应。恢复响应后，会重新读取好友能否看到你的页面。</translation>
-    </message>
 </context>
 <context>
     <name>Portal::PlayMods</name>
-    <message>
-        <source>The install was taken off the list.</source>
-        <translation>这次安装已从队列中移除。</translation>
-    </message>
     <message>
         <source>The download did not finish.</source>
         <translation>下载没有完成。</translation>
@@ -34628,16 +34679,20 @@ Are you sure?</source>
         <translation>无法将它加入安装队列。</translation>
     </message>
     <message>
-        <source>One of the files has to be fetched by hand, because its author allows downloads only from the site. It waits in the install queue.</source>
-        <translation>其中一个文件需要手动下载，因为作者只允许从网站下载。它正在安装队列中等待。</translation>
-    </message>
-    <message>
         <source>Getting the mods ready</source>
         <translation>正在准备 Mod</translation>
     </message>
     <message>
-        <source>Portal found nothing that puts it right by itself. The mod&apos;s own page may say more.</source>
-        <translation>Portal 没有找到可以自动修复的办法。Mod 自己的页面上可能有更多说明。</translation>
+        <source>The install was removed from the queue.</source>
+        <translation>这次安装已从队列中移除。</translation>
+    </message>
+    <message>
+        <source>One of the files has to be downloaded by hand, because its author only allows downloads from the site. It&apos;s waiting in the install queue.</source>
+        <translation>其中一个文件需要手动下载，因为作者只允许从网站下载。它正在安装队列中等待。</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t find a fix. The mod&apos;s page may have more information.</source>
+        <translation>Portal 没有找到修复方法。这个 Mod 的页面上可能有更多信息。</translation>
     </message>
     <message>
         <source>%1 and %2</source>
@@ -34778,8 +34833,28 @@ Are you sure?</source>
         <translation>%1 和 %2 无法一起运行</translation>
     </message>
     <message>
-        <source>%1 says so itself: the game does not start while both are switched on.</source>
-        <translation>%1 自己有说明：两者同时开启时，游戏无法启动。</translation>
+        <source>According to %1, the game won&apos;t start with both turned on.</source>
+        <translation>根据 %1 的说明，两者同时开启时游戏无法启动。</translation>
+    </message>
+    <message>
+        <source>Turn one of them off to play.</source>
+        <translation>关闭其中一个即可开始游戏。</translation>
+    </message>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>这样游戏无法启动。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln 个问题会导致游戏无法启动</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal 可以修复其中 %Ln 个。</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 is missing, for %2</source>
@@ -34831,28 +34906,8 @@ Are you sure?</source>
         <translation>Portal 没有找到合适的版本。关闭它即可继续游戏。</translation>
     </message>
     <message>
-        <source>One of the two has to go, and which one is up to you.</source>
-        <translation>两者只能留一个，留哪个由你决定。</translation>
-    </message>
-    <message>
-        <source>The game would stop before it opens.</source>
-        <translation>游戏会在打开之前停止。</translation>
-    </message>
-    <message>
         <source>The mod&apos;s page asks for %1.</source>
         <translation>该 Mod 的页面要求 %1。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln things would stop the game before it opens</source>
-        <translation>
-            <numerusform>有 %Ln 个问题会让游戏在打开之前停止</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can put %Ln of them right by itself.</source>
-        <translation>
-            <numerusform>Portal 可以自动修复其中 %Ln 个。</numerusform>
-        </translation>
     </message>
     <message>
         <source>Fix what Portal can</source>
@@ -34902,40 +34957,44 @@ Are you sure?</source>
         <translation>你在使用 Portal %1</translation>
     </message>
     <message>
-        <source>The update went in, and Portal opened as it should.</source>
-        <translation>更新已安装，Portal 正常打开了。</translation>
+        <source>Portal %1 couldn&apos;t be installed</source>
+        <translation>无法安装 Portal %1</translation>
+    </message>
+    <message>
+        <source>The update failed partway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>更新中途失败，安装程序已修复 Portal。你现在使用的是 %1。</translation>
+    </message>
+    <message>
+        <source>The update was undone. You&apos;re still on %1.</source>
+        <translation>更新已撤销。你仍在使用 %1。</translation>
+    </message>
+    <message>
+        <source>It installs when you close Portal, or now if you restart.</source>
+        <translation>关闭 Portal 时安装，或现在重启来安装。</translation>
+    </message>
+    <message>
+        <source>It installs when you restart Portal.</source>
+        <translation>重启 Portal 时安装。</translation>
+    </message>
+    <message>
+        <source>See what&apos;s new in your notifications.</source>
+        <translation>在通知中查看新内容。</translation>
     </message>
     <message>
         <source>Updated from %1.</source>
         <translation>从 %1 更新而来。</translation>
     </message>
     <message>
+        <source>The update was installed.</source>
+        <translation>更新已安装。</translation>
+    </message>
+    <message>
         <source>What&apos;s new</source>
         <translation>新内容</translation>
     </message>
     <message>
-        <source>Portal %1 didn&apos;t go in</source>
-        <translation>Portal %1 没有装上</translation>
-    </message>
-    <message>
-        <source>Something went wrong halfway, so the installer repaired Portal. You&apos;re on %1.</source>
-        <translation>安装中途出了问题，安装程序已修复 Portal。你现在使用的是 %1。</translation>
-    </message>
-    <message>
-        <source>It was undone, so nothing on this PC changed. You&apos;re still on %1.</source>
-        <translation>已撤回，这台电脑上没有任何改动。你仍在使用 %1。</translation>
-    </message>
-    <message>
         <source>Portal %1 is ready</source>
         <translation>Portal %1 已准备好</translation>
-    </message>
-    <message>
-        <source>It goes in when you close Portal, or now with a restart.</source>
-        <translation>关闭 Portal 时安装，或现在重启来安装。</translation>
-    </message>
-    <message>
-        <source>It goes in when you restart Portal.</source>
-        <translation>重启 Portal 时安装。</translation>
     </message>
     <message>
         <source>Restart now</source>
@@ -34944,10 +35003,6 @@ Are you sure?</source>
     <message>
         <source>Portal %1 is out</source>
         <translation>Portal %1 已发布</translation>
-    </message>
-    <message>
-        <source>See what&apos;s new under the bell.</source>
-        <translation>在铃铛下查看新内容。</translation>
     </message>
     <message>
         <source>Update</source>
@@ -34993,12 +35048,12 @@ Are you sure?</source>
         <translation>Portal 暂时无法完成此操作。稍后重试。</translation>
     </message>
     <message>
-        <source>You make this one. Players rate it.</source>
-        <translation>这是你自己的作品，由玩家来评分。</translation>
-    </message>
-    <message>
         <source>Play it for half an hour first.</source>
         <translation>先玩满半小时。</translation>
+    </message>
+    <message>
+        <source>You can&apos;t review your own project.</source>
+        <translation>你不能评价自己的项目。</translation>
     </message>
     <message>
         <source>The maker of %1 answered your review</source>
@@ -35012,22 +35067,22 @@ Are you sure?</source>
 <context>
     <name>Portal::ServerCopies</name>
     <message>
-        <source>%1: after the game is closed</source>
-        <translation>%1：游戏关闭后</translation>
+        <source>%1: waiting for the game to close</source>
+        <translation>%1：正在等待游戏关闭</translation>
     </message>
     <message>
-        <source>The game keeps its own server list while it runs. The server is taken out when it has closed.</source>
-        <translation>游戏运行时使用自己的服务器列表。等它关闭后，这个服务器就会被移除。</translation>
+        <source>Minecraft uses its server list while it runs. Portal will remove the server when the game closes.</source>
+        <translation>Minecraft 运行时会使用自己的服务器列表。Portal 会在游戏关闭后移除这个服务器。</translation>
     </message>
     <message numerus="yes">
-        <source>Taken out of %n server list(s)</source>
+        <source>Removed from %n server list(s)</source>
         <translation>
             <numerusform>已从 %n 个服务器列表中移除</numerusform>
         </translation>
     </message>
     <message>
-        <source>Each list as it was is in the backups folder of its instance.</source>
-        <translation>每份列表的原样副本都在所属实例的备份文件夹中。</translation>
+        <source>The old lists are in each instance&apos;s backups folder.</source>
+        <translation>旧列表保存在每个实例的备份文件夹中。</translation>
     </message>
     <message>
         <source>The server list of %1 is unchanged</source>
@@ -35157,12 +35212,12 @@ Are you sure?</source>
         <translation>等下载完成后再重启。</translation>
     </message>
     <message>
-        <source>Portal could not start again by itself</source>
-        <translation>Portal 无法自动重新启动</translation>
-    </message>
-    <message>
         <source>Close it and open it again to use the new settings.</source>
         <translation>关闭再重新打开，即可使用新设置。</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Portal 无法重启</translation>
     </message>
     <message>
         <source>The launcher Portal is built on</source>
@@ -35199,10 +35254,6 @@ Are you sure?</source>
     <message>
         <source>Same as this PC (%1)</source>
         <translation>与此电脑相同（%1）</translation>
-    </message>
-    <message>
-        <source>%1 · %2% translated</source>
-        <translation>%1 · 已翻译 %2%</translation>
     </message>
 </context>
 <context>
@@ -35299,8 +35350,8 @@ Are you sure?</source>
         <translation>Java %1 (%2) 能以这些内存和参数启动。</translation>
     </message>
     <message>
-        <source>That program started but did not answer like Java does.</source>
-        <translation>那个程序启动了，但响应不像 Java。</translation>
+        <source>That program started, but it doesn&apos;t seem to be Java.</source>
+        <translation>那个程序启动了，但似乎不是 Java。</translation>
     </message>
     <message>
         <source>Java did not start with this memory and these arguments.</source>
@@ -35346,8 +35397,8 @@ Are you sure?</source>
         <translation>当前列表</translation>
     </message>
     <message>
-        <source>Some instances could not be looked at</source>
-        <translation>无法查看部分实例</translation>
+        <source>Some instances could not be checked</source>
+        <translation>无法检查部分实例</translation>
     </message>
     <message>
         <source>Sync was not turned on</source>
@@ -35390,10 +35441,6 @@ Are you sure?</source>
 </context>
 <context>
     <name>Portal::Setup</name>
-    <message>
-        <source>Anything the game still needs is fetched the first time you press Play.</source>
-        <translation>游戏还缺的内容会在你第一次按下“开始游戏”时获取。</translation>
-    </message>
     <message numerus="yes">
         <source>%n instance(s) imported from other launchers</source>
         <translation>
@@ -35409,8 +35456,12 @@ Are you sure?</source>
         <translation>Minecraft %1</translation>
     </message>
     <message>
-        <source>The list of Minecraft versions has not arrived yet. Check the connection and try again.</source>
-        <translation>Minecraft 版本列表还没加载出来。检查网络连接后重试。</translation>
+        <source>Anything the game still needs is downloaded the first time you press Play.</source>
+        <translation>游戏还缺的内容会在你第一次按下“开始游戏”时下载。</translation>
+    </message>
+    <message>
+        <source>The list of Minecraft versions hasn&apos;t loaded yet. Check your connection and try again.</source>
+        <translation>Minecraft 版本列表还没有加载。检查网络连接后重试。</translation>
     </message>
     <message>
         <source>Another instance is being created right now. Try again in a moment.</source>
@@ -35440,8 +35491,8 @@ Are you sure?</source>
 <context>
     <name>Portal::ShareManifest</name>
     <message>
-        <source>Modrinth could not be asked which of these mods it has. Check your connection and try again.</source>
-        <translation>无法向 Modrinth 查询它有哪些 Mod。检查网络连接后重试。</translation>
+        <source>Could not check which of these mods are on Modrinth. Check your connection and try again.</source>
+        <translation>无法检查其中哪些 Mod 在 Modrinth 上。检查网络连接后重试。</translation>
     </message>
     <message>
         <source>Config files</source>
@@ -35483,44 +35534,44 @@ Are you sure?</source>
         <translation>%1 和 %2</translation>
     </message>
     <message>
-        <source>%1 wants to keep %2 going with you</source>
-        <translation>%1 想和你一起接着玩“%2”</translation>
-    </message>
-    <message>
-        <source>You could play it when they are away, too.</source>
-        <translation>他们不在时，你也可以玩。</translation>
-    </message>
-    <message>
-        <source>You could come in whenever somebody has it open.</source>
-        <translation>只要有人打开着，你就可以加入。</translation>
-    </message>
-    <message>
         <source>Take a look</source>
         <translation>看看</translation>
-    </message>
-    <message>
-        <source>Putting your evening in %1 away</source>
-        <translation>正在保存你在“%1”的进度</translation>
-    </message>
-    <message>
-        <source>%1 is on its way to %2</source>
-        <translation>“%1”正在传送给 %2</translation>
-    </message>
-    <message>
-        <source>%1 is on its way to your Google Drive</source>
-        <translation>“%1”正在传送到你的 Google Drive</translation>
     </message>
     <message>
         <source>you</source>
         <translation>你</translation>
     </message>
     <message>
-        <source>This instance is a test version of a pack. Keep a world going from the pack itself.</source>
-        <translation>此实例是整合包的测试版。要共享世界，在正式的整合包里进行。</translation>
+        <source>%1 wants to share %2 with you</source>
+        <translation>%1 想与你共享“%2”</translation>
     </message>
     <message>
-        <source>This instance is a test version of a pack. A world you keep going with friends belongs in the pack itself.</source>
-        <translation>此实例是整合包的测试版。与好友共享的世界应该放在正式的整合包里。</translation>
+        <source>You can play it even when they&apos;re not online.</source>
+        <translation>他们不在线时，你也可以玩。</translation>
+    </message>
+    <message>
+        <source>You can join whenever someone has it open.</source>
+        <translation>只要有人打开着，你就可以加入。</translation>
+    </message>
+    <message>
+        <source>Saving your session in %1</source>
+        <translation>正在保存你在“%1”中的这次游玩</translation>
+    </message>
+    <message>
+        <source>Sending %1 to %2</source>
+        <translation>正在将“%1”发送给 %2</translation>
+    </message>
+    <message>
+        <source>Uploading %1 to your Google Drive</source>
+        <translation>正在将“%1”上传到你的 Google Drive</translation>
+    </message>
+    <message>
+        <source>This instance is a test version of a pack. Share a world from the pack itself.</source>
+        <translation>此实例是整合包的测试版。从整合包本身共享世界。</translation>
+    </message>
+    <message>
+        <source>This instance is a test version of a pack. Worlds you share with friends belong in the pack itself.</source>
+        <translation>此实例是整合包的测试版。与好友共享的世界应放在整合包本身中。</translation>
     </message>
     <message>
         <source>%1 is ready</source>
@@ -35539,72 +35590,72 @@ Are you sure?</source>
         <translation>它的实例已不在你的游戏库中。</translation>
     </message>
     <message>
-        <source>The Minecraft account you are on Portal with is not in the launcher any more. Add it again in Settings, then play.</source>
+        <source>The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then play.</source>
         <translation>你在 Portal 上使用的 Minecraft 账户已不在启动器中。在“设置”中重新添加，然后开始游戏。</translation>
     </message>
     <message>
-        <source>Your evening in %1 is a world of your own now</source>
-        <translation>你在“%1”的进度现在是你自己的世界</translation>
+        <source>Your session in %1 was saved as a separate world</source>
+        <translation>你在“%1”中的这次游玩已保存为独立的世界</translation>
     </message>
     <message>
-        <source>The others went on from another evening, so yours couldn&apos;t join theirs. Nothing is lost: it&apos;s called &quot;%1&quot;.</source>
-        <translation>其他人从另一次的进度接着玩了，所以你的进度无法并入。没有丢失任何内容：它现在叫“%1”。</translation>
+        <source>You have everything from %1&apos;s session.</source>
+        <translation>你已获得 %1 那次游玩的全部内容。</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation>%1 已离开</translation>
+    </message>
+    <message>
+        <source>Open %1 so everyone can keep playing?</source>
+        <translation>打开“%1”，让大家可以继续玩？</translation>
+    </message>
+    <message>
+        <source>Minecraft closed unexpectedly in %1</source>
+        <translation>Minecraft 在“%1”中意外关闭</translation>
+    </message>
+    <message>
+        <source>Use this save, or go back to the one before it?</source>
+        <translation>使用这个存档，还是退回到前一个存档？</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Your copy stays on this PC until you choose what to do with it.</source>
+        <translation>你的副本会留在这台电脑上，直到你决定如何处理它。</translation>
     </message>
     <message>
         <source>Show me</source>
         <translation>查看</translation>
     </message>
     <message>
+        <source>Your friends had already continued from another session, so yours couldn&apos;t be added. It&apos;s called &quot;%1&quot;.</source>
+        <translation>你的好友已经从另一次游玩继续了，所以无法加入你的这次游玩。它的名称是“%1”。</translation>
+    </message>
+    <message>
         <source>%1 is up to date</source>
         <translation>“%1”已是最新</translation>
-    </message>
-    <message>
-        <source>Everything from %1&apos;s evening is here.</source>
-        <translation>%1 那次的进度已全部传到这里。</translation>
-    </message>
-    <message>
-        <source>%1 had to go</source>
-        <translation>%1 有事先走了</translation>
-    </message>
-    <message>
-        <source>Open %1, so everybody can go on where you stopped?</source>
-        <translation>打开“%1”，让大家从你停下的地方接着玩？</translation>
     </message>
     <message>
         <source>Open it</source>
         <translation>打开</translation>
     </message>
     <message>
-        <source>Minecraft stopped in the middle of %1</source>
-        <translation>Minecraft 在玩“%1”的中途停止了</translation>
-    </message>
-    <message>
-        <source>Does this evening count, or does the world go back to before it?</source>
-        <translation>这次的进度要计入，还是让世界回到这次之前？</translation>
-    </message>
-    <message>
-        <source>Decide</source>
-        <translation>选择</translation>
-    </message>
-    <message>
         <source>%1 is no longer shared with you</source>
         <translation>“%1”不再与你共享</translation>
     </message>
     <message>
-        <source>What is on this PC stays until you say what to do with it.</source>
-        <translation>在你决定如何处理之前，这台电脑上的内容会一直保留。</translation>
-    </message>
-    <message>
-        <source>Somebody was faster</source>
-        <translation>有人抢先了一步</translation>
-    </message>
-    <message>
-        <source>%1 was faster</source>
-        <translation>%1 抢先了一步</translation>
-    </message>
-    <message>
         <source>They have %1 open now. Join them.</source>
         <translation>对方现在正打开着“%1”。去加入他们。</translation>
+    </message>
+    <message>
+        <source>Someone else opened it first</source>
+        <translation>有人先打开了它</translation>
+    </message>
+    <message>
+        <source>%1 opened it first</source>
+        <translation>%1 先打开了它</translation>
     </message>
     <message>
         <source>%1 wasn&apos;t opened</source>
@@ -35670,42 +35721,82 @@ Are you sure?</source>
         <translation>检查网络连接后重试。</translation>
     </message>
     <message>
-        <source>The invite did not go out</source>
-        <translation>邀请没有发出</translation>
+        <source>The invite wasn&apos;t sent</source>
+        <translation>邀请没有发送</translation>
     </message>
     <message>
-        <source>The invite to %1 did not go out</source>
-        <translation>发给 %1 的邀请没有发出</translation>
+        <source>The invite to %1 wasn&apos;t sent</source>
+        <translation>发给 %1 的邀请没有发送</translation>
+    </message>
+    <message>
+        <source>%1 wasn&apos;t shared</source>
+        <translation>“%1”没有共享</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files of %1 weren&apos;t shared</source>
+        <translation>
+            <numerusform>“%1”的 %Ln 个配置文件没有共享</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1. Friends who play %2 won&apos;t get that file&apos;s changes. You can send it from the pack&apos;s window.</source>
+        <translation>%1。玩“%2”的好友不会收到该文件的更改。你可以在整合包的窗口中发送它。</translation>
+    </message>
+    <message>
+        <source>They may contain passwords or keys. You can see them in the pack&apos;s window.</source>
+        <translation>它们可能含有密码或密钥。你可以在整合包的窗口中查看。</translation>
+    </message>
+    <message>
+        <source>Friends get it the next time they play. Not included: %1.</source>
+        <translation>好友下次开始游戏时会收到。未包含：%1。</translation>
+    </message>
+    <message>
+        <source>The update for %1 wasn&apos;t sent</source>
+        <translation>%1 的更新没有发送</translation>
+    </message>
+    <message>
+        <source>Waiting for your answer</source>
+        <translation>等待你的回复</translation>
+    </message>
+    <message>
+        <source>Updating shared pack %1</source>
+        <translation>正在更新共享整合包 %1</translation>
+    </message>
+    <message>
+        <source>Adding the changes</source>
+        <translation>正在添加更改</translation>
+    </message>
+    <message>
+        <source>Removing the pack from Modrinth</source>
+        <translation>正在从 Modrinth 移除整合包</translation>
+    </message>
+    <message>
+        <source>Your Modrinth sign-in has expired. Sign in again, then stop sharing.</source>
+        <translation>你的 Modrinth 登录已过期。重新登录，然后停止分享。</translation>
+    </message>
+    <message>
+        <source>Another Modrinth account shares it. Sign in with that account to stop sharing, or disconnect the pack on this PC only.</source>
+        <translation>它是用另一个 Modrinth 账户分享的。登录那个账户即可停止分享，或者只在这台电脑上断开整合包。</translation>
+    </message>
+    <message>
+        <source>Disconnect here</source>
+        <translation>在此断开</translation>
+    </message>
+    <message>
+        <source>Modrinth could not remove the pack, so it&apos;s still shared. Check your connection and try again.</source>
+        <translation>Modrinth 无法移除整合包，所以它仍在分享中。检查网络连接后重试。</translation>
     </message>
     <message>
         <source>Could not remove them from the pack</source>
         <translation>无法将其移出整合包</translation>
     </message>
     <message>
-        <source>%1 stayed on this PC</source>
-        <translation>%1 留在了这台电脑上</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln config files of %1 stayed on this PC</source>
-        <translation>
-            <numerusform>“%1”的 %Ln 个配置文件留在了这台电脑上</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1. Friends of %2 play without that file&apos;s changes. You can send it from the pack&apos;s window.</source>
-        <translation>%1。“%2”的好友玩到的版本不含该文件的更改。你可以在整合包的窗口中发送它。</translation>
-    </message>
-    <message>
-        <source>They look like they hold passwords or keys. You can see them in the pack&apos;s window.</source>
-        <translation>它们看起来含有密码或密钥。你可以在整合包的窗口中查看。</translation>
-    </message>
-    <message>
-        <source>That could not be written down</source>
-        <translation>无法保存这项更改</translation>
-    </message>
-    <message>
         <source>The pack&apos;s folder cannot be written to right now. Try again in a moment.</source>
         <translation>暂时无法写入整合包的文件夹。稍后再试。</translation>
+    </message>
+    <message>
+        <source>That could not be saved</source>
+        <translation>无法保存</translation>
     </message>
     <message>
         <source>Comparing with the last update</source>
@@ -35720,16 +35811,8 @@ Are you sure?</source>
         <translation>好友下次游戏时就会收到。</translation>
     </message>
     <message>
-        <source>Friends get it the next time they play. Not in it: %1.</source>
-        <translation>好友下次开始游戏时会收到。未包含：%1。</translation>
-    </message>
-    <message>
         <source>%1 was already up to date</source>
         <translation>%1 已是最新</translation>
-    </message>
-    <message>
-        <source>The update for %1 did not go out</source>
-        <translation>%1 的更新没有发出</translation>
     </message>
     <message>
         <source>Sending the update of %1</source>
@@ -35748,20 +35831,8 @@ Are you sure?</source>
         <translation>正在获取更新</translation>
     </message>
     <message>
-        <source>Waiting for you</source>
-        <translation>等待你的操作</translation>
-    </message>
-    <message>
         <source>Could not update %1</source>
         <translation>无法更新 %1</translation>
-    </message>
-    <message>
-        <source>Updating %1 from its share</source>
-        <translation>正在从分享更新 %1</translation>
-    </message>
-    <message>
-        <source>Putting it in</source>
-        <translation>正在放入</translation>
     </message>
     <message>
         <source>Another program is using that file</source>
@@ -35772,32 +35843,12 @@ Are you sure?</source>
         <translation>稍后再试。</translation>
     </message>
     <message>
-        <source>Taking the pack down</source>
-        <translation>正在撤下整合包</translation>
-    </message>
-    <message>
         <source>%1 is still shared</source>
         <translation>“%1”仍在分享</translation>
     </message>
     <message>
-        <source>Your Modrinth sign-in has run out. Sign in again, then stop sharing.</source>
-        <translation>你的 Modrinth 登录已过期。重新登录，然后停止分享。</translation>
-    </message>
-    <message>
-        <source>Another Modrinth account shares it. Sign in with that one to take it down, or let go of it on this PC only.</source>
-        <translation>它是用另一个 Modrinth 账户分享的。登录那个账户才能撤下它，或者只在这台电脑上解除关联。</translation>
-    </message>
-    <message>
-        <source>Let go here</source>
-        <translation>在此解除关联</translation>
-    </message>
-    <message>
         <source>Could not stop sharing %1</source>
         <translation>无法停止分享 %1</translation>
-    </message>
-    <message>
-        <source>Modrinth did not take the pack down. It is still shared. Check your connection and try again.</source>
-        <translation>Modrinth 没有撤下整合包，它仍在分享中。检查网络连接后重试。</translation>
     </message>
 </context>
 <context>
@@ -35842,20 +35893,20 @@ Are you sure?</source>
         <translation>等下载完成后再清除这些。</translation>
     </message>
     <message>
-        <source>Not without a connection</source>
-        <translation>没有网络连接时无法清理</translation>
+        <source>No connection</source>
+        <translation>没有网络连接</translation>
     </message>
     <message>
-        <source>What is in there could not be downloaded again now, and games may need it to start.</source>
-        <translation>其中的内容现在无法重新下载，而游戏启动时可能需要它们。</translation>
+        <source>Games may need these files to start, and they can&apos;t be downloaded again right now.</source>
+        <translation>游戏启动时可能需要这些文件，而现在无法重新下载它们。</translation>
     </message>
     <message>
-        <source>Nothing is kept there any more</source>
-        <translation>那里已没有保留的内容</translation>
+        <source>There are no files there any more</source>
+        <translation>那里已经没有文件</translation>
     </message>
     <message>
-        <source>The files Portal put aside have been moved or deleted since.</source>
-        <translation>Portal 放在一边的文件已被移动或删除。</translation>
+        <source>The files Portal kept there have been moved or deleted.</source>
+        <translation>Portal 保存在那里的文件已被移动或删除。</translation>
     </message>
     <message>
         <source>It is being copied or exported right now. Try again when that is done.</source>
@@ -35886,12 +35937,16 @@ Are you sure?</source>
         <translation>%1 未移动</translation>
     </message>
     <message>
-        <source>The recycle bin would not take it.</source>
-        <translation>回收站不接受它。</translation>
+        <source>It could not be moved to the recycle bin.</source>
+        <translation>无法将它移入回收站。</translation>
     </message>
     <message>
-        <source>The trash would not take it.</source>
-        <translation>回收站不接受它。</translation>
+        <source>It could not be moved to the trash.</source>
+        <translation>无法将它移入回收站。</translation>
+    </message>
+    <message>
+        <source>%1 could not be restored</source>
+        <translation>无法还原 %1</translation>
     </message>
     <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
@@ -35900,10 +35955,6 @@ Are you sure?</source>
     <message>
         <source>An instance that is running cannot be moved to the trash.</source>
         <translation>正在运行的实例无法移到回收站。</translation>
-    </message>
-    <message>
-        <source>%1 could not be taken back</source>
-        <translation>无法取回 %1</translation>
     </message>
     <message>
         <source>Look for it in the recycle bin.</source>
@@ -35972,24 +36023,12 @@ Are you sure?</source>
         <translation>与它都有 %1</translation>
     </message>
     <message>
-        <source>They carry the mods that make it what it is</source>
-        <translation>包含塑造它特色的那些 Mod</translation>
-    </message>
-    <message>
         <source>In %1 of %2 packs that have it</source>
         <translation>%2 个包含它的整合包中有 %1 个也用</translation>
     </message>
     <message>
         <source>In %1 of %2 packs like it</source>
         <translation>%2 个同类整合包中有 %1 个包含它</translation>
-    </message>
-    <message>
-        <source>What the best known packs with it carry as well</source>
-        <translation>包含它的知名整合包还用了这些</translation>
-    </message>
-    <message>
-        <source>What packs with the same mods also carry, and it runs on what you have</source>
-        <translation>使用相同 Mod 的整合包还包含这些，而且适合你现有的内容</translation>
     </message>
     <message>
         <source>Also %1 and %2</source>
@@ -36004,8 +36043,16 @@ Are you sure?</source>
         <translation>更多类似内容</translation>
     </message>
     <message>
-        <source>They share the mods that make it what it is</source>
-        <translation>与它共有塑造其特色的那些 Mod</translation>
+        <source>They have the same main mods</source>
+        <translation>它们的主要 Mod 相同</translation>
+    </message>
+    <message>
+        <source>Also in popular packs that have it</source>
+        <translation>包含它的热门整合包也有这些</translation>
+    </message>
+    <message>
+        <source>Also in packs with the same mods, and works with your instance</source>
+        <translation>使用相同 Mod 的整合包也包含它，并且适用于你的实例</translation>
     </message>
     <message>
         <source>Because you play %1 %2</source>
@@ -36056,8 +36103,28 @@ Are you sure?</source>
         <translation>与 %1 搭配</translation>
     </message>
     <message>
-        <source>New, and already loved</source>
-        <translation>刚发布，已备受喜爱</translation>
+        <source>New and popular</source>
+        <translation>新发布的热门内容</translation>
+    </message>
+    <message>
+        <source>Hidden gems</source>
+        <translation>小众佳作</translation>
+    </message>
+    <message>
+        <source>Small, with more followers than most their size</source>
+        <translation>规模较小，关注者却比多数同等规模的更多</translation>
+    </message>
+    <message>
+        <source>Browse by category</source>
+        <translation>按分类浏览</translation>
+    </message>
+    <message>
+        <source>Hand-picked</source>
+        <translation>人工挑选</translation>
+    </message>
+    <message>
+        <source>Featured creator</source>
+        <translation>推荐创作者</translation>
     </message>
     <message>
         <source>Out for less than three months</source>
@@ -36072,14 +36139,6 @@ Are you sure?</source>
         <translation>%2 天内 %1 位新关注者</translation>
     </message>
     <message>
-        <source>Quiet favorites</source>
-        <translation>低调的宝藏</translation>
-    </message>
-    <message>
-        <source>Small, and followed by more people than most their size</source>
-        <translation>规模不大，关注的人却比多数同类更多</translation>
-    </message>
-    <message>
         <source>%1 people follow it, %2 downloads</source>
         <translation>%1 人关注，%2 次下载</translation>
     </message>
@@ -36092,20 +36151,8 @@ Are you sure?</source>
         <translation>下载最多</translation>
     </message>
     <message>
-        <source>Browse by kind</source>
-        <translation>按类型浏览</translation>
-    </message>
-    <message>
         <source>Collections</source>
         <translation>合集</translation>
-    </message>
-    <message>
-        <source>Put together by hand</source>
-        <translation>人工挑选</translation>
-    </message>
-    <message>
-        <source>A creator worth knowing</source>
-        <translation>值得认识的创作者</translation>
     </message>
     <message>
         <source>Collections: %1</source>
@@ -36227,8 +36274,8 @@ Are you sure?</source>
         <translation>你的 Portal 账户已删除</translation>
     </message>
     <message>
-        <source>From another PC or the website. It is switched off here; switching it on again in Settings makes a new one.</source>
-        <translation>通过另一台电脑或网站删除。这里已将它关闭；在“设置”中重新开启会创建一个新账户。</translation>
+        <source>It was deleted on another PC or the website. Turning it on again in Settings makes a new one.</source>
+        <translation>它已在另一台电脑或网站上删除。在“设置”中重新开启会创建一个新账户。</translation>
     </message>
     <message>
         <source>%1 invites you to their pack</source>
@@ -36259,8 +36306,108 @@ Are you sure?</source>
         <translation>%1 请求加入你的世界</translation>
     </message>
     <message>
-        <source>Open Portal to let them in. They can&apos;t come in until you do.</source>
-        <translation>打开 Portal 让他们进来。在你打开之前他们进不来。</translation>
+        <source>Open Portal to accept. They can&apos;t join until you do.</source>
+        <translation>打开 Portal 以接受。在那之前对方无法加入。</translation>
+    </message>
+    <message>
+        <source>Got your settings from another PC</source>
+        <translation>已从另一台电脑获取你的设置</translation>
+    </message>
+    <message>
+        <source>They were newer than the ones here. Folders, memory and Java were not changed.</source>
+        <translation>那些设置比这里的更新。文件夹、内存和 Java 没有更改。</translation>
+    </message>
+    <message>
+        <source>Its list of files is too long to save.</source>
+        <translation>它的文件列表太长，无法保存。</translation>
+    </message>
+    <message>
+        <source>Its contents could not be read.</source>
+        <translation>无法读取它的内容。</translation>
+    </message>
+    <message>
+        <source>%1 was saved to your account</source>
+        <translation>%1 已保存到你的账户</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) can&apos;t be downloaded from a site, so they stay on this PC. You can get everything else on another PC.</source>
+        <translation>
+            <numerusform>%n 个文件无法从网站下载，所以会留在这台电脑上。其余内容都可以在其他电脑上获取。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Get it on another PC in Settings, under Account.</source>
+        <translation>在另一台电脑上，从“设置”的“账户”中获取。</translation>
+    </message>
+    <message>
+        <source>%1 was removed from your account</source>
+        <translation>%1 已从你的账户移除</translation>
+    </message>
+    <message>
+        <source>%1 could not be downloaded</source>
+        <translation>无法下载 %1</translation>
+    </message>
+    <message>
+        <source>The saved copy could not be read.</source>
+        <translation>无法读取已保存的副本。</translation>
+    </message>
+    <message>
+        <source>Other PCs sign in again automatically the next time Portal opens there with your Minecraft account.</source>
+        <translation>其他电脑下次用你的 Minecraft 账户打开 Portal 时会自动重新登录。</translation>
+    </message>
+    <message>
+        <source>Go back to your browser. You can sign it out under Other PCs.</source>
+        <translation>回到浏览器。你可以在“其他电脑”下将它退出登录。</translation>
+    </message>
+    <message>
+        <source>Discord shows what you play</source>
+        <translation>Discord 显示你在玩什么</translation>
+    </message>
+    <message>
+        <source>friends who join your world can see its mods</source>
+        <translation>加入你的世界的好友可以看到其中的 Mod</translation>
+    </message>
+    <message>
+        <source>It&apos;s already on for your other PC.</source>
+        <translation>你的另一台电脑已经开启了。</translation>
+    </message>
+    <message>
+        <source>Friends who connect theirs will show up in your list.</source>
+        <translation>连接了账户的好友会显示在你的列表中。</translation>
+    </message>
+    <message>
+        <source>You can add friends in Minecraft itself.</source>
+        <translation>你可以在 Minecraft 中添加好友。</translation>
+    </message>
+    <message>
+        <source>You already have all your Minecraft friends here</source>
+        <translation>你的 Minecraft 好友都已经在这里了</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sent requests to %n of your Minecraft friends</source>
+        <translation>
+            <numerusform>已向 %n 位 Minecraft 好友发送请求</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They&apos;ll show up in your list once they accept.</source>
+        <translation>他们接受后会显示在你的列表中。</translation>
+    </message>
+    <message>
+        <source>They can&apos;t see you, send you requests or join you. They won&apos;t be told.</source>
+        <translation>他们看不到你，不能向你发送请求，也不能加入你。他们不会收到通知。</translation>
+    </message>
+    <message>
+        <source>They&apos;ll join right away when they accept.</source>
+        <translation>他们接受后会立即加入。</translation>
+    </message>
+    <message>
+        <source>That invite has expired</source>
+        <translation>那个邀请已过期</translation>
+    </message>
+    <message>
+        <source>The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then join.</source>
+        <translation>你在 Portal 上使用的 Minecraft 账户已不在启动器中。在“设置”中重新添加，然后加入。</translation>
     </message>
     <message>
         <source>%1 is joining your world</source>
@@ -36275,42 +36422,8 @@ Are you sure?</source>
         <translation>%1 离开了你的世界</translation>
     </message>
     <message>
-        <source>Your settings from another PC are here</source>
-        <translation>你在另一台电脑上的设置已同步过来</translation>
-    </message>
-    <message>
-        <source>Changed there more recently than here. Folders, memory and Java stay as this PC has them.</source>
-        <translation>那边的改动比这里更新。文件夹、内存和 Java 保持这台电脑上的设置。</translation>
-    </message>
-    <message>
         <source>That instance was not saved to your account</source>
         <translation>那个实例没有保存到你的账户</translation>
-    </message>
-    <message>
-        <source>Its list of files is too long to keep.</source>
-        <translation>它的文件列表太长，无法保存。</translation>
-    </message>
-    <message>
-        <source>What it is made of could not be read.</source>
-        <translation>无法读取它的组成内容。</translation>
-    </message>
-    <message>
-        <source>%1 is with your account</source>
-        <translation>%1 已保存到你的账户</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.</source>
-        <translation>
-            <numerusform>%n 个文件不来自任何网站，会留在这台电脑上。其余内容都可以在其他电脑上获取。</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Fetch it on another PC from Settings, under Account.</source>
-        <translation>在另一台电脑上，从“设置”的“账户”中获取。</translation>
-    </message>
-    <message>
-        <source>%1 is off your account</source>
-        <translation>%1 已从你的账户移除</translation>
     </message>
     <message>
         <source>Nothing on this PC was removed.</source>
@@ -36319,14 +36432,6 @@ Are you sure?</source>
     <message>
         <source>Undo</source>
         <translation>撤销</translation>
-    </message>
-    <message>
-        <source>%1 could not be fetched</source>
-        <translation>无法获取 %1</translation>
-    </message>
-    <message>
-        <source>What was kept could not be read.</source>
-        <translation>无法读取保存的内容。</translation>
     </message>
     <message>
         <source>A file could not be written to the temporary folder.</source>
@@ -36345,10 +36450,6 @@ Are you sure?</source>
         <translation>已在其他所有地方退出登录</translation>
     </message>
     <message>
-        <source>Other PCs sign in again by themselves the next time Portal opens there with your Minecraft account.</source>
-        <translation>其他电脑下次用你的 Minecraft 账户打开 Portal 时会自动重新登录。</translation>
-    </message>
-    <message>
         <source>The others are still signed in</source>
         <translation>其他设备仍处于登录状态</translation>
     </message>
@@ -36357,20 +36458,16 @@ Are you sure?</source>
         <translation>你的 Portal 账户没有删除</translation>
     </message>
     <message>
-        <source>Your Portal account is gone</source>
-        <translation>你的 Portal 账户已不存在</translation>
-    </message>
-    <message>
         <source>Nothing was removed from this PC, and your Minecraft account is untouched.</source>
         <translation>这台电脑上没有移除任何内容，你的 Minecraft 账户也没有受到影响。</translation>
     </message>
     <message>
-        <source>Your play statistics are gone</source>
-        <translation>你的游戏统计已清除</translation>
-    </message>
-    <message>
         <source>Nothing about your worlds on this PC was changed.</source>
         <translation>这台电脑上的世界没有任何改动。</translation>
+    </message>
+    <message>
+        <source>Your play statistics were deleted</source>
+        <translation>你的游戏统计已删除</translation>
     </message>
     <message>
         <source>Your statistics were not removed</source>
@@ -36381,16 +36478,12 @@ Are you sure?</source>
         <translation>那个浏览器已登录</translation>
     </message>
     <message>
-        <source>The page moves on by itself. Sign it out again under Other PCs.</source>
-        <translation>页面会自动继续。可以在“其他电脑”下将它退出登录。</translation>
-    </message>
-    <message>
-        <source>No page is waiting for that code</source>
-        <translation>没有页面在等待那个代码</translation>
-    </message>
-    <message>
         <source>Codes last five minutes. Check it, or get a new one on the website.</source>
         <translation>代码有效期为五分钟。核对一下，或在网站上获取新代码。</translation>
+    </message>
+    <message>
+        <source>That code doesn&apos;t work</source>
+        <translation>那个代码无效</translation>
     </message>
     <message>
         <source>The browser was not signed in</source>
@@ -36403,14 +36496,6 @@ Are you sure?</source>
     <message>
         <source>Discord shows that you play</source>
         <translation>Discord 显示你正在游戏</translation>
-    </message>
-    <message>
-        <source>Discord names what you play</source>
-        <translation>Discord 显示你在玩什么</translation>
-    </message>
-    <message>
-        <source>friends you let into your world are told which mods it runs</source>
-        <translation>你允许进入世界的好友会得知其中使用了哪些 Mod</translation>
     </message>
     <message>
         <source>Test %1 here too?</source>
@@ -36429,20 +36514,16 @@ Are you sure?</source>
         <translation>打开</translation>
     </message>
     <message>
-        <source>Your other PC does already.</source>
-        <translation>你的另一台电脑已经在测试了。</translation>
-    </message>
-    <message>
         <source>This PC shares less than your account does</source>
         <translation>这台电脑分享的比你的账户少</translation>
     </message>
     <message>
-        <source>On your account, %1. This PC keeps its own choice unless you say otherwise.</source>
-        <translation>你的账户上设置了：%1。除非你另行指定，这台电脑保留自己的选择。</translation>
-    </message>
-    <message>
         <source>Do the same here</source>
         <translation>这里也这样设置</translation>
+    </message>
+    <message>
+        <source>On your account, %1. This PC keeps its own settings unless you change them.</source>
+        <translation>你的账户上设置了：%1。除非你更改，这台电脑会保留自己的设置。</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -36455,10 +36536,6 @@ Are you sure?</source>
     <message>
         <source>Modrinth is connected</source>
         <translation>Modrinth 已连接</translation>
-    </message>
-    <message>
-        <source>Friends who do the same show up in your list by themselves.</source>
-        <translation>同样这么做的好友会自动出现在你的列表中。</translation>
     </message>
     <message>
         <source>Modrinth is connected, without your friends</source>
@@ -36481,22 +36558,8 @@ Are you sure?</source>
         <translation>你的 Minecraft 好友列表是空的</translation>
     </message>
     <message>
-        <source>People you add in Minecraft itself would show up there.</source>
-        <translation>你在 Minecraft 里添加的人会显示在那里。</translation>
-    </message>
-    <message>
         <source>Your Minecraft friends were not added</source>
         <translation>没有添加你的 Minecraft 好友</translation>
-    </message>
-    <message>
-        <source>Everybody on your Minecraft friends list is here already</source>
-        <translation>你的 Minecraft 好友都已经在这里了</translation>
-    </message>
-    <message numerus="yes">
-        <source>Asked %n of your Minecraft friends</source>
-        <translation>
-            <numerusform>已向 %n 位 Minecraft 好友发出请求</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%n of them are in your list already.</source>
@@ -36505,16 +36568,8 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
-        <source>Each shows up in your list once they accept.</source>
-        <translation>他们接受后就会出现在你的列表中。</translation>
-    </message>
-    <message>
         <source>%1 is blocked</source>
         <translation>已屏蔽 %1</translation>
-    </message>
-    <message>
-        <source>They can&apos;t see you, ask you anything or join you. They are not told.</source>
-        <translation>他们看不到你，无法向你发起任何请求，也无法加入你。他们不会收到通知。</translation>
     </message>
     <message>
         <source>%1 was not blocked</source>
@@ -36525,20 +36580,12 @@ Are you sure?</source>
         <translation>已邀请 %1</translation>
     </message>
     <message>
-        <source>They come straight in when they accept.</source>
-        <translation>他们接受后会直接进来。</translation>
-    </message>
-    <message>
         <source>%1&apos;s world cannot be joined right now</source>
         <translation>现在无法加入 %1 的世界</translation>
     </message>
     <message>
         <source>They closed it or stopped playing. Join shows on their name when it is open again.</source>
         <translation>对方关闭了世界或停止了游戏。世界再次开放时，对方名字上会显示“加入”。</translation>
-    </message>
-    <message>
-        <source>That invite has run out</source>
-        <translation>那个邀请已过期</translation>
     </message>
     <message>
         <source>The pack could not be opened</source>
@@ -36565,10 +36612,6 @@ Are you sure?</source>
         <translation>所选的实例已不在你的游戏库中。</translation>
     </message>
     <message>
-        <source>The Minecraft account you are on Portal with is not in the launcher any more. Add it again in Settings, then join.</source>
-        <translation>你登录 Portal 所用的 Minecraft 账户已不在启动器中。在“设置”中重新添加，然后加入。</translation>
-    </message>
-    <message>
         <source>Address copied</source>
         <translation>地址已复制</translation>
     </message>
@@ -36585,7 +36628,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>the site asked to slow down</source>
-        <translation>网站要求放慢速度</translation>
+        <translation>网站提示请求过于频繁</translation>
     </message>
     <message>
         <source>the site is having trouble</source>
@@ -36612,16 +36655,60 @@ Are you sure?</source>
         <translation>只能在浏览器中下载</translation>
     </message>
     <message>
-        <source>Portal may not write to the folder</source>
-        <translation>Portal 无权写入该文件夹</translation>
+        <source>Portal isn&apos;t allowed to write to the folder</source>
+        <translation>Portal 没有写入该文件夹的权限</translation>
+    </message>
+    <message>
+        <source>it could not be installed</source>
+        <translation>无法安装它</translation>
+    </message>
+    <message>
+        <source>Ready to install</source>
+        <translation>准备安装</translation>
+    </message>
+    <message>
+        <source>Installing the new files</source>
+        <translation>正在安装新文件</translation>
+    </message>
+    <message>
+        <source>Portal will try again in a moment.</source>
+        <translation>Portal 稍后会重试。</translation>
+    </message>
+    <message>
+        <source>It was deleted and nothing was changed. Download it again.</source>
+        <translation>它已被删除，没有做任何更改。重新下载它。</translation>
+    </message>
+    <message>
+        <source>Close the program that has it open, usually the game, then try again.</source>
+        <translation>关闭打开它的程序（通常是游戏），然后重试。</translation>
+    </message>
+    <message>
+        <source>Check again for the newest version.</source>
+        <translation>重新检查最新版本。</translation>
+    </message>
+    <message>
+        <source>Check again</source>
+        <translation>重新检查</translation>
+    </message>
+    <message>
+        <source>Check the permissions of the mods folder, then try again.</source>
+        <translation>检查 mods 文件夹的权限，然后重试。</translation>
+    </message>
+    <message>
+        <source>Portal isn&apos;t allowed to write to the mods folder</source>
+        <translation>Portal 没有写入 mods 文件夹的权限</translation>
+    </message>
+    <message>
+        <source>Check again to see what&apos;s there now.</source>
+        <translation>重新检查，看看现在有什么。</translation>
+    </message>
+    <message>
+        <source>It could not be installed</source>
+        <translation>无法安装它</translation>
     </message>
     <message>
         <source>the old file is gone</source>
         <translation>旧文件已不存在</translation>
-    </message>
-    <message>
-        <source>it could not be put in place</source>
-        <translation>无法将它放到位</translation>
     </message>
     <message>
         <source>Getting the new files</source>
@@ -36636,20 +36723,12 @@ Are you sure?</source>
         <translation>等待 %1 关闭</translation>
     </message>
     <message>
-        <source>Ready to put in place</source>
-        <translation>准备放到位</translation>
-    </message>
-    <message>
         <source>Waits until %1 has been copied</source>
         <translation>等待“%1”复制完成</translation>
     </message>
     <message>
         <source>Waits for another change to %1</source>
         <translation>等待“%1”的另一项更改完成</translation>
-    </message>
-    <message>
-        <source>Putting the new files in place</source>
-        <translation>正在将新文件放到位</translation>
     </message>
     <message>
         <source>Paused</source>
@@ -36668,16 +36747,12 @@ Are you sure?</source>
         <translation>没有网络连接</translation>
     </message>
     <message>
-        <source>It tries again by itself in a moment.</source>
-        <translation>稍后会自动重试。</translation>
-    </message>
-    <message>
         <source>Try again now</source>
         <translation>立即重试</translation>
     </message>
     <message>
         <source>The site asked Portal to slow down</source>
-        <translation>网站要求 Portal 放慢速度</translation>
+        <translation>网站提示请求过于频繁</translation>
     </message>
     <message>
         <source>It usually clears up within minutes.</source>
@@ -36686,10 +36761,6 @@ Are you sure?</source>
     <message>
         <source>The site is having trouble</source>
         <translation>网站出了问题</translation>
-    </message>
-    <message>
-        <source>It was thrown away and nothing was changed. Download it again.</source>
-        <translation>它已被丢弃，没有做任何更改。重新下载它。</translation>
     </message>
     <message>
         <source>Download again</source>
@@ -36708,20 +36779,8 @@ Are you sure?</source>
         <translation>磁盘已满</translation>
     </message>
     <message>
-        <source>Close what has it open, usually the game, then try again.</source>
-        <translation>关闭打开它的程序（通常是游戏），然后重试。</translation>
-    </message>
-    <message>
         <source>Another program has the old file open</source>
         <translation>另一个程序打开了旧文件</translation>
-    </message>
-    <message>
-        <source>Look again for the newest one.</source>
-        <translation>重新查找最新的版本。</translation>
-    </message>
-    <message>
-        <source>Look again</source>
-        <translation>重新查找</translation>
     </message>
     <message>
         <source>Its author took this version down</source>
@@ -36740,28 +36799,12 @@ Are you sure?</source>
         <translation>作者只允许在浏览器中下载</translation>
     </message>
     <message>
-        <source>Check who may write to the mods folder, then try again.</source>
-        <translation>检查谁有权写入 mods 文件夹，然后重试。</translation>
-    </message>
-    <message>
-        <source>Portal may not write to the mods folder</source>
-        <translation>Portal 无权写入 mods 文件夹</translation>
-    </message>
-    <message>
-        <source>Look again to see what is there now.</source>
-        <translation>重新查看现在有什么。</translation>
-    </message>
-    <message>
         <source>The old file is gone from the folder</source>
         <translation>旧文件已不在文件夹中</translation>
     </message>
     <message>
         <source>Nothing was changed. Try again.</source>
         <translation>没有做任何更改。重试一下。</translation>
-    </message>
-    <message>
-        <source>It could not be put in place</source>
-        <translation>无法将它放到位</translation>
     </message>
     <message>
         <source>%1 did not update: %2</source>
@@ -36786,7 +36829,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked Portal to slow down.</source>
-        <translation>%1 要求 Portal 放慢速度。</translation>
+        <translation>%1 提示请求过于频繁。</translation>
     </message>
     <message>
         <source>%1 is having trouble.</source>
@@ -36805,24 +36848,24 @@ Are you sure?</source>
         <translation>%1 已在更新中</translation>
     </message>
     <message>
-        <source>What else was chosen can be taken once this run is done.</source>
-        <translation>其他选中的内容等这次完成后再处理。</translation>
-    </message>
-    <message>
         <source>Could not change %1</source>
         <translation>无法更改 %1</translation>
     </message>
     <message>
-        <source>This file has no site to fetch another version from.</source>
-        <translation>这个文件没有可获取其他版本的网站。</translation>
+        <source>You can install the other updates when this is done.</source>
+        <translation>完成后你可以安装其他更新。</translation>
     </message>
     <message>
-        <source>%1 is already updating. Pick the version again once that run is done.</source>
-        <translation>%1 已在更新中。等这次完成后再选一次版本。</translation>
+        <source>This file isn&apos;t linked to a site, so Portal can&apos;t get another version.</source>
+        <translation>这个文件没有关联到网站，所以 Portal 无法获取其他版本。</translation>
     </message>
     <message>
-        <source>The queue could not take it.</source>
-        <translation>队列无法接收它。</translation>
+        <source>%1 is already updating. Pick the version again when that&apos;s done.</source>
+        <translation>%1 已在更新中。完成后再重新选择版本。</translation>
+    </message>
+    <message>
+        <source>It could not be added to the install queue.</source>
+        <translation>无法将它加入安装队列。</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -36860,17 +36903,43 @@ Are you sure?</source>
         <source>%1 updated and %2 added in %3</source>
         <translation>%3 中更新了 %1 个，新增了 %2 个</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln failed. See the queue for details. Undo puts the old versions back.</source>
+        <translation>
+            <numerusform>%Ln 个失败。详情见队列。“撤销”会恢复旧版本。</numerusform>
+        </translation>
+    </message>
     <message>
         <source>It stays on this version until you unpin it. Undo puts the old file back.</source>
         <translation>取消固定之前它会一直停留在这个版本。撤销会放回旧文件。</translation>
     </message>
     <message>
-        <source>In %1. Undo puts it back.</source>
-        <translation>在 %1 中。撤销可以还原。</translation>
+        <source>In %1. Undo puts the old version back.</source>
+        <translation>在 %1 中。“撤销”会恢复旧版本。</translation>
     </message>
     <message>
-        <source>Undo puts every one of them back.</source>
-        <translation>撤销会把它们全部还原。</translation>
+        <source>Undo puts the old versions back.</source>
+        <translation>“撤销”会恢复旧版本。</translation>
+    </message>
+    <message>
+        <source>Its mods were not changed.</source>
+        <translation>它的 Mod 没有改动。</translation>
+    </message>
+    <message>
+        <source>Portal closed before they were installed.</source>
+        <translation>Portal 在安装它们之前关闭了。</translation>
+    </message>
+    <message>
+        <source>Finish updates</source>
+        <translation>完成更新</translation>
+    </message>
+    <message>
+        <source>An update of %1 is still running</source>
+        <translation>%1 的一次更新仍在运行</translation>
+    </message>
+    <message>
+        <source>Another change to %1 is still running</source>
+        <translation>“%1”的另一项更改仍在运行</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -36879,10 +36948,6 @@ Are you sure?</source>
     <message>
         <source>Update of %1 cancelled</source>
         <translation>%1 的更新已取消</translation>
-    </message>
-    <message>
-        <source>Its mods are as they were.</source>
-        <translation>它的 Mod 保持原样。</translation>
     </message>
     <message>
         <source>Nothing was updated in %1</source>
@@ -36899,14 +36964,6 @@ Are you sure?</source>
     <message>
         <source>%1 updates in %2 did not finish</source>
         <translation>%2 中有 %1 个更新没有完成</translation>
-    </message>
-    <message>
-        <source>Portal closed before they were in. Nothing was left halfway.</source>
-        <translation>Portal 在它们放入前关闭了。没有留下只完成一半的内容。</translation>
-    </message>
-    <message>
-        <source>Finish them</source>
-        <translation>完成更新</translation>
     </message>
     <message>
         <source>Updated %1</source>
@@ -36937,24 +36994,16 @@ Are you sure?</source>
         <translation>游戏打开着这些文件。关闭游戏后才能撤销。</translation>
     </message>
     <message>
-        <source>An update of %1 is still going</source>
-        <translation>%1 的一次更新仍在进行</translation>
-    </message>
-    <message>
         <source>Undo works once it has finished.</source>
         <translation>完成后才能撤销。</translation>
     </message>
     <message>
-        <source>Another change to %1 is still going</source>
-        <translation>“%1”的另一项更改仍在进行</translation>
-    </message>
-    <message>
-        <source>Put back as it was</source>
-        <translation>已还原</translation>
-    </message>
-    <message>
         <source>%1 has its old versions again.</source>
         <translation>%1 已恢复旧版本。</translation>
+    </message>
+    <message>
+        <source>Update undone</source>
+        <translation>更新已撤销</translation>
     </message>
     <message>
         <source>Some could not be put back</source>
@@ -36963,12 +37012,6 @@ Are you sure?</source>
     <message>
         <source>%1. Close anything that has the mods folder open and try again.</source>
         <translation>%1。关闭任何打开着 mods 文件夹的程序，然后重试。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln did not; the queue says why. Undo puts the rest back.</source>
-        <translation>
-            <numerusform>有 %Ln 个没有更新，原因见队列。撤销会还原其余的。</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -36986,12 +37029,12 @@ Are you sure?</source>
         <translation>我的皮肤</translation>
     </message>
     <message>
-        <source>%1 is being put on your account</source>
-        <translation>正在将 %1 应用到你的账户</translation>
-    </message>
-    <message>
         <source>Wait for it to finish, then try again.</source>
         <translation>等它完成，然后重试。</translation>
+    </message>
+    <message>
+        <source>%1 is being uploaded to your account</source>
+        <translation>正在将 %1 上传到你的账户</translation>
     </message>
     <message>
         <source>%1 was not renamed</source>
@@ -37098,28 +37141,16 @@ Are you sure?</source>
         <translation>%1 未保存</translation>
     </message>
     <message>
-        <source>%1 was not put on</source>
-        <translation>%1 没有穿上</translation>
+        <source>For %1.</source>
+        <translation>用于 %1。</translation>
     </message>
     <message>
         <source>Its skin is no longer in your wardrobe.</source>
         <translation>它的皮肤已不在你的衣橱中。</translation>
     </message>
     <message>
-        <source>Another skin was still on its way to your account.</source>
-        <translation>另一个皮肤仍在应用到你的账户的途中。</translation>
-    </message>
-    <message>
-        <source>%1 plays as another account. Outfits go on the account the Wardrobe dresses.</source>
-        <translation>%1 使用另一个账户游戏。装扮会应用到衣橱正在装扮的账户上。</translation>
-    </message>
-    <message>
         <source>That cape is not on this account</source>
         <translation>这个账户没有那件披风</translation>
-    </message>
-    <message>
-        <source>%1 goes on without it.</source>
-        <translation>%1 会不带披风穿上。</translation>
     </message>
     <message>
         <source>Sign in with a Microsoft account first.</source>
@@ -37128,6 +37159,22 @@ Are you sure?</source>
     <message>
         <source>That skin file could not be read.</source>
         <translation>无法读取那个皮肤文件。</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change to %1</source>
+        <translation>无法更换为 %1</translation>
+    </message>
+    <message>
+        <source>Another skin was still being uploaded to your account.</source>
+        <translation>另一款皮肤仍在上传到你的账户。</translation>
+    </message>
+    <message>
+        <source>%1 uses a different account than the Wardrobe.</source>
+        <translation>%1 使用的账户与衣橱不同。</translation>
+    </message>
+    <message>
+        <source>%1 will be used without it.</source>
+        <translation>将不带披风使用 %1。</translation>
     </message>
     <message>
         <source>Starting</source>
@@ -37142,16 +37189,12 @@ Are you sure?</source>
         <translation>现在穿着 %1</translation>
     </message>
     <message>
-        <source>Put on for %1.</source>
-        <translation>已为 %1 穿上。</translation>
-    </message>
-    <message>
-        <source>That skin could not be kept</source>
-        <translation>无法保留那个皮肤</translation>
-    </message>
-    <message>
         <source>Its picture is missing from the history folder.</source>
         <translation>历史记录文件夹中缺少它的图片。</translation>
+    </message>
+    <message>
+        <source>That skin could not be saved</source>
+        <translation>无法保存那个皮肤</translation>
     </message>
     <message>
         <source>Worn %1</source>
@@ -37189,8 +37232,8 @@ Are you sure?</source>
         <translation>上次穿着：%1</translation>
     </message>
     <message>
-        <source>Portal never saw it worn</source>
-        <translation>Portal 从未见过它被穿着</translation>
+        <source>Portal hasn&apos;t seen it in use</source>
+        <translation>Portal 没有见过它被使用</translation>
     </message>
     <message>
         <source>Worn %1 times</source>
@@ -37268,8 +37311,8 @@ Are you sure?</source>
         <translation>打开邀请</translation>
     </message>
     <message>
-        <source>See the pack, then join it or not</source>
-        <translation>先看看整合包，再决定是否加入</translation>
+        <source>See the pack before you join</source>
+        <translation>加入前先查看整合包</translation>
     </message>
     <message>
         <source>A friend link for %1</source>
@@ -37400,12 +37443,8 @@ Are you sure?</source>
         <translation>剪贴板中没有可添加的内容</translation>
     </message>
     <message>
-        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
-        <translation>复制整合包文件、Modrinth 或 CurseForge 链接、邀请链接或分享码，然后再按一次 Cmd V。</translation>
-    </message>
-    <message>
-        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
-        <translation>复制整合包文件、Modrinth 或 CurseForge 链接、邀请链接或分享码，然后再按一次 Ctrl V。</translation>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then paste again.</source>
+        <translation>复制整合包文件、Modrinth 或 CurseForge 链接、邀请链接或分享码，然后再次粘贴。</translation>
     </message>
     <message>
         <source>Portal cannot open that</source>
@@ -37431,8 +37470,8 @@ Are you sure?</source>
 <context>
     <name>Portal::Window</name>
     <message>
-        <source>%1 The file as it was is kept next to it as %2.</source>
-        <translation>%1原来的文件已另存为 %2，放在它旁边。</translation>
+        <source>%1 The old file is saved next to it as %2.</source>
+        <translation>%1旧文件已保存在它旁边，名为 %2。</translation>
     </message>
     <message>
         <source>%1 cannot be read</source>
@@ -37470,26 +37509,26 @@ Are you sure?</source>
         <translation>游戏正打开着它的 Mod。</translation>
     </message>
     <message>
-        <source>The mods of %1 did not come along</source>
-        <translation>%1 的 Mod 没有一起过来</translation>
+        <source>The mods of %1 weren&apos;t updated</source>
+        <translation>%1 的 Mod 没有更新</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln mods of %1 did not come along</source>
+        <source>%Ln mods of %1 weren&apos;t updated</source>
         <translation>
-            <numerusform>%1 有 %Ln 个 Mod 没有一起过来</numerusform>
+            <numerusform>%1 有 %Ln 个 Mod 没有更新</numerusform>
         </translation>
     </message>
     <message>
-        <source>It is on Minecraft %1 now. Bring them before you open a world in it, or what your worlds have from them is lost.</source>
-        <translation>它现在使用 Minecraft %1。打开世界前先把这些 Mod 带过来，否则世界中来自它们的内容会丢失。</translation>
+        <source>It&apos;s on Minecraft %1 now. Update them before you open a world in it, or you&apos;ll lose what those mods added to your worlds.</source>
+        <translation>它现在使用 Minecraft %1。打开其中的世界前先更新它们，否则会丢失这些 Mod 添加到世界中的内容。</translation>
     </message>
     <message>
-        <source>Bring them</source>
-        <translation>带过来</translation>
+        <source>Update them</source>
+        <translation>更新它们</translation>
     </message>
     <message>
-        <source>Portal can&apos;t write down what is to be done, because another program has its file open. Try again in a moment.</source>
-        <translation>Portal 无法写下待办事项，因为它的文件正被其他程序打开着。稍后重试。</translation>
+        <source>Portal can&apos;t save this, because another program has its file open. Try again in a moment.</source>
+        <translation>Portal 无法保存，因为它的文件正被其他程序打开。稍后再试。</translation>
     </message>
 </context>
 <context>
@@ -37561,8 +37600,78 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
-        <source>Minecraft makes such land again from nothing. A backup from before may still have it.</source>
-        <translation>Minecraft 会从头重新生成这样的地形。以前的备份中可能还有它。</translation>
+        <source>Minecraft will generate these areas from scratch. An older backup may still have them.</source>
+        <translation>Minecraft 会从头生成这些区域。较早的备份中可能还有它们。</translation>
+    </message>
+    <message>
+        <source>They&apos;re only in the cloud, for example in OneDrive, so they&apos;re missing on the map.</source>
+        <translation>它们只在云端，例如 OneDrive 中，所以地图上缺少它们。</translation>
+    </message>
+    <message>
+        <source>Saved views of distant land, so you can see further. Your mods make them again as you travel.</source>
+        <translation>已保存的远处景物，让你看得更远。你四处走动时，你的 Mod 会重新生成它们。</translation>
+    </message>
+    <message>
+        <source>Saved views of distant land, so you can see further. %1 makes them again as you travel.</source>
+        <translation>已保存的远处景物，让你看得更远。你四处走动时，%1 会重新生成它们。</translation>
+    </message>
+    <message>
+        <source>Move to recycle bin</source>
+        <translation>移到回收站</translation>
+    </message>
+    <message>
+        <source>Empty space in the region files</source>
+        <translation>区域文件中的空闲空间</translation>
+    </message>
+    <message>
+        <source>Minecraft leaves empty space when a chunk moves. Removing it doesn&apos;t change any blocks. Every chunk is checked before the old file is deleted.</source>
+        <translation>区块移动时，Minecraft 会留下空闲空间。移除它不会改变任何方块。每个区块都会先检查，然后才删除旧文件。</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>先关闭游戏</translation>
+    </message>
+    <message>
+        <source>Worlds can only be packed while no game is running.</source>
+        <translation>只有在没有游戏运行时，才能压缩世界。</translation>
+    </message>
+    <message>
+        <source>%1 is %2 smaller so far. Portal needs room for a copy of each file, and there isn&apos;t enough for the next one.</source>
+        <translation>“%1”目前缩小了 %2。Portal 需要空间存放每个文件的副本，而剩余空间已不够处理下一个文件。</translation>
+    </message>
+    <message>
+        <source>Portal needs room for a copy of each file. Nothing was changed.</source>
+        <translation>Portal 需要空间存放每个文件的副本。没有做任何更改。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were skipped, because something in them could not be read.</source>
+        <translation>
+            <numerusform>已跳过 %Ln 个文件，因为其中有内容无法读取。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were skipped, because they&apos;re write-protected, linked or only in the cloud.</source>
+        <translation>
+            <numerusform>已跳过 %Ln 个文件，因为它们有写保护、是链接，或只在云端。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files could not be written and were not changed.</source>
+        <translation>
+            <numerusform>%Ln 个文件无法写入，没有改动。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing in your world changed.</source>
+        <translation>你的世界没有任何改变。</translation>
+    </message>
+    <message>
+        <source>There was no empty space to remove.</source>
+        <translation>没有可移除的空闲空间。</translation>
+    </message>
+    <message>
+        <source>%1 freed. Nothing in your world changed.</source>
+        <translation>已释放 %1。你的世界没有任何改变。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln region files could not be opened</source>
@@ -37581,32 +37690,8 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
-        <source>They are only in the cloud, for example in OneDrive, and missing on the map. Portal does not download them just to draw it.</source>
-        <translation>它们只在云端，例如 OneDrive 中，所以地图上缺少它们。Portal 不会为了绘制地图而下载它们。</translation>
-    </message>
-    <message>
-        <source>What far places look like, so that you see further than the game does. The mods draw it again as you travel.</source>
-        <translation>远处景物的样子，让你能看到游戏显示范围之外的地方。你四处走动时，这些 Mod 会重新绘制。</translation>
-    </message>
-    <message>
-        <source>What far places look like, so that you see further than the game does. %1 draws it again as you travel.</source>
-        <translation>远处景物的样子，让你能看到游戏显示范围之外的地方。你四处走动时，%1 会重新绘制。</translation>
-    </message>
-    <message>
-        <source>To the recycle bin</source>
-        <translation>移到回收站</translation>
-    </message>
-    <message>
         <source>Move to the trash</source>
         <translation>移到回收站</translation>
-    </message>
-    <message>
-        <source>Gaps in the region files</source>
-        <translation>区域文件中的空隙</translation>
-    </message>
-    <message>
-        <source>Minecraft leaves a hole when a chunk moves. Closing them changes no block: every chunk is read back and compared before the old file goes.</source>
-        <translation>区块移动位置时，Minecraft 会留下空洞。压缩这些空隙不会改变任何方块：每个区块都会重新读取并比对，然后才删除旧文件。</translation>
     </message>
     <message>
         <source>Pack tighter</source>
@@ -37645,14 +37730,6 @@ Are you sure?</source>
         <translation>%1（%2）</translation>
     </message>
     <message>
-        <source>After the game</source>
-        <translation>游戏结束后进行</translation>
-    </message>
-    <message>
-        <source>Worlds are only packed while nothing is running.</source>
-        <translation>只有在没有游戏运行时，才会压缩世界的空隙。</translation>
-    </message>
-    <message>
         <source>Close the world first</source>
         <translation>先关闭世界</translation>
     </message>
@@ -37663,14 +37740,6 @@ Are you sure?</source>
     <message>
         <source>Not enough room on the drive</source>
         <translation>磁盘空间不足</translation>
-    </message>
-    <message>
-        <source>%1 is %2 smaller so far. Each file is written anew before the old one goes, and for the next one there is no room.</source>
-        <translation>“%1”目前缩小了 %2。每个文件都会先写好新的，再删除旧的，而剩余空间已不够写下一个文件。</translation>
-    </message>
-    <message>
-        <source>Each file is written anew before the old one goes. Nothing was changed.</source>
-        <translation>每个文件都会先写好新的，再删除旧的。没有做任何更改。</translation>
     </message>
     <message>
         <source>Stopped for the game</source>
@@ -37684,55 +37753,17 @@ Are you sure?</source>
         <source>Nothing was changed yet. It can be done later.</source>
         <translation>还没有做任何更改。可以以后再处理。</translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln files were left alone, because something in them could not be read for certain.</source>
-        <translation>
-            <numerusform>没有处理 %Ln 个文件，因为其中有内容无法可靠读取。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln files were left alone, because they are write-protected, linked or only in the cloud.</source>
-        <translation>
-            <numerusform>没有处理 %Ln 个文件，因为它们有写保护、是链接，或只在云端。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln files could not be written just now and are as they were.</source>
-        <translation>
-            <numerusform>刚才无法写入 %Ln 个文件，它们保持原样。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1 is %2 smaller</source>
         <translation>“%1”缩小了 %2</translation>
-    </message>
-    <message>
-        <source>Every chunk is where it was in the world.</source>
-        <translation>每个区块仍在世界中原来的位置。</translation>
     </message>
     <message>
         <source>Nothing was changed</source>
         <translation>没有做任何更改</translation>
     </message>
     <message>
-        <source>There was nothing left to close.</source>
-        <translation>已没有空隙可压缩。</translation>
-    </message>
-    <message>
-        <source>%1 freed. Every chunk is where it was in the world.</source>
-        <translation>已释放 %1。每个区块仍在世界中原来的位置。</translation>
-    </message>
-    <message>
         <source>Minecraft has it open. Nothing more was moved.</source>
         <translation>Minecraft 正打开着它。没有再移动其他内容。</translation>
-    </message>
-    <message>
-        <source>The recycle bin did not take it</source>
-        <translation>无法移入回收站</translation>
-    </message>
-    <message>
-        <source>The trash did not take it</source>
-        <translation>无法移入回收站</translation>
     </message>
     <message>
         <source>%1 of it was moved. The rest is where it was: the bin may be too small for it.</source>
@@ -37741,6 +37772,14 @@ Are you sure?</source>
     <message>
         <source>%1 of it was moved. The rest is where it was.</source>
         <translation>已移动其中 %1。其余内容仍在原处。</translation>
+    </message>
+    <message>
+        <source>It could not be moved to the recycle bin</source>
+        <translation>无法移入回收站</translation>
+    </message>
+    <message>
+        <source>It could not be moved to the trash</source>
+        <translation>无法移入回收站</translation>
     </message>
     <message>
         <source>It is still where it was. The bin may be too small for it.</source>
@@ -37774,8 +37813,8 @@ Are you sure?</source>
         <translation>Minecraft %1</translation>
     </message>
     <message>
-        <source>Only you can download this version of the pack, so Portal cannot try it by itself.</source>
-        <translation>这个版本的整合包需要你手动下载，所以 Portal 无法自动试运行。</translation>
+        <source>This version of the pack has to be downloaded by hand, so Portal can&apos;t try it.</source>
+        <translation>这个版本的整合包需要手动下载，所以 Portal 无法试运行。</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -37798,8 +37837,8 @@ Are you sure?</source>
         <translation>“%1”正在 Minecraft 中打开。先关闭它。</translation>
     </message>
     <message>
-        <source>%1 has a folder that leads somewhere else (%2), and a backup would be without it.</source>
-        <translation>%1 中有一个文件夹指向其他位置（%2），备份中不会包含它。</translation>
+        <source>%1 has a linked folder (%2) that a backup can&apos;t include.</source>
+        <translation>%1 中有一个链接文件夹（%2），备份无法包含它。</translation>
     </message>
     <message>
         <source>Portal is closing.</source>
@@ -37921,8 +37960,36 @@ Are you sure?</source>
         <translation>Modrinth</translation>
     </message>
     <message>
-        <source>Kept for your other PCs</source>
-        <translation>为你的其他电脑保存</translation>
+        <source>Nothing (turned off)</source>
+        <translation>无（已关闭）</translation>
+    </message>
+    <message>
+        <source>1 game start</source>
+        <translation>1 次游戏启动</translation>
+    </message>
+    <message>
+        <source>%1 game starts</source>
+        <translation>%1 次游戏启动</translation>
+    </message>
+    <message>
+        <source>1 day of feature use</source>
+        <translation>1 天的功能使用记录</translation>
+    </message>
+    <message>
+        <source>%1 days of feature use</source>
+        <translation>%1 天的功能使用记录</translation>
+    </message>
+    <message>
+        <source>1 crash</source>
+        <translation>1 次崩溃</translation>
+    </message>
+    <message>
+        <source>%1 crashes</source>
+        <translation>%1 次崩溃</translation>
+    </message>
+    <message>
+        <source>Nothing (not turned on)</source>
+        <translation>无（未开启）</translation>
     </message>
     <message>
         <source>what kind of PC you have, with the names of its processor and graphics card, the country you connect from and how far you got</source>
@@ -37937,20 +38004,16 @@ Are you sure?</source>
         <translation>你的游戏时段如何结束</translation>
     </message>
     <message>
-        <source>1 start of the game</source>
-        <translation>1 次游戏启动</translation>
-    </message>
-    <message>
-        <source>%1 starts of the game</source>
-        <translation>%1 次游戏启动</translation>
-    </message>
-    <message>
         <source>1 config file</source>
         <translation>1 个配置文件</translation>
     </message>
     <message>
         <source>%1 config files</source>
         <translation>%1 个配置文件</translation>
+    </message>
+    <message>
+        <source>Saved for your other PCs</source>
+        <translation>为你的其他电脑保存</translation>
     </message>
     <message>
         <source>1 session</source>
@@ -37985,32 +38048,8 @@ Are you sure?</source>
         <translation>游戏统计</translation>
     </message>
     <message>
-        <source>Nothing, and they are turned off</source>
-        <translation>无，而且已关闭</translation>
-    </message>
-    <message>
-        <source>1 day of which features you used</source>
-        <translation>1 天的功能使用记录</translation>
-    </message>
-    <message>
-        <source>%1 days of which features you used</source>
-        <translation>%1 天的功能使用记录</translation>
-    </message>
-    <message>
-        <source>1 crash that was counted</source>
-        <translation>1 次已统计的崩溃</translation>
-    </message>
-    <message>
-        <source>%1 crashes that were counted</source>
-        <translation>%1 次已统计的崩溃</translation>
-    </message>
-    <message>
         <source>Help make Portal better</source>
         <translation>帮助 Portal 变得更好</translation>
-    </message>
-    <message>
-        <source>Nothing, and it is not turned on</source>
-        <translation>无，而且没有开启</translation>
     </message>
 </context>
 <context>
@@ -38043,20 +38082,20 @@ Are you sure?</source>
         <translation>你可以回到 Portal 了</translation>
     </message>
     <message>
-        <source>This page is not needed any more.</source>
-        <translation>不再需要此页面了。</translation>
+        <source>You can close this page.</source>
+        <translation>你可以关闭此页面了。</translation>
+    </message>
+    <message>
+        <source>Google didn&apos;t give Portal access. Try again.</source>
+        <translation>Google 没有授予 Portal 访问权限。再试一次。</translation>
+    </message>
+    <message>
+        <source>The box for Google Drive wasn&apos;t ticked, so Portal can&apos;t save anything there. Connect again and tick it.</source>
+        <translation>没有勾选 Google Drive 的复选框，所以 Portal 无法在那里保存任何内容。重新连接并勾选它。</translation>
     </message>
     <message>
         <source>Google didn&apos;t answer. Try again in a moment.</source>
         <translation>Google 没有响应。稍后重试。</translation>
-    </message>
-    <message>
-        <source>Google didn&apos;t let Portal in. Try it once more.</source>
-        <translation>Google 没有允许 Portal 访问。再试一次。</translation>
-    </message>
-    <message>
-        <source>The box for Google Drive was left empty, so Portal can&apos;t put anything there. Connect again and tick it.</source>
-        <translation>Google Drive 的复选框没有勾选，所以 Portal 无法在那里存放内容。重新连接并勾选它。</translation>
     </message>
     <message>
         <source>Google Drive didn&apos;t answer. Try again in a moment.</source>
@@ -38066,13 +38105,13 @@ Are you sure?</source>
 <context>
     <name>PortalAccount::Keeper</name>
     <message>
-        <source>%1, evening of %2</source>
-        <translation>%1，%2 的进度</translation>
-    </message>
-    <message>
         <source>d MMMM</source>
         <comment>how a day and its month are written, in Qt&apos;s letters: 3 December</comment>
         <translation>M月d日</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
     </message>
     <message>
         <source>The copy of this world can&apos;t be removed right now. Something has a file of it open.</source>
@@ -38087,76 +38126,76 @@ Are you sure?</source>
         <translation>该实例已不存在。</translation>
     </message>
     <message>
-        <source>The others went on without this evening. It becomes a world of your own when you leave it.</source>
-        <translation>其他人没有等这次的进度，已经接着玩了。你退出后，它会成为你自己的世界。</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t write its note about this world.</source>
-        <translation>Portal 无法写入关于这个世界的记录。</translation>
-    </message>
-    <message>
         <source>Minecraft may still have this world open. Portal looks again in a moment.</source>
         <translation>Minecraft 可能仍打开着这个世界。Portal 稍后会再次查看。</translation>
-    </message>
-    <message>
-        <source>The others went on without this evening.</source>
-        <translation>其他人没有等这次的进度，已经接着玩了。</translation>
     </message>
     <message>
         <source>World</source>
         <translation>世界</translation>
     </message>
     <message>
-        <source>This evening could not be kept. Its folder is gone, and Portal&apos;s copy of it can&apos;t be read any more.</source>
-        <translation>无法保留这次的进度。它的文件夹不见了，Portal 保存的副本也无法读取。</translation>
-    </message>
-    <message>
-        <source>Somebody else played it too. This evening becomes a world of your own when you leave it.</source>
-        <translation>其他人也玩了它。你退出后，这次的进度会成为你自己的世界。</translation>
-    </message>
-    <message>
-        <source>Somebody else played it while Portal couldn&apos;t be reached.</source>
-        <translation>在无法连接到 Portal 期间，其他人玩过它。</translation>
-    </message>
-    <message>
-        <source>The newest state of the world isn&apos;t on this PC yet.</source>
-        <translation>这台电脑上还没有世界的最新状态。</translation>
-    </message>
-    <message>
         <source>Portal didn&apos;t answer in time. Try again in a moment.</source>
         <translation>Portal 没有及时响应。稍后重试。</translation>
-    </message>
-    <message>
-        <source>Your things in this world are from another Minecraft version. Join once while somebody else plays it, and they are brought up to date.</source>
-        <translation>你在这个世界里的物品来自另一个 Minecraft 版本。在别人玩的时候加入一次，它们就会更新。</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t read who the last host of this world was, so it wasn&apos;t opened. Everybody would have woken up with somebody else&apos;s things.</source>
-        <translation>Portal 无法确定这个世界的上一位房主是谁，所以没有打开它。否则所有人醒来时，身上都会是别人的物品。</translation>
     </message>
     <message>
         <source>Portal can&apos;t write into the folder of this world.</source>
         <translation>Portal 无法写入这个世界的文件夹。</translation>
     </message>
     <message>
-        <source>That state of the world isn&apos;t on this PC.</source>
-        <translation>这台电脑上没有世界的那个状态。</translation>
-    </message>
-    <message>
         <source>Google Drive doesn&apos;t answer right now. Portal keeps trying.</source>
         <translation>Google Drive 目前没有响应。Portal 会继续尝试。</translation>
     </message>
     <message>
-        <source>The newest evening isn&apos;t in Google Drive any more. It comes as soon as somebody who has it is connected.</source>
-        <translation>最新进度已不在 Google Drive 中。拥有它的人一上线，就会传过来。</translation>
+        <source>Your friends continued without this session. When you leave, it&apos;s saved as a separate world.</source>
+        <translation>你的好友没有等这次游玩，已经继续了。你退出后，它会保存为独立的世界。</translation>
     </message>
     <message>
-        <source>There isn&apos;t enough room on this drive for the newest state. %1 more would do.</source>
-        <translation>此磁盘的空间不足以存放最新状态。还需要 %1。</translation>
+        <source>Portal can&apos;t save its data about this world.</source>
+        <translation>Portal 无法保存关于这个世界的数据。</translation>
     </message>
     <message>
-        <source>The drive didn&apos;t take the newest state of this world.</source>
-        <translation>无法将这个世界的最新状态写入磁盘。</translation>
+        <source>Your friends continued without this session.</source>
+        <translation>你的好友没有等这次游玩，已经继续了。</translation>
+    </message>
+    <message>
+        <source>This session couldn&apos;t be saved. Its folder is gone, and Portal&apos;s copy of it can&apos;t be read.</source>
+        <translation>无法保存这次游玩。它的文件夹不见了，Portal 保存的副本也无法读取。</translation>
+    </message>
+    <message>
+        <source>Someone else played this world too. When you leave, this session is saved as a separate world.</source>
+        <translation>其他人也玩了这个世界。你退出后，这次游玩会保存为独立的世界。</translation>
+    </message>
+    <message>
+        <source>Someone else played this world while Portal couldn&apos;t be reached.</source>
+        <translation>在无法连接到 Portal 期间，其他人玩过这个世界。</translation>
+    </message>
+    <message>
+        <source>The latest save of this world isn&apos;t on this PC yet.</source>
+        <translation>这台电脑上还没有这个世界的最新存档。</translation>
+    </message>
+    <message>
+        <source>Your inventory in this world is from another Minecraft version. Join once while someone else hosts it to update it.</source>
+        <translation>你在这个世界中的物品栏来自另一个 Minecraft 版本。在别人开放这个世界时加入一次，即可更新。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t read who hosted this world last, so it wasn&apos;t opened. Opening it could have given players each other&apos;s items.</source>
+        <translation>Portal 无法读取这个世界的上一位房主是谁，所以没有打开它。如果打开，玩家可能会拿到彼此的物品。</translation>
+    </message>
+    <message>
+        <source>That save of the world isn&apos;t on this PC.</source>
+        <translation>这台电脑上没有这个世界的那个存档。</translation>
+    </message>
+    <message>
+        <source>The latest save isn&apos;t in Google Drive any more. Portal gets it as soon as someone who has it is online.</source>
+        <translation>最新存档已不在 Google Drive 中。拥有它的人一上线，Portal 就会获取它。</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t enough space on this drive for the latest save. Free up %1 more.</source>
+        <translation>此磁盘的空间不足以存放最新存档。还需释放 %1。</translation>
+    </message>
+    <message>
+        <source>The latest save of this world couldn&apos;t be written to the drive.</source>
+        <translation>无法将这个世界的最新存档写入磁盘。</translation>
     </message>
     <message>
         <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
@@ -38187,20 +38226,20 @@ Are you sure?</source>
         <translation>这个世界正忙。稍后重试。</translation>
     </message>
     <message>
-        <source>An evening in this world isn&apos;t put away yet.</source>
-        <translation>这个世界有一次游玩的进度还没有保存好。</translation>
+        <source>The last session in this world isn&apos;t saved yet.</source>
+        <translation>这个世界的上次游玩还没有保存。</translation>
+    </message>
+    <message>
+        <source>Someone has the latest save, or had it recently. You can&apos;t continue without it yet.</source>
+        <translation>有人拥有最新存档，或刚刚还拥有。没有它，你暂时无法继续。</translation>
+    </message>
+    <message>
+        <source>You can continue without it from %1.</source>
+        <translation>从 %1 起，没有它你也可以继续。</translation>
     </message>
     <message>
         <source>The world can&apos;t be moved to that instance. It is on another drive, or something has a file of it open.</source>
         <translation>无法将世界移动到那个实例。它在另一个磁盘上，或有程序打开着其中的文件。</translation>
-    </message>
-    <message>
-        <source>Somebody has it, or had it a moment ago. You can&apos;t go on without them yet.</source>
-        <translation>有人正打开着它，或刚刚还打开着。你还不能跳过对方接着玩。</translation>
-    </message>
-    <message>
-        <source>You can go on without it from %1.</source>
-        <translation>%1 起，你可以不等它，直接接着玩。</translation>
     </message>
     <message>
         <source>That can&apos;t be put back any more.</source>
@@ -38226,8 +38265,8 @@ Are you sure?</source>
         <translation>%1 的网络阻止了直接连接。对方关闭 VPN 或使用手机热点后，通常就可以了。</translation>
     </message>
     <message>
-        <source>Your router and %1&apos;s do not let the two PCs meet. It is enough when one of you uses a phone&apos;s hotspot or another network.</source>
-        <translation>你和 %1 的路由器不允许两台电脑互相连接。只要其中一方使用手机热点或换一个网络就行。</translation>
+        <source>Your router and %1&apos;s are blocking the connection. It usually works if one of you uses a phone&apos;s hotspot or another network.</source>
+        <translation>你和 %1 的路由器阻止了连接。通常只要其中一方使用手机热点或换一个网络就能解决。</translation>
     </message>
     <message>
         <source>Your PCs could not reach each other. A phone&apos;s hotspot or another network often works.</source>
@@ -38272,8 +38311,8 @@ Are you sure?</source>
         <translation>Minecraft 的服务没有响应。Portal 会自动重试。</translation>
     </message>
     <message>
-        <source>Minecraft&apos;s services answered with something Portal does not know.</source>
-        <translation>Minecraft 的服务返回了 Portal 无法识别的内容。</translation>
+        <source>Portal couldn&apos;t read the answer from Minecraft&apos;s services.</source>
+        <translation>Portal 无法读取 Minecraft 服务返回的内容。</translation>
     </message>
     <message>
         <source>This version of Portal is too old for Portal accounts. Update Portal, and your friends, worlds and sync are back.</source>
@@ -38311,40 +38350,40 @@ Are you sure?</source>
         <translation>%1 没有响应。</translation>
     </message>
     <message>
-        <source>%1&apos;s world was kept open for half an hour, and the way in is closed now. Join again when you are ready.</source>
-        <translation>%1 的世界为你保留了半小时，现在入口已关闭。准备好后再重新加入。</translation>
-    </message>
-    <message>
-        <source>Nothing connected to the address in time, so the way into %1&apos;s world was closed. Join again when you are ready.</source>
-        <translation>没有连接及时到达该地址，所以 %1 世界的入口已关闭。准备好后再加入。</translation>
-    </message>
-    <message>
-        <source>Minecraft did not get to %1&apos;s world in time, so the way in was closed. Join again to have another go.</source>
-        <translation>Minecraft 没能及时进入 %1 的世界，所以入口已关闭。再加入一次试试。</translation>
-    </message>
-    <message>
         <source>Friends can&apos;t join yet</source>
         <translation>好友还不能加入</translation>
     </message>
     <message>
-        <source>This may be a world that is shared with chosen people only, and Portal can&apos;t tell yet. It keeps looking, and friends can join as soon as it is sure.</source>
-        <translation>这个世界可能只与选定的人共享，Portal 还无法确定。它会继续检查，确定后好友就能加入。</translation>
+        <source>The connection to %1&apos;s world was closed after half an hour. Join again when you&apos;re ready.</source>
+        <translation>半小时后，与 %1 的世界的连接已关闭。准备好后再重新加入。</translation>
     </message>
     <message>
-        <source>Portal is signed in with another account now, so the way into %1&apos;s world was closed.</source>
-        <translation>Portal 现在登录的是另一个账户，所以 %1 世界的入口已关闭。</translation>
+        <source>Nothing connected to the address in time, so the connection to %1&apos;s world was closed. Join again when you&apos;re ready.</source>
+        <translation>没有连接及时到达该地址，所以与 %1 的世界的连接已关闭。准备好后再重新加入。</translation>
     </message>
     <message>
-        <source>Portal is not signed in any more, so the way into %1&apos;s world was closed.</source>
-        <translation>Portal 已不再登录，所以 %1 世界的入口已关闭。</translation>
+        <source>Minecraft didn&apos;t reach %1&apos;s world in time. Try joining again.</source>
+        <translation>Minecraft 没能及时连接到 %1 的世界。再试着加入一次。</translation>
     </message>
     <message>
-        <source>Your world did not confirm that it closed</source>
-        <translation>你的世界没有确认已关闭</translation>
+        <source>Portal is still checking whether this world is only shared with certain people. Friends can join once it knows.</source>
+        <translation>Portal 仍在检查这个世界是否只与特定的人共享。确认后好友就能加入。</translation>
     </message>
     <message>
-        <source>Nobody new can come in through Portal. Leave the world to be sure that it is closed.</source>
-        <translation>不会再有新的人通过 Portal 进入。退出世界以确保它已关闭。</translation>
+        <source>Portal is signed in with another account now, so the connection to %1&apos;s world was closed.</source>
+        <translation>Portal 现在登录的是另一个账户，所以与 %1 的世界的连接已关闭。</translation>
+    </message>
+    <message>
+        <source>Portal isn&apos;t signed in any more, so the connection to %1&apos;s world was closed.</source>
+        <translation>Portal 已退出登录，所以与 %1 的世界的连接已关闭。</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that your world closed</source>
+        <translation>Portal 无法确认你的世界已关闭</translation>
+    </message>
+    <message>
+        <source>Nobody new can join through Portal. Leave the world to be sure it is closed.</source>
+        <translation>不会再有新的人通过 Portal 加入。退出世界以确保它已关闭。</translation>
     </message>
     <message>
         <source>Your world could not be opened</source>
@@ -38379,8 +38418,52 @@ Are you sure?</source>
         <translation>你的世界已经对你的网络开放了</translation>
     </message>
     <message>
-        <source>You opened it with Open to LAN, and Portal lets friends only into a world that is open to this PC alone. Leave the world and enter it again without Open to LAN, and friends can come in. %1</source>
-        <translation>你是用“对局域网开放”打开它的，而 Portal 只让好友进入只对这台电脑开放的世界。退出世界，不用“对局域网开放”重新进入，好友就能进来。%1</translation>
+        <source>You opened it with Open to LAN, so friends can&apos;t join through Portal. Leave the world and enter it again without Open to LAN. %1</source>
+        <translation>你是用“对局域网开放”打开它的，所以好友无法通过 Portal 加入。退出世界，然后重新进入，不要使用“对局域网开放”。%1</translation>
+    </message>
+    <message>
+        <source>Friends can join the world you have open there. Close it to let them join this one.</source>
+        <translation>好友可以加入你在那边打开的世界。关闭那个世界后，他们才能加入这个世界。</translation>
+    </message>
+    <message>
+        <source>&quot;What I am playing&quot; is off, so friends can&apos;t see that you&apos;re playing. Switch it on under Settings, Sharing and privacy, to let them join.</source>
+        <translation>“我在玩什么”已关闭，所以好友看不到你在玩。在“设置”的“分享与隐私”中开启它，好友才能加入。</translation>
+    </message>
+    <message>
+        <source>Someone else tried to join as %1</source>
+        <translation>有其他人试图以 %1 的身份加入</translation>
+    </message>
+    <message>
+        <source>Someone who isn&apos;t %1 tried to join your world as %1 and was blocked. %1 can still join with a game that is signed in as %1.</source>
+        <translation>有人冒用 %1 的身份试图加入你的世界，已被阻止。%1 仍可以用登录了 %1 账户的游戏加入。</translation>
+    </message>
+    <message>
+        <source>%1 isn&apos;t on your friends list any more, so the connection to their world was closed.</source>
+        <translation>%1 已不在你的好友列表中，所以与对方世界的连接已关闭。</translation>
+    </message>
+    <message>
+        <source>They can&apos;t join this world</source>
+        <translation>对方无法加入这个世界</translation>
+    </message>
+    <message>
+        <source>This world is only shared with certain friends. Its owner can add them.</source>
+        <translation>这个世界只与特定的好友共享。它的所有者可以添加他们。</translation>
+    </message>
+    <message>
+        <source>%1 declined your request to join.</source>
+        <translation>%1 拒绝了你的加入请求。</translation>
+    </message>
+    <message>
+        <source>The connection to %1&apos;s world was closed before you got in. You can ask to join again.</source>
+        <translation>你还没进入，与 %1 的世界的连接就关闭了。你可以再次请求加入。</translation>
+    </message>
+    <message>
+        <source>This version of Portal Launcher can&apos;t connect two PCs, so you can&apos;t join friends&apos; worlds with it.</source>
+        <translation>这个版本的 Portal Launcher 无法连接两台电脑，所以不能用它加入好友的世界。</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t connect you to %1&apos;s world. Try joining again.</source>
+        <translation>Portal 无法将你连接到 %1 的世界。再试着加入一次。</translation>
     </message>
     <message>
         <source>Minecraft did not answer in time. %1</source>
@@ -38399,20 +38482,8 @@ Are you sure?</source>
         <translation>你的世界在你的另一台电脑上开放着</translation>
     </message>
     <message>
-        <source>Friends join the world you have open there. This one opens to them once that one closes.</source>
-        <translation>好友会加入你在那边打开的世界。那个世界关闭后，这个世界才会向他们开放。</translation>
-    </message>
-    <message>
         <source>Friends cannot join this world</source>
         <translation>好友无法加入这个世界</translation>
-    </message>
-    <message>
-        <source>Somebody else tried to come in as %1</source>
-        <translation>有其他人试图以 %1 的身份进入</translation>
-    </message>
-    <message>
-        <source>A connection that was not %1 tried to use %1&apos;s way into your world and was turned away. %1 can still come in, with a game that is signed in as %1.</source>
-        <translation>一个不是 %1 的连接试图通过 %1 的入口进入你的世界，已被拒绝。%1 仍可以用登录为 %1 的游戏进来。</translation>
     </message>
     <message>
         <source>%1 is no longer waiting</source>
@@ -38423,36 +38494,8 @@ Are you sure?</source>
         <translation>对方可以再次请求。</translation>
     </message>
     <message>
-        <source>%1 is not on your friends list any more, so the way into their world was closed.</source>
-        <translation>%1 已不在你的好友列表中，所以对方世界的入口已关闭。</translation>
-    </message>
-    <message>
-        <source>They are not in this world</source>
-        <translation>他们不在这个世界中</translation>
-    </message>
-    <message>
-        <source>You keep this world going with friends you chose. Its owner can add them.</source>
-        <translation>你与选定的好友共享这个世界。它的所有者可以添加他们。</translation>
-    </message>
-    <message>
         <source>The invite was not sent</source>
         <translation>邀请没有发出</translation>
-    </message>
-    <message>
-        <source>%1 would rather play alone right now.</source>
-        <translation>%1 现在想一个人玩。</translation>
-    </message>
-    <message>
-        <source>The way into %1&apos;s world was closed before you got in. You can ask to join again.</source>
-        <translation>你还没进去，%1 的世界入口就关闭了。可以再次请求加入。</translation>
-    </message>
-    <message>
-        <source>This copy of Portal Launcher was built without the part that connects two PCs, so it cannot go into friends&apos; worlds.</source>
-        <translation>这份 Portal Launcher 在构建时没有包含连接两台电脑的部分，所以无法进入好友的世界。</translation>
-    </message>
-    <message>
-        <source>Portal said yes without a way into %1&apos;s world. Join again to have another go.</source>
-        <translation>Portal 同意了，但没有进入 %1 世界的入口。再加入一次试试。</translation>
     </message>
     <message>
         <source>The connection to %1 was lost.</source>
@@ -38465,10 +38508,6 @@ Are you sure?</source>
     <message>
         <source>Minecraft could not be started.</source>
         <translation>无法启动 Minecraft。</translation>
-    </message>
-    <message>
-        <source>&quot;What I am playing&quot; is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, and friends can come in.</source>
-        <translation>“我在玩什么”已关闭，所以没人知道你在玩。在“设置 &gt; 分享与隐私”中开启它，好友就能进来。</translation>
     </message>
 </context>
 <context>
@@ -38533,10 +38572,6 @@ Are you sure?</source>
         <translation>Portal 日志</translation>
     </message>
     <message>
-        <source>Everything Portal noted since it started. Helpful to whoever is helping you.</source>
-        <translation>Portal 启动以来记下的一切。对帮你排查问题的人很有用。</translation>
-    </message>
-    <message>
         <source>Link copied</source>
         <translation>链接已复制</translation>
     </message>
@@ -38553,16 +38588,8 @@ Are you sure?</source>
         <translation>日志已复制</translation>
     </message>
     <message>
-        <source>With your names and sign-in taken out.</source>
-        <translation>已移除你的名字和登录信息。</translation>
-    </message>
-    <message>
         <source>That was version %1; this is %2, which may already have a fix.</source>
         <translation>那是 %1 版本；现在是 %2，可能已经修复了。</translation>
-    </message>
-    <message>
-        <source>Preparing, and taking out what names you…</source>
-        <translation>正在准备，并移除能识别你的信息…</translation>
     </message>
     <message>
         <source>What is shared: %1. The first %2 are shown here.</source>
@@ -38643,6 +38670,18 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 小时</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Everything Portal logged since it started. Share it when you ask for help.</source>
+        <translation>Portal 启动以来记录的所有日志。求助时可以分享它。</translation>
+    </message>
+    <message>
+        <source>Your names and sign-in were removed.</source>
+        <translation>已移除你的名字和登录信息。</translation>
+    </message>
+    <message>
+        <source>Removing personal details…</source>
+        <translation>正在移除个人信息…</translation>
     </message>
     <message numerus="yes">
         <source>%Ln lines</source>
@@ -38770,52 +38809,16 @@ Are you sure?</source>
         <translation>Portal %1 更新后打开时出了问题</translation>
     </message>
     <message>
-        <source>Portal %1 didn&apos;t go in</source>
-        <translation>Portal %1 没有装上</translation>
-    </message>
-    <message>
-        <source>Going back to %1 did not come through</source>
-        <translation>没能回退到 %1</translation>
-    </message>
-    <message>
         <source>Ready to go back to %1</source>
-        <translation>已准备好回退到 %1</translation>
-    </message>
-    <message>
-        <source>Getting Portal %1 to go back</source>
-        <translation>正在获取 Portal %1 以便回退</translation>
+        <translation>已准备好退回到 %1</translation>
     </message>
     <message>
         <source>Portal %1 is ready</source>
         <translation>Portal %1 已准备好</translation>
     </message>
     <message>
-        <source>On %1 by choice</source>
-        <translation>已选择停留在 %1</translation>
-    </message>
-    <message>
-        <source>Portal %1 did not come through</source>
-        <translation>Portal %1 没有装上</translation>
-    </message>
-    <message>
-        <source>Getting Portal %1</source>
-        <translation>正在获取 Portal %1</translation>
-    </message>
-    <message>
         <source>Portal %1 is out</source>
         <translation>Portal %1 已发布</translation>
-    </message>
-    <message>
-        <source>A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.</source>
-        <translation>更新后有一次启动在打开前就关闭了。如果再次发生，回到 %1，并停留在那里直到修复版本发布。</translation>
-    </message>
-    <message>
-        <source>Something went wrong halfway, so the installer repaired Portal. You&apos;re on %1.</source>
-        <translation>安装中途出了问题，安装程序已修复 Portal。你现在使用的是 %1。</translation>
-    </message>
-    <message>
-        <source>It was undone, so nothing on this PC changed. You&apos;re still on %1.</source>
-        <translation>已撤回，这台电脑上没有任何改动。你仍在使用 %1。</translation>
     </message>
     <message>
         <source>Nothing on this PC was changed. %1</source>
@@ -38834,24 +38837,60 @@ Are you sure?</source>
         <translation>Portal 的新版本。</translation>
     </message>
     <message>
-        <source>It goes in only when you try again.</source>
+        <source>Portal %1 couldn&apos;t be installed</source>
+        <translation>无法安装 Portal %1</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t go back to %1</source>
+        <translation>无法退回到 %1</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1 to go back</source>
+        <translation>正在下载 Portal %1 以便退回</translation>
+    </message>
+    <message>
+        <source>Staying on %1</source>
+        <translation>停留在 %1</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t download Portal %1</source>
+        <translation>无法下载 Portal %1</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1</source>
+        <translation>正在下载 Portal %1</translation>
+    </message>
+    <message>
+        <source>Portal closed while it was opening after the update. If it happens again, go back to %1 until a fixed version is out.</source>
+        <translation>更新后，Portal 在打开过程中关闭了。如果再次发生，退回到 %1，等修复版本发布。</translation>
+    </message>
+    <message>
+        <source>The update failed partway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>更新中途失败，安装程序已修复 Portal。你现在使用的是 %1。</translation>
+    </message>
+    <message>
+        <source>The update was undone. You&apos;re still on %1.</source>
+        <translation>更新已撤销。你仍在使用 %1。</translation>
+    </message>
+    <message>
+        <source>It only installs when you try again.</source>
         <translation>只有你重试时才会安装。</translation>
     </message>
     <message>
-        <source>It goes in when you close Portal, or now with a restart.</source>
+        <source>It installs when you close Portal, or now if you restart.</source>
         <translation>关闭 Portal 时安装，或现在重启来安装。</translation>
     </message>
     <message>
-        <source>It goes in when you restart Portal.</source>
+        <source>It installs when you restart Portal.</source>
         <translation>重启 Portal 时安装。</translation>
     </message>
     <message>
-        <source>Paused while you play. It goes on when the game closes.</source>
+        <source>Paused while you play. It continues when the game closes.</source>
         <translation>游戏时暂停，游戏关闭后继续。</translation>
     </message>
     <message>
-        <source>Getting ready to fetch</source>
-        <translation>正在准备获取</translation>
+        <source>Preparing the download</source>
+        <translation>正在准备下载</translation>
     </message>
     <message>
         <source>%1 of %2</source>
@@ -38882,12 +38921,36 @@ Are you sure?</source>
         <translation>Minecraft 正在运行。更新会等它关闭后进行。</translation>
     </message>
     <message>
-        <source>The installer has Portal open now, so this waits for it.</source>
-        <translation>安装程序现在正打开着 Portal，所以要等它完成。</translation>
+        <source>The installer is using Portal right now, so this waits until it&apos;s done.</source>
+        <translation>安装程序正在使用 Portal，所以要等它完成。</translation>
     </message>
     <message>
-        <source>Updating closes Portal while the new version goes in, then opens it again.</source>
-        <translation>更新时 Portal 会先关闭，装好新版本后再重新打开。</translation>
+        <source>Portal closes to install the update, then opens again.</source>
+        <translation>Portal 会关闭以安装更新，然后重新打开。</translation>
+    </message>
+    <message>
+        <source>Try installing Portal %1 again</source>
+        <translation>重新安装 Portal %1</translation>
+    </message>
+    <message>
+        <source>Restart now to install Portal %1</source>
+        <translation>立即重启以安装 Portal %1</translation>
+    </message>
+    <message>
+        <source>Try downloading Portal %1 again</source>
+        <translation>重新下载 Portal %1</translation>
+    </message>
+    <message>
+        <source>Stop downloading Portal %1</source>
+        <translation>停止下载 Portal %1</translation>
+    </message>
+    <message>
+        <source>New versions are downloaded in the background and installed when Portal closes.</source>
+        <translation>新版本会在后台下载，并在 Portal 关闭时安装。</translation>
+    </message>
+    <message>
+        <source>Portal tells you about a new version, and you choose when to install it.</source>
+        <translation>Portal 会告诉你有新版本，由你决定何时安装。</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -38899,7 +38962,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation>回到 %1</translation>
+        <translation>退回到 %1</translation>
     </message>
     <message>
         <source>Go back to updates</source>
@@ -38910,20 +38973,8 @@ Are you sure?</source>
         <translation>更新</translation>
     </message>
     <message>
-        <source>Try putting in Portal %1 again</source>
-        <translation>重新安装 Portal %1</translation>
-    </message>
-    <message>
         <source>Restart now to go back to Portal %1</source>
-        <translation>立即重启以回退到 Portal %1</translation>
-    </message>
-    <message>
-        <source>Restart now to put in Portal %1</source>
-        <translation>立即重启以安装 Portal %1</translation>
-    </message>
-    <message>
-        <source>Try getting Portal %1 again</source>
-        <translation>重新获取 Portal %1</translation>
+        <translation>立即重启以退回到 Portal %1</translation>
     </message>
     <message>
         <source>Update to Portal %1</source>
@@ -38936,10 +38987,6 @@ Are you sure?</source>
     <message>
         <source>Stop</source>
         <translation>停止</translation>
-    </message>
-    <message>
-        <source>Stop getting Portal %1</source>
-        <translation>停止获取 Portal %1</translation>
     </message>
     <message>
         <source>Don&apos;t restart</source>
@@ -38960,14 +39007,6 @@ Are you sure?</source>
     <message>
         <source>Update automatically</source>
         <translation>自动更新</translation>
-    </message>
-    <message>
-        <source>New versions are fetched in the background and go in when Portal closes.</source>
-        <translation>新版本会在后台获取，并在 Portal 关闭时安装。</translation>
-    </message>
-    <message>
-        <source>Portal tells you about a new version and waits for you.</source>
-        <translation>Portal 会告诉你有新版本，并等你决定。</translation>
     </message>
 </context>
 <context>
@@ -39374,12 +39413,12 @@ You can get Portal from its releases page: %1</source>
         <translation>Portal %1 没有说明下载内容应有的样子，所以无法核对。没有做任何更改。</translation>
     </message>
     <message>
-        <source>Getting Portal %1</source>
-        <translation>正在获取 Portal %1</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation>取消</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1</source>
+        <translation>正在下载 Portal %1</translation>
     </message>
     <message>
         <source>Updating Portal</source>
@@ -39562,11 +39601,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <name>PrivateServers::Store</name>
     <message>
         <source>The list of servers you keep private could not be read (%1). Until it can be, no server leaves this PC.</source>
-        <translation>无法读取私密服务器列表（%1）。在能读取之前，不会有任何服务器离开这台电脑。</translation>
+        <translation>无法读取私密服务器列表（%1）。在能读取之前，这台电脑不会发送任何服务器信息。</translation>
     </message>
     <message>
         <source>The list of servers you keep private is damaged. No server leaves this PC until you choose again which ones to keep private.</source>
-        <translation>私密服务器列表已损坏。在你重新选择哪些服务器设为私密之前，不会有任何服务器离开这台电脑。</translation>
+        <translation>私密服务器列表已损坏。在你重新选择哪些服务器设为私密之前，这台电脑不会发送任何服务器信息。</translation>
     </message>
     <message>
         <source>That is no server address.</source>
@@ -39670,12 +39709,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileCapeTile</name>
     <message>
-        <source>The cape they wear now</source>
-        <translation>对方现在穿的披风</translation>
-    </message>
-    <message>
         <source>Cape seen %1</source>
         <translation>%1见过的披风</translation>
+    </message>
+    <message>
+        <source>Current cape</source>
+        <translation>当前披风</translation>
     </message>
     <message>
         <source>Now</source>
@@ -39690,20 +39729,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>以通常大小的 %1 倍绘制</translation>
     </message>
     <message>
-        <source>Put on %1 times</source>
+        <source>Worn %1 times</source>
         <translation>穿过 %1 次</translation>
     </message>
 </context>
 <context>
     <name>ProfileEdit</name>
-    <message>
-        <source>You also changed %1 somewhere else since. Save puts what is here in its place.</source>
-        <translation>之后你又在别处更改了%1。保存后，会以这里的内容为准。</translation>
-    </message>
-    <message>
-        <source>You also changed %1 parts of this somewhere else since. Save puts what is here in their place.</source>
-        <translation>之后你又在别处更改了其中 %1 项。保存后，会以这里的内容为准。</translation>
-    </message>
     <message>
         <source>A description has up to 4 lines. This one has %1.</source>
         <translation>简介最多 4 行。现在有 %1 行。</translation>
@@ -39711,10 +39742,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>A description has up to 300 letters. This one has %1.</source>
         <translation>简介最多 300 个字符。现在有 %1 个。</translation>
-    </message>
-    <message>
-        <source>the name you go by</source>
-        <translation>昵称</translation>
     </message>
     <message>
         <source>your pronouns</source>
@@ -39729,16 +39756,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>所在地</translation>
     </message>
     <message>
-        <source>what you like to do</source>
-        <translation>喜欢做的事</translation>
-    </message>
-    <message>
         <source>your links</source>
         <translation>链接</translation>
-    </message>
-    <message>
-        <source>the picture behind you</source>
-        <translation>背景图</translation>
     </message>
     <message>
         <source>your cape</source>
@@ -39749,19 +39768,35 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>你目前无法更改写下的内容</translation>
     </message>
     <message>
-        <source>Somebody at Portal took it off your profile. What you like, your picture and your cape can still be changed.</source>
-        <translation>Portal 的工作人员已将它从你的个人资料中移除。你仍可以更改喜欢做的事、背景图和披风。</translation>
+        <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
+        <translation>Portal 工作人员已将它从你的个人资料中移除。你仍可以更改背景和披风。</translation>
     </message>
     <message>
         <source>About you</source>
         <translation>关于你</translation>
     </message>
     <message>
-        <source>Your Minecraft name always stands above it.</source>
+        <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
+        <translation>你还在别处更改了%1。在这里保存会替换那项更改。</translation>
+    </message>
+    <message>
+        <source>You also changed %1 parts of your profile somewhere else. Saving here replaces those changes.</source>
+        <translation>你还在别处更改了个人资料中的 %1 项。在这里保存会替换那些更改。</translation>
+    </message>
+    <message>
+        <source>your nickname</source>
+        <translation>昵称</translation>
+    </message>
+    <message>
+        <source>your background</source>
+        <translation>背景</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name is always shown above it.</source>
         <translation>你的 Minecraft 名称始终显示在它上方。</translation>
     </message>
     <message>
-        <source>Name you go by</source>
+        <source>Nickname</source>
         <translation>昵称</translation>
     </message>
     <message>
@@ -39785,64 +39820,52 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>所在地</translation>
     </message>
     <message>
-        <source>What you like to do</source>
-        <translation>你喜欢做的事</translation>
-    </message>
-    <message>
-        <source>Pick up to 4.</source>
-        <translation>最多选 4 项。</translation>
-    </message>
-    <message>
         <source>Links</source>
         <translation>链接</translation>
     </message>
     <message>
-        <source>Accounts you signed in to, so everybody knows they are really yours.</source>
-        <translation>你登录过的账户，这样大家都知道它们确实是你的。</translation>
+        <source>Accounts you signed in to, so people know they&apos;re yours.</source>
+        <translation>你登录过的账户，让大家知道它们属于你。</translation>
     </message>
     <message>
-        <source>The picture behind you</source>
-        <translation>你身后的背景图</translation>
+        <source>Background</source>
+        <translation>背景</translation>
     </message>
     <message>
-        <source>A pack you play most, or one of Portal&apos;s own places.</source>
-        <translation>你玩得最多的整合包，或 Portal 自己画的场景。</translation>
+        <source>Artwork from a pack you play, or one of Portal&apos;s scenes.</source>
+        <translation>你玩的某个整合包的插图，或 Portal 的场景之一。</translation>
     </message>
     <message>
-        <source>One of Portal&apos;s own places. Packs you play join them.</source>
-        <translation>Portal 自己画的场景。你玩的整合包也会加进来。</translation>
+        <source>One of Portal&apos;s scenes. Packs you play also show up here.</source>
+        <translation>Portal 的场景之一。你玩的整合包也会显示在这里。</translation>
+    </message>
+    <message>
+        <source>Cape on your profile</source>
+        <translation>个人资料上的披风</translation>
+    </message>
+    <message>
+        <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
+        <translation>选择要显示在个人资料上的披风。选择“无”则显示你正穿着的披风。</translation>
+    </message>
+    <message>
+        <source>Previous names</source>
+        <translation>曾用名</translation>
+    </message>
+    <message>
+        <source>Deleting a name can&apos;t be undone.</source>
+        <translation>删除名字后无法撤销。</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <translation>删除 %1</translation>
     </message>
     <message>
         <source>A pack</source>
         <translation>一个整合包</translation>
-    </message>
-    <message>
-        <source>The cape you wear here</source>
-        <translation>你在这里穿的披风</translation>
-    </message>
-    <message>
-        <source>Pick one to always wear it on your profile, or none to wear what is on your account.</source>
-        <translation>选择一件，就会始终在个人资料中穿着它；不选则穿你账户当前的披风。</translation>
-    </message>
-    <message>
-        <source>A cape</source>
-        <translation>一件披风</translation>
-    </message>
-    <message>
-        <source>Names you had</source>
-        <translation>你的曾用名</translation>
-    </message>
-    <message>
-        <source>One you take out is gone for good, at once.</source>
-        <translation>移除的名称会立即永久消失。</translation>
-    </message>
-    <message>
-        <source>Take it out</source>
-        <translation>移除</translation>
-    </message>
-    <message>
-        <source>Take out %1</source>
-        <translation>移除 %1</translation>
     </message>
 </context>
 <context>
@@ -39862,14 +39885,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>followers</source>
         <translation>关注者</translation>
-    </message>
-    <message>
-        <source>following</source>
-        <translation>关注</translation>
-    </message>
-    <message>
-        <source>Friends since %1</source>
-        <translation>自 %1 起成为好友</translation>
     </message>
     <message>
         <source>Copied %1</source>
@@ -39895,20 +39910,36 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>披风穿到%1</translation>
     </message>
     <message>
-        <source>The skin they wear now</source>
-        <translation>对方现在穿的皮肤</translation>
+        <source>Back to current look</source>
+        <translation>回到当前外观</translation>
+    </message>
+    <message>
+        <source>Mojang&apos;s servers are busy. Try again in a minute.</source>
+        <translation>Mojang 的服务器正忙。一分钟后再试。</translation>
+    </message>
+    <message>
+        <source>This account was deleted</source>
+        <translation>这个账户已被删除</translation>
+    </message>
+    <message>
+        <source>You can&apos;t link a Minecraft player to a deleted account.</source>
+        <translation>无法将 Minecraft 玩家关联到已删除的账户。</translation>
+    </message>
+    <message>
+        <source>Or pick a player from your games</source>
+        <translation>或从你游戏中的玩家里选择</translation>
     </message>
     <message>
         <source>Worn until %1</source>
         <translation>穿到%1</translation>
     </message>
     <message>
-        <source>Now</source>
-        <translation>现在</translation>
+        <source>Current skin</source>
+        <translation>当前皮肤</translation>
     </message>
     <message>
-        <source>Back to what they wear now</source>
-        <translation>回到对方现在的穿着</translation>
+        <source>Now</source>
+        <translation>现在</translation>
     </message>
     <message>
         <source>Wears the default skin</source>
@@ -39919,10 +39950,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>正在从 Minecraft 获取对方的皮肤</translation>
     </message>
     <message>
-        <source>Minecraft asked Portal to wait</source>
-        <translation>Minecraft 要求 Portal 稍等</translation>
-    </message>
-    <message>
         <source>Minecraft has no player with this UUID</source>
         <translation>Minecraft 中没有这个 UUID 的玩家</translation>
     </message>
@@ -39931,24 +39958,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>无法读取对方的皮肤</translation>
     </message>
     <message>
-        <source>Nobody to show</source>
-        <translation>没有可显示的人</translation>
-    </message>
-    <message>
         <source>No Minecraft player linked</source>
         <translation>未关联 Minecraft 玩家</translation>
-    </message>
-    <message>
-        <source>The account behind this friend was deleted, so there is no one to link a Minecraft player to.</source>
-        <translation>这位好友的账户已被删除，所以无法关联 Minecraft 玩家。</translation>
     </message>
     <message>
         <source>Only a friend can be linked to a Minecraft player.</source>
         <translation>只有好友才能关联到 Minecraft 玩家。</translation>
     </message>
     <message>
-        <source>Link the account %1 plays Minecraft on. Their figure stands here then, and Portal keeps the names and skins it sees on them from that day.</source>
-        <translation>关联 %1 玩 Minecraft 所用的账户。之后对方的形象会显示在这里，Portal 也会从那天起保留在对方身上看到的名字和皮肤。</translation>
+        <source>Link %1&apos;s Minecraft account to see their skin here. Portal then keeps a history of their names and skins.</source>
+        <translation>关联 %1 的 Minecraft 账户，即可在这里看到对方的皮肤。之后 Portal 会保留对方的名字和皮肤历史记录。</translation>
     </message>
     <message>
         <source>they</source>
@@ -39965,10 +39984,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Link</source>
         <translation>关联</translation>
-    </message>
-    <message>
-        <source>Or one of the players seen in your games</source>
-        <translation>或你游戏中见过的某个玩家</translation>
     </message>
     <message>
         <source>Seen in %1, %2</source>
@@ -39989,32 +40004,36 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileGuests</name>
     <message>
-        <source>Guest book</source>
-        <translation>留言簿</translation>
-    </message>
-    <message>
-        <source>Leave a line for %1</source>
-        <translation>给 %1 留句话</translation>
-    </message>
-    <message>
         <source>Too long by %1</source>
         <translation>超出 %1 个字</translation>
     </message>
     <message>
-        <source>Whoever sees this page can read it, with your name.</source>
-        <translation>能看到这个页面的人都能看到这条留言和你的名字。</translation>
-    </message>
-    <message>
-        <source>Write it</source>
+        <source>Comments</source>
         <translation>留言</translation>
     </message>
     <message>
-        <source>Nobody has written yet. Friends can leave you a line here when they visit.</source>
-        <translation>还没有人留言。好友来看你时，可以在这里留句话。</translation>
+        <source>Write a comment</source>
+        <translation>写留言</translation>
     </message>
     <message>
-        <source>Write back</source>
+        <source>%1 and their friends can see it.</source>
+        <translation>%1 和对方的好友可以看到。</translation>
+    </message>
+    <message>
+        <source>Post</source>
+        <translation>发布</translation>
+    </message>
+    <message>
+        <source>No comments yet. Your friends can write one here.</source>
+        <translation>还没有留言。你的好友可以在这里留言。</translation>
+    </message>
+    <message>
+        <source>Reply</source>
         <translation>回复</translation>
+    </message>
+    <message>
+        <source>Comment on their profile</source>
+        <translation>在对方的个人资料上留言</translation>
     </message>
     <message>
         <source>More</source>
@@ -40025,19 +40044,15 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>显示更多</translation>
     </message>
     <message>
-        <source>Take my line back</source>
-        <translation>撤回我的留言</translation>
+        <source>Delete</source>
+        <translation>删除</translation>
     </message>
     <message>
-        <source>Remove this line</source>
-        <translation>移除这条留言</translation>
+        <source>Report</source>
+        <translation>举报</translation>
     </message>
     <message>
-        <source>Report this line...</source>
-        <translation>举报这条留言…</translation>
-    </message>
-    <message>
-        <source>Report this line?</source>
+        <source>Report this comment?</source>
         <translation>举报这条留言？</translation>
     </message>
 </context>
@@ -40052,8 +40067,44 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>现在</translation>
     </message>
     <message>
-        <source>Linked by you, no date kept</source>
-        <translation>由你关联，没有保留日期</translation>
+        <source>Linked by you, date unknown</source>
+        <translation>由你关联，日期未知</translation>
+    </message>
+    <message>
+        <source>Changed from %1 between %2 and %3.</source>
+        <translation>在 %2 到 %3 之间从 %1 改了过来。</translation>
+    </message>
+    <message>
+        <source>No names seen yet. Mojang doesn&apos;t share old names, so Portal saves each one it sees from now on.</source>
+        <translation>还没见过任何名字。Mojang 不提供旧名字，所以 Portal 会从现在起保存看到的每个名字。</translation>
+    </message>
+    <message>
+        <source>Only one name so far. Mojang doesn&apos;t share old names, so Portal saves each new one it sees from %1.</source>
+        <translation>目前只有一个名字。Mojang 不提供旧名字，所以 Portal 会保存 %1 之后使用的每个新名字。</translation>
+    </message>
+    <message>
+        <source>No skins seen yet. Skins Portal sees on %1 are saved here.</source>
+        <translation>还没见过任何皮肤。Portal 在 %1 身上看到的皮肤会保存在这里。</translation>
+    </message>
+    <message>
+        <source>One skin so far. When %1 changes it, the new one is added here.</source>
+        <translation>目前只有一款皮肤。%1 更换皮肤后，新皮肤会添加到这里。</translation>
+    </message>
+    <message>
+        <source>Portal hasn&apos;t checked for capes yet.</source>
+        <translation>Portal 还没有检查披风。</translation>
+    </message>
+    <message>
+        <source>No capes seen on %1 yet. Mojang only shows the cape a player is wearing, not all the capes they own.</source>
+        <translation>还没在 %1 身上见过披风。Mojang 只显示玩家正穿着的披风，不显示他们拥有的所有披风。</translation>
+    </message>
+    <message>
+        <source>Not wearing a cape right now. Mojang only shows the cape a player is wearing, not all the capes they own.</source>
+        <translation>现在没有穿披风。Mojang 只显示玩家正穿着的披风，不显示他们拥有的所有披风。</translation>
+    </message>
+    <message>
+        <source>Mojang only shows the cape a player is wearing, not all the capes they own.</source>
+        <translation>Mojang 只显示玩家正穿着的披风，不显示他们拥有的所有披风。</translation>
     </message>
     <message>
         <source>In a game, about %1</source>
@@ -40064,18 +40115,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>自%1起</translation>
     </message>
     <message>
-        <source>Changed from %1 between %2 and %3, while Portal was not looking.</source>
-        <translation>在 Portal 没有留意时，于 %2 到 %3 之间从 %1 改了过来。</translation>
-    </message>
-    <message>
-        <source>No name seen yet. Mojang no longer tells anyone a player&apos;s old names, so Portal keeps each one it sees from now on.</source>
-        <translation>还没见过任何名字。Mojang 不再向任何人提供玩家的旧名字，所以 Portal 会从现在起保留看到的每一个。</translation>
-    </message>
-    <message>
-        <source>Only one name so far. Mojang no longer tells anyone a player&apos;s old names, so Portal keeps each new one it sees from %1.</source>
-        <translation>目前只有一个名字。Mojang 不再向任何人提供玩家的旧名字，所以 Portal 会保留从%1起看到的每个新名字。</translation>
-    </message>
-    <message>
         <source>today</source>
         <translation>今天</translation>
     </message>
@@ -40084,36 +40123,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>皮肤</translation>
     </message>
     <message>
-        <source>No skin seen yet. Each one Portal sees on %1 is kept here, from the day it first sees it.</source>
-        <translation>还没见过任何皮肤。Portal 在 %1 身上看到的每个皮肤都会从第一次看到那天起保留在这里。</translation>
-    </message>
-    <message>
-        <source>One skin so far. When %1 changes it, the new one is added here and this one stays.</source>
-        <translation>目前只有一个皮肤。%1 更换皮肤后，新的会加到这里，这个也会保留。</translation>
-    </message>
-    <message>
         <source>Select one to see it on the figure.</source>
         <translation>选择一项，在形象上查看。</translation>
     </message>
     <message>
         <source>Capes</source>
         <translation>披风</translation>
-    </message>
-    <message>
-        <source>Portal has not looked at their back yet.</source>
-        <translation>Portal 还没看过对方的背部。</translation>
-    </message>
-    <message>
-        <source>No cape seen on %1 yet. Mojang only says what a player wears now, not which capes they own.</source>
-        <translation>还没在 %1 身上见过披风。Mojang 只提供玩家现在穿着的内容，不提供他们拥有哪些披风。</translation>
-    </message>
-    <message>
-        <source>Nothing on their back right now. Mojang only says what a player wears now, not which capes they own.</source>
-        <translation>对方背上现在什么都没有。Mojang 只提供玩家现在穿着的内容，不提供他们拥有哪些披风。</translation>
-    </message>
-    <message>
-        <source>Mojang only says what a player wears now, not which capes they own.</source>
-        <translation>Mojang 只提供玩家现在穿着的内容，不提供他们拥有哪些披风。</translation>
     </message>
 </context>
 <context>
@@ -40166,12 +40181,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>作者：%1</translation>
     </message>
     <message>
-        <source>Put on %1 times. </source>
+        <source>Worn %1 times. </source>
         <translation>穿过 %1 次。 </translation>
     </message>
     <message>
-        <source>Kept from before Portal started its record; it was worn by then.</source>
-        <translation>保留自 Portal 开始记录之前；那时已经穿过。</translation>
+        <source>From before Portal started keeping track.</source>
+        <translation>来自 Portal 开始记录之前。</translation>
     </message>
     <message>
         <source>Seen by Portal.</source>
@@ -40181,12 +40196,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 <context>
     <name>ProfileNames</name>
     <message>
-        <source>Names you had</source>
-        <translation>你的曾用名</translation>
-    </message>
-    <message>
-        <source>Names they had</source>
-        <translation>对方的曾用名</translation>
+        <source>Names</source>
+        <translation>名字</translation>
     </message>
     <message>
         <source>Now</source>
@@ -40197,16 +40208,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>用到 %1</translation>
     </message>
     <message>
-        <source>You met them under it, %1</source>
-        <translation>你遇到对方时用的是这个名字，%1</translation>
+        <source>Seen on this PC %1</source>
+        <translation>在这台电脑上看到：%1</translation>
     </message>
     <message>
-        <source>Before Portal kept dates</source>
-        <translation>Portal 开始记录日期之前</translation>
+        <source>Date unknown</source>
+        <translation>日期未知</translation>
     </message>
     <message>
-        <source>Mojang stopped telling anyone a player&apos;s old names in 2022. Portal has kept each new one since it first met the player.</source>
-        <translation>Mojang 在 2022 年停止公开玩家的曾用名。从第一次遇到这位玩家起，Portal 保存了之后的每个新名字。</translation>
+        <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
+        <translation>Mojang 不再提供旧名字。Portal 看到玩家改名时会添加新名字，所以可能缺少更早的名字。</translation>
     </message>
 </context>
 <context>
@@ -40243,16 +40254,108 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>你们有 %1 个共同的整合包。</translation>
     </message>
     <message>
+        <source>People who open it have to sign in, and only see what this profile shows them.</source>
+        <translation>打开它的人需要登录，并且只能看到此个人资料向其显示的内容。</translation>
+    </message>
+    <message>
         <source>Profile of %1</source>
         <translation>%1 的个人资料</translation>
+    </message>
+    <message>
+        <source>Cancel request</source>
+        <translation>取消请求</translation>
+    </message>
+    <message>
+        <source>Unfollow</source>
+        <translation>取消关注</translation>
+    </message>
+    <message>
+        <source>People who aren&apos;t your friends only see this. You can change that in Settings, under Your profile.</source>
+        <translation>不是你好友的人只能看到这些。你可以在“设置”的“你的个人资料”中更改。</translation>
+    </message>
+    <message>
+        <source>Your friends only see this. You can change that in Settings, under Your profile.</source>
+        <translation>你的好友只能看到这些。你可以在“设置”的“你的个人资料”中更改。</translation>
+    </message>
+    <message>
+        <source>Turn it on to see other people&apos;s profiles.</source>
+        <translation>开启后才能查看其他人的个人资料。</translation>
+    </message>
+    <message>
+        <source>This is how it looked %1.</source>
+        <translation>这是它 %1的样子。</translation>
+    </message>
+    <message>
+        <source>The rest of the profile loads when Portal can be reached again.</source>
+        <translation>重新连接到 Portal 后，会加载个人资料的其余部分。</translation>
+    </message>
+    <message>
+        <source>Other people can&apos;t see it unless you allow it. You can change this any time.</source>
+        <translation>除非你允许，否则其他人看不到。你可以随时更改。</translation>
+    </message>
+    <message>
+        <source>Your play statistics aren&apos;t saved to your account, so other people can&apos;t see them. You can turn that on in Settings.</source>
+        <translation>你的游戏统计没有保存到你的账户，所以其他人看不到。你可以在“设置”中开启。</translation>
+    </message>
+    <message>
+        <source>Several players reported it. It stays hidden until Portal staff have checked it, even if you change it.</source>
+        <translation>有几位玩家举报了它。在 Portal 工作人员检查之前，它会一直隐藏，即使你修改了它。</translation>
+    </message>
+    <message>
+        <source>Statistics</source>
+        <translation>统计</translation>
+    </message>
+    <message>
+        <source>You may have more hours to add</source>
+        <translation>你可能还有更多时长可以添加</translation>
+    </message>
+    <message>
+        <source>Previous skins</source>
+        <translation>以前的皮肤</translation>
+    </message>
+    <message>
+        <source>Your top statistics</source>
+        <translation>你的主要统计</translation>
+    </message>
+    <message>
+        <source>Top statistics</source>
+        <translation>主要统计</translation>
+    </message>
+    <message>
+        <source>Last updated %1</source>
+        <translation>上次更新：%1</translation>
     </message>
     <message>
         <source>Back</source>
         <translation>返回</translation>
     </message>
     <message>
-        <source>See it as</source>
-        <translation>查看视角</translation>
+        <source>View as a friend</source>
+        <translation>以好友视角查看</translation>
+    </message>
+    <message>
+        <source>View as everyone</source>
+        <translation>以所有人视角查看</translation>
+    </message>
+    <message>
+        <source>Friends and followers</source>
+        <translation>好友与关注者</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>冒充他人</translation>
+    </message>
+    <message>
+        <source>NameMC is another site that keeps old names, skins and capes of Minecraft players. It opens in your browser and can see that someone looked up %1.</source>
+        <translation>NameMC 是另一个网站，保存着 Minecraft 玩家的旧名字、皮肤和披风。它会在你的浏览器中打开，并能看到有人查询了 %1。</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list. They can&apos;t send you requests, follow you, compare with you, see your profile or read your reviews, and you won&apos;t see theirs. Comments you left on each other&apos;s profiles are deleted. They aren&apos;t told.</source>
+        <translation>对方会从你的好友列表中移除，不能再向你发送请求、关注你、与你对比、查看你的个人资料或阅读你的评价，你也看不到对方的。你们在彼此个人资料上的留言会被删除。对方不会收到通知。</translation>
+    </message>
+    <message>
+        <source>Parts of your profile are open to everyone, so they could still see those with a second account.</source>
+        <translation>你的个人资料有些部分对所有人公开，所以对方仍然能用另一个账户看到这些内容。</translation>
     </message>
     <message>
         <source>You</source>
@@ -40299,8 +40402,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>已复制这份个人资料的链接</translation>
     </message>
     <message>
-        <source>Whoever opens it signs in, and sees only what this profile shows them.</source>
-        <translation>打开链接的人需要登录，并且只能看到对其开放的内容。</translation>
+        <source>Friends since %1</source>
+        <translation>自 %1 起成为好友</translation>
     </message>
     <message>
         <source>Playing %1</source>
@@ -40309,14 +40412,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>In game</source>
         <translation>游戏中</translation>
-    </message>
-    <message>
-        <source>Up for %1</source>
-        <translation>找人玩 %1</translation>
-    </message>
-    <message>
-        <source>Up for a game</source>
-        <translation>找人一起玩</translation>
     </message>
     <message>
         <source>Away</source>
@@ -40343,10 +40438,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>你关注了对方</translation>
     </message>
     <message>
-        <source>I&apos;m in</source>
-        <translation>算我一个</translation>
-    </message>
-    <message>
         <source>Accept</source>
         <translation>接受</translation>
     </message>
@@ -40367,10 +40458,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>关注</translation>
     </message>
     <message>
-        <source>Stop following</source>
-        <translation>取消关注</translation>
-    </message>
-    <message>
         <source>Invite to your world</source>
         <translation>邀请加入你的世界</translation>
     </message>
@@ -40385,14 +40472,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>More</source>
         <translation>更多</translation>
-    </message>
-    <message>
-        <source>Somebody who is not your friend sees no more than this. What is open to whom is in Settings, under Your profile.</source>
-        <translation>不是你好友的人只能看到这些。什么内容对谁开放，可以在“设置”的“你的个人资料”中选择。</translation>
-    </message>
-    <message>
-        <source>Your friends see no more than this. What is open to whom is in Settings, under Your profile.</source>
-        <translation>你的好友只能看到这些。什么内容对谁开放，可以在“设置”的“你的个人资料”中选择。</translation>
     </message>
     <message>
         <source>One friend in common</source>
@@ -40413,18 +40492,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>What is here comes from this PC, and nobody else can see it.</source>
         <translation>这里的内容来自这台电脑，其他人都看不到。</translation>
-    </message>
-    <message>
-        <source>Other people&apos;s profiles come with it.</source>
-        <translation>开启账户后才能看到其他人的个人资料。</translation>
-    </message>
-    <message>
-        <source>This is what it showed %1.</source>
-        <translation>这里显示的是 %1的内容。</translation>
-    </message>
-    <message>
-        <source>The rest of the profile shows once it answers.</source>
-        <translation>恢复响应后，会显示个人资料的其余部分。</translation>
     </message>
     <message>
         <source>Open Settings</source>
@@ -40451,16 +40518,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>只有你能看到自己的时长和统计</translation>
     </message>
     <message>
-        <source>Portal does not keep your play statistics with your account, so your profile has nothing of them to show anybody. You can turn that on in Settings.</source>
-        <translation>Portal 没有在你的账户中保存游戏统计，所以你的个人资料中没有这部分内容可以展示。你可以在“设置”中开启。</translation>
-    </message>
-    <message>
         <source>Keep my play statistics</source>
         <translation>保留我的游戏统计</translation>
     </message>
     <message>
         <source>Nothing here for friends yet</source>
         <translation>这里还没有对好友展示的内容</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep their profile private. You can still see their skin, cape and names.</source>
+        <translation>对方可能没有使用 Portal，或没有公开个人资料。你仍然可以看到对方的皮肤、披风和名字。</translation>
     </message>
     <message>
         <source>Recommends %1</source>
@@ -40473,10 +40540,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Recommends %1, doesn&apos;t recommend %2</source>
         <translation>推荐 %1 个，不推荐 %2 个</translation>
-    </message>
-    <message>
-        <source>A life in Minecraft</source>
-        <translation>Minecraft 人生</translation>
     </message>
     <message>
         <source>hours since %1</source>
@@ -40495,18 +40558,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>有日期记录的 %1，更早或来自别处的 %2</translation>
     </message>
     <message>
-        <source>There may be more hours of yours</source>
-        <translation>你可能还有更多时长</translation>
-    </message>
-    <message>
-        <source>What you wore before</source>
-        <translation>你以前穿过的</translation>
-    </message>
-    <message>
-        <source>What they wore before</source>
-        <translation>对方以前穿过的</translation>
-    </message>
-    <message>
         <source>See the wardrobe</source>
         <translation>查看衣橱</translation>
     </message>
@@ -40521,26 +40572,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Everything they play</source>
         <translation>对方玩的全部内容</translation>
-    </message>
-    <message>
-        <source>What you are known for</source>
-        <translation>你的拿手之处</translation>
-    </message>
-    <message>
-        <source>Known for</source>
-        <translation>拿手之处</translation>
-    </message>
-    <message>
-        <source>You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other&apos;s guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.</source>
-        <translation>你们将不再看到彼此在线，对比也会结束。你们共享的整合包会继续共享。你们在彼此留言簿里写的留言会永久消失。点提示中的“撤销”可以反悔；之后再添加对方，就需要对方接受请求。</translation>
-    </message>
-    <message>
-        <source>They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other&apos;s guest books go for good. They are not told.</source>
-        <translation>对方会从你的好友列表中移除，不能再向你发送请求、关注你、和你对比、查看你的个人资料或阅读你的评价，你也看不到对方的。你们在彼此留言簿里写的留言会永久消失。对方不会收到通知。</translation>
-    </message>
-    <message>
-        <source>Last brought up to date %1</source>
-        <translation>上次更新：%1</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
@@ -40599,10 +40630,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>编辑个人资料</translation>
     </message>
     <message>
-        <source>Take back request</source>
-        <translation>撤回请求</translation>
-    </message>
-    <message>
         <source>You hear about what they make public. They can see that you follow them.</source>
         <translation>对方公开的内容会通知你。对方会看到你已关注。</translation>
     </message>
@@ -40615,10 +40642,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>他们会看到你写的内容、时长、各种第一次、统计和整合包，以及徽章、披风、曾用名和你们的共同好友。</translation>
     </message>
     <message>
-        <source>Nobody else will unless you say so, and nobody has seen any of it yet. You can change that any time.</source>
-        <translation>除非你同意，否则其他人都看不到，而且目前还没有人看过。你可以随时更改。</translation>
-    </message>
-    <message>
         <source>Choose who sees it</source>
         <translation>选择谁能看到</translation>
     </message>
@@ -40627,16 +40650,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>你写的内容暂时不显示</translation>
     </message>
     <message>
-        <source>Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing something else does not change that.</source>
-        <translation>有几位玩家举报了它，所以 Portal 的工作人员会先查看。在那之前，其他人都看不到。改写内容也不会改变这一点。</translation>
-    </message>
-    <message>
         <source>Nothing public on Portal</source>
         <translation>在 Portal 上没有公开的内容</translation>
-    </message>
-    <message>
-        <source>Players choose who sees each part of their profile, and many have never opened Portal. Their skin and cape are what Minecraft shows.</source>
-        <translation>玩家可以选择谁能看到个人资料的每个部分，而且很多人从未打开过 Portal。这里的皮肤和披风是 Minecraft 提供的。</translation>
     </message>
     <message>
         <source>What you play</source>
@@ -40647,6 +40662,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>对方在玩什么</translation>
     </message>
     <message>
+        <source>View as</source>
+        <translation>查看视角</translation>
+    </message>
+    <message>
         <source>Not saved yet</source>
         <translation>尚未保存</translation>
     </message>
@@ -40655,24 +40674,12 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>保存</translation>
     </message>
     <message>
-        <source>See it as a friend</source>
-        <translation>以好友视角查看</translation>
-    </message>
-    <message>
-        <source>See it as everyone</source>
-        <translation>以所有人视角查看</translation>
-    </message>
-    <message>
         <source>Who sees your profile</source>
         <translation>谁能看到你的个人资料</translation>
     </message>
     <message>
         <source>Copy link to your profile</source>
         <translation>复制你的个人资料链接</translation>
-    </message>
-    <message>
-        <source>Followers and following</source>
-        <translation>关注者和已关注</translation>
     </message>
     <message>
         <source>Copy link to this profile</source>
@@ -40695,10 +40702,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>泄露了隐私</translation>
     </message>
     <message>
-        <source>It pretends to be somebody else</source>
-        <translation>冒充他人</translation>
-    </message>
-    <message>
         <source>Something else</source>
         <translation>其他</translation>
     </message>
@@ -40711,10 +40714,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>打开 NameMC？</translation>
     </message>
     <message>
-        <source>NameMC is another site that keeps old names, skins and capes of Minecraft players. It opens in your browser and learns that somebody looked up %1. Portal takes nothing from it.</source>
-        <translation>NameMC 是另一个网站，保存着 Minecraft 玩家的曾用名、皮肤和披风。它会在你的浏览器中打开，并会知道有人查看了 %1。Portal 不会从中获取任何内容。</translation>
-    </message>
-    <message>
         <source>Open in browser</source>
         <translation>在浏览器中打开</translation>
     </message>
@@ -40723,16 +40722,16 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>将 %1 从好友中删除？</translation>
     </message>
     <message>
+        <source>You&apos;ll stop seeing each other online and can&apos;t compare anymore. Packs you share with them stay shared. Comments you left on each other&apos;s profiles are deleted. You can press Undo on the message that appears. After that, you&apos;d have to send them a new friend request.</source>
+        <translation>你们将不再看到彼此在线，也不能再互相对比。和对方共享的整合包仍保持共享。你们在彼此个人资料上的留言会被删除。你可以点击随后出现的消息上的“撤销”。之后就需要重新发送好友请求。</translation>
+    </message>
+    <message>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
         <source>Block %1?</source>
         <translation>屏蔽 %1？</translation>
-    </message>
-    <message>
-        <source>Parts of your profile are open to everyone, so somebody with a second account could still read those.</source>
-        <translation>你的个人资料有些部分对所有人公开，所以对方换一个账户仍然能看到这些内容。</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -40842,54 +40841,6 @@ HTTP 状态码：%2</translation>
         <translation>%1 的皮肤</translation>
     </message>
     <message>
-        <source>It is in your wardrobe already</source>
-        <translation>已在你的衣橱中</translation>
-    </message>
-    <message>
-        <source>Kept in your wardrobe</source>
-        <translation>已收进你的衣橱</translation>
-    </message>
-    <message>
-        <source>It is called %1 there.</source>
-        <translation>它在衣橱里叫“%1”。</translation>
-    </message>
-    <message>
-        <source>That skin was not put on</source>
-        <translation>这款皮肤没有穿上</translation>
-    </message>
-    <message>
-        <source>You, wearing it</source>
-        <translation>穿着它的你</translation>
-    </message>
-    <message>
-        <source>What you wear now</source>
-        <translation>你现在穿的皮肤</translation>
-    </message>
-    <message>
-        <source>What %1 wears now</source>
-        <translation>%1 现在穿的皮肤</translation>
-    </message>
-    <message>
-        <source>You wear it now. Minecraft shows it the next time you join a world.</source>
-        <translation>你已经穿上了。下次进入世界时，Minecraft 里就会显示。</translation>
-    </message>
-    <message>
-        <source>You have this one too. Put it on in your wardrobe.</source>
-        <translation>你也有这件。去衣橱里穿上吧。</translation>
-    </message>
-    <message>
-        <source>Only to look at: a cape can&apos;t be copied to your account.</source>
-        <translation>只能看看：披风无法复制到你的账户。</translation>
-    </message>
-    <message>
-        <source>Only you see this one here.</source>
-        <translation>这一款在这里只有你能看到。</translation>
-    </message>
-    <message>
-        <source>Seen on this PC.</source>
-        <translation>在这台电脑上见过。</translation>
-    </message>
-    <message>
         <source>Wear it</source>
         <translation>穿上</translation>
     </message>
@@ -40898,72 +40849,80 @@ HTTP 状态码：%2</translation>
         <translation>先登录你的 Minecraft 账户。</translation>
     </message>
     <message>
-        <source>Put mine back on</source>
-        <translation>换回我的皮肤</translation>
-    </message>
-    <message>
-        <source>Keep it</source>
-        <translation>收进衣橱</translation>
-    </message>
-    <message>
-        <source>Puts a copy in your wardrobe</source>
-        <translation>在你的衣橱里存一份副本</translation>
-    </message>
-    <message>
-        <source>Take the cape off</source>
-        <translation>脱下披风</translation>
-    </message>
-    <message>
-        <source>Only %1</source>
-        <translation>只看 %1</translation>
-    </message>
-    <message>
-        <source>Try it on</source>
-        <translation>试穿</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>更多</translation>
-    </message>
-    <message>
-        <source>A cape</source>
-        <translation>一件披风</translation>
     </message>
     <message>
         <source>Skins</source>
         <translation>皮肤</translation>
     </message>
     <message>
-        <source>Portal does not note your skins now. You can turn that on in Settings, under Your profile.</source>
-        <translation>Portal 现在不记录你的皮肤。可以在“设置”的“你的个人资料”中开启。</translation>
-    </message>
-    <message>
-        <source>Each new skin you put on joins this list. You can take any of them off.</source>
-        <translation>你每换上一款新皮肤，都会加进这个列表。其中任何一款都可以移除。</translation>
-    </message>
-    <message>
-        <source>The skins %1 was seen in since Portal began to note them, not every one they ever had.</source>
-        <translation>这些是 Portal 开始记录以来见 %1 穿过的皮肤，并不是对方有过的全部皮肤。</translation>
-    </message>
-    <message>
-        <source>Add my older skins</source>
-        <translation>添加我以前的皮肤</translation>
-    </message>
-    <message>
-        <source>Your capes</source>
-        <translation>你的披风</translation>
-    </message>
-    <message>
-        <source>Capes seen on them</source>
-        <translation>见对方穿过的披风</translation>
-    </message>
-    <message>
         <source>Save as a picture...</source>
         <translation>保存为图片…</translation>
     </message>
     <message>
-        <source>Take it off my profile</source>
-        <translation>从我的个人资料中移除</translation>
+        <source>Already in your wardrobe</source>
+        <translation>已在你的衣橱中</translation>
+    </message>
+    <message>
+        <source>Saved to your wardrobe</source>
+        <translation>已保存到你的衣橱</translation>
+    </message>
+    <message>
+        <source>The skin was not changed</source>
+        <translation>皮肤没有更换</translation>
+    </message>
+    <message>
+        <source>Your current skin</source>
+        <translation>你当前的皮肤</translation>
+    </message>
+    <message>
+        <source>%1&apos;s current skin</source>
+        <translation>%1 的当前皮肤</translation>
+    </message>
+    <message>
+        <source>You have this cape too.</source>
+        <translation>你也有这款披风。</translation>
+    </message>
+    <message>
+        <source>You&apos;re wearing this skin. Rejoin your world to see it in the game.</source>
+        <translation>你正穿着这款皮肤。重新加入你的世界，即可在游戏中看到。</translation>
+    </message>
+    <message>
+        <source>Only you can see this skin here.</source>
+        <translation>只有你能在这里看到这款皮肤。</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Saves a copy to your wardrobe</source>
+        <translation>将副本保存到你的衣橱</translation>
+    </message>
+    <message>
+        <source>Portal isn&apos;t saving your skins. You can turn that on in Settings, under Your profile.</source>
+        <translation>Portal 没有保存你的皮肤。你可以在“设置”的“你的个人资料”中开启。</translation>
+    </message>
+    <message>
+        <source>Every new skin you wear is added here. You can delete any of them.</source>
+        <translation>你换上的每款新皮肤都会添加到这里。你可以删除任何一款。</translation>
+    </message>
+    <message>
+        <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
+        <translation>Portal 看到 %1 更换皮肤时会添加它，所以可能缺少更早的皮肤。</translation>
+    </message>
+    <message>
+        <source>Add older skins</source>
+        <translation>添加以前的皮肤</translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>披风</translation>
+    </message>
+    <message>
+        <source>Delete from my profile</source>
+        <translation>从我的个人资料中删除</translation>
     </message>
     <message>
         <source>Report this skin...</source>
@@ -40978,8 +40937,12 @@ HTTP 状态码：%2</translation>
         <translation>穿上 %1 的这款皮肤？</translation>
     </message>
     <message>
-        <source>It goes on your Minecraft account, so everybody sees you in it. A copy stays in your wardrobe, and the skin you wear now can be put back on.</source>
-        <translation>它会应用到你的 Minecraft 账户，所有人都会看到你穿着它。衣橱里会留一份副本，你现在穿的皮肤也可以随时换回来。</translation>
+        <source>This changes the skin on your Minecraft account. The skin you wear now stays in your wardrobe.</source>
+        <translation>这会更换你的 Minecraft 账户上的皮肤。你现在穿的皮肤会留在你的衣橱中。</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. The player isn&apos;t told who reported them.</source>
+        <translation>Portal 工作人员会检查它。该玩家不会知道是谁举报的。</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -40988,10 +40951,6 @@ HTTP 状态码：%2</translation>
     <message>
         <source>Report this skin?</source>
         <translation>举报这款皮肤？</translation>
-    </message>
-    <message>
-        <source>Somebody at Portal looks at it. The player is not told who reported them.</source>
-        <translation>Portal 的工作人员会查看。对方不会知道是谁举报的。</translation>
     </message>
 </context>
 <context>
@@ -41743,6 +41702,14 @@ This message will be displayed until you remove this from the JVM arguments.</so
         <translation>先更新 %1；如果没有更新，禁用它后再试。</translation>
     </message>
     <message>
+        <source>They include it themselves, and no version works for all of them.</source>
+        <translation>这些 Mod 都内置了它，但没有一个版本适用于所有 Mod。</translation>
+    </message>
+    <message>
+        <source>These include it themselves, and no version works for all of them: %1.</source>
+        <translation>这些 Mod 都内置了它，但没有一个版本适用于所有 Mod：%1。</translation>
+    </message>
+    <message>
         <source>Missing or outdated required mods: %1</source>
         <translation>缺少或过时的必需 Mod：%1</translation>
     </message>
@@ -41753,14 +41720,6 @@ This message will be displayed until you remove this from the JVM arguments.</so
     <message>
         <source>Some mods want different versions of %1</source>
         <translation>有些 Mod 需要不同版本的 %1</translation>
-    </message>
-    <message>
-        <source>They carry it inside them, and no version suits them all.</source>
-        <translation>这些 Mod 都内置了它，没有一个版本能满足所有 Mod。</translation>
-    </message>
-    <message>
-        <source>These carry it inside them, and no version suits them all: %1.</source>
-        <translation>这些 Mod 都内置了它，没有一个版本能满足所有 Mod：%1。</translation>
     </message>
     <message>
         <source>Update these mods. If that does not help, play without one of them.</source>
@@ -43173,7 +43132,7 @@ Proceed with truncation?</source>
     </message>
     <message>
         <source>Java test succeeded!&lt;br /&gt;Platform reported: %1&lt;br /&gt;Java version reported: %2&lt;br /&gt;</source>
-        <translation>Java 测试成功！&lt;br /&gt;平台已报告：%1&lt;br /&gt;Java 版本已报告：%2&lt;br /&gt;</translation>
+        <translation>Java 测试成功！&lt;br /&gt;平台：%1&lt;br /&gt;Java 版本：%2&lt;br /&gt;</translation>
     </message>
     <message>
         <source>Client-side</source>
@@ -43404,10 +43363,6 @@ Update now?</source>
         <translation>%1 MB/s</translation>
     </message>
     <message>
-        <source>It could not be read, so mods that were kept at a version are not anymore.</source>
-        <translation>无法读取它，因此之前锁定版本的 Mod 不再锁定。</translation>
-    </message>
-    <message>
         <source>Its level.dat cannot be read right now.</source>
         <translation>现在无法读取它的 level.dat。</translation>
     </message>
@@ -43459,6 +43414,10 @@ Update now?</source>
         <source>The picture could not be taken away.</source>
         <translation>无法移除图片。</translation>
     </message>
+    <message>
+        <source>It could not be read, so pinned mods are no longer pinned.</source>
+        <translation>无法读取它，因此之前固定的 Mod 不再固定。</translation>
+    </message>
 </context>
 <context>
     <name>RateButtons</name>
@@ -43479,20 +43438,20 @@ Update now?</source>
         <translation>移除你的评价？</translation>
     </message>
     <message>
-        <source>You wrote something with this answer. Taking it back removes both, for good.</source>
-        <translation>你在这个回答里还写了文字。撤回后，两者都会永久删除。</translation>
+        <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
+        <translation>这也会删除你撰写的评价。此操作无法撤销。</translation>
     </message>
     <message>
-        <source>Keep it</source>
-        <translation>保留</translation>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Press again to remove your rating</source>
+        <translation>再点一次即可移除你的评分</translation>
     </message>
     <message>
         <source>Remove</source>
         <translation>移除</translation>
-    </message>
-    <message>
-        <source>Press again to take it back</source>
-        <translation>再点一次即可撤回</translation>
     </message>
 </context>
 <context>
@@ -43582,7 +43541,7 @@ Update now?</source>
         <translation>是广告</translation>
     </message>
     <message>
-        <source>It pretends to be somebody else</source>
+        <source>It pretends to be someone else</source>
         <translation>冒充他人</translation>
     </message>
     <message>
@@ -43931,7 +43890,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>Is the resource pack enabled?</source>
-        <translation>资源包是否启用?</translation>
+        <translation>资源包是否启用？</translation>
     </message>
     <message>
         <source>The name of the resource pack.</source>
@@ -43939,7 +43898,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>The version of the resource pack.</source>
-        <translation>资源包的版本.</translation>
+        <translation>资源包的版本。</translation>
     </message>
     <message>
         <source>The date and time this resource pack was last changed (or added).</source>
@@ -44252,14 +44211,6 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>你原有的一切都在这里：%1 和 %2，原封未动。</translation>
     </message>
     <message>
-        <source>The library, instance pages and settings are rebuilt. The game starts the way it always did.</source>
-        <translation>游戏库、实例页面和设置都已重新打造。游戏的启动方式和以前一样。</translation>
-    </message>
-    <message>
-        <source>Your appearance came along: %1.</source>
-        <translation>你的外观设置也一并保留：%1。</translation>
-    </message>
-    <message>
         <source>dark</source>
         <translation>深色</translation>
     </message>
@@ -44268,12 +44219,20 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>浅色</translation>
     </message>
     <message>
-        <source>Keep this</source>
-        <translation>保留这个</translation>
+        <source>The library, instance pages and settings are new. Starting the game works the same as before.</source>
+        <translation>游戏库、实例页面和设置都是全新的。启动游戏的方式和以前一样。</translation>
+    </message>
+    <message>
+        <source>Your appearance settings were kept: %1.</source>
+        <translation>你的外观设置已保留：%1。</translation>
     </message>
     <message>
         <source>Change</source>
         <translation>更改</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完成</translation>
     </message>
     <message>
         <source>Help make Portal better?</source>
@@ -44335,28 +44294,40 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>收起</translation>
     </message>
     <message>
-        <source>Read all of it</source>
-        <translation>阅读全部</translation>
+        <source>Read more</source>
+        <translation>阅读更多</translation>
     </message>
     <message>
-        <source>The maker answered %1</source>
+        <source>The author replied %1</source>
         <translation>作者回复于 %1</translation>
     </message>
     <message>
-        <source>Your answer is hidden from others while a report about it is looked at.</source>
-        <translation>在举报处理期间，你的回复对其他人隐藏。</translation>
+        <source>Your reply is hidden while Portal staff check a report about it.</source>
+        <translation>Portal 工作人员正在检查针对你的回复的举报，在此期间它会被隐藏。</translation>
+    </message>
+    <message>
+        <source>Edit your reply</source>
+        <translation>编辑你的回复</translation>
+    </message>
+    <message>
+        <source>Reply as the author</source>
+        <translation>以作者身份回复</translation>
+    </message>
+    <message>
+        <source>Report the author&apos;s reply</source>
+        <translation>举报作者的回复</translation>
     </message>
     <message>
         <source>Like</source>
         <translation>赞</translation>
     </message>
     <message>
-        <source>You like this review. Press to take it back</source>
-        <translation>你赞了这条评价。点击可撤回</translation>
-    </message>
-    <message>
         <source>Like this review</source>
         <translation>赞这条评价</translation>
+    </message>
+    <message>
+        <source>You like this review. Press to undo</source>
+        <translation>你赞了这条评价。点击可撤销</translation>
     </message>
     <message numerus="yes">
         <source>%Ln likes</source>
@@ -44368,6 +44339,10 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <source>Dislike</source>
         <translation>踩</translation>
     </message>
+    <message>
+        <source>You dislike this review. Press to undo</source>
+        <translation>你踩了这条评价。点击可撤销</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln dislikes</source>
         <translation>
@@ -44375,43 +44350,19 @@ Do you want to look up the missing dependencies and add them to this update?</so
         </translation>
     </message>
     <message>
-        <source>You dislike this review. Press to take it back</source>
-        <translation>你踩了这条评价。点击可撤回</translation>
-    </message>
-    <message>
         <source>Dislike this review</source>
         <translation>踩这条评价</translation>
     </message>
     <message>
-        <source>Change your answer</source>
-        <translation>更改你的回复</translation>
-    </message>
-    <message>
-        <source>Answer as the maker</source>
-        <translation>以作者身份回复</translation>
-    </message>
-    <message>
         <source>Report this review</source>
         <translation>举报此评价</translation>
-    </message>
-    <message>
-        <source>Report the maker&apos;s answer</source>
-        <translation>举报作者的回复</translation>
     </message>
 </context>
 <context>
     <name>ReviewDialogs</name>
     <message>
-        <source>Report the maker&apos;s answer</source>
-        <translation>举报作者的回复</translation>
-    </message>
-    <message>
         <source>Report this review</source>
         <translation>举报此评价</translation>
-    </message>
-    <message>
-        <source>The owner of Portal reads every report. Whoever wrote it is not told who sent it.</source>
-        <translation>Portal 的所有者会阅读每一条举报。对方不会知道是谁举报的。</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -44422,12 +44373,20 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>举报</translation>
     </message>
     <message>
-        <source>Answer as the maker</source>
+        <source>Report the author&apos;s reply</source>
+        <translation>举报作者的回复</translation>
+    </message>
+    <message>
+        <source>Portal staff check every report. The person who wrote it isn&apos;t told who sent it.</source>
+        <translation>Portal 工作人员会检查每一条举报。写下它的人不会知道是谁举报的。</translation>
+    </message>
+    <message>
+        <source>Reply as the author</source>
         <translation>以作者身份回复</translation>
     </message>
     <message>
-        <source>One answer, for everybody who can read the review. Players trust a maker who thanks, explains or fixes.</source>
-        <translation>一条回复，所有能看到这条评价的人都能看到。会道谢、解释或修复问题的作者，更受玩家信任。</translation>
+        <source>You can post one reply. Everyone who can read the review can see it.</source>
+        <translation>你可以发布一条回复。所有能看到这条评价的人都能看到。</translation>
     </message>
     <message>
         <source>Your answer</source>
@@ -44535,16 +44494,16 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>约 %1 位玩家参与</translation>
     </message>
     <message>
-        <source>Lately more: %1 in 10</source>
-        <translation>最近上升：%1 成</translation>
+        <source>Recently higher: %1 in 10</source>
+        <translation>近期较高：%1 成</translation>
     </message>
     <message>
-        <source>Lately fewer: %1 in 10</source>
-        <translation>最近下降：%1 成</translation>
+        <source>Recently lower: %1 in 10</source>
+        <translation>近期较低：%1 成</translation>
     </message>
     <message>
-        <source>Too few players have rated it to say what most think.</source>
-        <translation>评分的玩家太少，还无法判断多数人的看法。</translation>
+        <source>Not enough ratings yet</source>
+        <translation>评分还不够多</translation>
     </message>
 </context>
 <context>
@@ -44706,8 +44665,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>仅自己</translation>
     </message>
     <message>
-        <source>Nobody reads it. Your answer still counts in the total, without your name.</source>
-        <translation>没有人能看到。你的评分仍会计入总数，但不显示你的名称。</translation>
+        <source>Only you can read it. Your answer still counts in the total, without your name.</source>
+        <translation>只有你能看到。你的评分仍会计入总数，但不显示你的名称。</translation>
+    </message>
+    <message>
+        <source>Written by someone who hasn&apos;t played it</source>
+        <translation>由没有玩过的人撰写</translation>
     </message>
     <message>
         <source>Friends</source>
@@ -44728,10 +44691,6 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Advertising or nonsense</source>
         <translation>广告或无意义内容</translation>
-    </message>
-    <message>
-        <source>Written by somebody who hasn&apos;t played it</source>
-        <translation>写的人没有玩过</translation>
     </message>
     <message>
         <source>Something else</source>
@@ -44815,12 +44774,40 @@ Do you want to look up the missing dependencies and add them to this update?</so
         </translation>
     </message>
     <message>
-        <source>Your words are hidden from others while a report about them is looked at. Your answer still counts.</source>
-        <translation>在举报处理期间，你的文字对其他人隐藏。你的评分仍会计入。</translation>
+        <source>Your review is hidden while Portal staff check a report about it. Your rating still counts.</source>
+        <translation>Portal 工作人员正在检查针对你的评价的举报，在此期间它会被隐藏。你的评分仍会计入。</translation>
     </message>
     <message>
-        <source>The maker answered: %1</source>
+        <source>The author replied: %1</source>
         <translation>作者回复：%1</translation>
+    </message>
+    <message>
+        <source>Edit your review</source>
+        <translation>编辑你的评价</translation>
+    </message>
+    <message>
+        <source>Choose up to three tags</source>
+        <translation>最多选择三个标签</translation>
+    </message>
+    <message>
+        <source>Write a review (optional)</source>
+        <translation>撰写评价（可选）</translation>
+    </message>
+    <message>
+        <source>Saved with your review: %1. Other players can&apos;t see it.</source>
+        <translation>随评价一起保存：%1。其他玩家看不到。</translation>
+    </message>
+    <message>
+        <source>Shown with your review: %1. Your play time is only shown to people who can see it on your profile.</source>
+        <translation>随评价一起显示：%1。只有能在你的个人资料上看到游戏时长的人，才能看到你的时长。</translation>
+    </message>
+    <message>
+        <source>This deletes your rating, your review and the author&apos;s reply. This can&apos;t be undone.</source>
+        <translation>这会删除你的评分、评价和作者的回复。此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>This deletes your rating and your review. You can rate it again at any time.</source>
+        <translation>这会删除你的评分和评价。你可以随时重新评分。</translation>
     </message>
     <message>
         <source>Change</source>
@@ -44831,20 +44818,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>移除你的评价</translation>
     </message>
     <message>
-        <source>Change what you said</source>
-        <translation>更改你的评价</translation>
-    </message>
-    <message>
         <source>Would you recommend it?</source>
         <translation>你会推荐它吗？</translation>
-    </message>
-    <message>
-        <source>Up to three words for it</source>
-        <translation>最多选三个词来形容它</translation>
-    </message>
-    <message>
-        <source>What should somebody know before they play it? (optional)</source>
-        <translation>别人开始玩之前应该知道什么？（可选）</translation>
     </message>
     <message>
         <source>%1 left</source>
@@ -44859,14 +44834,6 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Minecraft %1</translation>
     </message>
     <message>
-        <source>Kept with it: %1. No other player sees any of it.</source>
-        <translation>一并保存：%1。其他玩家都看不到这些内容。</translation>
-    </message>
-    <message>
-        <source>Goes with it: %1. Your time is only shown to people who may see it on your profile.</source>
-        <translation>一并附上：%1。只有能在你的个人资料中看到游戏时长的人，才能看到这里的时长。</translation>
-    </message>
-    <message>
         <source>Save</source>
         <translation>保存</translation>
     </message>
@@ -44877,18 +44844,6 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message>
         <source>Remove your review?</source>
         <translation>移除你的评价？</translation>
-    </message>
-    <message>
-        <source>Your answer, your words and the maker&apos;s answer go for good.</source>
-        <translation>你的评分、文字和作者的回复会永久删除。</translation>
-    </message>
-    <message>
-        <source>Your answer and your words go for good. You can always rate it again.</source>
-        <translation>你的评分和文字会永久删除。你随时可以重新评分。</translation>
-    </message>
-    <message>
-        <source>Keep it</source>
-        <translation>保留</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -44902,36 +44857,36 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>出了点问题</translation>
     </message>
     <message>
-        <source>Thank you. It will be looked at</source>
-        <translation>谢谢，我们会查看</translation>
-    </message>
-    <message>
         <source>All</source>
         <translation>全部</translation>
-    </message>
-    <message>
-        <source>Reviews are part of Portal&apos;s accounts</source>
-        <translation>评价是 Portal 账户的功能</translation>
     </message>
     <message>
         <source>Can&apos;t load the reviews</source>
         <translation>无法加载评价</translation>
     </message>
     <message>
-        <source>Nobody you can read said that</source>
-        <translation>你能看到的评价中没有人这么说</translation>
-    </message>
-    <message>
         <source>No reviews to read yet</source>
         <translation>还没有可看的评价</translation>
     </message>
     <message>
-        <source>Sign in to read what players say and to rate what you have played. Your account is the Minecraft one you already use.</source>
-        <translation>登录后即可阅读玩家的评价，并为你玩过的内容评分。你的账户就是你已在使用的 Minecraft 账户。</translation>
+        <source>Thanks. Portal staff will check it</source>
+        <translation>谢谢。Portal 工作人员会检查它</translation>
     </message>
     <message>
-        <source>Words from players show up here. Yours can be the first.</source>
-        <translation>玩家写的评价会显示在这里。你可以写下第一条。</translation>
+        <source>Reviews need a Portal account</source>
+        <translation>评价需要 Portal 账户</translation>
+    </message>
+    <message>
+        <source>No reviews with this answer</source>
+        <translation>没有选择此评分的评价</translation>
+    </message>
+    <message>
+        <source>Sign in with your Minecraft account to read reviews and rate what you have played.</source>
+        <translation>用你的 Minecraft 账户登录，即可阅读评价，并为你玩过的内容评分。</translation>
+    </message>
+    <message>
+        <source>Be the first to write one.</source>
+        <translation>来写下第一条评价。</translation>
     </message>
     <message>
         <source>Go to Friends to sign in</source>
@@ -45540,8 +45495,8 @@ Are you sure?</source>
         <translation>对方的世界已对好友开放</translation>
     </message>
     <message>
-        <source>In their own world. Ask, and they can let you in.</source>
-        <translation>在对方自己的世界中。问一下，对方可以让你进去。</translation>
+        <source>In their own world. You can ask to join.</source>
+        <translation>在对方自己的世界中。你可以请求加入。</translation>
     </message>
     <message>
         <source>Opens their profile</source>
@@ -45626,8 +45581,8 @@ Are you sure?</source>
         <translation>恢复默认：%1</translation>
     </message>
     <message>
-        <source>Show in place</source>
-        <translation>在原处显示</translation>
+        <source>Go to setting</source>
+        <translation>转到该设置</translation>
     </message>
     <message>
         <source>Turns on Advanced settings and goes to this row</source>
@@ -45683,12 +45638,12 @@ Are you sure?</source>
         <translation>高级</translation>
     </message>
     <message>
-        <source>Showing what guides and pack authors ask you to change.</source>
-        <translation>正在显示教程和整合包作者会让你更改的选项。</translation>
+        <source>Showing the settings that guides and pack authors ask you to change.</source>
+        <translation>正在显示教程和整合包作者会让你更改的设置。</translation>
     </message>
     <message>
-        <source>What guides and pack authors ask you to change.</source>
-        <translation>教程和整合包作者会让你更改的选项。</translation>
+        <source>Settings that guides and pack authors ask you to change.</source>
+        <translation>教程和整合包作者会让你更改的设置。</translation>
     </message>
 </context>
 <context>
@@ -45748,7 +45703,7 @@ Are you sure?</source>
         <translation>少 %1%</translation>
     </message>
     <message>
-        <source>Frame rate at its worst</source>
+        <source>Lowest frame rate</source>
         <translation>最低帧率</translation>
     </message>
     <message>
@@ -45798,22 +45753,22 @@ Are you sure?</source>
         <translation>正在等待你在浏览器中完成。</translation>
     </message>
     <message>
-        <source>Google ended the connection to %1. Friends can play on only while your PC is on.</source>
-        <translation>Google 结束了与 %1 的连接。只有你的电脑开着时，好友才能接着玩。</translation>
+        <source>Google disconnected %1. Friends can only keep playing while your PC is on.</source>
+        <translation>Google 断开了与 %1 的连接。只有你的电脑开着时，好友才能继续玩。</translation>
     </message>
     <message numerus="yes">
-        <source>Connected as %1. %Ln worlds lie there from this PC, %2.</source>
+        <source>Connected as %1. %Ln worlds from this PC are stored there, %2.</source>
         <translation>
             <numerusform>已连接为 %1。这台电脑有 %Ln 个世界存放在那里，共 %2。</numerusform>
         </translation>
     </message>
     <message>
-        <source>Connected as %1. Worlds you keep going with friends go there by themselves.</source>
-        <translation>已连接为 %1。你与好友共享的世界会自动存到那里。</translation>
+        <source>Connected as %1. Shared worlds are saved there automatically.</source>
+        <translation>已连接为 %1。共享世界会自动保存到那里。</translation>
     </message>
     <message>
-        <source>Optional. Lets friends carry on a world you keep going together while your PC is off.</source>
-        <translation>可选。你的电脑关机时，好友也能接着玩你们共享的世界。</translation>
+        <source>Optional. Lets friends keep playing a shared world while your PC is off.</source>
+        <translation>可选。让好友在你的电脑关机时也能继续玩共享世界。</translation>
     </message>
     <message>
         <source>Connect again</source>
@@ -45996,7 +45951,7 @@ Are you sure?</source>
         <translation>许可证</translation>
     </message>
     <message>
-        <source>Portal Launcher is released under the GNU General Public License, version 3. It also carries the notices of the projects it is built from.</source>
+        <source>Portal Launcher is released under the GNU General Public License, version 3. It also includes the notices of the projects it is built from.</source>
         <translation>Portal Launcher 依据 GNU 通用公共许可证第 3 版发布，并附有其所基于的各项目的声明。</translation>
     </message>
     <message>
@@ -46151,8 +46106,8 @@ Are you sure?</source>
         <translation>关于</translation>
     </message>
     <message>
-        <source>The version you are running, and the people and projects Portal stands on.</source>
-        <translation>你正在运行的版本，以及 Portal 所依托的人和项目。</translation>
+        <source>The version you&apos;re running, and the people and projects behind Portal.</source>
+        <translation>你使用的版本，以及 Portal 背后的人和项目。</translation>
     </message>
     <message>
         <source>Website</source>
@@ -46239,8 +46194,12 @@ Are you sure?</source>
         <translation>Portal 日志</translation>
     </message>
     <message>
-        <source>Everything Portal noted since it started. Sign-in tokens, your account names and this PC&apos;s user name are taken out before it is shown, copied or shared.</source>
-        <translation>Portal 自启动以来记录的所有内容。在显示、复制或分享之前，登录令牌、你的账户名和这台电脑的用户名都会被移除。</translation>
+        <source>Portal&apos;s log since it started. Sign-in tokens, your account names and this PC&apos;s user name are removed before it&apos;s shown, copied or shared.</source>
+        <translation>Portal 启动以来的日志。在显示、复制或分享之前，登录令牌、你的账户名和这台电脑的用户名都会被移除。</translation>
+    </message>
+    <message>
+        <source>What&apos;s new</source>
+        <translation>新内容</translation>
     </message>
     <message>
         <source>%1 kept, %2 in all</source>
@@ -46311,10 +46270,6 @@ Are you sure?</source>
         <translation>保存报告</translation>
     </message>
     <message>
-        <source>What is new</source>
-        <translation>新功能</translation>
-    </message>
-    <message>
         <source>Version %1</source>
         <translation>版本 %1</translation>
     </message>
@@ -46372,12 +46327,16 @@ Are you sure?</source>
         <translation>外观</translation>
     </message>
     <message>
-        <source>How Portal looks. Everything here changes as you click, so try things.</source>
-        <translation>Portal 的外观。这里的所有更改点击即生效，尽管试试。</translation>
-    </message>
-    <message>
         <source>Look</source>
         <translation>外观</translation>
+    </message>
+    <message>
+        <source>Match system follows the light or dark setting in Windows.</source>
+        <translation>“跟随系统”会随 Windows 的浅色或深色设置切换。</translation>
+    </message>
+    <message>
+        <source>Match system follows your system&apos;s light or dark setting.</source>
+        <translation>“跟随系统”会随系统的浅色或深色设置切换。</translation>
     </message>
     <message>
         <source>Light</source>
@@ -46388,20 +46347,16 @@ Are you sure?</source>
         <translation>深色</translation>
     </message>
     <message>
+        <source>How Portal looks. Changes apply right away.</source>
+        <translation>Portal 的外观。更改会立即生效。</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>主题</translation>
     </message>
     <message>
         <source>dark mode; light mode; night mode; follow windows dark mode</source>
         <translation>深色模式; 浅色模式; 夜间模式; 暗黑模式; 跟随 Windows 深色模式</translation>
-    </message>
-    <message>
-        <source>Dark is the obsidian look Portal was drawn in. Match system follows Windows as it switches between day and night.</source>
-        <translation>深色是 Portal 最初设计时的黑曜石外观。跟随系统会随 Windows 在白天和夜晚之间切换。</translation>
-    </message>
-    <message>
-        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
-        <translation>深色是 Portal 最初设计时的黑曜石外观。跟随系统会随系统在白天和夜晚之间切换。</translation>
     </message>
     <message>
         <source>Match system</source>
@@ -46424,8 +46379,8 @@ Are you sure?</source>
         <translation>界面大小</translation>
     </message>
     <message>
-        <source>Makes text and controls larger or smaller, from 90 to %1 percent: as large as still fits this screen. The larger sizes are for a television across the room.</source>
-        <translation>放大或缩小文字和控件，范围为 90% 到 %1%：即这块屏幕仍能容纳的最大尺寸。较大的尺寸适合在房间另一头看电视时使用。</translation>
+        <source>Makes text and controls larger or smaller, from 90 to %1 percent, the largest that fits this screen. Larger sizes work well on a TV.</source>
+        <translation>放大或缩小文字和控件，范围为 90% 到 %1%，即这块屏幕能容纳的最大尺寸。较大的尺寸适合在电视上使用。</translation>
     </message>
     <message>
         <source>%1% until Portal starts again.</source>
@@ -46476,8 +46431,12 @@ Are you sure?</source>
         <translation>导入主题; 安装主题; 使用主题文件</translation>
     </message>
     <message>
-        <source>Open a theme somebody shared with you. You see it first, and can undo it after.</source>
-        <translation>打开别人分享给你的主题。你会先看到效果，之后也可以撤销。</translation>
+        <source>Open a theme someone shared with you. You can preview it first and undo it afterwards.</source>
+        <translation>打开别人分享给你的主题。你可以先预览，之后也可以撤销。</translation>
+    </message>
+    <message>
+        <source>Cards with cover art, compact tiles that fit a big library on one screen, or a list with columns.</source>
+        <translation>带封面图的卡片、能在一屏放下大型游戏库的紧凑图块，或带多列信息的列表。</translation>
     </message>
     <message>
         <source>Choose a folder</source>
@@ -46520,10 +46479,6 @@ Are you sure?</source>
         <translation>实例显示方式</translation>
     </message>
     <message>
-        <source>Cards with cover art, compact tiles that fit a big library on one screen, or a list with a column for each fact.</source>
-        <translation>带封面图的卡片、能在一屏放下大型游戏库的紧凑图块，或每项信息各占一列的列表。</translation>
-    </message>
-    <message>
         <source>Grid</source>
         <translation>网格</translation>
     </message>
@@ -46555,19 +46510,19 @@ Are you sure?</source>
         <translation>Portal 目前还不能在此系统上读取手柄。Minecraft 本身可以，装上手柄 Mod 即可。</translation>
     </message>
     <message>
-        <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
-        <translation>Portal 支持 Xbox 手柄、Steam Deck 自带的控制器，以及 Steam 转换为 Xbox 手柄的任何手柄。拿起手柄就由它接管；碰一下鼠标或键盘，就切回它们。</translation>
-    </message>
-    <message>
-        <source>Getting around</source>
-        <translation>导航</translation>
-    </message>
-    <message>
         <source>Move</source>
         <translation>移动</translation>
     </message>
     <message>
-        <source>Left stick or the pad</source>
+        <source>Works with Xbox controllers, the Steam Deck&apos;s controls, and any controller that Steam presents as an Xbox controller. You can switch between the controller and the mouse or keyboard at any time.</source>
+        <translation>支持 Xbox 手柄、Steam Deck 自带的控制器，以及 Steam 识别为 Xbox 手柄的任何手柄。你可以随时在手柄与鼠标或键盘之间切换。</translation>
+    </message>
+    <message>
+        <source>Navigation</source>
+        <translation>导航</translation>
+    </message>
+    <message>
+        <source>Left stick or D-pad</source>
         <translation>左摇杆或方向键</translation>
     </message>
     <message>
@@ -46619,8 +46574,12 @@ Are you sure?</source>
         <translation>查看</translation>
     </message>
     <message>
-        <source>Across a page</source>
-        <translation>在页面内移动</translation>
+        <source>Tabs and scrolling</source>
+        <translation>标签页与滚动</translation>
+    </message>
+    <message>
+        <source>Type the highlighted key</source>
+        <translation>输入高亮的按键</translation>
     </message>
     <message>
         <source>Next or previous tab, page or section</source>
@@ -46631,12 +46590,12 @@ Are you sure?</source>
         <translation>RB 和 LB</translation>
     </message>
     <message>
-        <source>A screen down or up</source>
-        <translation>向下或向上翻一屏</translation>
-    </message>
-    <message>
         <source>RT and LT</source>
         <translation>RT 和 LT</translation>
+    </message>
+    <message>
+        <source>Page down or up</source>
+        <translation>向下或向上翻页</translation>
     </message>
     <message>
         <source>Scroll, or turn a skin</source>
@@ -46649,10 +46608,6 @@ Are you sure?</source>
     <message>
         <source>Typing</source>
         <translation>输入</translation>
-    </message>
-    <message>
-        <source>Type the key that is lit</source>
-        <translation>输入高亮的按键</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -46716,10 +46671,6 @@ Are you sure?</source>
     <message>
         <source>in %1 folders</source>
         <translation>分布在 %1 个文件夹中</translation>
-    </message>
-    <message>
-        <source>Where instances live</source>
-        <translation>实例存放位置</translation>
     </message>
     <message>
         <source>An instance is a folder with one copy of Minecraft in it. Portal can keep them in more than one place.</source>
@@ -46825,20 +46776,12 @@ Are you sure?</source>
         <translation>常规</translation>
     </message>
     <message>
-        <source>How Portal itself behaves: the language it speaks, how it updates, and what happens when you play.</source>
-        <translation>Portal 自身的行为：使用的语言、更新方式，以及游戏时的表现。</translation>
-    </message>
-    <message>
         <source>Language and region</source>
         <translation>语言和区域</translation>
     </message>
     <message>
         <source>Language</source>
         <translation>语言</translation>
-    </message>
-    <message>
-        <source>The language Portal speaks, switched as soon as you pick one. Minecraft keeps its own language setting.</source>
-        <translation>Portal 使用的语言，选择后立即切换。Minecraft 有自己的语言设置。</translation>
     </message>
     <message>
         <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
@@ -46877,40 +46820,16 @@ Are you sure?</source>
         <translation>Portal %1 更新后打开时出了问题</translation>
     </message>
     <message>
-        <source>Portal %1 didn&apos;t go in</source>
-        <translation>Portal %1 没有装上</translation>
-    </message>
-    <message>
-        <source>Going back to %1 did not come through</source>
-        <translation>没能回退到 %1</translation>
-    </message>
-    <message>
         <source>Ready to go back to %1</source>
-        <translation>已准备好回退到 %1</translation>
-    </message>
-    <message>
-        <source>Getting Portal %1 to go back</source>
-        <translation>正在获取 Portal %1 以便回退</translation>
+        <translation>已准备好退回到 %1</translation>
     </message>
     <message>
         <source>Portal %1 is ready</source>
         <translation>Portal %1 已准备好</translation>
     </message>
     <message>
-        <source>Getting Portal %1</source>
-        <translation>正在获取 Portal %1</translation>
-    </message>
-    <message>
         <source>Portal %1 is out</source>
         <translation>Portal %1 已发布</translation>
-    </message>
-    <message>
-        <source>On %1 by choice</source>
-        <translation>已选择停留在 %1</translation>
-    </message>
-    <message>
-        <source>Portal %1 did not come through</source>
-        <translation>Portal %1 没有装上</translation>
     </message>
     <message>
         <source>Portal %1</source>
@@ -46923,18 +46842,6 @@ Are you sure?</source>
     <message>
         <source>what version do i have; is portal up to date; update portal; new version</source>
         <translation>我的版本是什么; Portal 是不是最新版; 更新 Portal; 新版本</translation>
-    </message>
-    <message>
-        <source>A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.</source>
-        <translation>更新后有一次启动在打开前就关闭了。如果再次发生，回到 %1，并停留在那里直到修复版本发布。</translation>
-    </message>
-    <message>
-        <source>Something went wrong halfway, so the installer repaired Portal. You&apos;re on %1.</source>
-        <translation>安装中途出了问题，安装程序已修复 Portal。你现在使用的是 %1。</translation>
-    </message>
-    <message>
-        <source>It was undone, so nothing on this PC changed. You&apos;re still on %1.</source>
-        <translation>已撤回，这台电脑上没有任何改动。你仍在使用 %1。</translation>
     </message>
     <message>
         <source>Nothing on this PC was changed.</source>
@@ -46951,10 +46858,6 @@ Are you sure?</source>
     <message>
         <source>Nothing on this PC was changed. Try again now, or Portal tries by itself at its next check.</source>
         <translation>这台电脑上没有任何更改。现在重试，或等 Portal 下次检查时自动重试。</translation>
-    </message>
-    <message>
-        <source>Fetched and checked.</source>
-        <translation>已获取并校验。</translation>
     </message>
     <message>
         <source>A newer version of Portal.</source>
@@ -46986,7 +46889,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation>回到 %1</translation>
+        <translation>退回到 %1</translation>
     </message>
     <message>
         <source>Update</source>
@@ -47006,23 +46909,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Restart now to go back to Portal %1</source>
-        <translation>立即重启以回退到 Portal %1</translation>
-    </message>
-    <message>
-        <source>Try putting in Portal %1 again</source>
-        <translation>重新安装 Portal %1</translation>
-    </message>
-    <message>
-        <source>Restart now to put in Portal %1</source>
-        <translation>立即重启以安装 Portal %1</translation>
+        <translation>立即重启以退回到 Portal %1</translation>
     </message>
     <message>
         <source>Update to Portal %1</source>
         <translation>更新到 Portal %1</translation>
-    </message>
-    <message>
-        <source>Try getting Portal %1 again</source>
-        <translation>重新获取 Portal %1</translation>
     </message>
     <message>
         <source>Check for a newer version of Portal</source>
@@ -47043,10 +46934,6 @@ Are you sure?</source>
     <message>
         <source>Stop</source>
         <translation>停止</translation>
-    </message>
-    <message>
-        <source>Stop getting Portal %1</source>
-        <translation>停止获取 Portal %1</translation>
     </message>
     <message>
         <source>Looking for a newer version.</source>
@@ -47077,34 +46964,6 @@ Are you sure?</source>
         <translation>你的 Portal 版本为 %1。</translation>
     </message>
     <message>
-        <source>Paused while you play. It goes on when the game closes.</source>
-        <translation>游戏时暂停，游戏关闭后继续。</translation>
-    </message>
-    <message>
-        <source>Fetching %1 of %2.</source>
-        <translation>正在获取 %1 / %2。</translation>
-    </message>
-    <message>
-        <source>Getting ready to fetch.</source>
-        <translation>正在准备获取。</translation>
-    </message>
-    <message>
-        <source>It goes in only when you try again.</source>
-        <translation>只有你重试时才会安装。</translation>
-    </message>
-    <message>
-        <source>It goes in when you close Portal, or now with a restart.</source>
-        <translation>关闭 Portal 时安装，或现在重启来安装。</translation>
-    </message>
-    <message>
-        <source>It goes in when you restart Portal.</source>
-        <translation>重启 Portal 时安装。</translation>
-    </message>
-    <message>
-        <source>The installer has Portal open now, so this waits for it.</source>
-        <translation>安装程序现在正打开着 Portal，所以要等它完成。</translation>
-    </message>
-    <message>
         <source>Portal restarts as soon as it has finished opening.</source>
         <translation>Portal 完成打开后会立即重启。</translation>
     </message>
@@ -47125,10 +46984,6 @@ Are you sure?</source>
         <translation>Minecraft 正在运行。更新会等它关闭后进行。</translation>
     </message>
     <message>
-        <source>Updating closes Portal while the new version goes in, then opens it again. Your instances are not touched.</source>
-        <translation>更新时会关闭 Portal，安装新版本后再重新打开。你的实例不受影响。</translation>
-    </message>
-    <message>
         <source>Update automatically</source>
         <translation>自动更新</translation>
     </message>
@@ -47139,10 +46994,6 @@ Are you sure?</source>
     <message>
         <source>Waits while you stay on %1 by choice, and turns back on when you go back to updates.</source>
         <translation>你主动停留在 %1 时会暂停，回到更新后会重新开启。</translation>
-    </message>
-    <message>
-        <source>New versions are fetched in the background while no game runs, and go in when you close Portal. The installer shows this same switch.</source>
-        <translation>新版本会在没有游戏运行时于后台获取，并在你关闭 Portal 时安装。安装程序中也有这个开关。</translation>
     </message>
     <message>
         <source>Off, Portal still looks every few hours and tells you when a new version is out, then waits for you.</source>
@@ -47193,16 +47044,24 @@ Are you sure?</source>
         <translation>抢先版本</translation>
     </message>
     <message>
+        <source>You&apos;re a Portal tester, so you can choose early versions. They can break, so back up worlds you care about.</source>
+        <translation>你是 Portal 测试员，所以可以选择抢先版本。它们可能会出问题，记得备份你在意的世界。</translation>
+    </message>
+    <message>
         <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
         <translation>测试版更新; 提前获取新版本; 预览版; 测试 portal; 更新通道</translation>
     </message>
     <message>
-        <source>You test Portal, so you can choose what comes early. Early versions can break: back up worlds you care about.</source>
-        <translation>你在测试 Portal，所以可以选择提前收到什么。抢先版本可能会出问题：请备份你在意的世界。</translation>
-    </message>
-    <message>
         <source>Every early version</source>
         <translation>所有抢先版本</translation>
+    </message>
+    <message>
+        <source>The newest version from any test.</source>
+        <translation>任何测试中的最新版本。</translation>
+    </message>
+    <message>
+        <source>Portal runs one version at a time. If you pick several tests, you get the newest version.</source>
+        <translation>Portal 一次只能运行一个版本。如果选择多个测试，你会得到其中最新的版本。</translation>
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
@@ -47211,6 +47070,106 @@ Are you sure?</source>
     <message>
         <source>Choose another version</source>
         <translation>选择其他版本</translation>
+    </message>
+    <message>
+        <source>Language, updates, and what happens when you play.</source>
+        <translation>语言、更新，以及开始游戏时的行为。</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s language. Minecraft has its own language setting.</source>
+        <translation>Portal 的语言。Minecraft 有自己的语言设置。</translation>
+    </message>
+    <message>
+        <source>Portal %1 couldn&apos;t be installed</source>
+        <translation>无法安装 Portal %1</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t go back to %1</source>
+        <translation>无法退回到 %1</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1 to go back</source>
+        <translation>正在下载 Portal %1 以便退回</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1</source>
+        <translation>正在下载 Portal %1</translation>
+    </message>
+    <message>
+        <source>Staying on %1</source>
+        <translation>停留在 %1</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t download Portal %1</source>
+        <translation>无法下载 Portal %1</translation>
+    </message>
+    <message>
+        <source>Portal closed while it was opening after the update. If it happens again, go back to %1 until a fixed version is out.</source>
+        <translation>更新后，Portal 在打开过程中关闭了。如果再次发生，退回到 %1，等修复版本发布。</translation>
+    </message>
+    <message>
+        <source>The update failed partway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>更新中途失败，安装程序已修复 Portal。你现在使用的是 %1。</translation>
+    </message>
+    <message>
+        <source>The update was undone. You&apos;re still on %1.</source>
+        <translation>更新已撤销。你仍在使用 %1。</translation>
+    </message>
+    <message>
+        <source>Downloaded and ready to install.</source>
+        <translation>已下载，可以安装。</translation>
+    </message>
+    <message>
+        <source>Try installing Portal %1 again</source>
+        <translation>重新安装 Portal %1</translation>
+    </message>
+    <message>
+        <source>Restart now to install Portal %1</source>
+        <translation>立即重启以安装 Portal %1</translation>
+    </message>
+    <message>
+        <source>Try downloading Portal %1 again</source>
+        <translation>重新下载 Portal %1</translation>
+    </message>
+    <message>
+        <source>Stop downloading Portal %1</source>
+        <translation>停止下载 Portal %1</translation>
+    </message>
+    <message>
+        <source>Paused while you play. It continues when the game closes.</source>
+        <translation>游戏时暂停，游戏关闭后继续。</translation>
+    </message>
+    <message>
+        <source>Downloaded %1 of %2.</source>
+        <translation>已下载 %1/%2。</translation>
+    </message>
+    <message>
+        <source>Preparing the download.</source>
+        <translation>正在准备下载。</translation>
+    </message>
+    <message>
+        <source>It only installs when you try again.</source>
+        <translation>只有你重试时才会安装。</translation>
+    </message>
+    <message>
+        <source>It installs when you close Portal, or now if you restart.</source>
+        <translation>关闭 Portal 时安装，或现在重启来安装。</translation>
+    </message>
+    <message>
+        <source>It installs when you restart Portal.</source>
+        <translation>重启 Portal 时安装。</translation>
+    </message>
+    <message>
+        <source>The installer is using Portal right now, so this waits until it&apos;s done.</source>
+        <translation>安装程序正在使用 Portal，所以要等它完成。</translation>
+    </message>
+    <message>
+        <source>Portal closes to install the new version, then opens again. Your instances aren&apos;t touched.</source>
+        <translation>Portal 会关闭以安装新版本，然后重新打开。你的实例不受影响。</translation>
+    </message>
+    <message>
+        <source>New versions download in the background while no game is running, and install when you close Portal.</source>
+        <translation>新版本会在没有游戏运行时于后台下载，并在你关闭 Portal 时安装。</translation>
     </message>
     <message>
         <source>downgrade portal; go back to an older version; roll back; install a different version</source>
@@ -47245,16 +47204,8 @@ Are you sure?</source>
         <translation>先关闭 Minecraft：修复时会关闭 Portal。</translation>
     </message>
     <message>
-        <source>Whatever came out last, from any test.</source>
-        <translation>任何测试中最新发布的版本。</translation>
-    </message>
-    <message>
         <source>No test is running right now.</source>
         <translation>目前没有正在进行的测试。</translation>
-    </message>
-    <message>
-        <source>Portal runs one version at a time: of the tests you pick, the one that came out last.</source>
-        <translation>Portal 一次只能运行一个版本：在你选择的测试中，取最新发布的那个。</translation>
     </message>
     <message>
         <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
@@ -47434,12 +47385,12 @@ Are you sure?</source>
         <translation>适合大多数整合包。这台电脑有 %1。</translation>
     </message>
     <message>
-        <source>Memory to start with</source>
+        <source>Starting memory</source>
         <translation>初始内存</translation>
     </message>
     <message>
-        <source>What Java takes the moment the game starts, before it grows towards the amount above.</source>
-        <translation>游戏启动时 Java 立即占用的内存，之后会逐渐增长到上方设置的数量。</translation>
+        <source>The memory Java uses when the game starts. It can grow up to the amount above.</source>
+        <translation>游戏启动时 Java 使用的内存。之后可增长到上方设置的数量。</translation>
     </message>
     <message>
         <source>MB</source>
@@ -47570,8 +47521,40 @@ Are you sure?</source>
         <translation>获取其他 Java</translation>
     </message>
     <message>
-        <source>Downloads one particular Java into Portal&apos;s own folder, for a pack that asks for a version or a maker Portal would not pick by itself.</source>
-        <translation>将某个特定的 Java 下载到 Portal 自己的文件夹，适用于需要 Portal 不会自动选择的版本或发行商的整合包。</translation>
+        <source>Downloads a specific Java into Portal&apos;s own folder, for a pack that needs one Portal wouldn&apos;t pick.</source>
+        <translation>将指定的 Java 下载到 Portal 自己的文件夹，适用于需要 Portal 不会自动选择的 Java 的整合包。</translation>
+    </message>
+    <message>
+        <source>Made by</source>
+        <translation>发行商</translation>
+    </message>
+    <message>
+        <source>Starts the Java picked above with the memory and arguments set here, and tells you whether it runs.</source>
+        <translation>使用这里设置的内存和参数启动上方选择的 Java，并告诉你能否运行。</translation>
+    </message>
+    <message>
+        <source>Runtime boost picks the garbage collector while it&apos;s on, so this isn&apos;t used.</source>
+        <translation>开启“运行加速”时，由它选择垃圾回收器，因此不使用此项。</translation>
+    </message>
+    <message>
+        <source>Sets Java&apos;s garbage collector up for short pauses, so the game stutters less.</source>
+        <translation>将 Java 的垃圾回收器设置为短暂停顿，减少游戏卡顿。</translation>
+    </message>
+    <message>
+        <source>A window with everything the game prints while it runs. Useful when something breaks.</source>
+        <translation>一个显示游戏运行时所有输出的窗口。出问题时很有用。</translation>
+    </message>
+    <message>
+        <source>The font of the game log window. Monospace fonts keep its columns lined up.</source>
+        <translation>游戏日志窗口的字体。等宽字体能让各列保持对齐。</translation>
+    </message>
+    <message>
+        <source>A program that Java is started through, such as a profiler or a sandbox. It gets the whole command.</source>
+        <translation>用来启动 Java 的程序，例如性能分析器或沙盒。它会收到完整的命令。</translation>
+    </message>
+    <message>
+        <source>Minecraft before 1.6 gets skins, capes and sounds from servers that no longer exist. This sends those requests to a server that still works.</source>
+        <translation>1.6 之前的 Minecraft 会从已不存在的服务器获取皮肤、披风和声音。此项会把这些请求发送到仍可使用的服务器。</translation>
     </message>
     <message>
         <source>Choose one</source>
@@ -47598,10 +47581,6 @@ Are you sure?</source>
         <translation>%1 已在这台电脑上。</translation>
     </message>
     <message>
-        <source>Who makes it</source>
-        <translation>发行商</translation>
-    </message>
-    <message>
         <source>Java version</source>
         <translation>Java 版本</translation>
     </message>
@@ -47624,10 +47603,6 @@ Are you sure?</source>
     <message>
         <source>Test the chosen Java</source>
         <translation>测试所选 Java</translation>
-    </message>
-    <message>
-        <source>Starts the Java picked above with the memory and the arguments set here, and says whether it runs. Catches a mistyped argument before a launch does.</source>
-        <translation>使用这里设置的内存和参数启动上方选择的 Java，并告诉你能否运行。在启动游戏前发现输错的参数。</translation>
     </message>
     <message>
         <source>Test</source>
@@ -47658,14 +47633,6 @@ Are you sure?</source>
         <translation>更稳定的帧率</translation>
     </message>
     <message>
-        <source>Runtime boost picks the garbage collector itself while it is on, so this waits.</source>
-        <translation>运行加速开启时会自行选择垃圾回收器，因此此项暂不生效。</translation>
-    </message>
-    <message>
-        <source>Sets Java&apos;s garbage collector up for short pauses, so the game hitches less while it tidies memory.</source>
-        <translation>将 Java 的垃圾回收器设置为短暂停顿，让游戏整理内存时卡顿更少。</translation>
-    </message>
-    <message>
         <source>Garbage collector</source>
         <translation>垃圾回收器</translation>
     </message>
@@ -47694,10 +47661,6 @@ Are you sure?</source>
         <translation>显示游戏日志窗口</translation>
     </message>
     <message>
-        <source>A window with everything the game prints while it runs. Handy when something breaks, noise the rest of the time.</source>
-        <translation>一个显示游戏运行时所有输出的窗口。出问题时很有用，其他时候只是噪音。</translation>
-    </message>
-    <message>
         <source>Never</source>
         <translation>永不</translation>
     </message>
@@ -47720,10 +47683,6 @@ Are you sure?</source>
     <message>
         <source>Log font</source>
         <translation>日志字体</translation>
-    </message>
-    <message>
-        <source>The typeface of the game log window. Fonts with letters of one width keep its columns straight.</source>
-        <translation>游戏日志窗口的字体。等宽字体能让各列保持对齐。</translation>
     </message>
     <message>
         <source>Search fonts</source>
@@ -47794,10 +47753,6 @@ Are you sure?</source>
         <translation>包装器</translation>
     </message>
     <message>
-        <source>A program that starts Java in Portal&apos;s place and is handed the whole command, such as a profiler or a sandbox.</source>
-        <translation>代替 Portal 启动 Java 并接收完整命令的程序，比如性能分析器或沙盒。</translation>
-    </message>
-    <message>
         <source>After the game closes</source>
         <translation>游戏关闭后</translation>
     </message>
@@ -47832,10 +47787,6 @@ Are you sure?</source>
     <message>
         <source>Fix skins and sounds in very old versions</source>
         <translation>修复非常旧的版本中的皮肤和声音</translation>
-    </message>
-    <message>
-        <source>Minecraft from before 1.6 asks servers that are long gone for skins, capes and sounds. This sends those requests somewhere that still answers.</source>
-        <translation>1.6 之前的 Minecraft 会向早已关闭的服务器请求皮肤、披风和声音。此项会把这些请求发到仍能响应的地方。</translation>
     </message>
     <message>
         <source>Use the system&apos;s GLFW</source>
@@ -47957,10 +47908,6 @@ Are you sure?</source>
         <translation>创建实例时下载游戏文件</translation>
     </message>
     <message>
-        <source>Off, a new instance appears at once and Minecraft&apos;s own files are fetched the first time you press Play.</source>
-        <translation>关闭时，新实例会立即出现，Minecraft 自身的文件会在你第一次点击“开始游戏”时获取。</translation>
-    </message>
-    <message>
         <source>Mods</source>
         <translation>Mod</translation>
     </message>
@@ -47971,10 +47918,6 @@ Are you sure?</source>
     <message>
         <source>Only finished releases of a mod count as an update.</source>
         <translation>只有 Mod 的正式版才算作更新。</translation>
-    </message>
-    <message>
-        <source>Beta versions count as updates too. They arrive sooner and can be rougher.</source>
-        <translation>测试版也算作更新。它们来得更早，但可能不够完善。</translation>
     </message>
     <message>
         <source>Every version a mod author publishes counts, alpha builds included.</source>
@@ -47997,16 +47940,8 @@ Are you sure?</source>
         <translation>Portal 启动时检查 Mod 更新</translation>
     </message>
     <message>
-        <source>A short while after Portal opens it asks Modrinth and CurseForge about every instance&apos;s mods, a few requests each, and the counts show on the library, the bell and each instance.</source>
-        <translation>Portal 打开后不久，会向 Modrinth 和 CurseForge 查询每个实例的 Mod，每个实例只需几次请求，更新数量会显示在游戏库、通知铃和各个实例上。</translation>
-    </message>
-    <message>
         <source>Look for mod updates again</source>
         <translation>再次检查 Mod 更新</translation>
-    </message>
-    <message>
-        <source>Every hour while Portal is open. What was found is kept, so a site is only asked again when something changed or an hour has passed.</source>
-        <translation>Portal 打开时每小时检查一次。查到的结果会保留，只有内容有变化或已过一小时才会再次询问网站。</translation>
     </message>
     <message>
         <source>Once a day while Portal is open.</source>
@@ -48045,12 +47980,28 @@ Are you sure?</source>
         <translation>记住 Mod 的来源</translation>
     </message>
     <message>
-        <source>Portal keeps a small note beside each mod saying which site and version it is. Updates, version changes and health checks all read it.</source>
-        <translation>Portal 会在每个 Mod 旁边保存一条小记录，注明它来自哪个网站和哪个版本。更新、版本切换和健康检查都会读取它。</translation>
+        <source>When off, a new instance is created right away and Minecraft&apos;s own files are downloaded the first time you press Play.</source>
+        <translation>关闭时，新实例会立即创建，Minecraft 自身的文件会在你第一次点击“开始游戏”时下载。</translation>
     </message>
     <message>
-        <source>Without the notes, Portal cannot offer updates for mods or say which version one is.</source>
-        <translation>没有这些记录，Portal 就无法提供 Mod 更新，也无法判断 Mod 的版本。</translation>
+        <source>Beta versions count as updates too. They come out sooner but may have more bugs.</source>
+        <translation>测试版也算作更新。它们发布得更早，但可能有更多 Bug。</translation>
+    </message>
+    <message>
+        <source>Shortly after Portal opens, it checks Modrinth and CurseForge for updates to every instance&apos;s mods. The number of updates shows in the library, in notifications and on each instance.</source>
+        <translation>Portal 打开后不久，会在 Modrinth 和 CurseForge 上检查每个实例的 Mod 更新。更新数量会显示在游戏库、通知和各个实例上。</translation>
+    </message>
+    <message>
+        <source>Every hour while Portal is open.</source>
+        <translation>Portal 打开时每小时检查一次。</translation>
+    </message>
+    <message>
+        <source>Portal saves which site and version each mod came from. Updates, version changes and health checks need this.</source>
+        <translation>Portal 会保存每个 Mod 来自哪个网站和哪个版本。更新、版本切换和健康检查都需要它。</translation>
+    </message>
+    <message>
+        <source>Without this, Portal can&apos;t offer mod updates or tell which version a mod is.</source>
+        <translation>没有它，Portal 就无法提供 Mod 更新，也无法判断 Mod 的版本。</translation>
     </message>
     <message>
         <source>Mods you download by hand</source>
@@ -48104,20 +48055,12 @@ Are you sure?</source>
         <translation>网络</translation>
     </message>
     <message>
-        <source>How Portal reaches the internet: through a proxy or not, how many files at once, and the services it talks to.</source>
-        <translation>Portal 如何连接互联网：是否通过代理、同时下载多少文件，以及它连接的服务。</translation>
-    </message>
-    <message>
         <source>Internet</source>
         <translation>互联网</translation>
     </message>
     <message>
         <source>Offline</source>
         <translation>未连接</translation>
-    </message>
-    <message>
-        <source>Not getting through</source>
-        <translation>无法连通</translation>
     </message>
     <message>
         <source>Connected</source>
@@ -48148,24 +48091,12 @@ Are you sure?</source>
         <translation>同时下载</translation>
     </message>
     <message>
-        <source>files downloading side by side</source>
-        <translation>个文件同时下载</translation>
-    </message>
-    <message>
-        <source>files, held to %1</source>
-        <translation>个文件，限速 %1</translation>
-    </message>
-    <message>
         <source>Connection</source>
         <translation>网络连接</translation>
     </message>
     <message>
         <source>Check the connection</source>
         <translation>检查网络连接</translation>
-    </message>
-    <message>
-        <source>Asks each service Portal needs, and says what is wrong when one cannot be reached. Takes a few seconds.</source>
-        <translation>询问 Portal 需要的每项服务，并在无法连接时说明原因。需要几秒钟。</translation>
     </message>
     <message>
         <source>why do downloads fail; no internet; portal cannot connect; test my connection; why is it offline</source>
@@ -48182,10 +48113,6 @@ Are you sure?</source>
     <message>
         <source>Check</source>
         <translation>检查</translation>
-    </message>
-    <message>
-        <source>Asking the services</source>
-        <translation>正在询问各项服务</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -48212,12 +48139,36 @@ Are you sure?</source>
         <translation>如果系统设置了代理，Portal 会使用该代理。</translation>
     </message>
     <message>
-        <source>Portal talks to the internet directly, whatever Windows says.</source>
-        <translation>无论 Windows 如何设置，Portal 都直接连接互联网。</translation>
+        <source>Proxy, downloads, and the services Portal connects to.</source>
+        <translation>代理、下载，以及 Portal 连接的服务。</translation>
     </message>
     <message>
-        <source>Portal talks to the internet directly, whatever your system says.</source>
-        <translation>无论系统如何设置，Portal 都直接连接互联网。</translation>
+        <source>Connection problems</source>
+        <translation>连接问题</translation>
+    </message>
+    <message>
+        <source>files, limited to %1</source>
+        <translation>个文件，限速 %1</translation>
+    </message>
+    <message>
+        <source>files downloading</source>
+        <translation>个文件同时下载</translation>
+    </message>
+    <message>
+        <source>Checks each service Portal needs and tells you what&apos;s wrong if one can&apos;t be reached. Takes a few seconds.</source>
+        <translation>检查 Portal 需要的每项服务，并在无法连接时告诉你原因。需要几秒钟。</translation>
+    </message>
+    <message>
+        <source>Checking the services</source>
+        <translation>正在检查各项服务</translation>
+    </message>
+    <message>
+        <source>Portal connects directly and ignores the proxy settings in Windows.</source>
+        <translation>Portal 会直接连接，忽略 Windows 中的代理设置。</translation>
+    </message>
+    <message>
+        <source>Portal connects directly and ignores your system&apos;s proxy settings.</source>
+        <translation>Portal 会直接连接，忽略系统的代理设置。</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -48304,8 +48255,48 @@ Are you sure?</source>
         <translation>同时下载数</translation>
     </message>
     <message>
-        <source>How many files are fetched side by side. Lower it when downloads fail or the connection is shaky.</source>
-        <translation>同时获取的文件数量。下载失败或网络不稳定时可以调低。</translation>
+        <source>How many files download at the same time. Lower it if downloads fail or your connection is unstable.</source>
+        <translation>同时下载的文件数量。下载失败或网络不稳定时可以调低。</translation>
+    </message>
+    <message>
+        <source>Limits how fast Portal downloads the game, Java, mods and packs. Portal&apos;s own updates aren&apos;t limited. A change applies from the next file.</source>
+        <translation>限制 Portal 下载游戏、Java、Mod 和整合包的速度。Portal 自身的更新不受限制。更改从下一个文件开始生效。</translation>
+    </message>
+    <message>
+        <source>When to limit downloads</source>
+        <translation>何时限速</translation>
+    </message>
+    <message>
+        <source>How many other jobs, such as checking and unpacking files, run at the same time.</source>
+        <translation>同时运行的其他任务数量，比如检查和解压文件。</translation>
+    </message>
+    <message>
+        <source>How many times Portal tries again before it gives up on a file.</source>
+        <translation>Portal 放弃某个文件之前的重试次数。</translation>
+    </message>
+    <message>
+        <source>Server timeout</source>
+        <translation>服务器超时</translation>
+    </message>
+    <message>
+        <source>How long Portal waits for a site to answer.</source>
+        <translation>Portal 等待网站响应的时间。</translation>
+    </message>
+    <message>
+        <source>Portal has a default address or key for each of these. Leave a field empty to use the default. Keys are only shown as dots.</source>
+        <translation>以下每项 Portal 都有默认的地址或密钥。留空即使用默认值。密钥只会显示为圆点。</translation>
+    </message>
+    <message>
+        <source>Default address</source>
+        <translation>默认地址</translation>
+    </message>
+    <message>
+        <source>Where Portal gets the lists of Minecraft, loader and Java versions.</source>
+        <translation>Portal 从哪里获取 Minecraft、加载器和 Java 的版本列表。</translation>
+    </message>
+    <message>
+        <source>The application Microsoft sees when you sign in. Changing it only affects new sign-ins.</source>
+        <translation>你登录时 Microsoft 看到的应用程序。更改它只影响新的登录。</translation>
     </message>
     <message>
         <source>files</source>
@@ -48316,16 +48307,8 @@ Are you sure?</source>
         <translation>下载速度</translation>
     </message>
     <message>
-        <source>Leaves the rest of your connection to others. Covers the game, Java, mods and packs; Portal&apos;s own updates are not slowed. A change counts from the next file.</source>
-        <translation>把其余带宽留给其他用途。适用于游戏、Java、Mod 和整合包；Portal 自身的更新不会变慢。更改从下一个文件开始生效。</translation>
-    </message>
-    <message>
         <source>limit downloads; use less internet; lag while downloading; slow down downloads</source>
         <translation>限制下载; 下载限速; 少占用网络; 下载时卡顿; 降低下载速度; 带宽</translation>
-    </message>
-    <message>
-        <source>Hold downloads to that speed</source>
-        <translation>何时限速</translation>
     </message>
     <message>
         <source>Always</source>
@@ -48340,10 +48323,6 @@ Are you sure?</source>
         <translation>同时运行的任务数</translation>
     </message>
     <message>
-        <source>How many other jobs, such as checking and unpacking files, run side by side.</source>
-        <translation>同时运行的其他任务数量，比如检查和解压文件。</translation>
-    </message>
-    <message>
         <source>jobs</source>
         <translation>个任务</translation>
     </message>
@@ -48352,20 +48331,8 @@ Are you sure?</source>
         <translation>下载失败后的重试次数</translation>
     </message>
     <message>
-        <source>How often Portal asks again before it gives up on a file and says so.</source>
-        <translation>Portal 放弃某个文件并告知你之前的重试次数。</translation>
-    </message>
-    <message>
         <source>times</source>
         <translation>次</translation>
-    </message>
-    <message>
-        <source>Wait for a server</source>
-        <translation>等待服务器</translation>
-    </message>
-    <message>
-        <source>How long a site may stay silent before Portal stops waiting for it.</source>
-        <translation>网站无响应多久后，Portal 停止等待。</translation>
     </message>
     <message>
         <source>seconds</source>
@@ -48374,10 +48341,6 @@ Are you sure?</source>
     <message>
         <source>Services and keys</source>
         <translation>服务和密钥</translation>
-    </message>
-    <message>
-        <source>Portal ships with an address or a key for each of these. A field left empty uses the one it ships with. Keys are only ever shown as dots.</source>
-        <translation>Portal 为以下每项都内置了地址或密钥。留空的栏会使用内置的值。密钥只会显示为圆点。</translation>
     </message>
     <message>
         <source>Where logs are uploaded</source>
@@ -48396,20 +48359,12 @@ Are you sure?</source>
         <translation>用于你自己托管的该服务副本。</translation>
     </message>
     <message>
-        <source>The service&apos;s own</source>
-        <translation>服务的默认地址</translation>
-    </message>
-    <message>
         <source>That is not a web address. It starts with http:// or https://.</source>
         <translation>这不是网址。网址以 http:// 或 https:// 开头。</translation>
     </message>
     <message>
         <source>Version metadata server</source>
         <translation>版本元数据服务器</translation>
-    </message>
-    <message>
-        <source>Where Portal learns which Minecraft, loader and Java versions exist.</source>
-        <translation>Portal 获取现有 Minecraft、加载器和 Java 版本信息的地方。</translation>
     </message>
     <message>
         <source>Portal&apos;s own</source>
@@ -48458,10 +48413,6 @@ Are you sure?</source>
     <message>
         <source>Microsoft application ID</source>
         <translation>Microsoft 应用程序 ID</translation>
-    </message>
-    <message>
-        <source>The application Microsoft sees when you sign in. Changing it signs nobody out, but new sign-ins go through the new one.</source>
-        <translation>你登录时 Microsoft 看到的应用程序。更改它不会让任何人退出登录，但新的登录会通过新的应用程序进行。</translation>
     </message>
     <message>
         <source>That is not an application ID. It looks like 1a2b3c4d-1a2b-4c3d-8e9f-0a1b2c3d4e5f.</source>
@@ -48515,24 +48466,12 @@ Are you sure?</source>
         <translation>待命时占用约 %1</translation>
     </message>
     <message>
-        <source>Nothing is waiting yet. Play a game and Portal keeps it ready for next time.</source>
-        <translation>还没有待命的游戏。玩一次游戏，Portal 就会为下次做好准备。</translation>
-    </message>
-    <message>
         <source>Ready now: %1.</source>
         <translation>已就绪：%1。</translation>
     </message>
     <message>
         <source>Getting ready: %1.</source>
         <translation>正在准备：%1。</translation>
-    </message>
-    <message>
-        <source>Holding about %1 of memory.</source>
-        <translation>占用约 %1 内存。</translation>
-    </message>
-    <message>
-        <source>Off. Play starts the game from scratch each time, and no memory is held back.</source>
-        <translation>已关闭。“开始游戏”每次都会从头启动游戏，不会预留内存。</translation>
     </message>
     <message>
         <source>Each instance can switch this on or off in its own settings.</source>
@@ -48564,7 +48503,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal loads a short list of well-known mods aimed at speed, without changing how the game plays. They are kept outside your mods folder, so they never clutter it, and a mod your pack already has is left alone.</source>
-        <translation>Portal 会加载一小组知名的提速 Mod，不会改变游戏玩法。它们存放在你的 Mod 文件夹之外，不会造成混乱，整合包中已有的 Mod 也不会被改动。</translation>
+        <translation>Portal 会加载几个知名的性能优化 Mod，不会改变游戏玩法。它们存放在你的 Mod 文件夹之外，不会把文件夹弄乱，整合包中已有的 Mod 也不会被改动。</translation>
     </message>
     <message>
         <source>This instance has no mod loader, so there is nothing to add. The other parts of the boost still apply.</source>
@@ -48577,10 +48516,6 @@ Are you sure?</source>
     <message>
         <source>Pick Java and the garbage collector for each version</source>
         <translation>为每个版本选择 Java 和垃圾回收器</translation>
-    </message>
-    <message>
-        <source>Each Minecraft version is built for a certain Java. Portal picks it, along with the garbage collector, the part of Java that tidies memory.</source>
-        <translation>每个 Minecraft 版本都针对特定的 Java 构建。Portal 会选择合适的 Java，以及垃圾回收器，也就是 Java 中负责整理内存的部分。</translation>
     </message>
     <message>
         <source>%1 on Minecraft %2 gets %3 with %4.</source>
@@ -48615,12 +48550,28 @@ Are you sure?</source>
         <translation>Minecraft 在 %1 上运行，而不是 %2。</translation>
     </message>
     <message>
-        <source>Favour fast cores and raise priority while playing</source>
+        <source>No game is ready yet. Play one and Portal keeps it ready for next time.</source>
+        <translation>还没有准备好的游戏。玩一次游戏，Portal 就会为下次做好准备。</translation>
+    </message>
+    <message>
+        <source>Using about %1 of memory.</source>
+        <translation>正在使用约 %1 内存。</translation>
+    </message>
+    <message>
+        <source>Off. Play starts the game from scratch each time.</source>
+        <translation>已关闭。“开始游戏”每次都会从头启动游戏。</translation>
+    </message>
+    <message>
+        <source>Each Minecraft version needs a certain Java. Portal picks it, along with the garbage collector, the part of Java that frees up memory.</source>
+        <translation>每个 Minecraft 版本都需要特定的 Java。Portal 会选择合适的 Java，以及垃圾回收器，也就是 Java 中负责释放内存的部分。</translation>
+    </message>
+    <message>
+        <source>Prefer fast cores and raise priority while playing</source>
         <translation>游戏时优先使用快速核心并提高优先级</translation>
     </message>
     <message>
-        <source>Keeps the game on your processor&apos;s performance cores and tells Windows it comes first. Other apps may slow down a little until you close the game.</source>
-        <translation>让游戏运行在处理器的性能核上，并告诉 Windows 优先处理它。在你关闭游戏之前，其他应用可能会稍微变慢。</translation>
+        <source>Runs the game on your processor&apos;s performance cores and gives it a higher priority in Windows. Other apps may slow down a little until you close the game.</source>
+        <translation>让游戏运行在处理器的性能核上，并在 Windows 中给予更高的优先级。在你关闭游戏之前，其他应用可能会稍微变慢。</translation>
     </message>
     <message>
         <source>%1: the game gets the %2 performance cores, not the %3 efficiency cores.</source>
@@ -48679,8 +48630,8 @@ Are you sure?</source>
         <translation>%1 在这台电脑上用“%2”测得。其他整合包和其他电脑的数值会有所不同。</translation>
     </message>
     <message>
-        <source>Nothing measured for this instance yet. Until you measure, Portal makes no claim about how much the boost helps.</source>
-        <translation>此实例还没有测量过。在你测量之前，Portal 不会声称加速有多大帮助。</translation>
+        <source>Nothing measured for this instance yet.</source>
+        <translation>此实例还没有测量数据。</translation>
     </message>
 </context>
 <context>
@@ -48742,20 +48693,12 @@ Are you sure?</source>
         <translation>删除你的 Portal 账户？</translation>
     </message>
     <message>
-        <source>Your friends list, what you saved to the account and your statistics are removed from Portal for good. Nothing is removed from this PC, and your Minecraft account is untouched. Type %1 to confirm.</source>
-        <translation>你的好友列表、保存到账户的内容和你的统计将从 Portal 永久移除。这台电脑上的内容不会被移除，你的 Minecraft 账户也不受影响。输入 %1 以确认。</translation>
-    </message>
-    <message>
         <source>Your Minecraft name</source>
         <translation>你的 Minecraft 用户名</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>取消</translation>
-    </message>
-    <message>
-        <source>Delete for good</source>
-        <translation>永久删除</translation>
     </message>
     <message>
         <source>Sign in the browser showing %1?</source>
@@ -48786,18 +48729,6 @@ Are you sure?</source>
         <translation>正在登录。</translation>
     </message>
     <message>
-        <source>Your Minecraft sign-in ran out. Sign in again and Portal follows by itself.</source>
-        <translation>你的 Minecraft 登录已过期。重新登录后，Portal 会自动跟上。</translation>
-    </message>
-    <message>
-        <source>Portal&apos;s service is down for everyone right now, not only on this PC. It signs you in again by itself when it is back.</source>
-        <translation>Portal 的服务现在对所有人都不可用，不只是这台电脑。恢复后它会自动重新为你登录。</translation>
-    </message>
-    <message>
-        <source>Microsoft&apos;s sign-in is down for everyone right now, not only on this PC. Portal signs you in by itself when it is back.</source>
-        <translation>Microsoft 登录现在对所有人都不可用，不只是这台电脑。恢复后 Portal 会自动为你登录。</translation>
-    </message>
-    <message>
         <source>Portal could not be reached.</source>
         <translation>无法连接到 Portal。</translation>
     </message>
@@ -48822,6 +48753,90 @@ Are you sure?</source>
         <translation>重试</translation>
     </message>
     <message>
+        <source>Your accounts, what your friends see, and what syncs to your other PCs. Your Portal account is your Minecraft account, with no extra password.</source>
+        <translation>你的账户、好友看到的内容，以及与你的其他电脑同步的内容。你的 Portal 账户就是你的 Minecraft 账户，不需要额外的密码。</translation>
+    </message>
+    <message>
+        <source>The accounts you play with, and the Modrinth account your friends see.</source>
+        <translation>你用来游玩的账户，以及好友看到的 Modrinth 账户。</translation>
+    </message>
+    <message>
+        <source>Remove this account from this PC</source>
+        <translation>从这台电脑上移除此账户</translation>
+    </message>
+    <message>
+        <source>Your sign-ins are encrypted by Windows. Only your own Windows user on this PC can open them.</source>
+        <translation>你的登录信息由 Windows 加密。只有你在这台电脑上的 Windows 用户才能打开。</translation>
+    </message>
+    <message>
+        <source>Your sign-ins are saved in Portal&apos;s folder on this PC. Windows hasn&apos;t encrypted all of them yet. Portal tries again automatically.</source>
+        <translation>你的登录信息保存在这台电脑上的 Portal 文件夹中。Windows 还没有把它们全部加密。Portal 会自动重试。</translation>
+    </message>
+    <message>
+        <source>This Portal is portable, so your sign-ins are stored in its folder. Anyone who has the folder can use them.</source>
+        <translation>这个 Portal 是便携版，所以你的登录信息保存在它的文件夹中。拥有这个文件夹的人都能使用它们。</translation>
+    </message>
+    <message>
+        <source>Connected as %1. Packs you share are stored on Modrinth. Portal checked your Modrinth friends once, when you connected.</source>
+        <translation>已连接为 %1。你分享的整合包保存在 Modrinth 上。Portal 只在你连接时查看过一次你的 Modrinth 好友。</translation>
+    </message>
+    <message>
+        <source>Connected as %1, but not signed in on this PC. Sign in here to share packs from it.</source>
+        <translation>已连接为 %1，但没有在这台电脑上登录。在这里登录后，才能从这台电脑分享整合包。</translation>
+    </message>
+    <message>
+        <source>Signed in on this PC as %1. Add a Minecraft account to connect it to Portal.</source>
+        <translation>已在这台电脑上登录为 %1。添加 Minecraft 账户后即可将它连接到 Portal。</translation>
+    </message>
+    <message>
+        <source>Signed in on this PC as %1. Connect it to Portal, and Modrinth friends who connect theirs become your friends here.</source>
+        <translation>已在这台电脑上登录为 %1。将它连接到 Portal 后，同样连接了账户的 Modrinth 好友会成为你在这里的好友。</translation>
+    </message>
+    <message>
+        <source>Signed in on this PC as %1. You can connect it when Portal is online again.</source>
+        <translation>已在这台电脑上登录为 %1。Portal 恢复后即可连接。</translation>
+    </message>
+    <message>
+        <source>Optional. You need it to share packs, which are stored on Modrinth. Sign in now, and connect it after you add a Minecraft account.</source>
+        <translation>可选。分享整合包需要它，因为整合包保存在 Modrinth 上。可以现在登录，添加 Minecraft 账户后再连接。</translation>
+    </message>
+    <message>
+        <source>Optional. You need it to share packs, which are stored on Modrinth. Sign in now, and connect it when Portal is online again.</source>
+        <translation>可选。分享整合包需要它，因为整合包保存在 Modrinth 上。可以现在登录，等 Portal 恢复后再连接。</translation>
+    </message>
+    <message>
+        <source>Optional. You need it to share packs, which are stored on Modrinth. Connecting also checks your Modrinth friends once and adds the ones who connected theirs too.</source>
+        <translation>可选。分享整合包需要它，因为整合包保存在 Modrinth 上。连接时还会查看一次你的 Modrinth 好友，并添加同样连接了账户的好友。</translation>
+    </message>
+    <message>
+        <source>Sign in to see friends, join their packs and share your own. Your friends can use any launcher that supports Modrinth.</source>
+        <translation>登录后即可查看好友、加入他们的整合包并分享你自己的。你的好友可以使用任何支持 Modrinth 的启动器。</translation>
+    </message>
+    <message>
+        <source>Modrinth friends who haven&apos;t connected their account yet. Removing someone here changes nothing on Modrinth.</source>
+        <translation>尚未连接账户的 Modrinth 好友。在这里移除某人不会改变 Modrinth 上的任何内容。</translation>
+    </message>
+    <message>
+        <source>A name without a sign-in, for playing alone, on a LAN, or on a test server that doesn&apos;t check accounts. It can&apos;t join normal servers.</source>
+        <translation>不需要登录的名字，用于独自游玩、局域网游戏，或在不检查账户的测试服务器上游玩。它无法加入普通服务器。</translation>
+    </message>
+    <message>
+        <source>Friends can find you by your Minecraft name, and your settings and saved instances are available on your other PCs. Portal stores your name, your ID and, unless you turn them off below, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. When this is off, nothing about you is sent and friends see you as offline.</source>
+        <translation>好友可以通过你的 Minecraft 名称找到你，你的设置和已保存的实例也可以在你的其他电脑上使用。Portal 会保存你的名称、ID，以及你的游戏统计（除非你在下方关闭），Portal 的管理员可以看到这些统计。你的 Microsoft 登录信息绝不会离开这台电脑。关闭后，不会发送任何关于你的信息，好友会看到你处于离线状态。</translation>
+    </message>
+    <message>
+        <source>Your Minecraft sign-in expired. Sign in again and Portal reconnects.</source>
+        <translation>你的 Minecraft 登录已过期。重新登录后，Portal 会重新连接。</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s service is down for everyone right now. You&apos;ll be signed in again when it&apos;s back.</source>
+        <translation>Portal 的服务现在出现故障，所有人都无法使用。恢复后会重新为你登录。</translation>
+    </message>
+    <message>
+        <source>Microsoft&apos;s sign-in is down for everyone right now. You&apos;ll be signed in when it&apos;s back.</source>
+        <translation>Microsoft 登录现在出现故障，所有人都无法使用。恢复后会为你登录。</translation>
+    </message>
+    <message>
         <source>See status</source>
         <translation>查看状态</translation>
     </message>
@@ -48842,10 +48857,6 @@ Are you sure?</source>
         <translation>用代码在网站上登录</translation>
     </message>
     <message>
-        <source>Opened portallauncher.com by itself, on this PC or on your phone? It shows a code. Type it here and that browser is signed in as you.</source>
-        <translation>在这台电脑或手机上单独打开了 portallauncher.com？它会显示一个代码。在这里输入代码，那个浏览器就会以你的身份登录。</translation>
-    </message>
-    <message>
         <source>ABCD-EFGH</source>
         <translation>ABCD-EFGH</translation>
     </message>
@@ -48858,20 +48869,20 @@ Are you sure?</source>
         <translation>登录</translation>
     </message>
     <message>
-        <source>Who you play as, who your friends see, and what follows you to another PC. A Portal account is the Minecraft account you play on, with no extra password.</source>
-        <translation>你用哪个身份游玩、好友看到的是谁，以及哪些内容会跟着你到另一台电脑。Portal 账户就是你游玩所用的 Minecraft 账户，不需要额外的密码。</translation>
-    </message>
-    <message>
-        <source>Who you play as, and the Modrinth account your friends see you under.</source>
-        <translation>你用哪个身份游玩，以及好友看到的 Modrinth 账户。</translation>
-    </message>
-    <message>
         <source>Signed in</source>
         <translation>已登录</translation>
     </message>
     <message>
         <source>Can join your world</source>
         <translation>可以加入你的世界</translation>
+    </message>
+    <message>
+        <source>Your friends list, what you saved to the account and your statistics are deleted from Portal. This can&apos;t be undone. Nothing is deleted from this PC, and your Minecraft account isn&apos;t affected. Type %1 to confirm.</source>
+        <translation>你的好友列表、保存到账户的内容和你的统计将从 Portal 中删除。此操作无法撤销。这台电脑上的内容不会被删除，你的 Minecraft 账户也不受影响。输入 %1 以确认。</translation>
+    </message>
+    <message>
+        <source>Delete permanently</source>
+        <translation>永久删除</translation>
     </message>
     <message>
         <source>Connections</source>
@@ -48916,10 +48927,6 @@ Are you sure?</source>
     <message>
         <source>Sign out</source>
         <translation>退出登录</translation>
-    </message>
-    <message>
-        <source>Forget this account on this PC</source>
-        <translation>在这台电脑上移除此账户</translation>
     </message>
     <message>
         <source>Signed out of %1</source>
@@ -49034,20 +49041,8 @@ Are you sure?</source>
         <translation>你需要一个拥有 Minecraft 的账户才能游玩。</translation>
     </message>
     <message>
-        <source>Your sign-ins are sealed by Windows. Only your own Windows user on this PC can open them.</source>
-        <translation>你的登录信息由 Windows 加密。只有你在这台电脑上的 Windows 用户才能打开。</translation>
-    </message>
-    <message>
         <source>Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.</source>
         <translation>Windows 无法打开保存在这里的 Modrinth 登录信息、API 密钥或代理密码。它们仍然保留着。在需要的地方重新登录或重新输入。</translation>
-    </message>
-    <message>
-        <source>Your sign-ins are kept in Portal&apos;s folder on this PC. Windows has not sealed all of them yet, and Portal tries again by itself.</source>
-        <translation>你的登录信息保存在这台电脑上的 Portal 文件夹中。Windows 还没有把它们全部加密，Portal 会自动重试。</translation>
-    </message>
-    <message>
-        <source>This Portal is portable, so your sign-ins travel with its folder. Whoever has the folder can use them.</source>
-        <translation>这个 Portal 是便携版，所以登录信息会跟着它的文件夹走。拿到这个文件夹的人都能使用它们。</translation>
     </message>
     <message>
         <source>Your sign-ins are kept in a file that only your own user on this computer can read.</source>
@@ -49062,40 +49057,8 @@ Are you sure?</source>
         <translation>正在等待你在浏览器中完成登录。</translation>
     </message>
     <message>
-        <source>Connected as %1. Packs you share are kept there. Portal looked at your Modrinth friends once, when you connected, and does not look again.</source>
-        <translation>已连接为 %1。你分享的整合包保存在那里。Portal 只在连接时查看过一次你的 Modrinth 好友，之后不会再查看。</translation>
-    </message>
-    <message>
-        <source>Connected as %1. Portal keeps the name and not the sign-in, so sign in here too to share packs from this PC.</source>
-        <translation>已连接为 %1。Portal 只保存名称，不保存登录信息，所以要从这台电脑分享整合包，也需要在这里登录。</translation>
-    </message>
-    <message>
-        <source>Signed in on this PC as %1. You can connect it to Portal once you add a Minecraft account.</source>
-        <translation>已在这台电脑上登录为 %1。添加 Minecraft 账户后，你可以将它连接到 Portal。</translation>
-    </message>
-    <message>
-        <source>Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.</source>
-        <translation>已在这台电脑上登录为 %1。连接后，同样连接了的好友会成为这里的好友。</translation>
-    </message>
-    <message>
-        <source>Signed in on this PC as %1. You can connect it to Portal once Portal is back.</source>
-        <translation>已在这台电脑上登录为 %1。Portal 恢复后，你可以将它连接到 Portal。</translation>
-    </message>
-    <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
         <translation>已登录为 %1。好友看到的是这个名称，你分享的整合包也保存在那里。</translation>
-    </message>
-    <message>
-        <source>Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once you add a Minecraft account.</source>
-        <translation>可选。共享整合包保存在 Modrinth 上，所以分享需要它。可以现在登录，等你添加 Minecraft 账户后再连接。</translation>
-    </message>
-    <message>
-        <source>Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once Portal is back.</source>
-        <translation>可选。共享整合包保存在 Modrinth 上，所以分享需要它。可以现在登录，等 Portal 恢复后再连接。</translation>
-    </message>
-    <message>
-        <source>Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.</source>
-        <translation>登录后即可查看好友、加入他们的整合包并分享你自己的。你的好友可以使用任何支持 Modrinth 的启动器。</translation>
     </message>
     <message>
         <source>Sign in here</source>
@@ -49130,10 +49093,6 @@ Are you sure?</source>
         <translation>添加离线账户</translation>
     </message>
     <message>
-        <source>A name with no sign-in behind it, for playing alone, on a LAN, or on a test server that does not check accounts. It cannot join ordinary servers.</source>
-        <translation>一个没有登录验证的名字，用于独自游玩、局域网游戏，或在不检查账户的测试服务器上游玩。它无法加入普通服务器。</translation>
-    </message>
-    <message>
         <source>Player name</source>
         <translation>玩家名称</translation>
     </message>
@@ -49158,16 +49117,16 @@ Are you sure?</source>
         <translation>无令牌</translation>
     </message>
     <message>
-        <source>Friends find you by your Minecraft name, and your things follow you to another PC. Portal keeps your name, your ID and, unless you turn them off below, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. Off, nothing about you is sent and friends see you as gone.</source>
-        <translation>好友可以通过你的 Minecraft 名称找到你，你的内容也会跟着你到另一台电脑。Portal 会保存你的名称、ID，以及你的游戏统计（除非你在下方关闭），Portal 的管理员可以看到这些统计。你的 Microsoft 登录信息绝不会离开这台电脑。关闭后，不会发送任何关于你的信息，好友会看到你已不在。</translation>
-    </message>
-    <message>
         <source>Add a Minecraft account first, above.</source>
         <translation>先在上方添加一个 Minecraft 账户。</translation>
     </message>
     <message>
         <source>Signed in as %1. Reconnecting, so friends see you as offline for now.</source>
         <translation>已登录为 %1。正在重新连接，所以好友暂时会看到你处于离线状态。</translation>
+    </message>
+    <message>
+        <source>If you opened portallauncher.com yourself, on this PC or your phone, it shows a code. Type it here to sign that browser in to your account.</source>
+        <translation>如果你在这台电脑或手机上自行打开了 portallauncher.com，它会显示一个代码。在这里输入代码，即可让那个浏览器登录你的账户。</translation>
     </message>
     <message>
         <source>Other PCs</source>
@@ -49194,10 +49153,6 @@ Are you sure?</source>
         <translation>你写的自我介绍。</translation>
     </message>
     <message>
-        <source>Name you go by and pronouns</source>
-        <translation>昵称和人称代词</translation>
-    </message>
-    <message>
         <source>Your Minecraft name always shows.</source>
         <translation>你的 Minecraft 名称始终显示。</translation>
     </message>
@@ -49218,10 +49173,6 @@ Are you sure?</source>
         <translation>你在其他网站上的名称。</translation>
     </message>
     <message>
-        <source>What you like to do</source>
-        <translation>你喜欢做的事</translation>
-    </message>
-    <message>
         <source>Hours of Minecraft</source>
         <translation>Minecraft 时长</translation>
     </message>
@@ -49232,10 +49183,6 @@ Are you sure?</source>
     <message>
         <source>Statistics and firsts</source>
         <translation>统计和各种第一次</translation>
-    </message>
-    <message>
-        <source>What you are known for, and the days of your first times.</source>
-        <translation>你的拿手之处，以及各种第一次的日期。</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -49250,56 +49197,24 @@ Are you sure?</source>
         <translation>皮肤</translation>
     </message>
     <message>
-        <source>Each skin you put on is noted with its day, and people can wear it or keep a copy. Only you turns the noting off.</source>
-        <translation>你换上的每款皮肤都会连同日期记下来，能看到的人可以穿上它或存一份副本。选“仅自己”就不再记录。</translation>
-    </message>
-    <message>
-        <source>Guest book</source>
-        <translation>留言簿</translation>
-    </message>
-    <message>
-        <source>Friends can leave you a line, and you can take any of them away. Only you closes the book.</source>
-        <translation>好友可以给你留言，你可以移除任何一条。选“仅自己”就会关闭留言簿。</translation>
-    </message>
-    <message>
         <source>Capes</source>
         <translation>披风</translation>
     </message>
     <message>
-        <source>The capes you own.</source>
-        <translation>你拥有的披风。</translation>
+        <source>Your old Minecraft names, and when Portal saw them change.</source>
+        <translation>你以前的 Minecraft 名称，以及 Portal 发现更改的时间。</translation>
     </message>
     <message>
-        <source>Names you had</source>
-        <translation>你的曾用名</translation>
-    </message>
-    <message>
-        <source>Minecraft names from before, and until when.</source>
-        <translation>以前的 Minecraft 名称，以及用到什么时候。</translation>
-    </message>
-    <message>
-        <source>Friends in common, and how many you have</source>
-        <translation>共同好友，以及你的好友数量</translation>
-    </message>
-    <message>
-        <source>Names only of who is a friend of both of you, never your whole list.</source>
-        <translation>只显示你们共同好友的名称，绝不显示你的完整好友列表。</translation>
+        <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
+        <translation>你是否出现在你所关注的人的关注者名单里。你的个人资料不会显示你关注了谁。</translation>
     </message>
     <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>你加入 Minecraft 和 Portal 的时间</translation>
     </message>
     <message>
-        <source>By the month for strangers, by the day for friends.</source>
-        <translation>陌生人只能看到月份，好友能看到具体日期。</translation>
-    </message>
-    <message>
         <source>Badges</source>
         <translation>徽章</translation>
-    </message>
-    <message>
-        <source>The badge of Portal&apos;s own staff always shows.</source>
-        <translation>Portal 工作人员的徽章始终显示。</translation>
     </message>
     <message>
         <source>Who sees your profile</source>
@@ -49308,26 +49223,6 @@ Are you sure?</source>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>个人资料隐私; 将我的个人资料设为私密; 隐藏我的个人资料; 谁能看到我的时长</translation>
-    </message>
-    <message>
-        <source>Nobody has seen your profile yet. It opens to the people chosen here when you say so.</source>
-        <translation>还没有人看过你的个人资料。等你同意后，它才会对这里选择的人开放。</translation>
-    </message>
-    <message>
-        <source>Every player with a Portal account can open all of it.</source>
-        <translation>每个有 Portal 账户的玩家都能查看全部内容。</translation>
-    </message>
-    <message>
-        <source>Your friends on Portal can open all of it, and nobody else.</source>
-        <translation>你在 Portal 上的好友可以查看全部内容，其他人都不行。</translation>
-    </message>
-    <message>
-        <source>Nobody but you sees any of it. Your Minecraft name and skin are public anyway.</source>
-        <translation>除了你，没有人能看到任何内容。你的 Minecraft 名称和皮肤本来就是公开的。</translation>
-    </message>
-    <message>
-        <source>You chose for each part.</source>
-        <translation>你为每个部分分别做了选择。</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49346,24 +49241,12 @@ Are you sure?</source>
         <translation>整个个人资料</translation>
     </message>
     <message>
-        <source>Open my profile</source>
-        <translation>打开我的个人资料</translation>
-    </message>
-    <message>
         <source>Who sees which part of your profile</source>
         <translation>谁能看到你个人资料的各个部分</translation>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
         <translation>仅自己：你的游戏统计没有保存在你的账户中。</translation>
-    </message>
-    <message>
-        <source>See your profile as somebody else</source>
-        <translation>以他人视角查看你的个人资料</translation>
-    </message>
-    <message>
-        <source>Exactly what they get, asked of Portal the way they would.</source>
-        <translation>和对方看到的完全一样，由 Portal 按对方的权限提供。</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49374,12 +49257,8 @@ Are you sure?</source>
         <translation>所有人视角</translation>
     </message>
     <message>
-        <source>What stands on it</source>
-        <translation>个人资料的内容</translation>
-    </message>
-    <message>
-        <source>A name to go by, a description, where you are, what you like and where else people find you. You can write it here or on portallauncher.com.</source>
-        <translation>昵称、简介、所在地、喜欢做的事，以及别人还能在哪里找到你。你可以在这里或 portallauncher.com 上填写。</translation>
+        <source>Your name, description, location and links. You can also edit them on portallauncher.com.</source>
+        <translation>你的昵称、简介、所在地和链接。你也可以在 portallauncher.com 上编辑。</translation>
     </message>
     <message>
         <source>Edit profile</source>
@@ -49390,14 +49269,6 @@ Are you sure?</source>
         <translation>向所有人展示？</translation>
     </message>
     <message>
-        <source>%1: every player with a Portal account can see it then, also people you do not know. You can change it back any time; what somebody already saw, they saw.</source>
-        <translation>%1：公开后，每个有 Portal 账户的玩家都能看到，包括你不认识的人。你可以随时改回来，但别人已经看到的内容无法收回。</translation>
-    </message>
-    <message>
-        <source>Keep it as it is</source>
-        <translation>保持不变</translation>
-    </message>
-    <message>
         <source>Show to everyone</source>
         <translation>向所有人展示</translation>
     </message>
@@ -49406,16 +49277,8 @@ Are you sure?</source>
         <translation>在你的其他电脑上</translation>
     </message>
     <message>
-        <source>Keep my launcher settings with my account</source>
-        <translation>将我的启动器设置保存到账户</translation>
-    </message>
-    <message>
         <source>sync settings between computers; new pc; restore my settings; cloud settings</source>
         <translation>在电脑之间同步设置; 新电脑; 恢复我的设置; 云端设置</translation>
-    </message>
-    <message>
-        <source>The settings that are about you travel with the account: language, theme and accent, how the library looks, what friends and Discord see. Sign in on another PC and they are there. Folders, memory, Java and window size stay with each PC. When two PCs change different settings, both changes are kept.</source>
-        <translation>与你相关的设置会随账户同步：语言、主题和强调色、游戏库的外观，以及好友和 Discord 能看到的内容。在另一台电脑上登录，它们就都在。文件夹、内存、Java 和窗口大小则留在各自的电脑上。两台电脑更改了不同的设置时，两边的更改都会保留。</translation>
     </message>
     <message>
         <source>Your instances on your other PCs</source>
@@ -49458,24 +49321,6 @@ Are you sure?</source>
         <translation>从这台电脑保存</translation>
     </message>
     <message>
-        <source>Get it here</source>
-        <translation>在这里获取</translation>
-    </message>
-    <message numerus="yes">
-        <source>Not carried: %1, and %n more</source>
-        <translation>
-            <numerusform>未包含：%1，以及另外 %n 个</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Not carried: %1</source>
-        <translation>未包含：%1</translation>
-    </message>
-    <message>
-        <source>Get %1 on this PC</source>
-        <translation>在这台电脑上获取“%1”</translation>
-    </message>
-    <message>
         <source>Save again</source>
         <translation>重新保存</translation>
     </message>
@@ -49488,6 +49333,18 @@ Are you sure?</source>
         <translation>重新保存“%1”</translation>
     </message>
     <message>
+        <source>Nobody can join. Friends still see what you play.</source>
+        <translation>没有人可以加入。好友仍能看到你在玩什么。</translation>
+    </message>
+    <message>
+        <source>Friends can join without asking. The world opens when the first friend joins, and only friends can reach it.</source>
+        <translation>好友无需请求即可加入。第一位好友加入时世界会开放，并且只有好友能连接。</translation>
+    </message>
+    <message>
+        <source>Friends can ask to join, and you answer in Portal. If you say yes, it counts until you leave that world. The world isn&apos;t open until you let someone in.</source>
+        <translation>好友可以请求加入，你在 Portal 中回复。同意后，在你离开那个世界之前一直有效。在你允许别人进入之前，世界不会开放。</translation>
+    </message>
+    <message>
         <source>Play statistics</source>
         <translation>游戏统计</translation>
     </message>
@@ -49496,24 +49353,8 @@ Are you sure?</source>
         <translation>记录游戏时长; 统计; 我玩了多久</translation>
     </message>
     <message>
-        <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. Your profile&apos;s hours and numbers come from it, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation>对 Portal 账户默认开启，直到你将其关闭。它会在你的账户中保存每个游戏时段：时间和时长、整合包及其 Mod、启动用时、你加入的公共服务器和一起玩的好友，以及 Minecraft 自己的计数，例如挖掘的方块和获得的进度。绝不包含世界名称、种子、坐标或聊天内容。你个人资料上的时长和数字就来自这里，Portal 的管理员也能看到。关闭后停止记录，“移除”会删除已保存的内容。</translation>
-    </message>
-    <message>
-        <source>Removes your profile, statistics and everything else Portal keeps for you. Friends lose you from their lists. Reports still being looked at stay until they are decided. Your Minecraft account and everything on this PC stay as they are.</source>
-        <translation>移除你的个人资料、统计，以及 Portal 为你保存的其他所有内容。你会从好友的列表中消失。仍在处理的举报会保留到有结果为止。你的 Minecraft 账户和这台电脑上的所有内容保持不变。</translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>移除</translation>
-    </message>
-    <message>
-        <source>Takes it off your account. The instance on this PC stays, and you can save it again.</source>
-        <translation>从你的账户中移除。这台电脑上的实例会保留，你可以重新保存。</translation>
-    </message>
-    <message>
-        <source>Takes it off your account. It can only be saved again from the PC it came from.</source>
-        <translation>从你的账户中移除。之后只能从原来的电脑上重新保存。</translation>
     </message>
     <message>
         <source>Remove %1 from your account</source>
@@ -49522,10 +49363,6 @@ Are you sure?</source>
     <message>
         <source>Who can send you friend requests</source>
         <translation>谁可以向你发送好友请求</translation>
-    </message>
-    <message>
-        <source>With Nobody, requests stop showing up here. People who try are not told; what they sent waits unseen and shows up if you switch back.</source>
-        <translation>选择“没有人”后，请求不再显示在这里。尝试发送的人不会收到通知；他们发送的请求会暂存不显示，你改回设置后就会出现。</translation>
     </message>
     <message>
         <source>Everyone</source>
@@ -49548,10 +49385,6 @@ Are you sure?</source>
         <translation>你在 Minecraft 中的好友</translation>
     </message>
     <message>
-        <source>Minecraft has its own friends list since 26.2. This sends each of them a Portal friend request, once, for the account you play on now. Nothing changes in Minecraft, and Portal does not keep looking at that list.</source>
-        <translation>从 26.2 起，Minecraft 有了自己的好友列表。此功能会为你当前游玩的账户向列表中的每个人发送一次 Portal 好友请求。Minecraft 中不会有任何改变，Portal 之后也不会再查看那个列表。</translation>
-    </message>
-    <message>
         <source>Send requests</source>
         <translation>发送请求</translation>
     </message>
@@ -49560,20 +49393,142 @@ Are you sure?</source>
         <translation>Modrinth</translation>
     </message>
     <message>
-        <source>Optional. Shared packs are kept on Modrinth, so sharing needs it. Connecting also looks at your Modrinth friends once: the ones who connect theirs too become friends here.</source>
-        <translation>可选。共享整合包保存在 Modrinth 上，所以分享需要它。连接时还会查看一次你的 Modrinth 好友：同样连接了的好友会成为这里的好友。</translation>
-    </message>
-    <message>
         <source>Connect</source>
         <translation>连接</translation>
     </message>
     <message>
-        <source>Modrinth friends who have not connected theirs yet. Taking one off this list changes nothing on Modrinth.</source>
-        <translation>尚未连接自己账户的 Modrinth 好友。从此列表中移除某人不会改变 Modrinth 上的任何内容。</translation>
-    </message>
-    <message>
         <source>Remove %1 from the waiting list</source>
         <translation>将 %1 从等待列表中移除</translation>
+    </message>
+    <message>
+        <source>Nickname and pronouns</source>
+        <translation>昵称和人称代词</translation>
+    </message>
+    <message>
+        <source>Your top statistics, and when you did things for the first time.</source>
+        <translation>你的主要统计，以及你第一次做到各种事情的日期。</translation>
+    </message>
+    <message>
+        <source>Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.</source>
+        <translation>你当前和以前的皮肤。其他人可以穿上它们或保存副本。选择“仅自己”即可停止保存新皮肤。</translation>
+    </message>
+    <message>
+        <source>Comments</source>
+        <translation>留言</translation>
+    </message>
+    <message>
+        <source>Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.</source>
+        <translation>好友可以在你的个人资料上留言，你可以删除任何留言。选择“仅自己”即可关闭留言。</translation>
+    </message>
+    <message>
+        <source>The capes Portal has seen on you.</source>
+        <translation>Portal 在你身上看到过的披风。</translation>
+    </message>
+    <message>
+        <source>Previous names</source>
+        <translation>曾用名</translation>
+    </message>
+    <message>
+        <source>Who your friends are, and how many you have.</source>
+        <translation>你有哪些好友，以及好友的数量。</translation>
+    </message>
+    <message>
+        <source>Followers</source>
+        <translation>关注者</translation>
+    </message>
+    <message>
+        <source>Who follows you. How many you have always shows.</source>
+        <translation>谁关注了你。关注者的数量始终显示。</translation>
+    </message>
+    <message>
+        <source>Following</source>
+        <translation>已关注</translation>
+    </message>
+    <message>
+        <source>Friends see the day. Everyone else only sees the month.</source>
+        <translation>好友可以看到具体日期，其他人只能看到月份。</translation>
+    </message>
+    <message>
+        <source>The Portal staff badge is always shown.</source>
+        <translation>Portal 工作人员徽章始终显示。</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet. Choose who can, then press Show my profile.</source>
+        <translation>还没有人能看到你的个人资料。选择谁可以看到，然后点击“显示我的个人资料”。</translation>
+    </message>
+    <message>
+        <source>Everyone with a Portal account can see your whole profile.</source>
+        <translation>所有拥有 Portal 账户的人都能看到你的整个个人资料。</translation>
+    </message>
+    <message>
+        <source>Only your friends on Portal can see your profile.</source>
+        <translation>只有你在 Portal 上的好友能看到你的个人资料。</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
+        <translation>只有你能看到你的个人资料。你的 Minecraft 名称和皮肤始终是公开的，你的关注者人数也是。</translation>
+    </message>
+    <message>
+        <source>Each part has its own setting below.</source>
+        <translation>下方的每个部分都有各自的设置。</translation>
+    </message>
+    <message>
+        <source>Show my profile</source>
+        <translation>显示我的个人资料</translation>
+    </message>
+    <message>
+        <source>Preview your profile</source>
+        <translation>预览你的个人资料</translation>
+    </message>
+    <message>
+        <source>See what other people see.</source>
+        <translation>查看其他人看到的内容。</translation>
+    </message>
+    <message>
+        <source>Profile details</source>
+        <translation>个人资料详情</translation>
+    </message>
+    <message>
+        <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>
+        <translation>%1：所有拥有 Portal 账户的人都能看到，包括你不认识的人。你可以随时改回来，但可能已经有人看到了。</translation>
+    </message>
+    <message>
+        <source>Sync my launcher settings</source>
+        <translation>同步我的启动器设置</translation>
+    </message>
+    <message>
+        <source>Your language, theme and accent, library layout, and what friends and Discord see are saved to your account and used on your other PCs. Folders, memory, Java and window size stay separate on each PC. If two PCs change different settings, both changes are kept.</source>
+        <translation>你的语言、主题和强调色、游戏库布局，以及好友和 Discord 能看到的内容，会保存到你的账户，并在你的其他电脑上使用。文件夹、内存、Java 和窗口大小在每台电脑上各自独立。如果两台电脑更改了不同的设置，两边的更改都会保留。</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>安装</translation>
+    </message>
+    <message numerus="yes">
+        <source>Not included: %1, and %n more</source>
+        <translation>
+            <numerusform>未包含：%1，以及另外 %n 个</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not included: %1</source>
+        <translation>未包含：%1</translation>
+    </message>
+    <message>
+        <source>Install %1 on this PC</source>
+        <translation>在这台电脑上安装“%1”</translation>
+    </message>
+    <message>
+        <source>Removes it from your account. The instance on this PC stays, and you can save it again.</source>
+        <translation>从你的账户中移除。这台电脑上的实例会保留，你可以重新保存。</translation>
+    </message>
+    <message>
+        <source>Removes it from your account. It can only be saved again from the PC it came from.</source>
+        <translation>从你的账户中移除。之后只能从原来的电脑上重新保存。</translation>
+    </message>
+    <message>
+        <source>If you choose Nobody, new requests are hidden and the people who send them aren&apos;t told. The requests show up if you change this back.</source>
+        <translation>如果选择“没有人”，新的请求会被隐藏，发送请求的人不会收到通知。改回设置后，这些请求会显示出来。</translation>
     </message>
     <message>
         <source>Your friends see</source>
@@ -49590,6 +49545,10 @@ Are you sure?</source>
     <message>
         <source>Offline</source>
         <translation>离线</translation>
+    </message>
+    <message>
+        <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
+        <translation>Minecraft 26.2 及更新版本有好友列表。此功能会用你当前游玩的账户，向列表中的每个人发送一次 Portal 好友请求。Minecraft 中不会有任何改变，Portal 也只读取这一次列表。</translation>
     </message>
     <message>
         <source>Blocked players</source>
@@ -49620,12 +49579,56 @@ Are you sure?</source>
         <translation>让好友加入我的单人世界; 阻止好友加入; 开放世界; 联机; 对局域网开放</translation>
     </message>
     <message>
-        <source>Nobody. Friends see what you play and nothing about joining.</source>
-        <translation>没有人。好友能看到你在玩什么，但看不到任何加入相关的信息。</translation>
+        <source>On by default with a Portal account. Saves each session to your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. The hours and numbers on your profile come from this, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was saved.</source>
+        <translation>拥有 Portal 账户时默认开启。它会将每个游戏时段保存到你的账户：时间和时长、整合包及其 Mod、启动用时、你加入的公共服务器和一起玩的好友，以及 Minecraft 自己的计数，例如挖掘的方块和获得的进度。绝不包含世界名称、种子、坐标或聊天内容。你个人资料上的时长和数字就来自这里，Portal 的管理员也能看到。关闭后停止记录，“移除”会删除已保存的内容。</translation>
     </message>
     <message>
-        <source>Friends come in without asking. The world opens for the first one who does, and only they can reach it.</source>
-        <translation>好友无需询问即可加入。世界会为第一个加入的好友开放，并且只有他们能连接。</translation>
+        <source>Sessions played offline are saved on this PC and sent later.</source>
+        <translation>离线时的游戏时段会保存在这台电脑上，稍后发送。</translation>
+    </message>
+    <message>
+        <source>Deletes every session, all world and server counts, and what Help make Portal better sent. New data is still saved if the switches stay on.</source>
+        <translation>删除所有游戏时段、所有世界和服务器的计数，以及“帮助 Portal 变得更好”发送的内容。如果开关保持开启，仍会保存新数据。</translation>
+    </message>
+    <message>
+        <source>Off for new accounts. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>新账户默认关闭。它会发送：你使用 Portal 各项功能的频率；你的电脑类型（系统、内存和分配给游戏的大小、处理器核心数、显卡品牌、屏幕、Java、Portal 的版本和你所在的国家或地区）；你第一次拥有实例、按下“开始游戏”和进入游戏的时间；每次启动游戏的结果、用时和中断原因；游玩时电脑或 Portal 是否关闭；是否统计了服务器的数据；每个游戏时段如何结束；游戏崩溃时，还包括崩溃时间、Minecraft 版本和加载器、退出代码、导致崩溃的 Mod，以及“修复”是否有效。Portal 的管理员可以看到这些信息。绝不包含文件、日志或聊天内容。它与你的游戏统计是分开的。关闭后停止发送，并删除之前已发送的内容。</translation>
+    </message>
+    <message>
+        <source>You haven&apos;t chosen yet, so none of this is sent.</source>
+        <translation>你还没有选择，所以不会发送这些内容。</translation>
+    </message>
+    <message>
+        <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>
+        <translation>这项更改还无法保存到你的账户。Portal 会重试，在此之前不会发送任何内容。</translation>
+    </message>
+    <message>
+        <source>This will be saved to your account when you&apos;re connected. Nothing is sent before then.</source>
+        <translation>联网后，这项更改会保存到你的账户。在此之前不会发送任何内容。</translation>
+    </message>
+    <message>
+        <source>This couldn&apos;t be saved to your account yet. Portal will try again. This PC has already stopped sending.</source>
+        <translation>这项更改还无法保存到你的账户。Portal 会重试。这台电脑已经停止发送。</translation>
+    </message>
+    <message>
+        <source>This will be saved to your account when you&apos;re connected. This PC has already stopped sending.</source>
+        <translation>联网后，这项更改会保存到你的账户。这台电脑已经停止发送。</translation>
+    </message>
+    <message>
+        <source>You haven&apos;t chosen yet, so no names are sent.</source>
+        <translation>你还没有选择，所以不会发送任何型号。</translation>
+    </message>
+    <message>
+        <source>What Portal stores about you</source>
+        <translation>Portal 保存的关于你的信息</translation>
+    </message>
+    <message>
+        <source>This deletes every session, all world and server counts, and what Help make Portal better sent from your account. This can&apos;t be undone. Your worlds and the play time shown on this PC stay.</source>
+        <translation>这会从你的账户中删除所有游戏时段、所有世界和服务器的计数，以及“帮助 Portal 变得更好”发送的内容。此操作无法撤销。你的世界和这台电脑上显示的游戏时长会保留。</translation>
+    </message>
+    <message>
+        <source>Delete account</source>
+        <translation>删除账户</translation>
     </message>
     <message>
         <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game. A world with a friend in it no longer pauses when you open the menu.</source>
@@ -49634,10 +49637,6 @@ Are you sure?</source>
     <message>
         <source>Keep my play statistics</source>
         <translation>保留我的游戏统计</translation>
-    </message>
-    <message>
-        <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
-        <translation>删除所有游戏时段、所有世界和服务器的计数，以及为帮助 Portal 变得更好而发送的内容。是否继续保存新的内容由开关决定。</translation>
     </message>
     <message>
         <source>Making Portal better</source>
@@ -49652,40 +49651,12 @@ Are you sure?</source>
         <translation>遥测; 分析; 使用数据; 崩溃报告; 诊断; telemetry</translation>
     </message>
     <message>
-        <source>You have not answered this yet, so nothing of the kind is sent.</source>
-        <translation>你还没有回答这一项，所以不会发送任何此类内容。</translation>
-    </message>
-    <message>
-        <source>Portal&apos;s service did not take this yet. It is asked again later, and nothing is sent before then.</source>
-        <translation>Portal 的服务还没有接受这项更改。稍后会再次请求，在此之前不会发送任何内容。</translation>
-    </message>
-    <message>
-        <source>Portal&apos;s service has not heard this yet. It is told when you are connected, and nothing is sent before then.</source>
-        <translation>Portal 的服务还不知道这项更改。联网后会告知它，在此之前不会发送任何内容。</translation>
-    </message>
-    <message>
-        <source>Portal&apos;s service did not take this yet. It is asked again later. This PC has stopped sending already.</source>
-        <translation>Portal 的服务还没有接受这项更改。稍后会再次请求。这台电脑已经停止发送。</translation>
-    </message>
-    <message>
-        <source>Portal&apos;s service has not heard this yet. It is told when you are connected. This PC has stopped sending already.</source>
-        <translation>Portal 的服务还不知道这项更改。联网后会告知它。这台电脑已经停止发送。</translation>
-    </message>
-    <message>
         <source>Name my processor and graphics card</source>
         <translation>注明我的处理器和显卡型号</translation>
     </message>
     <message>
         <source>Adds the names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on, so trouble with one kind of hardware can be found. Never a serial number, or the name of your PC or of you. Turning it off removes the names that were sent.</source>
         <translation>同时发送你的处理器和显卡型号，例如 AMD Ryzen 7 5800X，以及游戏在哪张显卡上运行，这样就能找出某类硬件上的问题。绝不包含序列号、你的电脑名称或你的名字。关闭后，已发送的型号会被移除。</translation>
-    </message>
-    <message>
-        <source>You have not answered this yet, so no names are sent.</source>
-        <translation>你还没有回答这个问题，所以不会发送型号。</translation>
-    </message>
-    <message>
-        <source>What Portal holds about you</source>
-        <translation>Portal 保存了哪些关于你的信息</translation>
     </message>
     <message>
         <source>What Portal has right now</source>
@@ -49700,48 +49671,32 @@ Are you sure?</source>
         <translation>询问 Portal 的服务在你的账户中保存了什么。你在网站上的账户会显示同样的内容，并可以全部下载。</translation>
     </message>
     <message>
-        <source>Look again</source>
-        <translation>重新查看</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>显示</translation>
+    </message>
+    <message>
+        <source>Check again</source>
+        <translation>重新检查</translation>
     </message>
     <message>
         <source>Portal&apos;s service did not answer. Nothing was changed; try again in a moment.</source>
         <translation>Portal 的服务没有响应。没有做任何更改；稍后再试。</translation>
     </message>
     <message>
-        <source>Every session, every world and server count, and what helping make Portal better sent is deleted from your account for good. Your worlds and the play time Portal shows on this PC stay.</source>
-        <translation>所有游戏时段、所有世界和服务器的计数，以及为帮助 Portal 变得更好而发送的内容，都会从你的账户中永久删除。你的世界和 Portal 在这台电脑上显示的游戏时长会保留。</translation>
-    </message>
-    <message>
-        <source>Sessions played without a connection wait on this PC and are sent with the next one.</source>
-        <translation>离线时游玩的游戏时段会暂存在这台电脑上，在下次联网时一并发送。</translation>
-    </message>
-    <message>
-        <source>Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.</source>
-        <translation>好友可以请求加入，你在 Portal 中回复。同意后，在你离开那个世界之前一直有效。在你允许别人进入之前，世界完全不会开放。</translation>
-    </message>
-    <message>
         <source>Remove my statistics</source>
         <translation>移除我的统计</translation>
-    </message>
-    <message>
-        <source>New accounts start with this off. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal went off while you played, whether a server&apos;s numbers were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>新账户默认关闭此项。它会发送：你使用 Portal 各项功能的频率；你的电脑类型（系统、内存和分配给游戏的大小、处理器核心数、显卡品牌、屏幕、Java、Portal 的版本和你所在的国家或地区）；你第一次拥有实例、按下“开始游戏”和进入游戏的时间；每次启动游戏的结果、用时和中断原因；游玩时电脑或 Portal 是否意外关闭；是否统计到了服务器的数据；每个游戏时段如何结束；游戏崩溃时，还包括崩溃时间、Minecraft 版本和加载器、退出代码、最终定位到的 Mod，以及“修复”是否有效。Portal 的管理员可以看到这些信息。绝不包含文件、日志或聊天内容。它与你的游戏统计无关：两者可以单独开启。关闭后停止发送，并删除之前已发送的内容。</translation>
     </message>
     <message>
         <source>Remove your play statistics?</source>
         <translation>移除你的游戏统计？</translation>
     </message>
     <message>
-        <source>Leaving</source>
-        <translation>离开</translation>
-    </message>
-    <message>
         <source>Delete your Portal account</source>
         <translation>删除你的 Portal 账户</translation>
+    </message>
+    <message>
+        <source>Deletes your profile, statistics and everything else Portal stores for you. You disappear from your friends&apos; lists. Reports that are still open are kept until they&apos;re decided. Your Minecraft account and everything on this PC stay.</source>
+        <translation>删除你的个人资料、统计，以及 Portal 为你保存的其他所有内容。你会从好友的列表中消失。仍未处理的举报会保留到有结果为止。你的 Minecraft 账户和这台电脑上的所有内容都会保留。</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -49811,10 +49766,6 @@ Are you sure?</source>
         <translation>Discord 状态; 丰富状态; Rich Presence; 在 Discord 上显示我在玩什么</translation>
     </message>
     <message>
-        <source>Friends on Discord see which instance you are playing and for how long. Portal tells the Discord app on this PC, and nothing ever appears over your game.</source>
-        <translation>Discord 上的好友能看到你正在玩哪个实例以及玩了多久。Portal 会告诉这台电脑上的 Discord 应用，游戏画面上不会出现任何东西。</translation>
-    </message>
-    <message>
         <source>Nothing is shown until an application ID is filled in below. It is a number of 17 to 20 digits.</source>
         <translation>在下方填写应用程序 ID 之前，不会显示任何内容。ID 是一个 17 到 20 位的数字。</translation>
     </message>
@@ -49823,20 +49774,12 @@ Are you sure?</source>
         <translation>Discord 不认识这个应用程序 ID。检查一下下方的号码。</translation>
     </message>
     <message>
-        <source>Looking for the Discord app. Your status appears by itself once it is open.</source>
-        <translation>正在查找 Discord 应用。打开后你的状态会自动显示。</translation>
-    </message>
-    <message>
         <source>Connected to Discord.</source>
         <translation>已连接到 Discord。</translation>
     </message>
     <message>
         <source>How it looks</source>
         <translation>效果预览</translation>
-    </message>
-    <message>
-        <source>An example with the game you played last, drawn the way the real one is put together. A button on it is seen by your friends only: Discord leaves it out of your own view.</source>
-        <translation>用你上次玩的游戏做的示例，与真实状态的组合方式相同。上面的按钮只有好友能看到：Discord 不会在你自己的视图中显示它。</translation>
     </message>
     <message>
         <source>Playing</source>
@@ -49853,18 +49796,6 @@ Are you sure?</source>
     <message>
         <source>Your application&apos;s name</source>
         <translation>你的应用程序名称</translation>
-    </message>
-    <message>
-        <source>How much to tell</source>
-        <translation>显示多少信息</translation>
-    </message>
-    <message>
-        <source>Just Minecraft says that you are playing it and leaves out everything about which instance: no name, no picture, no link and none of your own words.</source>
-        <translation>选择“仅 Minecraft”时只显示你在玩 Minecraft，不包含任何关于实例的信息：没有名称、图片、链接，也没有你自己写的文字。</translation>
-    </message>
-    <message>
-        <source>What is switched on below</source>
-        <translation>下方开启的内容</translation>
     </message>
     <message>
         <source>Just Minecraft</source>
@@ -49903,24 +49834,12 @@ Are you sure?</source>
         <translation>在 Discord 卡片上</translation>
     </message>
     <message>
-        <source>Waits while only Minecraft is told.</source>
-        <translation>仅显示 Minecraft 时暂停。</translation>
-    </message>
-    <message>
-        <source>The example above changes along. One instance can be kept out of it in its own Settings tab.</source>
-        <translation>上方的示例会随之变化。单个实例可以在它自己的“设置”标签页中排除在外。</translation>
-    </message>
-    <message>
         <source>Name of the instance</source>
         <translation>实例名称</translation>
     </message>
     <message>
         <source>The first line, and what a member list says you are playing. Off, both say Minecraft.</source>
         <translation>第一行，以及成员列表中显示你在玩的内容。关闭时，两处都显示 Minecraft。</translation>
-    </message>
-    <message>
-        <source>The picture and the button still give away which modpack it is.</source>
-        <translation>图片和按钮仍会透露是哪个整合包。</translation>
     </message>
     <message>
         <source>Picture of the modpack</source>
@@ -49939,32 +49858,16 @@ Are you sure?</source>
         <translation>Minecraft 版本</translation>
     </message>
     <message>
-        <source>Left out where the name of the instance says it already.</source>
-        <translation>实例名称中已包含时会省略。</translation>
-    </message>
-    <message>
         <source>Mod loader</source>
         <translation>Mod 加载器</translation>
-    </message>
-    <message>
-        <source>Fabric, Quilt, Forge or NeoForge. Minecraft without one says nothing here.</source>
-        <translation>Fabric、Quilt、Forge 或 NeoForge。没有加载器的 Minecraft 在这里不显示任何内容。</translation>
     </message>
     <message>
         <source>Time since the game started</source>
         <translation>游戏开始后经过的时间</translation>
     </message>
     <message>
-        <source>Discord counts it up by itself.</source>
-        <translation>Discord 会自己计时。</translation>
-    </message>
-    <message>
         <source>Hours played so far</source>
         <translation>目前已玩时长</translation>
-    </message>
-    <message>
-        <source>All the hours in this instance before today&apos;s game, once there is at least one.</source>
-        <translation>今天这局之前在此实例中的全部时长，满一小时后才显示。</translation>
     </message>
     <message>
         <source>Button to the modpack&apos;s page</source>
@@ -49981,30 +49884,6 @@ Are you sure?</source>
     <message>
         <source>Friends who don&apos;t have Portal yet can get it from your card. It opens portallauncher.com.</source>
         <translation>还没有 Portal 的好友可以从你的卡片上获取它。按钮会打开 portallauncher.com。</translation>
-    </message>
-    <message>
-        <source>Also while no game runs</source>
-        <translation>没有游戏运行时也显示</translation>
-    </message>
-    <message>
-        <source>Says that you are choosing what to play, and Idle once another program has been in front for five minutes.</source>
-        <translation>显示你正在选择玩什么；其他程序在前台超过五分钟后显示“空闲”。</translation>
-    </message>
-    <message>
-        <source>First line in your words</source>
-        <translation>自定义第一行</translation>
-    </message>
-    <message>
-        <source>Empty, Portal writes it. These fill themselves in: {name}, {version}, {loader} and {playtime}.</source>
-        <translation>留空时由 Portal 填写。以下内容会自动填入：{name}、{version}、{loader} 和 {playtime}。</translation>
-    </message>
-    <message>
-        <source>Second line in your words</source>
-        <translation>自定义第二行</translation>
-    </message>
-    <message>
-        <source>The same for the line under it. A part that is switched off above stays out here too.</source>
-        <translation>同上，用于其下方的那一行。上方关闭的部分在这里也不会显示。</translation>
     </message>
     <message>
         <source>What friends can see</source>
@@ -50083,6 +49962,82 @@ Are you sure?</source>
         <translation>它会连接 Microsoft 以便你登录，连接 Modrinth 和 CurseForge 以查找和下载内容，仅在上方开关开启时连接 Discord。</translation>
     </message>
     <message>
+        <source>Friends on Discord see which instance you&apos;re playing and for how long.</source>
+        <translation>Discord 上的好友能看到你正在玩哪个实例以及玩了多久。</translation>
+    </message>
+    <message>
+        <source>Looking for the Discord app. Your status shows up when it&apos;s open.</source>
+        <translation>正在查找 Discord 应用。打开它后会显示你的状态。</translation>
+    </message>
+    <message>
+        <source>An example with the last game you played. Only your friends see the buttons, because Discord hides them from you.</source>
+        <translation>用你上次玩的游戏做的示例。只有好友能看到按钮，因为 Discord 不会向你显示。</translation>
+    </message>
+    <message>
+        <source>What Discord shows</source>
+        <translation>Discord 显示的内容</translation>
+    </message>
+    <message>
+        <source>Just Minecraft only shows that you&apos;re playing Minecraft, without the instance&apos;s name, picture or link, or your own text.</source>
+        <translation>“仅 Minecraft”只显示你在玩 Minecraft，不显示实例的名称、图片或链接，也不显示你自己写的文字。</translation>
+    </message>
+    <message>
+        <source>What&apos;s turned on below</source>
+        <translation>下方开启的内容</translation>
+    </message>
+    <message>
+        <source>Not used while Just Minecraft is selected.</source>
+        <translation>选择“仅 Minecraft”时不使用。</translation>
+    </message>
+    <message>
+        <source>The example above updates as you change these. You can hide a single instance in its own Settings tab.</source>
+        <translation>更改这些设置时，上方的示例会随之更新。你可以在单个实例自己的“设置”标签页中隐藏它。</translation>
+    </message>
+    <message>
+        <source>The picture and the button still show which modpack it is.</source>
+        <translation>图片和按钮仍会显示是哪个整合包。</translation>
+    </message>
+    <message>
+        <source>Not shown if the instance&apos;s name already includes it.</source>
+        <translation>如果实例名称中已包含，则不显示。</translation>
+    </message>
+    <message>
+        <source>Fabric, Quilt, Forge or NeoForge. Nothing is shown for Minecraft without one.</source>
+        <translation>Fabric、Quilt、Forge 或 NeoForge。没有加载器的 Minecraft 不显示任何内容。</translation>
+    </message>
+    <message>
+        <source>Counts up while you play.</source>
+        <translation>在你游玩时计时。</translation>
+    </message>
+    <message>
+        <source>Your hours in this instance before this session. Shown once there&apos;s at least one.</source>
+        <translation>这次游玩之前你在此实例中的时长。满一小时后才显示。</translation>
+    </message>
+    <message>
+        <source>Show when no game is running</source>
+        <translation>没有游戏运行时也显示</translation>
+    </message>
+    <message>
+        <source>Says that you&apos;re choosing what to play, or Idle after another program has been in front for five minutes.</source>
+        <translation>显示你正在选择玩什么；其他程序在前台超过五分钟后显示“空闲”。</translation>
+    </message>
+    <message>
+        <source>Custom first line</source>
+        <translation>自定义第一行</translation>
+    </message>
+    <message>
+        <source>Leave it empty to use Portal&apos;s text. You can use {name}, {version}, {loader} and {playtime}.</source>
+        <translation>留空即使用 Portal 的文字。你可以使用 {name}、{version}、{loader} 和 {playtime}。</translation>
+    </message>
+    <message>
+        <source>Custom second line</source>
+        <translation>自定义第二行</translation>
+    </message>
+    <message>
+        <source>Works the same way. Anything turned off above isn&apos;t shown here either.</source>
+        <translation>用法相同。上方关闭的内容在这里也不会显示。</translation>
+    </message>
+    <message>
         <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash.</source>
         <translation>你正在帮助 Portal 变得更好，所以它还会发送你使用哪些 Portal 功能、你的电脑类型（包括处理器和显卡型号），以及游戏如何启动和崩溃。</translation>
     </message>
@@ -50110,7 +50065,7 @@ Are you sure?</source>
         <translation>Portal 中的所有功能都可以用键盘操作。这些是值得记住的按键。</translation>
     </message>
     <message>
-        <source>Getting around</source>
+        <source>Navigation</source>
         <translation>导航</translation>
     </message>
     <message>
@@ -50254,7 +50209,7 @@ Are you sure?</source>
         <translation>搜索设置</translation>
     </message>
     <message>
-        <source>Take back the last risky change</source>
+        <source>Undo the last risky change</source>
         <translation>撤销上一次有风险的更改</translation>
     </message>
     <message>
@@ -50291,10 +50246,6 @@ Are you sure?</source>
     <message>
         <source>Storage</source>
         <translation>存储</translation>
-    </message>
-    <message>
-        <source>What Portal keeps on your disk, and what you can get back.</source>
-        <translation>Portal 在你磁盘上保存的内容，以及你可以腾出的空间。</translation>
     </message>
     <message>
         <source>Instances</source>
@@ -50413,8 +50364,172 @@ Are you sure?</source>
         <translation>%1占用 %2。归档会把每个实例打包成一个更小的文件。</translation>
     </message>
     <message>
-        <source>Nothing yet. The longest untouched is %1, idle for %2.</source>
-        <translation>还没有。最久未动的是“%1”，已闲置 %2。</translation>
+        <source>None yet. The longest unplayed is %1, for %2.</source>
+        <translation>还没有。最久没玩的是“%1”，已有 %2。</translation>
+    </message>
+    <message>
+        <source>%1 packed into %2. Restore one to put it back in your library.</source>
+        <translation>%1已打包为 %2。还原其中一个，即可将它放回你的游戏库。</translation>
+    </message>
+    <message>
+        <source>that folder syncs online, and every shared file would be uploaded separately for each instance</source>
+        <translation>该文件夹会在线同步，每个共享文件都会为每个实例单独上传</translation>
+    </message>
+    <message>
+        <source>it&apos;s on another drive with no place for shared files</source>
+        <translation>它位于另一个磁盘上，那里没有可存放共享文件的位置</translation>
+    </message>
+    <message>
+        <source>that drive doesn&apos;t support shared files (FAT, exFAT and network drives don&apos;t)</source>
+        <translation>该磁盘不支持共享文件（FAT、exFAT 和网络驱动器都不支持）</translation>
+    </message>
+    <message>
+        <source>Portal checks your library shortly after it starts, and again when files are added to an instance.</source>
+        <translation>Portal 会在启动后不久检查你的游戏库，之后每当有文件添加到实例时都会再次检查。</translation>
+    </message>
+    <message>
+        <source>Each is used by more than one instance but stored once. %1 of shared files in total.</source>
+        <translation>每个文件都被多个实例使用，但只存储一份。共享文件共计 %1。</translation>
+    </message>
+    <message>
+        <source>Check again</source>
+        <translation>重新检查</translation>
+    </message>
+    <message>
+        <source>Check every instance now instead of waiting for new files</source>
+        <translation>立即检查所有实例，而不是等待新文件</translation>
+    </message>
+    <message>
+        <source>Checking your instances. Only identical files are shared, and instances that are running are skipped.</source>
+        <translation>正在检查你的实例。只共享完全相同的文件，正在运行的实例会跳过。</translation>
+    </message>
+    <message>
+        <source>The last check found %1 stored twice. Sharing them freed %2.</source>
+        <translation>上次检查发现 %1重复存储。共享后释放了 %2。</translation>
+    </message>
+    <message>
+        <source>Paused while a game is running. It continues when the game closes.</source>
+        <translation>游戏运行时暂停，游戏关闭后继续。</translation>
+    </message>
+    <message>
+        <source>%1 running. Files are shared after the game closes.</source>
+        <translation>%1正在运行。文件会在游戏关闭后共享。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances are</source>
+        <translation>
+            <numerusform>%Ln 个实例</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Kept so you can restore them</source>
+        <translation>保留以便还原</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more. They&apos;re kept because undo (%1) or the recycle bin (%2) can still restore them, and deleted after that.</source>
+        <translation>已没有实例使用的 Mod。它们会保留，因为撤销（%1）或回收站（%2）仍可还原它们，之后就会删除。</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more. They&apos;re kept because undo (%1) or the trash (%2) can still restore them, and deleted after that.</source>
+        <translation>已没有实例使用的 Mod。它们会保留，因为撤销（%1）或回收站（%2）仍可还原它们，之后就会删除。</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more. They&apos;re kept while an instance or mod in the recycle bin, or a copy outside Portal, still uses them.</source>
+        <translation>已没有实例使用的 Mod。只要回收站中的实例或 Mod，或 Portal 之外的副本仍在使用它们，它们就会保留。</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more. They&apos;re kept while an instance or mod in the trash, or a copy outside Portal, still uses them.</source>
+        <translation>已没有实例使用的 Mod。只要回收站中的实例或 Mod，或 Portal 之外的副本仍在使用它们，它们就会保留。</translation>
+    </message>
+    <message>
+        <source>Unused files</source>
+        <translation>未使用的文件</translation>
+    </message>
+    <message>
+        <source>Stored files that nothing uses any more. Portal deletes them at its next check, in a few seconds.</source>
+        <translation>已不再使用的存储文件。Portal 会在几秒后的下一次检查时删除它们。</translation>
+    </message>
+    <message>
+        <source>Copies of mods that were changed or damaged before Portal restored the original, in case the changes were yours. Portal never deletes them.</source>
+        <translation>Portal 恢复原文件之前，被更改或损坏的 Mod 的副本，以防是你自己改的。Portal 绝不会删除它们。</translation>
+    </message>
+    <message>
+        <source>Checks every stored file for damage. Damaged files are downloaded again, because every instance that shares them is affected.</source>
+        <translation>检查每个存储的文件是否损坏。损坏的文件会重新下载，因为共享它的每个实例都会受影响。</translation>
+    </message>
+    <message>
+        <source>Checked %1 (%2). No damage found.</source>
+        <translation>已检查 %1（%2）。没有发现损坏。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were damaged and have been downloaded again for every instance that uses them.</source>
+        <translation>
+            <numerusform>%Ln 个文件已损坏，并已为所有使用它们的实例重新下载。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The replaced files are kept in case you changed them yourself.</source>
+        <translation>被替换的文件会保留，以防是你自己改的。</translation>
+    </message>
+    <message>
+        <source>Clean up automatically</source>
+        <translation>自动清理</translation>
+    </message>
+    <message>
+        <source>Deletes old downloads, and Minecraft versions, their sounds and Java versions that none of your instances has needed for two weeks. They&apos;re downloaded again if needed. Worlds, screenshots, settings, backups and files you added are never touched.</source>
+        <translation>删除旧的下载内容，以及你的实例两周内都没有用到的 Minecraft 版本及其声音、Java 版本。需要时会重新下载。世界、截图、设置、备份和你添加的文件绝不会改动。</translation>
+    </message>
+    <message>
+        <source>What was cleaned up</source>
+        <translation>已清理的内容</translation>
+    </message>
+    <message>
+        <source>Last checked %1. There was nothing to clean up.</source>
+        <translation>上次检查：%1。没有需要清理的内容。</translation>
+    </message>
+    <message>
+        <source>Portal checks a few minutes after it starts, but never while a game is running or something is downloading.</source>
+        <translation>Portal 会在启动几分钟后检查，但绝不会在游戏运行或下载时进行。</translation>
+    </message>
+    <message>
+        <source>Nothing is deleted while you&apos;re offline, because it couldn&apos;t be downloaded again.</source>
+        <translation>离线时不会删除任何内容，因为删除后无法重新下载。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Next: %1, if nothing needs them for %Ln more days.</source>
+        <translation>
+            <numerusform>接下来：%1，再过 %Ln 天仍没有内容需要它们时清理。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 can&apos;t be found, maybe because its drive isn&apos;t plugged in. The files it needs are kept.</source>
+        <translation>找不到 %1，可能是它所在的磁盘没有连接。它需要的文件会保留。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances can&apos;t be found, maybe because their drive isn&apos;t plugged in. The files they need are kept.</source>
+        <translation>
+            <numerusform>找不到 %Ln 个实例，可能是它们所在的磁盘没有连接。它们需要的文件会保留。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>释放空间</translation>
+    </message>
+    <message>
+        <source>Information about Minecraft and mod loader versions. It&apos;s downloaded again when needed, so you have to be online the next time you start a game.</source>
+        <translation>Minecraft 和 Mod 加载器版本的信息。需要时会重新下载，因此下次启动游戏时需要联网。</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline, and most of this couldn&apos;t be downloaded again.</source>
+        <translation>你已离线，其中大部分内容无法重新下载。</translation>
+    </message>
+    <message>
+        <source>Clears everything above. Portal downloads what it needs again, so you have to be online the next time you start a game.</source>
+        <translation>清除以上所有内容。Portal 会重新下载所需的内容，因此下次启动游戏时需要联网。</translation>
+    </message>
+    <message>
+        <source>Portal can back up your worlds before each launch and keep the newest few. You can turn this on for each instance in its Settings.</source>
+        <translation>Portal 可以在每次启动游戏前备份你的世界，并保留最新的几份。你可以在每个实例的“设置”中开启。</translation>
     </message>
     <message>
         <source>Nothing yet.</source>
@@ -50425,24 +50540,8 @@ Are you sure?</source>
         <translation>查看</translation>
     </message>
     <message>
-        <source>%1 packed into %2. Restore one and it returns to your library as it was.</source>
-        <translation>%1已打包为 %2。还原其中一个，它就会按原样回到你的游戏库。</translation>
-    </message>
-    <message>
         <source>Open</source>
         <translation>打开</translation>
-    </message>
-    <message>
-        <source>That folder is kept in step with the internet, and each shared name would upload as a file of its own</source>
-        <translation>该文件夹会与云端保持同步，每个共享名称都会作为单独的文件上传</translation>
-    </message>
-    <message>
-        <source>it is on another drive, with nowhere beside it to keep shared files</source>
-        <translation>它位于另一个磁盘上，旁边没有可存放共享文件的位置</translation>
-    </message>
-    <message>
-        <source>that drive cannot give a file two names (FAT, exFAT and network drives cannot)</source>
-        <translation>该磁盘无法让一个文件拥有两个名称（FAT、exFAT 和网络驱动器都不行）</translation>
     </message>
     <message>
         <source>some of its files, or the drive, are read-only</source>
@@ -50465,6 +50564,10 @@ Are you sure?</source>
         <translation>每个 Mod 只存一份</translation>
     </message>
     <message>
+        <source>Every mod, resource pack and shader pack is stored once on disk, however many instances use it. A change in one instance never affects another.</source>
+        <translation>无论有多少实例使用，每个 Mod、资源包和光影包在磁盘上都只存一份。在一个实例中的更改绝不会影响另一个。</translation>
+    </message>
+    <message>
         <source>Sharing the files of your instances</source>
         <translation>正在让各实例共用文件</translation>
     </message>
@@ -50477,14 +50580,6 @@ Are you sure?</source>
         <translation>%1只存储一份</translation>
     </message>
     <message>
-        <source>Portal looks over your library a little after it starts, and again whenever files arrive in an instance.</source>
-        <translation>Portal 启动后不久会检查一遍你的游戏库，之后每当有文件进入实例时都会再检查。</translation>
-    </message>
-    <message>
-        <source>Each is used by more than one instance and is on disk once. %1 of shared files in all.</source>
-        <translation>每个文件都被多个实例使用，在磁盘上只存一份。共享文件共计 %1。</translation>
-    </message>
-    <message>
         <source>No two instances use the same file yet. When they do, it is stored once.</source>
         <translation>目前还没有两个实例使用同一个文件。出现时，它只会存储一份。</translation>
     </message>
@@ -50493,72 +50588,16 @@ Are you sure?</source>
         <translation>节省了 %1</translation>
     </message>
     <message>
-        <source>Look again</source>
-        <translation>重新查找</translation>
-    </message>
-    <message>
-        <source>Go over every instance now instead of waiting for files to arrive</source>
-        <translation>立即检查所有实例，而不是等文件到达</translation>
-    </message>
-    <message>
-        <source>Going over the instances. A file is only replaced by a shared one after its bytes are compared, and nothing is touched while its game runs.</source>
-        <translation>正在检查实例。只有逐字节比对后，文件才会被替换为共享文件；游戏运行时不会动它的任何文件。</translation>
-    </message>
-    <message>
-        <source>The last look found %1 stored twice and shared them, freeing %2.</source>
-        <translation>上次检查发现 %1被存储了两次，已将其共享，释放了 %2。</translation>
-    </message>
-    <message>
-        <source>Paused while a game runs, so the game has the disk to itself. It carries on when the game closes.</source>
-        <translation>游戏运行时暂停，让游戏独占磁盘。游戏关闭后继续。</translation>
-    </message>
-    <message>
-        <source>%1 running. Its files are shared when the game closes.</source>
-        <translation>%1正在运行。游戏关闭后，其文件会被共享。</translation>
-    </message>
-    <message>
         <source>Instances in %1 keep their own copies: %2.</source>
         <translation>%1 中的实例保留各自的副本：%2。</translation>
     </message>
     <message>
-        <source>Kept so they can come back</source>
-        <translation>保留以便还原</translation>
-    </message>
-    <message>
-        <source>Mods no instance uses any more, kept because an undo (%1) or the recycle bin (%2) can still bring them back. They go when those do.</source>
-        <translation>已没有实例使用的 Mod，因为撤销（%1）或回收站（%2）仍可将它们恢复而保留。撤销或回收站中的内容消失后，它们也会被移除。</translation>
-    </message>
-    <message>
-        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
-        <translation>已没有实例使用的 Mod，因为撤销（%1）或回收站（%2）仍可将它们恢复而保留。撤销或回收站中的内容消失后，它们也会被移除。</translation>
-    </message>
-    <message>
-        <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
-        <translation>已没有实例使用的 Mod，因为撤销仍可将它们放回而保留：实例上一次可用的组合，或 Mod 更新前的内容。这些撤销消失后，它们也会被移除。</translation>
-    </message>
-    <message>
-        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
-        <translation>已没有实例使用的 Mod，因为仍有东西可能将它们恢复而保留：回收站中的实例或 Mod，或 Portal 之外的副本。没有东西需要它们后就会被移除。</translation>
-    </message>
-    <message>
-        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
-        <translation>已没有实例使用的 Mod，因为仍有东西可能将它们恢复而保留：回收站中的实例或 Mod，或 Portal 之外的副本。没有东西需要它们后就会被移除。</translation>
-    </message>
-    <message>
-        <source>Not used by anything</source>
-        <translation>未被任何内容使用</translation>
-    </message>
-    <message>
-        <source>Stored files nothing has a name for any more. Portal lets them go on its next look, a few seconds from now.</source>
-        <translation>已没有任何名称指向的存储文件。Portal 会在几秒后的下一次检查时清理它们。</translation>
+        <source>Mods no instance uses any more. They&apos;re kept so you can undo a mod update or go back to the last mods that worked, and deleted after that.</source>
+        <translation>已没有实例使用的 Mod。它们会保留，方便你撤销 Mod 更新，或退回到上次正常运行的 Mod，之后就会删除。</translation>
     </message>
     <message>
         <source>Kept files</source>
         <translation>保留的文件</translation>
-    </message>
-    <message>
-        <source>Mods that were changed or damaged when Portal put the original back, as they were, in case they are yours. Portal never removes them.</source>
-        <translation>Portal 恢复原文件时，那些被更改或损坏的 Mod 会原样保留，以防是你自己改的。Portal 绝不会移除它们。</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -50573,10 +50612,6 @@ Are you sure?</source>
         <translation>检查存储的文件</translation>
     </message>
     <message>
-        <source>Reads every stored file and compares it with the hash it was downloaded with. A damaged file would be damaged in every instance that shares it, so Portal fetches it again.</source>
-        <translation>读取每个存储的文件，并与下载时的哈希值比对。损坏的文件会在共享它的每个实例中都是损坏的，因此 Portal 会重新获取它。</translation>
-    </message>
-    <message>
         <source>Checking</source>
         <translation>正在检查</translation>
     </message>
@@ -50585,32 +50620,28 @@ Are you sure?</source>
         <translation>检查文件</translation>
     </message>
     <message>
-        <source>Checked %1 (%2). Every one is as it was downloaded.</source>
-        <translation>已检查 %1（%2），全部与下载时一致。</translation>
-    </message>
-    <message>
         <source>Damaged and not found online: %1. Reinstall them from the Content tab of the instances that use them.</source>
         <translation>已损坏且无法在线找到：%1。在使用它们的实例的“内容”标签页中重新安装。</translation>
+    </message>
+    <message>
+        <source>Damaged: %1. Portal downloads them again when you&apos;re online.</source>
+        <translation>已损坏：%1。联网后 Portal 会重新下载。</translation>
     </message>
     <message>
         <source>Clear</source>
         <translation>清空</translation>
     </message>
     <message>
-        <source>Get space back</source>
-        <translation>腾出空间</translation>
-    </message>
-    <message>
         <source>Downloaded packs and pictures</source>
         <translation>下载的整合包和图片</translation>
     </message>
     <message>
-        <source>Version lists</source>
-        <translation>版本列表</translation>
+        <source>Downloaded modpack files, pictures and pages from browsing, and maps of your worlds. They&apos;re downloaded or drawn again when needed. A big world&apos;s map takes a few minutes.</source>
+        <translation>已下载的整合包文件、浏览时的图片和页面，以及你的世界地图。需要时会重新下载或绘制。大型世界的地图需要几分钟。</translation>
     </message>
     <message>
-        <source>What Portal knows about Minecraft and mod loader versions. Fetched again the next time they are needed, so the next start of a game has to be online.</source>
-        <translation>Portal 所知的 Minecraft 和 Mod 加载器版本信息。下次需要时会重新获取，因此下次启动游戏时需要联网。</translation>
+        <source>Version lists</source>
+        <translation>版本列表</translation>
     </message>
     <message>
         <source>Old logs and crash reports</source>
@@ -50625,10 +50656,6 @@ Are you sure?</source>
         <translation>清除所有缓存</translation>
     </message>
     <message>
-        <source>Does all of the above in one go. Portal fetches what it needs again, so the next start of a game has to be online.</source>
-        <translation>一次完成以上所有操作。Portal 会重新获取所需的内容，因此下次启动游戏时需要联网。</translation>
-    </message>
-    <message>
         <source>Clear %1</source>
         <translation>清除 %1</translation>
     </message>
@@ -50639,10 +50666,6 @@ Are you sure?</source>
     <message>
         <source>World backups</source>
         <translation>世界备份</translation>
-    </message>
-    <message>
-        <source>Portal can zip your worlds before each start of the game, and keeps the newest few of each. Every instance sets that on its own page, under Settings.</source>
-        <translation>Portal 可以在每次启动游戏前将你的世界压缩为 zip，并保留每个世界最新的几份。每个实例都在自己页面的“设置”中单独设定。</translation>
     </message>
     <message>
         <source>Counting the backups.</source>
@@ -50662,37 +50685,21 @@ Are you sure?</source>
             <numerusform>%Ln 个实例</numerusform>
         </translation>
     </message>
+    <message>
+        <source>What Portal stores on your disk, and how to free up space.</source>
+        <translation>Portal 在你的磁盘上存储的内容，以及如何释放空间。</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln days</source>
         <translation>
             <numerusform>%Ln 天</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Every mod, resource pack and shader pack is kept once on disk, however many instances use it. Each instance&apos;s folders still hold every file by name, and a change in one instance never reaches another.</source>
-        <translation>无论有多少实例使用，每个 Mod、资源包和光影包在磁盘上都只存一份。每个实例的文件夹中仍有全部文件，在一个实例中的更改绝不会影响另一个。</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln files</source>
         <translation>
             <numerusform>%Ln 个文件</numerusform>
         </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances have their games</source>
-        <translation>
-            <numerusform>%Ln 个实例的游戏</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.</source>
-        <translation>
-            <numerusform>有 %Ln 个文件损坏，已重新获取。所有使用它们的实例现在都有完好的副本。</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>What was replaced is kept as it was, in case it was yours.</source>
-        <translation>被替换的文件已原样保留，以防是你自己改的。</translation>
     </message>
     <message>
         <source>Show it</source>
@@ -50711,10 +50718,6 @@ Are you sure?</source>
     <message>
         <source>Changed by hand while several instances shared it: %1. They have the original again, and the changed one is kept.</source>
         <translation>在多个实例共享时被手动更改：%1。这些实例已恢复为原文件，更改过的文件也会保留。</translation>
-    </message>
-    <message>
-        <source>Damaged, and there is no connection to fetch a good copy: %1. Portal does it as soon as there is one.</source>
-        <translation>已损坏，而且没有网络连接，无法获取完好的副本：%1。恢复连接后，Portal 会立即处理。</translation>
     </message>
     <message>
         <source>%1 and %2 more</source>
@@ -50737,14 +50740,6 @@ Are you sure?</source>
         <translation>自动清理</translation>
     </message>
     <message>
-        <source>Keep Portal tidy by itself</source>
-        <translation>让 Portal 自动清理</translation>
-    </message>
-    <message>
-        <source>Old downloads go, and so do Minecraft versions, their sounds and Java that none of your instances has needed for two weeks. They download again if something needs them. Worlds, screenshots, settings, backups and files you added are never touched.</source>
-        <translation>会清理旧的下载内容，以及你的实例两周内都没有用到的 Minecraft 版本、声音文件和 Java。有内容需要时会重新下载。世界、截图、设置、备份和你添加的文件绝不会改动。</translation>
-    </message>
-    <message>
         <source>Last cleaned %1</source>
         <translation>上次清理：%1</translation>
     </message>
@@ -50753,56 +50748,16 @@ Are you sure?</source>
         <translation>目前没有需要清理的内容</translation>
     </message>
     <message>
-        <source>What housekeeping cleaned</source>
-        <translation>自动清理了哪些内容</translation>
-    </message>
-    <message>
-        <source>Portal looked %1 and left everything where it is.</source>
-        <translation>Portal 检查于 %1，没有清理任何内容。</translation>
-    </message>
-    <message>
-        <source>Portal looks a few minutes after it starts, never while a game runs or something downloads.</source>
-        <translation>Portal 会在启动几分钟后检查，绝不会在游戏运行或下载时进行。</translation>
-    </message>
-    <message>
         <source>%1 freed</source>
         <translation>已释放 %1</translation>
-    </message>
-    <message>
-        <source>Nothing goes while there is no connection, because nothing could come back.</source>
-        <translation>没有网络连接时不会清理任何内容，因为清理后无法重新下载。</translation>
     </message>
     <message>
         <source>Game files are left alone for now. %1</source>
         <translation>暂时不处理游戏文件。%1</translation>
     </message>
-    <message numerus="yes">
-        <source>Next: %1, after %Ln more days without anything needing them.</source>
-        <translation>
-            <numerusform>接下来：%1，再过 %Ln 天仍没有内容需要时清理。</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1 is not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</source>
-        <translation>%1 目前不在这里，可能在没有接上的磁盘上。那里需要的内容会保留。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</source>
-        <translation>
-            <numerusform>%Ln 个实例目前不在这里，可能在没有接上的磁盘上。那里需要的内容会保留。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>%1: %2, %3 freed</source>
         <translation>%1：%2，已释放 %3</translation>
-    </message>
-    <message>
-        <source>Modpack files Portal fetched to install them, what you saw while browsing, and the maps drawn of your worlds. All of it comes back when it is needed; a big world&apos;s map takes a few minutes.</source>
-        <translation>Portal 为安装整合包而下载的文件、你浏览时看过的内容，以及为你的世界绘制的地图。需要时都会重新生成；大型世界的地图需要几分钟。</translation>
-    </message>
-    <message>
-        <source>There is no connection right now, and most of this could not be fetched again.</source>
-        <translation>目前没有网络连接，其中大部分内容无法重新获取。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln backups</source>
@@ -50840,10 +50795,6 @@ Are you sure?</source>
     <message>
         <source>Sync needs at least two instances. Once you have them, pick the one whose settings you like and Portal copies them to the rest.</source>
         <translation>同步至少需要两个实例。有了之后，选择设置合你心意的那个，Portal 会将设置复制到其他实例。</translation>
-    </message>
-    <message>
-        <source>Pick the instance whose settings you like. Portal copies the kinds of settings you choose to your other instances, then keeps them in step whenever you change something in the game.</source>
-        <translation>选择设置合你心意的实例。Portal 会将你选择的设置类型复制到其他实例，之后每当你在游戏中更改设置时都会保持同步。</translation>
     </message>
     <message>
         <source>Before anything is copied you see every change, and can skip any of them.</source>
@@ -50942,10 +50893,6 @@ Are you sure?</source>
         <translation>始终从中复制的实例</translation>
     </message>
     <message>
-        <source>Sync on its own</source>
-        <translation>自动同步</translation>
-    </message>
-    <message>
         <source>When you close the game, Portal copies what you changed to the other instances. Turn this off to sync only when you press Sync now.</source>
         <translation>关闭游戏时，Portal 会将你更改的内容复制到其他实例。关闭此项后，只有点击“立即同步”时才会同步。</translation>
     </message>
@@ -51029,6 +50976,14 @@ Are you sure?</source>
             <numerusform>%Ln 个实例</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Pick the instance whose settings you like. Portal copies the kinds of settings you choose to your other instances, and copies them again whenever you change something in the game.</source>
+        <translation>选择你喜欢其设置的实例。Portal 会将你选择的设置类型复制到其他实例，之后每当你在游戏中更改设置时都会再次复制。</translation>
+    </message>
+    <message>
+        <source>Sync automatically</source>
+        <translation>自动同步</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln syncs</source>
         <translation>
@@ -51072,8 +51027,8 @@ Are you sure?</source>
         <translation>立即重启</translation>
     </message>
     <message>
-        <source>Portal closes and opens again. A game that is running keeps it from restarting.</source>
-        <translation>Portal 会关闭并重新打开。正在运行的游戏会阻止重启。</translation>
+        <source>Portal closes and opens again. It can&apos;t restart while a game is running.</source>
+        <translation>Portal 会关闭并重新打开。游戏运行时无法重启。</translation>
     </message>
 </context>
 <context>
@@ -51237,12 +51192,16 @@ Are you sure?</source>
         <translation>%1占用 %2。归档会把每个实例打包成一个更小的文件，并从游戏库中移出。</translation>
     </message>
     <message>
-        <source>Kept as one file each in %1. Restore any of them and it returns to your library as it was.</source>
-        <translation>每个都作为单独的文件保存在 %1 中。还原其中任何一个，它就会按原样回到你的游戏库。</translation>
+        <source>Stored as one file each in %1. Restore one to put it back in your library.</source>
+        <translation>每个都作为单独的文件保存在 %1 中。还原其中一个，即可将它放回你的游戏库。</translation>
     </message>
     <message>
-        <source>Nothing is called &quot;%1&quot;</source>
-        <translation>没有名为“%1”的内容</translation>
+        <source>No results for &quot;%1&quot;</source>
+        <translation>没有与“%1”匹配的结果</translation>
+    </message>
+    <message>
+        <source>Archive an instance you aren&apos;t using to save space. You can restore it at any time.</source>
+        <translation>归档不用的实例以节省空间。你可以随时还原它。</translation>
     </message>
     <message>
         <source>Nothing has been left alone that long</source>
@@ -51259,10 +51218,6 @@ Are you sure?</source>
     <message>
         <source>Every instance was played in the last %1 months.</source>
         <translation>每个实例在最近 %1 个月内都玩过。</translation>
-    </message>
-    <message>
-        <source>Archive an instance you are not using and it takes less room, and comes back whenever you want it.</source>
-        <translation>归档一个不用的实例，它会占用更少空间，并且随时可以还原。</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -51365,20 +51320,8 @@ Are you sure?</source>
         <translation>按设置或实例筛选</translation>
     </message>
     <message>
-        <source>Tick all shown</source>
-        <translation>勾选所有显示的项</translation>
-    </message>
-    <message>
-        <source>Tick all</source>
-        <translation>全部勾选</translation>
-    </message>
-    <message>
-        <source>Untick all shown</source>
+        <source>Deselect all shown</source>
         <translation>取消勾选所有显示的项</translation>
-    </message>
-    <message>
-        <source>Untick all</source>
-        <translation>全部取消勾选</translation>
     </message>
     <message>
         <source>Changes sync will make</source>
@@ -51433,10 +51376,6 @@ Are you sure?</source>
         <translation>取消</translation>
     </message>
     <message>
-        <source>Nothing ticked</source>
-        <translation>未勾选任何项</translation>
-    </message>
-    <message>
         <source>Sync %1 in %2</source>
         <translation>同步 %2中的 %1</translation>
     </message>
@@ -51449,6 +51388,22 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 项更改</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Select all shown</source>
+        <translation>全选显示的项目</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>全选</translation>
+    </message>
+    <message>
+        <source>Deselect all</source>
+        <translation>取消全选</translation>
+    </message>
+    <message>
+        <source>Nothing selected</source>
+        <translation>没有选择任何内容</translation>
     </message>
     <message numerus="yes">
         <source>%Ln settings</source>
@@ -51486,14 +51441,6 @@ Are you sure?</source>
         <translation>%2 中的 %1</translation>
     </message>
     <message>
-        <source>Everything else is in step</source>
-        <translation>其他设置均已同步</translation>
-    </message>
-    <message>
-        <source>Everything is in step</source>
-        <translation>所有设置均已同步</translation>
-    </message>
-    <message>
         <source>Backing up the old files, then writing the new ones.</source>
         <translation>正在备份旧文件，然后写入新文件。</translation>
     </message>
@@ -51508,10 +51455,6 @@ Are you sure?</source>
     <message>
         <source>Play an instance once and Portal has settings to copy to the others.</source>
         <translation>玩一次某个实例，Portal 就有设置可以复制到其他实例了。</translation>
-    </message>
-    <message>
-        <source>%1 left as you have them, because you skipped or undid them. Review changes to tick any of them again.</source>
-        <translation>%1因你跳过或撤销而保持原样。点击“查看更改”可重新勾选。</translation>
     </message>
     <message>
         <source>Every instance that takes part has the same settings in the categories below.</source>
@@ -51536,10 +51479,6 @@ Are you sure?</source>
     <message>
         <source>Sync now</source>
         <translation>立即同步</translation>
-    </message>
-    <message>
-        <source>Copies every ticked change in the list. You can undo it afterwards.</source>
-        <translation>复制列表中所有勾选的更改。之后可以撤销。</translation>
     </message>
     <message>
         <source>Check again</source>
@@ -51581,11 +51520,27 @@ Are you sure?</source>
             <numerusform>%Ln 个实例</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Everything else is in sync</source>
+        <translation>其他设置均已同步</translation>
+    </message>
+    <message>
+        <source>Everything is in sync</source>
+        <translation>所有设置均已同步</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln settings are</source>
         <translation>
             <numerusform>%Ln 项设置</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 not changed, because you skipped or undid them. Choose Review changes to select them again.</source>
+        <translation>%1未更改，因为你跳过或撤销了它们。点击“查看更改”可重新选择。</translation>
+    </message>
+    <message>
+        <source>Copies every selected change in the list. You can undo it afterwards.</source>
+        <translation>复制列表中所有选中的更改。之后可以撤销。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln settings</source>
@@ -51640,7 +51595,7 @@ Are you sure?</source>
         <translation>空</translation>
     </message>
     <message>
-        <source>one set</source>
+        <source>set</source>
         <translation>已设置</translation>
     </message>
     <message>
@@ -51916,12 +51871,12 @@ Are you sure?</source>
         <translation>跳过剩余的设置向导？</translation>
     </message>
     <message>
-        <source>Portal opens with what it has decided so far. Signing in, importing instances and everything else here can be done later from Settings.</source>
-        <translation>Portal 会按目前已决定的内容打开。登录、导入实例以及这里的其他所有事项，之后都可以在“设置”中完成。</translation>
+        <source>Portal opens with your choices so far and the defaults for the rest. You can sign in, import instances and change everything else later in Settings.</source>
+        <translation>Portal 会按你目前的选择打开，其余使用默认值。登录、导入实例和更改其他内容，之后都可以在“设置”中完成。</translation>
     </message>
     <message>
-        <source>Keep going</source>
-        <translation>继续</translation>
+        <source>Continue setup</source>
+        <translation>继续设置</translation>
     </message>
 </context>
 <context>
@@ -52206,22 +52161,6 @@ Are you sure?</source>
         <translation>复制</translation>
     </message>
     <message>
-        <source>There is no link yet. Pick how long one should last and it is made.</source>
-        <translation>还没有链接。选择链接的有效期，就会生成一个。</translation>
-    </message>
-    <message>
-        <source>This is a new link. One you handed out before keeps working until it runs out.</source>
-        <translation>这是一个新链接。你之前发出的链接在失效前仍然有效。</translation>
-    </message>
-    <message>
-        <source>Anyone with the link can join until it runs out. Expires %1, good for %2.</source>
-        <translation>在链接失效前，任何拥有链接的人都可以加入。%1过期，可使用 %2。</translation>
-    </message>
-    <message>
-        <source>Anyone with the link can join until it runs out.</source>
-        <translation>在链接失效前，任何拥有链接的人都可以加入。</translation>
-    </message>
-    <message>
         <source>Expires after</source>
         <translation>有效期</translation>
     </message>
@@ -52302,10 +52241,6 @@ Are you sure?</source>
         <translation>你在 Modrinth 上还没有好友。改为发送链接吧。</translation>
     </message>
     <message>
-        <source>Nobody matches &quot;%1&quot;</source>
-        <translation>没有与“%1”匹配的人</translation>
-    </message>
-    <message>
         <source>Pick friends to invite</source>
         <translation>选择要邀请的好友</translation>
     </message>
@@ -52315,6 +52250,14 @@ Are you sure?</source>
             <numerusform>已发送 %Ln 个邀请</numerusform>
         </translation>
     </message>
+    <message>
+        <source>No link yet. Choose how long it should last to create one.</source>
+        <translation>还没有链接。选择有效期即可创建一个。</translation>
+    </message>
+    <message>
+        <source>This is a new link. Your old link works until it expires.</source>
+        <translation>这是一个新链接。你的旧链接在过期之前仍然有效。</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln uses</source>
         <translation>
@@ -52322,8 +52265,20 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>Anyone with the link can join. It expires %1 and works for %2.</source>
+        <translation>任何拥有链接的人都可以加入。%1过期，可使用 %2。</translation>
+    </message>
+    <message>
+        <source>Anyone with the link can join until it expires.</source>
+        <translation>在过期之前，任何拥有链接的人都可以加入。</translation>
+    </message>
+    <message>
         <source>Opening the link takes them into Portal, or to its download if they don&apos;t have it yet. It works on the Modrinth App too.</source>
         <translation>打开链接会进入 Portal，对方还没有 Portal 时则会进入下载页面。它在 Modrinth App 中也能使用。</translation>
+    </message>
+    <message>
+        <source>No friends match &quot;%1&quot;</source>
+        <translation>没有与“%1”匹配的好友</translation>
     </message>
     <message numerus="yes">
         <source>Send %Ln invites</source>
@@ -52417,10 +52372,6 @@ Are you sure?</source>
         <translation>上次推送：%1</translation>
     </message>
     <message>
-        <source>Mods, resource packs or config files in this instance are not what was pushed last. The launcher wrote down no list for that push, so it cannot say which. Pushing sends the instance as it is now.</source>
-        <translation>此实例中的 Mod、资源包或配置文件与上次推送的不一致。启动器没有为那次推送记录列表，所以无法确定是哪些。推送会按实例的当前状态发送。</translation>
-    </message>
-    <message>
         <source>Tell members what changed. They see this before the update is applied.</source>
         <translation>告诉成员更改了什么。他们会在应用更新前看到这段话。</translation>
     </message>
@@ -52433,10 +52384,6 @@ Are you sure?</source>
         <translation>版本 %1 已发布</translation>
     </message>
     <message>
-        <source>Members have everything</source>
-        <translation>成员已拥有全部内容</translation>
-    </message>
-    <message>
         <source>Nothing has changed since version %1, pushed %2. Change the mods in this instance, then come back here to send them out.</source>
         <translation>自版本 %1（%2推送）以来没有任何更改。更改此实例中的 Mod，然后回到这里发送。</translation>
     </message>
@@ -52445,12 +52392,12 @@ Are you sure?</source>
         <translation>自版本 %1 以来没有任何更改。更改此实例中的 Mod，然后回到这里发送。</translation>
     </message>
     <message>
-        <source>Asking Modrinth who is in this pack</source>
-        <translation>正在向 Modrinth 查询此整合包的成员</translation>
-    </message>
-    <message>
         <source>Nobody has joined yet</source>
         <translation>还没有人加入</translation>
+    </message>
+    <message>
+        <source>Loading members</source>
+        <translation>正在加载成员</translation>
     </message>
     <message>
         <source>Crash summaries only come from members who turned them on in their update window.</source>
@@ -52533,10 +52480,6 @@ Are you sure?</source>
         <translation>他们会保留自己的副本和世界，但不再收到你的更新。</translation>
     </message>
     <message>
-        <source>Keep</source>
-        <translation>保留</translation>
-    </message>
-    <message>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
@@ -52547,10 +52490,6 @@ Are you sure?</source>
     <message>
         <source>Stop sharing</source>
         <translation>停止共享</translation>
-    </message>
-    <message>
-        <source>Look after it together</source>
-        <translation>一起维护</translation>
     </message>
     <message>
         <source>Close</source>
@@ -52620,6 +52559,14 @@ Are you sure?</source>
             <numerusform>自版本 %1 以来有 %Ln 项更改</numerusform>
         </translation>
     </message>
+    <message>
+        <source>This instance has changed since the last push. Portal has no list of what was in that push, so it can&apos;t show the changes. Pushing sends the instance as it is now.</source>
+        <translation>此实例在上次推送后有更改。Portal 没有那次推送的内容列表，所以无法显示更改。推送会按实例的当前状态发送。</translation>
+    </message>
+    <message>
+        <source>Nothing new to push</source>
+        <translation>没有新内容可推送</translation>
+    </message>
     <message numerus="yes">
         <source>All %Ln members get it the next time they start the pack.</source>
         <translation>
@@ -52637,6 +52584,14 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 位成员不分享崩溃信息</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Manage together</source>
+        <translation>一起管理</translation>
     </message>
     <message numerus="yes">
         <source>Push update to %Ln members</source>
@@ -52693,7 +52648,7 @@ Are you sure?</source>
         <translation>你的整合包可能仍列有私密服务器</translation>
     </message>
     <message>
-        <source>You keep %1 private now, but it was not yet when you last sent %2. Send your changes first and it is left out.</source>
+        <source>%1 is private now, but it wasn&apos;t when you last sent %2. Send your changes first to leave it out.</source>
         <translation>%1 现在是私密的，但你上次发送 %2 时还不是。先发送你的更改，它就不会包含在内。</translation>
     </message>
     <message>
@@ -52716,10 +52671,6 @@ Are you sure?</source>
         <translation>正在读取实例</translation>
     </message>
     <message>
-        <source>Could not ask Modrinth</source>
-        <translation>无法查询 Modrinth</translation>
-    </message>
-    <message>
         <source>%1 of %2 mods come from Modrinth</source>
         <translation>%2 个 Mod 中有 %1 个来自 Modrinth</translation>
     </message>
@@ -52732,16 +52683,16 @@ Are you sure?</source>
         <translation>正在将每个 Mod 与 Modrinth 比对。还没有上传任何内容。</translation>
     </message>
     <message>
-        <source>Without that, the launcher cannot tell which mods need uploading.</source>
-        <translation>没有它，启动器无法判断哪些 Mod 需要上传。</translation>
-    </message>
-    <message>
         <source>Friends download those from Modrinth. They are not uploaded.</source>
         <translation>好友会从 Modrinth 下载这些内容，不会上传。</translation>
     </message>
     <message>
         <source>Friends get Minecraft %1 set up the way you have it.</source>
         <translation>好友会得到与你设置相同的 Minecraft %1。</translation>
+    </message>
+    <message>
+        <source>Portal needs this to know which mods to upload.</source>
+        <translation>Portal 需要它来判断哪些 Mod 需要上传。</translation>
     </message>
     <message>
         <source>Everything in this instance is on Modrinth.</source>
@@ -52766,10 +52717,6 @@ Are you sure?</source>
     <message>
         <source>%1 before shrinking. They look the same in game.</source>
         <translation>压缩前 %1。在游戏中看起来一样。</translation>
-    </message>
-    <message>
-        <source>%1 as they are.</source>
-        <translation>%1，原样发送。</translation>
     </message>
     <message>
         <source>Shrink resource packs before upload</source>
@@ -52873,11 +52820,19 @@ Are you sure?</source>
             <numerusform>将上传 %Ln 个其他文件</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Couldn&apos;t check with Modrinth</source>
+        <translation>无法查询 Modrinth</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln disabled mods are left out</source>
         <translation>
             <numerusform>已排除 %Ln 个禁用的 Mod</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 in total.</source>
+        <translation>共 %1。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln config files are shared</source>
@@ -52964,8 +52919,8 @@ Are you sure?</source>
         <translation>上传完成之前，不会分享任何内容。</translation>
     </message>
     <message>
-        <source>You can close this window. The upload carries on.</source>
-        <translation>你可以关闭此窗口，上传会继续进行。</translation>
+        <source>You can close this window. The upload continues.</source>
+        <translation>你可以关闭此窗口。上传会继续进行。</translation>
     </message>
     <message>
         <source>Cancel upload</source>
@@ -53015,10 +52970,6 @@ Are you sure?</source>
         <translation>版本 %1</translation>
     </message>
     <message>
-        <source>Not shared with you any more</source>
-        <translation>已不再与你共享</translation>
-    </message>
-    <message>
         <source>Not downloaded yet</source>
         <translation>尚未下载</translation>
     </message>
@@ -53043,6 +52994,10 @@ Are you sure?</source>
     <message>
         <source>An update is waiting</source>
         <translation>有更新等待中</translation>
+    </message>
+    <message>
+        <source>No longer shared with you</source>
+        <translation>已不再与你共享</translation>
     </message>
     <message>
         <source>By %1</source>
@@ -53098,7 +53053,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Update now</source>
-        <translation>现在升级</translation>
+        <translation>立即更新</translation>
     </message>
     <message>
         <source>Open</source>
@@ -53118,48 +53073,48 @@ Are you sure?</source>
 <context>
     <name>SharedWorldAsk</name>
     <message>
-        <source>Go on without %1&apos;s evening?</source>
-        <translation>不等 %1 的进度，直接接着玩？</translation>
-    </message>
-    <message>
-        <source>Go on without this evening?</source>
-        <translation>不等这次的进度，直接接着玩？</translation>
-    </message>
-    <message>
-        <source>Somebody has %1 open, or their PC went away in the middle.</source>
-        <translation>有人正打开着“%1”，或者对方的电脑中途断开了。</translation>
-    </message>
-    <message>
-        <source>%1&apos;s PC went away while they had %2 open. What was built since is only there.</source>
-        <translation>%1 打开着“%2”时电脑断开了。此后建造的内容只在那台电脑上。</translation>
-    </message>
-    <message>
-        <source>The newest evening in %1 is only on %2&apos;s PC. What is here is %3 older.</source>
-        <translation>“%1”的最新进度只在 %2 的电脑上。这里的进度落后 %3。</translation>
-    </message>
-    <message>
-        <source>If you go on now, everybody goes on from what you have here. Theirs isn&apos;t lost: it becomes a world of their own.</source>
-        <translation>如果现在接着玩，所有人都会从你这里的进度继续。对方的进度不会丢失：它会成为对方自己的世界。</translation>
-    </message>
-    <message>
-        <source>For 30 days you can also put it back.</source>
-        <translation>30 天内你也可以将它放回。</translation>
-    </message>
-    <message>
-        <source>Wait for it</source>
-        <translation>等待</translation>
-    </message>
-    <message>
-        <source>Go on without it</source>
-        <translation>直接接着玩</translation>
-    </message>
-    <message>
         <source>Play %1 without Portal?</source>
         <translation>不通过 Portal，直接玩“%1”？</translation>
     </message>
     <message>
-        <source>Portal can&apos;t see whether somebody else is playing it. If nobody is, your evening counts like any other as soon as Portal is back. If somebody is, yours becomes a world of its own.</source>
-        <translation>Portal 看不到是否有其他人正在玩。如果没有，Portal 恢复后，你这次的进度会照常计入。如果有，你这次的进度会成为一个单独的世界。</translation>
+        <source>Continue without %1&apos;s latest save?</source>
+        <translation>不等 %1 的最新存档，直接继续？</translation>
+    </message>
+    <message>
+        <source>Continue without the latest save?</source>
+        <translation>不等最新存档，直接继续？</translation>
+    </message>
+    <message>
+        <source>Someone has %1 open, or their PC disconnected while they were playing.</source>
+        <translation>有人正打开着“%1”，或者对方在玩的时候电脑断开了连接。</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC disconnected while they had %2 open. Anything built since then is only on their PC.</source>
+        <translation>%1 打开着“%2”时电脑断开了连接。此后建造的内容只在对方的电脑上。</translation>
+    </message>
+    <message>
+        <source>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %3 older.</source>
+        <translation>“%1”的最新存档只在 %2 的电脑上。这台电脑上的存档要早 %3。</translation>
+    </message>
+    <message>
+        <source>If you continue now, everyone continues from the save on this PC. Theirs isn&apos;t lost. It becomes a separate world.</source>
+        <translation>如果现在继续，所有人都会从这台电脑上的存档继续。对方的存档不会丢失，会成为独立的世界。</translation>
+    </message>
+    <message>
+        <source>You can undo this for 30 days.</source>
+        <translation>30 天内可以撤销。</translation>
+    </message>
+    <message>
+        <source>Wait</source>
+        <translation>等待</translation>
+    </message>
+    <message>
+        <source>Continue without it</source>
+        <translation>直接继续</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t check if someone else is playing it. If no one is, your progress syncs when Portal is back online. If someone is, yours becomes a separate world.</source>
+        <translation>Portal 无法检查是否有其他人正在玩。如果没有，Portal 恢复联网后会同步你的进度。如果有，你的进度会成为独立的世界。</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -53170,62 +53125,82 @@ Are you sure?</source>
         <translation>仍然开始游戏</translation>
     </message>
     <message>
-        <source>Minecraft stopped in the middle of %1</source>
-        <translation>Minecraft 在玩“%1”的中途停止了</translation>
+        <source>Minecraft closed unexpectedly in %1</source>
+        <translation>Minecraft 在“%1”中意外关闭</translation>
     </message>
     <message>
-        <source>Use this evening, or go back to before it? If you use it, everybody goes on from it. If you go back, it stays here as a world of your own.</source>
-        <translation>采用这次的进度，还是回到这次之前？如果采用，所有人都从这里继续。如果回去，这次的进度会作为你自己的世界留在这里。</translation>
+        <source>Use this save, or go back to the one before it? If you use it, everyone continues from it. If you go back, it stays on this PC as a separate world.</source>
+        <translation>使用这个存档，还是退回到前一个存档？如果使用，所有人都会从它继续。如果退回，它会作为独立的世界留在这台电脑上。</translation>
     </message>
     <message>
-        <source>Go back to before it</source>
-        <translation>回到这次之前</translation>
+        <source>Go back</source>
+        <translation>退回</translation>
     </message>
     <message>
-        <source>Use this evening</source>
-        <translation>采用这次的进度</translation>
+        <source>Use this save</source>
+        <translation>使用这个存档</translation>
     </message>
     <message>
-        <source>Go back to an earlier evening?</source>
-        <translation>回到较早的进度？</translation>
+        <source>Restore an earlier save?</source>
+        <translation>还原较早的存档？</translation>
     </message>
     <message>
-        <source>%1 goes back to how it was %2, for everybody. The evenings after it stay on this PC for now, so you can change your mind.</source>
-        <translation>“%1”会对所有人恢复到 %2的状态。之后的进度暂时保留在这台电脑上，所以你可以改变主意。</translation>
+        <source>%1 goes back to how it was %2, for everyone. The newer saves stay on this PC for now, so you can undo this.</source>
+        <translation>“%1”会对所有人恢复到 %2的状态。较新的存档暂时保留在这台电脑上，所以你可以撤销。</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>还原</translation>
+    </message>
+    <message>
+        <source>Restore that save?</source>
+        <translation>还原那个存档？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Restore %Ln saves?</source>
+        <translation>
+            <numerusform>还原 %Ln 个存档？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 goes back to where it was before someone continued without it, for everyone. What was played since is kept too, so you can undo this.</source>
+        <translation>“%1”会对所有人恢复到有人在没有它的情况下继续之前的状态。此后玩的内容也会保留，所以你可以撤销。</translation>
+    </message>
+    <message>
+        <source>It stays on your PC as your own world. Friends who can host keep their copy, and Portal can&apos;t delete it from their PCs.</source>
+        <translation>它会作为你自己的世界留在你的电脑上。可当房主的好友会保留他们的副本，Portal 无法从他们的电脑上删除。</translation>
+    </message>
+    <message>
+        <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
+        <translation>其他人会继续玩。你可以将自己的副本保留为自己的世界，也可以删除它。</translation>
+    </message>
+    <message>
+        <source>The others keep playing without you. %1 can add you again.</source>
+        <translation>其他人会继续玩。%1 可以重新添加你。</translation>
+    </message>
+    <message>
+        <source>You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can&apos;t be undone.</source>
+        <translation>你可以将这台电脑上的副本保留为“单人游戏”中你自己的世界，也可以删除它。删除后无法撤销。</translation>
+    </message>
+    <message>
+        <source>You have the same mods, but different pack scripts and default settings, and those change the rules of the world. Portal can&apos;t copy them from another PC, so get the same version of the pack as the others.</source>
+        <translation>你的 Mod 相同，但整合包的脚本和默认设置不同，而它们会改变世界的规则。Portal 无法从其他电脑复制它们，所以要安装与其他人相同版本的整合包。</translation>
+    </message>
+    <message>
+        <source>If you changed them on purpose, you can still play, but the others need the same changes to open it.</source>
+        <translation>如果是你有意更改的，你仍然可以玩，但其他人需要同样的更改才能打开它。</translation>
+    </message>
+    <message>
+        <source>Portal checked this save and found:</source>
+        <translation>Portal 检查了这个存档，发现：</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <source>Go back to it</source>
-        <translation>回到这里</translation>
-    </message>
-    <message>
-        <source>Put that evening back?</source>
-        <translation>放回那次的进度？</translation>
-    </message>
-    <message numerus="yes">
-        <source>Put %Ln evenings back?</source>
-        <translation>
-            <numerusform>放回 %Ln 次游玩的进度？</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1 goes on from where it was before somebody went on without it, for everybody. What was played since is kept beside it in the same way, so you can change your mind.</source>
-        <translation>“%1”会对所有人恢复到有人直接接着玩之前的状态，并从那里继续。此后玩的内容会以同样的方式保留在旁边，所以你可以改变主意。</translation>
-    </message>
-    <message>
-        <source>Put back</source>
-        <translation>放回</translation>
-    </message>
-    <message>
         <source>Stop sharing %1?</source>
         <translation>停止共享“%1”？</translation>
-    </message>
-    <message>
-        <source>It stays with you as a world of your own. Friends who may carry it on keep the copy they have, and Portal can&apos;t take that back from their PCs.</source>
-        <translation>它会作为你自己的世界留下来。可以接着玩的好友会保留手中的副本，Portal 无法从他们的电脑上收回。</translation>
     </message>
     <message>
         <source>Stop sharing</source>
@@ -53236,24 +53211,12 @@ Are you sure?</source>
         <translation>退出“%1”？</translation>
     </message>
     <message>
-        <source>The others go on without you. You choose whether your copy becomes a world of your own or goes.</source>
-        <translation>其他人会继续玩下去。你可以选择让自己的副本成为你自己的世界，或将它删除。</translation>
-    </message>
-    <message>
-        <source>The others go on without you. %1 can let you in again.</source>
-        <translation>其他人会继续玩下去。%1 可以重新让你加入。</translation>
-    </message>
-    <message>
         <source>Leave</source>
         <translation>退出</translation>
     </message>
     <message>
         <source>%1 is no longer shared with you</source>
         <translation>“%1”不再与你共享</translation>
-    </message>
-    <message>
-        <source>What is on this PC is yours to keep. As a world of your own it goes to Singleplayer, and nobody else sees it. Deleting it can&apos;t be undone.</source>
-        <translation>这台电脑上的内容可以留给你。作为你自己的世界，它会出现在“单人游戏”中，其他人看不到。删除后无法撤销。</translation>
     </message>
     <message>
         <source>There is no copy of it on this PC.</source>
@@ -53264,32 +53227,16 @@ Are you sure?</source>
         <translation>删除</translation>
     </message>
     <message>
-        <source>Keep it as my own</source>
-        <translation>保留为我自己的世界</translation>
-    </message>
-    <message>
         <source>OK</source>
         <translation>确定</translation>
     </message>
     <message>
+        <source>Keep as my own world</source>
+        <translation>保留为我自己的世界</translation>
+    </message>
+    <message>
         <source>%1 needs the same pack</source>
         <translation>“%1”需要相同的整合包</translation>
-    </message>
-    <message>
-        <source>Your mods are the same, but the pack&apos;s own scripts and default settings are not, and they change the rules of the world. Portal doesn&apos;t take those from somebody&apos;s PC. Get the same version of the pack as the others.</source>
-        <translation>你的 Mod 相同，但整合包自带的脚本和默认设置不同，而它们会改变世界的规则。Portal 不会从别人的电脑上获取这些内容。安装与其他人相同版本的整合包。</translation>
-    </message>
-    <message>
-        <source>If you changed them on purpose, play it, and the others need the same to open it.</source>
-        <translation>如果是你有意更改的，就开始游戏，其他人也需要同样的更改才能打开它。</translation>
-    </message>
-    <message>
-        <source>I changed them, play</source>
-        <translation>是我改的，开始游戏</translation>
-    </message>
-    <message>
-        <source>Portal looked through this evening and found:</source>
-        <translation>Portal 检查了这次的进度，发现：</translation>
     </message>
     <message numerus="yes">
         <source>and %Ln more</source>
@@ -53301,48 +53248,12 @@ Are you sure?</source>
 <context>
     <name>SharedWorldCard</name>
     <message>
-        <source>Who is in it, and earlier evenings</source>
-        <translation>谁在其中，以及较早的进度</translation>
+        <source>Members and earlier saves</source>
+        <translation>成员和较早的存档</translation>
     </message>
 </context>
 <context>
     <name>SharedWorldDialog</name>
-    <message>
-        <source>%1 is a world you keep going together now</source>
-        <translation>“%1”现在是你们共享的世界了</translation>
-    </message>
-    <message>
-        <source>Your friend hears of it and says yes or no.</source>
-        <translation>你的好友会收到通知，可以同意或拒绝。</translation>
-    </message>
-    <message>
-        <source>Your friends hear of it and say yes or no.</source>
-        <translation>你的好友会收到通知，可以同意或拒绝。</translation>
-    </message>
-    <message>
-        <source>Keep %1 going together</source>
-        <translation>和好友一起接着玩“%1”</translation>
-    </message>
-    <message>
-        <source>%1 wants to keep %2 going with you</source>
-        <translation>%1 想和你一起接着玩“%2”</translation>
-    </message>
-    <message>
-        <source>You and your friends take turns: whoever has time opens it, the others come in, and everybody gets what was built. Only one of you has it open at a time.</source>
-        <translation>你和好友轮流来：谁有空谁打开，其他人加入，所有人都能得到建造的成果。同一时间只能有一个人打开。</translation>
-    </message>
-    <message>
-        <source>You can carry it on when nobody else is there, or only come in while somebody has it open.</source>
-        <translation>没有别人时，你可以接着玩；也可以只在有人打开时加入。</translation>
-    </message>
-    <message>
-        <source>You can come in whenever somebody has it open.</source>
-        <translation>只要有人打开着，你就能加入。</translation>
-    </message>
-    <message>
-        <source>Carry it on</source>
-        <translation>一起接着玩</translation>
-    </message>
     <message>
         <source>You get a copy of the world. It takes about %1 here.</source>
         <translation>你会得到一份世界副本。它在这里大约占用 %1。</translation>
@@ -53352,15 +53263,51 @@ Are you sure?</source>
         <translation>你会得到一份世界副本。它在这里占用的空间大约是世界大小的两倍。</translation>
     </message>
     <message>
-        <source>Only come in</source>
+        <source>%1 is now a shared world</source>
+        <translation>“%1”现在是共享世界</translation>
+    </message>
+    <message>
+        <source>Your friend can accept or decline.</source>
+        <translation>你的好友可以接受或拒绝。</translation>
+    </message>
+    <message>
+        <source>Your friends can accept or decline.</source>
+        <translation>你的好友可以接受或拒绝。</translation>
+    </message>
+    <message>
+        <source>Share %1</source>
+        <translation>共享“%1”</translation>
+    </message>
+    <message>
+        <source>%1 wants to share %2 with you</source>
+        <translation>%1 想与你共享“%2”</translation>
+    </message>
+    <message>
+        <source>You and your friends take turns hosting the world. The others join whoever has it open, and everyone gets the changes. Only one person can have it open at a time.</source>
+        <translation>你和好友轮流当这个世界的房主。有人打开它时，其他人可以加入，所有人都会获得更改。同一时间只能有一个人打开它。</translation>
+    </message>
+    <message>
+        <source>You can host it when no one else is playing, or only join when someone has it open.</source>
+        <translation>没有其他人在玩时，你可以当房主；也可以只在有人打开时加入。</translation>
+    </message>
+    <message>
+        <source>You can join whenever someone has it open.</source>
+        <translation>只要有人打开着，你就可以加入。</translation>
+    </message>
+    <message>
+        <source>Join and host</source>
+        <translation>加入并可当房主</translation>
+    </message>
+    <message>
+        <source>Only join</source>
         <translation>仅加入</translation>
     </message>
     <message>
-        <source>Nothing is kept on this PC. You join whoever has it open.</source>
-        <translation>这台电脑上不会保存任何内容。谁打开着，你就加入谁。</translation>
+        <source>You join when someone has it open. No copy is saved on this PC.</source>
+        <translation>有人打开时你可以加入。这台电脑上不会保存副本。</translation>
     </message>
     <message>
-        <source>Come in</source>
+        <source>Join</source>
         <translation>加入</translation>
     </message>
     <message>
@@ -53376,8 +53323,74 @@ Are you sure?</source>
         <translation>先在“好友”页面添加好友。只有好友才能加入世界。</translation>
     </message>
     <message>
-        <source>Who is in it</source>
-        <translation>谁在其中</translation>
+        <source>Members</source>
+        <translation>成员</translation>
+    </message>
+    <message>
+        <source>Gets a copy and can host without you</source>
+        <translation>会得到一份副本，你不在时也可以当房主</translation>
+    </message>
+    <message>
+        <source>Can join when someone has it open</source>
+        <translation>有人打开时可以加入</translation>
+    </message>
+    <message>
+        <source>No access</source>
+        <translation>无法访问</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>可加入</translation>
+    </message>
+    <message>
+        <source>Can host</source>
+        <translation>可当房主</translation>
+    </message>
+    <message>
+        <source>What %1 can do</source>
+        <translation>%1 的权限</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive so they can play while your PC is off.</source>
+        <translation>连接 Google Drive，你的电脑关机时他们也能玩。</translation>
+    </message>
+    <message>
+        <source>%1 hasn&apos;t connected Google Drive yet. Until then the world only syncs while both PCs are on.</source>
+        <translation>%1 还没有连接 Google Drive。在此之前，只有两台电脑都开着时世界才会同步。</translation>
+    </message>
+    <message>
+        <source>Saves that were left out</source>
+        <translation>未采用的存档</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln saves, the last %1</source>
+        <translation>
+            <numerusform>%Ln 个存档，最近一个：%1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>还原</translation>
+    </message>
+    <message>
+        <source>Earlier saves</source>
+        <translation>较早的存档</translation>
+    </message>
+    <message>
+        <source>Everyone who can host gets a copy of the world and can keep it. It takes about %1 more on this PC.</source>
+        <translation>所有可当房主的人都会得到一份世界副本，并且可以保留它。这台电脑上大约还需要 %1。</translation>
+    </message>
+    <message>
+        <source>Everyone who can host gets a copy of the world and can keep it.</source>
+        <translation>所有可当房主的人都会得到一份世界副本，并且可以保留它。</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>接受</translation>
+    </message>
+    <message>
+        <source>Share world</source>
+        <translation>共享世界</translation>
     </message>
     <message>
         <source>%1 (you)</source>
@@ -53388,40 +53401,12 @@ Are you sure?</source>
         <translation>还不是你的好友，所以你们无法加入彼此</translation>
     </message>
     <message>
-        <source>Gets a copy, and can open it without you</source>
-        <translation>会得到一份副本，你不在时也能打开</translation>
-    </message>
-    <message>
-        <source>Joins while somebody has it open</source>
-        <translation>有人打开着时可以加入</translation>
-    </message>
-    <message>
-        <source>Not in it</source>
-        <translation>不在其中</translation>
-    </message>
-    <message>
-        <source>May come in</source>
-        <translation>可以加入</translation>
-    </message>
-    <message>
-        <source>May carry it on</source>
-        <translation>可以接着玩</translation>
-    </message>
-    <message>
-        <source>What %1 may do</source>
-        <translation>%1 可以做什么</translation>
-    </message>
-    <message>
         <source>Add</source>
         <translation>添加</translation>
     </message>
     <message>
         <source>Add %1 as a friend</source>
         <translation>添加 %1 为好友</translation>
-    </message>
-    <message>
-        <source>With Google Drive connected, they can also play on while your PC is off.</source>
-        <translation>连接 Google Drive 后，你的电脑关机时他们也能接着玩。</translation>
     </message>
     <message>
         <source>Connect again</source>
@@ -53432,42 +53417,8 @@ Are you sure?</source>
         <translation>连接</translation>
     </message>
     <message>
-        <source>%1 hasn&apos;t connected Google Drive yet. Until then it only travels while both PCs are on.</source>
-        <translation>%1 还没有连接 Google Drive。在此之前，只有两台电脑都开着时才能传送。</translation>
-    </message>
-    <message>
-        <source>Left out when somebody went on</source>
-        <translation>有人直接接着玩时未计入的进度</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln evenings, the last %1</source>
-        <translation>
-            <numerusform>%Ln 次游玩，最近一次：%1</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Put back</source>
-        <translation>放回</translation>
-    </message>
-    <message>
-        <source>Earlier evenings</source>
-        <translation>较早的进度</translation>
-    </message>
-    <message>
         <source>%1, %2</source>
         <translation>%1，%2</translation>
-    </message>
-    <message>
-        <source>Go back to it</source>
-        <translation>回到这里</translation>
-    </message>
-    <message>
-        <source>Everybody who may carry it on gets a copy of the world, and could keep it. It takes about %1 more on this PC.</source>
-        <translation>所有可以接着玩的人都会得到一份世界副本，并且可以留下它。这台电脑上大约还需要 %1。</translation>
-    </message>
-    <message>
-        <source>Everybody who may carry it on gets a copy of the world, and could keep it.</source>
-        <translation>所有可以接着玩的人都会得到一份世界副本，并且可以留下它。</translation>
     </message>
     <message>
         <source>Stop sharing</source>
@@ -53482,20 +53433,12 @@ Are you sure?</source>
         <translation>不用了</translation>
     </message>
     <message>
-        <source>Count me in</source>
-        <translation>算我一个</translation>
-    </message>
-    <message>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
         <source>Close</source>
         <translation>关闭</translation>
-    </message>
-    <message>
-        <source>Keep it going together</source>
-        <translation>和好友一起接着玩</translation>
     </message>
 </context>
 <context>
@@ -53505,12 +53448,12 @@ Are you sure?</source>
         <translation>Minecraft %1</translation>
     </message>
     <message>
-        <source>Where do you play %1?</source>
-        <translation>在哪里玩“%1”？</translation>
+        <source>Choose an instance for %1</source>
+        <translation>为“%1”选择一个实例</translation>
     </message>
     <message>
-        <source>It runs %1. The world goes into the instance you choose. If its mods aren&apos;t the same, Portal gets them into one of its own.</source>
-        <translation>它使用 %1。世界会放入你选择的实例。如果 Mod 不同，Portal 会把它们装进一个单独的实例。</translation>
+        <source>It runs %1. The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
+        <translation>它使用 %1。世界会添加到你选择的实例。如果 Mod 不一致，Portal 会设置一个带有正确 Mod 的独立实例。</translation>
     </message>
     <message>
         <source>It runs %1, and none of your instances has that version. Portal can make one for it.</source>
@@ -53541,8 +53484,8 @@ Are you sure?</source>
         <translation>以后再说</translation>
     </message>
     <message>
-        <source>Make one for it</source>
-        <translation>为它创建一个</translation>
+        <source>Create an instance</source>
+        <translation>创建实例</translation>
     </message>
 </context>
 <context>
@@ -53552,18 +53495,18 @@ Are you sure?</source>
         <translation>出了点问题</translation>
     </message>
     <message>
-        <source>Delete %1 with the last evening in %2?</source>
-        <translation>删除 %1，连同“%2”的最新进度？</translation>
+        <source>Delete %1 and the latest save of %2?</source>
+        <translation>删除 %1 和“%2”的最新存档？</translation>
     </message>
     <message numerus="yes">
-        <source>Delete %1 with the last evening in %Ln worlds?</source>
+        <source>Delete %1 and the latest save of %Ln worlds?</source>
         <translation>
-            <numerusform>删除 %1，连同 %Ln 个世界的最新进度？</numerusform>
+            <numerusform>删除 %1 和 %Ln 个世界的最新存档？</numerusform>
         </translation>
     </message>
     <message>
-        <source>The newest evening in %1 is only on this PC. Once it&apos;s gone, your friends can only go on from an older one. It reaches them by itself while Portal is open here and one of them is online.</source>
-        <translation>“%1”的最新进度只在这台电脑上。一旦删除，你的好友只能从更早的进度接着玩。只要 Portal 在这里开着，并且有一位好友在线，它就会自动传过去。</translation>
+        <source>The latest save of %1 is only on this PC. If you delete it, your friends can only continue from an older one. It syncs while Portal is open here and one of them is online.</source>
+        <translation>“%1”的最新存档只在这台电脑上。如果删除，你的好友只能从较早的存档继续。Portal 在这里打开，并且有一位好友在线时，它就会同步。</translation>
     </message>
     <message>
         <source>Delete anyway</source>
@@ -53692,12 +53635,12 @@ Are you sure?</source>
         <translation>一个短代码，在 Microsoft 的页面上输入</translation>
     </message>
     <message>
-        <source>The code shows here. Type it in on Microsoft&apos;s page from your phone or any computer. Once it is in, your player name and skin come across and this card says who you are.</source>
-        <translation>代码会显示在这里。用手机或任意一台电脑，在 Microsoft 的页面上输入它。输入后，你的玩家名和皮肤会同步过来，这张卡片会显示你是谁。</translation>
+        <source>The code shows here. Enter it on Microsoft&apos;s page from your phone or any computer. When you&apos;re done, your player name and skin show up here.</source>
+        <translation>代码会显示在这里。用手机或任意一台电脑，在 Microsoft 的页面上输入它。完成后，你的玩家名和皮肤会显示在这里。</translation>
     </message>
     <message>
-        <source>Your browser opens the page and the code shows here, ready to copy. Once it is in, your player name and skin come across and this card says who you are.</source>
-        <translation>浏览器会打开页面，代码会显示在这里，可以直接复制。输入后，你的玩家名和皮肤会同步过来，这张卡片会显示你是谁。</translation>
+        <source>Your browser opens the page and the code shows here, ready to copy. When you&apos;re done, your player name and skin show up here.</source>
+        <translation>浏览器会打开页面，代码会显示在这里，可以直接复制。完成后，你的玩家名和皮肤会显示在这里。</translation>
     </message>
     <message>
         <source>One moment</source>
@@ -53748,16 +53691,24 @@ Are you sure?</source>
         <translation>登录没有完成</translation>
     </message>
     <message>
-        <source>Nothing was saved. Try again gets you a fresh code.</source>
-        <translation>没有保存任何内容。点击“重试”会获取新的代码。</translation>
+        <source>Nothing was saved. Try again to get a new code.</source>
+        <translation>没有保存任何内容。再试一次即可获取新的代码。</translation>
+    </message>
+    <message>
+        <source>Your Minecraft account is also your Portal account. Friends can add you by your Minecraft name, see what you play and join your worlds.</source>
+        <translation>你的 Minecraft 账户就是你的 Portal 账户。好友可以通过你的 Minecraft 名称添加你、看到你在玩什么，并加入你的世界。</translation>
+    </message>
+    <message>
+        <source>Press I&apos;ll do this later to cancel the sign-in and continue.</source>
+        <translation>点击“稍后再说”可取消登录并继续。</translation>
+    </message>
+    <message>
+        <source>You can do this later. You only need an account to play and to use the wardrobe.</source>
+        <translation>你可以稍后再登录。只有玩游戏和使用衣橱才需要账户。</translation>
     </message>
     <message>
         <source>Friends on Portal</source>
         <translation>Portal 上的好友</translation>
-    </message>
-    <message>
-        <source>Your Portal account is this Minecraft account, with nothing more to make. Friends add you by your Minecraft name, see what you play and join your worlds.</source>
-        <translation>你的 Portal 账户就是这个 Minecraft 账户，不需要再创建别的。好友可以通过你的 Minecraft 名称添加你、看到你在玩什么，并加入你的世界。</translation>
     </message>
     <message>
         <source>Portal&apos;s service knows your Minecraft name and ID and keeps your play statistics, which you and Portal&apos;s admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.</source>
@@ -53766,14 +53717,6 @@ Are you sure?</source>
     <message>
         <source>More accounts can be added later from the account button in the sidebar.</source>
         <translation>之后可以通过侧边栏中的账户按钮添加更多账户。</translation>
-    </message>
-    <message>
-        <source>Changed your mind? I&apos;ll do this later cancels the sign-in and carries on.</source>
-        <translation>改主意了？点击“稍后再说”会取消登录并继续。</translation>
-    </message>
-    <message>
-        <source>Later is fine. Creating instances, installing mods and every setting work without an account; only playing and the wardrobe wait for it.</source>
-        <translation>以后再登录也可以。创建实例、安装 Mod 和所有设置都无需账户；只有游玩和衣橱需要账户。</translation>
     </message>
 </context>
 <context>
@@ -53939,10 +53882,6 @@ Are you sure?</source>
         <translation>没有登录账户</translation>
     </message>
     <message>
-        <source>No skin on the stage</source>
-        <translation>展示台上没有皮肤</translation>
-    </message>
-    <message>
         <source>From your account</source>
         <translation>来自你的账户</translation>
     </message>
@@ -54001,6 +53940,10 @@ Are you sure?</source>
     <message>
         <source>Edit</source>
         <translation>编辑</translation>
+    </message>
+    <message>
+        <source>No skin selected</source>
+        <translation>没有选择皮肤</translation>
     </message>
     <message>
         <source>Paint on this skin</source>
@@ -54063,8 +54006,8 @@ Are you sure?</source>
         <translation>裤子</translation>
     </message>
     <message>
-        <source>Another skin is on its way to Minecraft</source>
-        <translation>另一款皮肤正在上传到 Minecraft</translation>
+        <source>Another skin change has to finish first</source>
+        <translation>需要先完成另一项皮肤更改</translation>
     </message>
     <message>
         <source>You are wearing this</source>
@@ -54305,8 +54248,8 @@ Are you sure?</source>
         <translation>最近</translation>
     </message>
     <message>
-        <source>Colors you paint with land here</source>
-        <translation>你用过的颜色会出现在这里</translation>
+        <source>Colors you use show up here</source>
+        <translation>你用过的颜色会显示在这里</translation>
     </message>
     <message>
         <source>In this skin</source>
@@ -54346,14 +54289,6 @@ Are you sure?</source>
         <translation>这个列表只留在这台电脑上。Portal 每次看到 %1 穿着一款皮肤，就会把它加进来。你个人资料上的皮肤是另一个单独的列表。</translation>
     </message>
     <message>
-        <source>Skins from before Portal kept this</source>
-        <translation>Portal 开始记录之前的皮肤</translation>
-    </message>
-    <message>
-        <source>Portal&apos;s skins folder and other launchers on this PC may have some. They come in without dates.</source>
-        <translation>Portal 的皮肤文件夹和这台电脑上的其他启动器里可能有。导入的皮肤没有日期。</translation>
-    </message>
-    <message>
         <source>Look on this PC</source>
         <translation>在这台电脑上查找</translation>
     </message>
@@ -54374,8 +54309,16 @@ Are you sure?</source>
         <translation>旧版 64×32 布局</translation>
     </message>
     <message>
-        <source>On your shelf</source>
-        <translation>已保存</translation>
+        <source>Add older skins</source>
+        <translation>添加以前的皮肤</translation>
+    </message>
+    <message>
+        <source>Portal&apos;s skins folder and other launchers on this PC may have some. They&apos;re added without dates.</source>
+        <translation>Portal 的皮肤文件夹和这台电脑上的其他启动器里可能有。它们添加后不带日期。</translation>
+    </message>
+    <message>
+        <source>In your wardrobe</source>
+        <translation>在你的衣橱中</translation>
     </message>
     <message>
         <source>Wear</source>
@@ -54406,12 +54349,12 @@ Are you sure?</source>
         <translation>离线账户在 Minecraft 服务器上没有皮肤，所以没有可保存的。切换到 Microsoft 账户，就能看到它穿过的皮肤。</translation>
     </message>
     <message>
-        <source>From now on Portal adds a skin here each time it sees %1 wearing one. Skins from before can come from this PC: Portal&apos;s skins folder and other launchers may have some.</source>
-        <translation>从现在起，Portal 每次看到 %1 穿上一款皮肤，都会把它加到这里。之前的皮肤可以从这台电脑找回：Portal 的皮肤文件夹和其他启动器里可能有。</translation>
+        <source>From now on Portal adds each skin it sees %1 wearing. You can also add older ones from Portal&apos;s skins folder and other launchers on this PC.</source>
+        <translation>从现在起，Portal 会添加它看到 %1 穿上的每款皮肤。你也可以从 Portal 的皮肤文件夹和这台电脑上的其他启动器添加以前的皮肤。</translation>
     </message>
     <message>
-        <source>Portal keeps the skins your Microsoft account wears, in a list that stays on this PC.</source>
-        <translation>Portal 会把你的 Microsoft 账户穿过的皮肤记在一个列表里，这个列表只留在这台电脑上。</translation>
+        <source>Portal saves the skins your Microsoft account wears in a list on this PC.</source>
+        <translation>Portal 会将你的 Microsoft 账户穿过的皮肤保存在这台电脑上的列表中。</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -54706,8 +54649,12 @@ Are you sure?</source>
         <translation>3D 预览</translation>
     </message>
     <message>
-        <source>Arrow keys turn the figure, plus and minus zoom, Home resets the view, F gives it the whole page.</source>
-        <translation>方向键旋转人物，加号和减号缩放，Home 重置视角，F 让它占满整个页面。</translation>
+        <source>Arrow keys turn the model, plus and minus zoom, Home resets the view, F shows it on the full page.</source>
+        <translation>方向键旋转模型，加号和减号缩放，Home 重置视角，F 全页显示。</translation>
+    </message>
+    <message>
+        <source>Show on the full page</source>
+        <translation>全页显示</translation>
     </message>
     <message>
         <source>Wearing</source>
@@ -54756,10 +54703,6 @@ Are you sure?</source>
     <message>
         <source>Back to the wardrobe</source>
         <translation>返回衣橱</translation>
-    </message>
-    <message>
-        <source>Give the figure the whole page</source>
-        <translation>让人物占满整个页面</translation>
     </message>
     <message>
         <source>Drag to turn. Scroll to zoom.</source>
@@ -54978,10 +54921,6 @@ Are you sure?</source>
         <translation>%1 的世界已对你开放</translation>
     </message>
     <message>
-        <source>%1 is in</source>
-        <translation>%1 要一起玩</translation>
-    </message>
-    <message>
         <source>%1 started playing</source>
         <translation>%1 开始游戏了</translation>
     </message>
@@ -54996,14 +54935,6 @@ Are you sure?</source>
     <message>
         <source>You are invited to a pack</source>
         <translation>你被邀请加入一个整合包</translation>
-    </message>
-    <message>
-        <source>Your world is open to them.</source>
-        <translation>对方现在可以进入你的世界。</translation>
-    </message>
-    <message>
-        <source>They are invited as soon as you open your world to friends.</source>
-        <translation>你一对好友开放世界，对方就会收到邀请。</translation>
     </message>
     <message>
         <source>, on %1</source>
@@ -55030,16 +54961,8 @@ Are you sure?</source>
         <translation>打开</translation>
     </message>
     <message>
-        <source>See who is in</source>
-        <translation>看看谁要一起玩</translation>
-    </message>
-    <message>
         <source>Not now</source>
         <translation>以后再说</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>关闭</translation>
     </message>
     <message>
         <source>Dismiss</source>
@@ -55193,14 +55116,6 @@ Are you sure?</source>
 <context>
     <name>StatsGame</name>
     <message>
-        <source>Worlds are counted by Minecraft on this PC. What you see here is also kept with your Portal account.</source>
-        <translation>世界数据由这台电脑上的 Minecraft 统计。你在这里看到的内容也会保存到你的 Portal 账户。</translation>
-    </message>
-    <message>
-        <source>Worlds are counted by Minecraft on this PC. Nothing here leaves it.</source>
-        <translation>世界数据由这台电脑上的 Minecraft 统计。这里的内容不会离开这台电脑。</translation>
-    </message>
-    <message>
         <source>In the game</source>
         <translation>游戏内</translation>
     </message>
@@ -55215,10 +55130,6 @@ Are you sure?</source>
     <message>
         <source>The worlds here could not be read</source>
         <translation>无法读取这里的世界</translation>
-    </message>
-    <message>
-        <source>Your numbers start with your next game</source>
-        <translation>你的数据会从下一次游戏开始记录</translation>
     </message>
     <message>
         <source>Minecraft may have been saving them. They are read again when the game closes.</source>
@@ -55245,8 +55156,20 @@ Are you sure?</source>
         <translation>死亡次数</translation>
     </message>
     <message>
-        <source>Not once</source>
-        <translation>一次也没有</translation>
+        <source>From Minecraft&apos;s own statistics on this PC. They&apos;re also saved to your Portal account.</source>
+        <translation>来自这台电脑上 Minecraft 自己的统计，也会保存到你的 Portal 账户。</translation>
+    </message>
+    <message>
+        <source>From Minecraft&apos;s own statistics on this PC. They aren&apos;t sent anywhere.</source>
+        <translation>来自这台电脑上 Minecraft 自己的统计，不会发送到任何地方。</translation>
+    </message>
+    <message>
+        <source>No statistics yet</source>
+        <translation>还没有统计</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>从未</translation>
     </message>
     <message>
         <source>Most often by %1, %2 times</source>
@@ -55297,8 +55220,8 @@ Are you sure?</source>
         <translation>移动方式：%1</translation>
     </message>
     <message>
-        <source>Getting around</source>
-        <translation>导航</translation>
+        <source>Travel</source>
+        <translation>移动</translation>
     </message>
     <message>
         <source>Most of all</source>
@@ -55397,12 +55320,12 @@ Are you sure?</source>
         <translation>打开 %1 的统计</translation>
     </message>
     <message>
-        <source>Played in all</source>
-        <translation>总游戏时长</translation>
-    </message>
-    <message>
         <source>Played in your library</source>
         <translation>游戏库中的总时长</translation>
+    </message>
+    <message>
+        <source>Total time played</source>
+        <translation>总游戏时长</translation>
     </message>
     <message>
         <source>Most this week</source>
@@ -55432,16 +55355,34 @@ Are you sure?</source>
         <translation>通常启动用时</translation>
     </message>
     <message>
-        <source>Quicker than it was</source>
+        <source>Faster than before</source>
         <translation>比以前快</translation>
     </message>
     <message>
-        <source>Slower than it was</source>
+        <source>Slower than before</source>
         <translation>比以前慢</translation>
     </message>
     <message>
-        <source>Steady</source>
-        <translation>保持稳定</translation>
+        <source>No change</source>
+        <translation>没有变化</translation>
+    </message>
+    <message numerus="yes">
+        <source>None in %Ln recorded games</source>
+        <translation>
+            <numerusform>在 %Ln 局有记录的游戏中没有崩溃</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The game ran normally after each one</source>
+        <translation>每次崩溃后游戏都正常运行</translation>
+    </message>
+    <message>
+        <source>The game ran normally after %1 of %2</source>
+        <translation>%2 次崩溃中，有 %1 次之后游戏正常运行</translation>
+    </message>
+    <message>
+        <source>The game hasn&apos;t run normally since</source>
+        <translation>此后游戏还没有正常运行过</translation>
     </message>
     <message>
         <source>The last %1 launches</source>
@@ -55450,24 +55391,6 @@ Are you sure?</source>
     <message>
         <source>Crashes</source>
         <translation>崩溃</translation>
-    </message>
-    <message numerus="yes">
-        <source>None in the %Ln games that say how they ended</source>
-        <translation>
-            <numerusform>在有结束记录的 %Ln 局游戏中没有崩溃</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>A clean game came after each</source>
-        <translation>每次崩溃后都正常游玩过</translation>
-    </message>
-    <message>
-        <source>A clean game came after %1 of %2</source>
-        <translation>%2 次崩溃中有 %1 次之后正常游玩过</translation>
-    </message>
-    <message>
-        <source>No clean game since</source>
-        <translation>此后还没有正常游玩过</translation>
     </message>
     <message>
         <source>Mods last changed</source>
@@ -55503,12 +55426,12 @@ Are you sure?</source>
         <translation>过滤器</translation>
     </message>
     <message>
-        <source>Nothing counted yet</source>
-        <translation>还没有统计数据</translation>
-    </message>
-    <message>
         <source>Nothing matches</source>
         <translation>没有匹配项</translation>
+    </message>
+    <message>
+        <source>No statistics yet</source>
+        <translation>还没有统计</translation>
     </message>
     <message>
         <source>%1, %2, from %3</source>
@@ -55551,10 +55474,6 @@ Are you sure?</source>
         <translation>所有世界都已读取</translation>
     </message>
     <message>
-        <source>Your numbers start with your next game</source>
-        <translation>你的数据会从下一次游戏开始记录</translation>
-    </message>
-    <message>
         <source>How much and when you play, and what you do in each world, show up here.</source>
         <translation>你玩了多久、什么时候玩，以及在每个世界里做了什么，都会显示在这里。</translation>
     </message>
@@ -55565,10 +55484,6 @@ Are you sure?</source>
     <message>
         <source>Make an instance</source>
         <translation>创建实例</translation>
-    </message>
-    <message>
-        <source>Play time is not being kept, so new games are not counted here. Settings can turn it back on.</source>
-        <translation>游戏时长没有在记录，所以新的游戏不会计入这里。可以在设置中重新开启。</translation>
     </message>
     <message>
         <source>The play history could not be read, so days before now are missing.</source>
@@ -55590,6 +55505,14 @@ Are you sure?</source>
         <source>%1 last week</source>
         <translation>上周 %1</translation>
     </message>
+    <message>
+        <source>No statistics yet</source>
+        <translation>还没有统计</translation>
+    </message>
+    <message>
+        <source>Play time tracking is off, so new games aren&apos;t counted. You can turn it on in Settings.</source>
+        <translation>游戏时长记录已关闭，所以新的游戏不会计入。你可以在“设置”中开启。</translation>
+    </message>
     <message numerus="yes">
         <source>days</source>
         <translation>
@@ -55605,16 +55528,16 @@ Are you sure?</source>
         <translation>最佳 %1</translation>
     </message>
     <message>
-        <source>Your best yet</source>
-        <translation>你的最佳纪录</translation>
-    </message>
-    <message>
         <source>Longest session</source>
         <translation>最长游戏时段</translation>
     </message>
     <message>
-        <source>Your life in Minecraft</source>
-        <translation>你的 Minecraft 人生</translation>
+        <source>Your best streak</source>
+        <translation>你的最长连续纪录</translation>
+    </message>
+    <message>
+        <source>Your Minecraft history</source>
+        <translation>你的 Minecraft 历程</translation>
     </message>
     <message>
         <source>Since %1</source>
@@ -55665,8 +55588,8 @@ Are you sure?</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <source>%1 played before Portal noted versions is left out.</source>
-        <translation>Portal 开始记录版本之前玩的 %1 未计入。</translation>
+        <source>Doesn&apos;t include %1 played before Portal tracked versions.</source>
+        <translation>不包含 Portal 开始记录版本之前玩的 %1。</translation>
     </message>
     <message>
         <source>Loaders</source>
@@ -55856,14 +55779,6 @@ Are you sure?</source>
         <translation>崩溃了</translation>
     </message>
     <message>
-        <source>%1: %2, then a game closed cleanly</source>
-        <translation>%1：%2，之后有一局正常结束</translation>
-    </message>
-    <message>
-        <source>%1: %2, no clean game since</source>
-        <translation>%1：%2，此后还没有正常游玩过</translation>
-    </message>
-    <message>
         <source>%1: %2</source>
         <translation>%1：%2</translation>
     </message>
@@ -55884,8 +55799,8 @@ Are you sure?</source>
         <translation>已崩溃</translation>
     </message>
     <message>
-        <source>Crashed, a clean game after</source>
-        <translation>已崩溃，之后正常游玩过</translation>
+        <source>Crashed, then ran normally</source>
+        <translation>已崩溃，之后正常运行</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods added</source>
@@ -55898,6 +55813,14 @@ Are you sure?</source>
         <translation>
             <numerusform>崩溃 %Ln 次</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1: %2, then the game ran normally</source>
+        <translation>%1：%2，之后游戏正常运行</translation>
+    </message>
+    <message>
+        <source>%1: %2, hasn&apos;t run normally since</source>
+        <translation>%1：%2，此后还没有正常运行过</translation>
     </message>
     <message numerus="yes">
         <source>%Ln updated</source>
@@ -55965,22 +55888,6 @@ Are you sure?</source>
         <translation>
             <numerusform>年前</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>%1 billion</source>
-        <translation>%1 十亿</translation>
-    </message>
-    <message>
-        <source>%1 million</source>
-        <translation>%1 百万</translation>
-    </message>
-    <message>
-        <source>billion</source>
-        <translation>十亿</translation>
-    </message>
-    <message>
-        <source>million</source>
-        <translation>百万</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -56101,10 +56008,6 @@ Are you sure?</source>
         <translation>使用次数</translation>
     </message>
     <message>
-        <source>Worn out</source>
-        <translation>损坏次数</translation>
-    </message>
-    <message>
         <source>Picked up</source>
         <translation>拾起数量</translation>
     </message>
@@ -56141,8 +56044,8 @@ Are you sure?</source>
         <translation>水面行走</translation>
     </message>
     <message>
-        <source>Under water</source>
-        <translation>水下行走</translation>
+        <source>Broken</source>
+        <translation>损坏次数</translation>
     </message>
     <message>
         <source>Flying</source>
@@ -56357,32 +56260,32 @@ Are you sure?</source>
         <translation>Portal 无法统计此版本在服务器上的游戏内数据。这台电脑上的世界仍会计入。</translation>
     </message>
     <message>
-        <source>Servers are counted by Portal&apos;s helper while you play as %1, in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet.</source>
-        <translation>以 %1 身份游玩时，在经过测试的 Minecraft 版本中，服务器数据由 Portal 的助手统计。无法统计时，实例中会有说明。暂不统计 Realms。</translation>
+        <source>To count servers, use a Portal account with Keep my play statistics turned on.</source>
+        <translation>要统计服务器，使用开启了“保留我的游戏统计”的 Portal 账户。</translation>
     </message>
     <message>
-        <source>Servers are counted by Portal&apos;s helper in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet.</source>
-        <translation>在经过测试的 Minecraft 版本中，服务器数据由 Portal 的助手统计。无法统计时，实例中会有说明。暂不统计 Realms。</translation>
+        <source>To count servers, turn on Keep my play statistics.</source>
+        <translation>要统计服务器，开启“保留我的游戏统计”。</translation>
+    </message>
+    <message>
+        <source>Portal counts servers while you play as %1. Realms aren&apos;t counted yet.</source>
+        <translation>你以 %1 的身份游玩时，Portal 会统计服务器。暂不统计 Realms。</translation>
+    </message>
+    <message>
+        <source>Portal counts servers too. Realms aren&apos;t counted yet.</source>
+        <translation>Portal 也会统计服务器。暂不统计 Realms。</translation>
+    </message>
+    <message>
+        <source>Portal counts servers while you play as %1, in the Minecraft versions it was tested with. Instances where it doesn&apos;t work say so. Realms aren&apos;t counted yet.</source>
+        <translation>你以 %1 的身份游玩时，Portal 会在经过测试的 Minecraft 版本中统计服务器。无法统计的实例会有说明。暂不统计 Realms。</translation>
+    </message>
+    <message>
+        <source>Portal counts servers in the Minecraft versions it was tested with. Instances where it doesn&apos;t work say so. Realms aren&apos;t counted yet.</source>
+        <translation>Portal 会在经过测试的 Minecraft 版本中统计服务器。无法统计的实例会有说明。暂不统计 Realms。</translation>
     </message>
     <message>
         <source>Servers are not counted: this instance starts without the Portal agent.</source>
         <translation>不统计服务器：这个实例启动时没有加载 Portal 代理。</translation>
-    </message>
-    <message>
-        <source>Servers are counted with a Portal account that keeps your play statistics.</source>
-        <translation>需要一个保留游戏统计的 Portal 账户才会统计服务器。</translation>
-    </message>
-    <message>
-        <source>Servers are counted while Keep my play statistics is on.</source>
-        <translation>开启“保留我的游戏统计”时才会统计服务器。</translation>
-    </message>
-    <message>
-        <source>Servers are counted by Portal&apos;s helper while you play as %1. Realms are not counted yet.</source>
-        <translation>以 %1 身份游玩时，服务器数据由 Portal 的助手统计。暂不统计 Realms。</translation>
-    </message>
-    <message>
-        <source>Servers are counted by Portal&apos;s helper. Realms are not counted yet.</source>
-        <translation>服务器数据由 Portal 的助手统计。暂不统计 Realms。</translation>
     </message>
 </context>
 <context>
@@ -56604,16 +56507,8 @@ Are you sure?</source>
         <translation>你关注的创作者</translation>
     </message>
     <message>
-        <source>Small sets that belong together, each put together by hand.</source>
-        <translation>搭配得当的小合集，每一个都由人工挑选。</translation>
-    </message>
-    <message>
         <source>From the last eight weeks</source>
         <translation>最近八周的合集</translation>
-    </message>
-    <message>
-        <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who is here.</source>
-        <translation>新发布会显示在“发现”的首页和你的通知中。只有你能看到这里有谁。</translation>
     </message>
     <message>
         <source>1 project</source>
@@ -56648,8 +56543,16 @@ Are you sure?</source>
         <translation>将 %2 个中的 %1 个添加到实例</translation>
     </message>
     <message>
-        <source>A modpack makes an instance of its own</source>
-        <translation>整合包会创建自己的实例</translation>
+        <source>Small collections picked by hand.</source>
+        <translation>人工挑选的小合集。</translation>
+    </message>
+    <message>
+        <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who you follow.</source>
+        <translation>新发布会显示在“发现”的首页和你的通知中。只有你能看到自己关注了谁。</translation>
+    </message>
+    <message>
+        <source>Modpacks install as their own instance</source>
+        <translation>整合包会安装为独立的实例</translation>
     </message>
     <message>
         <source>In your favorites</source>
@@ -56708,20 +56611,36 @@ Are you sure?</source>
         <translation>举报此合集？</translation>
     </message>
     <message>
-        <source>Portal&apos;s team looks at its name, its words and its cover. Whoever made it is not told who reported it.</source>
-        <translation>Portal 团队会查看它的名称、文字和封面。制作者不会知道是谁举报的。</translation>
+        <source>Portal staff will check its name, text and cover. The person who made it isn&apos;t told who reported it.</source>
+        <translation>Portal 工作人员会检查它的名称、文字和封面。制作者不会知道是谁举报的。</translation>
     </message>
     <message>
-        <source>Thank you. It will be looked at</source>
-        <translation>谢谢，我们会查看</translation>
+        <source>Thanks. Portal staff will check it</source>
+        <translation>谢谢。Portal 工作人员会检查它</translation>
+    </message>
+    <message>
+        <source>You don&apos;t follow anyone yet</source>
+        <translation>你还没有关注任何人</translation>
+    </message>
+    <message>
+        <source>Open a pack or mod you like, select its author and follow them. Their new releases show up here.</source>
+        <translation>打开你喜欢的整合包或 Mod，选择它的作者并关注。他们的新发布会显示在这里。</translation>
+    </message>
+    <message>
+        <source>The person who made it may have deleted it.</source>
+        <translation>可能已被制作者删除。</translation>
+    </message>
+    <message>
+        <source>The front page changes every day. You can still find it with search.</source>
+        <translation>首页每天都会变化。你仍然可以通过搜索找到它。</translation>
+    </message>
+    <message>
+        <source>The site had an error. Try again in a few minutes.</source>
+        <translation>网站出现错误。几分钟后再试。</translation>
     </message>
     <message>
         <source>That did not work</source>
         <translation>出了点问题</translation>
-    </message>
-    <message>
-        <source>You follow nobody yet</source>
-        <translation>你还没有关注任何人</translation>
     </message>
     <message>
         <source>Nothing from earlier weeks yet</source>
@@ -56752,28 +56671,12 @@ Are you sure?</source>
         <translation>无法加载此页面</translation>
     </message>
     <message>
-        <source>Open a pack or mod you like, press its maker&apos;s name and follow them. What they make next finds you.</source>
-        <translation>打开你喜欢的整合包或 Mod，按下作者的名字并关注。他们之后的新作品会来找你。</translation>
-    </message>
-    <message>
         <source>They may have closed their account on the site.</source>
         <translation>对方可能已在网站上注销账户。</translation>
     </message>
     <message>
-        <source>The front page is new every day. What was here is still in the search.</source>
-        <translation>发现首页每天都会更新。之前显示的内容仍可通过搜索找到。</translation>
-    </message>
-    <message>
-        <source>Whoever made it may have taken it back.</source>
-        <translation>可能是制作者把它撤下了。</translation>
-    </message>
-    <message>
         <source>Check your connection and try again.</source>
         <translation>检查网络连接后重试。</translation>
-    </message>
-    <message>
-        <source>The site answered with an error. It usually clears up within minutes.</source>
-        <translation>网站返回了错误。通常几分钟内就会恢复。</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -57591,10 +57494,6 @@ Are you sure?</source>
         <translation>云同步服务</translation>
     </message>
     <message>
-        <source>A move was cut off</source>
-        <translation>移动被中断了</translation>
-    </message>
-    <message>
         <source>Moving your instances</source>
         <translation>正在移动你的实例</translation>
     </message>
@@ -57619,10 +57518,6 @@ Are you sure?</source>
         <translation>Portal 在复制时关闭了。它们仍在旧文件夹中，没有删除任何内容。</translation>
     </message>
     <message>
-        <source>Taking the copy back. Your instances stay where they were.</source>
-        <translation>正在撤回副本。你的实例保持原位。</translation>
-    </message>
-    <message>
         <source>Portal copies every file, compares the copy with the original, and only then starts using it. Nothing is removed from the old folder.</source>
         <translation>Portal 会复制每个文件，将副本与原文件比对，确认无误后才开始使用。旧文件夹中的内容不会被删除。</translation>
     </message>
@@ -57631,8 +57526,16 @@ Are you sure?</source>
         <translation>从现在起 Portal 使用新文件夹。旧副本仍然保留：确认一切就绪后再删除它。</translation>
     </message>
     <message>
-        <source>Only files that are still what Portal copied are removed.</source>
-        <translation>只会删除与 Portal 复制时相同的文件。</translation>
+        <source>The move was interrupted</source>
+        <translation>移动被中断了</translation>
+    </message>
+    <message>
+        <source>Removing the copy. Your instances stay where they were.</source>
+        <translation>正在移除副本。你的实例保持原位。</translation>
+    </message>
+    <message>
+        <source>Only files that haven&apos;t changed since Portal copied them are removed.</source>
+        <translation>只会移除 Portal 复制后没有更改过的文件。</translation>
     </message>
     <message>
         <source>%1 Your instances are still in the old folder, and nothing was removed.</source>
@@ -57723,7 +57626,7 @@ Are you sure?</source>
         <translation>以后再说</translation>
     </message>
     <message>
-        <source>Go on</source>
+        <source>Continue</source>
         <translation>继续</translation>
     </message>
     <message>
@@ -57803,7 +57706,7 @@ Are you sure?</source>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>无法解析包清单：
+        <translation>无法解析整合包清单：
 </translation>
     </message>
     <message>
@@ -57888,8 +57791,8 @@ inheritsFrom is missing</source>
         <translation>添加到测试版 %1</translation>
     </message>
     <message>
-        <source>Everybody who tries it gets these. The pack stays as it is.</source>
-        <translation>所有试用测试版的人都会得到这些。整合包保持不变。</translation>
+        <source>Everyone testing it gets these. The pack stays as it is.</source>
+        <translation>所有参与测试的人都会得到这些。整合包保持不变。</translation>
     </message>
     <message>
         <source>Looking at your files</source>
@@ -57900,8 +57803,8 @@ inheritsFrom is missing</source>
         <translation>这里与测试版没有区别。在此实例中添加、更新或关闭一个 Mod，然后再回来。</translation>
     </message>
     <message>
-        <source>Not on Modrinth, so it can&apos;t come along: %1</source>
-        <translation>不在 Modrinth 上，所以无法一起加入：%1</translation>
+        <source>Not on Modrinth, so it can&apos;t be added: %1</source>
+        <translation>不在 Modrinth 上，所以无法添加：%1</translation>
     </message>
     <message>
         <source>Close</source>
@@ -57933,16 +57836,16 @@ inheritsFrom is missing</source>
         <translation>来自 %1</translation>
     </message>
     <message>
-        <source>From somebody you don&apos;t know</source>
+        <source>From someone you don&apos;t know</source>
         <translation>来自你不认识的人</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
     </message>
     <message>
         <source>Not now</source>
         <translation>以后再说</translation>
-    </message>
-    <message>
-        <source>Get them</source>
-        <translation>获取</translation>
     </message>
 </context>
 <context>
@@ -58142,24 +58045,8 @@ Are you sure?</source>
         <translation>%1 想加入你的世界</translation>
     </message>
     <message>
-        <source>You have not added them on this PC, so Portal asks you once. Let in, they come in without asking from then on.</source>
-        <translation>你不是在这台电脑上添加对方的，所以 Portal 会问你一次。允许进入后，对方以后无需请求即可进入。</translation>
-    </message>
-    <message>
-        <source>They come into the world you are playing now. You can send them away at any time.</source>
-        <translation>对方会进入你正在玩的世界。你随时可以请对方离开。</translation>
-    </message>
-    <message>
-        <source>Let in</source>
-        <translation>允许进入</translation>
-    </message>
-    <message>
         <source>Not now</source>
         <translation>以后再说</translation>
-    </message>
-    <message>
-        <source>%1 is told that now is not a good time</source>
-        <translation>已告诉 %1 现在不方便</translation>
     </message>
     <message>
         <source>Minecraft</source>
@@ -58206,36 +58093,12 @@ Are you sure?</source>
         <translation>正在寻找对方的世界。</translation>
     </message>
     <message>
-        <source>They were asked to let you in. The answer comes from their Portal.</source>
-        <translation>已请求对方让你进入。回复会来自对方的 Portal。</translation>
-    </message>
-    <message>
-        <source>Setting up a direct line between your two PCs. On it, each of you can see the other&apos;s internet address.</source>
-        <translation>正在你们两台电脑之间建立直连。连接后，你们都能看到对方的网络地址。</translation>
-    </message>
-    <message>
-        <source>The world only takes a game with the same mods, so Portal compares them first. The way in stays open for half an hour.</source>
-        <translation>只有 Mod 相同的游戏才能进入这个世界，所以 Portal 会先进行比对。入口会保持开放半小时。</translation>
-    </message>
-    <message>
         <source>%1 is already running. In Multiplayer, choose Direct Connection and paste this address.</source>
         <translation>%1 已在运行。在“多人游戏”中选择“直接连接”，然后粘贴这个地址。</translation>
     </message>
     <message>
         <source>The game opens and joins by itself. Nothing to type.</source>
         <translation>游戏会自动打开并加入，无需输入任何内容。</translation>
-    </message>
-    <message>
-        <source>Your game is still open, and so is the way back. In Multiplayer, choose Direct Connection and paste this address.</source>
-        <translation>你的游戏仍开着，也还可以回去。在“多人游戏”中选择“直接连接”，然后粘贴这个地址。</translation>
-    </message>
-    <message>
-        <source>If the game loses the world, the address below still leads there.</source>
-        <translation>如果游戏丢失了这个世界，下面的地址仍然能通往那里。</translation>
-    </message>
-    <message>
-        <source>Something went wrong on the way.</source>
-        <translation>连接途中出了问题。</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -58262,20 +58125,12 @@ Are you sure?</source>
         <translation>取消</translation>
     </message>
     <message>
-        <source>Closes the line to %1. The game shows that the connection was lost.</source>
-        <translation>断开与 %1 的连接。游戏会显示连接已丢失。</translation>
-    </message>
-    <message>
-        <source>Keep it for later</source>
-        <translation>留着以后再说</translation>
-    </message>
-    <message>
         <source>%1 invites you to a pack</source>
         <translation>%1 邀请你加入整合包</translation>
     </message>
     <message>
         <source>%1 invites you to their world</source>
-        <translation>%1 邀请你进入他们的世界</translation>
+        <translation>来自 %1 的世界邀请</translation>
     </message>
     <message>
         <source>%1. It is added to your library as a new instance.</source>
@@ -58284,10 +58139,6 @@ Are you sure?</source>
     <message>
         <source>A pack they share</source>
         <translation>对方分享的整合包</translation>
-    </message>
-    <message>
-        <source>%1. Shared packs come through Modrinth, so getting it asks you to sign in there.</source>
-        <translation>%1。共享整合包通过 Modrinth 提供，获取时需要登录 Modrinth。</translation>
     </message>
     <message>
         <source>They are playing now</source>
@@ -58314,60 +58165,20 @@ Are you sure?</source>
         <translation>你的世界</translation>
     </message>
     <message>
-        <source>Nobody can join. Friends do not see that it could be joined, and nobody can ask.</source>
-        <translation>没有人可以加入。好友看不到这个世界可以加入，也没有人能请求。</translation>
-    </message>
-    <message>
-        <source>Friends you added on this PC come in without asking. Anybody else on your list asks once.</source>
-        <translation>你在这台电脑上添加的好友无需请求即可进入。列表中的其他人需要请求一次。</translation>
-    </message>
-    <message>
-        <source>Friends can ask to come in. A yes counts until you leave this world.</source>
-        <translation>好友可以请求进来。同意后，在你离开这个世界之前一直有效。</translation>
-    </message>
-    <message>
         <source>connecting</source>
         <translation>正在连接</translation>
-    </message>
-    <message>
-        <source>getting the mods, %1%</source>
-        <translation>正在获取 Mod，%1%</translation>
-    </message>
-    <message>
-        <source>looking at the mods</source>
-        <translation>正在查看 Mod</translation>
-    </message>
-    <message>
-        <source>left the world, can come back</source>
-        <translation>已离开世界，可以再回来</translation>
     </message>
     <message>
         <source>starting the game</source>
         <translation>正在启动游戏</translation>
     </message>
     <message>
+        <source>left the world, can rejoin</source>
+        <translation>已离开世界，可以重新加入</translation>
+    </message>
+    <message>
         <source>%1, %2</source>
         <translation>%1，%2</translation>
-    </message>
-    <message>
-        <source>Friends can&apos;t come into your worlds right now</source>
-        <translation>好友现在无法进入你的世界</translation>
-    </message>
-    <message>
-        <source>The file of Portal that opens a world to friends is missing or was changed, so your game starts without it. Your worlds are fine, and you can still join friends.</source>
-        <translation>Portal 用来向好友开放世界的文件丢失或被改动，所以你的游戏启动时没有加载它。你的世界没有问题，你也仍然可以加入好友。</translation>
-    </message>
-    <message>
-        <source>Install Portal again to bring it back.</source>
-        <translation>重新安装 Portal 即可恢复。</translation>
-    </message>
-    <message>
-        <source>When you are done playing, close Minecraft and repair Portal to bring it back.</source>
-        <translation>玩完之后，关闭 Minecraft 并修复 Portal 即可恢复。</translation>
-    </message>
-    <message>
-        <source>Repairing Portal brings it back. Portal closes while it works.</source>
-        <translation>修复 Portal 即可恢复。修复期间 Portal 会关闭。</translation>
     </message>
     <message>
         <source>Repair Portal</source>
@@ -58377,11 +58188,75 @@ Are you sure?</source>
         <source>Who can join</source>
         <translation>谁可以加入</translation>
     </message>
+    <message>
+        <source>You haven&apos;t added them on this PC, so Portal asks you once. If you let them in, they can join without asking from then on.</source>
+        <translation>你没有在这台电脑上添加对方，所以 Portal 会询问你一次。允许后，对方以后无需请求即可加入。</translation>
+    </message>
+    <message>
+        <source>They&apos;ll join the world you&apos;re playing now. You can remove them at any time.</source>
+        <translation>对方会加入你正在玩的世界。你可以随时移除对方。</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>接受</translation>
+    </message>
+    <message>
+        <source>Tells %1 that now isn&apos;t a good time</source>
+        <translation>告诉 %1 现在不方便</translation>
+    </message>
+    <message>
+        <source>They need to accept your request.</source>
+        <translation>需要对方接受你的请求。</translation>
+    </message>
+    <message>
+        <source>Connecting your two PCs directly. Each of you can see the other&apos;s internet address.</source>
+        <translation>正在直接连接你们的两台电脑。你们都能看到对方的网络地址。</translation>
+    </message>
+    <message>
+        <source>You need the same mods to join, so Portal checks them first. You have half an hour to join.</source>
+        <translation>需要相同的 Mod 才能加入，所以 Portal 会先检查它们。你有半小时的时间加入。</translation>
+    </message>
+    <message>
+        <source>Your game is still open. To go back, choose Direct Connection in Multiplayer and paste this address.</source>
+        <translation>你的游戏仍开着。要回去，在“多人游戏”中选择“直接连接”，然后粘贴这个地址。</translation>
+    </message>
+    <message>
+        <source>If you lose the connection, use this address to join again.</source>
+        <translation>如果连接断开，用这个地址重新加入。</translation>
+    </message>
+    <message>
+        <source>Something went wrong.</source>
+        <translation>出了点问题。</translation>
+    </message>
+    <message>
+        <source>Disconnects you from %1&apos;s world.</source>
+        <translation>断开你与 %1 的世界的连接。</translation>
+    </message>
+    <message>
+        <source>Save for later</source>
+        <translation>留到以后</translation>
+    </message>
+    <message>
+        <source>%1. Shared packs use Modrinth, so you need to sign in there to get it.</source>
+        <translation>%1。共享整合包使用 Modrinth，所以需要在那里登录才能获取。</translation>
+    </message>
     <message numerus="yes">
         <source>%1, with %Ln friends in it</source>
         <translation>
             <numerusform>%1，有 %Ln 位好友在其中</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Friends can&apos;t join or ask to join.</source>
+        <translation>好友无法加入，也无法请求加入。</translation>
+    </message>
+    <message>
+        <source>Friends you added on this PC can join without asking. Other friends have to ask once.</source>
+        <translation>你在这台电脑上添加的好友无需请求即可加入。其他好友需要请求一次。</translation>
+    </message>
+    <message>
+        <source>Friends can ask to join. If you accept, they can rejoin until you leave this world.</source>
+        <translation>好友可以请求加入。接受后，在你离开这个世界之前，对方可以重新加入。</translation>
     </message>
     <message>
         <source>Who can join your world</source>
@@ -58400,20 +58275,48 @@ Are you sure?</source>
         <translation>好友</translation>
     </message>
     <message>
-        <source>Send away</source>
-        <translation>请其离开</translation>
+        <source>downloading mods, %1%</source>
+        <translation>正在下载 Mod，%1%</translation>
     </message>
     <message>
-        <source>Closes the line to %1. They can ask again.</source>
+        <source>checking mods</source>
+        <translation>正在检查 Mod</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Disconnects %1. They can ask to join again.</source>
         <translation>断开与 %1 的连接。对方可以再次请求。</translation>
     </message>
     <message>
-        <source>Send %1 away</source>
-        <translation>请 %1 离开</translation>
+        <source>Remove %1 from your world</source>
+        <translation>将 %1 从你的世界中移除</translation>
     </message>
     <message>
-        <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Nothing about the world is sent to Portal.</source>
-        <translation>加入的好友会直接连接到这台电脑，所以你们能看到彼此的网络地址。世界的任何内容都不会发送给 Portal。</translation>
+        <source>Friends who join connect directly to this PC, so you can see each other&apos;s internet address.</source>
+        <translation>加入的好友会直接连接到这台电脑，所以你们能看到彼此的网络地址。</translation>
+    </message>
+    <message>
+        <source>Friends can&apos;t join your worlds right now</source>
+        <translation>好友现在无法加入你的世界</translation>
+    </message>
+    <message>
+        <source>The Portal file that lets friends join is missing or was changed, so your game starts without it. You can still join friends.</source>
+        <translation>让好友加入所需的 Portal 文件丢失或被更改，所以你的游戏启动时没有加载它。你仍然可以加入好友。</translation>
+    </message>
+    <message>
+        <source>Reinstall Portal to fix it.</source>
+        <translation>重新安装 Portal 即可修复。</translation>
+    </message>
+    <message>
+        <source>When you&apos;re done playing, close Minecraft and repair Portal to fix it.</source>
+        <translation>玩完之后，关闭 Minecraft 并修复 Portal 即可解决。</translation>
+    </message>
+    <message>
+        <source>Repair Portal to fix it. Portal closes while it&apos;s being repaired.</source>
+        <translation>修复 Portal 即可解决。修复期间 Portal 会关闭。</translation>
     </message>
 </context>
 <context>
@@ -58443,7 +58346,15 @@ Are you sure?</source>
         <translation>搜索或跳转到任意内容</translation>
     </message>
     <message>
-        <source>What is installed still plays. Opens the connection check.</source>
+        <source>The internet isn&apos;t responding</source>
+        <translation>网络没有响应</translation>
+    </message>
+    <message>
+        <source>%1. You can still play what&apos;s installed.</source>
+        <translation>%1。已安装的内容仍然可以玩。</translation>
+    </message>
+    <message>
+        <source>You can still play what&apos;s installed. Opens the connection check.</source>
         <translation>已安装的内容仍然可以玩。打开网络连接检查。</translation>
     </message>
     <message>
@@ -58497,14 +58408,6 @@ Are you sure?</source>
     <message>
         <source>This network wants you to sign in first</source>
         <translation>这个网络需要先登录</translation>
-    </message>
-    <message>
-        <source>The internet does not answer</source>
-        <translation>网络没有响应</translation>
-    </message>
-    <message>
-        <source>%1. What is installed still plays.</source>
-        <translation>%1。已安装的内容仍然可以玩。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln jobs running</source>
@@ -58584,65 +58487,6 @@ Are you sure?</source>
     <message>
         <source>I trust this modpack and wish to proceed regardless</source>
         <translation>我信任这个整合包，无论如何都要继续</translation>
-    </message>
-</context>
-<context>
-    <name>UpForGame</name>
-    <message>
-        <source>%1 and %2</source>
-        <translation>%1 和 %2</translation>
-    </message>
-    <message>
-        <source>%1 and %2 others</source>
-        <translation>%1 和另外 %2 人</translation>
-    </message>
-    <message>
-        <source>%1 is in</source>
-        <translation>%1 要一起玩</translation>
-    </message>
-    <message>
-        <source>%1 are in</source>
-        <translation>%1 要一起玩</translation>
-    </message>
-    <message>
-        <source>You are up for %1</source>
-        <translation>你在找人玩 %1</translation>
-    </message>
-    <message>
-        <source>You are up for a game</source>
-        <translation>你在找人一起玩</translation>
-    </message>
-    <message>
-        <source>They are invited by themselves as soon as you open your world to friends.</source>
-        <translation>你一对好友开放世界，就会自动邀请对方。</translation>
-    </message>
-    <message>
-        <source>Your friends see it here until %1.</source>
-        <translation>在 %1 之前，好友都能在这里看到。</translation>
-    </message>
-    <message>
-        <source>Take it back</source>
-        <translation>撤回</translation>
-    </message>
-    <message>
-        <source>%1 is up for %2</source>
-        <translation>%1 在找人玩 %2</translation>
-    </message>
-    <message>
-        <source>%1 is up for a game</source>
-        <translation>%1 在找人一起玩</translation>
-    </message>
-    <message>
-        <source>They know you are in. Their invite shows up here.</source>
-        <translation>对方知道算你一个了。对方的邀请会显示在这里。</translation>
-    </message>
-    <message>
-        <source>Until %1</source>
-        <translation>到 %1 为止</translation>
-    </message>
-    <message>
-        <source>I&apos;m in</source>
-        <translation>算我一个</translation>
     </message>
 </context>
 <context>
@@ -59399,20 +59243,12 @@ Are you sure?</source>
 <context>
     <name>WardrobePage</name>
     <message>
-        <source>Nothing to paste as a skin</source>
-        <translation>没有可以粘贴为皮肤的内容</translation>
-    </message>
-    <message>
         <source>Copy a 64 by 64 PNG, a link to one, or a player name first.</source>
         <translation>先复制一张 64×64 的 PNG、它的链接或一个玩家名。</translation>
     </message>
     <message>
         <source>Sign in to wear outfits</source>
         <translation>登录后才能穿戴装扮</translation>
-    </message>
-    <message>
-        <source>The outfit is on the stage so you can look at it.</source>
-        <translation>装扮已放到展示台上，方便你查看。</translation>
     </message>
     <message>
         <source>Its picture was deleted from this PC.</source>
@@ -59431,10 +59267,6 @@ Are you sure?</source>
         <translation>登录后才能穿戴皮肤</translation>
     </message>
     <message>
-        <source>The skin is on the stage so you can look at it.</source>
-        <translation>皮肤已放到展示台上，方便你查看。</translation>
-    </message>
-    <message>
         <source>Saved to your skins as %1</source>
         <translation>已保存到你的皮肤，名为 %1</translation>
     </message>
@@ -59451,20 +59283,8 @@ Are you sure?</source>
         <translation>无法打开 %1</translation>
     </message>
     <message>
-        <source>Your changes to %1 are back</source>
-        <translation>你对 %1 的更改已恢复</translation>
-    </message>
-    <message>
         <source>They are not saved yet.</source>
         <translation>它们还没有保存。</translation>
-    </message>
-    <message>
-        <source>Your changes to %1 are kept</source>
-        <translation>你对 %1 的更改已保留</translation>
-    </message>
-    <message>
-        <source>They were not saved yet.</source>
-        <translation>它们之前没有保存。</translation>
     </message>
     <message>
         <source>%1 was not saved</source>
@@ -59485,14 +59305,6 @@ Are you sure?</source>
     <message>
         <source>Minecraft shows it the next time you join a world.</source>
         <translation>下次加入世界时，Minecraft 就会显示它。</translation>
-    </message>
-    <message>
-        <source>That skin was not put on</source>
-        <translation>这款皮肤没有穿上</translation>
-    </message>
-    <message>
-        <source>%1 was not put on</source>
-        <translation>%1 没有穿上</translation>
     </message>
     <message>
         <source>The texture was not replaced</source>
@@ -59627,10 +59439,6 @@ Are you sure?</source>
         <translation>保存这套造型</translation>
     </message>
     <message>
-        <source>Keep the skin, arm style and cape on the stage as an outfit</source>
-        <translation>将展示台上的皮肤、手臂样式和披风保存为装扮</translation>
-    </message>
-    <message>
         <source>Name this outfit</source>
         <translation>为这套装扮命名</translation>
     </message>
@@ -59641,6 +59449,10 @@ Are you sure?</source>
     <message>
         <source>Filter skins</source>
         <translation>筛选皮肤</translation>
+    </message>
+    <message>
+        <source>Add or remove favorite</source>
+        <translation>收藏或取消收藏</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -59693,10 +59505,6 @@ Are you sure?</source>
     <message>
         <source>A picture, a link or a name</source>
         <translation>图片、链接或名称</translation>
-    </message>
-    <message>
-        <source>Skins other launchers keep here</source>
-        <translation>其他启动器保存在这里的皮肤</translation>
     </message>
     <message>
         <source>No skins in the wardrobe</source>
@@ -59803,14 +59611,6 @@ Are you sure?</source>
         <translation>保存对 %1 的更改？</translation>
     </message>
     <message>
-        <source>You painted on this skin and have not saved it. Leaving now throws the changes away.</source>
-        <translation>你在这款皮肤上画了东西但还没保存。现在离开会丢弃这些更改。</translation>
-    </message>
-    <message>
-        <source>Throw away</source>
-        <translation>丢弃</translation>
-    </message>
-    <message>
         <source>Keep editing</source>
         <translation>继续编辑</translation>
     </message>
@@ -59823,10 +59623,6 @@ Are you sure?</source>
     <message>
         <source>Show favorites only</source>
         <translation>仅显示收藏</translation>
-    </message>
-    <message>
-        <source>Favorite, or not</source>
-        <translation>收藏或取消收藏</translation>
     </message>
     <message>
         <source>No favorites yet</source>
@@ -59878,17 +59674,65 @@ Are you sure?</source>
             <numerusform>已从历史记录中移除 %Ln 款皮肤</numerusform>
         </translation>
     </message>
+    <message>
+        <source>No skin to paste</source>
+        <translation>没有可粘贴的皮肤</translation>
+    </message>
+    <message>
+        <source>You can still preview the outfit.</source>
+        <translation>你仍然可以预览这套装扮。</translation>
+    </message>
+    <message>
+        <source>You can still preview the skin.</source>
+        <translation>你仍然可以预览这款皮肤。</translation>
+    </message>
+    <message>
+        <source>Your changes to %1 were restored</source>
+        <translation>你对 %1 的更改已恢复</translation>
+    </message>
+    <message>
+        <source>You have unsaved changes to %1</source>
+        <translation>你对 %1 有未保存的更改</translation>
+    </message>
+    <message>
+        <source>Portal closed before they were saved.</source>
+        <translation>Portal 在保存它们之前关闭了。</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change to that skin</source>
+        <translation>无法更换为那款皮肤</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t change to %1</source>
+        <translation>无法更换为 %1</translation>
+    </message>
+    <message>
+        <source>Save this skin, arm style and cape as an outfit</source>
+        <translation>将此皮肤、手臂样式和披风保存为装扮</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln skins picked</source>
         <translation>
             <numerusform>已选择 %Ln 款皮肤</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Skins saved by other launchers</source>
+        <translation>其他启动器保存的皮肤</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln outfits use this skin and are deleted with it.</source>
         <translation>
             <numerusform>%Ln 套装扮使用了这款皮肤，会随它一起删除。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>You have unsaved changes to this skin. They&apos;re lost if you leave now.</source>
+        <translation>你对这款皮肤有未保存的更改。现在离开会丢失这些更改。</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>放弃</translation>
     </message>
     <message numerus="yes">
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
@@ -59940,7 +59784,7 @@ Are you sure?</source>
         <translation>CurseForge 页面</translation>
     </message>
     <message>
-        <source>%1, let go to start</source>
+        <source>%1, drop to start</source>
         <translation>%1，松开即可开始</translation>
     </message>
 </context>
@@ -59987,7 +59831,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The list of the world&apos;s files makes no sense.</source>
-        <translation>世界的文件列表内容有误。</translation>
+        <translation>世界的文件列表有错误。</translation>
     </message>
     <message>
         <source>The list of the world&apos;s files can&apos;t be read.</source>
@@ -60026,7 +59870,7 @@ Are you sure?</source>
         <translation>无法创建存放世界副本的文件夹。</translation>
     </message>
     <message>
-        <source>The world is too big to be kept with friends.</source>
+        <source>The world is too big to be shared with friends.</source>
         <translation>世界太大，无法与好友共享。</translation>
     </message>
     <message>
@@ -60055,7 +59899,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What the world says about itself (level.dat) can&apos;t be read.</source>
-        <translation>无法读取世界自身的信息（level.dat）。</translation>
+        <translation>无法读取世界的基本信息（level.dat）。</translation>
     </message>
     <message>
         <source>%1 was in the world before and is gone.</source>
@@ -60121,10 +59965,6 @@ Are you sure?</source>
         <translation>目前无法读取 Portal 关于这个世界的记录。</translation>
     </message>
     <message>
-        <source>The worlds of this instance are on another drive than the instance, so this one can&apos;t be kept with friends.</source>
-        <translation>此实例的世界与实例不在同一个磁盘上，所以无法与好友共享这个世界。</translation>
-    </message>
-    <message>
         <source>The first copy of the world isn&apos;t complete.</source>
         <translation>世界的第一份副本不完整。</translation>
     </message>
@@ -60133,20 +59973,36 @@ Are you sure?</source>
         <translation>世界不在此实例的世界中。</translation>
     </message>
     <message>
-        <source>Portal can&apos;t write its note about this world.</source>
-        <translation>Portal 无法写入关于这个世界的记录。</translation>
+        <source>Portal can&apos;t save its data about this world.</source>
+        <translation>Portal 无法保存关于这个世界的数据。</translation>
+    </message>
+    <message>
+        <source>The last session isn&apos;t saved yet.</source>
+        <translation>上次游玩还没有保存。</translation>
+    </message>
+    <message>
+        <source>The latest save of this world isn&apos;t on this PC yet.</source>
+        <translation>这台电脑上还没有这个世界的最新存档。</translation>
+    </message>
+    <message>
+        <source>The world can&apos;t be saved because another program has its folder open.</source>
+        <translation>无法保存这个世界，因为有其他程序正打开着它的文件夹。</translation>
+    </message>
+    <message>
+        <source>The save this session started from is missing, so Portal can&apos;t check whether everything is there.</source>
+        <translation>这次游玩所基于的存档不见了，所以 Portal 无法检查内容是否齐全。</translation>
+    </message>
+    <message>
+        <source>That save of the world isn&apos;t on this PC.</source>
+        <translation>这台电脑上没有这个世界的那个存档。</translation>
     </message>
     <message>
         <source>The folder of this world isn&apos;t where Portal left it.</source>
         <translation>这个世界的文件夹不在 Portal 原来存放的位置。</translation>
     </message>
     <message>
-        <source>The evening before isn&apos;t put away yet.</source>
-        <translation>上一次的进度还没有保存好。</translation>
-    </message>
-    <message>
-        <source>The newest state of the world isn&apos;t on this PC yet.</source>
-        <translation>这台电脑上还没有世界的最新状态。</translation>
+        <source>The worlds of this instance are on another drive than the instance, so this one can&apos;t be shared with friends.</source>
+        <translation>此实例的世界与实例不在同一个磁盘上，所以无法与好友共享这个世界。</translation>
     </message>
     <message>
         <source>The world can&apos;t be put into Minecraft&apos;s list. Something has its folder open.</source>
@@ -60159,18 +60015,6 @@ Are you sure?</source>
     <message>
         <source>An old folder of this world is in the way.</source>
         <translation>这个世界的旧文件夹挡在那里。</translation>
-    </message>
-    <message>
-        <source>The world can&apos;t be put away. Something has its folder open.</source>
-        <translation>无法保存这个世界。有程序正打开着它的文件夹。</translation>
-    </message>
-    <message>
-        <source>The state this evening began with is gone, so Portal can&apos;t tell whether everything is there.</source>
-        <translation>这次开始时的状态已不存在，所以 Portal 无法判断内容是否齐全。</translation>
-    </message>
-    <message>
-        <source>That state of the world isn&apos;t on this PC.</source>
-        <translation>这台电脑上没有世界的那个状态。</translation>
     </message>
     <message>
         <source>The world is still open in Minecraft.</source>
@@ -60451,20 +60295,20 @@ Do you wish to proceed?</source>
 <context>
     <name>WorldMap</name>
     <message>
-        <source>Below the place where you came into this world</source>
-        <translation>你进入这个世界时所在位置的下方</translation>
-    </message>
-    <message>
         <source>The middle of the End</source>
         <translation>末地的中心</translation>
     </message>
     <message>
-        <source>Where you came into this world</source>
-        <translation>你进入这个世界时的位置</translation>
+        <source>World spawn, as a position in the Nether</source>
+        <translation>世界出生点在下界中的对应位置</translation>
     </message>
     <message>
-        <source>The same place as where you came into this world</source>
-        <translation>与你进入这个世界时的位置相同</translation>
+        <source>World spawn</source>
+        <translation>世界出生点</translation>
+    </message>
+    <message>
+        <source>The same position as the world spawn</source>
+        <translation>与世界出生点的位置相同</translation>
     </message>
     <message>
         <source>Map of %1</source>
@@ -60475,7 +60319,7 @@ Do you wish to proceed?</source>
         <translation>地图</translation>
     </message>
     <message>
-        <source>The heaviest places are in the list beside it</source>
+        <source>The largest areas are in the list beside it</source>
         <translation>占用最多的位置在旁边的列表中</translation>
     </message>
 </context>
@@ -60657,20 +60501,8 @@ Do you wish to proceed?</source>
         <translation>正在查看世界</translation>
     </message>
     <message>
-        <source>This world is not there any more</source>
-        <translation>这个世界已不存在</translation>
-    </message>
-    <message>
-        <source>No land here yet</source>
-        <translation>这里还没有地形</translation>
-    </message>
-    <message>
         <source>Its folder was moved or deleted.</source>
         <translation>它的文件夹已被移动或删除。</translation>
-    </message>
-    <message>
-        <source>Minecraft makes the land when somebody goes there.</source>
-        <translation>有人走到那里时，Minecraft 才会生成地形。</translation>
     </message>
     <message>
         <source>Land</source>
@@ -60685,16 +60517,8 @@ Do you wish to proceed?</source>
         <translation>大小</translation>
     </message>
     <message>
-        <source>Where the size is</source>
-        <translation>空间占用的分布</translation>
-    </message>
-    <message>
         <source>Time</source>
         <translation>时间</translation>
-    </message>
-    <message>
-        <source>Where Minecraft noted that somebody was near, and for how long</source>
-        <translation>Minecraft 记录的有人在附近的位置和时长</translation>
     </message>
     <message>
         <source>small</source>
@@ -60721,14 +60545,6 @@ Do you wish to proceed?</source>
         <translation>无法读取</translation>
     </message>
     <message>
-        <source>no time noted</source>
-        <translation>没有时间记录</translation>
-    </message>
-    <message>
-        <source>All of it</source>
-        <translation>全部</translation>
-    </message>
-    <message>
         <source>Closer</source>
         <translation>放大</translation>
     </message>
@@ -60737,8 +60553,36 @@ Do you wish to proceed?</source>
         <translation>缩小</translation>
     </message>
     <message>
-        <source>Portal is packing this world tighter. The map goes on when that is done.</source>
-        <translation>Portal 正在压缩这个世界的空隙。完成后会继续绘制地图。</translation>
+        <source>World not found</source>
+        <translation>找不到世界</translation>
+    </message>
+    <message>
+        <source>Nothing generated here yet</source>
+        <translation>这里还没有生成任何内容</translation>
+    </message>
+    <message>
+        <source>Minecraft generates the land when a player goes there.</source>
+        <translation>玩家走到那里时，Minecraft 才会生成地形。</translation>
+    </message>
+    <message>
+        <source>How much space each area takes up</source>
+        <translation>每个区域占用的空间</translation>
+    </message>
+    <message>
+        <source>How long players have spent in each area</source>
+        <translation>玩家在每个区域停留的时长</translation>
+    </message>
+    <message>
+        <source>no time recorded</source>
+        <translation>没有时间记录</translation>
+    </message>
+    <message>
+        <source>Show the whole map</source>
+        <translation>显示整张地图</translation>
+    </message>
+    <message>
+        <source>Portal is packing this world. The map continues when that&apos;s done.</source>
+        <translation>Portal 正在压缩这个世界。完成后会继续绘制地图。</translation>
     </message>
     <message>
         <source>Minecraft has this world open. This is the map from last time.</source>
@@ -60793,8 +60637,12 @@ Do you wish to proceed?</source>
         <translation>打开文件夹</translation>
     </message>
     <message>
-        <source>What it is</source>
-        <translation>组成内容</translation>
+        <source>By type</source>
+        <translation>按类型</translation>
+    </message>
+    <message>
+        <source>Largest areas</source>
+        <translation>最大的区域</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -60819,10 +60667,6 @@ Do you wish to proceed?</source>
     <message>
         <source>Show it on the map</source>
         <translation>在地图上显示</translation>
-    </message>
-    <message>
-        <source>Heaviest places</source>
-        <translation>占用最多的位置</translation>
     </message>
     <message>
         <source>Still reading. A heavier one may turn up.</source>
@@ -60874,8 +60718,8 @@ Do you wish to proceed?</source>
         <translation>箱子中：%1</translation>
     </message>
     <message>
-        <source>carried: %1</source>
-        <translation>携带：%1</translation>
+        <source>in your inventory: %1</source>
+        <translation>物品栏中：%1</translation>
     </message>
     <message>
         <source>creatures: %1</source>
@@ -60954,34 +60798,12 @@ Do you wish to proceed?</source>
         <translation>游戏没有完成保存</translation>
     </message>
     <message>
-        <source>So what you carry and the land could not be compared afterwards.</source>
-        <translation>所以之后无法比对你携带的物品和地形。</translation>
-    </message>
-    <message>
-        <source>What you carry could not be compared</source>
-        <translation>无法比对你携带的物品</translation>
-    </message>
-    <message>
         <source>The game&apos;s own file about you could not be read afterwards.</source>
         <translation>之后无法读取游戏保存的关于你的文件。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln stacks you carry are gone</source>
-        <translation>
-            <numerusform>你携带的 %Ln 组物品不见了</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Some of what you carry is gone</source>
-        <translation>你携带的部分物品不见了</translation>
     </message>
     <message>
         <source>The game did not say which.</source>
         <translation>游戏没有说明是哪些。</translation>
-    </message>
-    <message>
-        <source>You still have everything you carry</source>
-        <translation>你携带的所有物品都还在</translation>
     </message>
     <message numerus="yes">
         <source>All %Ln stacks, your armor and your ender chest included.</source>
@@ -61032,21 +60854,43 @@ Do you wish to proceed?</source>
         <translation>你的世界中有些内容不属于 Portal 认识的任何 Mod</translation>
     </message>
     <message>
-        <source>It goes by %1. Portal can&apos;t tell which mod that is, or whether it survives.</source>
-        <translation>它的名称是 %1。Portal 无法判断是哪个 Mod，也无法判断它能否保留。</translation>
-    </message>
-    <message>
         <source>Some mod files could not be read</source>
         <translation>无法读取部分 Mod 文件</translation>
     </message>
     <message>
-        <source>Nobody says whether %1 fits this version</source>
-        <translation>没有信息说明 %1 是否适合此版本</translation>
+        <source>So your inventory and the terrain couldn&apos;t be compared.</source>
+        <translation>所以无法比对你的物品栏和地形。</translation>
+    </message>
+    <message>
+        <source>Your inventory couldn&apos;t be compared</source>
+        <translation>无法比对你的物品栏</translation>
     </message>
     <message numerus="yes">
-        <source>Nobody says whether %Ln mods fit this version</source>
+        <source>%Ln stacks are missing from your inventory</source>
         <translation>
-            <numerusform>没有信息说明 %Ln 个 Mod 是否适合此版本</numerusform>
+            <numerusform>你的物品栏中少了 %Ln 组物品</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some items in your inventory are missing</source>
+        <translation>你的物品栏中少了一些物品</translation>
+    </message>
+    <message>
+        <source>Your inventory is unchanged</source>
+        <translation>你的物品栏没有变化</translation>
+    </message>
+    <message>
+        <source>Its ID is %1. Portal can&apos;t tell which mod that is, or whether it stays.</source>
+        <translation>它的 ID 是 %1。Portal 无法判断是哪个 Mod，也无法判断它能否保留。</translation>
+    </message>
+    <message>
+        <source>It isn&apos;t known whether %1 works with this version</source>
+        <translation>不确定 %1 是否兼容此版本</translation>
+    </message>
+    <message numerus="yes">
+        <source>It isn&apos;t known whether %Ln mods work with this version</source>
+        <translation>
+            <numerusform>不确定 %Ln 个 Mod 是否兼容此版本</numerusform>
         </translation>
     </message>
     <message>
@@ -61143,7 +60987,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Only you can download it for this version, and your world has something from it. Get it, leave it in your downloads, and try again.</source>
-        <translation>它适用于此版本的文件需要你手动下载，而你的世界中有来自它的内容。下载后留在你的下载文件夹中，然后重试。</translation>
+        <translation>这个版本的文件只能由你自己下载，而你的世界里有它的内容。下载后把文件留在下载文件夹中，然后重试。</translation>
     </message>
     <message>
         <source>Only you can download them for this version, and your world has something from them. Get them, leave them in your downloads, and try again.</source>
@@ -61193,7 +61037,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Something is being installed. Try it once that is done.</source>
-        <translation>正在安装内容。完成后再试。</translation>
+        <translation>有内容正在安装。安装完成后再试。</translation>
     </message>
     <message>
         <source>Sign in first. Minecraft only starts for someone who has it.</source>
@@ -61271,47 +61115,13 @@ Do you wish to proceed?</source>
         <translation>需要手动下载</translation>
     </message>
     <message>
-        <source>Doesn&apos;t survive</source>
-        <translation>无法保留</translation>
-    </message>
-    <message>
-        <source>Survives</source>
-        <translation>能保留</translation>
-    </message>
-    <message>
-        <source>Can&apos;t be told</source>
-        <translation>无法判断</translation>
-    </message>
-    <message>
         <source>Makes no difference</source>
         <translation>没有影响</translation>
-    </message>
-    <message>
-        <source>The instance runs another version by now, so this no longer holds.</source>
-        <translation>实例现在使用的是另一个版本，所以此结果已不适用。</translation>
-    </message>
-    <message>
-        <source>Its mods have changed since, so try it again before you rely on this.</source>
-        <translation>它的 Mod 之后有变化，所以在以此为准之前，再试运行一次。</translation>
-    </message>
-    <message>
-        <source>Try it again before you change for real.</source>
-        <translation>正式更换前再试运行一次。</translation>
-    </message>
-    <message>
-        <source>You played the world since, so try it again before you rely on this.</source>
-        <translation>之后你又玩过这个世界，所以在以此为准之前，再试运行一次。</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods get the versions they were tried with.</source>
         <translation>
             <numerusform>%Ln 个 Mod 会使用试运行时的版本。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln more come along, because they need them.</source>
-        <translation>
-            <numerusform>还会加入 %Ln 个 Mod，因为它们需要这些 Mod。</numerusform>
         </translation>
     </message>
     <message>
@@ -61349,18 +61159,6 @@ Do you wish to proceed?</source>
         <translation>正在 %2 上试运行“%1”</translation>
     </message>
     <message>
-        <source>Portal copies the world and your mods, opens the copy in the new version for half a minute and tells you what survived. Your own world is only read.</source>
-        <translation>Portal 会复制世界和你的 Mod，在新版本中打开副本半分钟，然后告诉你哪些内容能保留。你自己的世界只会被读取。</translation>
-    </message>
-    <message>
-        <source>This is a copy. You can close this and do something else in Portal; the bell tells you when it is done.</source>
-        <translation>这是一份副本。你可以关闭此窗口，在 Portal 中做别的事；完成后铃铛会通知你。</translation>
-    </message>
-    <message>
-        <source>The test did not get to an answer</source>
-        <translation>试运行没有得出结果</translation>
-    </message>
-    <message>
         <source>Another world is being tried on %1</source>
         <translation>另一个世界正在 %1 上试运行</translation>
     </message>
@@ -61373,12 +61171,58 @@ Do you wish to proceed?</source>
         <translation>正在查找整合包的更新版本</translation>
     </message>
     <message>
-        <source>The newest version of the pack, for Minecraft %1. The mods you added yourself come along.</source>
-        <translation>整合包的最新版本，适用于 Minecraft %1。你自己添加的 Mod 会一起过来。</translation>
+        <source>Lost</source>
+        <translation>丢失</translation>
     </message>
     <message>
-        <source>The newest version of the pack. The mods you added yourself come along.</source>
-        <translation>整合包的最新版本。你自己添加的 Mod 会一起过来。</translation>
+        <source>Stays</source>
+        <translation>保留</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>未知</translation>
+    </message>
+    <message>
+        <source>The instance is on another version now, so this result is out of date.</source>
+        <translation>实例现在使用的是另一个版本，所以此结果已过时。</translation>
+    </message>
+    <message>
+        <source>Its mods have changed since this test. Try again before you change the version.</source>
+        <translation>它的 Mod 在这次测试后有变化。更改版本前再试一次。</translation>
+    </message>
+    <message>
+        <source>This test is old. Try again before you change the version.</source>
+        <translation>这次测试已经过时。更改版本前再试一次。</translation>
+    </message>
+    <message>
+        <source>You&apos;ve played the world since this test. Try again before you change the version.</source>
+        <translation>这次测试后你又玩过这个世界。更改版本前再试一次。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more are added, because those need them.</source>
+        <translation>
+            <numerusform>还会添加 %Ln 个 Mod，因为前面的 Mod 需要它们。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal copies the world and your mods, opens the copy in the new version for half a minute and shows what still works. Your own world isn&apos;t changed.</source>
+        <translation>Portal 会复制世界和你的 Mod，在新版本中打开副本半分钟，然后显示哪些内容仍然可用。你自己的世界不会改变。</translation>
+    </message>
+    <message>
+        <source>This is a copy. You can close this and keep using Portal. You&apos;ll get a notification when it&apos;s done.</source>
+        <translation>这是一份副本。你可以关闭此窗口并继续使用 Portal。完成后你会收到通知。</translation>
+    </message>
+    <message>
+        <source>The test couldn&apos;t finish</source>
+        <translation>测试无法完成</translation>
+    </message>
+    <message>
+        <source>The newest version of the pack, for Minecraft %1. The mods you added yourself are included.</source>
+        <translation>整合包的最新版本，适用于 Minecraft %1。包含你自己添加的 Mod。</translation>
+    </message>
+    <message>
+        <source>The newest version of the pack. The mods you added yourself are included.</source>
+        <translation>整合包的最新版本。包含你自己添加的 Mod。</translation>
     </message>
     <message>
         <source>You have the newest version of the pack, so there is nothing to try yet.</source>
@@ -61433,8 +61277,56 @@ Do you wish to proceed?</source>
         <translation>%1。</translation>
     </message>
     <message>
-        <source>Minecraft opens by itself, without sound, and closes again. Leave its window alone. It does not count as playing, and friends do not see it.</source>
-        <translation>Minecraft 会自动打开，没有声音，然后自动关闭。不要操作它的窗口。这不会计入游戏时长，好友也看不到。</translation>
+        <source>Minecraft opens without sound and closes again by itself. Don&apos;t use its window. This doesn&apos;t count as play time, and friends don&apos;t see it.</source>
+        <translation>Minecraft 会在没有声音的情况下打开，然后自动关闭。不要操作它的窗口。这不会计入游戏时长，好友也看不到。</translation>
+    </message>
+    <message>
+        <source>Checking the world</source>
+        <translation>正在检查世界</translation>
+    </message>
+    <message>
+        <source>Answer in its window. Your choice only affects the copy.</source>
+        <translation>在它的窗口中回应。你的选择只会影响副本。</translation>
+    </message>
+    <message>
+        <source>The mods weren&apos;t updated</source>
+        <translation>这些 Mod 没有更新</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods weren&apos;t updated</source>
+        <translation>
+            <numerusform>%Ln 个 Mod 没有更新</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The instance is on the new version. Update the mods before you open a world in it, or everything your worlds have from them is lost. The backups are made.</source>
+        <translation>实例已换到新版本。打开其中的世界前先更新这些 Mod，否则你的世界会丢失来自它们的所有内容。备份已完成。</translation>
+    </message>
+    <message>
+        <source>Updating them</source>
+        <translation>正在更新它们</translation>
+    </message>
+    <message>
+        <source>Update them</source>
+        <translation>更新它们</translation>
+    </message>
+    <message>
+        <source>Portal backs up the world before changing the version. That backup is the only way back to %1.</source>
+        <translation>更改版本前，Portal 会备份世界。这份备份是回到 %1 的唯一方法。</translation>
+    </message>
+    <message numerus="yes">
+        <source>This changes the whole instance, including %Ln other worlds that weren&apos;t tested. The backups are the only way back to %1.</source>
+        <translation>
+            <numerusform>这会更改整个实例，包括其他 %Ln 个没有测试过的世界。这些备份是回到 %1 的唯一方法。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Updating the mods</source>
+        <translation>正在更新 Mod</translation>
+    </message>
+    <message>
+        <source>Change version</source>
+        <translation>更改版本</translation>
     </message>
     <message>
         <source>Copying the world</source>
@@ -61451,10 +61343,6 @@ Do you wish to proceed?</source>
     <message>
         <source>Opening the copy</source>
         <translation>正在打开副本</translation>
-    </message>
-    <message>
-        <source>In the world, looking around</source>
-        <translation>已进入世界，正在四处查看</translation>
     </message>
     <message>
         <source>Closing it and comparing</source>
@@ -61477,32 +61365,6 @@ Do you wish to proceed?</source>
         <translation>Minecraft 可能在询问什么</translation>
     </message>
     <message>
-        <source>Look at its window and answer there. Whatever you pick, it is only the copy.</source>
-        <translation>查看它的窗口并在那里回应。无论选择什么，都只影响副本。</translation>
-    </message>
-    <message>
-        <source>The mods did not come along</source>
-        <translation>这些 Mod 没有一起过来</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods did not come along</source>
-        <translation>
-            <numerusform>%Ln 个 Mod 没有一起过来</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>The instance is on the new version. Bring them before you open a world in it, or what your worlds have from them is lost. The backups are made.</source>
-        <translation>实例已换到新版本。打开世界前先把这些 Mod 带过来，否则世界中来自它们的内容会丢失。备份已完成。</translation>
-    </message>
-    <message>
-        <source>Bringing them</source>
-        <translation>正在带过来</translation>
-    </message>
-    <message>
-        <source>Bring them</source>
-        <translation>带过来</translation>
-    </message>
-    <message>
         <source>I&apos;ll do it myself</source>
         <translation>我自己来</translation>
     </message>
@@ -61521,16 +61383,6 @@ Do you wish to proceed?</source>
     <message>
         <source>Tried on %1, %2.</source>
         <translation>已在 %1 上试运行，%2。</translation>
-    </message>
-    <message>
-        <source>Changing for real backs the world up first. That backup is the only way back to %1.</source>
-        <translation>正式更换前会先备份世界。要回到 %1，只能靠这份备份。</translation>
-    </message>
-    <message numerus="yes">
-        <source>Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.</source>
-        <translation>
-            <numerusform>正式更换会改变整个实例，包括其他 %Ln 个没有试运行过的世界。要回到 %1，只能靠这些备份。</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>Back up the other %Ln worlds too</source>
@@ -61567,16 +61419,8 @@ Do you wish to proceed?</source>
         <translation>正在备份</translation>
     </message>
     <message>
-        <source>Bringing the mods</source>
-        <translation>正在把 Mod 带过来</translation>
-    </message>
-    <message>
         <source>Changing</source>
         <translation>正在更换</translation>
-    </message>
-    <message>
-        <source>Change for real</source>
-        <translation>正式更换</translation>
     </message>
     <message>
         <source>Try it</source>
@@ -61585,12 +61429,6 @@ Do you wish to proceed?</source>
 </context>
 <context>
     <name>WorldWords</name>
-    <message numerus="yes">
-        <source>%Ln evenings</source>
-        <translation>
-            <numerusform>%Ln 次游玩</numerusform>
-        </translation>
-    </message>
     <message>
         <source>today at %1</source>
         <translation>今天 %1</translation>
@@ -61600,80 +61438,20 @@ Do you wish to proceed?</source>
         <translation>明天 %1</translation>
     </message>
     <message>
-        <source>%1 wants to keep it going with you</source>
-        <translation>%1 想和你一起接着玩</translation>
-    </message>
-    <message>
-        <source>One step is missing to carry it on</source>
-        <translation>还差一步就能接着玩</translation>
-    </message>
-    <message>
-        <source>Its instance isn&apos;t here any more</source>
-        <translation>它的实例已不在这里</translation>
-    </message>
-    <message>
-        <source>Not in any instance here yet</source>
-        <translation>还不在这里的任何实例中</translation>
-    </message>
-    <message>
         <source>It&apos;s free</source>
         <translation>现在可以玩</translation>
-    </message>
-    <message>
-        <source>On its way to you, %1%</source>
-        <translation>正在传送给你，%1%</translation>
-    </message>
-    <message>
-        <source>On its way to you</source>
-        <translation>正在传送给你</translation>
-    </message>
-    <message>
-        <source>The newest evening is in Google Drive</source>
-        <translation>最新进度在 Google Drive 中</translation>
-    </message>
-    <message>
-        <source>The newest evening is on %1&apos;s PC</source>
-        <translation>最新进度在 %1 的电脑上</translation>
-    </message>
-    <message>
-        <source>The newest evening isn&apos;t here yet</source>
-        <translation>最新进度还没有传到这里</translation>
     </message>
     <message>
         <source>%1 is playing it</source>
         <translation>%1 正在玩</translation>
     </message>
     <message>
-        <source>Somebody is playing it</source>
-        <translation>有人正在玩</translation>
-    </message>
-    <message>
-        <source>%1&apos;s PC went away in the middle</source>
-        <translation>%1 的电脑中途断开了</translation>
-    </message>
-    <message>
         <source>Open on your other PC</source>
         <translation>已在你的另一台电脑上打开</translation>
     </message>
     <message>
-        <source>You&apos;re in it</source>
-        <translation>你正在其中</translation>
-    </message>
-    <message>
         <source>Getting it ready</source>
         <translation>正在准备</translation>
-    </message>
-    <message>
-        <source>Putting your evening away</source>
-        <translation>正在保存你的进度</translation>
-    </message>
-    <message>
-        <source>Your evening is safe on this PC</source>
-        <translation>你的进度已安全保存在这台电脑上</translation>
-    </message>
-    <message>
-        <source>Minecraft stopped in the middle</source>
-        <translation>Minecraft 中途停止了</translation>
     </message>
     <message>
         <source>Nobody has it open</source>
@@ -61684,10 +61462,6 @@ Do you wish to proceed?</source>
         <translation>Portal 已离线</translation>
     </message>
     <message>
-        <source>The folder of your evening is gone</source>
-        <translation>这次进度的文件夹不见了</translation>
-    </message>
-    <message>
         <source>Something is wrong with its folder</source>
         <translation>它的文件夹有问题</translation>
     </message>
@@ -61696,72 +61470,142 @@ Do you wish to proceed?</source>
         <translation>不再共享</translation>
     </message>
     <message>
-        <source>On its way to %1, %2</source>
-        <translation>正在传送给 %1，%2</translation>
-    </message>
-    <message>
-        <source>On its way to %1</source>
-        <translation>正在传送给 %1</translation>
-    </message>
-    <message>
-        <source>Your Google Drive is full, so friends can play on only while your PC is on</source>
-        <translation>你的 Google Drive 已满，所以只有你的电脑开着时，好友才能接着玩</translation>
-    </message>
-    <message>
-        <source>Your Google account may not share files, so friends can play on only while your PC is on</source>
-        <translation>你的 Google 账户可能不允许共享文件，所以只有你的电脑开着时，好友才能接着玩</translation>
-    </message>
-    <message>
-        <source>On its way to your Google Drive, %1</source>
-        <translation>正在传送到你的 Google Drive，%1</translation>
-    </message>
-    <message>
-        <source>On its way to your Google Drive</source>
-        <translation>正在传送到你的 Google Drive</translation>
-    </message>
-    <message>
-        <source>It was deleted or moved. Everything up to the evening before is safe</source>
-        <translation>它被删除或移动了。上一次为止的进度都安全</translation>
-    </message>
-    <message>
-        <source>With Google Drive you can play it while everybody else is away</source>
-        <translation>连接 Google Drive 后，其他人都不在时你也能玩</translation>
-    </message>
-    <message>
         <source>The others get it when Portal is back online</source>
         <translation>Portal 恢复联网后，其他人就会收到</translation>
-    </message>
-    <message>
-        <source>Come in as soon as somebody opens it</source>
-        <translation>有人打开后就可以加入</translation>
     </message>
     <message>
         <source>You and %1 aren&apos;t friends on Portal yet</source>
         <translation>你和 %1 还不是 Portal 好友</translation>
     </message>
     <message>
-        <source>You can go on without it from %1</source>
-        <translation>%1 起可以直接接着玩</translation>
-    </message>
-    <message>
-        <source>Your PC gets the key once a friend who has it is online with you</source>
-        <translation>拥有密钥的好友与你同时在线时，你的电脑就会得到密钥</translation>
-    </message>
-    <message>
-        <source>You appear offline, so nobody&apos;s PC was asked for it</source>
-        <translation>你显示为离线，所以没有向任何人的电脑请求它</translation>
-    </message>
-    <message>
         <source>You and %1 aren&apos;t friends on Portal, so it can&apos;t come from their PC</source>
         <translation>你和 %1 不是 Portal 好友，所以无法从对方的电脑传过来</translation>
     </message>
-    <message>
-        <source>It comes by itself once you&apos;re both online</source>
-        <translation>你们都在线时会自动传过来</translation>
+    <message numerus="yes">
+        <source>%Ln saves</source>
+        <translation>
+            <numerusform>%Ln 个存档</numerusform>
+        </translation>
     </message>
     <message>
-        <source>The last evening is only on this PC so far</source>
-        <translation>最新进度目前只在这台电脑上</translation>
+        <source>%1 invited you to this world</source>
+        <translation>%1 邀请你加入这个世界</translation>
+    </message>
+    <message>
+        <source>Finish setup to host it</source>
+        <translation>完成设置后即可当房主</translation>
+    </message>
+    <message>
+        <source>Its instance is missing</source>
+        <translation>找不到它的实例</translation>
+    </message>
+    <message>
+        <source>Not in an instance yet</source>
+        <translation>还不在任何实例中</translation>
+    </message>
+    <message>
+        <source>Downloading, %1%</source>
+        <translation>正在下载，%1%</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>正在下载</translation>
+    </message>
+    <message>
+        <source>The latest save is in Google Drive</source>
+        <translation>最新存档在 Google Drive 中</translation>
+    </message>
+    <message>
+        <source>The latest save is on %1&apos;s PC</source>
+        <translation>最新存档在 %1 的电脑上</translation>
+    </message>
+    <message>
+        <source>The latest save isn&apos;t here yet</source>
+        <translation>最新存档还没有到这里</translation>
+    </message>
+    <message>
+        <source>Someone is playing it</source>
+        <translation>有人正在玩</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC disconnected while playing</source>
+        <translation>%1 的电脑在游玩时断开了连接</translation>
+    </message>
+    <message>
+        <source>You&apos;re playing it</source>
+        <translation>你正在玩</translation>
+    </message>
+    <message>
+        <source>Saving your world</source>
+        <translation>正在保存你的世界</translation>
+    </message>
+    <message>
+        <source>Saved on this PC</source>
+        <translation>已保存在这台电脑上</translation>
+    </message>
+    <message>
+        <source>Minecraft closed unexpectedly</source>
+        <translation>Minecraft 意外关闭</translation>
+    </message>
+    <message>
+        <source>The folder with your latest save is missing</source>
+        <translation>存放你最新存档的文件夹不见了</translation>
+    </message>
+    <message>
+        <source>Sending to %1, %2</source>
+        <translation>正在发送给 %1，%2</translation>
+    </message>
+    <message>
+        <source>Sending to %1</source>
+        <translation>正在发送给 %1</translation>
+    </message>
+    <message>
+        <source>Your Google Drive is full, so friends can only host while your PC is on</source>
+        <translation>你的 Google Drive 已满，所以只有你的电脑开着时，好友才能当房主</translation>
+    </message>
+    <message>
+        <source>Your Google account isn&apos;t allowed to share files, so friends can only host while your PC is on</source>
+        <translation>你的 Google 账户不允许共享文件，所以只有你的电脑开着时，好友才能当房主</translation>
+    </message>
+    <message>
+        <source>Uploading to your Google Drive, %1</source>
+        <translation>正在上传到你的 Google Drive，%1</translation>
+    </message>
+    <message>
+        <source>Uploading to your Google Drive</source>
+        <translation>正在上传到你的 Google Drive</translation>
+    </message>
+    <message>
+        <source>It was deleted or moved. Your earlier saves are safe</source>
+        <translation>它被删除或移动了。你较早的存档都安全</translation>
+    </message>
+    <message>
+        <source>With Google Drive you can play when everyone else is offline</source>
+        <translation>有了 Google Drive，其他人都离线时你也能玩</translation>
+    </message>
+    <message>
+        <source>You can join when someone opens it</source>
+        <translation>有人打开时你就可以加入</translation>
+    </message>
+    <message>
+        <source>You can continue without it from %1</source>
+        <translation>从 %1 起，没有它你也可以继续</translation>
+    </message>
+    <message>
+        <source>You can open it once a friend who has the key is online with you</source>
+        <translation>拥有密钥的好友与你同时在线后，你就可以打开它</translation>
+    </message>
+    <message>
+        <source>You appear offline, so Portal can&apos;t get it from your friends</source>
+        <translation>你显示为离线，所以 Portal 无法从你的好友那里获取它</translation>
+    </message>
+    <message>
+        <source>It downloads when you&apos;re both online</source>
+        <translation>你们都在线时会下载</translation>
+    </message>
+    <message>
+        <source>The latest save is only on this PC</source>
+        <translation>最新存档只在这台电脑上</translation>
     </message>
     <message>
         <source>Nobody has played it yet</source>
@@ -61792,8 +61636,44 @@ Do you wish to proceed?</source>
         <translation>开始游戏</translation>
     </message>
     <message>
-        <source>Go on without it</source>
-        <translation>直接接着玩</translation>
+        <source>Choose</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Check again</source>
+        <translation>重新检查</translation>
+    </message>
+    <message>
+        <source>Invited to host, no answer yet</source>
+        <translation>已邀请当房主，尚未回复</translation>
+    </message>
+    <message>
+        <source>Invited to join, no answer yet</source>
+        <translation>已邀请加入，尚未回复</translation>
+    </message>
+    <message>
+        <source>Can host</source>
+        <translation>可当房主</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>可加入</translation>
+    </message>
+    <message>
+        <source>Everyone who can host has the latest save</source>
+        <translation>所有可当房主的人都有最新存档</translation>
+    </message>
+    <message>
+        <source>Has the latest save: %1</source>
+        <translation>拥有最新存档：%1</translation>
+    </message>
+    <message>
+        <source>The latest save is in Google Drive, so no one&apos;s PC has to be on</source>
+        <translation>最新存档在 Google Drive 中，所以不需要任何人的电脑开着</translation>
+    </message>
+    <message>
+        <source>Still waiting for it: %1</source>
+        <translation>仍在等待接收：%1</translation>
     </message>
     <message>
         <source>Join</source>
@@ -61804,24 +61684,12 @@ Do you wish to proceed?</source>
         <translation>添加 %1</translation>
     </message>
     <message>
+        <source>Continue without it</source>
+        <translation>直接继续</translation>
+    </message>
+    <message>
         <source>Play anyway</source>
         <translation>仍然开始游戏</translation>
-    </message>
-    <message>
-        <source>Decide</source>
-        <translation>选择</translation>
-    </message>
-    <message>
-        <source>Look again</source>
-        <translation>重新查看</translation>
-    </message>
-    <message>
-        <source>Asked to carry it on, no answer yet</source>
-        <translation>已邀请接着玩，尚未回复</translation>
-    </message>
-    <message>
-        <source>Asked to come in, no answer yet</source>
-        <translation>已邀请加入，尚未回复</translation>
     </message>
     <message>
         <source>Owner, has it open now</source>
@@ -61836,44 +61704,20 @@ Do you wish to proceed?</source>
         <translation>所有者</translation>
     </message>
     <message>
-        <source>May carry it on</source>
-        <translation>可以接着玩</translation>
-    </message>
-    <message>
-        <source>May come in</source>
-        <translation>可以加入</translation>
-    </message>
-    <message>
         <source>has no copy yet</source>
         <translation>还没有副本</translation>
-    </message>
-    <message>
-        <source>has the newest evening</source>
-        <translation>拥有最新进度</translation>
     </message>
     <message>
         <source>%1 behind</source>
         <translation>落后 %1</translation>
     </message>
     <message>
+        <source>has the latest save</source>
+        <translation>拥有最新存档</translation>
+    </message>
+    <message>
         <source>you</source>
         <translation>你</translation>
-    </message>
-    <message>
-        <source>Everybody who may carry it on has the newest evening</source>
-        <translation>所有可以接着玩的人都有最新进度</translation>
-    </message>
-    <message>
-        <source>The newest evening is with %1</source>
-        <translation>最新进度在 %1 那里</translation>
-    </message>
-    <message>
-        <source>The newest evening is in Google Drive, so nobody&apos;s PC has to be on</source>
-        <translation>最新进度在 Google Drive 中，所以不需要任何人的电脑开着</translation>
-    </message>
-    <message>
-        <source>Still on its way to: %1</source>
-        <translation>尚未收到：%1</translation>
     </message>
 </context>
 <context>

@@ -27,7 +27,7 @@ Dialog {
 
     width: Math.min(720, roomWide - 48)
     title: qsTr("Add older skins to your profile")
-    subtitle: qsTr("Portal remembers these on this PC. Pick the ones you want on your profile; they go there without a date. The rest stays here.")
+    subtitle: qsTr("These skins are saved on this PC. Pick the ones you want to add to your profile. They'll be added without a date.")
 
     Flow {
         id: tiles

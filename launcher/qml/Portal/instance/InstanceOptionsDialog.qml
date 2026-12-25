@@ -37,7 +37,7 @@ Dialog {
     objectName: "optionsDialog"
     width: Math.min(720, (parent ? parent.width : 720) - 48)
     title: qsTr("Game options")
-    subtitle: qsTr("What %1 keeps in options.txt. Changes are saved as you make them.").arg(instanceName)
+    subtitle: qsTr("Settings for %1, saved in options.txt. Changes save automatically.").arg(instanceName)
     onOpened: search.forceActiveFocus()
     onClosed: if (options) options.query = ""
 
@@ -54,7 +54,7 @@ Dialog {
         visible: dialog.options !== null && dialog.options.locked
         width: parent.width
         tone: "warning"
-        text: qsTr("The game is open, and it writes this file when it closes. Close it to change anything here.")
+        text: qsTr("Close the game to change these settings. It overwrites this file when it closes.")
     }
 
     Item {
@@ -69,7 +69,7 @@ Dialog {
             text: dialog.options === null ? ""
                 : dialog.options.state === "missing" ? qsTr("There is no options.txt yet. Minecraft makes it the first time it runs: start the game once, close it, and its settings are here.")
                 : dialog.options.state === "unreadable" ? qsTr("options.txt could not be read.")
-                : search.text.length > 0 ? qsTr("Nothing here matches that.")
+                : search.text.length > 0 ? qsTr("No settings match your search.")
                 : qsTr("options.txt has no settings in it.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
@@ -264,7 +264,7 @@ Dialog {
                             iconName: "x"
                             iconSize: 14
                             // Named for its row: a screen reader going down the list hears which key it clears.
-                            tip: qsTr("Leave %1 without a key").arg(line.title)
+                            tip: qsTr("Clear the key for %1").arg(line.title)
                             onClicked: dialog.save(line.key, dialog.options.unbound(line.key))
                         }
                     }

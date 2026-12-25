@@ -27,10 +27,9 @@ struct Language;
 
 // The languages Portal speaks, and the one it speaks now.
 //
-// Portal's own languages (i18n/languages.json, "bundled") are built into the launcher and are complete: the one that
-// fits the PC's language is put in before the first window opens, with nothing to download. Every other language
-// Prism Launcher's translators made is listed too, with how much of Portal it covers; picking one fetches that one
-// file from Prism's translations and nothing else.
+// They are built into the launcher (i18n/languages.json, "bundled") and complete: the one that fits the PC's language is
+// put in before the first window opens, with nothing to download. A language that is only partly translated is not
+// offered, so nobody ends up in a window that is half English.
 //
 // The "Language" setting is empty while Portal follows the PC, and holds a language's code once somebody picks one.
 class TranslationsModel : public QAbstractListModel {
@@ -53,18 +52,15 @@ class TranslationsModel : public QAbstractListModel {
 
     // An empty key follows the PC again.
     bool selectLanguage(QString key) const;
-    void updateLanguage(const QString& key);
     QModelIndex selectedIndex() const;
     QString selectedLanguage() const;
     // The language the PC asks for, as Portal would pick it: one of Portal's own, or English.
     QString systemLanguage() const;
     bool followsSystem() const;
 
-    // For the pickers: every language, Portal's own first. Each entry has code, name (in its own language),
-    // percent (of Portal's words) and complete.
+    // For the pickers: every language Portal offers. Each entry has code and name (in its own language).
     QVariantList languageList() const;
 
-    void downloadIndex();
     void setUseSystemLocale(bool useSystemLocale) const;
 
     // Which of `available` fits the languages a PC asks for (best first, as Qt gives them: de-DE, en-US). `also`
@@ -89,14 +85,8 @@ class TranslationsModel : public QAbstractListModel {
     std::optional<Language> findLanguageAsOptional(const QString& key) const;
     void loadCatalog();
     void reloadLocalFiles();
-    void downloadTranslation(const QString& key);
-    void downloadNext();
 
    private slots:
-    void indexReceived();
-    void indexFailed(const QString& reason) const;
-    void dlFailed(const QString& reason);
-    void dlGood();
     void translationDirChanged(const QString& path);
 
    private: /* data */

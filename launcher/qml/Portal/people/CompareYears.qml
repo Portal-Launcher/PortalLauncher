@@ -113,7 +113,7 @@ Item {
         visible: chart.loose !== null
         y: 30 + chart.tall + 36
         width: parent.width
-        text: chart.loose ? qsTr("Earlier, or without a date: you %1, %2 %3 hours.").arg(chart.loose.mineFull || "0").arg(chart.them).arg(chart.loose.theirsFull || "0") : ""
+        text: chart.loose ? qsTr("Earlier or undated: you %1, %2 %3 hours.").arg(chart.loose.mineFull || "0").arg(chart.them).arg(chart.loose.theirsFull || "0") : ""
         color: Theme.textMuted
     }
 }

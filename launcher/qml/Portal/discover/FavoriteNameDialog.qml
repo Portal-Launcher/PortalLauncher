@@ -41,7 +41,7 @@ Dialog {
     Label {
         visible: dialog.clash
         width: parent.width
-        text: qsTr("There is a list called that already. This one will be %1.").arg(dialog.wanted + " (2)")
+        text: qsTr("You already have a list with that name. This one will be called %1.").arg(dialog.wanted + " (2)")
         role: "small"
         color: Theme.textMuted
         wrapMode: Text.WordWrap

@@ -1292,7 +1292,7 @@ QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& key
         return nullptr;
     if (QObject* running = runFor(instanceId)) {
         // One run per instance at a time, so two never swap the same folder; the rest waits for this one.
-        m_app->toast(QStringLiteral("info"), tr("%1 is already updating").arg(item->name()), tr("What else was chosen can be taken once this run is done."));
+        m_app->toast(QStringLiteral("info"), tr("%1 is already updating").arg(item->name()), tr("You can install the other updates when this is done."));
         return running;
     }
     Watch& watch = watchFor(instanceId);
@@ -1393,9 +1393,9 @@ void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, s
         done(false, why);
     };
     if (!item || pick.key.isEmpty() || !pick.build.valid() || pick.build.fileName.isEmpty())
-        return refuse(tr("This file has no site to fetch another version from."));
+        return refuse(tr("This file isn't linked to a site, so Portal can't get another version."));
     if (runFor(instanceId))
-        return refuse(tr("%1 is already updating. Pick the version again once that run is done.").arg(item->name()));
+        return refuse(tr("%1 is already updating. Pick the version again when that's done.").arg(item->name()));
     if (keptFromSites())
         return refuse(problemText(QStringLiteral("scripted"), QString()));
 
@@ -1429,7 +1429,7 @@ void UpdatesBackend::changeTo(const QString& instanceId, const HandPick& pick, s
         step.install.insert(QStringLiteral("pinBefore"), watch.pins.versionOf(pin));
     journal.steps.append(step);
     if (!enqueue(instanceId, journal, false) || m_runs.isEmpty())
-        return refuse(tr("The queue could not take it."));
+        return refuse(tr("It could not be added to the install queue."));
 
     QPointer<UpdateRun> run(m_runs.constLast());
     auto told = std::make_shared<bool>(false);
@@ -1745,15 +1745,15 @@ void UpdatesBackend::runFinished(UpdateRun* run)
         if (done > 1)
             heading = added == 0 ? tr("%1 mods updated in %2").arg(updated).arg(where)
                                  : tr("%1 updated and %2 added in %3").arg(updated).arg(added).arg(where);
-        const QString detail = failed > 0 ? (tr("%Ln did not; the queue says why. Undo puts the rest back.", "", failed))
+        const QString detail = failed > 0 ? (tr("%Ln failed. See the queue for details. Undo puts the old versions back.", "", failed))
                                           : done == 1 && picked ? tr("It stays on this version until you unpin it. Undo puts the old file back.")
-                                          : done == 1 ? tr("In %1. Undo puts it back.").arg(where)
-                                                      : tr("Undo puts every one of them back.");
+                                          : done == 1 ? tr("In %1. Undo puts the old version back.").arg(where)
+                                                      : tr("Undo puts the old versions back.");
         m_app->toastAction(failed > 0 ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
                            QStringLiteral("updates.undo:") + instanceId + QLatin1Char('|') + journal.id);
     } else if (journal.state == QLatin1String("cancelled")) {
         // Stopped on purpose before anything went in: nothing to retry, nothing to undo.
-        m_app->toast(QStringLiteral("info"), tr("Update of %1 cancelled").arg(where), tr("Its mods are as they were."));
+        m_app->toast(QStringLiteral("info"), tr("Update of %1 cancelled").arg(where), tr("Its mods were not changed."));
     } else if (failed > 0 && job) {
         m_app->toastAction(QStringLiteral("error"), tr("Nothing was updated in %1").arg(where), job->error() + QLatin1Char('.'), tr("Try again"),
                            QStringLiteral("updates.retry:") + journal.id);
@@ -1896,9 +1896,9 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
         n.weight = Notices::Weight::Now;
         n.title = watch.unfinishedCount == 1 ? tr("An update in %1 did not finish").arg(item ? item->name() : QString())
                                              : tr("%1 updates in %2 did not finish").arg(watch.unfinishedCount).arg(item ? item->name() : QString());
-        n.detail = tr("Portal closed before they were in. Nothing was left halfway.");
+        n.detail = tr("Portal closed before they were installed.");
         n.image = item ? item->icon().toString() : QString();
-        n.button = tr("Finish them");
+        n.button = tr("Finish updates");
         n.action = QStringLiteral("updates.finish");
         NoticeCentre::tell(n);
     } else if (watch.unfinished.isEmpty()) {
@@ -1954,13 +1954,13 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         return false;
     }
     if (runFor(instanceId)) {
-        m_app->toast(QStringLiteral("info"), tr("An update of %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
+        m_app->toast(QStringLiteral("info"), tr("An update of %1 is still running").arg(item->name()), tr("Undo works once it has finished."));
         return false;
     }
     // The shared pack, an update of the whole instance and a copy being made use the same files.
     const QString root = item->instance()->instanceRoot();
     if (ModrinthShared::PackTurn::get()->busy(root) || FolderSwap::underWay(root) || FolderSwap::beingRead(root)) {
-        m_app->toast(QStringLiteral("info"), tr("Another change to %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
+        m_app->toast(QStringLiteral("info"), tr("Another change to %1 is still running").arg(item->name()), tr("Undo works once it has finished."));
         return false;
     }
     const QString dir = QDir(runsDir(instanceId)).filePath(runId);
@@ -1986,7 +1986,7 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         }
         const InstanceItem* item = m_library->itemFor(instanceId);
         if (result.first)
-            m_app->toast(QStringLiteral("success"), tr("Put back as it was"), item ? tr("%1 has its old versions again.").arg(item->name()) : QString());
+            m_app->toast(QStringLiteral("success"), tr("Update undone"), item ? tr("%1 has its old versions again.").arg(item->name()) : QString());
         else
             m_app->toast(QStringLiteral("error"), tr("Some could not be put back"),
                          tr("%1. Close anything that has the mods folder open and try again.").arg(result.second.join(QStringLiteral(", "))));

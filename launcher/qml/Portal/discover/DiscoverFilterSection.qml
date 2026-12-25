@@ -30,7 +30,7 @@ Item {
         focusPolicy: Qt.StrongFocus
 
         Accessible.role: Accessible.Button
-        Accessible.name: section.open ? qsTr("%1, open").arg(section.title) : qsTr("%1, folded").arg(section.title)
+        Accessible.name: section.open ? qsTr("%1, open").arg(section.title) : qsTr("%1, collapsed").arg(section.title)
         Accessible.onPressAction: head.clicked()
 
         onClicked: section.host.setSection(section.key, !section.open)

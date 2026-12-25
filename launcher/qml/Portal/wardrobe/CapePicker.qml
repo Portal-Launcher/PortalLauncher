@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../people/Capes.js" as Capes
 
 // Picks a cape. A few capes sit in a row. An account with many shows the ones
 // that fit, the one in use always among them, and a last tile that opens a
@@ -53,6 +54,7 @@ Item {
                 objectName: "cape-" + (modelData.capeId === "" ? "none" : modelData.capeId)
                 file: modelData.file
                 name: modelData.name
+                about: Capes.about(modelData.texture || "")
                 worn: modelData.worn === true
                 selected: picker.capeId === modelData.capeId
                 onClicked: picker.picked(modelData.capeId)
@@ -259,6 +261,7 @@ Item {
                         objectName: "trayCape-" + (modelData.capeId === "" ? "none" : modelData.capeId)
                         file: modelData.file
                         name: modelData.name
+                        about: Capes.about(modelData.texture || "")
                         worn: modelData.worn === true
                         selected: picker.capeId === modelData.capeId
                         current: grid.activeFocus && grid.currentIndex === index
@@ -292,7 +295,7 @@ Item {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - (wornTag.visible ? wornTag.width + 8 : 0)
-                        text: tray.pointed ? tray.pointed.name : ""
+                        text: !tray.pointed ? "" : [tray.pointed.name, Capes.about(tray.pointed.texture || "")].filter(s => s.length > 0).join(". ")
                         role: "small"
                         color: Theme.textMuted
                     }

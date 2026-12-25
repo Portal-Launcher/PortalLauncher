@@ -21,7 +21,7 @@ QString PackQuestion::detail() const
         if (files.isEmpty())
             out.append(tr("This version changes %Ln config files, and nobody else has checked them.", "", settings));
         else
-            out.append(tr("%Ln config files come along, which nobody has checked either.", "", settings));
+            out.append(tr("%Ln config files are included. Nobody has checked those either.", "", settings));
     }
     if (!files.isEmpty() || settings > 0)
         out.append(tr("Only say yes if you trust whoever shares this pack."));

@@ -260,7 +260,7 @@ class JobTask : public Task {
         if (!m_job)
             return end(Words::tr("It could not be added to the install queue."));
         connect(m_job, &DiscoverJob::changed, this, &JobTask::look);
-        connect(m_job, &QObject::destroyed, this, [this] { end(Words::tr("The install was taken off the list.")); });
+        connect(m_job, &QObject::destroyed, this, [this] { end(Words::tr("The install was removed from the queue.")); });
         look();
     }
 
@@ -278,7 +278,7 @@ class JobTask : public Task {
             m_over = true;
             emitAborted();
         } else if (phase == QLatin1String("blocked")) {
-            end(Words::tr("One of the files has to be fetched by hand, because its author allows downloads only from the site. It waits in the install queue."));
+            end(Words::tr("One of the files has to be downloaded by hand, because its author only allows downloads from the site. It's waiting in the install queue."));
         } else {
             setStatus(m_job->stage().isEmpty() ? Words::tr("Getting the mods ready") : m_job->stage());
             setProgress(static_cast<qint64>(m_job->progress() * 1000), 1000);
@@ -325,7 +325,7 @@ class FixTask : public Task {
             return emitSucceeded();
         Task* step = m_steps.takeFirst()();
         if (!step)
-            return emitFailed(Words::tr("Portal found nothing that puts it right by itself. The mod's own page may say more."));
+            return emitFailed(Words::tr("Portal couldn't find a fix. The mod's page may have more information."));
         step->setParent(this);
         m_now = step;
         connect(step, &Task::status, this, &FixTask::setStatus);
@@ -396,7 +396,7 @@ void describe(const ModStop& stop, const QString& minecraft, QString* title, QSt
             break;
         case ModStop::Kind::Clash:
             *title = Words::tr("%1 and %2 don't run together").arg(by, stop.what);
-            *detail = Words::tr("%1 says so itself: the game does not start while both are switched on.").arg(stop.by.value(0));
+            *detail = Words::tr("According to %1, the game won't start with both turned on.").arg(stop.by.value(0));
             break;
     }
 }
@@ -426,7 +426,7 @@ QString whyNot(ModStop::Kind kind)
         case ModStop::Kind::SwitchedOff: return Words::tr("Turn it on yourself, or turn off what needs it.");
         case ModStop::Kind::WrongVersion:
         case ModStop::Kind::Refuses: return Words::tr("Portal found no version that fits. Turn it off to play without it.");
-        case ModStop::Kind::Clash: return Words::tr("One of the two has to go, and which one is up to you.");
+        case ModStop::Kind::Clash: return Words::tr("Turn one of them off to play.");
     }
     return {};
 }
@@ -495,7 +495,7 @@ PlayFlow::PlayRun::Mods hooksFor(Library* library, InstanceItem* item, const QSt
         const QString minecraft = look.facts.minecraftVersion;
         if (look.stops.size() == 1) {
             describe(look.stops.constFirst(), minecraft, &question.title, &question.detail);
-            question.detail += QLatin1Char(' ') + Words::tr("The game would stop before it opens.");
+            question.detail += QLatin1Char(' ') + Words::tr("The game won't start like this.");
             // What goes in, when that is not simply the thing the title names.
             if (std::any_of(fixes.cbegin(), fixes.cend(), [&](const Fix& fix) { return fix.kind == Fix::Kind::Add && fix.title.compare(look.stops.constFirst().what, Qt::CaseInsensitive) != 0; })) {
                 QStringList titles;
@@ -504,11 +504,11 @@ PlayFlow::PlayRun::Mods hooksFor(Library* library, InstanceItem* item, const QSt
                 question.detail += QLatin1Char(' ') + Words::tr("The mod's page asks for %1.").arg(namesOf(titles));
             }
         } else {
-            question.title = Words::tr("%Ln things would stop the game before it opens", "", look.stops.size());
+            question.title = Words::tr("%Ln problems will stop the game from starting", "", look.stops.size());
             for (const ModStop& stop : look.stops)
                 question.items.append(inOneLine(stop, minecraft));
             if (fixed > 0 && fixed < look.stops.size()) {
-                question.detail = Words::tr("Portal can put %Ln of them right by itself.", "", fixed);
+                question.detail = Words::tr("Portal can fix %Ln of them.", "", fixed);
                 for (qsizetype i = 0; i < look.stops.size(); i++)
                     question.notes.append(look.fixes.at(i).isEmpty() ? whyNot(look.stops.at(i).kind) : QString());
             }

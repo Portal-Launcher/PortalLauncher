@@ -24,8 +24,8 @@ FocusScope {
     property var clash: []
     readonly property bool dirty: Object.keys(change()).length > 0
     readonly property string warning: clash.length === 0 ? "" : clash.length === 1
-        ? qsTr("You also changed %1 somewhere else since. Save puts what is here in its place.").arg(called(clash[0]))
-        : qsTr("You also changed %1 parts of this somewhere else since. Save puts what is here in their place.").arg(clash.length)
+        ? qsTr("You also changed %1 somewhere else. Saving here replaces that change.").arg(called(clash[0]))
+        : qsTr("You also changed %1 parts of your profile somewhere else. Saving here replaces those changes.").arg(clash.length)
     readonly property string wrong: {
         const words = PeopleLinks.letters(draft.words.trim()).length
         const lines = draft.words.split("\n").filter(line => line.trim().length > 0).length
@@ -39,13 +39,13 @@ FocusScope {
     function fresh() {
         const pins = saved.pins || {}
         return { as: saved.as || "", pronouns: saved.pronouns || "", words: saved.words || "", place: saved.place || "",
-                 likes: (saved.likes || []).slice(), links: (saved.links || []).map(l => l.site),
+                 links: (saved.links || []).map(l => l.site),
                  pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "" }
     }
     function called(key) {
-        return key === "as" ? qsTr("the name you go by") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
-             : key === "place" ? qsTr("your location") : key === "likes" ? qsTr("what you like to do") : key === "links" ? qsTr("your links")
-             : key === "pack" || key === "scene" ? qsTr("the picture behind you") : qsTr("your cape")
+        return key === "as" ? qsTr("your nickname") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
+             : key === "place" ? qsTr("your location") : key === "links" ? qsTr("your links")
+             : key === "pack" || key === "scene" ? qsTr("your background") : qsTr("your cape")
     }
     // The account has something newer: what was typed here goes on top of it.
     function meet() {
@@ -94,8 +94,6 @@ FocusScope {
         const words = draft.words.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim()
         if (words !== was.words)
             out.words = words
-        if (JSON.stringify(draft.likes) !== JSON.stringify(was.likes))
-            out.likes = draft.likes
         if (JSON.stringify(draft.links) !== JSON.stringify(was.links))
             out.links = draft.links
         if (draft.pack !== was.pack || draft.cape !== was.cape || draft.scene !== was.scene)
@@ -107,13 +105,6 @@ FocusScope {
             return
         draft = Object.assign({}, draft, { [key]: value })
         keep()
-    }
-    function toggleLike(key) {
-        const has = draft.likes.indexOf(key) >= 0
-        if (has)
-            set("likes", draft.likes.filter(l => l !== key))
-        else if (draft.likes.length < 4)
-            set("likes", draft.likes.concat([key]))
     }
     function take() {
         goesBy.forceActiveFocus(Qt.TabFocusReason)
@@ -216,21 +207,21 @@ FocusScope {
             tone: "warning"
             iconName: "circle-alert"
             title: qsTr("You can't change what you wrote right now")
-            detail: qsTr("Somebody at Portal took it off your profile. What you like, your picture and your cape can still be changed.")
+            detail: qsTr("Portal staff removed it from your profile. You can still change your background and your cape.")
         }
         Item { width: 1; height: 24; visible: form.muted }
 
         Part {
             first: true
             title: qsTr("About you")
-            note: qsTr("Your Minecraft name always stands above it.")
+            note: qsTr("Your Minecraft name is always shown above it.")
 
             Flow {
                 width: parent.width
                 spacing: 16
 
                 Named {
-                    label: qsTr("Name you go by")
+                    label: qsTr("Nickname")
                     width: parent.width >= 440 ? Math.round((parent.width - 16) * 0.6) : parent.width
                     Field {
                         id: goesBy
@@ -239,7 +230,7 @@ FocusScope {
                         focus: true
                         maximumLength: 24
                         text: form.draft.as
-                        Accessible.name: qsTr("Name you go by")
+                        Accessible.name: qsTr("Nickname")
                         onTextEdited: form.set("as", text)
                     }
                 }
@@ -310,34 +301,8 @@ FocusScope {
         }
 
         Part {
-            title: qsTr("What you like to do")
-            note: qsTr("Pick up to 4.")
-
-            Flow {
-                width: parent.width
-                spacing: 8
-
-                Repeater {
-                    model: PeopleLinks.likes
-
-                    Button {
-                        required property var modelData
-                        readonly property bool on: form.draft.likes.indexOf(modelData.key) >= 0
-                        objectName: "editLike-" + modelData.key
-                        variant: on ? "primary" : "secondary"
-                        enabled: on || form.draft.likes.length < 4
-                        text: PeopleLinks.likeName(modelData.key)
-                        Accessible.checkable: true
-                        Accessible.checked: on
-                        onClicked: form.toggleLike(modelData.key)
-                    }
-                }
-            }
-        }
-
-        Part {
             title: qsTr("Links")
-            note: qsTr("Accounts you signed in to, so everybody knows they are really yours.")
+            note: qsTr("Accounts you signed in to, so people know they're yours.")
 
             ProfileAccounts {
                 objectName: "editAccounts"
@@ -348,8 +313,8 @@ FocusScope {
         }
 
         Part {
-            title: qsTr("The picture behind you")
-            note: form.page.packs.length > 0 ? qsTr("A pack you play most, or one of Portal's own places.") : qsTr("One of Portal's own places. Packs you play join them.")
+            title: qsTr("Background")
+            note: form.page.packs.length > 0 ? qsTr("Artwork from a pack you play, or one of Portal's scenes.") : qsTr("One of Portal's scenes. Packs you play also show up here.")
 
             Grid {
                 id: pictures
@@ -420,8 +385,8 @@ FocusScope {
 
         Part {
             here: form.page.capes.length > 0
-            title: qsTr("The cape you wear here")
-            note: qsTr("Pick one to always wear it on your profile, or none to wear what is on your account.")
+            title: qsTr("Cape on your profile")
+            note: qsTr("Pick a cape to show on your profile, or none to show the one you're wearing.")
 
             Flow {
                 id: capeRow
@@ -435,7 +400,7 @@ FocusScope {
                         required property var modelData
                         objectName: "editCape-" + modelData.hash
                         hash: modelData.hash
-                        name: modelData.name || qsTr("A cape")
+                        said: modelData.name || ""
                         on: form.draft.cape === modelData.hash
                         onPicked: form.set("cape", on ? "" : modelData.hash)
                     }
@@ -445,8 +410,8 @@ FocusScope {
 
         Part {
             here: form.page.names.length > 0
-            title: qsTr("Names you had")
-            note: qsTr("One you take out is gone for good, at once.")
+            title: qsTr("Previous names")
+            note: qsTr("Deleting a name can't be undone.")
 
             Column {
                 id: oldNames
@@ -473,8 +438,8 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             size: "sm"
                             variant: "ghost"
-                            text: qsTr("Take it out")
-                            Accessible.name: qsTr("Take out %1").arg(oldName.modelData.name)
+                            text: qsTr("Delete")
+                            Accessible.name: qsTr("Delete %1").arg(oldName.modelData.name)
                             onClicked: People.change({ forgetName: oldName.modelData.name })
                         }
                         Rectangle {

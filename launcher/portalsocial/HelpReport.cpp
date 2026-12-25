@@ -282,7 +282,7 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
         say("settings", { one.render > 0 ? Words::tr("Sees %1 chunks far").arg(one.render) : QString(), one.simulation > 0 ? Words::tr("%1 chunks are alive").arg(one.simulation) : QString(),
                           !one.settings ? QString() : one.shader ? Words::tr("A shader is on") : Words::tr("No shader"),
                           !one.settings ? QString() : one.vsync ? Words::tr("VSync is on") : Words::tr("VSync is off"),
-                          !one.settings ? QString() : one.frames > 0 ? Words::tr("Held at %1 frames a second at most").arg(one.frames) : Words::tr("No limit on frames") });
+                          !one.settings ? QString() : one.frames > 0 ? Words::tr("Limited to %1 frames per second").arg(one.frames) : Words::tr("No limit on frames") });
     }
     if (one.start > 0)
         say("start", { Words::tr("It takes %Ln seconds to the title screen", "", one.start) });

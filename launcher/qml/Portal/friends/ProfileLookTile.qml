@@ -90,8 +90,8 @@ T.AbstractButton {
 
     Tip {
         text: {
-            const times = tile.skin.spells > 1 ? qsTr("Put on %1 times. ").arg(tile.skin.spells) : ""
-            const where = tile.skin.how === "cache" ? qsTr("Kept from before Portal started its record; it was worn by then.") : qsTr("Seen by Portal.")
+            const times = tile.skin.spells > 1 ? qsTr("Worn %1 times. ").arg(tile.skin.spells) : ""
+            const where = tile.skin.how === "cache" ? qsTr("From before Portal started keeping track.") : qsTr("Seen by Portal.")
             return times + where
         }
         shown: (tile.hovered || tile.visualFocus) && !tile.down

@@ -6,7 +6,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("Network")
-    intro: qsTr("How Portal reaches the internet: through a proxy or not, how many files at once, and the services it talks to.")
+    intro: qsTr("Proxy, downloads, and the services Portal connects to.")
 
     readonly property var more: SettingsUi.more
     readonly property bool proxyByHand: more !== null && (more.proxyType === "socks5" || more.proxyType === "http")
@@ -15,7 +15,7 @@ SettingsSection {
         SettingsFact {
             label: qsTr("Internet")
             display: false
-            value: Connection.offline ? qsTr("Offline") : Connection.troubled ? qsTr("Not getting through") : qsTr("Connected")
+            value: Connection.offline ? qsTr("Offline") : Connection.troubled ? qsTr("Connection problems") : qsTr("Connected")
             valueColor: Connection.offline || Connection.troubled ? Theme.warning : Theme.text
         }
         SettingsFact {
@@ -30,7 +30,7 @@ SettingsSection {
         SettingsFact {
             label: qsTr("At once")
             value: pane.more === null ? "" : String(pane.more.concurrentDownloads)
-            detail: Connection.limit.length > 0 ? qsTr("files, held to %1").arg(Connection.limit) : qsTr("files downloading side by side")
+            detail: Connection.limit.length > 0 ? qsTr("files, limited to %1").arg(Connection.limit) : qsTr("files downloading")
         }
     }
 
@@ -44,7 +44,7 @@ SettingsSection {
             readonly property bool running: Connection.state === "running"
 
             label: qsTr("Check the connection")
-            description: qsTr("Asks each service Portal needs, and says what is wrong when one cannot be reached. Takes a few seconds.")
+            description: qsTr("Checks each service Portal needs and tells you what's wrong if one can't be reached. Takes a few seconds.")
             keywords: "test diagnose network internet offline dns firewall captive portal slow"
             answers: qsTr("why do downloads fail; no internet; portal cannot connect; test my connection; why is it offline")
 
@@ -63,7 +63,7 @@ SettingsSection {
                     objectName: "connectionVerdict"
                     busy: checkRow.running
                     tone: checkRow.running ? "plain" : Connection.tone
-                    text: checkRow.running ? qsTr("Asking the services") : Connection.verdict + ". " + Connection.advice
+                    text: checkRow.running ? qsTr("Checking the services") : Connection.verdict + ". " + Connection.advice
                     actionText: checkRow.running ? "" : qsTr("Copy")
                     actionIcon: "copy"
                     actionName: "connectionCopy"
@@ -121,7 +121,7 @@ SettingsSection {
         SettingsSelectRow {
             label: qsTr("Proxy")
             description: pane.more === null ? "" : pane.more.proxyType === "system" ? (Qt.platform.os === "windows" ? qsTr("Portal uses the proxy Windows is set up with, if there is one.") : qsTr("Portal uses the proxy your system is set up with, if there is one."))
-                       : pane.more.proxyType === "none" ? (Qt.platform.os === "windows" ? qsTr("Portal talks to the internet directly, whatever Windows says.") : qsTr("Portal talks to the internet directly, whatever your system says."))
+                       : pane.more.proxyType === "none" ? (Qt.platform.os === "windows" ? qsTr("Portal connects directly and ignores the proxy settings in Windows.") : qsTr("Portal connects directly and ignores your system's proxy settings."))
                        : qsTr("Everything Portal downloads goes through the server below. The game makes its own connections.")
             keywords: "proxy socks5 http network vpn connection firewall"
             store: pane.more
@@ -239,7 +239,7 @@ SettingsSection {
 
         SettingsNumberRow {
             label: qsTr("Downloads at once")
-            description: qsTr("How many files are fetched side by side. Lower it when downloads fail or the connection is shaky.")
+            description: qsTr("How many files download at the same time. Lower it if downloads fail or your connection is unstable.")
             keywords: "concurrent downloads parallel limit connection speed slow"
             store: pane.more
             settingKey: "concurrentDownloads"
@@ -250,7 +250,7 @@ SettingsSection {
 
         SettingsSelectRow {
             label: qsTr("Download speed")
-            description: qsTr("Leaves the rest of your connection to others. Covers the game, Java, mods and packs; Portal's own updates are not slowed. A change counts from the next file.")
+            description: qsTr("Limits how fast Portal downloads the game, Java, mods and packs. Portal's own updates aren't limited. A change applies from the next file.")
             keywords: "limit bandwidth throttle speed cap slow megabytes"
             answers: qsTr("limit downloads; use less internet; lag while downloading; slow down downloads")
             store: pane.more
@@ -261,7 +261,7 @@ SettingsSection {
         }
 
         SettingsChoiceRow {
-            label: qsTr("Hold downloads to that speed")
+            label: qsTr("When to limit downloads")
             keywords: "limit bandwidth throttle speed while playing game lag ping"
             store: pane.more
             settingKey: "downloadLimitWhen"
@@ -275,7 +275,7 @@ SettingsSection {
 
         SettingsNumberRow {
             label: qsTr("Jobs at once")
-            description: qsTr("How many other jobs, such as checking and unpacking files, run side by side.")
+            description: qsTr("How many other jobs, such as checking and unpacking files, run at the same time.")
             keywords: "concurrent tasks parallel limit threads"
             store: pane.more
             settingKey: "concurrentTasks"
@@ -286,7 +286,7 @@ SettingsSection {
 
         SettingsNumberRow {
             label: qsTr("Retries for a failed download")
-            description: qsTr("How often Portal asks again before it gives up on a file and says so.")
+            description: qsTr("How many times Portal tries again before it gives up on a file.")
             keywords: "retry retries failed download attempts"
             store: pane.more
             settingKey: "downloadRetries"
@@ -296,8 +296,8 @@ SettingsSection {
         }
 
         SettingsNumberRow {
-            label: qsTr("Wait for a server")
-            description: qsTr("How long a site may stay silent before Portal stops waiting for it.")
+            label: qsTr("Server timeout")
+            description: qsTr("How long Portal waits for a site to answer.")
             keywords: "timeout http request seconds slow connection"
             store: pane.more
             settingKey: "requestTimeout"
@@ -310,7 +310,7 @@ SettingsSection {
 
     SettingsGroup {
         title: qsTr("Services and keys")
-        caption: qsTr("Portal ships with an address or a key for each of these. A field left empty uses the one it ships with. Keys are only ever shown as dots.")
+        caption: qsTr("Portal has a default address or key for each of these. Leave a field empty to use the default. Keys are only shown as dots.")
 
         SettingsSelectRow {
             label: qsTr("Where logs are uploaded")
@@ -335,13 +335,13 @@ SettingsSection {
             settingKey: "logUploadUrl"
             mono: true
             fieldWidth: 290
-            placeholder: qsTr("The service's own")
+            placeholder: qsTr("Default address")
             refusal: qsTr("That is not a web address. It starts with http:// or https://.")
         }
 
         SettingsTextRow {
             label: qsTr("Version metadata server")
-            description: qsTr("Where Portal learns which Minecraft, loader and Java versions exist.")
+            description: qsTr("Where Portal gets the lists of Minecraft, loader and Java versions.")
             keywords: "meta metadata url server override mirror"
             store: pane.more
             settingKey: "metaUrl"
@@ -396,7 +396,7 @@ SettingsSection {
 
         SettingsTextRow {
             label: qsTr("Microsoft application ID")
-            description: qsTr("The application Microsoft sees when you sign in. Changing it signs nobody out, but new sign-ins go through the new one.")
+            description: qsTr("The application Microsoft sees when you sign in. Changing it only affects new sign-ins.")
             keywords: "msa microsoft azure client id application sign in"
             store: pane.more
             settingKey: "msaClientId"

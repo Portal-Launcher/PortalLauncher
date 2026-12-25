@@ -103,22 +103,22 @@ Dialog {
     }
     // Two sets of the same words: in many languages the verb after "You" is not the one after a name.
     function said(change, me) {
-        const words = me ? { added: qsTr("added %1", "after You: You added Sodium"), removed: qsTr("took out %1", "after You: You took out Sodium"), changed: qsTr("changed %1", "after You: You changed Sodium") }
-                         : { added: qsTr("added %1", "after a name: Mia added Sodium"), removed: qsTr("took out %1", "after a name: Mia took out Sodium"), changed: qsTr("changed %1", "after a name: Mia changed Sodium") }
+        const words = me ? { added: qsTr("added %1", "after You: You added Sodium"), removed: qsTr("removed %1", "after You: You took out Sodium"), changed: qsTr("changed %1", "after You: You changed Sodium") }
+                         : { added: qsTr("added %1", "after a name: Mia added Sodium"), removed: qsTr("removed %1", "after a name: Mia took out Sodium"), changed: qsTr("changed %1", "after a name: Mia changed Sodium") }
         return (words[change.kind] || words.changed).arg(change.name)
     }
     // "Mia added Sodium and took out Iris"
     function sentence(set) {
         if (set.unnoted === true)
-            return qsTr("What changed in it was not written down")
+            return qsTr("There's no record of what changed")
         const parts = set.items.filter(i => i.state === "in" || i.state === "live").map(i => said(i, set.me === true))
-        const who = set.me ? qsTr("You") : set.by.length > 0 ? set.by : qsTr("Somebody")
+        const who = set.me ? qsTr("You") : set.by.length > 0 ? set.by : qsTr("Someone")
         if (set.back > 0)
             return set.me ? qsTr("You went back to version %1").arg(set.back) : qsTr("%1 went back to version %2").arg(who).arg(set.back)
         if (parts.length === 0 && set.items.some(i => i.counted))
-            return set.me ? qsTr("Your change was taken out") : qsTr("%1's change was taken out").arg(who)
+            return set.me ? qsTr("Your change was removed") : qsTr("%1's change was removed").arg(who)
         if (parts.length === 0)
-            return set.items.some(i => i.state === "no") ? (set.me ? qsTr("Your suggestion was left out") : qsTr("%1's suggestion was left out").arg(who)) : qsTr("%1 took a suggestion back").arg(who)
+            return set.items.some(i => i.state === "no") ? (set.me ? qsTr("Your suggestion was declined") : qsTr("%1's suggestion was declined").arg(who)) : qsTr("%1 withdrew a suggestion").arg(who)
         const shown = parts.length > 3 ? parts.slice(0, 3).concat([qsTr("%1 more").arg(parts.length - 3)]) : parts
         const done = shown.length === 1 ? shown[0] : qsTr("%1 and %2").arg(shown.slice(0, -1).join(", ")).arg(shown[shown.length - 1])
         return qsTr("%1 %2", "who, and what they did: Mia added Sodium").arg(who).arg(done)
@@ -126,10 +126,10 @@ Dialog {
 
     objectName: "packCrewDialog"
     width: Math.min(640, roomWide - 48)
-    title: !pack.name ? "" : owner || inside ? qsTr("Looking after %1").arg(pack.name) : pack.name
-    subtitle: owner ? (pack.people.length === 0 ? qsTr("Friends you choose can suggest changes to this pack. Nothing goes in until you say yes.") : pack.people.some(p => p.change) ? qsTr("Everything your friends do to this pack is here, and you can undo it.") : qsTr("Your friends suggest, you say yes, and everybody gets a new version."))
+    title: !pack.name ? "" : owner || inside ? qsTr("Manage %1").arg(pack.name) : pack.name
+    subtitle: owner ? (pack.people.length === 0 ? qsTr("Friends you choose can suggest changes to this pack. You approve each change first.") : pack.people.some(p => p.change) ? qsTr("Everything your friends do to this pack is here, and you can undo it.") : qsTr("Your friends suggest changes. When you accept them, everyone gets a new version."))
             : direct ? qsTr("Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.")
-            : inside ? qsTr("Change the pack in your own instance, then suggest what you changed. %1 says yes, and everybody gets it.").arg(pack.owner.name || qsTr("Its owner"))
+            : inside ? qsTr("Change the pack in your own instance, then suggest what you changed. If %1 accepts it, everyone gets it.").arg(pack.owner.name || qsTr("Its owner"))
             : qsTr("What changed in this pack, and tests of it that you can try.")
 
     onClosed: {
@@ -216,7 +216,7 @@ Dialog {
                         : dialog.job.phase === "failed" ? qsTr("That didn't work")
                         : dialog.job.phase === "trouble" && dialog.job.unchecked ? qsTr("Whether the pack still starts with this could not be checked, so your friends don't have it yet")
                         : dialog.job.phase === "trouble" ? qsTr("The pack would not start like this, so your friends don't have it yet")
-                        : dialog.job.stage.length > 0 ? dialog.job.stage : qsTr("Putting it in")
+                        : dialog.job.stage.length > 0 ? dialog.job.stage : qsTr("Adding the changes")
                 }
                 ProgressBar {
                     visible: dialog.jobRuns
@@ -247,7 +247,7 @@ Dialog {
                     Button {
                         visible: !dialog.job.unchecked
                         size: "sm"
-                        text: qsTr("Put it right")
+                        text: qsTr("Open the instance")
                         onClicked: {
                             const id = dialog.instanceId
                             dialog.close()
@@ -287,7 +287,7 @@ Dialog {
 
                     Label {
                         width: parent.width
-                        text: qsTr("Somebody changed the same thing meanwhile. Whose should count?")
+                        text: qsTr("Someone else changed the same thing. Which one do you want to use?")
                         role: "strong"
                         wrapMode: Text.WordWrap
                     }
@@ -327,7 +327,7 @@ Dialog {
                             size: "sm"
                             variant: "primary"
                             busy: dialog.working
-                            text: qsTr("Do it like this")
+                            text: qsTr("Use these")
                             onClicked: {
                                 dialog.working = true
                                 Crew.settle(dialog.mineCounts)
@@ -363,7 +363,7 @@ Dialog {
                         width: parent.width
                         text: dialog.back.problem.length > 0 ? dialog.back.problem
                             : !dialog.back.ready ? qsTr("Looking at that version")
-                            : dialog.back.changes.length === 0 && dialog.back.live === 0 ? (dialog.unsent ? qsTr("Your own copy is like that already, but it has not gone out to your friends.") : qsTr("The pack is like that already."))
+                            : dialog.back.changes.length === 0 && dialog.back.live === 0 ? (dialog.unsent ? qsTr("Your own copy is already like that, but your friends don't have it yet.") : qsTr("The pack is like that already."))
                             : dialog.owner ? qsTr("These changes go out as a new version, so this can be undone the same way. Worlds and settings stay as they are.")
                             : dialog.direct ? qsTr("Everybody gets these changes the next time they play. Worlds and settings stay as they are.")
                             : qsTr("This goes to %1 as a suggestion.").arg(dialog.pack.owner.name || qsTr("the owner"))
@@ -385,7 +385,7 @@ Dialog {
                     Label {
                         visible: dialog.back.live > 0 && dialog.back.problem.length === 0
                         width: parent.width
-                        text: qsTr("%Ln changes your friends made since are taken out too.", "", dialog.back.live)
+                        text: qsTr("%Ln changes your friends made since then are removed too.", "", dialog.back.live)
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -393,7 +393,7 @@ Dialog {
                     Label {
                         visible: dialog.back.ready && dialog.ownChanges > 0
                         width: parent.width
-                        text: qsTr("You changed something here that has not gone out yet. Mods go back too. Settings, and files that are not on Modrinth, go out with this version.")
+                        text: qsTr("You have changes here that you haven't sent yet. Mods go back too. Settings, and files that aren't on Modrinth, are sent with this version.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -472,7 +472,7 @@ Dialog {
                 Label {
                     visible: dialog.mineNow !== null && dialog.mineNow.changes.length === 0
                     width: parent.width
-                    text: !dialog.mineNow ? "" : dialog.mineNow.failed ? dialog.mineNow.failed : dialog.mineNow.sent > 0 ? (dialog.direct ? qsTr("Everybody has what you changed.") : qsTr("What you changed is on its way to %1.").arg(dialog.pack.owner.name)) : qsTr("Nothing yet. Add, update or switch off a mod in this instance, then come back.")
+                    text: !dialog.mineNow ? "" : dialog.mineNow.failed ? dialog.mineNow.failed : dialog.mineNow.sent > 0 ? (dialog.direct ? qsTr("Everybody has what you changed.") : qsTr("Your changes were sent to %1.").arg(dialog.pack.owner.name)) : qsTr("Nothing yet. Add, update or switch off a mod in this instance, then come back.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -480,7 +480,7 @@ Dialog {
                 Label {
                     visible: dialog.mineNow !== null && dialog.mineNow.behind === true
                     width: parent.width
-                    text: qsTr("A newer version of the pack is waiting for you. Get that first, so your changes are to what everybody has.")
+                    text: qsTr("There's a newer version of the pack. Update first, so your changes are based on it.")
                     role: "small"
                     color: Theme.warning
                     wrapMode: Text.WordWrap
@@ -522,7 +522,7 @@ Dialog {
                         anchors.right: suggest.left
                         anchors.rightMargin: 8
                         maximumLength: 200
-                        placeholderText: dialog.direct ? qsTr("Why? Everybody can read this") : qsTr("Why? Your friend reads this first")
+                        placeholderText: dialog.direct ? qsTr("Reason (everyone can read this)") : qsTr("Reason (your friend reads this first)")
                     }
                     Button {
                         id: suggest
@@ -560,7 +560,7 @@ Dialog {
             Label {
                 visible: dialog.owner && dialog.ownChanges > 0 && dialog.pack.already.length + dialog.pack.waiting.length + dialog.pack.clashes.length > 0
                 width: parent.width
-                text: qsTr("You changed %Ln things here yourself. They go out in the same version as what you take in.", "", dialog.ownChanges)
+                text: qsTr("You changed %Ln things here yourself. They're sent in the same version as the changes you accept.", "", dialog.ownChanges)
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -587,14 +587,14 @@ Dialog {
                         anchors.right: parent.right
                         size: "sm"
                         enabled: !dialog.jobRuns
-                        text: qsTr("Make it a version")
+                        text: qsTr("Publish as a version")
                         onClicked: Crew.takeLive(dialog.share)
                     }
                 }
                 Label {
                     visible: dialog.owner
                     width: parent.width
-                    text: qsTr("Your own copy doesn't have them yet. Making it a version puts them there too.")
+                    text: qsTr("Your own copy doesn't have them yet. Publishing them as a version adds them there too.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -603,7 +603,7 @@ Dialog {
                 Label {
                     visible: dialog.ending
                     width: parent.width
-                    text: qsTr("You started going back to an earlier version, and that has not gone out yet. Once your next version is out, nobody has these any more.")
+                    text: qsTr("You started going back to an earlier version but haven't sent it yet. After your next version, nobody has these changes any more.")
                     color: Theme.warning
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -612,7 +612,7 @@ Dialog {
                     objectName: "crewKeepLive"
                     visible: dialog.ending
                     size: "sm"
-                    text: qsTr("Keep them")
+                    text: qsTr("Keep the changes")
                     onClicked: Crew.keepLive(dialog.share)
                 }
                 Repeater {
@@ -662,7 +662,7 @@ Dialog {
 
                                 Label {
                                     id: rivalName
-                                    text: rival.modelData.by.length > 0 ? rival.modelData.by : qsTr("Somebody who has left")
+                                    text: rival.modelData.by.length > 0 ? rival.modelData.by : qsTr("Someone who left")
                                     role: "small"
                                     color: Theme.textMuted
                                 }
@@ -680,8 +680,8 @@ Dialog {
                                     anchors.verticalCenter: parent.verticalCenter
                                     size: "sm"
                                     enabled: !dialog.jobRuns
-                                    text: qsTr("Take this one")
-                                    tip: qsTr("The others are left out")
+                                    text: qsTr("Use this one")
+                                    tip: qsTr("The others are declined")
                                     onClicked: Crew.choose(dialog.share, rival.modelData.n, rival.modelData.index)
                                 }
                             }
@@ -701,7 +701,7 @@ Dialog {
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: dialog.owner ? qsTr("Waiting for your yes") : qsTr("Waiting for %1").arg(dialog.pack.owner.name || qsTr("the owner"))
+                        text: dialog.owner ? qsTr("Waiting for your approval") : qsTr("Waiting for %1").arg(dialog.pack.owner.name || qsTr("the owner"))
                         role: "title"
                     }
                     Button {
@@ -711,7 +711,7 @@ Dialog {
                         size: "sm"
                         variant: "primary"
                         enabled: !dialog.jobRuns
-                        text: qsTr("Take in all %1").arg(dialog.pack.open)
+                        text: qsTr("Accept all %1").arg(dialog.pack.open)
                         onClicked: Crew.take(dialog.share, dialog.pack.waiting.map(s => ({ n: s.n, items: s.items.filter(i => i.state === "waiting").map(i => i.index) })))
                     }
                 }
@@ -797,7 +797,7 @@ Dialog {
             Label {
                 visible: dialog.pack.waiting.length === 0 && dialog.pack.history.length === 0 && dialog.pack.already.length === 0 && (dialog.owner || !dialog.inside)
                 width: parent.width
-                text: dialog.owner && dialog.pack.people.length === 0 ? qsTr("Choose a friend under People, and what they suggest shows up here.") : qsTr("Nothing has changed since you started looking after it together. From now on every version says who changed what.")
+                text: dialog.owner && dialog.pack.people.length === 0 ? qsTr("Choose a friend under People. Their suggestions show up here.") : qsTr("Nothing has changed since you started managing it together. From now on, every version shows who changed what.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -812,7 +812,7 @@ Dialog {
 
             Label {
                 width: parent.width
-                text: qsTr("A test is an instance of its own beside the pack, with your settings and without your worlds. Only those who press Try it get it.")
+                text: qsTr("A test is a separate instance of the pack, with your settings and without your worlds. Only people who press Try it get it.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -955,7 +955,7 @@ Dialog {
                         Label {
                             visible: dialog.leaving === test.modelData.id
                             width: parent.width
-                            text: qsTr("Your test instance goes to the bin with the worlds you made in it. The pack and its worlds stay as they are.")
+                            text: qsTr("Your test instance and the worlds you made in it go to the recycle bin. The pack and its worlds aren't changed.")
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
@@ -968,7 +968,7 @@ Dialog {
                             Button {
                                 size: "sm"
                                 variant: "ghost"
-                                text: qsTr("Stay in it")
+                                text: qsTr("Cancel")
                                 onClicked: dialog.leaving = ""
                             }
                             Button {
@@ -1001,7 +1001,7 @@ Dialog {
                                 visible: test.modelData.mayEnd
                                 size: "sm"
                                 variant: "ghost"
-                                text: qsTr("Drop it")
+                                text: qsTr("End test")
                                 tip: qsTr("The test ends. Instances made for it stay until they are deleted.")
                                 onClicked: Crew.dropTest(dialog.share, test.modelData.id)
                             }
@@ -1010,7 +1010,7 @@ Dialog {
                                 visible: test.modelData.mayEnd && test.modelData.items.length > 0
                                 size: "sm"
                                 variant: "ghost"
-                                text: dialog.owner || dialog.direct ? qsTr("Put it in the pack") : qsTr("Suggest it for the pack")
+                                text: dialog.owner || dialog.direct ? qsTr("Add to the pack") : qsTr("Suggest for the pack")
                                 onClicked: {
                                     dialog.tab = "changes"
                                     dialog.working = !dialog.owner
@@ -1044,7 +1044,7 @@ Dialog {
             Label {
                 visible: dialog.people.length === 0
                 width: parent.width
-                text: dialog.filter.length > 0 ? qsTr("No friend of that name") : dialog.owner ? qsTr("Add friends on the Friends page first. Only they can look after a pack with you.") : qsTr("Nobody else yet.")
+                text: dialog.filter.length > 0 ? qsTr("No friend of that name") : dialog.owner ? qsTr("Add friends on the Friends page first. Only friends can manage a pack with you.") : qsTr("Nobody else yet.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
@@ -1145,7 +1145,7 @@ Dialog {
 
                             Label {
                                 width: parent.width
-                                text: qsTr("%1 can then put mods from Modrinth on the PC of everybody who plays this pack, also while you are away. You hear about each change, and can undo it or take this back at any time.").arg(person.modelData.name)
+                                text: qsTr("%1 can then put mods from Modrinth on the PC of everyone who plays this pack, even while you're away. You're told about each change, and can undo it or remove this permission at any time.").arg(person.modelData.name)
                                 wrapMode: Text.WordWrap
                                 elide: Text.ElideNone
                             }
@@ -1178,7 +1178,7 @@ Dialog {
                 visible: !dialog.owner && dialog.inside
                 size: "sm"
                 variant: "ghost"
-                text: qsTr("Stop looking after it")
+                text: qsTr("Stop managing it")
                 onClicked: Crew.end(dialog.share)
             }
         }

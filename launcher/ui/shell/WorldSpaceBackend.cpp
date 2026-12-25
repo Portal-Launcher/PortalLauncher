@@ -389,7 +389,7 @@ void WorldSpaceView::find()
     if (damaged > 0) {
         out.append(QVariantMap{ { "kind", "damaged" },
                                 { "title", tr("%Ln chunks cannot be read", "", damaged) },
-                                { "detail", tr("Minecraft makes such land again from nothing. A backup from before may still have it.") },
+                                { "detail", tr("Minecraft will generate these areas from scratch. An older backup may still have them.") },
                                 { "bytes", 0 } });
     }
     if (unread > 0) {
@@ -401,7 +401,7 @@ void WorldSpaceView::find()
     if (away > 0) {
         out.append(QVariantMap{ { "kind", "away" },
                                 { "title", tr("%Ln region files are not on this PC", "", away) },
-                                { "detail", tr("They are only in the cloud, for example in OneDrive, and missing on the map. Portal does not download them just to draw it.") },
+                                { "detail", tr("They're only in the cloud, for example in OneDrive, so they're missing on the map.") },
                                 { "bytes", 0 } });
     }
     const qint64 farBytes = content.kinds[static_cast<size_t>(Kind::FarView)];
@@ -409,18 +409,18 @@ void WorldSpaceView::find()
         const QString mod = farViewMod(content.farView);
         out.append(QVariantMap{ { "kind", "farView" },
                                 { "title", farViewName(content.farView) },
-                                { "detail", mod.isEmpty() ? tr("What far places look like, so that you see further than the game does. The mods draw it again as you travel.")
-                                                          : tr("What far places look like, so that you see further than the game does. %1 draws it again as you travel.").arg(mod) },
+                                { "detail", mod.isEmpty() ? tr("Saved views of distant land, so you can see further. Your mods make them again as you travel.")
+                                                          : tr("Saved views of distant land, so you can see further. %1 makes them again as you travel.").arg(mod) },
                                 { "bytes", static_cast<double>(farBytes) },
                                 { "action", "farView" },
-                                { "button", OnWindows ? tr("To the recycle bin") : tr("Move to the trash") } });
+                                { "button", OnWindows ? tr("Move to recycle bin") : tr("Move to the trash") } });
     }
     // Said once the whole world has been read, or the number would run up under the pointer.
     if (packing().contains(worldPath()) || (m_scan->finished() && gaps >= GAPS_MIN && gaps * GAPS_PART >= content.bytes && m_scan->facts().dataVersion >= LOCKS_SINCE &&
                                              changesNamesInOneStep(worldPath()))) {
         out.append(QVariantMap{ { "kind", "gaps" },
-                                { "title", tr("Gaps in the region files") },
-                                { "detail", tr("Minecraft leaves a hole when a chunk moves. Closing them changes no block: every chunk is read back and compared before the old file goes.") },
+                                { "title", tr("Empty space in the region files") },
+                                { "detail", tr("Minecraft leaves empty space when a chunk moves. Removing it doesn't change any blocks. Every chunk is checked before the old file is deleted.") },
                                 { "bytes", static_cast<double>(gaps) },
                                 { "action", "tighten" },
                                 { "button", tr("Pack tighter") } });
@@ -525,7 +525,7 @@ void WorldSpaceView::tighten()
     if (!m_scan || world.isEmpty() || !busy().isEmpty())
         return;
     if (!APPLICATION->updatesAreAllowed()) {
-        say(QStringLiteral("info"), tr("After the game"), tr("Worlds are only packed while nothing is running."));
+        say(QStringLiteral("info"), tr("Close the game first"), tr("Worlds can only be packed while no game is running."));
         return;
     }
     // Two at the same files would only be in each other's way.
@@ -574,8 +574,8 @@ void WorldSpaceView::tighten()
                         break;
                     case Packed::End::NoRoom:
                         say(QStringLiteral("warning"), tr("Not enough room on the drive"),
-                            done.saved > 0 ? tr("%1 is %2 smaller so far. Each file is written anew before the old one goes, and for the next one there is no room.").arg(name, size)
-                                           : tr("Each file is written anew before the old one goes. Nothing was changed."));
+                            done.saved > 0 ? tr("%1 is %2 smaller so far. Portal needs room for a copy of each file, and there isn't enough for the next one.").arg(name, size)
+                                           : tr("Portal needs room for a copy of each file. Nothing was changed."));
                         break;
                     case Packed::End::Stopped:
                         say(QStringLiteral("info"), tr("Stopped for the game"),
@@ -584,16 +584,16 @@ void WorldSpaceView::tighten()
                     case Packed::End::Whole: {
                         QStringList rest;
                         if (done.leftAlone > 0)
-                            rest.append(tr("%Ln files were left alone, because something in them could not be read for certain.", "", done.leftAlone));
+                            rest.append(tr("%Ln files were skipped, because something in them could not be read.", "", done.leftAlone));
                         if (done.guarded > 0)
-                            rest.append(tr("%Ln files were left alone, because they are write-protected, linked or only in the cloud.", "", done.guarded));
+                            rest.append(tr("%Ln files were skipped, because they're write-protected, linked or only in the cloud.", "", done.guarded));
                         if (done.notNow > 0)
-                            rest.append(tr("%Ln files could not be written just now and are as they were.", "", done.notNow));
+                            rest.append(tr("%Ln files could not be written and were not changed.", "", done.notNow));
                         if (done.saved > 0)
                             say(QStringLiteral("success"), tr("%1 is %2 smaller").arg(name, size),
-                                rest.isEmpty() ? tr("Every chunk is where it was in the world.") : rest.join(QLatin1Char(' ')));
+                                rest.isEmpty() ? tr("Nothing in your world changed.") : rest.join(QLatin1Char(' ')));
                         else
-                            say(QStringLiteral("info"), tr("Nothing was changed"), rest.isEmpty() ? tr("There was nothing left to close.") : rest.join(QLatin1Char(' ')));
+                            say(QStringLiteral("info"), tr("Nothing was changed"), rest.isEmpty() ? tr("There was no empty space to remove.") : rest.join(QLatin1Char(' ')));
                         break;
                     }
                 }
@@ -601,7 +601,7 @@ void WorldSpaceView::tighten()
                     if (page->worldPath() != world)
                         continue;
                     if (done.saved > 0)
-                        page->m_lately = tr("%1 freed. Every chunk is where it was in the world.").arg(size);
+                        page->m_lately = tr("%1 freed. Nothing in your world changed.").arg(size);
                     page->refresh();
                 }
             },
@@ -648,7 +648,7 @@ void WorldSpaceView::farViewToBin()
                 if (out.open)
                     say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing more was moved."));
                 else if (out.refused)
-                    say(QStringLiteral("warning"), OnWindows ? tr("The recycle bin did not take it") : tr("The trash did not take it"), out.bytes > 0 ? (OnWindows ? tr("%1 of it was moved. The rest is where it was: the bin may be too small for it.") : tr("%1 of it was moved. The rest is where it was.")).arg(WorldSpace::sizeWord(out.bytes))
+                    say(QStringLiteral("warning"), OnWindows ? tr("It could not be moved to the recycle bin") : tr("It could not be moved to the trash"), out.bytes > 0 ? (OnWindows ? tr("%1 of it was moved. The rest is where it was: the bin may be too small for it.") : tr("%1 of it was moved. The rest is where it was.")).arg(WorldSpace::sizeWord(out.bytes))
                                                                                                              : OnWindows ? tr("It is still where it was. The bin may be too small for it.") : tr("It is still where it was."));
                 else
                     say(QStringLiteral("success"), OnWindows ? tr("Moved to the recycle bin") : tr("Moved to the trash"), OnWindows ? tr("Empty the bin to get the space back.") : tr("Empty the trash to get the space back."));

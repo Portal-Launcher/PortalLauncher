@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../Dates.js" as Dates
 
 // The list of changes made to an instance's content, newest first, each with
 // an Undo. Updates are read back from disk; the rest is known until another instance is opened.
@@ -164,14 +165,14 @@ T.Popup {
             Label {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Working sets")
+                text: qsTr("Working versions")
                 role: "title"
             }
             Label {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("One per clean exit")
+                text: qsTr("Saved after each normal exit")
                 role: "small"
                 color: Theme.textDim
             }
@@ -206,7 +207,7 @@ T.Popup {
 
                     Label {
                         width: parent.width
-                        text: Qt.locale().toString(new Date(saved.modelData.when), "dddd d MMM, HH:mm")
+                        text: Dates.say(saved.modelData.when, "time")
                         role: "strong"
                     }
                     Label {

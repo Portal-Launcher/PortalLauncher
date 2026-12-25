@@ -127,7 +127,7 @@ QVariantMap collectionEntry(const Discovery::Front::Collection& one, const QHash
         items.append(entry(known.value(pick.key), pick.line));
         of.insert(known.value(pick.key).value(QStringLiteral("type")).toString());
     }
-    QVariantMap made{ { "id", one.id }, { "kind", one.kind }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "byId", one.byId }, { "cover", one.cover }, { "count", items.size() }, { "items", items } };
+    QVariantMap made{ { "id", one.id }, { "kind", one.kind }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "byId", one.byId }, { "byStaff", one.byStaff }, { "cover", one.cover }, { "count", items.size() }, { "items", items } };
     // What all of it is, or nothing when it is more than one kind of thing.
     made.insert(QStringLiteral("type"), of.size() == 1 ? *of.cbegin() : QString());
     // It goes when its maker is somebody the player has blocked.
@@ -757,7 +757,7 @@ void StorefrontBackend::becausePacks(const RunPtr& run, const QStringList& marks
                 row.insert(QStringLiteral("together"), tr("They share %1 with it").arg(what));
                 run->because.append(row);
             }
-            run->becauseReason = tr("They carry the mods that make it what it is");
+            run->becauseReason = tr("They have the same main mods");
             step(run);
         });
     }
@@ -822,7 +822,7 @@ void StorefrontBackend::becauseMods(const RunPtr& run, const QStringList& marks)
                         });
                         for (const QVariantMap& hit : std::as_const(rows))
                             run->because.append(entry(hit, (single ? tr("In %1 of %2 packs that have it") : tr("In %1 of %2 packs like it")).arg(times.value(hit.value(QStringLiteral("id")).toString())).arg(of)));
-                        run->becauseReason = single ? tr("What the best known packs with it carry as well") : tr("What packs with the same mods also carry, and it runs on what you have");
+                        run->becauseReason = single ? tr("Also in popular packs that have it") : tr("Also in packs with the same mods, and works with your instance");
                     } else if (passing(answer)) {
                         run->missed.insert(QStringLiteral("because"));
                     }
@@ -938,7 +938,7 @@ void StorefrontBackend::finishRelated(const RunPtr& run)
     const bool kinds = run->kindsAsked;
     const QVariantMap said{ { QStringLiteral("state"), items.size() < kLeast ? QStringLiteral("none") : QStringLiteral("ready") },
                       { QStringLiteral("title"), run->type == QLatin1String("mod") && !kinds ? tr("Often played with it") : tr("More like this") },
-                      { QStringLiteral("reason"), run->type == QLatin1String("modpack") && !kinds ? tr("They share the mods that make it what it is") : run->becauseReason },
+                      { QStringLiteral("reason"), run->type == QLatin1String("modpack") && !kinds ? tr("They have the same main mods") : run->becauseReason },
                       { QStringLiteral("items"), items.size() < kLeast ? QVariantList() : items } };
     // Somebody may have looked at thirty others since.
     if (m_related.contains(id)) {
@@ -1070,7 +1070,7 @@ void StorefrontBackend::finish(const RunPtr& run)
     Shelf fresh;
     fresh.key = QStringLiteral("fresh");
     fresh.form = QStringLiteral("row");
-    fresh.title = tr("New, and already loved");
+    fresh.title = tr("New and popular");
     fresh.reason = tr("Out for less than three months");
     fresh.least = 4;
     fresh.most = 10;
@@ -1093,8 +1093,8 @@ void StorefrontBackend::finish(const RunPtr& run)
     Shelf quiet;
     quiet.key = QStringLiteral("quiet");
     quiet.form = QStringLiteral("row");
-    quiet.title = tr("Quiet favorites");
-    quiet.reason = tr("Small, and followed by more people than most their size");
+    quiet.title = tr("Hidden gems");
+    quiet.reason = tr("Small, with more followers than most their size");
     quiet.least = 4;
     quiet.most = 10;
     quiet.more = true;
@@ -1147,21 +1147,21 @@ void StorefrontBackend::finish(const RunPtr& run)
     Shelf kinds;
     kinds.key = QStringLiteral("kinds");
     kinds.form = QStringLiteral("kinds");
-    kinds.title = tr("Browse by kind");
+    kinds.title = tr("Browse by category");
     kinds.entries.append(QVariantMap{ { "all", true } });
 
     Shelf collections;
     collections.key = QStringLiteral("collections");
     collections.form = QStringLiteral("collections");
     collections.title = tr("Collections");
-    collections.reason = tr("Put together by hand");
+    collections.reason = tr("Hand-picked");
     collections.owned = true;
     collections.most = 30;
 
     Shelf maker;
     maker.key = QStringLiteral("creator");
     maker.form = QStringLiteral("creator");
-    maker.title = tr("A creator worth knowing");
+    maker.title = tr("Featured creator");
     maker.owned = true;
     maker.each = 3;
     maker.least = 3;

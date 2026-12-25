@@ -19,7 +19,7 @@ SetupStep {
         if (bringing.importState === "done" && bringing.importResult && bringing.importResult.imported > 0)
             parts.push(qsTr("%Ln instances imported.", "", bringing.importResult.imported))
         else if (bringing.importState === "running")
-            parts.push(qsTr("Your instances are still coming in."))
+            parts.push(qsTr("Your instances are still being imported."))
         if (Setup.firstPlayed && Setup.first)
             parts.push(qsTr("%1 is starting.").arg(Setup.first.name))
         else if (Setup.firstState === "ready" && Setup.first)

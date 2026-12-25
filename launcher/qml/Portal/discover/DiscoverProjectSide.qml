@@ -163,7 +163,7 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     // Installing brings it along, unless the instance has it already.
-                    text: need.standing.state === "installed" || need.standing.state === "update" ? qsTr("Have it") : qsTr("Comes along")
+                    text: need.standing.state === "installed" || need.standing.state === "update" ? qsTr("Installed") : qsTr("Included")
                     role: "meta"
                     color: need.standing.state === "installed" || need.standing.state === "update" ? Theme.positive : Theme.textDim
                 }

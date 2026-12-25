@@ -75,7 +75,7 @@ function tagsFor(type) {
 
 function audience(key) {
     return key === "everyone" ? { label: qsTr("Everyone"), icon: "globe", detail: qsTr("Anybody on Portal can read it, with your Minecraft name.") }
-         : key === "nobody" ? { label: qsTr("Only me"), icon: "lock", detail: qsTr("Nobody reads it. Your answer still counts in the total, without your name.") }
+         : key === "nobody" ? { label: qsTr("Only me"), icon: "lock", detail: qsTr("Only you can read it. Your answer still counts in the total, without your name.") }
          : { label: qsTr("Friends"), icon: "users", detail: qsTr("Your friends on Portal can read it. It counts in the total, without your name.") }
 }
 
@@ -84,7 +84,7 @@ function whys() {
         { key: "rude", label: qsTr("Rude or hateful") },
         { key: "person", label: qsTr("About a person, not the project") },
         { key: "spam", label: qsTr("Advertising or nonsense") },
-        { key: "untrue", label: qsTr("Written by somebody who hasn't played it") },
+        { key: "untrue", label: qsTr("Written by someone who hasn't played it") },
         { key: "other", label: qsTr("Something else") }
     ]
 }

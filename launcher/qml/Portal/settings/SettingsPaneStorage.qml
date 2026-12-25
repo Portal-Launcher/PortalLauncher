@@ -8,7 +8,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("Storage")
-    intro: qsTr("What Portal keeps on your disk, and what you can get back.")
+    intro: qsTr("What Portal stores on your disk, and how to free up space.")
 
     readonly property var partNames: ({
         instances: { name: qsTr("Instances"), detail: qsTr("Your worlds, mods, resource packs and settings") },
@@ -146,7 +146,7 @@ SettingsSection {
             searchName: qsTr("Instances not played for months")
             description: Storage.staleInstances.length > 0
                          ? qsTr("%1 using %2. Archiving packs each into one smaller file.").arg(qsTr("%Ln instances", "", Storage.staleInstances.length)).arg(SettingsText.bytes(Storage.staleBytes))
-                         : Storage.longestIdle ? qsTr("Nothing yet. The longest untouched is %1, idle for %2.").arg(Storage.longestIdle.name).arg(qsTr("%Ln days", "", Storage.longestIdle.idleDays))
+                         : Storage.longestIdle ? qsTr("None yet. The longest unplayed is %1, for %2.").arg(Storage.longestIdle.name).arg(qsTr("%Ln days", "", Storage.longestIdle.idleDays))
                          : qsTr("Nothing yet.")
             keywords: "stale old unused idle not played months archive free space"
             iconName: "moon"
@@ -162,7 +162,7 @@ SettingsSection {
         SettingRow {
             present: Storage.archives.length > 0
             label: qsTr("Archived instances")
-            description: qsTr("%1 packed into %2. Restore one and it returns to your library as it was.").arg(qsTr("%Ln instances", "", Storage.archives.length)).arg(SettingsText.bytes(Storage.archivesBytes))
+            description: qsTr("%1 packed into %2. Restore one to put it back in your library.").arg(qsTr("%Ln instances", "", Storage.archives.length)).arg(SettingsText.bytes(Storage.archivesBytes))
             keywords: "archive archived restore packed zip"
             iconName: "archive"
 
@@ -184,9 +184,9 @@ SettingsSection {
 
         function why(code) {
             switch (code) {
-            case "cloud": return qsTr("That folder is kept in step with the internet, and each shared name would upload as a file of its own")
-            case "drive": return qsTr("it is on another drive, with nowhere beside it to keep shared files")
-            case "unsupported": return qsTr("that drive cannot give a file two names (FAT, exFAT and network drives cannot)")
+            case "cloud": return qsTr("that folder syncs online, and every shared file would be uploaded separately for each instance")
+            case "drive": return qsTr("it's on another drive with no place for shared files")
+            case "unsupported": return qsTr("that drive doesn't support shared files (FAT, exFAT and network drives don't)")
             case "readonly": return qsTr("some of its files, or the drive, are read-only")
             case "full": return qsTr("the drive is full")
             case "unguarded": return qsTr("on that drive a change made in one instance could reach the others")
@@ -195,15 +195,15 @@ SettingsSection {
         }
 
         title: qsTr("One copy of each mod")
-        caption: qsTr("Every mod, resource pack and shader pack is kept once on disk, however many instances use it. Each instance's folders still hold every file by name, and a change in one instance never reaches another.")
+        caption: qsTr("Every mod, resource pack and shader pack is stored once on disk, however many instances use it. A change in one instance never affects another.")
 
         SettingRow {
             id: sharedRow
             label: !shareGroup.known ? (Storage.storeState === "sharing" ? qsTr("Sharing the files of your instances") : qsTr("Shared mods"))
                  : qsTr("%1 stored once").arg(qsTr("%Ln files", "", shareGroup.sharing.sharedFiles))
-            description: !shareGroup.known ? qsTr("Portal looks over your library a little after it starts, and again whenever files arrive in an instance.")
+            description: !shareGroup.known ? qsTr("Portal checks your library shortly after it starts, and again when files are added to an instance.")
                        : shareGroup.sharing.sharedFiles > 0
-                         ? qsTr("Each is used by more than one instance and is on disk once. %1 of shared files in all.").arg(SettingsText.bytes(shareGroup.sharing.sharedBytes))
+                         ? qsTr("Each is used by more than one instance but stored once. %1 of shared files in total.").arg(SettingsText.bytes(shareGroup.sharing.sharedBytes))
                          : qsTr("No two instances use the same file yet. When they do, it is stored once.")
             keywords: "shared store mods once duplicate dedupe reclaim free space copies hard link instances"
             iconName: "copy-minus"
@@ -220,8 +220,8 @@ SettingsSection {
                 size: "sm"
                 enabled: !shareGroup.busy
                 iconName: "rotate-cw"
-                text: qsTr("Look again")
-                tip: qsTr("Go over every instance now instead of waiting for files to arrive")
+                text: qsTr("Check again")
+                tip: qsTr("Check every instance now instead of waiting for new files")
                 onClicked: Storage.shareNow()
             }
 
@@ -229,7 +229,7 @@ SettingsSection {
                 SettingsNote {
                     visible: Storage.storeState === "sharing"
                     iconName: "refresh-cw"
-                    text: qsTr("Going over the instances. A file is only replaced by a shared one after its bytes are compared, and nothing is touched while its game runs.")
+                    text: qsTr("Checking your instances. Only identical files are shared, and instances that are running are skipped.")
                 },
                 ProgressBar {
                     visible: Storage.storeState === "sharing"
@@ -239,17 +239,17 @@ SettingsSection {
                 SettingsNote {
                     visible: shareGroup.known && (shareGroup.sharing.linked ?? 0) > 0
                     tone: "good"
-                    text: qsTr("The last look found %1 stored twice and shared them, freeing %2.").arg(qsTr("%Ln files", "", shareGroup.sharing.linked ?? 0)).arg(SettingsText.bytes(shareGroup.sharing.freed ?? 0))
+                    text: qsTr("The last check found %1 stored twice. Sharing them freed %2.").arg(qsTr("%Ln files", "", shareGroup.sharing.linked ?? 0)).arg(SettingsText.bytes(shareGroup.sharing.freed ?? 0))
                 },
                 SettingsNote {
                     visible: shareGroup.known && shareGroup.sharing.paused === true
                     iconName: "pause"
-                    text: qsTr("Paused while a game runs, so the game has the disk to itself. It carries on when the game closes.")
+                    text: qsTr("Paused while a game is running. It continues when the game closes.")
                 },
                 SettingsNote {
                     visible: shareGroup.known && shareGroup.sharing.paused !== true && shareGroup.sharing.waitingOnGames > 0
                     iconName: "gamepad-2"
-                    text: qsTr("%1 running. Its files are shared when the game closes.").arg(qsTr("%Ln instances have their games", "", shareGroup.sharing.waitingOnGames ?? 0))
+                    text: qsTr("%1 running. Files are shared after the game closes.").arg(qsTr("%Ln instances are", "", shareGroup.sharing.waitingOnGames ?? 0))
                 },
                 Repeater {
                     model: shareGroup.known ? shareGroup.sharing.apart : []
@@ -265,14 +265,14 @@ SettingsSection {
 
         SettingRow {
             present: shareGroup.known && shareGroup.sharing.heldBytes > 0
-            label: qsTr("Kept so they can come back")
+            label: qsTr("Kept so you can restore them")
             description: {
                 const held = shareGroup.sharing
                 if (held.heldByBackups > 0 && held.heldElsewhere > 0)
-                    return (Qt.platform.os === "windows" ? qsTr("Mods no instance uses any more, kept because an undo (%1) or the recycle bin (%2) can still bring them back. They go when those do.") : qsTr("Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.")).arg(SettingsText.bytes(held.heldByBackups)).arg(SettingsText.bytes(held.heldElsewhere))
+                    return (Qt.platform.os === "windows" ? qsTr("Mods no instance uses any more. They're kept because undo (%1) or the recycle bin (%2) can still restore them, and deleted after that.") : qsTr("Mods no instance uses any more. They're kept because undo (%1) or the trash (%2) can still restore them, and deleted after that.")).arg(SettingsText.bytes(held.heldByBackups)).arg(SettingsText.bytes(held.heldElsewhere))
                 if (held.heldByBackups > 0)
-                    return qsTr("Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.")
-                return (Qt.platform.os === "windows" ? qsTr("Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.") : qsTr("Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does."))
+                    return qsTr("Mods no instance uses any more. They're kept so you can undo a mod update or go back to the last mods that worked, and deleted after that.")
+                return (Qt.platform.os === "windows" ? qsTr("Mods no instance uses any more. They're kept while an instance or mod in the recycle bin, or a copy outside Portal, still uses them.") : qsTr("Mods no instance uses any more. They're kept while an instance or mod in the trash, or a copy outside Portal, still uses them."))
             }
             keywords: "kept undo recycle bin trash backup good set held shared"
             iconName: "undo-2"
@@ -287,8 +287,8 @@ SettingsSection {
 
         SettingRow {
             present: shareGroup.known && shareGroup.sharing.unusedBytes > 0
-            label: qsTr("Not used by anything")
-            description: qsTr("Stored files nothing has a name for any more. Portal lets them go on its next look, a few seconds from now.")
+            label: qsTr("Unused files")
+            description: qsTr("Stored files that nothing uses any more. Portal deletes them at its next check, in a few seconds.")
             keywords: "unused orphan leftover shared store"
             iconName: "trash"
 
@@ -303,7 +303,7 @@ SettingsSection {
         SettingRow {
             present: Storage.keptCount > 0
             label: qsTr("Kept files")
-            description: qsTr("Mods that were changed or damaged when Portal put the original back, as they were, in case they are yours. Portal never removes them.")
+            description: qsTr("Copies of mods that were changed or damaged before Portal restored the original, in case the changes were yours. Portal never deletes them.")
             keywords: "kept files changed damaged replaced mod original mine recover"
             iconName: "copy"
 
@@ -324,7 +324,7 @@ SettingsSection {
         SettingRow {
             id: checkRow
             label: qsTr("Check stored files")
-            description: qsTr("Reads every stored file and compares it with the hash it was downloaded with. A damaged file would be damaged in every instance that shares it, so Portal fetches it again.")
+            description: qsTr("Checks every stored file for damage. Damaged files are downloaded again, because every instance that shares them is affected.")
             keywords: "verify check repair damaged corrupt integrity hash files"
             iconName: "shield-check"
 
@@ -345,16 +345,16 @@ SettingsSection {
                 SettingsNote {
                     visible: shareGroup.check.done === true && shareGroup.check.damaged === 0
                     tone: "good"
-                    text: qsTr("Checked %1 (%2). Every one is as it was downloaded.").arg(qsTr("%Ln files", "", shareGroup.check.entries ?? 0)).arg(SettingsText.bytes(shareGroup.check.bytes ?? 0))
+                    text: qsTr("Checked %1 (%2). No damage found.").arg(qsTr("%Ln files", "", shareGroup.check.entries ?? 0)).arg(SettingsText.bytes(shareGroup.check.bytes ?? 0))
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && shareGroup.check.repaired > 0
                     tone: "good"
-                    text: qsTr("%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.", "", shareGroup.check.repaired ?? 0)
+                    text: qsTr("%Ln files were damaged and have been downloaded again for every instance that uses them.", "", shareGroup.check.repaired ?? 0)
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.spoilt ?? 0) > 0
-                    text: qsTr("What was replaced is kept as it was, in case it was yours.")
+                    text: qsTr("The replaced files are kept in case you changed them yourself.")
                     actionText: qsTr("Show it")
                     actionIcon: "folder-open"
                     onTriggered: Storage.showKept()
@@ -383,7 +383,7 @@ SettingsSection {
                     visible: shareGroup.check.done === true && (shareGroup.check.waiting ?? []).length > 0
                     tone: "warning"
                     iconName: "wifi-off"
-                    text: qsTr("Damaged, and there is no connection to fetch a good copy: %1. Portal does it as soon as there is one.").arg((shareGroup.check.waiting ?? []).join(", "))
+                    text: qsTr("Damaged: %1. Portal downloads them again when you're online.").arg((shareGroup.check.waiting ?? []).join(", "))
                 }
             ]
         }
@@ -440,8 +440,8 @@ SettingsSection {
         title: qsTr("Housekeeping")
 
         SettingsToggleRow {
-            label: qsTr("Keep Portal tidy by itself")
-            description: qsTr("Old downloads go, and so do Minecraft versions, their sounds and Java that none of your instances has needed for two weeks. They download again if something needs them. Worlds, screenshots, settings, backups and files you added are never touched.")
+            label: qsTr("Clean up automatically")
+            description: qsTr("Deletes old downloads, and Minecraft versions, their sounds and Java versions that none of your instances has needed for two weeks. They're downloaded again if needed. Worlds, screenshots, settings, backups and files you added are never touched.")
             keywords: "automatic housekeeping clean cleanup tidy unused old versions java libraries assets cache free space"
             checked: tidyGroup.tidy.on === true
             switchName: "housekeepingSwitch"
@@ -450,10 +450,10 @@ SettingsSection {
         SettingRow {
             present: tidyGroup.tidy.on === true || tidyGroup.last !== null
             label: tidyGroup.last !== null ? qsTr("Last cleaned %1").arg(Format.agoInside(tidyGroup.last.at)) : qsTr("Nothing to clean so far")
-            searchName: qsTr("What housekeeping cleaned")
+            searchName: qsTr("What was cleaned up")
             description: tidyGroup.last !== null ? tidyGroup.what(tidyGroup.last)
-                       : tidyGroup.tidy.lookedAt > 0 ? qsTr("Portal looked %1 and left everything where it is.").arg(Format.agoInside(tidyGroup.tidy.lookedAt))
-                       : qsTr("Portal looks a few minutes after it starts, never while a game runs or something downloads.")
+                       : tidyGroup.tidy.lookedAt > 0 ? qsTr("Last checked %1. There was nothing to clean up.").arg(Format.agoInside(tidyGroup.tidy.lookedAt))
+                       : qsTr("Portal checks a few minutes after it starts, but never while a game is running or something is downloading.")
             keywords: "history cleaned freed log when"
             iconName: "brush-cleaning"
 
@@ -469,7 +469,7 @@ SettingsSection {
                 SettingsNote {
                     visible: tidyGroup.tidy.on === true && tidyGroup.tidy.offline === true
                     iconName: "wifi-off"
-                    text: qsTr("Nothing goes while there is no connection, because nothing could come back.")
+                    text: qsTr("Nothing is deleted while you're offline, because it couldn't be downloaded again.")
                 },
                 SettingsNote {
                     visible: tidyGroup.tidy.on === true && String(tidyGroup.tidy.why ?? "").length > 0
@@ -480,15 +480,15 @@ SettingsSection {
                     visible: tidyGroup.tidy.on === true && String(tidyGroup.tidy.why ?? "").length === 0 && tidyGroup.soon.length > 0
                     iconName: "clock"
                     text: tidyGroup.soon.length > 0
-                          ? qsTr("Next: %1, after %Ln more days without anything needing them.", "", tidyGroup.soon[0].days).arg(tidyGroup.named(tidyGroup.soon.map(n => n.name), 4))
+                          ? qsTr("Next: %1, if nothing needs them for %Ln more days.", "", tidyGroup.soon[0].days).arg(tidyGroup.named(tidyGroup.soon.map(n => n.name), 4))
                           : ""
                 },
                 SettingsNote {
                     visible: (tidyGroup.tidy.away ?? []).length > 0
                     iconName: "hard-drive"
                     text: (tidyGroup.tidy.away ?? []).length > 0
-                          ? (tidyGroup.tidy.away.length === 1 ? qsTr("%1 is not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.").arg(tidyGroup.tidy.away[0])
-                                                                 : qsTr("%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.", "", tidyGroup.tidy.away.length))
+                          ? (tidyGroup.tidy.away.length === 1 ? qsTr("%1 can't be found, maybe because its drive isn't plugged in. The files it needs are kept.").arg(tidyGroup.tidy.away[0])
+                                                                 : qsTr("%Ln instances can't be found, maybe because their drive isn't plugged in. The files they need are kept.", "", tidyGroup.tidy.away.length))
                           : ""
                 },
                 Repeater {
@@ -510,19 +510,19 @@ SettingsSection {
         // What cannot be fetched again now is not thrown away now.
         readonly property bool cutOff: Connection.offline || Connection.troubled
 
-        title: qsTr("Get space back")
+        title: qsTr("Free up space")
 
         SettingsCacheRow {
             cacheKey: "downloads"
             label: qsTr("Downloaded packs and pictures")
             keywords: "cache clear delete free space temporary downloads modpack files icons"
-            description: qsTr("Modpack files Portal fetched to install them, what you saw while browsing, and the maps drawn of your worlds. All of it comes back when it is needed; a big world's map takes a few minutes.")
+            description: qsTr("Downloaded modpack files, pictures and pages from browsing, and maps of your worlds. They're downloaded or drawn again when needed. A big world's map takes a few minutes.")
         }
         SettingsCacheRow {
             cacheKey: "metadata"
             label: qsTr("Version lists")
             keywords: "cache clear delete free space temporary metadata versions meta"
-            description: qsTr("What Portal knows about Minecraft and mod loader versions. Fetched again the next time they are needed, so the next start of a game has to be online.")
+            description: qsTr("Information about Minecraft and mod loader versions. It's downloaded again when needed, so you have to be online the next time you start a game.")
         }
         SettingsCacheRow {
             cacheKey: "logs"
@@ -533,8 +533,8 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Clear every cache")
-            description: getBack.cutOff ? qsTr("There is no connection right now, and most of this could not be fetched again.")
-                                        : qsTr("Does all of the above in one go. Portal fetches what it needs again, so the next start of a game has to be online.")
+            description: getBack.cutOff ? qsTr("You're offline, and most of this couldn't be downloaded again.")
+                                        : qsTr("Clears everything above. Portal downloads what it needs again, so you have to be online the next time you start a game.")
             keywords: "cache clear all delete free space"
 
             Button {
@@ -552,7 +552,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("World backups")
-            description: qsTr("Portal can zip your worlds before each start of the game, and keeps the newest few of each. Every instance sets that on its own page, under Settings.")
+            description: qsTr("Portal can back up your worlds before each launch and keep the newest few. You can turn this on for each instance in its Settings.")
             keywords: "backup retention keep delete old history worlds"
             iconName: "archive"
 
