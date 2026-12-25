@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDir>
 #include <QImage>
 #include <QPainter>
 #include <QTemporaryDir>
@@ -44,7 +45,7 @@ class HomeShadeTest : public QObject {
         QCOMPARE(pictureFile(QUrl::fromLocalFile(file), kept), file);
         // What a pack brings from its site.
         const QString remote = "https://cdn.example.org/a%20b/art.webp?size=2";
-        QCOMPARE(pictureFile(QUrl(Portal::Discovery::imageUrl(remote)), kept), "kept " + remote);
+        QCOMPARE(pictureFile(QUrl(Discovery::imageUrl(remote)), kept), "kept " + remote);
         // The player's own screenshot.
         QUrl shot("image://content/file");
         QUrlQuery query;
