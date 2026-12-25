@@ -49,6 +49,13 @@ After 2.3.1.
 
 ### Changed
 
+- **A new Friends page.** Your friends are in a list on the left. Pick one and you see them large in what they are playing,
+  with Join, their profile and everything else right there. Point at Join and you step in beside them, in the skin you would
+  wear in that pack.
+- Under it is what the two of you share: packs you both have with the hours of each, when you last played together, friends
+  you have in common, and what they did lately. "All friends" shows everybody's activity.
+- Friends in the list say "Can join" or "Can ask" when you can get into their world.
+- Without friends yet, the Friends page shows how to add one and copies the link to your profile.
 - **Clearer words everywhere.** About 1,900 texts in the launcher and on the website were rewritten to be shorter and
   easier to understand, in all nine languages.
 - The guestbook on profiles is now called **Comments**.
@@ -95,6 +102,7 @@ After 2.3.1.
 
 ### Removed
 
+- The switch between cards and rows on the Friends page. There is one list now.
 - Up for a game.
 - Interests on profiles ("Into building, redstone and farming"), in the launcher and on the website. What people had
   picked is deleted. (service)
@@ -127,6 +135,15 @@ After 2.3.1.
 - The text scrolls inside its browser. At its end the browser itself moves up and "More like this" comes after it (`past`).
   Never place anything by the browser's scroll position: it is a frame or more late.
 - Tried with a mouse wheel in the lab. Not tried: a touchpad, a controller, and dragging the scroll bar.
+
+### Friends page (`launcher/qml/Portal/friends/`)
+
+- `FriendsPage.qml` has the list and who is picked (`pick`), `FriendLead.qml` the picture, `FriendBetween.qml` what is under
+  it, `FriendWaiting.qml` the requests and invites, `FriendsBegin.qml` the page without friends.
+- `FriendsView.people` gives everybody a row of their own. Without it, whoever plays the same thing is one "session" row.
+- The rows' keys belong to `grip`, not to the list: a `ListView` gives the keyboard to the row it goes to.
+- A friend whose Minecraft name isn't known (only with friends from Modrinth) has no figure in the picture.
+- Tried in the lab with a mouse and a keyboard. Not tried: a controller, and joining a real friend's world from here.
 
 ### Comparing with friends
 
