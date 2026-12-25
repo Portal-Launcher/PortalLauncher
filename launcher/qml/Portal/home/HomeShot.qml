@@ -8,6 +8,7 @@ Item {
     id: tile
 
     property var shot: null
+    property string place: ""
     readonly property bool hot: hover.hovered || activeFocus
 
     signal opened()
@@ -73,7 +74,7 @@ Item {
         width: parent.width - 32
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
-        text: !tile.shot ? "" : tile.shot.world ? qsTr("%1, %2").arg(tile.shot.world).arg(Format.agoInside(tile.shot.taken)) : Format.ago(tile.shot.taken)
+        text: !tile.shot ? "" : tile.place.length > 0 ? qsTr("%1, %2").arg(tile.place).arg(Format.agoInside(tile.shot.taken)) : Format.ago(tile.shot.taken)
         role: "small"
         color: Theme.onArtMuted
     }
