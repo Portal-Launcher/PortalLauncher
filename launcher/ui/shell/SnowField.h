@@ -166,6 +166,7 @@ class SnowField : public QQuickItem {
     QPointer<QQuickWindow> m_window;
     std::optional<QPointF> m_pointer;
     float m_shown = 0;  // the flakes fade in and out as it starts and stops
+    float m_ask = 0.5F;  // how long after a step the next picture is asked for, in pictures of the screen
     float m_cell = Portal::Snow::kPixel;
     double m_cost = 0;
     std::vector<QSGGeometry::ColoredPoint2D> m_points;
