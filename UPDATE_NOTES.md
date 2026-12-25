@@ -121,12 +121,16 @@ After 2.3.1.
   anything that needs a decision. Something that does none of these belongs on another page.
 - Play must not move once the page is up. That is why the row for crashes and invites is left out of `rowUnder` in
   `HomePage.qml`, why that room goes by how many packs there are and not by what is read later, and why Quick play comes
-  before friends.
+  before friends. The banner keeps room for its quiet line and its labels too, also while they are not there (`neededHeight`).
 - Nothing is on Home twice: Quick play leaves out the world the banner offers, and Keep playing the packs whose worlds stand
   as pictures.
 - A shared world with no instance here is not in Quick play; it is answered on the Friends page.
 - What Play downloads first (`Feed::lookAtFiles`) counts only files whose size is known, and only for the pack played last.
-- "Last time" (`Feed::lastVisit`) names a world only when it was the only one saved in that time.
+  After a Minecraft update the sounds and pictures of the new version are left out, as most are there already.
+- "Last time" (`Feed::lastVisit`) names a world only when it was the only one saved in that time and the game was closed
+  soon after it. Somebody who was on a server first and in the world at the end still gets the whole time under the world.
+- Quick play's lists count rows (`model: rows.length`) so that a server answering does not draw them anew.
+- Open: a world kept first stays noted after its pack is deleted. A new one with the same folder names would start out first.
 - The banner shows a screenshot of a world only when Portal is sure where it was taken (`placeKey`). For a world still
   called "New World" that is often not the case, and the banner then stays as it is.
 - Home and an instance's own page can show the screenshots of the same pack at once. They share one book of stars and
@@ -138,7 +142,7 @@ After 2.3.1.
 - Tab goes banner, Quick play and friends, then the rows below (`keysAfterPageOrder` in `HomePage.qml`).
 - Open: with one pack and few screenshots, an old screenshot takes the large place beside Play, and packs to try take the
   whole row under it.
-- Open: at 1000 x 700 only the tops of the pictures under Keep playing are in view.
+- Open: at 1000 x 700 Keep playing starts below the window when nobody is online.
 - Shared worlds on Home were tried with made-up worlds in the lab, not with two real players.
 - Open: "1 more" does not say what it hides. "1 more: a pack invite" would be better.
 - Not tried yet: a controller, and being signed out.

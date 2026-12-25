@@ -15,7 +15,7 @@ HomeRow {
     // The one thing to do with it next, and whether a click does it. Anything else is looked at first.
     readonly property var next: shared ? WorldWords.action(shared, Date.now()) : null
     readonly property bool goes: shared === null || next !== null && (next.key === "play" || next.key === "join")
-    readonly property bool joins: shared !== null && goes && next.key === "join"
+    readonly property bool joins: shared !== null && next !== null && next.key === "join"
     // Who is in it, or who was.
     readonly property string sharedLine: !shared ? "" : shared.state === "played" && shared.who ? qsTr("%1 is playing").arg(shared.who)
         : shared.state === "free" && shared.lastAt > 0 ? (shared.lastMine ? Format.ago(shared.lastAt) : qsTr("%1 played %2", "a friend and when: Sam played yesterday").arg(shared.lastBy).arg(Format.agoInside(shared.lastAt)))
