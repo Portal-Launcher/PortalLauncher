@@ -80,6 +80,11 @@ class SnowFieldTest : public QObject {
         run(pile, 60);
         for (int i = 0; i < pile.columns(); i++)
             QVERIFY2(pile.top(i) < 16, qPrintable(QString::number(i)));
+        // Nor does the bank behind it.
+        QImage image;
+        QVERIFY(pile.paint(image, true));
+        for (int i = 0; i < image.width(); i++)
+            QVERIFY2(qAlpha(image.pixel(i, Portal::Snow::kRows - 1 - 16)) == 0, qPrintable(QString::number(i)));
     }
 
     void aSweepThrowsPowderToItsEnd()

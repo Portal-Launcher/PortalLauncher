@@ -110,7 +110,7 @@ void Pile::resize(float width, float height)
         // Where it drifts: long soft banks, a little higher towards the sides, and low enough for the words above them.
         const float x = float(i) / 100.0F;
         const float side = std::abs(float(i) / float(columns) - 0.5F) * 2;
-        m_full[i] = 8 + 2.4F * std::sin(x * 2.1F + 0.8F) + 1.6F * std::sin(x * 4.7F + 2.2F) + 0.8F * std::sin(x * 11.3F) + 2 * smooth(0.55F, 1, side);
+        m_full[i] = 8 + 2.4F * std::sin(x * 2.1F + 0.8F) + 1.6F * std::sin(x * 4.7F + 2.2F) + 0.8F * std::sin(x * 11.3F) + smooth(0.55F, 1, side);
         if (i >= before)
             m_top[i] = m_full[i] * share;
     }
@@ -165,7 +165,7 @@ void Pile::add(float y)
     flake.vy = (7 + 15 * close) * (0.85F + 0.3F * random());
     flake.size = close > 0.93F ? 1.67F : close > 0.5F ? 1.0F : 0.67F;
     flake.sway = random() * 6.28F;
-    flake.alpha = 0.5F + 0.45F * close;
+    flake.alpha = 0.32F + 0.62F * close;
     flake.depth = close;
     flake.front = close > 0.93F;
     m_flakes.push_back(flake);
@@ -286,7 +286,7 @@ void Pile::sweep(float dt, QPointF to)
             flake.x = cx + (random() - 0.5F) * kBroom * 1.4F;
             flake.y = std::min(ground(flake.x), cy + 3) - 1 - 5 * random();
             flake.vx = speed * (0.25F + 0.4F * random()) + (random() - 0.5F) * 34;
-            flake.vy = -(8 + 26 * random() + std::abs(speed) * 0.05F);
+            flake.vy = -(7 + 22 * random() + std::abs(speed) * 0.04F);
             flake.size = random() > 0.6F ? 1.0F : 0.67F;
             flake.alpha = 0.9F;
             flake.depth = 0.8F;
@@ -317,7 +317,7 @@ bool Pile::paint(QImage& image, bool dark)
         sum += at(i);
     for (int i = 0; i < count; i++) {
         const float mean = sum / (2 * around + 1);
-        const float over = std::min(mean * 0.4F, 1.5F + 1.2F * std::sin(float(i) * 0.043F + 1.1F) + 0.5F * std::sin(float(i) * 0.117F));
+        const float over = std::min(mean * 0.4F, 1.3F + 0.9F * std::sin(float(i) * 0.043F + 1.1F) + 0.4F * std::sin(float(i) * 0.117F));
         now[size_t(i)] = std::clamp(int(std::lround(at(i))), 0, kRows);
         now[size_t(count + i)] = std::clamp(int(std::lround(mean + over)), 0, kRows);
         sum += at(i + around + 1) - at(i - around);
@@ -416,10 +416,17 @@ void SnowField::setRunning(bool on)
     m_running = on;
     emit runningChanged();
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (!on)
+    if (!on) {
         m_rested = now;
-    else if (m_ready && m_rested > 0)
-        m_pile.later(float(double(now - m_rested) / 1000.0));
+        m_unseen = !isVisible();
+    } else if (m_ready && m_rested > 0) {
+        // On a page that was not to be seen it simply lies there. On one that was, it comes in over a moment.
+        const float seconds = float(double(now - m_rested) / 1000.0);
+        if (m_unseen)
+            m_pile.away(seconds);
+        else
+            m_pile.later(seconds);
+    }
     wake();
 }
 
