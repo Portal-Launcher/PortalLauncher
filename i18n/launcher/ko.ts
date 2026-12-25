@@ -13559,18 +13559,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>팩 초대 %1개 대기 중</translation>
     </message>
     <message>
-        <source>%1 in %2 instances</source>
-        <translation>인스턴스 %2개에 %1</translation>
-    </message>
-    <message>
-        <source>%1 has a pack update</source>
-        <translation>%1에 팩 업데이트가 있어요</translation>
-    </message>
-    <message>
-        <source>%1 packs have an update</source>
-        <translation>팩 %1개에 업데이트가 있어요</translation>
-    </message>
-    <message>
         <source>%1 left on %2</source>
         <translation>%2에 %1 남음</translation>
     </message>
@@ -13597,18 +13585,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>A shared pack</source>
         <translation>공유 팩</translation>
-    </message>
-    <message>
-        <source>Updating now; the queue has each file</source>
-        <translation>업데이트 중이에요. 파일별 진행 상황은 대기열에 있어요</translation>
-    </message>
-    <message>
-        <source>Version %1 is ready.</source>
-        <translation>버전 %1이(가) 준비됐어요.</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is out.</source>
-        <translation>팩의 새 버전이 나왔어요.</translation>
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
@@ -13647,28 +13623,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>팩 참가</translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation>업데이트</translation>
-    </message>
-    <message>
-        <source>Update all</source>
-        <translation>모두 업데이트</translation>
-    </message>
-    <message>
         <source>Free up space</source>
         <translation>공간 확보</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>모드 업데이트 %Ln개</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>업데이트 %Ln개</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13803,20 +13759,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>마지막 플레이 뒤로 %1 님이 %2을(를) 바꿨어요. 플레이하면 먼저 다운로드해요(약 %3).</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>플레이하면 먼저 %1을(를) 다운로드해요.</translation>
-    </message>
-    <message>
-        <source>Playing now, %1 in the last seven days</source>
-        <translation>플레이 중, 최근 7일 동안 %1</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>플레이 중</translation>
-    </message>
-    <message>
-        <source>%1, %2 in the last seven days</source>
-        <translation>%1, 최근 7일 동안 %2</translation>
     </message>
     <message>
         <source>%1 is playing this now</source>
@@ -13851,8 +13795,22 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1 플레이</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>플레이하면 먼저 약 %1을(를) 다운로드해요.</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>아직 플레이 안 함</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %3에서 %2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 플레이</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -13861,6 +13819,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Shared with you</source>
         <translation>나에게 공유됨</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>새 스크린샷 %Ln장</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -13954,6 +13918,30 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>지금 Portal 친구 서비스 전체에 장애가 있어요. Portal이 자동으로 다시 연결해요.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>참가</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>플레이</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>맨 앞 고정 해제</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>항상 맨 앞에 표시</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>이 세계 정보</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1 열기</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14097,6 +14085,15 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>%1 님이 플레이 중</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>%1 님이 %2 플레이함</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>크리에이티브</translation>
     </message>
@@ -14129,6 +14126,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1, %2에 있음</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>Offline</source>
         <translation>오프라인</translation>
     </message>
@@ -14159,8 +14160,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HomeShot</name>
     <message>
-        <source>Newest screenshot</source>
-        <translation>최신 스크린샷</translation>
+        <source>Screenshot</source>
+        <translation>스크린샷</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -14322,6 +14323,23 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
         <translation>Prism, MultiMC, CurseForge, Modrinth App 등</translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln명 온라인</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <translation>오프라인</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -27828,6 +27846,22 @@ Your own files are never modified.</source>
     <message>
         <source>Portal %1</source>
         <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>%1 left on %2</source>
+        <translation>%2에 %1 남음</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice and make room.</source>
+        <translation>중복 저장된 모드와 팩을 찾아 공간을 확보하세요.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>공간 확보</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>

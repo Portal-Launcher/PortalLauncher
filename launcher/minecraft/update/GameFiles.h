@@ -72,6 +72,9 @@ QStringList removeDamaged(const QList<Finding>& findings);
 // them is gone the download never finished.
 bool keepsFromStarting(const QList<Finding>& findings, qsizetype assetsInAll);
 
+// How much has to come again, going by the sizes that are known; the others count as nothing.
+qint64 bytesOf(const QList<Finding>& findings);
+
 // "Minecraft 1.21.4, lwjgl-3.3.3.jar and 214 sounds and language files"
 QString listed(const QList<Finding>& findings);
 

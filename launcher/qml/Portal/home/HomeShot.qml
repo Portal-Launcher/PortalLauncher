@@ -2,8 +2,8 @@ import QtQuick
 import Portal
 import "../Format.js" as Format
 
-// The newest picture from the game you play, with where and when it was taken. It opens
-// the pack's screenshots.
+// A picture from the game you play, with where and when it was taken. It opens the pack's screenshots, and
+// says so: a world to go into looks much the same.
 Item {
     id: tile
 
@@ -15,7 +15,7 @@ Item {
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Newest screenshot")
+    Accessible.name: qsTr("Screenshot")
     Accessible.description: where.text
     Accessible.onPressAction: tile.opened()
     Keys.onReturnPressed: tile.opened()
@@ -41,14 +41,14 @@ Item {
             NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
     }
-    // Dark only along the foot, where the words are.
+    // Dark only along the foot, where the words are. Nearly solid there: a picture of a game has words of its own.
     Rectangle {
         anchors.fill: parent
         radius: Theme.radiusLg
         gradient: Gradient {
             GradientStop { position: Math.max(0, 1 - 130 / Math.max(1, tile.height)); color: Theme.alpha(Theme.obsidian, 0) }
-            GradientStop { position: Math.max(0.02, 1 - 62 / Math.max(1, tile.height)); color: Theme.alpha(Theme.obsidian, 0.78) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.92) }
+            GradientStop { position: Math.max(0.02, 1 - 62 / Math.max(1, tile.height)); color: Theme.alpha(Theme.obsidian, 0.92) }
+            GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.97) }
         }
     }
     Rectangle {
@@ -56,7 +56,7 @@ Item {
         radius: Theme.radiusLg
         color: "transparent"
         border.width: 1
-        border.color: tile.hot ? Theme.onArtLine : Theme.onArtRim
+        border.color: tile.hot ? Theme.onArtLineStrong : Theme.onArtRim
     }
 
     Label {
@@ -64,7 +64,7 @@ Item {
         width: parent.width - 32
         anchors.bottom: where.top
         anchors.bottomMargin: 2
-        text: qsTr("Newest screenshot")
+        text: qsTr("Screenshot")
         role: "strong"
         color: Theme.onArt
     }

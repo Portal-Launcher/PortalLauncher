@@ -17,6 +17,8 @@ Item {
     // Part of a selection of many, and whether a selection is being made at all:
     // while one is, a click picks instead of opening and the hover Play stays away.
     property bool picked: false
+    // The loader in the grey of the words around it, where many cards stand beside other things.
+    property bool quiet: false
     property bool picking: false
     // Faded while it is being dragged somewhere.
     property bool dragging: false
@@ -371,7 +373,7 @@ Item {
         Label {
             text: card.instance ? card.instance.loader : ""
             role: "meta"
-            color: card.instance ? Theme.loaderColor(card.instance.loader) : Theme.textDim
+            color: !card.instance ? Theme.textDim : card.quiet ? Theme.textMuted : Theme.loaderColor(card.instance.loader)
         }
     }
 

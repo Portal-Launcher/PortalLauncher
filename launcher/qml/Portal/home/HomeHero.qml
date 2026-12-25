@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../stats/StatsWords.js" as Words
 
 // Jump back in: the instance you played last, as wide art with the way back
 // into the game on top of it. Play is the one big action; one shortcut into a
@@ -16,6 +17,8 @@ FocusScope {
     property var pending: null
     // The newest picture taken in the world or on the server the button beside Play goes to, "" without one.
     property url glimpse
+    // A picture from the game to show in place of the pack's own, "" to show that one.
+    property url poster
     // Friends who are playing this instance right now.
     property var friends: []
 
@@ -58,24 +61,34 @@ FocusScope {
             return qsTr("%1 changed %2 since you played. Play downloads them first, about %3.")
                 .arg(pending.by).arg(qsTr("%Ln mods", "", n)).arg(megabytes(pending.bytes))
         }
-        return qsTr("Play downloads %1 first.").arg(megabytes(pending.bytes))
+        return qsTr("Play downloads about %1 first.").arg(megabytes(pending.bytes))
     }
-    // Why this one is up here, in what is known: when it was played, and how much of the week it had.
-    readonly property var days: {
-        Stats.revision
-        return instance ? Stats.recentDays(instance.instanceId, 7) : []
+    // What the last visit was: { start, end, seconds, world }, empty when Portal did not see it.
+    property var visit: ({})
+    // Pictures taken in that visit which nobody has looked at yet.
+    property int newShots: 0
+    signal shotsRequested()
+    // Where the way back into a world leads, as a small picture; empty shows its icon.
+    property url chipView
+    // The dark behind the words, in the picture's own colour.
+    readonly property color shade: {
+        // One of Portal's own scenes has the pack's colour, which is not the scene's.
+        const from = instance !== null && String(instance.cover).length > 0 && String(poster).length === 0 ? instance.coverColor : Theme.obsidian
+        return from.a === 0 || from.hsvHue < 0 ? Theme.obsidian : Qt.hsva(from.hsvHue, Math.min(0.85, 0.35 + from.hsvSaturation), 0.17, 1)
     }
-    readonly property int weekSeconds: days.reduce((sum, s) => sum + s, 0)
     readonly property string why: {
         if (!instance)
             return ""
-        const week = weekSeconds >= 600 ? Format.playtime(weekSeconds) : ""
         if (instance.running)
-            return week.length > 0 ? qsTr("Playing now, %1 in the last seven days").arg(week) : qsTr("Playing now")
+            return qsTr("Playing now")
         if (!(instance.lastPlayed > 0))
             return qsTr("Not played yet")
-        const when = qsTr("Played %1").arg(Format.agoInside(instance.lastPlayed))
-        return week.length > 0 ? qsTr("%1, %2 in the last seven days").arg(when).arg(week) : when
+        if (!(visit.seconds >= 60))
+            return qsTr("Played %1").arg(Format.agoInside(instance.lastPlayed))
+        const when = Format.ago(visit.end)
+        const long = Words.span(visit.seconds)
+        return visit.world.length > 0 ? qsTr("%1, %2 in %3", "when, how long and in which world: Yesterday, 2 h in Brass works").arg(when).arg(long).arg(visit.world)
+                                      : qsTr("%1, %2 played", "when and how long: Yesterday, 2 h played").arg(when).arg(long)
     }
     readonly property string friendsText: {
         if (friends.length === 0)
@@ -104,7 +117,8 @@ FocusScope {
     implicitHeight: 360
     // What the pills, the name and the buttons need. Home gives the hero at least
     // this, so a long name on a short window never runs into the pills.
-    readonly property real neededHeight: pad + (pills.width > 0 ? 24 + 14 : 0) + block.height + pad
+    // The pills and the quiet line over the buttons can come at any time, so there is always room for them: Play stays where it is.
+    readonly property real neededHeight: pad + 24 + 14 + block.height + (quiet.visible ? 0 : quiet.room) + pad
 
     // A different instance fades in instead of popping.
     onInstanceChanged: appear.restart()
@@ -150,7 +164,7 @@ FocusScope {
         anchors.fill: parent
         readonly property bool pictured: hero.instance !== null && String(hero.instance.cover).length > 0
         readonly property bool small: hero.instance !== null && !pictured && String(hero.instance.posterMark).startsWith("file:")
-        source: !hero.instance || small ? "" : pictured ? hero.instance.cover : Scenes.picture(Scenes.of(hero.instance))
+        source: !hero.instance || small ? "" : String(hero.poster).length > 0 ? hero.poster : pictured ? hero.instance.cover : Scenes.picture(Scenes.of(hero.instance))
         // Portal's own scenes hold what they show in the middle; a pack's picture usually a little lower.
         focusY: pictured ? 0.62 : 0.5
         scrim: 0.6
@@ -227,9 +241,10 @@ FocusScope {
         radius: Theme.radiusLg
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.84) }
-            GradientStop { position: 0.36; color: Theme.alpha(Theme.obsidian, 0.58) }
-            GradientStop { position: 0.66; color: Theme.alpha(Theme.obsidian, 0) }
+            GradientStop { position: 0; color: Theme.alpha(hero.shade, 0.92) }
+            GradientStop { position: 0.24; color: Theme.alpha(hero.shade, 0.82) }
+            GradientStop { position: 0.42; color: Theme.alpha(hero.shade, 0.42) }
+            GradientStop { position: 0.6; color: Theme.alpha(hero.shade, 0) }
         }
     }
 
@@ -285,28 +300,15 @@ FocusScope {
         width: parent.width - hero.pad * 2
         spacing: 0
 
-        // Why it leads, with the seven days it says it about.
-        Row {
+        Label {
+            objectName: "homeLastTime"
+            width: Math.min(implicitWidth, block.width)
             height: 32
-            spacing: 10
-
-            DayBars {
-                visible: hero.weekSeconds >= 600
-                height: 22
-                barWidth: 4
-                days: hero.days
-                // The hero is dark in both looks, so its ink is too.
-                ink: Theme.mix(Theme.accent, Theme.onArt, 0.25)
-                y: 1
-            }
-            Label {
-                width: Math.min(implicitWidth, block.width - 60)
-                text: hero.why
-                role: "strong"
-                font.pixelSize: 14
-                color: Theme.onArt
-                y: 4
-            }
+            text: hero.why
+            role: "strong"
+            font.pixelSize: 15
+            color: Theme.onArt
+            topPadding: 4
         }
 
         // The name opens the instance. An arrow after the last line shows it is a link.
@@ -386,27 +388,69 @@ FocusScope {
 
         Item { width: 1; height: 12 }
 
-        Label {
-            width: parent.width
-            text: {
-                const inst = hero.instance
-                if (!inst)
-                    return ""
-                const parts = [inst.mcVersion, inst.loader]
-                if (inst.modCount > 0)
-                    parts.push(qsTr("%Ln mods", "", inst.modCount))
-                if (inst.playtime >= 60)
-                    parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))
-                return parts.join("    ")
+        Row {
+            spacing: 18
+
+            Label {
+                text: {
+                    const inst = hero.instance
+                    if (!inst)
+                        return ""
+                    const parts = [inst.mcVersion]
+                    // Less than an hour says nothing yet.
+                    if (inst.playtime >= 3600)
+                        parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))
+                    return parts.join("    ")
+                }
+                font.pixelSize: 14
+                color: Theme.onArtMuted
             }
-            font.pixelSize: 14
-            color: Theme.onArtMuted
+            // The pictures the last visit left.
+            Label {
+                id: shotsWay
+                objectName: "homeNewShots"
+                visible: hero.newShots > 0
+                text: qsTr("%Ln new screenshots", "", hero.newShots)
+                font.pixelSize: 14
+                font.weight: Font.Medium
+                font.underline: shotsOver.hovered
+                color: Theme.onArt
+                rightPadding: 20
+                activeFocusOnTab: visible
+                Accessible.role: Accessible.Button
+                Accessible.name: text
+                Accessible.onPressAction: hero.shotsRequested()
+                Keys.onReturnPressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+                Keys.onEnterPressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+                Keys.onSpacePressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+
+                Icon {
+                    name: "arrow-right"
+                    size: 14
+                    color: Theme.onArt
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                HoverHandler {
+                    id: shotsOver
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: hero.shotsRequested()
+                }
+                FocusRing {
+                    visible: shotsWay.activeFocus
+                    ringRadius: Theme.radiusSm
+                }
+            }
         }
 
         // One quiet line for what is different since last time. Hidden when nothing is.
         Item {
+            id: quiet
+            readonly property int room: 34
             width: parent.width
-            height: visible ? 34 : 0
+            height: visible ? room : 0
             visible: hero.friendsText.length > 0 || hero.pendingText.length > 0
 
             Row {
@@ -489,6 +533,7 @@ FocusScope {
                 iconName: isServer ? "server" : "earth"
                 // A world's own icon, or a server's favicon; a server without one gets its pixel pattern.
                 picture: target !== null ? target.icon : ""
+                view: !isServer && target !== null ? hero.chipView : ""
                 glyph: isServer && String(target.icon).length === 0 ? target.address : ""
                 text: hero.chipText(target)
                 detail: hero.chipDetail(target)

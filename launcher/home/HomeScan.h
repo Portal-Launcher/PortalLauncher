@@ -38,7 +38,8 @@ constexpr int worldsPerInstance = 4;
 
 // Reads <gameRoot>/saves and <gameRoot>/servers.dat. `cached` is a result from an
 // earlier call for the same instance; when nothing changed since it is returned as is.
-Scan scanInstance(const QString& gameRoot, const Scan* cached = nullptr);
+// The folders in `keep` are in the result however long ago they were played.
+Scan scanInstance(const QString& gameRoot, const Scan* cached = nullptr, const QStringList& keep = {});
 
 // The server list of a servers.dat file, entries without an address left out. Empty
 // for a missing or unreadable file.
@@ -63,5 +64,9 @@ constexpr int serversPerInstance = 3;
 // tie, the instance that comes first in `instanceOrder` wins, then worlds before
 // servers.
 QList<Jump> rankJumps(const QStringList& instanceOrder, const QHash<QString, Scan>& scans);
+
+// The world that was played between `from` and `to`: the game writes down when it last saved each one. Nothing when none
+// was, when there were several, or when the game went on long after it: nobody can say then how long each had.
+const WorldEntry* worldBetween(const QList<WorldEntry>& worlds, qint64 from, qint64 to);
 
 }  // namespace Portal::Home

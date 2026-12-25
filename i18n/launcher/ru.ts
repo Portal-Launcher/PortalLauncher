@@ -13701,18 +13701,6 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Приглашения в сборки ждут ответа: %1</translation>
     </message>
     <message>
-        <source>%1 in %2 instances</source>
-        <translation>%1 · экземпляров: %2</translation>
-    </message>
-    <message>
-        <source>%1 has a pack update</source>
-        <translation>Для %1 есть обновление сборки</translation>
-    </message>
-    <message>
-        <source>%1 packs have an update</source>
-        <translation>Сборок с обновлением: %1</translation>
-    </message>
-    <message>
         <source>%1 left on %2</source>
         <translation>Свободно %1 на %2</translation>
     </message>
@@ -13739,18 +13727,6 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>A shared pack</source>
         <translation>Общая сборка</translation>
-    </message>
-    <message>
-        <source>Updating now; the queue has each file</source>
-        <translation>Идёт обновление; все файлы — в очереди</translation>
-    </message>
-    <message>
-        <source>Version %1 is ready.</source>
-        <translation>Версия %1 готова.</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is out.</source>
-        <translation>Вышла новая версия сборки.</translation>
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
@@ -13789,32 +13765,8 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Присоединиться к сборке</translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation>Обновить</translation>
-    </message>
-    <message>
-        <source>Update all</source>
-        <translation>Обновить все</translation>
-    </message>
-    <message>
         <source>Free up space</source>
         <translation>Освободить место</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>%Ln обновление мода</numerusform>
-            <numerusform>%Ln обновления модов</numerusform>
-            <numerusform>%Ln обновлений модов</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln обновление</numerusform>
-            <numerusform>%Ln обновления</numerusform>
-            <numerusform>%Ln обновлений</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13951,20 +13903,8 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>После вашей последней игры от %1 пришли изменения (%2). «Играть» сначала скачает их — примерно %3.</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>«Играть» сначала скачает %1.</translation>
-    </message>
-    <message>
-        <source>Playing now, %1 in the last seven days</source>
-        <translation>Сейчас играет, %1 за последние семь дней</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>Сейчас играет</translation>
-    </message>
-    <message>
-        <source>%1, %2 in the last seven days</source>
-        <translation>%1, %2 за последние семь дней</translation>
     </message>
     <message>
         <source>%1 is playing this now</source>
@@ -13999,8 +13939,22 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Играли %1</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>«Играть» сначала скачает около %1.</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>Ещё не запускался</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %2, мир: %3</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 в игре</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -14009,6 +13963,14 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Shared with you</source>
         <translation>С вами поделились</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln новый скриншот</numerusform>
+            <numerusform>%Ln новых скриншота</numerusform>
+            <numerusform>%Ln новых скриншотов</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -14108,6 +14070,30 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>Сервис друзей Portal сейчас не работает ни у кого. Portal подключится снова автоматически.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Присоединиться</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Играть</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>Больше не показывать первым</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>Всегда показывать первым</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>Об этом мире</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Открыть %1</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14251,6 +14237,15 @@ Modrinth не проверяет общие экземпляры — прини�
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>Сейчас играет %1</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>Последняя игра: %1, %2</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>Творческий</translation>
     </message>
@@ -14283,6 +14278,10 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>%1, в %2</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>Offline</source>
         <translation>Не в сети</translation>
     </message>
@@ -14313,8 +14312,8 @@ Modrinth не проверяет общие экземпляры — прини�
 <context>
     <name>HomeShot</name>
     <message>
-        <source>Newest screenshot</source>
-        <translation>Последний снимок экрана</translation>
+        <source>Screenshot</source>
+        <translation>Скриншот</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -14476,6 +14475,25 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
         <translation>Prism, MultiMC, CurseForge, Modrinth App и другие</translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln в сети</numerusform>
+            <numerusform>%Ln в сети</numerusform>
+            <numerusform>%Ln в сети</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <translation>не в сети</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -28226,6 +28244,22 @@ Your own files are never modified.</source>
     <message>
         <source>Portal %1</source>
         <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>%1 left on %2</source>
+        <translation>Свободно %1 на %2</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 ГБ</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice and make room.</source>
+        <translation>Найдите моды и сборки, которые хранятся дважды, и освободите место.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>Освободить место</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>

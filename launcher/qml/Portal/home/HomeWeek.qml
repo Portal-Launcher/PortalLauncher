@@ -82,6 +82,7 @@ FocusScope {
         anchors.fill: parent
 
         SectionHeading {
+            minor: true
             id: heading
             width: parent.width
             title: qsTr("Last seven days")

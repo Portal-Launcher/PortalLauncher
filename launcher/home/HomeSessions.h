@@ -168,4 +168,19 @@ struct Week {
 Week summarize(const QList<Session>& sessions, qint64 nowMs, const QTimeZone& zone,
                const std::function<bool(const QString&)>& wanted = nullptr);
 
+// The last time an instance was played, as the player remembers it: one evening, also when the game was started again
+// in between or the PC slept for a moment.
+struct Visit {
+    qint64 start = 0;
+    qint64 end = 0;
+    qint64 seconds = 0;  // played, without what lay between
+
+    bool operator==(const Visit& other) const = default;
+};
+// Two stretches no further apart than this are one visit.
+constexpr qint64 sameVisitMs = 20 * 60 * 1000;
+
+// Nothing when there is no session of it. The sessions may be in any order.
+std::optional<Visit> lastVisit(const QList<Session>& sessions, const QString& instanceId);
+
 }  // namespace Portal::Home

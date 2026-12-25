@@ -13,6 +13,8 @@ FocusScope {
     property int across: 4
     property real cardWidth: 298
     property real between: 16
+    // How high what is wrong stands when it is alone; 0 is as high as a picture.
+    property real noteHeight: 0
     // Where a picture was taken, by its entry.
     property var placeOf: shot => ""
 
@@ -136,7 +138,7 @@ FocusScope {
         x: row.taken.length * (row.cardWidth + row.between)
         y: heading.height
         width: row.width - x
-        height: row.coverHeight
+        height: row.noteHeight > 0 ? row.noteHeight : row.coverHeight
 
         // Resting on what is wrong does not keep it there once it is right.
         HoverHandler {

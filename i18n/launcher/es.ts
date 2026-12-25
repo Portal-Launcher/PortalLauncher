@@ -13630,18 +13630,6 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>%1 invitaciones a packs pendientes</translation>
     </message>
     <message>
-        <source>%1 in %2 instances</source>
-        <translation>%1 en %2 instancias</translation>
-    </message>
-    <message>
-        <source>%1 has a pack update</source>
-        <translation>%1 tiene una actualización del pack</translation>
-    </message>
-    <message>
-        <source>%1 packs have an update</source>
-        <translation>%1 packs tienen una actualización</translation>
-    </message>
-    <message>
         <source>%1 left on %2</source>
         <translation>Quedan %1 en %2</translation>
     </message>
@@ -13668,18 +13656,6 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     <message>
         <source>A shared pack</source>
         <translation>Un pack compartido</translation>
-    </message>
-    <message>
-        <source>Updating now; the queue has each file</source>
-        <translation>Actualizando; la cola muestra cada archivo</translation>
-    </message>
-    <message>
-        <source>Version %1 is ready.</source>
-        <translation>La versión %1 está lista.</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is out.</source>
-        <translation>Hay una versión más nueva del pack.</translation>
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
@@ -13718,30 +13694,8 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>Unirse al pack</translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation>Actualizar</translation>
-    </message>
-    <message>
-        <source>Update all</source>
-        <translation>Actualizar todo</translation>
-    </message>
-    <message>
         <source>Free up space</source>
         <translation>Liberar espacio</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>%Ln actualización de mod</numerusform>
-            <numerusform>%Ln actualizaciones de mods</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln actualización</numerusform>
-            <numerusform>%Ln actualizaciones</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13877,20 +13831,8 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>%1 cambió %2 desde que jugaste. Al pulsar Jugar se descargan primero, unos %3.</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>Al pulsar Jugar, primero se descargan %1.</translation>
-    </message>
-    <message>
-        <source>Playing now, %1 in the last seven days</source>
-        <translation>Jugando ahora, %1 en los últimos siete días</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>Jugando ahora</translation>
-    </message>
-    <message>
-        <source>%1, %2 in the last seven days</source>
-        <translation>%1, %2 en los últimos siete días</translation>
     </message>
     <message>
         <source>%1 is playing this now</source>
@@ -13925,8 +13867,22 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>Jugado %1</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>Al pulsar Jugar, primero se descargan unos %1.</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>Sin jugar todavía</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %2 en %3</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 de juego</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -13935,6 +13891,13 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     <message>
         <source>Shared with you</source>
         <translation>Compartido contigo</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln captura nueva</numerusform>
+            <numerusform>%Ln capturas nuevas</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -14031,6 +13994,30 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>El servicio de amigos de Portal no funciona para nadie ahora mismo. Portal se reconecta automáticamente.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Unirse</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Jugar</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>Dejar de mostrar primero</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>Mostrar siempre primero</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>Acerca de este mundo</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Abrir %1</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14174,6 +14161,15 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>%1 está jugando</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>%1 jugó %2</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>Creativo</translation>
     </message>
@@ -14206,6 +14202,10 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>%1, en %2</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>Offline</source>
         <translation>Sin conexión</translation>
     </message>
@@ -14236,8 +14236,8 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
 <context>
     <name>HomeShot</name>
     <message>
-        <source>Newest screenshot</source>
-        <translation>Captura más reciente</translation>
+        <source>Screenshot</source>
+        <translation>Captura</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -14399,6 +14399,24 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
         <translation>Prism, MultiMC, CurseForge, Modrinth App y otros</translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln en línea</numerusform>
+            <numerusform>%Ln en línea</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <translation>sin conexión</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -28027,6 +28045,22 @@ Tus propios archivos nunca se modifican.</translation>
     <message>
         <source>Portal %1</source>
         <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>%1 left on %2</source>
+        <translation>Quedan %1 en %2</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice and make room.</source>
+        <translation>Busca mods y packs guardados dos veces y libera espacio.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>Liberar espacio</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>
