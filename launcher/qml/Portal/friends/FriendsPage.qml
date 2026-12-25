@@ -342,6 +342,10 @@ Item {
             Friends.join(f.userId)
     }
 
+    WinterSnow {
+        lies: false
+    }
+
     FriendsView {
         id: view
         search: search.text

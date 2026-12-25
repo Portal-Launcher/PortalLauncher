@@ -897,6 +897,8 @@ Item {
         anchors.leftMargin: sidebar.targetWidth
         anchors.right: parent.right
         canGoBack: shell.trailIndex > 0 || shell.person !== null
+        // The pages with a WinterSnow.
+        snowHere: shell.person !== null || ["home", "friends", "stats"].indexOf(shell.page) >= 0
         canGoForward: shell.personAhead !== null || shell.trailIndex < shell.trail.length - 1
         sidebarCompact: shell.compactSidebar
         onBack: shell.back()
@@ -1824,6 +1826,13 @@ Item {
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
+        case "snow":
+            Winter.watched = true
+            if (c.on !== undefined)
+                Settings.snow = c.on
+            if (c.pass > 0)
+                Winter.passed(c.pass)
+            break
         case "friends": case "sharing": case "share": case "packUpdate": case "joinMods": case "worlds": case "crew": case "help":
             if (social.item) {
                 social.item.lab(c)

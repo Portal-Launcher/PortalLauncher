@@ -130,6 +130,10 @@ Item {
         id: wholeList
     }
 
+    WinterSnow {
+        id: snow
+    }
+
     Flickable {
         id: flick
         objectName: "statsPageScroll"
@@ -137,7 +141,7 @@ Item {
         // What scrolls up under the header stops at the page's edge.
         clip: true
         topMargin: header.height + 8
-        bottomMargin: 32
+        bottomMargin: 32 + snow.room
         contentWidth: width
         contentHeight: column.height
         boundsBehavior: Flickable.StopAtBounds
