@@ -553,7 +553,7 @@ FocusScope {
     function reveal(item) {
         const p = item.mapToItem(flick.contentItem, 0, 0)
         const top = p.y - 20 - (item.revealAbove || 0)
-        const bottom = p.y + item.height + 20
+        const bottom = p.y + item.height + (snowing ? 60 : 20)    // above the snow
         const last = Math.max(0, flick.contentHeight - flick.height)
         let y = flick.contentY
         if (top < y)
@@ -578,7 +578,7 @@ FocusScope {
     function probe() {
         const win = page.Window.window
         const item = win ? win.activeFocusItem : null
-        const out = { scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
+        const out = { snow: snowFront.item ? snowFront.item.probe() : null, scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
         if (item) {
             const target = focusTarget(item)
             const p = target.mapToItem(flick, 0, 0)
@@ -749,6 +749,11 @@ FocusScope {
     }
 
     // In winter it snows. Most of it falls behind what is on the page, so it is never in the way of the words.
+    // Scripted runs set `watched`, as their window is never the active one, and let it snow for a while (`snowed`).
+    property bool watched: Window.active
+    function snowed(seconds) {
+        snowFront.item.pass(seconds)
+    }
     readonly property bool snowing: Settings.snow && !Theme.reduceMotion && Winter.now()
     Loader {
         id: snowBehind
@@ -1517,7 +1522,7 @@ FocusScope {
             objectName: "homeSnow"
             enabled: false
             dark: Theme.dark
-            running: page.visible && page.Window.active && !Pace.asleep && !rest.quiet
+            running: page.visible && page.watched && !Pace.asleep && !rest.quiet
         }
     }
     Timer {
