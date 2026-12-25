@@ -55,7 +55,7 @@ QList<ServerEntry> readServers(const QString& serversDatPath)
     return out;
 }
 
-Scan scanInstance(const QString& gameRoot, const Scan* cached)
+Scan scanInstance(const QString& gameRoot, const Scan* cached, const QStringList& keep)
 {
     struct Candidate {
         QFileInfo dir;
@@ -79,6 +79,9 @@ Scan scanInstance(const QString& gameRoot, const Scan* cached)
     const qint64 serversChanged = serversFile.exists() ? serversFile.lastModified().toMSecsSinceEpoch() : 0;
     stamp += QStringLiteral("servers|%1|%2").arg(serversChanged).arg(serversFile.exists() ? serversFile.size() : 0);
 
+    if (!keep.isEmpty())
+        stamp += QStringLiteral(";keep|") + keep.join(QLatin1Char('|'));
+
     if (cached && cached->stamp == stamp)
         return *cached;
 
@@ -89,7 +92,9 @@ Scan scanInstance(const QString& gameRoot, const Scan* cached)
         out.servers = readServers(serversFile.filePath());
 
     std::stable_sort(found.begin(), found.end(), [](const Candidate& a, const Candidate& b) { return a.changed > b.changed; });
-    for (int i = 0; i < found.size() && i < worldsRead; i++) {
+    for (int i = 0; i < found.size(); i++) {
+        if (i >= worldsRead && !keep.contains(found[i].dir.fileName()))
+            continue;
         World world(found[i].dir);
         world.loadMetadata();
         if (!world.isValid())
@@ -103,8 +108,10 @@ Scan scanInstance(const QString& gameRoot, const Scan* cached)
         out.worlds.append(entry);
     }
     std::stable_sort(out.worlds.begin(), out.worlds.end(), [](const WorldEntry& a, const WorldEntry& b) { return a.lastPlayed > b.lastPlayed; });
-    if (out.worlds.size() > worldsPerInstance)
-        out.worlds.resize(worldsPerInstance);
+    for (qsizetype i = out.worlds.size() - 1; i >= worldsPerInstance; i--) {
+        if (!keep.contains(out.worlds[i].folder))
+            out.worlds.removeAt(i);
+    }
     return out;
 }
 
@@ -134,6 +141,22 @@ QList<Jump> rankJumps(const QStringList& instanceOrder, const QHash<QString, Sca
         return a.index < b.index;
     });
     return out;
+}
+
+const WorldEntry* worldBetween(const QList<WorldEntry>& worlds, qint64 from, qint64 to)
+{
+    // The last save comes a moment before the game is gone, and a big world takes its time.
+    constexpr qint64 slackMs = 2 * 60 * 1000;
+    const WorldEntry* found = nullptr;
+    for (const WorldEntry& world : worlds) {
+        if (world.lastPlayed < from || world.lastPlayed > to + slackMs)
+            continue;
+        if (found)
+            return nullptr;
+        found = &world;
+    }
+    // Left long before the game was closed: the rest of the time went somewhere else, a server most likely.
+    return found && found->lastPlayed >= to - slackMs ? found : nullptr;
 }
 
 }  // namespace Portal::Home

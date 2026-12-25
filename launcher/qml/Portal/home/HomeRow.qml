@@ -9,6 +9,8 @@ Item {
     // The keyboard position inside its list.
     property bool current: false
     property bool clickable: true
+    // Something else fills it, a picture: no plate and no ring of its own.
+    property bool plain: false
     // A control inside the row that handles its own clicks.
     property Item inner: null
     readonly property bool hot: hover.hovered
@@ -37,6 +39,7 @@ Item {
     }
 
     Rectangle {
+        visible: !row.plain
         anchors.fill: parent
         anchors.topMargin: 2
         anchors.bottomMargin: 2

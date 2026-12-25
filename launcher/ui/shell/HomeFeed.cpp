@@ -4,6 +4,8 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
+#include <QJsonArray>
 #include <QPointer>
 #include <QStorageInfo>
 #include <QTimeZone>
@@ -19,9 +21,19 @@
 #include "InstanceList.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "ShellStore.h"
 #include "home/HomeRecorder.h"
 #include "home/HomeSessions.h"
+#include "minecraft/AssetsUtils.h"
+#include "minecraft/Component.h"
+#include "minecraft/LaunchProfile.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/MojangDownloadInfo.h"
+#include "minecraft/PackProfile.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "minecraft/update/AssetUpdateTask.h"
+#include "minecraft/update/GameFiles.h"
+#include "minecraft/update/LibrariesTask.h"
 #include "net/Online.h"
 #include "ui/pages/instance/ServerPingTask.h"
 
@@ -36,6 +48,13 @@ constexpr int scanChunk = 24;
 // Without a full look this often, Home reads every instance again when it opens.
 constexpr qint64 rescanEvery = 60'000;
 constexpr qint64 pingEvery = 20'000;
+// The files of the game are looked at once Home has been up for a moment, and not again for a while.
+constexpr int filesAfter = 2'500;
+constexpr qint64 filesEvery = 10 * 60'000;
+// Less than this is there before anybody has read about it.
+constexpr qint64 downloadFelt = 5'000'000;
+const QString keptFirstKey = QStringLiteral("homeKeptFirst");
+const QString shotsSeenKey = QStringLiteral("homeShotsSeen");
 // A server that has not answered by then is shown as offline (a late answer still wins).
 constexpr int pingGiveUp = 5'000;
 // Latency differences below this are not worth redrawing a row for.
@@ -66,6 +85,14 @@ Feed::Feed(Library* library, App* app, QObject* parent) : QObject(parent), m_lib
     m_scanTimer.setInterval(0);
     connect(&m_scanTimer, &QTimer::timeout, this, &Feed::startScan);
 
+    m_filesTimer.setSingleShot(true);
+    m_filesTimer.setInterval(filesAfter);
+    connect(&m_filesTimer, &QTimer::timeout, this, &Feed::lookAtFiles);
+
+    for (const QJsonValue& id : m_library->store()->value(keptFirstKey).toArray())
+        m_keptFirst.append(id.toString());
+    m_shotsSeen = m_library->store()->value(shotsSeenKey).toDouble();
+
     m_midnight.setSingleShot(true);
     connect(&m_midnight, &QTimer::timeout, this, [this] {
         rebuildWeek();
@@ -74,6 +101,7 @@ Feed::Feed(Library* library, App* app, QObject* parent) : QObject(parent), m_lib
 
     m_recorder = Home::SessionRecorder::ensure();
     connect(m_recorder, &Home::SessionRecorder::recorded, this, &Feed::rebuildWeek);
+    connect(m_recorder, &Home::SessionRecorder::recorded, this, &Feed::visitsChanged);
 
     connect(m_library, &Library::changed, this, &Feed::libraryChanged);
     connect(m_library, &Library::loadedChanged, this, &Feed::libraryChanged);
@@ -98,6 +126,7 @@ Feed::~Feed() = default;
 //   crash=<instance id>             the instance's own crash flag
 //   update=<instance id>:<version>  the instance's own update flag
 //   disk=<bytes free>               what the drive holding the instances reports
+//   pending=<instance id>:<bytes>   what Play has to download first
 //   session=<instance id>           nine seconds in, the game coming up and going down
 //                                   again 1.5 seconds later, through the instance's own
 //                                   start and stop
@@ -117,6 +146,12 @@ void Feed::applyTestStates()
             continue;
         }
         const QString id = value.section(QLatin1Char(':'), 0, 0);
+        if (kind == QLatin1String("pending")) {
+            m_filesBusy = true;  // what is really there would say otherwise
+            m_pending = { { id, QVariantMap{ { "kind", QStringLiteral("files") }, { "bytes", value.section(QLatin1Char(':'), 1).toDouble() } } } };
+            emit pendingChanged();
+            continue;
+        }
         const InstanceItem* item = m_library->itemFor(id);
         if (!item || !item->instance())
             continue;
@@ -234,7 +269,37 @@ void Feed::libraryChanged()
     } else {
         syncRecent();
     }
+    followLead();
     rebuildAttention();
+}
+
+// The instance Home leads with is told apart from itself: its game files can come in, or its version change, with no
+// game played in between.
+void Feed::followLead()
+{
+    InstanceItem* lead = m_library->itemFor(m_recentIds.value(0));
+    if (lead != m_lead) {
+        if (m_lead)
+            disconnect(m_lead, nullptr, this, nullptr);
+        m_lead = lead;
+        m_leadState.clear();
+        if (lead) {
+            connect(lead, &InstanceItem::activityChanged, this, &Feed::followLead);
+            connect(lead, &InstanceItem::detailsChanged, this, &Feed::followLead);
+        }
+    }
+    if (!lead)
+        return;
+    const QStringList state{ lead->instanceId(), lead->mcVersion(), lead->loader(), lead->loaderVersion(),
+                             lead->fetching() ? QStringLiteral("fetching") : QString() };
+    if (state == m_leadState)
+        return;
+    m_leadState = state;
+    m_filesOf.clear();
+    if (lead->fetching())
+        setPending({});
+    else
+        m_filesTimer.start();
 }
 
 // A game that has just ended left new worlds and a new play time behind.
@@ -253,8 +318,12 @@ void Feed::runningChanged()
         }
     }
     m_running = now;
-    if (ended)
+    if (ended) {
         rebuildRecent();
+        followLead();
+        m_filesOf.clear();
+        m_filesTimer.start();
+    }
 }
 
 // ---- worlds and servers
@@ -276,6 +345,7 @@ void Feed::startScan()
         QString id;
         QString root;
         Home::Scan cached;
+        QStringList keep;
     };
     QList<Request> requests;
 
@@ -289,7 +359,7 @@ void Feed::startScan()
         const QString id = m_queue.takeFirst();
         const InstanceItem* item = m_library->itemFor(id);
         if (item && item->instance())
-            requests.append({ id, item->instance()->gameRoot(), m_scans.value(id) });
+            requests.append({ id, item->instance()->gameRoot(), m_scans.value(id), keptWorlds(id) });
     }
 
     const QString instanceDir = APPLICATION->instances()->primaryDir();
@@ -301,7 +371,7 @@ void Feed::startScan()
     (void)QtConcurrent::run([self, requests, instanceDir, wantDisk] {
         ScanResult result;
         for (const Request& request : requests)
-            result.scans.insert(request.id, Home::scanInstance(request.root, &request.cached));
+            result.scans.insert(request.id, Home::scanInstance(request.root, &request.cached, request.keep));
         if (wantDisk && !instanceDir.isEmpty()) {
             const QStorageInfo storage(instanceDir);
             if (storage.isValid() && storage.isReady()) {
@@ -331,6 +401,7 @@ void Feed::scanFinished(const ScanResult& result)
         if (m_known.contains(it.key()))
             m_scans.insert(it.key(), it.value());
     }
+    emit visitsChanged();
     if (result.disk.known)
         m_disk = result.disk;
 #ifdef LAUNCHER_UI_DRIVER
@@ -384,6 +455,7 @@ QVariantMap Feed::entryFor(const Home::Jump& jump) const
                  { "folder", world.folder },
                  { "icon", world.icon.isEmpty() ? QString() : QUrl::fromLocalFile(world.icon).toString() },
                  { "gameMode", world.gameMode },
+                 { "keptFirst", m_keptFirst.contains(QStringLiteral("w:%1:%2").arg(jump.instanceId, world.folder)) },
                  { "lastPlayed", static_cast<double>(world.lastPlayed) } };
     }
 
@@ -396,6 +468,7 @@ QVariantMap Feed::entryFor(const Home::Jump& jump) const
              { "name", server.name },
              { "address", server.address },
              { "icon", server.favicon.isEmpty() ? QString() : QStringLiteral("data:image/png;base64,") + QString::fromLatin1(server.favicon.toBase64()) },
+             { "keptFirst", m_keptFirst.contains(QStringLiteral("s:%1:%2").arg(jump.instanceId, server.address)) },
              { "status", ping.status },
              { "players", online ? ping.players : 0 },
              { "maxPlayers", online ? ping.max : 0 },
@@ -413,13 +486,46 @@ QVariantList Feed::quickPlayFor(const QString& instanceId) const
     return out;
 }
 
+QVariantMap Feed::lastVisit(const QString& instanceId) const
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const std::optional<Home::Visit> visit = Home::lastVisit(m_recorder->log().sessions(), instanceId);
+    // Started again since, and what came of that is not known: the visit before is not the last one.
+    if (!item || !visit || visit->seconds < 60 || item->lastPlayed() > static_cast<double>(visit->end))
+        return {};
+    const auto scan = m_scans.constFind(instanceId);
+    const Home::WorldEntry* world = scan == m_scans.cend() ? nullptr : Home::worldBetween(scan->worlds, visit->start, visit->end);
+    return { { "start", static_cast<double>(visit->start) },
+             { "end", static_cast<double>(visit->end) },
+             { "seconds", static_cast<double>(visit->seconds) },
+             { "world", world ? world->name : QString() } };
+}
+
 // What the Quick play list shows, as places in m_jumps. A server saved in several
 // instances is listed once, under the one played last.
 QList<int> Feed::listedJumps() const
 {
     QList<int> out;
     QSet<QString> servers;
-    for (int i = 0; i < m_jumps.size() && out.size() < quickPlayLimit(); i++) {
+    // The ones kept first, in their own order, and then the others by when they were played.
+    QList<int> order;
+    order.reserve(m_jumps.size());
+    if (!m_keptFirst.isEmpty()) {
+        QHash<QString, int> at;
+        for (int i = 0; i < m_jumps.size(); i++)
+            at.insert(entryFor(m_jumps[i]).value(QStringLiteral("entryId")).toString(), i);
+        for (const QString& id : m_keptFirst) {
+            if (const auto found = at.constFind(id); found != at.cend())
+                order.append(found.value());
+        }
+    }
+    for (int i = 0; i < m_jumps.size(); i++) {
+        if (!order.contains(i))
+            order.append(i);
+    }
+    for (const int i : std::as_const(order)) {
+        if (out.size() >= quickPlayLimit())
+            break;
         const Home::Jump& jump = m_jumps[i];
         const auto scan = m_scans.constFind(jump.instanceId);
         if (scan == m_scans.cend())
@@ -453,6 +559,145 @@ void Feed::publish()
     m_signature = signature;
     if (!same)
         emit quickPlayChanged();
+}
+
+void Feed::keepFirst(const QString& entryId, bool on)
+{
+    if (entryId.isEmpty() || (on && m_keptFirst.value(0) == entryId) || (!on && !m_keptFirst.contains(entryId)))
+        return;
+    m_keptFirst.removeAll(entryId);
+    if (on)
+        m_keptFirst.prepend(entryId);
+    m_library->store()->setValue(keptFirstKey, QJsonArray::fromStringList(m_keptFirst));
+    emit keptFirstChanged();
+    publish();
+}
+
+// The folders of the worlds in one instance that are kept first.
+QStringList Feed::keptWorlds(const QString& instanceId) const
+{
+    const QString start = QStringLiteral("w:%1:").arg(instanceId);
+    QStringList out;
+    for (const QString& id : m_keptFirst) {
+        if (id.startsWith(start))
+            out.append(id.mid(start.size()));
+    }
+    return out;
+}
+
+// ---- what Play has to download first
+
+// Only for the instance played last, which is the one Home leads with. What its versions are made of is read here, as the
+// instance's own page does; looking for the files is left to a worker.
+void Feed::lookAtFiles()
+{
+    const QString id = m_recentIds.value(0);
+    if (m_filesBusy || id.isEmpty() || !m_running.isEmpty())
+        return;
+    if (id == m_filesOf && nowMs() - m_filesAt < filesEvery)
+        return;
+    const InstanceItem* item = m_library->itemFor(id);
+    // They are on their way already. followLead() comes back here once they are in.
+    if (item && item->fetching())
+        return;
+    MinecraftInstance* instance = item ? item->instance() : nullptr;
+    PackProfile* pack = instance ? instance->getPackProfile() : nullptr;
+    if (!pack)
+        return;
+    if (!pack->isLoaded() && !pack->getCurrentTask()) {
+        if (auto loaded = pack->reload(Net::Mode::Offline); !loaded) {
+            filesLookedAt(id, 0);
+            return;
+        }
+    }
+    if (const Task::Ptr task = pack->getCurrentTask()) {
+        connect(task.get(), &Task::finished, this, [this] { m_filesTimer.start(); }, Qt::SingleShotConnection);
+        return;
+    }
+    for (int i = 0; i < pack->rowCount(); i++) {
+        const ComponentPtr part = pack->getComponent(static_cast<size_t>(i));
+        // Its description comes first, and nobody knows yet what it asks for.
+        if (!part || (part->isEnabled() && !part->getVersionFile())) {
+            filesLookedAt(id, 0);
+            return;
+        }
+    }
+    const auto profile = pack->getProfile();
+    if (!profile || !profile->getMainJar()) {
+        filesLookedAt(id, 0);
+        return;
+    }
+    const auto assets = profile->getMinecraftAssets();
+    const QString assetsId = assets ? assets->id : QString();
+    const qint64 allAssets = assets && assets->known ? std::max(0, assets->totalSize) : 0;
+
+    m_filesBusy = true;
+    // What is found is about the instance as it is now.
+    const QStringList state = m_leadState;
+    QPointer<Feed> self(this);
+    (void)QtConcurrent::run([self, id, state, files = LibrariesTask::wantedFiles(instance), assetsId, allAssets] {
+        qint64 bytes = GameFiles::bytesOf(GameFiles::check(files, GameFiles::Depth::Quick));
+        AssetsIndex index;
+        const QString path = AssetUpdateTask::indexPath(assetsId);
+        // Another version's are there: most are the same ones, and how many cannot be known yet, so they are left out.
+        if (assetsId.isEmpty() || !QFileInfo::exists(path))
+            bytes += QDir(QStringLiteral("assets/objects")).isEmpty() ? allAssets : 0;
+        else if (AssetsUtils::loadAssetsIndexJson(assetsId, path, index))
+            bytes += GameFiles::bytesOf(GameFiles::check(AssetUpdateTask::wantedFiles(index), GameFiles::Depth::Quick));
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, id, state, bytes] {
+                if (!self)
+                    return;
+                if (self->m_leadState == state) {
+                    self->filesLookedAt(id, bytes);
+                    return;
+                }
+                // It changed while they were counted.
+                self->m_filesBusy = false;
+                self->m_filesTimer.start();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Feed::filesLookedAt(const QString& id, qint64 bytes)
+{
+    m_filesBusy = false;
+    m_filesOf = id;
+    m_filesAt = nowMs();
+    QVariantMap now;
+    if (bytes >= downloadFelt)
+        now.insert(id, QVariantMap{ { "kind", QStringLiteral("files") }, { "bytes", static_cast<double>(bytes) } });
+    setPending(now);
+    if (m_recentIds.value(0) != id)
+        m_filesTimer.start();
+}
+
+void Feed::setPending(const QVariantMap& pending)
+{
+    if (pending == m_pending)
+        return;
+    m_pending = pending;
+    emit pendingChanged();
+}
+
+// ---- what QML tells
+
+void Feed::setShotsSeen(double when)
+{
+    if (when == m_shotsSeen)
+        return;
+    m_shotsSeen = when;
+    m_library->store()->setValue(shotsSeenKey, when);
+    emit shotsSeenChanged();
+}
+
+// A world was moved in or out of the instance by something other than its game.
+void Feed::worldsMoved(const QString& instanceId)
+{
+    if (m_known.contains(instanceId))
+        queueScan(instanceId);
 }
 
 void Feed::play(const QVariantMap& entry)
@@ -588,6 +833,7 @@ void Feed::refresh()
     }
     m_diskWanted = true;
     m_scanTimer.start();
+    m_filesTimer.start();
     ensurePings(true);
 }
 

@@ -27,7 +27,15 @@ After 2.3.1.
 - **Followers.** Profiles show how many followers somebody has, and who they are. You choose who can see the list. Your
   friends and how many you have can be hidden completely.
 - **Cape names.** Every official cape says what it is called and how people got it.
-- **Your newest screenshot on Home.** With only a few packs, it stands beside Play and opens your screenshots.
+- **Your screenshots on Home.** With only a few packs, your best ones stand beside and under Play: the ones you starred first,
+  then the ones taken in a world.
+- **What you did last time.** Home says when you last played, for how long and in which world.
+- **Your worlds as pictures.** Quick play on Home shows your last worlds with a picture from the game.
+- **Worlds you share with friends on Home.** They stand in Quick play and say who is playing or who played last. One click
+  joins or starts them.
+- **Keep a world first.** Right-click a world or server in Quick play and choose "Always show it first".
+- **New screenshots.** After you play, Home says how many screenshots you took. Click it to see them.
+- Home says when Play has to download something first, and about how much.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
   that world or server.
 - **Christmas and winter collections in Discover.** Mods, modpacks, shaders, textures and data packs for the holidays,
@@ -53,6 +61,10 @@ After 2.3.1.
 - **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.
+- Updates and low disk space are in the bell now. Home says it too when less than 2 GB is left.
+- With nobody online, friends take one line on Home.
+- The banner on Home is darkened in its picture's own colour and only behind the words. "Continue in ..." shows a larger
+  picture of the world.
 - Play stays in the same place when an update or an invite shows up.
 - **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
   does. The mod collections all work together on NeoForge 1.21.1.
@@ -64,6 +76,8 @@ After 2.3.1.
 - A short review on a profile had a box that was much too big.
 - Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
 - Home cut off text and left half the page empty with one or two packs.
+- The Tab key went through Quick play on Home before it came to Play, and a pack did not show that it was selected.
+- A screenshot of a menu could be the banner on Home while there was one from the game.
 - Half of Home could be empty without internet. Your screenshots show there now, and it says when there is no connection. The packs come back by themselves.
 - The outline around a pack in Discover was cut off at the top when you used the keyboard.
 
@@ -105,8 +119,18 @@ After 2.3.1.
 
 - Home is there to get a player back into the game with one click. Next come other ways in (worlds, servers, friends) and
   anything that needs a decision. Something that does none of these belongs on another page.
-- Play must not move once the page is up. That is why the row for updates and invites is left out of `rowUnder` in
-  `HomePage.qml`, and why Quick play comes before friends.
+- Play must not move once the page is up. That is why the row for crashes and invites is left out of `rowUnder` in
+  `HomePage.qml`, why that room goes by how many packs there are and not by what is read later, and why Quick play comes
+  before friends. The banner keeps room for its quiet line and its labels too, also while they are not there (`neededHeight`).
+- Nothing is on Home twice: Quick play leaves out the world the banner offers, and Keep playing the packs whose worlds stand
+  as pictures.
+- A shared world with no instance here is not in Quick play; it is answered on the Friends page.
+- What Play downloads first (`Feed::lookAtFiles`) counts only files whose size is known, and only for the pack played last.
+  After a Minecraft update the sounds and pictures of the new version are left out, as most are there already.
+- "Last time" (`Feed::lastVisit`) names a world only when it was the only one saved in that time and the game was closed
+  soon after it. Somebody who was on a server first and in the world at the end still gets the whole time under the world.
+- Quick play's lists count rows (`model: rows.length`) so that a server answering does not draw them anew.
+- Open: a world kept first stays noted after its pack is deleted. A new one with the same folder names would start out first.
 - The banner shows a screenshot of a world only when Portal is sure where it was taken (`placeKey`). For a world still
   called "New World" that is often not the case, and the banner then stays as it is.
 - Home and an instance's own page can show the screenshots of the same pack at once. They share one book of stars and
@@ -115,8 +139,12 @@ After 2.3.1.
   language was changed since), your screenshots take their place, then "No connection" with Try again (`HomeShots.qml`).
   The packs come by themselves once the internet is back. Not tried: a controller, a screen reader, a real cable pulled out
   (tested with a web proxy that was switched off and on).
-- Open: "1 more" does not say what it hides. "1 more: 3 updates" would be better.
-- Open: at 1000 x 700 with no friends online, the friends panel is mostly empty.
+- Tab goes banner, Quick play and friends, then the rows below (`keysAfterPageOrder` in `HomePage.qml`).
+- Open: with one pack and few screenshots, an old screenshot takes the large place beside Play, and packs to try take the
+  whole row under it.
+- Open: at 1000 x 700 Keep playing starts below the window when nobody is online.
+- Shared worlds on Home were tried with made-up worlds in the lab, not with two real players.
+- Open: "1 more" does not say what it hides. "1 more: a pack invite" would be better.
 - Not tried yet: a controller, and being signed out.
 - The branches `feature-upgrades` and `bug-hunt` change the same files. Whoever merges them keeps this layout and brings
   their fixes into it.

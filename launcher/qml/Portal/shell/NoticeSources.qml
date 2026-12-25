@@ -56,6 +56,12 @@ QtObject {
     readonly property var portal: !PortalUpdate.waiting ? [] : [{ key: "portal", stamp: PortalUpdate.version + "/" + PortalUpdate.state,
         act: "update", weight: "soon", ownRow: true, title: qsTr("Portal %1").arg(PortalUpdate.version) }]
 
+    // Little room left on the drive the instances are on. Home says it too once hardly anything is left.
+    readonly property var disk: Feed.attention.filter(i => i.kind === "disk").map(i => ({
+        key: "disk", stamp: i.drive, act: "fix", weight: "soon", title: qsTr("%1 left on %2").arg(qsTr("%1 GB").arg((i.freeBytes / 1e9).toLocaleString(Qt.locale(), "f", 1))).arg(i.drive),
+        detail: qsTr("Find mods and packs stored twice and make room."), icon: "hard-drive", button: qsTr("Free up space"), page: "settings", args: { section: "storage" } }))
+    onDiskChanged: Notices.publish("disk", disk)
+
     // Before the first of a profile goes to friends, its owner is told and can choose.
     readonly property var profile: People.life === undefined || People.life.tell !== true || !(People.life.total >= 3600) ? [] : [{ key: "profile", act: "answer", weight: "soon",
         title: qsTr("Show your profile to your friends?"), detail: qsTr("Nobody can see it yet. Take a look, and choose who sees what."), icon: "user-round",

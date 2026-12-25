@@ -3,6 +3,7 @@
 
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QStringList>
 #include <QTimer>
@@ -37,8 +38,13 @@ class Feed : public QObject {
     // False until the first look at the worlds and servers is done, so Home does not
     // say there is nothing to play while it is still reading.
     Q_PROPERTY(bool scanned READ scanned NOTIFY scannedChanged)
-    // Nothing is known about what Play has to download or sync first, so this is always empty.
-    Q_PROPERTY(QVariantMap pending READ pending CONSTANT)
+    // What Play has to download first, by instance: { kind: "files", bytes }. Only looked at for the instance played
+    // last, and only there when it is enough to be felt.
+    Q_PROPERTY(QVariantMap pending READ pending NOTIFY pendingChanged)
+    // The worlds and servers the player keeps first, by entryId, the one kept last at the front.
+    Q_PROPERTY(QStringList keptFirst READ keptFirst NOTIFY keptFirstChanged)
+    // When the new screenshots Home speaks of were last looked at.
+    Q_PROPERTY(double shotsSeen READ shotsSeen WRITE setShotsSeen NOTIFY shotsSeenChanged)
     Q_PROPERTY(QVariantList attention READ attention NOTIFY attentionChanged)
     Q_PROPERTY(QVariantList week READ week NOTIFY weekChanged)
     Q_PROPERTY(int weekTotal READ weekTotal NOTIFY weekChanged)
@@ -54,7 +60,10 @@ class Feed : public QObject {
     QVariantList quickPlay() const { return m_quickPlay; }
     int quickPlayLimit() const { return 6; }
     bool scanned() const { return m_scanned; }
-    QVariantMap pending() const { return {}; }
+    QVariantMap pending() const { return m_pending; }
+    QStringList keptFirst() const { return m_keptFirst; }
+    double shotsSeen() const { return m_shotsSeen; }
+    void setShotsSeen(double when);
     QVariantList attention() const { return m_attention; }
     QVariantList week() const { return m_week; }
     int weekTotal() const { return m_weekTotal; }
@@ -63,6 +72,12 @@ class Feed : public QObject {
 
     // The worlds and servers of one instance, newest first.
     Q_INVOKABLE QVariantList quickPlayFor(const QString& instanceId) const;
+    // The last time an instance was played: { start, end, seconds, world }, with the world's name when it was one and
+    // only one. Empty when Portal did not see it: another launcher's time, or a history that was cleared.
+    Q_INVOKABLE void worldsMoved(const QString& instanceId);
+    Q_INVOKABLE QVariantMap lastVisit(const QString& instanceId) const;
+    // Keeps a world or a server at the front of quickPlay, or lets it take its turn again.
+    Q_INVOKABLE void keepFirst(const QString& entryId, bool on);
     // Starts the entry's instance and goes straight into the world or server.
     Q_INVOKABLE void play(const QVariantMap& entry);
     // Home is on screen: look again at what may have changed and ask the servers how they are.
@@ -74,6 +89,11 @@ class Feed : public QObject {
     void recentChanged();
     void quickPlayChanged();
     void scannedChanged();
+    // What lastVisit() says may be different now.
+    void visitsChanged();
+    void pendingChanged();
+    void keptFirstChanged();
+    void shotsSeenChanged();
     void attentionChanged();
     void weekChanged();
 
@@ -105,6 +125,9 @@ class Feed : public QObject {
     void rebuildRecent();
     void syncRecent();
     void rebuildAttention();
+    QStringList keptWorlds(const QString& instanceId) const;
+    void lookAtFiles();
+    void filesLookedAt(const QString& id, qint64 bytes);
     void rebuildWeek();
     void armMidnight();
 
@@ -149,6 +172,20 @@ class Feed : public QObject {
     QHash<QString, Task::Ptr> m_tasks;
     qint64 m_lastPings = 0;
     QTimer m_publishTimer;
+
+    void followLead();
+    void setPending(const QVariantMap& pending);
+    QPointer<InstanceItem> m_lead;
+    // Which instance that is, on which versions, and whether its files are coming in.
+    QStringList m_leadState;
+    double m_shotsSeen = 0;
+    QStringList m_keptFirst;
+    QVariantMap m_pending;
+    QTimer m_filesTimer;
+    // The instance whose files were looked at last, and when.
+    QString m_filesOf;
+    qint64 m_filesAt = 0;
+    bool m_filesBusy = false;
 
     QSet<QString> m_running;
     QSet<QString> m_dismissed;
