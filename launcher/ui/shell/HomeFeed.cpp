@@ -74,6 +74,7 @@ Feed::Feed(Library* library, App* app, QObject* parent) : QObject(parent), m_lib
 
     m_recorder = Home::SessionRecorder::ensure();
     connect(m_recorder, &Home::SessionRecorder::recorded, this, &Feed::rebuildWeek);
+    connect(m_recorder, &Home::SessionRecorder::recorded, this, &Feed::visitsChanged);
 
     connect(m_library, &Library::changed, this, &Feed::libraryChanged);
     connect(m_library, &Library::loadedChanged, this, &Feed::libraryChanged);
@@ -331,6 +332,7 @@ void Feed::scanFinished(const ScanResult& result)
         if (m_known.contains(it.key()))
             m_scans.insert(it.key(), it.value());
     }
+    emit visitsChanged();
     if (result.disk.known)
         m_disk = result.disk;
 #ifdef LAUNCHER_UI_DRIVER
@@ -411,6 +413,21 @@ QVariantList Feed::quickPlayFor(const QString& instanceId) const
             out.append(entryFor(jump));
     }
     return out;
+}
+
+QVariantMap Feed::lastVisit(const QString& instanceId) const
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const std::optional<Home::Visit> visit = Home::lastVisit(m_recorder->log().sessions(), instanceId);
+    // Started again since, and what came of that is not known: the visit before is not the last one.
+    if (!item || !visit || visit->seconds < 60 || item->lastPlayed() > static_cast<double>(visit->end))
+        return {};
+    const auto scan = m_scans.constFind(instanceId);
+    const Home::WorldEntry* world = scan == m_scans.cend() ? nullptr : Home::worldBetween(scan->worlds, visit->start, visit->end);
+    return { { "start", static_cast<double>(visit->start) },
+             { "end", static_cast<double>(visit->end) },
+             { "seconds", static_cast<double>(visit->seconds) },
+             { "world", world ? world->name : QString() } };
 }
 
 // What the Quick play list shows, as places in m_jumps. A server saved in several

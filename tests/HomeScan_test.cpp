@@ -308,6 +308,25 @@ class HomeScanTest : public QObject {
         QVERIFY(!jumps[0].server);
         QVERIFY(jumps[1].server);
     }
+
+    void theWorldOfAVisitIsTheOnlyOneSavedInIt()
+    {
+        QList<WorldEntry> worlds(3);
+        worlds[0].name = "Late";
+        worlds[0].lastPlayed = 1'000'000;
+        worlds[1].name = "Early";
+        worlds[1].lastPlayed = 500'000;
+        // Never played: it says nothing about when.
+        worlds[2].name = "New";
+
+        QCOMPARE(worldBetween(worlds, 900'000, 1'100'000)->name, QString("Late"));
+        // Saved while the game was closing.
+        QCOMPARE(worldBetween(worlds, 900'000, 950'000)->name, QString("Late"));
+        // Two in one visit, and a visit that was all on a server.
+        QVERIFY(!worldBetween(worlds, 400'000, 1'100'000));
+        QVERIFY(!worldBetween(worlds, 5'000'000, 6'000'000));
+        QVERIFY(!worldBetween({}, 0, 1));
+    }
 };
 
 QTEST_GUILESS_MAIN(HomeScanTest)

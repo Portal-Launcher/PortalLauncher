@@ -64,4 +64,8 @@ constexpr int serversPerInstance = 3;
 // servers.
 QList<Jump> rankJumps(const QStringList& instanceOrder, const QHash<QString, Scan>& scans);
 
+// The world that was played between `from` and `to`: the game writes down when it last saved each one. Nothing when none
+// was, or when there were several, since nobody can say then how long each had.
+const WorldEntry* worldBetween(const QList<WorldEntry>& worlds, qint64 from, qint64 to);
+
 }  // namespace Portal::Home
