@@ -13843,20 +13843,8 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>Startet das Spiel direkt in einer Welt oder auf einem Server</translation>
     </message>
     <message>
-        <source>Worlds and servers you play show up here, one click from the game.</source>
-        <translation>Welten und Server, die du spielst, erscheinen hier, nur einen Klick vom Spiel entfernt.</translation>
-    </message>
-    <message>
         <source>Needs attention</source>
         <translation>Braucht Aufmerksamkeit</translation>
-    </message>
-    <message>
-        <source>Nothing waiting: no updates, invites or problems.</source>
-        <translation>Nichts offen: keine Updates, Einladungen oder Probleme.</translation>
-    </message>
-    <message>
-        <source>Nothing waiting</source>
-        <translation>Nichts offen</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -13867,12 +13855,8 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>Alle Freunde</translation>
     </message>
     <message>
-        <source>and %1 more online</source>
-        <translation>und %1 weitere online</translation>
-    </message>
-    <message>
-        <source>Nobody is online right now. Friends who start playing show up here.</source>
-        <translation>Gerade ist niemand online. Freunde, die zu spielen beginnen, erscheinen hier.</translation>
+        <source>No friends online</source>
+        <translation>Keine Freunde online</translation>
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
@@ -13937,6 +13921,41 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
     <message>
         <source>Open Friends</source>
         <translation>Freunde öffnen</translation>
+    </message>
+    <message>
+        <source>A pack to try</source>
+        <translation>Paket zum Ausprobieren</translation>
+    </message>
+    <message>
+        <source>Show less</source>
+        <translation>Weniger anzeigen</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>%1 weitere</translation>
+    </message>
+    <message>
+        <source>Keep playing</source>
+        <translation>Weiterspielen</translation>
+    </message>
+</context>
+<context>
+    <name>HomePicks</name>
+    <message>
+        <source>Packs to try</source>
+        <translation>Pakete zum Ausprobieren</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>Entdecken</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Weiter</translation>
     </message>
 </context>
 <context>
@@ -14005,14 +14024,6 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>%1, in %2</translation>
     </message>
     <message>
-        <source>in %1</source>
-        <translation>in %1</translation>
-    </message>
-    <message>
-        <source>%1 ms</source>
-        <translation>%1 ms</translation>
-    </message>
-    <message>
         <source>Offline</source>
         <translation>Offline</translation>
     </message>
@@ -14038,6 +14049,17 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
     <message>
         <source>Library</source>
         <translation>Bibliothek</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShot</name>
+    <message>
+        <source>Newest screenshot</source>
+        <translation>Neuester Screenshot</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -14075,10 +14097,6 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>%1: %2</translation>
     </message>
     <message>
-        <source>Nothing played in the last seven days</source>
-        <translation>Nichts gespielt in den letzten sieben Tagen</translation>
-    </message>
-    <message>
         <source>About the same as the seven before</source>
         <translation>Etwa so viel wie in den sieben davor</translation>
     </message>
@@ -14091,36 +14109,24 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>%1 weniger als in den sieben davor</translation>
     </message>
     <message>
-        <source>Your last seven days</source>
-        <translation>Deine letzten sieben Tage</translation>
-    </message>
-    <message>
         <source>Playtime by day, %1 in the last seven days</source>
         <translation>Spielzeit nach Tagen, %1 in den letzten sieben Tagen</translation>
-    </message>
-    <message>
-        <source>Most played, %1 in the last seven days</source>
-        <translation>Am meisten gespielt, %1 in den letzten sieben Tagen</translation>
-    </message>
-    <message>
-        <source>Played over the last seven days</source>
-        <translation>In den letzten sieben Tagen gespielt</translation>
-    </message>
-    <message>
-        <source>All statistics</source>
-        <translation>Alle Statistiken</translation>
     </message>
     <message>
         <source>Nothing played</source>
         <translation>Nichts gespielt</translation>
     </message>
     <message>
-        <source>and %1 more</source>
-        <translation>und %1 weitere</translation>
+        <source>Last seven days</source>
+        <translation>Letzte sieben Tage</translation>
     </message>
     <message>
-        <source>Most played: %1</source>
-        <translation>Am meisten gespielt: %1</translation>
+        <source>Statistics</source>
+        <translation>Statistiken</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>und %1 weitere</translation>
     </message>
 </context>
 <context>

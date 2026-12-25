@@ -397,6 +397,44 @@ class ShotsTest : public QObject {
         QVERIFY(place().value("folder").toString().isEmpty());
     }
 
+    void twoPagesOfAnInstanceKeepOneBook()
+    {
+        QTemporaryDir dir;
+        const QString game = dir.filePath("minecraft");
+        QVERIFY(put(game + "/screenshots/" + kOne, "x"));
+        QVERIFY(put(game + "/screenshots/" + kTwo, "xy"));
+        {
+            Portal::InstanceScreenshots home;
+            home.look(dir.path(), game);
+            {
+                Portal::InstanceScreenshots page;
+                page.look(dir.path(), game);
+                QVERIFY(QTest::qWaitFor([&] { return page.count() == 2 && home.count() == 2; }));
+                page.favorite({ kOne }, true);
+                QVERIFY(home.favorites().contains(kOne));
+            }
+            // Home was there before the star, and writes after it.
+            home.favorite({ kTwo }, true);
+        }
+        Book book(dir.path());
+        book.load();
+        QVERIFY(book.starred(kOne));
+        QVERIFY(book.starred(kTwo));
+    }
+
+    void aCopiedCoverIsTheSamePicture()
+    {
+        QTemporaryDir dir;
+        QVERIFY(put(dir.filePath("a.png"), "picture"));
+        QVERIFY(put(dir.filePath("copy.png"), "picture"));
+        QVERIFY(put(dir.filePath("b.png"), "another picture"));
+        const auto url = [&dir](const QString& name) { return QUrl::fromLocalFile(dir.filePath(name)); };
+        QVERIFY(Portal::InstanceScreenshots::samePicture(url("a.png"), url("copy.png")));
+        QVERIFY(!Portal::InstanceScreenshots::samePicture(url("a.png"), url("b.png")));
+        QVERIFY(!Portal::InstanceScreenshots::samePicture(url("a.png"), url("gone.png")));
+        QVERIFY(!Portal::InstanceScreenshots::samePicture(url("a.png"), QUrl()));
+    }
+
     void aLaterFileIsLeftAlone()
     {
         QTemporaryDir dir;

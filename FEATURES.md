@@ -233,7 +233,7 @@ When two people changed the same mod, both sides are shown and somebody chooses;
 
 **What you get.** The other pages are built like the new Discover front page: large pictures, condensed titles, parts that stand on the page instead of in boxes, more air. The sidebar, the colours, the words and everything a player can do are the same. A state is said in words, with no small circles, and a pack's logo is beside its name and never on its cover.
 
-- **Home.** The pack you last played as one large picture with Play on it, then Keep playing, Quick play, friends and your week.
+- **Home.** The pack you last played as one large picture with Play on it, Quick play and friends beside it, then Keep playing. With few packs, your newest screenshot and packs to try fill the free places; the week shows when there is room.
 - **Library.** Larger covers with the name under them. A pack that runs says "Playing now".
 - **Covers.** A pack shows the full picture from its own page. A pack without one gets one of fourteen painted places, one that fits its name where the name says something: a workshop for a machine pack, a dark forest for a frightening one, and keeps it.
 - **An instance's page.** A taller banner, and an overview without boxes. Content has larger pictures and names in its rows, and says "Everything is up to date" as a plain line. A log with nothing in it says so and offers Play.
