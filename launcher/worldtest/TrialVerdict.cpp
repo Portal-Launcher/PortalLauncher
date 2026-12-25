@@ -75,7 +75,7 @@ QString whatOf(const Loss& loss)
     if (!loss.things.isEmpty())
         parts.append(Words::tr("in chests: %1").arg(some(names(loss.things), 3)));
     if (!loss.carried.isEmpty())
-        parts.append(Words::tr("included: %1").arg(some(names(loss.carried), 3)));
+        parts.append(Words::tr("in your inventory: %1").arg(some(names(loss.carried), 3)));
     if (!loss.creatures.isEmpty())
         parts.append(Words::tr("creatures: %1").arg(some(names(loss.creatures), 3)));
     if (!loss.places.isEmpty())

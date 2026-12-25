@@ -1,4 +1,5 @@
 .pragma library
+.import "../BigNumbers.js" as BigNumbers
 
 // Words and units for the statistics views: times, distances and counts the way people say them,
 // and readable names for what the game counts.
@@ -85,21 +86,13 @@ function hoursOf(seconds) {
 // A count as people read it: 9,412 or 1.2 million.
 function count(n) {
     n = n || 0
-    if (n >= 1e9)
-        return qsTr("%1 billion").arg((Math.round(n / 1e8) / 10).toLocaleString(Qt.locale(), "f", 1))
-    if (n >= 1e6)
-        return qsTr("%1 million").arg((Math.round(n / 1e5) / 10).toLocaleString(Qt.locale(), "f", n >= 1e8 ? 0 : 1))
-    return whole(n)
+    return n >= 1e6 ? BigNumbers.whole(n) : whole(n)
 }
 
 // The figure and its unit apart, for a tile that sets the unit smaller: ["1.2", "million"].
 function countParts(n) {
     n = n || 0
-    if (n >= 1e9)
-        return [(Math.round(n / 1e8) / 10).toLocaleString(Qt.locale(), "f", 1), qsTr("billion")]
-    if (n >= 1e6)
-        return [(Math.round(n / 1e5) / 10).toLocaleString(Qt.locale(), "f", n >= 1e8 ? 0 : 1), qsTr("million")]
-    return [whole(n), ""]
+    return n >= 1e6 ? BigNumbers.parts(n) : [whole(n), ""]
 }
 
 // Centimetres, the game's unit, as a distance: 420 m, 38.2 km, 1,204 km.

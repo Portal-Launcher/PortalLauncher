@@ -281,7 +281,7 @@ Item {
                 objectName: "wardrobeAddOlder"
                 visible: place.mineToChange && People.available && place.older.length > 0 && !!place.page.who.skins && place.page.who.skins !== "nobody"
                 iconName: "plus"
-                text: qsTr("Add my older skins")
+                text: qsTr("Add older skins")
                 onClicked: olderAsk.build().begin()
             }
         }

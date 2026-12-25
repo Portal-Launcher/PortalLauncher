@@ -245,7 +245,7 @@ ProfileSection {
                 objectName: "guestReport"
                 visible: !menu.mine && !(menu.line !== null && (menu.line.by.badges || []).some(b => (b.id || b) === "staff"))
                 height: visible ? implicitHeight : 0
-                text: qsTr("Report...")
+                text: qsTr("Report")
                 iconName: "flag"
                 onTriggered: {
                     reportAsk.line = menu.line

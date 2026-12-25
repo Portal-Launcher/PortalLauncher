@@ -1,4 +1,5 @@
 .pragma library
+.import "../BigNumbers.js" as BigNumbers
 
 // How a life in Minecraft is said: what a player is good at in sizes a person can picture, the firsts, the badges.
 
@@ -7,11 +8,7 @@ function whole(n) {
 }
 
 function short(n) {
-    if (n >= 1e9)
-        return qsTr("%1 billion").arg((Math.round(n / 1e8) / 10).toLocaleString(Qt.locale(), "f", 1))
-    if (n >= 1e6)
-        return qsTr("%1 million").arg((Math.round(n / 1e5) / 10).toLocaleString(Qt.locale(), "f", 1))
-    return whole(n)
+    return n >= 1e6 ? BigNumbers.whole(n) : whole(n)
 }
 
 function hours(seconds) {

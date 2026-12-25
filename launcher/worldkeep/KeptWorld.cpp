@@ -176,7 +176,7 @@ std::expected<Made, QString> KeptWorld::first(const QString& world, SaveList abo
     if (!m_readable)
         return std::unexpected(tr("Portal's note about this world can't be read right now."));
     if (StoreFiles::volumeOf(m_worlds) != StoreFiles::volumeOf(QFileInfo(m_home).path()) && QFileInfo::exists(QFileInfo(m_home).path()))
-        return std::unexpected(tr("The worlds of this instance are on another drive than the instance, so this one can't be kept with friends."));
+        return std::unexpected(tr("The worlds of this instance are on another drive than the instance, so this one can't be shared with friends."));
     removeUnfinished(saves());
     about.number = 1;
     about.before.clear();

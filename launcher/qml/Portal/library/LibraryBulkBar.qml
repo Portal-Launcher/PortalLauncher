@@ -119,7 +119,7 @@ Item {
             variant: "ghost"
             iconName: bar.allPinned ? "pin-off" : "pin"
             text: bar.allPinned ? qsTr("Unpin") : qsTr("Pin")
-            tip: bar.allPinned ? qsTr("Unpin from the sidebar") : qsTr("Pin to the sidebar")
+            tip: bar.allPinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
             onClicked: Library.setPinnedMany(bar.picked(), !bar.allPinned)
         }
         Button {

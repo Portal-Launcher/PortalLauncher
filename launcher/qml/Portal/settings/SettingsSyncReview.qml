@@ -105,7 +105,7 @@ Dialog {
             }
             SettingsLink {
                 objectName: "syncReviewUntickAll"
-                text: review.words.length > 0 ? qsTr("Untick all shown") : qsTr("Deselect all")
+                text: review.words.length > 0 ? qsTr("Deselect all shown") : qsTr("Deselect all")
                 onClicked: SettingsSync.setSkipped(review.shownIds, true)
             }
         }

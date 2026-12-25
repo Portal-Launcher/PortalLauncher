@@ -44,7 +44,7 @@ Dialog {
             model: [
                 { icon: "folder-lock", title: qsTr("Portal sees only its own files"), text: qsTr("It uses its own folder and can't open anything else in your Drive.") },
                 { icon: "hard-drive", title: qsTr("It uses your storage"), text: qsTr("A world takes up its full size once, then only what changes each session. Portal always leaves 2 GB free.") },
-                { icon: "key-round", title: qsTr("The worlds are encrypted"), text: qsTr("Only friends who are allowed to continue a world can open it. Portal's servers can't. Google could, because the key is in your Drive too.") },
+                { icon: "key-round", title: qsTr("The worlds are encrypted"), text: qsTr("Only friends who can host a world can open it. Portal's servers can't. Google could, because the key is in your Drive too.") },
                 { icon: "eye", title: qsTr("What friends may see"), text: qsTr("They fetch it from your Drive, so they may see the name, the picture and perhaps the address of your Google account.") }
             ]
 

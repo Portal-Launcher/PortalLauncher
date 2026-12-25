@@ -27,20 +27,8 @@ ProfileSection {
         columns: width >= 860 ? 3 : width >= 560 ? 2 : 1
         columnSpacing: 14
         rowSpacing: 14
-        readonly property bool worded: part.shown.some(r => (r.words || "").length > 0)
-        // As high as the longest of the reviews beside each other, four lines at most.
-        readonly property real wordsHigh: {
-            let high = 0
-            for (let i = 0; i < cards.count; i++) {
-                const one = cards.itemAt(i)
-                if (one && one.words.length > 0)
-                    high = Math.max(high, one.wordsHigh)
-            }
-            return Math.ceil(high)
-        }
 
         Repeater {
-            id: cards
             model: part.shown
 
             Rectangle {
@@ -49,9 +37,8 @@ ProfileSection {
                 required property int index
                 readonly property string words: modelData.words || ""
                 readonly property bool lit: over.hovered || activeFocus
-                readonly property real wordsHigh: measure.implicitHeight
-                // Under each other each has its own height; beside each other they share one.
-                readonly property real textHigh: grid.columns === 1 ? (words.length > 0 ? wordsHigh : 0) : grid.wordsHigh
+                // As high as its own words, four lines at most. A short one beside a long one stays short.
+                readonly property real textHigh: words.length > 0 ? Math.ceil(measure.implicitHeight) : 0
                 objectName: "recommends-" + index
 
                 width: Math.floor((grid.width - (grid.columns - 1) * 14) / grid.columns)
@@ -89,13 +76,13 @@ ProfileSection {
                     y: 16
                     width: parent.width - 36
                     height: card.textHigh
-                    text: card.words.length > 0 ? card.words : card.modelData.hit.summary || ""
+                    text: card.words
                     textFormat: Text.PlainText
                     font.pixelSize: 16
                     lineHeight: 1.3
                     wrapMode: Text.Wrap
                     maximumLineCount: 4
-                    color: card.words.length > 0 ? Theme.text : Theme.textDim
+                    color: Theme.text
                 }
                 Item {
                     x: 18
