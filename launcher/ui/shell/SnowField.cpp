@@ -94,7 +94,7 @@ void Pile::resize(float width, float height)
         // Where it drifts: long soft banks, higher towards the sides.
         const float x = float(i) / 100.0F;
         const float side = std::abs(float(i) / float(columns) - 0.5F) * 2;
-        m_full[i] = 11 + 4.5F * std::sin(x * 2.1F + 0.8F) + 3 * std::sin(x * 4.7F + 2.2F) + 1.2F * std::sin(x * 11.3F) + 7 * smooth(0.55F, 1, side);
+        m_full[i] = 9 + 3.6F * std::sin(x * 2.1F + 0.8F) + 2.4F * std::sin(x * 4.7F + 2.2F) + 1.1F * std::sin(x * 11.3F) + 5 * smooth(0.55F, 1, side);
         if (i >= before)
             m_top[i] = m_full[i] * kFirst;
     }
@@ -242,7 +242,7 @@ void Pile::sweep(float dt, QPointF to)
             m_dust -= 0.6F;
             Flake flake;
             flake.x = cx + (random() - 0.5F) * kBroom * 1.4F;
-            flake.y = std::min(ground(flake.x), cy + 2) - 1;
+            flake.y = std::min(ground(flake.x), cy + 3) - 1 - 7 * random();
             flake.vx = speed * (0.25F + 0.4F * random()) + (random() - 0.5F) * 34;
             flake.vy = -(12 + 34 * random() + std::abs(speed) * 0.1F);
             flake.size = random() > 0.6F ? 1.0F : 0.67F;
