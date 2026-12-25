@@ -240,10 +240,10 @@ FocusScope {
         radius: Theme.radiusLg
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.alpha(hero.shade, 0.9) }
-            GradientStop { position: 0.2; color: Theme.alpha(hero.shade, 0.72) }
-            GradientStop { position: 0.38; color: Theme.alpha(hero.shade, 0.3) }
-            GradientStop { position: 0.54; color: Theme.alpha(hero.shade, 0) }
+            GradientStop { position: 0; color: Theme.alpha(hero.shade, 0.92) }
+            GradientStop { position: 0.24; color: Theme.alpha(hero.shade, 0.82) }
+            GradientStop { position: 0.42; color: Theme.alpha(hero.shade, 0.42) }
+            GradientStop { position: 0.6; color: Theme.alpha(hero.shade, 0) }
         }
     }
 
@@ -299,52 +299,15 @@ FocusScope {
         width: parent.width - hero.pad * 2
         spacing: 0
 
-        // What you did here last, and the pictures it left.
-        Row {
+        Label {
+            objectName: "homeLastTime"
+            width: Math.min(implicitWidth, block.width)
             height: 32
-            spacing: 14
-
-            Label {
-                objectName: "homeLastTime"
-                width: Math.min(implicitWidth, block.width - (shotsWay.visible ? shotsWay.width + 14 : 0))
-                height: 32
-                text: hero.why
-                role: "strong"
-                font.pixelSize: 15
-                color: Theme.onArt
-                topPadding: 4
-            }
-            Label {
-                id: shotsWay
-                objectName: "homeNewShots"
-                visible: hero.newShots > 0
-                height: 32
-                topPadding: 4
-                text: qsTr("%Ln new screenshots", "", hero.newShots)
-                role: "strong"
-                font.pixelSize: 15
-                font.underline: true
-                color: shotsOver.hovered || activeFocus ? Theme.onArt : Theme.onArtMuted
-                activeFocusOnTab: visible
-                Accessible.role: Accessible.Button
-                Accessible.name: text
-                Accessible.onPressAction: hero.shotsRequested()
-                Keys.onReturnPressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
-                Keys.onEnterPressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
-                Keys.onSpacePressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
-
-                HoverHandler {
-                    id: shotsOver
-                    cursorShape: Qt.PointingHandCursor
-                }
-                TapHandler {
-                    onTapped: hero.shotsRequested()
-                }
-                FocusRing {
-                    visible: shotsWay.activeFocus
-                    ringRadius: Theme.radiusSm
-                }
-            }
+            text: hero.why
+            role: "strong"
+            font.pixelSize: 15
+            color: Theme.onArt
+            topPadding: 4
         }
 
         // The name opens the instance. An arrow after the last line shows it is a link.
@@ -424,20 +387,61 @@ FocusScope {
 
         Item { width: 1; height: 12 }
 
-        Label {
-            width: parent.width
-            text: {
-                const inst = hero.instance
-                if (!inst)
-                    return ""
-                const parts = [inst.mcVersion]
-                // Less than an hour says nothing yet.
-                if (inst.playtime >= 3600)
-                    parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))
-                return parts.join("    ")
+        Row {
+            spacing: 18
+
+            Label {
+                text: {
+                    const inst = hero.instance
+                    if (!inst)
+                        return ""
+                    const parts = [inst.mcVersion]
+                    // Less than an hour says nothing yet.
+                    if (inst.playtime >= 3600)
+                        parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))
+                    return parts.join("    ")
+                }
+                font.pixelSize: 14
+                color: Theme.onArtMuted
             }
-            font.pixelSize: 14
-            color: Theme.onArtMuted
+            // The pictures the last visit left.
+            Label {
+                id: shotsWay
+                objectName: "homeNewShots"
+                visible: hero.newShots > 0
+                text: qsTr("%Ln new screenshots", "", hero.newShots)
+                font.pixelSize: 14
+                font.weight: Font.Medium
+                font.underline: shotsOver.hovered
+                color: Theme.onArt
+                rightPadding: 20
+                activeFocusOnTab: visible
+                Accessible.role: Accessible.Button
+                Accessible.name: text
+                Accessible.onPressAction: hero.shotsRequested()
+                Keys.onReturnPressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+                Keys.onEnterPressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+                Keys.onSpacePressed: event => { if (!event.isAutoRepeat) hero.shotsRequested() }
+
+                Icon {
+                    name: "arrow-right"
+                    size: 14
+                    color: Theme.onArt
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                HoverHandler {
+                    id: shotsOver
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    onTapped: hero.shotsRequested()
+                }
+                FocusRing {
+                    visible: shotsWay.activeFocus
+                    ringRadius: Theme.radiusSm
+                }
+            }
         }
 
         // One quiet line for what is different since last time. Hidden when nothing is.

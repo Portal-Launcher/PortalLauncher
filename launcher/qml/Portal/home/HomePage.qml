@@ -190,7 +190,14 @@ FocusScope {
 
     // The world or server the hero already offers beside Play. Quick play is the ones it does not.
     property string heroOffers: ""
-    readonly property var quickEntries: entries.filter(e => e.entryId !== heroOffers)
+    // Worlds shared with friends never take both pictures while there is one of your own.
+    readonly property var quickEntries: {
+        const list = entries.filter(e => e.entryId !== heroOffers)
+        const own = list.findIndex(e => !e.shared)
+        if (own > 1)
+            list.splice(1, 0, list.splice(own, 1)[0])
+        return list
+    }
 
     // Few enough packs that a row of them would be nearly empty: Discover fills the places left.
     readonly property bool smallLibrary: !waiting && heroInstance !== null && shelfInstances.length < 3
@@ -811,7 +818,10 @@ FocusScope {
                                 if (!chipTarget || chipTarget.kind === "server" || !page.shotsKnown)
                                     return ""
                                 const own = String(page.taken.screenshots.worldPictures[chipTarget.folder] || "")
-                                return own.length > 0 ? own : page.viewOf(chipTarget)
+                                const view = own.length > 0 ? own : String(page.viewOf(chipTarget))
+                                // The banner shows that one already.
+                                const banner = page.poster !== null ? page.poster.file : page.heroInstance.cover
+                                return view.length > 0 && page.taken.screenshots.samePicture(view, banner) ? "" : view
                             }
                             newShots: page.newShots
                             onShotsRequested: {
