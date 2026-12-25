@@ -42,12 +42,12 @@ FocusScope {
         const pins = saved.pins || {}
         return { as: saved.as || "", pronouns: saved.pronouns || "", words: saved.words || "", place: saved.place || "",
                  links: (saved.links || []).map(l => l.site),
-                 pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "" }
+                 pack: pins.pack || "", scene: pins.scene || "", cape: pins.cape || "", shadow: pins.shadow !== false }
     }
     function called(key) {
         return key === "as" ? qsTr("your nickname") : key === "pronouns" ? qsTr("your pronouns") : key === "words" ? qsTr("your description")
              : key === "place" ? qsTr("your location") : key === "links" ? qsTr("your links")
-             : key === "pack" || key === "scene" ? qsTr("your background") : qsTr("your cape")
+             : key === "pack" || key === "scene" || key === "shadow" ? qsTr("your background") : qsTr("your cape")
     }
     // The account has something newer: what was typed here goes on top of it.
     function meet() {
@@ -98,8 +98,8 @@ FocusScope {
             out.words = words
         if (JSON.stringify(draft.links) !== JSON.stringify(was.links))
             out.links = draft.links
-        if (draft.pack !== was.pack || draft.cape !== was.cape || draft.scene !== was.scene)
-            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.scene !== was.scene ? { scene: draft.scene } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {})
+        if (draft.pack !== was.pack || draft.cape !== was.cape || draft.scene !== was.scene || draft.shadow !== was.shadow)
+            out.pins = Object.assign({}, draft.pack !== was.pack ? { pack: draft.pack } : {}, draft.scene !== was.scene ? { scene: draft.scene } : {}, draft.cape !== was.cape ? { cape: draft.cape } : {}, draft.shadow !== was.shadow ? { shadow: draft.shadow } : {})
         return out
     }
     function set(key, value) {
@@ -186,6 +186,29 @@ FocusScope {
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
+        }
+        // The shadow over the left of the background. Others see it the way you choose.
+        Row {
+            visible: form.tab === "background"
+            spacing: 10
+
+            Switch {
+                id: shadowOn
+                objectName: "editShadow"
+                anchors.verticalCenter: parent.verticalCenter
+                checked: form.draft.shadow
+                Accessible.name: shadowWord.text
+                onToggled: {
+                    form.set("shadow", checked)
+                    checked = Qt.binding(() => form.draft.shadow)
+                }
+            }
+            Label {
+                id: shadowWord
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Background shadow")
+                TapHandler { onTapped: form.set("shadow", !form.draft.shadow) }
+            }
         }
         Loader {
             active: form.tab === "background"

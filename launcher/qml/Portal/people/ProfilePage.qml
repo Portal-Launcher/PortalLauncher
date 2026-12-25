@@ -424,6 +424,7 @@ FocusScope {
                 visible: page.first
                 width: parent.width
                 scene: page.typed ? page.typed.scene : page.facts.pins && page.facts.pins.scene ? page.facts.pins.scene : ""
+                shadow: page.typed ? page.typed.shadow : !page.facts.pins || page.facts.pins.shadow !== false
                 uuid: page.personId
                 name: page.name
                 badges: page.badges
@@ -1204,6 +1205,17 @@ FocusScope {
             scrim: 0
             side: 0
             focusY: 0.4
+        }
+        Rectangle {
+            anchors.fill: stripArt
+            radius: stripArt.radius
+            opacity: banner.shadeOver
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.alpha(banner.shade, 0.86) }
+                GradientStop { position: 0.4; color: Theme.alpha(banner.shade, 0.6) }
+                GradientStop { position: 0.7; color: Theme.alpha(banner.shade, 0) }
+            }
         }
         Label {
             id: stripName
