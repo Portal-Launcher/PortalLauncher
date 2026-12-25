@@ -109,7 +109,129 @@ class SnowFieldTest : public QObject {
         }
         QVERIFY(loose() <= Portal::Snow::kMostPowder);
         run(pile, 3);
+        // At most a few pieces still come down the sides.
+        QVERIFY2(loose() < 12, qPrintable(QString::number(loose())));
+    }
+
+    void aHeapFromBothSidesIsASnowman()
+    {
+        const auto sweep = [](Pile& pile, float from, float to) {
+            for (int i = 0; i <= 42; i++)
+                pile.step(1.0F / 60, QPointF(from + (to - from) * float(i) / 42, 264));
+            run(pile, 0.3F);
+        };
+        Pile pile = page(430, 268);
+        pile.away(1000);
+        // One sweep alone makes none.
+        sweep(pile, 60, 200);
+        run(pile, 3);
+        QVERIFY(!pile.snowman());
+        pile = page(430, 268);
+        pile.away(1000);
+        sweep(pile, 60, 200);
+        sweep(pile, 360, 232);
+        run(pile, 2);
+        QVERIFY(pile.snowman());
+        QCOMPARE(pile.snowman()->lift, 0);
+        const int x = pile.snowman()->x;
+        QVERIFY(x > 180 && x < 250);
+
+        // It is in the picture and lower than the words above it, however long it snows on.
+        run(pile, 200);
+        QVERIFY(pile.snowman());
+        Drift drift;
+        QVERIFY(drift.paint(pile, true));
+        const auto alpha = [&drift, x](int row) { return qAlpha(drift.picture().pixel(x, Portal::Snow::kRows - 1 - row)); };
+        QCOMPARE(alpha(12), 255);
+        QCOMPARE(alpha(17), 0);
+        // It looks at the pointer, which goes past above it, and is a new picture then.
+        run(pile, 0.5F, QPointF(x - 60, 100));
+        QCOMPARE(pile.snowman()->looks, -1);
+        drift.paint(pile, true);
+        run(pile, 0.5F, QPointF(x + 60, 100));
+        QCOMPARE(pile.snowman()->looks, 1);
+        QVERIFY(drift.paint(pile, true));
+        // It waves at who comes close, and is startled by who rushes past.
+        run(pile, 0.5F, QPointF(x + 30, 240));
+        QVERIFY(pile.snowman()->arm > 0);
+        pile.step(1.0F / 60, QPointF(x + 20, 236));
+        QVERIFY(pile.snowman()->startled);
+        run(pile, 1);
+        QVERIFY(!pile.snowman()->startled);
+        QCOMPARE(pile.snowman()->lift, 0);
+        // Who goes through it has snow.
+        for (int i = 0; i < 20; i++)
+            pile.step(1.0F / 60, QPointF(x - 40 + i * 4, 258));
+        QVERIFY(!pile.snowman());
+        QVERIFY(pile.powder() > 20);
+        // On a smaller page than it stands on there is none.
+        run(pile, 4);
+        pile.resize(120, 268);
+        run(pile, 1);
+        QVERIFY(!pile.snowman());
+    }
+
+    void everyDayHasOtherHills()
+    {
+        Pile one, other;
+        one.shape(61401);
+        other.shape(61402);
+        one.resize(1280, 480);
+        other.resize(1280, 480);
+        float apart = 0;
+        for (int i = 0; i < one.columns(); i++) {
+            apart = std::max(apart, std::abs(one.full(i) - other.full(i)));
+            QVERIFY(one.full(i) > 1 && one.full(i) < 11);
+        }
+        QVERIFY(apart > 1);
+    }
+
+    void aGustGoesBy()
+    {
+        // The wind picks up now and then: more goes to one side then, a little snow comes off the banks, and it is calm again.
+        Pile pile = page(1280, 480);
+        pile.away(1000);
+        const auto loose = [&pile] {
+            return std::count_if(pile.flakes().begin(), pile.flakes().end(), [](const auto& flake) { return flake.loose; });
+        };
+        run(pile, 20);
         QCOMPARE(loose(), 0);
+        qsizetype most = 0;
+        for (int i = 0; i < 16; i++) {
+            run(pile, 0.5F);
+            most = std::max<qsizetype>(most, loose());
+        }
+        QVERIFY(most > 0);
+        QVERIFY2(most < 60, qPrintable(QString::number(most)));
+        run(pile, 8);
+        QCOMPARE(loose(), 0);
+    }
+
+    void flakesDriftAsideFromThePointer()
+    {
+        const auto middle = [](const Pile& pile) {
+            float sum = 0;
+            int count = 0;
+            for (const auto& flake : pile.flakes()) {
+                if (flake.vx > 0.5F)
+                    count++;
+                sum += flake.vx;
+            }
+            return std::pair(sum, count);
+        };
+        Pile pile = page();
+        QCOMPARE(middle(pile).second, 0);
+        // Also where it only falls.
+        for (int i = 0; i < 40; i++)
+            pile.step(1.0F / 60, QPointF(20 + i * 8, 120), false);
+        const auto [sum, count] = middle(pile);
+        QVERIFY(count > 3);
+        QVERIFY(sum > 0);
+        // Only those near by, and it wears off.
+        QVERIFY(count < int(pile.flakes().size()) / 2);
+        for (int i = 0; i < 360; i++)
+            pile.step(1.0F / 60, std::nullopt, false);
+        QVERIFY(middle(pile).second <= 1);
     }
 
     void itSnowedMeanwhile()

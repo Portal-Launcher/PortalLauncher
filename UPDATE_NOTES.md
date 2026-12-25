@@ -39,7 +39,8 @@ After 2.3.1.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
   that world or server.
 - **Snow in winter.** From December 1 to January 15 it snows on Home, Statistics and profiles and piles up along the bottom.
-  Move the mouse through it to clear it. On Friends it only falls. The snowflake beside the notifications turns it off.
+  Move the mouse through it to clear it, and push a big heap together for a surprise. On Friends it only falls. The snowflake
+  beside the notifications turns it off.
 - **Christmas badge.** Open Portal on December 25, by New York time, and it is yours. You can get it every year. (service)
 - **Christmas and winter collections in Discover,** picked by ZambieD. The Christmas ones are there on December 25, the
   winter ones from December 26 to January 3. On these days Discover shows only them. Click the name to open the profile.
@@ -182,6 +183,9 @@ After 2.3.1.
   looked at moves it on.
 - `Pile` is the snow itself and knows nothing of windows, `Drift` is the picture of it (`tests/SnowField_test.cpp`). What
   falls is behind the page's content, what lies there and what the mouse throws up is before it.
+- There is a snowman in it: who sweeps a big heap together from both sides, with the ground beside it cleared, gets one after a
+  moment (`Pile::build`). It looks at the mouse, waves, and flies apart when somebody goes through it. There is one at a time.
+- The hills are others every day (`Pile::shape`). Now and then there is a gust of wind.
 - It takes no clicks and no hovers from what lies under it. It rests with a game or another window in front, after two
   minutes without the mouse, with Reduce motion, and without a graphics card.
 - It moves some 30 times a second, and with every picture of the screen while somebody is in it (`updatePolish`).
