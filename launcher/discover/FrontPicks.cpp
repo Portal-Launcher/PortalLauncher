@@ -481,6 +481,7 @@ QList<Collection> ownCollections(const QString& type)
                 { "l0h5MtkA", Words::tr("New cold biomes, plants and enemies") },
                 { "dC08F5P8", Words::tr("Snow leopards you can tame") },
                 { "ETKe9DNz", Words::tr("Freeze mobs with a snowball") },
+                { "R2OftAxM", Words::tr("The kitchen that the holiday food is made in") },
                 { "7IxJ2L3l", Words::tr("Food and decorations for Japanese New Year") } } },
         };
     }
