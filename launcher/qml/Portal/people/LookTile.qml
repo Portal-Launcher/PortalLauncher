@@ -58,8 +58,8 @@ T.AbstractButton {
             color: Theme.textMuted
         }
         Label {
-            x: 8
-            width: parent.width - 16
+            x: 4
+            width: parent.width - 8
             y: parent.height - 38
             height: 32
             horizontalAlignment: Text.AlignHCenter
