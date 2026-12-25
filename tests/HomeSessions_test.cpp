@@ -501,6 +501,26 @@ class HomeSessionsTest : public QObject {
         QCOMPARE(week.days[4].seconds, qint64(2 * 3600));
         QCOMPARE(week.days[5].seconds, qint64(4 * 3600));
     }
+
+    void theLastVisitIsOneEvening()
+    {
+        QVERIFY(!lastVisit({}, "a").has_value());
+        QVERIFY(!lastVisit({ { "b", 0, 60 } }, "a").has_value());
+
+        const qint64 evening = 10 * dayMs;
+        // An hour, ten minutes away, half an hour more. The day before and another instance do not count.
+        const QList<Session> sessions{ { "a", evening + 70 * minuteMs, 1800 }, { "a", evening - dayMs, 7200 }, { "b", evening + 2 * hourMs, 600 }, { "a", evening, 3600 } };
+        const auto visit = lastVisit(sessions, "a");
+        QVERIFY(visit.has_value());
+        QCOMPARE(*visit, (Visit{ evening, evening + 100 * minuteMs, 5400 }));
+
+        // Longer away than that is another visit.
+        const auto later = lastVisit({ { "a", evening, 3600 }, { "a", evening + hourMs + sameVisitMs + 1, 60 } }, "a");
+        QCOMPARE(later->seconds, qint64(60));
+        QCOMPARE(later->start, evening + hourMs + sameVisitMs + 1);
+        const auto justNot = lastVisit({ { "a", evening, 3600 }, { "a", evening + hourMs + sameVisitMs, 60 } }, "a");
+        QCOMPARE(justNot->seconds, qint64(3660));
+    }
 };
 
 QTEST_GUILESS_MAIN(HomeSessionsTest)

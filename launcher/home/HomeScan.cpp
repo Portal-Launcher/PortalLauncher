@@ -136,4 +136,19 @@ QList<Jump> rankJumps(const QStringList& instanceOrder, const QHash<QString, Sca
     return out;
 }
 
+const WorldEntry* worldBetween(const QList<WorldEntry>& worlds, qint64 from, qint64 to)
+{
+    // The last save comes a moment before the game is gone, and a big world takes its time.
+    constexpr qint64 slackMs = 2 * 60 * 1000;
+    const WorldEntry* found = nullptr;
+    for (const WorldEntry& world : worlds) {
+        if (world.lastPlayed < from || world.lastPlayed > to + slackMs)
+            continue;
+        if (found)
+            return nullptr;
+        found = &world;
+    }
+    return found;
+}
+
 }  // namespace Portal::Home

@@ -311,4 +311,25 @@ Week summarize(const QList<Session>& sessions, qint64 nowMs, const QTimeZone& zo
     return week;
 }
 
+std::optional<Visit> lastVisit(const QList<Session>& sessions, const QString& instanceId)
+{
+    QList<Session> own;
+    for (const Session& session : sessions) {
+        if (session.instanceId == instanceId && session.seconds > 0)
+            own.append(session);
+    }
+    if (own.isEmpty())
+        return std::nullopt;
+    std::sort(own.begin(), own.end(), [](const Session& a, const Session& b) { return a.start > b.start; });
+    Visit visit{ own.first().start, own.first().start + own.first().seconds * 1000, own.first().seconds };
+    for (qsizetype i = 1; i < own.size(); i++) {
+        const Session& before = own.at(i);
+        if (visit.start - (before.start + before.seconds * 1000) > sameVisitMs)
+            break;
+        visit.start = before.start;
+        visit.seconds += before.seconds;
+    }
+    return visit;
+}
+
 }  // namespace Portal::Home

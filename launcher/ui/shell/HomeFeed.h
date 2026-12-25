@@ -63,6 +63,9 @@ class Feed : public QObject {
 
     // The worlds and servers of one instance, newest first.
     Q_INVOKABLE QVariantList quickPlayFor(const QString& instanceId) const;
+    // The last time an instance was played: { start, end, seconds, world }, with the world's name when it was one and
+    // only one. Empty when Portal did not see it: another launcher's time, or a history that was cleared.
+    Q_INVOKABLE QVariantMap lastVisit(const QString& instanceId) const;
     // Starts the entry's instance and goes straight into the world or server.
     Q_INVOKABLE void play(const QVariantMap& entry);
     // Home is on screen: look again at what may have changed and ask the servers how they are.
@@ -74,6 +77,8 @@ class Feed : public QObject {
     void recentChanged();
     void quickPlayChanged();
     void scannedChanged();
+    // What lastVisit() says may be different now.
+    void visitsChanged();
     void attentionChanged();
     void weekChanged();
 
