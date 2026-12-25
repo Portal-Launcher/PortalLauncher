@@ -12887,6 +12887,41 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
 </context>
 <context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>Снимки экрана</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>Сборки, которые стоит попробовать</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>Все снимки экрана</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>Нет подключения</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>Не удалось загрузить сборки</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>Когда вы будете в сети, здесь появятся сборки, которые стоит попробовать.</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>Сайт ответил ошибкой. Обычно это проходит за несколько минут.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Повторить</translation>
+    </message>
+</context>
+<context>
     <name>HomeWeek</name>
     <message>
         <source>%1 min</source>
