@@ -14,13 +14,13 @@ function list(said, seen, fileOf) {
         if (file.length > 0)
             have[file] = true
         out.push({ key: "p:" + one.hash, hash: one.hash, file: file, slim: one.slim === true, title: when(one), now: !one.own && !one.until, own: one.own === true,
-                   hidden: one.hidden === true, seen: false })
+                   hidden: one.hidden === true, off: one.off === true, seen: false })
     }
     for (const one of seen || []) {
         if (have[String(one.file)] || one.fallback)
             continue
         out.push({ key: "s:" + one.key, hash: "", file: String(one.file), slim: one.slim === true, title: one.current ? qsTr("Now") : one.last > 0 ? qsTr("Until %1").arg(PeopleWords.day(one.last)) : qsTr("Earlier"),
-                   now: one.current === true, own: false, hidden: false, seen: true, cape: one.capeFile || "" })
+                   now: one.current === true, own: false, hidden: false, off: false, seen: true, cape: one.capeFile || "" })
     }
     // Two that are worn now are one: what the service noted may be a day behind.
     let worn = false

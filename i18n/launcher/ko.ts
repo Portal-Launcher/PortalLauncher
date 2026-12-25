@@ -23642,6 +23642,10 @@ Reason:
         <source>Skin, %1</source>
         <translation>스킨, %1</translation>
     </message>
+    <message>
+        <source>Hidden</source>
+        <translation>숨김</translation>
+    </message>
 </context>
 <context>
     <name>Looks</name>
@@ -27968,12 +27972,16 @@ Your own files are never modified.</source>
         <translation>내 프로필에 새 댓글 %1개</translation>
     </message>
     <message>
-        <source>Friends can now see your skins and comment on your profile</source>
-        <translation>이제 친구가 내 스킨을 보고 프로필에 댓글을 쓸 수 있어요</translation>
+        <source>You can turn that off in Settings.</source>
+        <translation>설정에서 끌 수 있어요.</translation>
     </message>
     <message>
-        <source>Each new skin you wear is added to your profile. You can turn either off in Settings.</source>
-        <translation>새로 착용하는 스킨이 프로필에 추가돼요. 둘 다 설정에서 끌 수 있어요.</translation>
+        <source>Everyone can now see your previous names, skins and capes</source>
+        <translation>이제 누구나 내 이전 이름, 스킨, 망토를 볼 수 있어요</translation>
+    </message>
+    <message>
+        <source>You can hide any previous name or skin on your profile.</source>
+        <translation>이전 이름이나 스킨은 프로필에서 하나씩 숨길 수 있어요.</translation>
     </message>
     <message>
         <source>Your profile now shows who your friends and followers are</source>
@@ -27990,6 +27998,10 @@ Your own files are never modified.</source>
     <message>
         <source>Read</source>
         <translation>읽기</translation>
+    </message>
+    <message>
+        <source>Friends can now comment on your profile</source>
+        <translation>이제 친구가 내 프로필에 댓글을 쓸 수 있어요</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -39947,6 +39959,30 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Portal 스태프가 프로필에서 삭제했어요. 배경과 망토는 계속 바꿀 수 있어요.</translation>
     </message>
     <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>숨긴 이름을 빼고 누구나 내 이전 이름을 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>숨김</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>표시</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>숨기기</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>%1 표시</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>%1 숨기기</translation>
+    </message>
+    <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
         <translation>다른 곳에서도 바꾼 항목이 있어요: %1. 여기서 저장하면 여기 있는 내용으로 바뀌어요.</translation>
     </message>
@@ -39991,20 +40027,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>이전 이름</translation>
     </message>
     <message>
-        <source>Deleting a name can&apos;t be undone.</source>
-        <translation>삭제한 이름은 되돌릴 수 없어요.</translation>
-    </message>
-    <message>
         <source>Background shadow</source>
         <translation>배경 그림자</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>삭제</translation>
-    </message>
-    <message>
-        <source>Delete %1</source>
-        <translation>%1 삭제</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -40343,20 +40367,40 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>이름</translation>
     </message>
     <message>
-        <source>Now</source>
-        <translation>지금</translation>
+        <source>Previous names</source>
+        <translation>이전 이름</translation>
     </message>
     <message>
-        <source>Until %1</source>
-        <translation>%1까지</translation>
+        <source>Hidden</source>
+        <translation>숨김</translation>
+    </message>
+    <message>
+        <source>Changed to this name: %1</source>
+        <translation>이 이름으로 바꾼 날: %1</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>표시</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>숨기기</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>%1 표시</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>%1 숨기기</translation>
+    </message>
+    <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>숨긴 이름을 빼고 누구나 내 이전 이름을 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Seen on this PC %1</source>
         <translation>이 PC에서 %1에 확인</translation>
-    </message>
-    <message>
-        <source>Date unknown</source>
-        <translation>날짜 알 수 없음</translation>
     </message>
     <message>
         <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
@@ -40447,10 +40491,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>통계</translation>
-    </message>
-    <message>
-        <source>Previous skins</source>
-        <translation>이전 스킨</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40645,6 +40685,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>이 페이지를 친구에게 공개할까요?</translation>
     </message>
     <message>
+        <source>They would see what you wrote, your badges and the friends you share.</source>
+        <translation>친구는 내가 쓴 글, 배지, 함께 아는 친구를 볼 수 있게 돼요.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
+        <translation>친구는 내가 쓴 글, 플레이 시간, 첫 순간, 통계, 팩과 함께 배지와 함께 아는 친구를 볼 수 있게 돼요.</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes are always public.</source>
+        <translation>이전 이름, 스킨, 망토는 항상 공개돼 있어요.</translation>
+    </message>
+    <message>
         <source>Show my friends</source>
         <translation>친구에게 공개</translation>
     </message>
@@ -40659,6 +40711,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>아직 친구에게 보이는 것이 없어요</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>Portal을 쓰지 않거나 프로필의 나머지를 비공개로 해 둔 플레이어예요. 스킨, 망토, 이름은 옷장에 있어요.</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep their profile private. You can still see their skin, cape and names.</source>
@@ -40699,10 +40755,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>%1 with a date, %2 from before or elsewhere</source>
         <translation>날짜가 있는 기록 %1, 그 전이나 다른 곳에서 %2</translation>
-    </message>
-    <message>
-        <source>See the wardrobe</source>
-        <translation>옷장 보기</translation>
     </message>
     <message>
         <source>All reviews</source>
@@ -40767,14 +40819,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You hear about what they make public. They can see that you follow them.</source>
         <translation>상대방이 모두에게 공개한 소식을 받아 봐요. 내가 팔로우하는 것은 상대방도 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
-        <translation>친구는 내가 쓴 글, 배지, 망토, 이전 이름, 함께 아는 친구를 볼 수 있게 돼요.</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>친구는 내가 쓴 글, 플레이 시간, 첫 순간, 통계, 팩과 함께 배지, 망토, 이전 이름, 함께 아는 친구를 볼 수 있게 돼요.</translation>
     </message>
     <message>
         <source>Choose who sees it</source>
@@ -40976,12 +41020,36 @@ HTTP 상태: %2</translation>
         <translation>먼저 Minecraft 계정으로 로그인하세요.</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>표시</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>숨기기</translation>
+    </message>
+    <message>
+        <source>Everyone will see this skin on your profile</source>
+        <translation>누구나 내 프로필에서 이 스킨을 보게 돼요</translation>
+    </message>
+    <message>
+        <source>Nobody else will see this skin on your profile</source>
+        <translation>다른 사람은 내 프로필에서 이 스킨을 볼 수 없게 돼요</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>더 보기</translation>
     </message>
     <message>
         <source>Skins</source>
         <translation>스킨</translation>
+    </message>
+    <message>
+        <source>Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.</source>
+        <translation>새로 착용하는 스킨이 모두 여기에 추가되고, 누구나 볼 수 있어요. 예전 스킨을 숨기려면 클릭하고 &apos;숨기기&apos;를 고르세요.</translation>
+    </message>
+    <message>
+        <source>Everyone can see your capes. Portal adds a cape when it sees you wear it.</source>
+        <translation>내 망토는 누구나 볼 수 있어요. Portal은 내가 착용한 것을 확인한 망토를 추가해요.</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
@@ -41026,14 +41094,6 @@ HTTP 상태: %2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>옷장에 사본을 저장해요</translation>
-    </message>
-    <message>
-        <source>Portal isn&apos;t saving your skins. You can turn that on in Settings, under Your profile.</source>
-        <translation>Portal이 스킨을 저장하지 않고 있어요. 설정의 &apos;내 프로필&apos;에서 켤 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Every new skin you wear is added here. You can delete any of them.</source>
-        <translation>새로 착용하는 스킨이 모두 여기에 추가돼요. 어떤 것이든 삭제할 수 있어요.</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -49347,18 +49407,6 @@ Are you sure?</source>
         <translation>가장 많이 플레이한 팩이에요. Modrinth와 CurseForge의 팩만 보이고, 내가 만든 팩은 보이지 않아요.</translation>
     </message>
     <message>
-        <source>Skins</source>
-        <translation>스킨</translation>
-    </message>
-    <message>
-        <source>Capes</source>
-        <translation>망토</translation>
-    </message>
-    <message>
-        <source>Your old Minecraft names, and when Portal saw them change.</source>
-        <translation>예전 Minecraft 이름과 Portal이 변경을 확인한 날짜예요.</translation>
-    </message>
-    <message>
         <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
         <translation>내가 팔로우하는 사람의 팔로워 목록에 내가 나올지 정해요. 누구를 팔로우하는지는 내 프로필에 나오지 않아요.</translation>
     </message>
@@ -49401,6 +49449,18 @@ Are you sure?</source>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
         <translation>나만 볼 수 있어요. 플레이 통계를 계정에 보관하지 않고 있어요.</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>아직 아무도 내 프로필을 볼 수 없고, 이름, 스킨, 망토만 보여요. 볼 수 있는 사람을 고른 다음 &apos;내 프로필 공개&apos;를 누르세요.</translation>
+    </message>
+    <message>
+        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
+        <translation>Portal 친구만 내 프로필을 볼 수 있어요. 이름, 스킨, 망토는 항상 공개돼 있어요.</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>나만 내 프로필을 볼 수 있어요. 이름, 스킨, 망토, 팔로워 수는 항상 공개돼 있어요.</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49563,24 +49623,12 @@ Are you sure?</source>
         <translation>주요 통계와, 무언가를 처음 한 날짜예요.</translation>
     </message>
     <message>
-        <source>Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.</source>
-        <translation>현재 스킨과 이전 스킨이에요. 다른 사람이 착용하거나 사본을 저장할 수 있어요. 새 스킨을 저장하지 않으려면 &apos;나만&apos;을 고르세요.</translation>
-    </message>
-    <message>
         <source>Comments</source>
         <translation>댓글</translation>
     </message>
     <message>
         <source>Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.</source>
         <translation>친구가 내 프로필에 댓글을 쓸 수 있고, 나는 어떤 댓글이든 삭제할 수 있어요. 댓글을 끄려면 &apos;나만&apos;을 고르세요.</translation>
-    </message>
-    <message>
-        <source>The capes Portal has seen on you.</source>
-        <translation>Portal이 확인한 내 망토예요.</translation>
-    </message>
-    <message>
-        <source>Previous names</source>
-        <translation>이전 이름</translation>
     </message>
     <message>
         <source>Who your friends are, and how many you have.</source>
@@ -49607,20 +49655,8 @@ Are you sure?</source>
         <translation>Portal 스태프 배지는 항상 표시돼요.</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet. Choose who can, then press Show my profile.</source>
-        <translation>아직 아무도 내 프로필을 볼 수 없어요. 볼 수 있는 사람을 고른 다음 &apos;내 프로필 공개&apos;를 누르세요.</translation>
-    </message>
-    <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
         <translation>Portal 계정이 있는 모두가 내 프로필 전체를 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Only your friends on Portal can see your profile.</source>
-        <translation>Portal 친구만 내 프로필을 볼 수 있어요.</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
-        <translation>나만 내 프로필을 볼 수 있어요. Minecraft 이름과 스킨, 팔로워 수는 항상 공개돼 있어요.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -49629,6 +49665,18 @@ Are you sure?</source>
     <message>
         <source>Show my profile</source>
         <translation>내 프로필 공개</translation>
+    </message>
+    <message>
+        <source>Names, skins and capes</source>
+        <translation>이름, 스킨, 망토</translation>
+    </message>
+    <message>
+        <source>Everyone can always see your previous names, skins and capes. You can hide any previous name or skin in the wardrobe on your profile.</source>
+        <translation>이전 이름, 스킨, 망토는 항상 누구나 볼 수 있어요. 이전 이름이나 스킨은 프로필의 옷장에서 하나씩 숨길 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Open your wardrobe</source>
+        <translation>내 옷장 열기</translation>
     </message>
     <message>
         <source>Preview your profile</source>

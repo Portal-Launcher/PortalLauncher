@@ -23974,6 +23974,10 @@ Reason:
         <source>Skin, %1</source>
         <translation>Скин, %1</translation>
     </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Скрыто</translation>
+    </message>
 </context>
 <context>
     <name>Looks</name>
@@ -28366,12 +28370,16 @@ Your own files are never modified.</source>
         <translation>Новых комментариев в вашем профиле: %1</translation>
     </message>
     <message>
-        <source>Friends can now see your skins and comment on your profile</source>
-        <translation>Друзья теперь видят ваши скины и могут комментировать ваш профиль</translation>
+        <source>You can turn that off in Settings.</source>
+        <translation>Это можно выключить в настройках.</translation>
     </message>
     <message>
-        <source>Each new skin you wear is added to your profile. You can turn either off in Settings.</source>
-        <translation>Каждый новый скин, который вы надеваете, добавляется в ваш профиль. И то, и другое можно выключить в настройках.</translation>
+        <source>Everyone can now see your previous names, skins and capes</source>
+        <translation>Теперь все видят ваши прежние имена, скины и плащи</translation>
+    </message>
+    <message>
+        <source>You can hide any previous name or skin on your profile.</source>
+        <translation>В профиле можно скрыть любое прежнее имя и любой прежний скин.</translation>
     </message>
     <message>
         <source>Your profile now shows who your friends and followers are</source>
@@ -28388,6 +28396,10 @@ Your own files are never modified.</source>
     <message>
         <source>Read</source>
         <translation>Прочитать</translation>
+    </message>
+    <message>
+        <source>Friends can now comment on your profile</source>
+        <translation>Друзья теперь могут комментировать ваш профиль</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -40507,6 +40519,30 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Команда Portal удалила это из вашего профиля. Фон и плащ по-прежнему можно менять.</translation>
     </message>
     <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>Все видят ваши прежние имена, кроме тех, что вы скрыли.</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Скрыто</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Показать</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>Показать %1</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>Скрыть %1</translation>
+    </message>
+    <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
         <translation>Вы изменили %1 и в другом месте. Если сохранить здесь, то изменение заменится.</translation>
     </message>
@@ -40551,20 +40587,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Прежние имена</translation>
     </message>
     <message>
-        <source>Deleting a name can&apos;t be undone.</source>
-        <translation>Удаление имени нельзя отменить.</translation>
-    </message>
-    <message>
         <source>Background shadow</source>
         <translation>Тень на фоне</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>Delete %1</source>
-        <translation>Удалить %1</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -40903,20 +40927,40 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Имена</translation>
     </message>
     <message>
-        <source>Now</source>
-        <translation>Сейчас</translation>
+        <source>Previous names</source>
+        <translation>Прежние имена</translation>
     </message>
     <message>
-        <source>Until %1</source>
-        <translation>До %1</translation>
+        <source>Hidden</source>
+        <translation>Скрыто</translation>
+    </message>
+    <message>
+        <source>Changed to this name: %1</source>
+        <translation>Взято это имя: %1</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Показать</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>Показать %1</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>Скрыть %1</translation>
+    </message>
+    <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>Все видят ваши прежние имена, кроме тех, что вы скрыли.</translation>
     </message>
     <message>
         <source>Seen on this PC %1</source>
         <translation>Замечено на этом ПК %1</translation>
-    </message>
-    <message>
-        <source>Date unknown</source>
-        <translation>Дата неизвестна</translation>
     </message>
     <message>
         <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
@@ -41007,10 +41051,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>Статистика</translation>
-    </message>
-    <message>
-        <source>Previous skins</source>
-        <translation>Прежние скины</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -41205,6 +41245,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Показать эту страницу друзьям?</translation>
     </message>
     <message>
+        <source>They would see what you wrote, your badges and the friends you share.</source>
+        <translation>Они увидят то, что вы написали, ваши значки и общих друзей.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
+        <translation>Они увидят то, что вы написали, ваши часы, вехи, статистику и сборки, а также значки и общих друзей.</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes are always public.</source>
+        <translation>Ваши прежние имена, скины и плащи всегда видны всем.</translation>
+    </message>
+    <message>
         <source>Show my friends</source>
         <translation>Показать друзьям</translation>
     </message>
@@ -41219,6 +41271,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>Друзьям здесь пока нечего показать</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>Этот игрок не пользуется Portal или скрывает остальную часть профиля. Его скины, плащи и имена — в гардеробе.</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep their profile private. You can still see their skin, cape and names.</source>
@@ -41259,10 +41315,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>%1 with a date, %2 from before or elsewhere</source>
         <translation>%1 с датой, %2 раньше или в других местах</translation>
-    </message>
-    <message>
-        <source>See the wardrobe</source>
-        <translation>Открыть гардероб</translation>
     </message>
     <message>
         <source>All reviews</source>
@@ -41327,14 +41379,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>You hear about what they make public. They can see that you follow them.</source>
         <translation>Вы будете узнавать о том, чем игрок делится со всеми. Игроку видно, что вы подписаны.</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
-        <translation>Они увидят то, что вы написали, ваши значки, плащи, прежние имена и общих друзей.</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>Они увидят то, что вы написали, ваши часы, вехи, статистику и сборки, а также значки, плащи, прежние имена и общих друзей.</translation>
     </message>
     <message>
         <source>Choose who sees it</source>
@@ -41536,12 +41580,36 @@ HTTP Status: %2</source>
         <translation>Сначала войдите в учётную запись Minecraft.</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>Показать</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <source>Everyone will see this skin on your profile</source>
+        <translation>Этот скин в вашем профиле будут видеть все</translation>
+    </message>
+    <message>
+        <source>Nobody else will see this skin on your profile</source>
+        <translation>Больше никто не увидит этот скин в вашем профиле</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>Ещё</translation>
     </message>
     <message>
         <source>Skins</source>
         <translation>Скины</translation>
+    </message>
+    <message>
+        <source>Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.</source>
+        <translation>Каждый новый скин, который вы надеваете, добавляется сюда, и его видят все. Чтобы скрыть прежний, нажмите на него и выберите «Скрыть».</translation>
+    </message>
+    <message>
+        <source>Everyone can see your capes. Portal adds a cape when it sees you wear it.</source>
+        <translation>Ваши плащи видят все. Portal добавляет плащ, когда видит его на вас.</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
@@ -41586,14 +41654,6 @@ HTTP Status: %2</source>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>Сохраняет копию в ваш гардероб</translation>
-    </message>
-    <message>
-        <source>Portal isn&apos;t saving your skins. You can turn that on in Settings, under Your profile.</source>
-        <translation>Portal не сохраняет ваши скины. Включить это можно в настройках, в разделе «Ваш профиль».</translation>
-    </message>
-    <message>
-        <source>Every new skin you wear is added here. You can delete any of them.</source>
-        <translation>Каждый новый скин, который вы надеваете, добавляется сюда. Любой из них можно удалить.</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -49985,18 +50045,6 @@ Are you sure?</source>
         <translation>Те, в которые вы играете больше всего. Только с Modrinth и CurseForge, собственные — никогда.</translation>
     </message>
     <message>
-        <source>Skins</source>
-        <translation>Скины</translation>
-    </message>
-    <message>
-        <source>Capes</source>
-        <translation>Плащи</translation>
-    </message>
-    <message>
-        <source>Your old Minecraft names, and when Portal saw them change.</source>
-        <translation>Ваши прежние имена в Minecraft и когда Portal заметил смену.</translation>
-    </message>
-    <message>
         <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
         <translation>Видно ли вас в списке подписчиков у тех, на кого вы подписаны. В вашем профиле ваши подписки не показаны.</translation>
     </message>
@@ -50039,6 +50087,18 @@ Are you sure?</source>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
         <translation>Только вы: ваша игровая статистика не хранится в учётной записи.</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>Ваш профиль пока никто не видит, видны только имена, скины и плащи. Выберите, кому его показывать, и нажмите «Показать мой профиль».</translation>
+    </message>
+    <message>
+        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
+        <translation>Ваш профиль видят только ваши друзья в Portal. Имена, скины и плащи всегда видны всем.</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>Ваш профиль видите только вы. Имена, скины и плащи всегда видны всем, как и число ваших подписчиков.</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -50201,24 +50261,12 @@ Are you sure?</source>
         <translation>Ваша главная статистика и когда вы что-то сделали впервые.</translation>
     </message>
     <message>
-        <source>Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.</source>
-        <translation>Ваш текущий и прежние скины. Их можно надеть или сохранить себе. Чтобы новые больше не сохранялись, выберите «Только вы».</translation>
-    </message>
-    <message>
         <source>Comments</source>
         <translation>Комментарии</translation>
     </message>
     <message>
         <source>Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.</source>
         <translation>Друзья могут комментировать ваш профиль, а вы можете удалить любой комментарий. Чтобы отключить комментарии, выберите «Только вы».</translation>
-    </message>
-    <message>
-        <source>The capes Portal has seen on you.</source>
-        <translation>Плащи, которые Portal видел на вас.</translation>
-    </message>
-    <message>
-        <source>Previous names</source>
-        <translation>Прежние имена</translation>
     </message>
     <message>
         <source>Who your friends are, and how many you have.</source>
@@ -50245,20 +50293,8 @@ Are you sure?</source>
         <translation>Значок команды Portal виден всегда.</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet. Choose who can, then press Show my profile.</source>
-        <translation>Ваш профиль пока никто не видит. Выберите, кому его показывать, и нажмите «Показать мой профиль».</translation>
-    </message>
-    <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
         <translation>Все, у кого есть учётная запись Portal, могут видеть весь ваш профиль.</translation>
-    </message>
-    <message>
-        <source>Only your friends on Portal can see your profile.</source>
-        <translation>Ваш профиль видят только ваши друзья в Portal.</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
-        <translation>Ваш профиль видите только вы. Имя и скин в Minecraft всегда видны всем, как и число ваших подписчиков.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -50267,6 +50303,18 @@ Are you sure?</source>
     <message>
         <source>Show my profile</source>
         <translation>Показать мой профиль</translation>
+    </message>
+    <message>
+        <source>Names, skins and capes</source>
+        <translation>Имена, скины и плащи</translation>
+    </message>
+    <message>
+        <source>Everyone can always see your previous names, skins and capes. You can hide any previous name or skin in the wardrobe on your profile.</source>
+        <translation>Все всегда видят ваши прежние имена, скины и плащи. Любое прежнее имя и любой прежний скин можно скрыть в гардеробе в вашем профиле.</translation>
+    </message>
+    <message>
+        <source>Open your wardrobe</source>
+        <translation>Открыть ваш гардероб</translation>
     </message>
     <message>
         <source>Preview your profile</source>

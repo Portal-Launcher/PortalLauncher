@@ -23808,6 +23808,10 @@ Motivo:
         <source>Skin, %1</source>
         <translation>Skin, %1</translation>
     </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
 </context>
 <context>
     <name>Looks</name>
@@ -28167,12 +28171,16 @@ Seus próprios arquivos nunca são modificados.</translation>
         <translation>%1 novos comentários no seu perfil</translation>
     </message>
     <message>
-        <source>Friends can now see your skins and comment on your profile</source>
-        <translation>Agora seus amigos podem ver suas skins e comentar no seu perfil</translation>
+        <source>You can turn that off in Settings.</source>
+        <translation>Você pode desligar isso nas Configurações.</translation>
     </message>
     <message>
-        <source>Each new skin you wear is added to your profile. You can turn either off in Settings.</source>
-        <translation>Cada skin nova que você usa é adicionada ao seu perfil. Você pode desligar as duas coisas nas Configurações.</translation>
+        <source>Everyone can now see your previous names, skins and capes</source>
+        <translation>Agora todos podem ver seus nomes, skins e capas anteriores</translation>
+    </message>
+    <message>
+        <source>You can hide any previous name or skin on your profile.</source>
+        <translation>Você pode ocultar qualquer nome ou skin anterior no seu perfil.</translation>
     </message>
     <message>
         <source>Your profile now shows who your friends and followers are</source>
@@ -28189,6 +28197,10 @@ Seus próprios arquivos nunca são modificados.</translation>
     <message>
         <source>Read</source>
         <translation>Ler</translation>
+    </message>
+    <message>
+        <source>Friends can now comment on your profile</source>
+        <translation>Agora seus amigos podem comentar no seu perfil</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -40227,6 +40239,30 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>A equipe do Portal removeu isso do seu perfil. Você ainda pode mudar seu fundo e sua capa.</translation>
     </message>
     <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>Todos podem ver seus nomes anteriores, menos os que você ocultar.</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Mostrar</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>Mostrar %1</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>Ocultar %1</translation>
+    </message>
+    <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
         <translation>Você também mudou %1 em outro lugar. Salvar aqui substitui essa mudança.</translation>
     </message>
@@ -40271,20 +40307,8 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Nomes anteriores</translation>
     </message>
     <message>
-        <source>Deleting a name can&apos;t be undone.</source>
-        <translation>Excluir um nome não pode ser desfeito.</translation>
-    </message>
-    <message>
         <source>Background shadow</source>
         <translation>Sombra do fundo</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Excluir</translation>
-    </message>
-    <message>
-        <source>Delete %1</source>
-        <translation>Excluir %1</translation>
     </message>
     <message>
         <source>A pack</source>
@@ -40623,20 +40647,40 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Nomes</translation>
     </message>
     <message>
-        <source>Now</source>
-        <translation>Agora</translation>
+        <source>Previous names</source>
+        <translation>Nomes anteriores</translation>
     </message>
     <message>
-        <source>Until %1</source>
-        <translation>Até %1</translation>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <source>Changed to this name: %1</source>
+        <translation>Mudou para este nome: %1</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Mostrar</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>Mostrar %1</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>Ocultar %1</translation>
+    </message>
+    <message>
+        <source>Everyone can see your previous names, except the ones you hide.</source>
+        <translation>Todos podem ver seus nomes anteriores, menos os que você ocultar.</translation>
     </message>
     <message>
         <source>Seen on this PC %1</source>
         <translation>Visto neste PC %1</translation>
-    </message>
-    <message>
-        <source>Date unknown</source>
-        <translation>Data desconhecida</translation>
     </message>
     <message>
         <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing.</source>
@@ -40727,10 +40771,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Statistics</source>
         <translation>Estatísticas</translation>
-    </message>
-    <message>
-        <source>Previous skins</source>
-        <translation>Skins anteriores</translation>
     </message>
     <message>
         <source>Top statistics</source>
@@ -40925,6 +40965,18 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Mostrar esta página aos seus amigos?</translation>
     </message>
     <message>
+        <source>They would see what you wrote, your badges and the friends you share.</source>
+        <translation>Eles veriam o que você escreveu, suas insígnias e os amigos que vocês têm em comum.</translation>
+    </message>
+    <message>
+        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
+        <translation>Eles veriam o que você escreveu, suas horas, primeiros feitos, estatísticas e packs, além das suas insígnias e dos amigos que vocês têm em comum.</translation>
+    </message>
+    <message>
+        <source>Your previous names, skins and capes are always public.</source>
+        <translation>Seus nomes, skins e capas anteriores são sempre públicos.</translation>
+    </message>
+    <message>
         <source>Show my friends</source>
         <translation>Mostrar aos meus amigos</translation>
     </message>
@@ -40939,6 +40991,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Nothing here for friends yet</source>
         <translation>Nada aqui para amigos ainda</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>Essa pessoa não usa o Portal ou mantém o resto do perfil privado. As skins, as capas e os nomes dela estão no guarda-roupa.</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep their profile private. You can still see their skin, cape and names.</source>
@@ -40979,10 +41035,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>%1 with a date, %2 from before or elsewhere</source>
         <translation>%1 com data, %2 de antes ou de outro lugar</translation>
-    </message>
-    <message>
-        <source>See the wardrobe</source>
-        <translation>Ver o guarda-roupa</translation>
     </message>
     <message>
         <source>All reviews</source>
@@ -41047,14 +41099,6 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>You hear about what they make public. They can see that you follow them.</source>
         <translation>Você fica sabendo do que essa pessoa torna público. Ela pode ver que você a segue.</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your badges, capes, earlier names and the friends you share.</source>
-        <translation>Eles veriam o que você escreveu, suas insígnias, suas capas, seus nomes anteriores e os amigos que vocês têm em comum.</translation>
-    </message>
-    <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share.</source>
-        <translation>Eles veriam o que você escreveu, suas horas, primeiros feitos, estatísticas e packs, além das suas insígnias, capas, nomes anteriores e os amigos que vocês têm em comum.</translation>
     </message>
     <message>
         <source>Choose who sees it</source>
@@ -41256,12 +41300,36 @@ Status HTTP: %2</translation>
         <translation>Faça login com sua conta do Minecraft primeiro.</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>Mostrar</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <source>Everyone will see this skin on your profile</source>
+        <translation>Todos verão esta skin no seu perfil</translation>
+    </message>
+    <message>
+        <source>Nobody else will see this skin on your profile</source>
+        <translation>Ninguém mais verá esta skin no seu perfil</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>Mais</translation>
     </message>
     <message>
         <source>Skins</source>
         <translation>Skins</translation>
+    </message>
+    <message>
+        <source>Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.</source>
+        <translation>Cada skin nova que você usa é adicionada aqui, e todos podem vê-la. Para ocultar uma antiga, clique nela e escolha Ocultar.</translation>
+    </message>
+    <message>
+        <source>Everyone can see your capes. Portal adds a cape when it sees you wear it.</source>
+        <translation>Todos podem ver suas capas. O Portal adiciona uma capa quando vê você usá-la.</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
@@ -41306,14 +41374,6 @@ Status HTTP: %2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>Salva uma cópia no seu guarda-roupa</translation>
-    </message>
-    <message>
-        <source>Portal isn&apos;t saving your skins. You can turn that on in Settings, under Your profile.</source>
-        <translation>O Portal não está salvando suas skins. Você pode ligar isso em Configurações, em Seu perfil.</translation>
-    </message>
-    <message>
-        <source>Every new skin you wear is added here. You can delete any of them.</source>
-        <translation>Cada skin nova que você usa é adicionada aqui. Você pode excluir qualquer uma delas.</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -49666,18 +49726,6 @@ Tem certeza?</numerusform>
         <translation>Os que você mais joga. Só packs do Modrinth e do CurseForge, nunca os seus próprios.</translation>
     </message>
     <message>
-        <source>Skins</source>
-        <translation>Skins</translation>
-    </message>
-    <message>
-        <source>Capes</source>
-        <translation>Capas</translation>
-    </message>
-    <message>
-        <source>Your old Minecraft names, and when Portal saw them change.</source>
-        <translation>Seus nomes antigos no Minecraft e quando o Portal viu que eles mudaram.</translation>
-    </message>
-    <message>
         <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
         <translation>Se você aparece na lista de seguidores das pessoas que você segue. Seu perfil nunca diz quem você segue.</translation>
     </message>
@@ -49720,6 +49768,18 @@ Tem certeza?</numerusform>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
         <translation>Só você: suas estatísticas de jogo não ficam guardadas na sua conta.</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>Ninguém pode ver seu perfil ainda, só seus nomes, skins e capas. Escolha quem pode e depois clique em Mostrar meu perfil.</translation>
+    </message>
+    <message>
+        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
+        <translation>Só seus amigos no Portal podem ver seu perfil. Seus nomes, skins e capas são sempre públicos.</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>Só você pode ver seu perfil. Seus nomes, skins e capas são sempre públicos, assim como quantas pessoas seguem você.</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49882,24 +49942,12 @@ Tem certeza?</numerusform>
         <translation>Suas principais estatísticas e quando você fez cada coisa pela primeira vez.</translation>
     </message>
     <message>
-        <source>Your current and previous skins. People can wear them or save a copy. Choose Only you to stop saving new ones.</source>
-        <translation>Suas skins atual e anteriores. As pessoas podem usá-las ou salvar uma cópia. Escolha Só você para parar de salvar as novas.</translation>
-    </message>
-    <message>
         <source>Comments</source>
         <translation>Comentários</translation>
     </message>
     <message>
         <source>Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.</source>
         <translation>Os amigos podem comentar no seu perfil, e você pode excluir qualquer comentário. Escolha Só você para desligar os comentários.</translation>
-    </message>
-    <message>
-        <source>The capes Portal has seen on you.</source>
-        <translation>As capas que o Portal já viu em você.</translation>
-    </message>
-    <message>
-        <source>Previous names</source>
-        <translation>Nomes anteriores</translation>
     </message>
     <message>
         <source>Who your friends are, and how many you have.</source>
@@ -49926,20 +49974,8 @@ Tem certeza?</numerusform>
         <translation>A insígnia da equipe do Portal sempre aparece.</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet. Choose who can, then press Show my profile.</source>
-        <translation>Ninguém pode ver seu perfil ainda. Escolha quem pode e depois clique em Mostrar meu perfil.</translation>
-    </message>
-    <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
         <translation>Todos com uma conta do Portal podem ver seu perfil inteiro.</translation>
-    </message>
-    <message>
-        <source>Only your friends on Portal can see your profile.</source>
-        <translation>Só seus amigos no Portal podem ver seu perfil.</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people follow you.</source>
-        <translation>Só você pode ver seu perfil. Seu nome e sua skin do Minecraft são sempre públicos, assim como quantas pessoas seguem você.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -49948,6 +49984,18 @@ Tem certeza?</numerusform>
     <message>
         <source>Show my profile</source>
         <translation>Mostrar meu perfil</translation>
+    </message>
+    <message>
+        <source>Names, skins and capes</source>
+        <translation>Nomes, skins e capas</translation>
+    </message>
+    <message>
+        <source>Everyone can always see your previous names, skins and capes. You can hide any previous name or skin in the wardrobe on your profile.</source>
+        <translation>Todos podem sempre ver seus nomes, skins e capas anteriores. Você pode ocultar qualquer nome ou skin anterior no guarda-roupa do seu perfil.</translation>
+    </message>
+    <message>
+        <source>Open your wardrobe</source>
+        <translation>Abrir seu guarda-roupa</translation>
     </message>
     <message>
         <source>Preview your profile</source>
