@@ -12,6 +12,7 @@ const made = process.env.BADGES_OUT || join(tmpdir(), 'portal-badges');
 const shipped = join(here, '../../../../launcher/qml/Portal/images/badges');
 mkdirSync(made, { recursive: true });
 
+const grainy = ['christmas'];
 // --pack: into the launcher, and with a folder after it (the website's src/static/badges) into that one as well
 const packed = process.argv.indexOf('--pack');
 if (packed > 0) {
@@ -19,13 +20,19 @@ if (packed > 0) {
   mkdirSync(shipped, { recursive: true });
   const ff = (...args) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
   for (const id of Object.keys(marks)) {
-    const from = join(made, `${id}.png`);
+    let from = join(made, `${id}.png`);
     if (!existsSync(from)) continue;
-    ff('-i', from, '-c:v', 'libwebp', '-quality', '74', '-compression_level', '6', join(shipped, `${id}-large.webp`));
+    // The chest has a lot of white next to light, which comes out grainy, and the small files smear grain
+    if (grainy.includes(id)) {
+      const clean = join(made, `${id}-clean.png`);
+      ff('-i', from, '-filter_complex', '[0]split[a][b];[a]alphaextract[m];[b]format=gbrp,nlmeans=s=4.5:p=5:r=9[c];[c][m]alphamerge', '-frames:v', '1', clean);
+      from = clean;
+    }
+    ff('-i', from, '-c:v', 'libwebp', '-quality', '88', '-compression_level', '6', join(shipped, `${id}-large.webp`));
     ff('-i', from, '-vf', 'scale=672:504:flags=lanczos', '-c:v', 'libwebp', '-quality', '84', '-compression_level', '6', join(shipped, `${id}.webp`));
     if (site) {
       ff('-i', from, '-frames:v', '1', '-vf', 'crop=iw/8:ih/6:0:0,scale=240:240:flags=lanczos', '-c:v', 'libwebp', '-quality', '86', '-compression_level', '6', join(site, `${id}.webp`));
-      ff('-i', from, '-vf', 'scale=1920:1440:flags=lanczos', '-c:v', 'libwebp', '-quality', '76', '-compression_level', '6', join(site, `${id}-turn.webp`));
+      ff('-i', from, '-c:v', 'libwebp', '-quality', '86', '-compression_level', '6', join(site, `${id}-turn.webp`));
       for (const on of ['', '-light']) ff('-i', join(made, `${id}-mark${on}.png`), '-c:v', 'libwebp', '-lossless', '1', join(site, `${id}-mark${on}.webp`));
     }
     for (const mark of [`${id}-mark.png`, `${id}-mark-light.png`]) copyFileSync(join(made, mark), join(shipped, mark));

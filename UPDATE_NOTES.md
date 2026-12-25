@@ -162,6 +162,7 @@ After 2.3.2.
 - The service gives it with the first call a signed-in launcher makes on December 25 in New York, every year, by its own
   clock (`cameByChristmas` in `src/people.ts`). The PC's clock and time zone don't matter. It keeps the date of the first
   time, and the owner can give it too.
+- A badge that turns shows one of its 48 pictures at a time. Never fade between two: it looks blurred.
 - Its chest is made of the same obsidian, violet and pale stone as the other badges. Only the ribbon is red.
 - Launchers up to 2.3.1 show it as "A badge", since they don't have its picture.
 
@@ -261,6 +262,7 @@ After 2.3.2.
 
 ### Fixed
 
+- Badges looked blurred while you turned them. (website: the Christmas badge)
 - "See all" on a week's collections showed other collections too, and not all of the week's. (service)
 - "More like this" under a description lagged behind when you scrolled, and could cover the description when you opened a
   mod for the first time.
