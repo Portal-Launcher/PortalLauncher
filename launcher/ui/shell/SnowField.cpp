@@ -387,8 +387,13 @@ void SnowField::setOf(SnowField* field)
     if (m_of == field)
         return;
     m_of = field;
-    if (field)
+    if (field) {
         field->m_behind = this;
+        // From here on it has no snow of its own.
+        m_clock.stop();
+        m_ready = false;
+        m_picture = QImage();
+    }
     emit ofChanged();
     update();
 }
@@ -482,6 +487,10 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
     if (!snow->m_ready || snow->m_picture.isNull()) {
         delete node;
         return nullptr;
+    }
+    if (node && node->piled && m_of) {
+        delete node;
+        node = nullptr;
     }
     if (!node) {
         node = new SnowNode;
