@@ -739,7 +739,7 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
     if (snow->m_shown > 0 && snow->mine()) {
         // The colours of what lies there: violet far behind, paler close by. What the pointer throws up is as white as the edge.
         const QColor behind = snow->m_dark ? QColor(0x96, 0x87, 0xce) : QColor(0xc0, 0xb4, 0xe4);
-        const QColor before = snow->m_dark ? (m_of ? QColor(0xf4, 0xf0, 0xfe) : QColor(0xd3, 0xc8, 0xf3)) : QColor(0x94, 0x83, 0xcc);
+        const QColor before = snow->m_dark ? (m_of ? QColor(0xd3, 0xc8, 0xf3) : QColor(0xf4, 0xf0, 0xfe)) : QColor(0x94, 0x83, 0xcc);
         Brush brush(m_points, w, h, ratio);
         for (const Flake& f : scene().pile.flakes()) {
             if (f.loose == (m_of != nullptr))
