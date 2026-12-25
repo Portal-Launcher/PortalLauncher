@@ -577,7 +577,7 @@ FocusScope {
     function probe() {
         const win = page.Window.window
         const item = win ? win.activeFocusItem : null
-        const out = { snow: snowFront.item ? snowFront.item.probe() : null, scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
+        const out = { snow: snow.probe(), scrollY: Math.round(flick.contentY), maxScroll: Math.round(Math.max(0, flick.contentHeight - flick.height)) }
         if (item) {
             const target = focusTarget(item)
             const p = target.mapToItem(flick, 0, 0)

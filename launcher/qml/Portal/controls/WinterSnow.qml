@@ -22,6 +22,11 @@ Item {
 
     anchors.fill: parent
 
+    // For scripted runs.
+    function probe() {
+        return front.item ? front.item.probe() : null
+    }
+
     Loader {
         anchors.fill: parent
         opacity: snow.there
