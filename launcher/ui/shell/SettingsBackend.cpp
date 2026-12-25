@@ -151,6 +151,7 @@ const QStringList kWatched = { "Language",
                                "PortalAccent",
                                "PortalUiScale",
                                "PortalReduceMotion",
+                               "PortalSnow",
                                "PortalController",
                                "PortalLibraryView",
                                "PortalSidebarCollapsed",
@@ -180,7 +181,7 @@ const QStringList kStored = {
     "accent",      "uiScale",         "reduceMotion",         "controller",        "libraryView",         "sidebarCollapsed",
     "memoryMb",    "windowMode",      "windowWidth",          "windowHeight",      "javaAutomatic",       "javaOverride",
     "consoleMode", "discordPresence", "discordApplicationId", "discordDetail",     "showPlaying",         "optimizeResourcePacks",
-    "tellWorldMods"
+    "tellWorldMods", "snow"
 };
 
 QString cleanPath(const QString& path)
@@ -388,6 +389,7 @@ void Settings::registerKeys()
     s->getOrRegisterSetting("PortalAccent", PortalSettings::defaultAccent());
     s->getOrRegisterSetting("PortalUiScale", naturalScale());
     s->getOrRegisterSetting("PortalReduceMotion", false);
+    s->getOrRegisterSetting("PortalSnow", true);
     s->getOrRegisterSetting("PortalController", true);
     s->getOrRegisterSetting("PortalLibraryView", QStringLiteral("grid"));
     s->getOrRegisterSetting("PortalSidebarCollapsed", false);
@@ -408,6 +410,7 @@ void Settings::registerKeys()
                      { "accent", PortalSettings::defaultAccent() },
                      { "uiScale", naturalScale() },
                      { "reduceMotion", false },
+                     { "snow", true },
                      { "controller", true },
                      { "libraryView", QStringLiteral("grid") },
                      { "libraryCovers", true },
@@ -645,6 +648,16 @@ bool Settings::reduceMotion() const
 void Settings::setReduceMotion(bool on)
 {
     put("PortalReduceMotion", on);
+}
+
+bool Settings::snow() const
+{
+    return value("PortalSnow").toBool();
+}
+
+void Settings::setSnow(bool on)
+{
+    put("PortalSnow", on);
 }
 
 bool Settings::controller() const

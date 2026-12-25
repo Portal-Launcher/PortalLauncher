@@ -6,7 +6,7 @@ import { marks } from './marks.js';
 const say = t => (document.querySelector('#log').textContent = t);
 const [scenes, trace] = await Promise.all(['scenes.glsl', 'trace.glsl'].map(f => fetch(f).then(r => r.text())));
 const q = new URLSearchParams(location.search), only = q.get('only'), quick = q.has('quick');
-const ids = ['early', 'staff', 'maker', 'bugs', 'words', 'tester', 'creator', 'years', 'guide', 'lock'], N = 48, ACROSS = 8, BIG = quick ? 320 : 320, SPP = +(q.get('spp') || (quick ? 160 : 420));
+const ids = ['early', 'staff', 'maker', 'bugs', 'words', 'tester', 'creator', 'years', 'guide', 'lock', 'christmas'], N = 48, ACROSS = 8, BIG = quick ? 320 : 320, SPP = +(q.get('spp') || (quick ? 160 : 420));
 const c = document.createElement('canvas'); c.width = c.height = BIG;
 const gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
 gl.getExtension('EXT_color_buffer_float'); gl.getExtension('EXT_float_blend');

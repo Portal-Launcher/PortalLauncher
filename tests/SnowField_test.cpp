@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Portal Launcher - Minecraft Launcher
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, version 3.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include <QTest>
+
+#include "ui/shell/SnowField.h"
+
+using Portal::Snow::Pile;
+
+namespace {
+
+Pile page(float width = 400, float height = 260)
+{
+    Pile pile;
+    pile.resize(width, height);
+    return pile;
+}
+
+void run(Pile& pile, float seconds, std::optional<QPointF> pointer = std::nullopt)
+{
+    for (int i = 0; i < int(seconds * 60); i++)
+        pile.step(1.0F / 60, pointer);
+}
+
+float average(const Pile& pile, int from, int to)
+{
+    float sum = 0;
+    for (int i = from; i < to; i++)
+        sum += pile.top(i);
+    return sum / float(to - from);
+}
+
+}  // namespace
+
+class SnowFieldTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void growsAndStops()
+    {
+        Pile pile = page();
+        const float first = average(pile, 0, pile.columns());
+        QVERIFY(first > 0);
+        run(pile, 60);
+        const float later = average(pile, 0, pile.columns());
+        QVERIFY(later > first);
+        run(pile, 900);
+        for (int i = 0; i < pile.columns(); i++)
+            QVERIFY2(pile.top(i) < pile.full(i) * 1.5F && pile.top(i) < Portal::Snow::kRows, qPrintable(QString::number(i)));
+        QVERIFY(pile.flakes().size() <= size_t(Portal::Snow::kMostFlakes));
+    }
+
+    void noSlopeStaysSteep()
+    {
+        Pile pile = page();
+        pile.away(1000);
+        for (int i = 0; i < 40; i++)
+            pile.step(1.0F / 60, QPointF(100 + i * 4, 255));
+        run(pile, 5);
+        for (int i = 0; i + 1 < pile.columns(); i++)
+            QVERIFY(std::abs(pile.top(i) - pile.top(i + 1)) < 1.6F);
+    }
+
+    void thePointerClearsWhereItGoes()
+    {
+        Pile pile = page();
+        pile.away(1000);
+        const float aside = average(pile, 330, 390), here = average(pile, 120, 220);
+        for (int i = 0; i <= 40; i++)
+            pile.step(1.0F / 60, QPointF(100 + i * 3.5, 256));
+        QVERIFY(average(pile, 120, 220) < here * 0.25F);
+        QVERIFY(std::abs(average(pile, 330, 390) - aside) < 1);
+        // It snows on, and the gap closes.
+        const float cleared = average(pile, 120, 220);
+        run(pile, 120);
+        QVERIFY(average(pile, 120, 220) > cleared + 2);
+    }
+
+    void aPointerAboveTheSnowLeavesIt()
+    {
+        Pile pile = page();
+        pile.away(1000);
+        const float before = average(pile, 0, pile.columns());
+        for (int i = 0; i <= 40; i++)
+            pile.step(1.0F / 60, QPointF(i * 9, 120));
+        QVERIFY(average(pile, 0, pile.columns()) >= before - 0.1F);
+    }
+
+    void anotherSizeKeepsWhatLies()
+    {
+        Pile pile = page();
+        pile.away(1000);
+        const float before = pile.top(200);
+        pile.resize(700, 300);
+        QCOMPARE(pile.top(200), before);
+        QCOMPARE(pile.columns(), 701);
+        pile.resize(100, 300);
+        run(pile, 1, QPointF(500, 299));
+        pile.resize(0, 0);
+        run(pile, 1);
+    }
+
+    void aPictureOnlyWhenItChanged()
+    {
+        Pile pile = page();
+        QImage image;
+        QVERIFY(pile.paint(image, true));
+        QCOMPARE(image.size(), QSize(pile.columns(), Portal::Snow::kRows));
+        QVERIFY(!pile.paint(image, true));
+        QVERIFY(pile.paint(image, false));
+        QCOMPARE(qAlpha(image.pixel(10, 0)), 0);
+        QCOMPARE(qAlpha(image.pixel(10, Portal::Snow::kRows - 1)), 255);
+    }
+
+    void oneStepIsCheap()
+    {
+        // The widest window anybody has: 3840 pixels.
+        Pile pile = page(1280, 720);
+        run(pile, 30);
+        QImage image;
+        QBENCHMARK {
+            pile.step(1.0F / 60, QPointF(600, 715));
+            pile.paint(image, true);
+        }
+    }
+};
+
+QTEST_GUILESS_MAIN(SnowFieldTest)
+
+#include "SnowField_test.moc"

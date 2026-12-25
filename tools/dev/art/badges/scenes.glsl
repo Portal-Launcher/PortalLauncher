@@ -4,7 +4,7 @@
 // All of them are made from Portal's own portal, not from a new one: the hexagon, the seams, the blotches, the five
 // cracks and the vortex are those of shaders/vortex.frag, with its numbers, given a third dimension.
 
-const int OBSIDIAN = 1, PORTAL = 2, QUARTZ = 3, SPARK = 4, TINT = 5, CRACKED = 6;
+const int OBSIDIAN = 1, PORTAL = 2, QUARTZ = 3, SPARK = 4, TINT = 5, CRACKED = 6, GOLD = 7;
 const float A_OUT = 30., A_IN = 22.5, TAU = 6.2831853;
 
 vec4 at;            // along the side, out from the middle, depth, which side: in art pixels
@@ -282,6 +282,46 @@ void map_lock(vec3 q) {
     bow = max(bow, s.x > 0. ? -6.8 + 4. * up - s.y : -99.);
     put(bow * .9, TINT, vec4(s, 94.), VIOLET * 1.3, .2);
 }
+// Christmas: a chest wrapped as a present. From the front a line of light under its lid; turned round, the lid has come
+// off, and what was in there rises.
+float fir(vec2 c) {
+    ivec2 i = ivec2(floor(c)); if (i.x < 0 || i.x > 6 || i.y < 0 || i.y > 8) return 0.;
+    return float(int[9](8, 28, 62, 28, 62, 127, 62, 127, 8)[i.y] >> (6 - i.x) & 1);
+}
+void map_christmas(vec3 q) {
+    const vec3 RED = vec3(.400, .010, .022), WINE = vec3(.125, .004, .018), AMBER = vec3(.95, .50, .085), OLD = vec3(.52, .20, .022);
+    float open_ = 1. - apart(), up = smoothstep(0., .8, open_);
+    vec3 k = turnY(leant(q, .44), .66) + vec3(0., 6.4, 0.);
+    // the chest: a darker frame, and firs on each side of the ribbon
+    vec3 b = k - vec3(0, -7.4, 0); vec2 f = abs(b.x) > abs(b.z) ? b.zy : b.xy;
+    bool edge = abs(f.x) > 12.6 || abs(f.y) > 7.4;
+    put(cut_(b, vec3(14.6, 9.4, 14.6), 1.), TINT, vec4(b, 101.), edge ? WINE : mix(RED * .62, vec3(.62, .045, .050), fir(vec2(3.5 + abs(f.x) - 7.9, 4.6 - f.y))), .24);
+    put(min(cut_(b, vec3(3., 9.7, 15.3), .5), cut_(b, vec3(15.3, 9.7, 3.), .5)), GOLD, vec4(b, 102.), abs(f.x) > 1.9 ? OLD : AMBER, .26);
+    // it is full to the rim
+    power = 1.7 - .3 * open_; put(cut_(k - vec3(0, 2.7, 0), vec3(14., 1.5, 14.), .2), PORTAL, abs(k.y - 2.7) > 1.3 ? vec4(k.xz * 1.1, k.y, 0.) : vec4(f.x * .8, 2., 13., 0.), PALE, 0.);
+    // the lid
+    vec3 l = k - vec3(0, 9.0 + 8.2 * up, 0); l = turnY(turnZ(l, .20 * up), .34 * up); vec2 g = abs(l.x) > abs(l.z) ? l.zy : l.xy;
+    bool top = l.y > 4.5; vec2 a = abs(l.xz);
+    put(cut_(l, vec3(15.6, 4.9, 15.6), 1.2), TINT, vec4(l, 103.), (top ? max(a.x, a.y) > 13.6 : abs(l.y) > 3.4 || abs(g.x) > 13.6) ? WINE * 1.5 : RED, .20);
+    float band = top ? min(a.x, a.y) : abs(g.x);
+    put(min(cut_(l, vec3(3., 5.3, 16.3), .5), cut_(l, vec3(16.3, 5.3, 3.), .5)), GOLD, vec4(l, 104.), band > 1.9 ? OLD : AMBER, .26);
+    // its clasp hangs over the edge
+    vec3 c = l - vec3(0, -4.6, 16.9);
+    put(cut_(c, vec3(2.7, 4., 1.3), .7), GOLD, vec4(c, 105.), abs(c.x) < 1. && abs(c.y + .6) < 1.6 ? OLD * .25 : AMBER, .2);
+    // the bow, broadside to the corner that looks at you
+    vec3 w = turnY(l - vec3(0, 6.6, 0), -.66), s = vec3(abs(w.x), w.yz);
+    vec3 e = turnZ(s - vec3(1.6, 1., 0), .52) - vec3(5.6, 0, 0);
+    put(max(cut_(e, vec3(5.8, 3.7, 2.7), 1.9), -cut_(e - vec3(.3, 0, 0), vec3(3.5, 1.6, 9.), .9)), GOLD, vec4(e, 106.), abs(e.z) > 1.7 ? OLD : AMBER, .22);
+    e = turnZ(turnY(s - vec3(2., -.4, 1.6), -.55), -.12) - vec3(4.6, 0, 0);
+    put(cut_(e, vec3(5., .8, 1.9), .3), GOLD, vec4(e, 107.), OLD * 1.3, .26);
+    put(cut_(w - vec3(0, 1.4, 0), vec3(2.6, 2.5, 3.2), 1.), GOLD, vec4(w, 108.), AMBER, .2);
+    // snow out of the light
+    for (int i = 0; i < 9; i++) {
+        float n = float(i), h = fract(n * .37 + open_ * .55); vec3 d = k - vec3((9. + 11. * h) * sin(n * 2.4 + .6), 5.4 + 15. * h, (9. + 11. * h) * cos(n * 2.4 + .6));
+        put(box(turnY(d, n + turn * TAU), vec3((.8 + .8 * hash12(vec2(n, 4.))) * smoothstep(.35, .8, open_) * (1. - .6 * h)), .1), SPARK, vec4(d, 0.), i % 3 == 0 ? ROSE : vec3(.80, .74, 1.), 0.);
+    }
+    M.x *= .92;
+}
 vec2 map_parts(vec3 p) {
     float S = .0355; vec3 q = p / S; M = vec2(1e3, 0.);
 #if WHICH == 2
@@ -300,6 +340,8 @@ vec2 map_parts(vec3 p) {
     map_guide(q);
 #elif WHICH == 9
     map_lock(q);
+#elif WHICH == 10
+    map_christmas(q);
 #endif
     return vec2(M.x * S * .8, M.y);
 }

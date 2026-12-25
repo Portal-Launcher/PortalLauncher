@@ -6,6 +6,7 @@ import "../friends"
 import "../friends/WorldWords.js" as WorldWords
 import "../discover/store"
 import "../instance/InstanceWords.js" as InstanceWords
+import "Winter.js" as Winter
 
 // Home: one click back into the game, and a glance at what changed since
 // last time. The instance you played last leads. Beside it is what else can put
@@ -747,12 +748,23 @@ FocusScope {
         }
     }
 
+    // In winter it snows. Most of it falls behind what is on the page, so it is never in the way of the words.
+    readonly property bool snowing: Settings.snow && !Theme.reduceMotion && Winter.now()
+    Loader {
+        id: snowBehind
+        anchors.fill: parent
+        active: page.snowing
+        sourceComponent: SnowField {
+            of: snowFront.item
+        }
+    }
+
     Flickable {
         id: flick
         objectName: "homeScroll"
         anchors.fill: parent
         contentWidth: width
-        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44
+        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44 + (page.snowing ? 40 : 0)    // the last row can be brought up over the snow
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
@@ -1495,5 +1507,32 @@ FocusScope {
 
             }
         }
+    }
+    // It rests while nobody looks: with a game or another window in front, and when the pointer has been still for a while.
+    Loader {
+        id: snowFront
+        anchors.fill: parent
+        active: page.snowing
+        sourceComponent: SnowField {
+            objectName: "homeSnow"
+            enabled: false
+            dark: Theme.dark
+            running: page.visible && page.Window.active && !Pace.asleep && !rest.quiet
+        }
+    }
+    Timer {
+        id: rest
+        property bool quiet: false
+        property double from: 0
+        interval: 5000
+        repeat: true
+        running: snowFront.active && page.visible && !quiet
+        onRunningChanged: from = Date.now()
+        onTriggered: quiet = Pace.quiet(120000) && Date.now() - from > 120000
+    }
+    Connections {
+        target: Pace
+        enabled: rest.quiet
+        function onLastInputChanged() { rest.quiet = false }
     }
 }
