@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import "PeopleWords.js" as PeopleWords
 import Portal.Backend
 import "../friends"
 import "../Format.js" as Format
@@ -13,16 +14,80 @@ ProfileSection {
     required property var page
     readonly property var said: page.facts.guests === true || page.own ? (People.revision >= 0 ? People.guests(page.personId) : ({})) : ({})
     readonly property var lines: said.lines || []
-    // The comments, each with its answers.
-    readonly property var threads: {
-        const under = {}
+    readonly property var byId: {
+        const all = {}
+        for (const line of lines)
+            all[line.id] = line
+        return all
+    }
+    // The numbers of the answers under each comment, the oldest first.
+    readonly property var under: {
+        const all = {}
         for (const line of lines)
             if (line.to > 0)
-                (under[line.to] = under[line.to] || []).unshift(line)
-        return lines.filter(line => !(line.to > 0)).map(line => ({ line: line, answers: under[line.id] || [] }))
+                (all[line.to] = all[line.to] || []).unshift(line.id)
+        return all
+    }
+    // The comments by their number. The one with the newest line comes first when the page is opened; after that each
+    // keeps its place, and only a new one goes on top. A list that is made anew would take the cursor out of an answer
+    // that is being written, so it is changed line by line.
+    property var order: []
+    ListModel { id: threads }   // as many of them as are shown
+    onShownChanged: sync(threads, order.slice(0, shown))
+    function sync(model, ids) {
+        for (let i = 0; i < ids.length; ++i) {
+            let at = i
+            while (at < model.count && model.get(at).key !== ids[i])
+                ++at
+            if (at === model.count)
+                model.insert(i, { key: ids[i] })
+            else if (at !== i)
+                model.move(at, i, 1)
+        }
+        if (model.count > ids.length)
+            model.remove(ids.length, model.count - ids.length)
+    }
+    function syncAll() {
+        const last = id => under[id] ? under[id][under[id].length - 1] : id
+        const place = {}
+        for (let i = 0; i < order.length; ++i)
+            place[order[i]] = i + 1
+        const ids = lines.filter(line => !(line.to > 0)).map(line => line.id)
+        ids.sort((a, b) => place[a] && place[b] ? place[a] - place[b] : place[a] ? 1 : place[b] ? -1 : last(b) - last(a))
+        order = ids
+        sync(threads, ids.slice(0, shown))
+        if (answering !== null && !byId[answering.under])
+            answering = null
+        if (sought > 0)
+            find()
+    }
+    onLinesChanged: syncAll()
+    // The answer somebody came for: its comment is unfolded, and it lights up once.
+    property int sought: 0
+    property Item target: null
+    signal brought(Item item)
+    property bool ownWords: false       // what was just posted here is only brought into view
+    function seek(id, own) {
+        ownWords = own === true
+        sought = id
+        find()
+    }
+    function find() {
+        const line = byId[sought]
+        if (!line)
+            return
+        const top = line.to > 0 ? line.to : line.id
+        shown = Math.max(shown, order.indexOf(top) + 1)
+        if (line.to > 0)
+            unfold(top)
+    }
+    function unfold(id) {
+        unfolded = Object.assign({}, unfolded, { [id]: true })
     }
     // Looked at as somebody else, it is only looked at.
     readonly property bool mayWrite: said.mayWrite === true && page.seenAs === "self"
+    // A service from before replies would post an answer as a comment of its own.
+    readonly property bool mayAnswer: mayWrite && said.replies === true
     readonly property bool open: said.open === true
     readonly property int most: 200
     readonly property int fewAnswers: 3
@@ -43,14 +108,22 @@ ProfileSection {
         if (whose === page.personId)
             return
         if (whose.length > 0)
-            drafts[whose] = field.text
+            drafts[whose] = { own: field.text, answering: answering, answer: answerText }
         whose = page.personId
         sending = ""
         problem = ""
+        answerProblem = ""
         shown = 6
         unfolded = ({})
-        answering = null
-        field.text = drafts[whose] || ""
+        sought = 0
+        target = null
+        order = []
+        threads.clear()
+        const left = drafts[whose] || { own: "", answering: null, answer: "" }
+        answerText = left.answer
+        answering = left.answering
+        field.text = left.own
+        syncAll()
     }
     Component.onCompleted: turnTo()
     Connections {
@@ -74,10 +147,16 @@ ProfileSection {
         if (mayWrite)
             field.forceActiveFocus(Qt.OtherFocusReason)
     }
+    // Another line of the same conversation keeps what is written already.
+    signal wanted()
+    property bool wants: false
     function answer(under, line) {
         answerProblem = ""
-        answerText = ""
+        if (answering === null || answering.under !== under)
+            answerText = ""
+        wants = true
         answering = { under: under, to: line.id, name: line.by.id === People.myId ? "" : line.by.name }
+        wanted()
     }
     function ask(line, from) {
         lineMenu.build().line = line
@@ -98,10 +177,12 @@ ProfileSection {
                 return
             }
             if (book.sending === "answer") {
-                book.unfolded = Object.assign({}, book.unfolded, { [book.answering ? book.answering.under : 0]: true })
+                if (book.answering)
+                    book.unfold(book.answering.under)
                 book.answering = null
+                book.answerText = ""
+                Qt.callLater(() => book.seek(Math.max(0, ...book.lines.filter(line => line.by.id === People.myId).map(line => line.id)), true))
             } else {
-                delete book.drafts[id]
                 field.clear()
             }
             book.sending = ""
@@ -183,22 +264,58 @@ ProfileSection {
         required property var guests
         required property var said
         property string mark
+        readonly property int number: said.id
+        readonly property real face: said.to > 0 ? 30 : 38
         signal replied()
         signal moreAsked(var from)
         width: parent ? parent.width : 0
-        height: words.y + words.height + (back.visible ? back.height + 2 : 0)
+        height: words.y + words.height + (back.visible ? back.height : 0)
 
+        function here() {
+            if (guests.sought !== number || number === 0)
+                return
+            guests.sought = 0
+            if (guests.ownWords)
+                return Qt.callLater(guests.brought, line)
+            guests.target = line
+            if (!Theme.reduceMotion)
+                shine.start()
+        }
+        Component.onCompleted: here()
+        Component.onDestruction: if (guests.target === line) guests.target = null
+        Connections {
+            target: line.guests
+            function onSoughtChanged() { line.here() }
+        }
+        Rectangle {
+            id: light
+            anchors.fill: parent
+            anchors.margins: -8
+            radius: Theme.radius
+            color: Theme.accent
+            opacity: 0
+            SequentialAnimation on opacity {
+                id: shine
+                running: false
+                PauseAnimation { duration: 350 }
+                NumberAnimation { to: 0.16; duration: 260; easing.type: Easing.OutCubic }
+                PauseAnimation { duration: 900 }
+                NumberAnimation { to: 0; duration: 1200; easing.type: Easing.InOutQuad }
+            }
+        }
         HoverHandler { id: over }
         PersonCard {
+            face: line.face
             width: Math.min(implicitWidth, parent.width - 48)
             uuid: line.said.by.id
             name: line.said.by.name
             badges: line.said.by.badges || []
-            line: Format.agoInside(line.said.at)
+            // Of what others wrote on somebody else's page only the day is told: midnight, in the time of Greenwich.
+            line: line.said.at % 86400000 === 0 ? PeopleWords.dayAgo(line.said.at) : Format.agoInside(line.said.at)
         }
         Label {
             id: words
-            x: 50
+            x: line.face + 12
             y: 46
             width: parent.width - x
             text: line.said.words
@@ -211,9 +328,10 @@ ProfileSection {
         Button {
             id: back
             objectName: "guestBack-" + line.mark
-            visible: line.guests.mayWrite
+            visible: line.guests.mayAnswer
             x: words.x - 10
-            y: words.y + words.height + 2
+            y: words.y + words.height
+            quiet: true
             size: "sm"
             variant: "ghost"
             text: qsTr("Reply")
@@ -288,18 +406,24 @@ ProfileSection {
             wrapMode: Text.WordWrap
         }
         Repeater {
-            model: book.threads.slice(0, book.shown)
+            model: threads
 
             Item {
                 id: thread
-                required property var modelData
+                required property int key
                 required property int index
-                readonly property int under: modelData.line.id
-                readonly property bool whole: book.unfolded[under] === true || modelData.answers.length <= book.fewAnswers
-                readonly property bool answering: book.answering !== null && book.answering.under === under
+                // While it goes, it is gone from the comments already.
+                readonly property var line: book.byId[key] || ({ id: 0, words: "", at: 0, by: { id: "", name: "" } })
+                readonly property var answers: book.under[key] || []
+                readonly property bool whole: book.unfolded[key] === true || answers.length <= book.fewAnswers
+                readonly property bool answering: book.answering !== null && book.answering.under === key && book.mayAnswer
+                readonly property var seen: whole ? answers : answers.slice(-2)
+                onSeenChanged: book.sync(replies, seen)
+                Component.onCompleted: book.sync(replies, seen)
+                ListModel { id: replies }
                 objectName: "guestLine-" + index
                 width: parent.width
-                height: parts.height + (book.mayWrite ? 20 : 26)
+                height: parts.height + (book.mayAnswer ? 20 : 26)
 
                 Rectangle {
                     visible: thread.index > 0 || book.mayWrite
@@ -314,26 +438,26 @@ ProfileSection {
 
                     Said {
                         guests: book
-                        said: thread.modelData.line
+                        said: thread.line
                         mark: String(thread.index)
-                        onReplied: book.answer(thread.under, said)
+                        onReplied: book.answer(thread.key, said)
                         onMoreAsked: from => book.ask(said, from)
                     }
                     // The answers hang from the comment by a line of their own.
                     Item {
-                        visible: thread.modelData.answers.length > 0 || thread.answering
+                        visible: thread.answers.length > 0 || thread.answering
                         width: parent.width
-                        height: visible ? answers.height + 14 : 0
+                        height: visible ? stack.height + 14 : 0
 
                         Rectangle {
                             x: 18
                             y: 14
                             width: 2
-                            height: answers.height
+                            height: stack.height
                             color: Theme.line
                         }
                         Column {
-                            id: answers
+                            id: stack
                             x: 50
                             y: 14
                             width: parent.width - x
@@ -343,21 +467,22 @@ ProfileSection {
                                 objectName: "guestAnswers-" + thread.index
                                 visible: !thread.whole
                                 x: -10
+                                quiet: true
                                 size: "sm"
                                 variant: "ghost"
-                                text: qsTr("Show all %Ln replies", "", thread.modelData.answers.length)
-                                onClicked: book.unfolded = Object.assign({}, book.unfolded, { [thread.under]: true })
+                                text: qsTr("Show all %Ln replies", "", thread.answers.length)
+                                onClicked: book.unfold(thread.key)
                             }
                             Repeater {
-                                model: thread.whole ? thread.modelData.answers : thread.modelData.answers.slice(-2)
+                                model: replies
 
                                 Said {
-                                    required property var modelData
+                                    required property int key
                                     required property int index
                                     guests: book
-                                    said: modelData
+                                    said: book.byId[key] || ({ id: 0, to: 1, words: "", at: 0, by: { id: "", name: "" } })
                                     mark: thread.index + "-" + index
-                                    onReplied: book.answer(thread.under, said)
+                                    onReplied: book.answer(thread.key, said)
                                     onMoreAsked: from => book.ask(said, from)
                                 }
                             }
@@ -366,7 +491,21 @@ ProfileSection {
                                 visible: active
                                 width: parent.width
                                 sourceComponent: Row {
+                                    id: writer
                                     spacing: 12
+
+                                    function take() {
+                                        if (!book.wants)
+                                            return
+                                        book.wants = false
+                                        answerField.forceActiveFocus(Qt.OtherFocusReason)
+                                        Qt.callLater(book.brought, writer)
+                                    }
+                                    Component.onCompleted: take()
+                                    Connections {
+                                        target: book
+                                        function onWanted() { writer.take() }
+                                    }
 
                                     PersonFace {
                                         id: answerFace
@@ -385,17 +524,13 @@ ProfileSection {
                                             implicitHeight: Math.max(44, contentHeight + topPadding + bottomPadding)
                                             placeholderText: book.answering && book.answering.name.length > 0 ? qsTr("Reply to %1").arg(book.answering.name) : qsTr("Write a reply")
                                             Accessible.name: placeholderText
-                                            // Kept outside: a new list of comments builds this anew.
                                             text: book.answerText
                                             onTextChanged: {
                                                 if (length > book.most * 2)
                                                     remove(book.most * 2, length)
                                                 book.answerText = text
                                             }
-                                            Component.onCompleted: {
-                                                cursorPosition = length
-                                                forceActiveFocus(Qt.OtherFocusReason)
-                                            }
+                                            Component.onCompleted: cursorPosition = length
                                         }
                                         Foot {
                                             guests: book
@@ -416,7 +551,7 @@ ProfileSection {
             }
         }
         Button {
-            visible: book.threads.length > book.shown
+            visible: book.order.length > book.shown
             x: -10
             variant: "ghost"
             text: qsTr("Show more")

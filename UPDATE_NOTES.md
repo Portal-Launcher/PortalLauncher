@@ -24,6 +24,8 @@ After 2.3.2.
 - You can comment on your own profile.
 - Comments have replies. Press Reply under any comment on your profile or a friend's. Replies stand under the comment, and
   whoever you replied to is told in the bell.
+- (website) Your account, profiles, sign-in and the admin page are in every language Portal has.
+- (website) The pictures of the launcher are new, and show it in the language you read the page in.
 
 ### Changed
 
@@ -47,7 +49,8 @@ After 2.3.2.
   words are in `i18n/README.md`.
 - Dates: use `Dates.say` (`launcher/qml/Portal/Dates.js`) and `DateText` (`launcher/ui/shell/DateText.h`), never a fixed
   "d MMM yyyy". A new language needs its line in both.
-- The website's account, sign-in, connect, invite, status and admin pages are still English only.
+- The website's invite, status, statistics and crash guide pages are still English only. The account pages take their words
+  from `i18n/<code>/account.json`, the admin page from `admin.json`.
 
 ### Profiles (`launcher/qml/Portal/people/`)
 
