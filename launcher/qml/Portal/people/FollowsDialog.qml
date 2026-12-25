@@ -136,8 +136,7 @@ Dialog {
             objectName: "followsHidden"
             visible: circle.hidden > 0
             width: parent.width
-            text: circle.shown.length > 0 ? (circle.hidden === 1 ? qsTr("1 more keeps this private.") : qsTr("%1 more keep this private.").arg(circle.hidden))
-                                          : (circle.hidden === 1 ? qsTr("1 person is hidden because they keep this private.") : qsTr("%1 people are hidden because they keep this private.").arg(circle.hidden))
+            text: circle.shown.length > 0 ? qsTr("%Ln more are hidden.", "", circle.hidden) : qsTr("%Ln people are hidden.", "", circle.hidden)
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

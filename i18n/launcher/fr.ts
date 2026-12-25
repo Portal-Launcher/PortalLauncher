@@ -93,7 +93,7 @@
     </message>
     <message>
         <source>Enable fallback to Modrinth for blocked mods</source>
-        <translation>Activer le retour à Modrinth pour les mods bloqués</translation>
+        <translation>Utiliser Modrinth à la place pour les mods bloqués</translation>
     </message>
     <message>
         <source>&amp;Technic</source>
@@ -112,11 +112,11 @@
     <name>ATLauncher::PackInstallTask</name>
     <message>
         <source>Unsupported installation mode</source>
-        <translation>Mode d’installation non supporté</translation>
+        <translation>Mode d’installation non pris en charge</translation>
     </message>
     <message>
         <source>Failed to get local metadata index for &apos;%1&apos; v%2</source>
-        <translation>Échec de l’obtention d’index des métadonnées locales pour %1&apos; v%2</translation>
+        <translation>Impossible d’obtenir l’index des métadonnées locales pour «&#xa0;%1&#xa0;» v%2</translation>
     </message>
     <message>
         <source>Deleting existing files...</source>
@@ -212,7 +212,7 @@
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>Impossible d’installer un chargeur non-supporté&#xa0;: %1</translation>
+        <translation>Impossible d’installer ce chargeur, il n’est pas pris en charge&#xa0;: %1</translation>
     </message>
     <message>
         <source>Failed to get local metadata index for %1</source>
@@ -422,7 +422,7 @@ Si vous êtes nouveau ici, vous pouvez sélectionner le bouton «&#xa0;Ajouter u
     </message>
     <message>
         <source>Please enter your desired username to add your offline account.</source>
-        <translation>Veuillez entrer le nom d’utilisateur voulu pour votre compte hors ligne.</translation>
+        <translation>Entrez le nom d’utilisateur voulu pour votre compte hors ligne.</translation>
     </message>
     <message>
         <source>Remove account?</source>
@@ -887,11 +887,11 @@ Si vous êtes nouveau ici, vous pouvez sélectionner le bouton «&#xa0;Ajouter u
     </message>
     <message>
         <source>[WARN] A not so spooky warning.</source>
-        <translation>[AVERTISSEMENT] Une erreur pas si effrayante.</translation>
+        <translation>[AVERT.] Un avertissement pas si effrayant.</translation>
     </message>
     <message>
         <source>[DEBUG] A secret debugging message...</source>
-        <translation>[DEBOGAGE] Un message secret de débogage...</translation>
+        <translation>[DÉBOGAGE] Un message secret de débogage...</translation>
     </message>
     <message>
         <source>[FATAL] A terrifying fatal error!</source>
@@ -1136,11 +1136,11 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again.</source>
-        <translation>Deux à la fois peuvent écraser les paramètres, comptes et instances l’un de l’autre. Fermez l’autre, puis réessayez.</translation>
+        <translation>Deux Portal ouverts en même temps peuvent écraser leurs paramètres, comptes et instances. Fermez l’autre, puis réessayez.</translation>
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation>Deux à la fois peuvent écraser les paramètres, comptes et instances l’un de l’autre. Fermez l’autre, puis réessayez. Si ce PC a été éteint pendant qu’il était ouvert, ouvrez quand même.</translation>
+        <translation>Deux Portal ouverts en même temps peuvent écraser leurs paramètres, comptes et instances. Fermez l’autre, puis réessayez. Si l’autre PC a été éteint sans que Portal soit fermé, ouvrez quand même.</translation>
     </message>
     <message>
         <source>Open anyway</source>
@@ -1160,15 +1160,15 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Old data from %1 was found, but you already have existing data for %2. Sadly you will need to migrate yourself. Do you want to be reminded of the pending data migration next time you start %2?</source>
-        <translation>Des anciennes données de %1 ont été trouvés, cependant vous avez déjà des données existantes pour %2. Malheuresement, vous devrez faire la migration par vous même. Souhaitez-vous recevoir un rappel de la migration des données en attente la prochaine fois que vous démarrerez %2&#xa0;?</translation>
+        <translation>D’anciennes données de %1 ont été trouvées, mais vous avez déjà des données pour %2. Malheureusement, vous devrez faire la migration vous-même. Souhaitez-vous qu’on vous le rappelle au prochain démarrage de %2&#xa0;?</translation>
     </message>
     <message>
         <source>It looks like you used %1 before. Do you want to migrate your data to the new location of %2?</source>
-        <translation>Il semblerai que vous avez utilisé %1 auparavant. Désirez-vous migrer vos données vers le nouvel emplacement %2&#x202f;?</translation>
+        <translation>Il semblerait que vous ayez déjà utilisé %1. Voulez-vous migrer vos données vers le nouvel emplacement de %2&#xa0;?</translation>
     </message>
     <message>
         <source>It looks like you used %1 on %2 before. Do you want to migrate your data to the new location of %3?</source>
-        <translation>Il semblerait que vous avez utilisé %1 sur %2 auparavant. Désirez-vous migrer vos données vers le nouvel emplacement de %3&#x202f;?</translation>
+        <translation>Il semblerait que vous ayez déjà utilisé %1 sur %2. Voulez-vous migrer vos données vers le nouvel emplacement de %3&#xa0;?</translation>
     </message>
     <message>
         <source>Your data is copied, and the old folder stays as it is.</source>
@@ -1417,7 +1417,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC, and downloading it failed: %2. Press Play to try again.</source>
-        <translation>Ce jeu nécessite Java %1. Il n’est pas présent sur ce PC, et son téléchargement a échoué&#xa0;: %2. Appuyez sur Jouer pour réessayer.</translation>
+        <translation>Ce jeu nécessite Java %1. Il n’est pas présent sur ce PC, et son téléchargement a échoué&#xa0;: %2. Appuyez sur «&#xa0;Jouer&#xa0;» pour réessayer.</translation>
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC, and every Java %2 build on offer is older than %3 and has a bug that can crash the game, so Portal did not download one. Install Java %3 or newer, then press Play again.</source>
@@ -1425,7 +1425,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC. Some Java %2 builds on offer are older than %3 and have a bug that can crash the game, so Portal did not download them, and downloading another one failed: %4. Press Play to try again.</source>
-        <translation>Ce jeu nécessite Java %1. Il n’est pas présent sur ce PC. Certaines builds de Java %2 proposées sont antérieures à %3 et ont un bug qui peut faire planter le jeu&#xa0;: Portal ne les a donc pas téléchargées, et le téléchargement d’une autre a échoué&#xa0;: %4. Appuyez sur Jouer pour réessayer.</translation>
+        <translation>Ce jeu nécessite Java %1. Il n’est pas présent sur ce PC. Certaines builds de Java %2 proposées sont antérieures à %3 et ont un bug qui peut faire planter le jeu&#xa0;: Portal ne les a donc pas téléchargées, et le téléchargement d’une autre a échoué&#xa0;: %4. Appuyez sur «&#xa0;Jouer&#xa0;» pour réessayer.</translation>
     </message>
     <message>
         <source>Java %1 has a bug that can crash the game. Replacing it with a fixed build.</source>
@@ -1643,7 +1643,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     <name>BlockedModsDialog</name>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Your configured global mods folder and default downloads folder are automatically checked for the downloaded mods and they will be copied to the instance if found.&lt;/p&gt;&lt;p&gt;Optionally, you may drag and drop the downloaded mods onto this dialog or add a folder to watch if you did not download the mods to a default location.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Click &apos;Open Missing&apos; to open all the download links in the browser. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Le dossier de mods global que vous avez configuré ainsi que votre dossier de téléchargements par défaut sont automatiquement vérifiés et si des mods téléchargés sont trouvés, ils seront copiés dans l’instance.&lt;/p&gt;&lt;p&gt;Vous pouvez glisser-déposer les mods téléchargés dans cette boîte de dialogue ou ajouter un dossier à surveiller si vous ne téléchargez pas le mod dans le dossier par défaut.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Cliquez sur «&#xa0;Ouvrir Manquant&#xa0;» pour ouvrir tous les liens URL des mods dans le navigateur. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Le dossier de mods global que vous avez configuré ainsi que votre dossier de téléchargements par défaut sont automatiquement vérifiés et si des mods téléchargés sont trouvés, ils seront copiés dans l’instance.&lt;/p&gt;&lt;p&gt;Vous pouvez glisser-déposer les mods téléchargés dans cette boîte de dialogue ou ajouter un dossier à surveiller si vous ne téléchargez pas le mod dans le dossier par défaut.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Cliquez sur «&#xa0;Ouvrir les manquants&#xa0;» pour ouvrir tous les liens URL des mods dans le navigateur. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Blocked Mods</source>
@@ -1687,7 +1687,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Please download the missing mods.</source>
-        <translation>Veuillez télécharger les mods manquants.</translation>
+        <translation>Téléchargez les mods manquants.</translation>
     </message>
     <message>
         <source>Skip</source>
@@ -1965,7 +1965,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Java checker library could not be found. Please check your installation.</source>
-        <translation>La bibliothèque vérification de Java est introuvable. Veuillez vérifier votre installation.</translation>
+        <translation>La bibliothèque de vérification de Java est introuvable. Vérifiez votre installation.</translation>
     </message>
     <message>
         <source>Could not start java!</source>
@@ -3175,7 +3175,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>What to compare</source>
-        <translation>Que comparer</translation>
+        <translation>À comparer</translation>
     </message>
     <message>
         <source>In total</source>
@@ -3277,7 +3277,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Could not download metadata for %1 %2. Please change the version or try again later.</source>
-        <translation>Impossible de télécharger les metadata pour %1 %2. S’il vous plait, changez de version ou réessayez plus tard.</translation>
+        <translation>Impossible de télécharger les métadonnées de %1 %2. Changez de version ou réessayez plus tard.</translation>
     </message>
     <message>
         <source>Component metadata update task failed while downloading from remote server:
@@ -3298,12 +3298,12 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Multiple subtasks failed</source>
-        <translation>Plusieurs sous-tâche ont échoué</translation>
+        <translation>Plusieurs sous-tâches ont échoué</translation>
     </message>
     <message>
         <source>Multiple subtasks failed
 %1</source>
-        <translation>Plusieurs sous-tâche ont échoué
+        <translation>Plusieurs sous-tâches ont échoué
 %1</translation>
     </message>
     <message>
@@ -3312,7 +3312,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Please wait...</source>
-        <translation>Veuillez patienter...</translation>
+        <translation>Patientez...</translation>
     </message>
     <message>
         <source>Waiting for a task to start...</source>
@@ -3413,11 +3413,11 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Use symbolic or hard links instead of copying files.</source>
-        <translation>Utilisez des liens symboliques ou des liens directs au lieu de copier des fichiers.</translation>
+        <translation>Utilisez des liens symboliques ou des liens physiques au lieu de copier des fichiers.</translation>
     </message>
     <message>
         <source>Symbolic and Hard Link Options</source>
-        <translation>Options de liens symboliques et matériels</translation>
+        <translation>Options de liens symboliques et physiques</translation>
     </message>
     <message>
         <source>Links are supported on most filesystems except FAT</source>
@@ -3441,11 +3441,11 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Use hard links instead of copying files.</source>
-        <translation>Utilisez des liens directs au lieu de copier des fichiers.</translation>
+        <translation>Utilisez des liens physiques au lieu de copier des fichiers.</translation>
     </message>
     <message>
         <source>Use hard links</source>
-        <translation>Utiliser des liens directs</translation>
+        <translation>Utiliser des liens physiques</translation>
     </message>
     <message>
         <source>Use symbolic links instead of copying files.</source>
@@ -3515,7 +3515,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     <name>CoreModFolderPage</name>
     <message>
         <source>Core Mods</source>
-        <translation>Mods de base</translation>
+        <translation>Core mods</translation>
     </message>
 </context>
 <context>
@@ -3996,7 +3996,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>P&amp;ost-exit Command</source>
-        <translation>Commande post-%arrêt</translation>
+        <translation>Commande après la &amp;fermeture</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Pre-load command runs before the instance&apos;s metadata is loaded, pre-launch command runs before the instance launches and post-exit command runs after it exits.&lt;/p&gt;&lt;p&gt;All will be run in the launcher&apos;s working folder with extra environment variables:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;$INST_NAME - Name of the instance&lt;/li&gt;&lt;li&gt;$INST_ID - ID of the instance (its folder name)&lt;/li&gt;&lt;li&gt;$INST_DIR - absolute path of the instance&lt;/li&gt;&lt;li&gt;$INST_MC_DIR - absolute path of Minecraft&lt;/li&gt;&lt;li&gt;$INST_JAVA - Java binary used for launch&lt;/li&gt;&lt;li&gt;$INST_JAVA_ARGS - command-line parameters used for launch (warning: will not work correctly if arguments contain spaces)&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Wrapper command allows launching using an extra wrapper program (like &apos;optirun&apos; on Linux)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -4114,7 +4114,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     <message>
         <source>The data pack format ID, as well as the Minecraft versions it was designed for.</source>
         <extracomment>The string being explained by this is in the format: ID (Lower version - Upper version)</extracomment>
-        <translation>L’ID du pack de données ainsi que les versions de Minecraft qui ont été conçu pour.</translation>
+        <translation>L’identifiant de format du pack de données, ainsi que les versions de Minecraft pour lesquelles il a été conçu.</translation>
     </message>
     <message>
         <source>Is the data pack enabled? (Only valid for ZIPs)</source>
@@ -4126,7 +4126,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>The version of the data pack.</source>
-        <translation>La version du data pack.</translation>
+        <translation>La version du pack de données.</translation>
     </message>
     <message>
         <source>The date and time this data pack was last changed (or added).</source>
@@ -4173,7 +4173,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Data pack updates are unavailable when metadata is disabled!</source>
-        <translation>Les mises à jour de pack de données ne sont pas disponible lorsque les métadonnées sont désactivés&#x202f;!</translation>
+        <translation>Les mises à jour de pack de données ne sont pas disponibles lorsque les métadonnées sont désactivées&#xa0;!</translation>
     </message>
     <message>
         <source>Confirm Update</source>
@@ -4184,8 +4184,8 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
 The old files may not be deleted as they are in use.
 Are you sure you want to do this?</source>
         <translation>Mettre à jour les packs de données lorsque le jeu est lancé peut causer la duplication des packs et faire planter le jeu.
-Les vieux fichiers peuvent ne pas être supprimés s’ils sont en utilisation.
-Êtes-vous sûr de vouloir continuer&#x202f;?</translation>
+Les anciens fichiers pourraient ne pas être supprimés, car ils sont utilisés.
+Êtes-vous sûr de vouloir continuer&#xa0;?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
@@ -5398,11 +5398,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.</source>
-        <translation>%1 nous a demandé de ralentir. Nouvel essai dans %2 s. Votre recherche et vos filtres sont conservés.</translation>
+        <translation>%1 limite les requêtes en ce moment. Nouvel essai dans %2 s. Votre recherche et vos filtres sont conservés.</translation>
     </message>
     <message>
         <source>%1 asked us to slow down. Give it a minute, then try again.</source>
-        <translation>%1 nous a demandé de ralentir. Attendez une minute, puis réessayez.</translation>
+        <translation>%1 limite les requêtes en ce moment. Attendez une minute, puis réessayez.</translation>
     </message>
     <message>
         <source>The site had an error. Try again in a few minutes.</source>
@@ -5505,7 +5505,7 @@ Are you sure?</source>
     <name>DiscoverPartError</name>
     <message>
         <source>The site asked us to slow down.</source>
-        <translation>Le site nous a demandé de ralentir.</translation>
+        <translation>Le site limite les requêtes en ce moment.</translation>
     </message>
     <message>
         <source>The site answered with an error.</source>
@@ -5667,7 +5667,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The site asked us to slow down. Try again in a moment.</source>
-        <translation>Le site nous a demandé de ralentir. Réessayez dans un instant.</translation>
+        <translation>Le site limite les requêtes en ce moment. Réessayez dans un instant.</translation>
     </message>
     <message>
         <source>The site had an error. Try again in a few minutes.</source>
@@ -6178,7 +6178,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is limiting requests right now. There are more results.</source>
-        <translation>%1 limite les demandes en ce moment. Il y a d’autres résultats.</translation>
+        <translation>%1 limite les requêtes en ce moment. Il y a d’autres résultats.</translation>
     </message>
     <message>
         <source>%1 stopped answering. There are more results.</source>
@@ -9153,7 +9153,7 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
     </message>
     <message>
         <source>Optional Info</source>
-        <translation>Info facultatives</translation>
+        <translation>Infos facultatives</translation>
     </message>
     <message>
         <source>Version</source>
@@ -9236,7 +9236,7 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
     </message>
     <message>
         <source>Enable all selected items.</source>
-        <translation>Désactiver les éléments sélectionnés.</translation>
+        <translation>Activer tous les éléments sélectionnés.</translation>
     </message>
     <message>
         <source>&amp;Disable</source>
@@ -9244,7 +9244,7 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
     </message>
     <message>
         <source>Disable all selected items.</source>
-        <translation>Désactiver toute la sélection.</translation>
+        <translation>Désactiver tous les éléments sélectionnés.</translation>
     </message>
     <message>
         <source>View &amp;Configs</source>
@@ -9252,7 +9252,7 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
     </message>
     <message>
         <source>Open the &apos;config&apos; folder in the system file manager.</source>
-        <translation>Ouvrir le dossier «&#xa0;config&#xa0;» dans un explorateur de fichiers.</translation>
+        <translation>Ouvrir le dossier «&#xa0;config&#xa0;» dans le gestionnaire de fichiers du système.</translation>
     </message>
     <message>
         <source>View &amp;Folder</source>
@@ -9268,7 +9268,7 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
     </message>
     <message>
         <source>Download resources from online mod platforms.</source>
-        <translation>Télécharger des ressources depuis des platformes de mods en ligne.</translation>
+        <translation>Télécharger des ressources depuis des plateformes de mods en ligne.</translation>
     </message>
     <message>
         <source>Check for &amp;Updates</source>
@@ -9308,7 +9308,7 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
     </message>
     <message>
         <source>View the homepages of all selected items.</source>
-        <translation>Voir la page d’acueil de toute la sélection.</translation>
+        <translation>Voir la page d’accueil de toute la sélection.</translation>
     </message>
     <message>
         <source>Lock Updates</source>
@@ -9478,7 +9478,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The selected file is not executable</source>
-        <translation>Le fichier séléctionné n’est pas un exécutable</translation>
+        <translation>Le fichier sélectionné n’est pas un exécutable</translation>
     </message>
     <message>
         <source>JProfiler Folder</source>
@@ -9582,7 +9582,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>Impossible d’installer le chargeur non-supporté&#xa0;: %1</translation>
+        <translation>Impossible d’installer ce chargeur, il n’est pas pris en charge&#xa0;: %1</translation>
     </message>
     <message>
         <source>Downloading mods...</source>
@@ -9654,7 +9654,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>Impossible d’installer le chargeur non-supporté&#xa0;: %1</translation>
+        <translation>Impossible d’installer ce chargeur, il n’est pas pris en charge&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -10304,7 +10304,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The overrides has a path that leads to an arbitrary location (%1). This is a security risk and isn&apos;t allowed.</source>
-        <translation>Les remplacements ont un chemin d’accès qui mène à un emplacement arbitraire (%1). Cela constitue un risque pour la sécurité et n’est pas autorisé.</translation>
+        <translation>Les fichiers de remplacement contiennent un chemin qui mène à un emplacement arbitraire (%1). C’est un risque pour la sécurité, ce n’est donc pas autorisé.</translation>
     </message>
     <message>
         <source>Could not rename the overrides folder:
@@ -10326,7 +10326,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>Impossible d’installer un chargeur non pris en charge&#xa0;: %1</translation>
+        <translation>Impossible d’installer ce chargeur, il n’est pas pris en charge&#xa0;: %1</translation>
     </message>
     <message>
         <source>No loader version set for modpack!</source>
@@ -10346,7 +10346,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The recommended memory of the modpack exceeds 90% of your system RAM—reducing it from %1 MiB to %2 MiB!</source>
-        <translation>La mémoire recommandée du pack de mods dépasse 90 % de la RAM de votre système, réduction de %1 Mio à %2 Mio&#xa0;!</translation>
+        <translation>La mémoire recommandée pour le pack de mods dépasse 90&#xa0;% de la RAM du système&#xa0;: elle passe de %1 Mio à %2 Mio.</translation>
     </message>
     <message>
         <source>Unable to resolve mod IDs:
@@ -10737,21 +10737,19 @@ Are you sure you want to do this?</source>
         <source>Show more</source>
         <translation>Afficher plus</translation>
     </message>
-    <message>
-        <source>1 more keeps this private.</source>
-        <translation>1 autre personne garde cette liste privée.</translation>
+    <message numerus="yes">
+        <source>%Ln more are hidden.</source>
+        <translation>
+            <numerusform>%Ln autre personne est masquée.</numerusform>
+            <numerusform>%Ln autres personnes sont masquées.</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 more keep this private.</source>
-        <translation>%1 autres personnes gardent cette liste privée.</translation>
-    </message>
-    <message>
-        <source>1 person is hidden because they keep this private.</source>
-        <translation>1 personne est masquée, car elle garde cette liste privée.</translation>
-    </message>
-    <message>
-        <source>%1 people are hidden because they keep this private.</source>
-        <translation>%1 personnes sont masquées, car elles gardent cette liste privée.</translation>
+    <message numerus="yes">
+        <source>%Ln people are hidden.</source>
+        <translation>
+            <numerusform>%Ln personne est masquée.</numerusform>
+            <numerusform>%Ln personnes sont masquées.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached, so this list can&apos;t be shown.</source>
@@ -11169,7 +11167,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Minecraft asked Portal to slow down</source>
-        <translation>Minecraft a demandé à Portal de ralentir</translation>
+        <translation>Minecraft limite les requêtes en ce moment</translation>
     </message>
     <message>
         <source>Minecraft has no player with this UUID now</source>
@@ -12325,7 +12323,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>%1 was invited to &quot;%2&quot; - they&apos;ll get a Modrinth notification and can accept it from their launcher.</source>
-        <translation>%1 a reçu une invitation pour «&#xa0;%2&#xa0;» - une notification Modrinth lui permet de l’accepter depuis son launcher.</translation>
+        <translation>%1 a reçu une invitation pour «&#xa0;%2&#xa0;»&#xa0;: une notification Modrinth lui permet de l’accepter depuis son launcher.</translation>
     </message>
     <message>
         <source>Remove friend</source>
@@ -14016,11 +14014,11 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Its game files are downloading in the background. Press Play whenever you like.</source>
-        <translation>Ses fichiers de jeu se téléchargent en arrière-plan. Appuyez sur Jouer quand vous voulez.</translation>
+        <translation>Ses fichiers de jeu se téléchargent en arrière-plan. Appuyez sur «&#xa0;Jouer&#xa0;» quand vous voulez.</translation>
     </message>
     <message>
         <source>Press Play to download the game and start.</source>
-        <translation>Appuyez sur Jouer pour télécharger le jeu et commencer.</translation>
+        <translation>Appuyez sur «&#xa0;Jouer&#xa0;» pour télécharger le jeu et commencer.</translation>
     </message>
     <message>
         <source>Quick play</source>
@@ -14523,7 +14521,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>The modpack %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>Le pack de mods %1 est bloqué pour les tiers&#xa0;! Veuillez le télécharger manuellement.</translation>
+        <translation>Le pack de mods %1 est bloqué pour les tiers&#xa0;! Téléchargez-le vous-même.</translation>
     </message>
     <message>
         <source>This url isn&apos;t a valid modpack !</source>
@@ -14539,7 +14537,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Supported files</source>
-        <translation>Fichiers supportés</translation>
+        <translation>Fichiers pris en charge</translation>
     </message>
     <message>
         <source>Modrinth pack</source>
@@ -14760,7 +14758,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Choose the instance you would like to import this resource pack to.</source>
-        <translation>Choisir l’instance vers laquelle vous voulez importez ce pack de ressources.</translation>
+        <translation>Choisir l’instance vers laquelle vous voulez importer ce pack de ressources.</translation>
     </message>
     <message>
         <source>Search instances...</source>
@@ -14969,7 +14967,7 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
     <message>
         <source>a Java path of its own</source>
-        <translation>un chemin Java propre</translation>
+        <translation>son propre chemin Java</translation>
     </message>
     <message>
         <source>Java arguments</source>
@@ -14977,15 +14975,15 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
     <message>
         <source>an OpenAL library of its own</source>
-        <translation>une bibliothèque OpenAL propre</translation>
+        <translation>sa propre bibliothèque OpenAL</translation>
     </message>
     <message>
         <source>a GLFW library of its own</source>
-        <translation>une bibliothèque GLFW propre</translation>
+        <translation>sa propre bibliothèque GLFW</translation>
     </message>
     <message>
         <source>an SDL library of its own</source>
-        <translation>une bibliothèque SDL propre</translation>
+        <translation>sa propre bibliothèque SDL</translation>
     </message>
     <message>
         <source>a data packs folder outside the instance</source>
@@ -15009,7 +15007,7 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
     <message>
         <source>an account of its own</source>
-        <translation>un compte propre</translation>
+        <translation>son propre compte</translation>
     </message>
 </context>
 <context>
@@ -16809,7 +16807,7 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
     <message>
         <source>Press Play and go to where it crashed before, then close the game and say how it went.</source>
-        <translation>Appuyez sur Jouer et allez à l’endroit du plantage, puis fermez le jeu et dites comment ça s’est passé.</translation>
+        <translation>Appuyez sur «&#xa0;Jouer&#xa0;» et allez à l’endroit du plantage, puis fermez le jeu et dites comment ça s’est passé.</translation>
     </message>
     <message>
         <source>Tested it already?</source>
@@ -16881,7 +16879,7 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
     <message>
         <source>Press Play. Portal can tell if it crashes or gets past where it crashed before. Close the game to set up the next test.</source>
-        <translation>Appuyez sur Jouer. Portal voit si le jeu plante ou dépasse l’endroit du plantage précédent. Fermez le jeu pour préparer le test suivant.</translation>
+        <translation>Appuyez sur «&#xa0;Jouer&#xa0;». Portal voit si le jeu plante ou dépasse l’endroit du plantage précédent. Fermez le jeu pour préparer le test suivant.</translation>
     </message>
     <message>
         <source>The game runs with this mod off. All your mods are back on for now. If you keep this one off, nothing else changes.</source>
@@ -21030,7 +21028,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Open Java &amp;Downloader</source>
-        <translation>Ouvrir Java et l’installeur</translation>
+        <translation>Ouvrir le &amp;téléchargeur Java</translation>
     </message>
     <message>
         <source>If enabled, the launcher won&apos;t prompt you to choose a Java version if one is not found on startup.</source>
@@ -21078,7 +21076,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Memory Notice</source>
-        <translation>Notice de mémoire</translation>
+        <translation>Avertissement mémoire</translation>
     </message>
     <message>
         <source>Java Argumen&amp;ts</source>
@@ -21168,9 +21166,9 @@ Survolez un préréglage pour voir les options exactes.</translation>
         <source>You selected a 32-bit version of Java.
 This installation does not support more than 2048MiB of RAM.
 Please make sure that the maximum memory value is lower.</source>
-        <translation>Vous avez sélectionné une version 32-bit de Java.
-Cette installation ne supporte pas plus de 2048 MiB de RAM.
-Veuillez vérifier que la valeur mémoire maximale est plus basse.</translation>
+        <translation>Vous avez sélectionné une version 32 bits de Java.
+Cette installation ne prend pas en charge plus de 2048 Mio de RAM.
+Choisissez une valeur maximale plus basse.</translation>
     </message>
     <message>
         <source>Your maximum memory allocation exceeds your system memory capacity.</source>
@@ -21193,7 +21191,7 @@ Veuillez vérifier que la valeur mémoire maximale est plus basse.</translation>
     </message>
     <message>
         <source>Please select how much memory to allocate to instances and if %1 should manage Java automatically or manually.</source>
-        <translation>Veuillez choisir la quantité de mémoire à allouer aux instances et si %1 doit gérer Java automatiquement ou manuellement.</translation>
+        <translation>Choisissez la quantité de mémoire à allouer aux instances, et si %1 doit gérer Java automatiquement ou non.</translation>
     </message>
 </context>
 <context>
@@ -21292,7 +21290,7 @@ Vous pourrez changer la version de Java dans les paramètres plus tard.
     </message>
     <message>
         <source>You are exceeding the maximum allocation supported by 32-bit installations of Java.</source>
-        <translation>Vous dépassez l’allocation maximale supportée par les installations 32-bits de Java.</translation>
+        <translation>Vous dépassez l’allocation maximale prise en charge par les installations 32 bits de Java.</translation>
     </message>
 </context>
 <context>
@@ -21824,7 +21822,7 @@ Vous pourrez changer la version de Java dans les paramètres plus tard.
         <source>%1 command ran successfully.
 
 </source>
-        <translation>la commande %1 a été exécutée avec succès.
+        <translation>La commande %1 a été exécutée.
 
 </translation>
     </message>
@@ -21837,7 +21835,7 @@ Vous pourrez changer la version de Java dans les paramètres plus tard.
     </message>
     <message>
         <source>Invalid Java arguments specified. Please fix this first.</source>
-        <translation>Arguments Java invalides spécifiés. Veuillez d’abord corriger ceci.</translation>
+        <translation>Les arguments Java ne sont pas valides. Corrigez-les d’abord.</translation>
     </message>
     <message>
         <source>No Accounts</source>
@@ -21885,7 +21883,7 @@ Vous pourrez changer la version de Java dans les paramètres plus tard.
     </message>
     <message>
         <source>The sign-in for &apos;%1&apos; could not be checked. Press Play to try again.</source>
-        <translation>La connexion de «&#xa0;%1&#xa0;» n’a pas pu être vérifiée. Appuyez sur Jouer pour réessayer.</translation>
+        <translation>La connexion de «&#xa0;%1&#xa0;» n’a pas pu être vérifiée. Appuyez sur «&#xa0;Jouer&#xa0;» pour réessayer.</translation>
     </message>
     <message>
         <source>Play demo?</source>
@@ -22317,7 +22315,7 @@ Vous devrez peut-être réparer vos mods, car le jeu continue d’écrire dans s
     </message>
     <message>
         <source>Updater</source>
-        <translation>Actualisateur</translation>
+        <translation>Mises à jour</translation>
     </message>
     <message>
         <source>How Often?</source>
@@ -22337,7 +22335,7 @@ Vous devrez peut-être réparer vos mods, car le jeu continue d’écrire dans s
     </message>
     <message>
         <source>Every </source>
-        <translation>Chaque </translation>
+        <translation>Toutes les </translation>
     </message>
     <message>
         <source>Check for updates automatically</source>
@@ -22413,7 +22411,7 @@ Vous devrez peut-être réparer vos mods, car le jeu continue d’écrire dans s
     </message>
     <message>
         <source>When enabled, in addition to the downloads folder, its sub folders will also be searched when looking for resources (e.g. when looking for blocked mods on CurseForge).</source>
-        <translation>Si activé, en plus du dossier de téléchargements, ses sous-dossiers seront également recherchés lors de la recherche de ressources (par exemple lors de la recherche de mods bloqués sur CurseForge).</translation>
+        <translation>Si cette option est activée, les sous-dossiers du dossier de téléchargements sont aussi parcourus pour trouver des ressources (par exemple des mods bloqués sur CurseForge).</translation>
     </message>
     <message>
         <source>Check &amp;subfolders for blocked mods</source>
@@ -22541,7 +22539,7 @@ Vous devrez peut-être réparer vos mods, car le jeu continue d’écrire dans s
     </message>
     <message>
         <source>Seconds to wait until the requests are terminated</source>
-        <translation>Secondes à attendre jusqu’à ce que les requêtes soit terminées</translation>
+        <translation>Délai en secondes avant l’interruption des requêtes</translation>
     </message>
     <message>
         <source>HTTP Timeout:</source>
@@ -22618,11 +22616,11 @@ Accordez l’accès au dossier via Flatseal pour pouvoir continuer à l’utilis
     <name>LauncherPartLaunch</name>
     <message>
         <source>Launcher library could not be found. Please check your installation.</source>
-        <translation>La bibliothèque du launcher n’a pas été trouvée. Veuillez vérifier votre installation.</translation>
+        <translation>La bibliothèque du launcher est introuvable. Vérifiez votre installation.</translation>
     </message>
     <message>
         <source>Legacy launcher library could not be found. Please check your installation.</source>
-        <translation>La bibliothèque de l’ancien launcher n’a pas pu être trouvée. Veuillez vérifier votre installation.</translation>
+        <translation>La bibliothèque de l’ancien launcher est introuvable. Vérifiez votre installation.</translation>
     </message>
     <message>
         <source>The wrapper command &quot;%1&quot; couldn&apos;t be found.</source>
@@ -22723,7 +22721,7 @@ Please try again.</source>
 %1
 
 Raison&#xa0;: %2
-Veuillez réessayer.</translation>
+Réessayez.</translation>
     </message>
 </context>
 <context>
@@ -23029,7 +23027,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Vanilla</source>
-        <translation>Vanille</translation>
+        <translation>Vanilla</translation>
     </message>
     <message>
         <source>Nothing is pinned</source>
@@ -23045,7 +23043,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Every instance has been played</source>
-        <translation>Toutes les instances ont été jouées</translation>
+        <translation>Vous avez déjà joué à toutes les instances</translation>
     </message>
     <message>
         <source>Nothing needs attention</source>
@@ -23757,11 +23755,11 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Device authorization failed: %1</source>
-        <translation>L’autorisation de l’appareil a échouée&#x202f;: %1</translation>
+        <translation>L’autorisation de l’appareil a échoué&#xa0;: %1</translation>
     </message>
     <message>
         <source>Device authorization failed: required fields missing</source>
-        <translation>L’autorisation d’appareil a échouée&#x202f;: champs obligatoires manquants</translation>
+        <translation>L’autorisation d’appareil a échoué&#xa0;: champs obligatoires manquants</translation>
     </message>
     <message>
         <source>Device Access failed: %1</source>
@@ -23780,7 +23778,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Please wait...</source>
-        <translation>Veuillez patienter...</translation>
+        <translation>Patientez...</translation>
     </message>
     <message>
         <source>Status</source>
@@ -23950,11 +23948,11 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Its game files are downloading in the background. Press Play whenever you like.</source>
-        <translation>Ses fichiers de jeu se téléchargent en arrière-plan. Appuyez sur Jouer quand vous voulez.</translation>
+        <translation>Ses fichiers de jeu se téléchargent en arrière-plan. Appuyez sur «&#xa0;Jouer&#xa0;» quand vous voulez.</translation>
     </message>
     <message>
         <source>Press Play to download the game and start.</source>
-        <translation>Appuyez sur Jouer pour télécharger le jeu et commencer.</translation>
+        <translation>Appuyez sur «&#xa0;Jouer&#xa0;» pour télécharger le jeu et commencer.</translation>
     </message>
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
@@ -24493,7 +24491,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Total playtime: 0s</source>
-        <translation>Temps de jeu total&#xa0;: 0s</translation>
+        <translation>Temps de jeu total&#xa0;: 0 s</translation>
     </message>
     <message>
         <source>%1 is online</source>
@@ -24545,7 +24543,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>No news available.</source>
-        <translation>Aucunes actualités disponibles.</translation>
+        <translation>Aucune actualité disponible.</translation>
     </message>
     <message>
         <source>Error</source>
@@ -24565,7 +24563,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>The modpack, mod, or resource %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>Ce pack de mods, mod ou ressource %1 est bloqué pour les tiers&#xa0;! Veuillez le télécharger manuellement.</translation>
+        <translation>Ce pack de mods, mod ou ressource %1 est bloqué pour les tiers&#xa0;! Téléchargez-le vous-même.</translation>
     </message>
     <message>
         <source>Invalid import link: missing &apos;url&apos; parameter.</source>
@@ -24603,7 +24601,7 @@ URL&#xa0;:
         <source>No instance available to add the resource to.
 Please create a new instance before attempting to install this resource again.</source>
         <translation>Aucune instance n’est disponible pour ajouter la ressource.
-Veuillez créer une nouvelle instance avant d’essayer d’installer à nouveau cette ressource.</translation>
+Créez une nouvelle instance avant d’essayer d’installer à nouveau cette ressource.</translation>
     </message>
     <message>
         <source>Group name</source>
@@ -24619,7 +24617,7 @@ Veuillez créer une nouvelle instance avant d’essayer d’installer à nouveau
     </message>
     <message>
         <source>Are you sure you want to delete the group &apos;%1&apos;?</source>
-        <translation>Êtes-vous sûrs de vouloir supprimer le groupe «&#xa0;%1&#xa0;»&#x202f;?</translation>
+        <translation>Êtes-vous sûr de vouloir supprimer le groupe «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>Rename group</source>
@@ -24639,13 +24637,13 @@ Veuillez créer une nouvelle instance avant d’essayer d’installer à nouveau
     </message>
     <message>
         <source>Failed to undo trashing instance</source>
-        <translation>Échec de récupération de l’instance</translation>
+        <translation>Impossible de restaurer l’instance</translation>
     </message>
     <message>
         <source>Some instances and shortcuts could not be restored.
 Please check your trashbin to manually restore them.</source>
         <translation>Certaines instances et certains raccourcis n’ont pas pu être restaurés.
-Veuillez vérifier votre corbeille pour les restaurer manuellement.</translation>
+Cherchez dans la corbeille pour les restaurer vous-même.</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -24701,7 +24699,7 @@ Pour vider manuellement le cache des métadonnées, accédez à «&#xa0;Dossiers
     </message>
     <message>
         <source>Successfully added %1 to PATH</source>
-        <translation>Le rajout de %1 à PATH s’est correctement passé</translation>
+        <translation>%1 a été ajouté au PATH</translation>
     </message>
     <message>
         <source>%1 was successfully added to your PATH. You can now start it by running `%2`.</source>
@@ -24721,7 +24719,7 @@ Pour vider manuellement le cache des métadonnées, accédez à «&#xa0;Dossiers
     </message>
     <message>
         <source>The selected instance is currently running and cannot be deleted. Please stop the instance before attempting to delete it.</source>
-        <translation>L’instance sélectionnée est déjà lancée et ne peut être supprimée. Veuillez arrêter l’instance avant d’essayer de la supprimer.</translation>
+        <translation>L’instance sélectionnée est en cours d’exécution et ne peut pas être supprimée. Arrêtez-la avant de la supprimer.</translation>
     </message>
     <message numerus="yes">
         <source> and its %n registered shortcut(s)</source>
@@ -24778,7 +24776,7 @@ Si vous choisissez Non, vos amis gardent la dernière version publiée, mais plu
     </message>
     <message>
         <source>Snapshots are currently not supported by CurseForge modpacks.</source>
-        <translation>Les snapshots ne sont actuellement pas prises en charge par les packs de mods de CurseForge.</translation>
+        <translation>Les snapshots ne sont actuellement pas pris en charge par les packs de mods de CurseForge.</translation>
     </message>
     <message>
         <source>Your instance folder contains &apos;!&apos; and this is known to cause Java problems!</source>
@@ -24829,7 +24827,7 @@ Si vous choisissez Non, vos amis gardent la dernière version publiée, mais plu
     </message>
     <message>
         <source>Fetching versions...</source>
-        <translation>Recherche des versions...</translation>
+        <translation>Récupération des versions...</translation>
     </message>
     <message>
         <source>Update From File</source>
@@ -24889,7 +24887,7 @@ Assurez-vous également que l’URL est fiable.
     </message>
     <message>
         <source>Website: &lt;a href=%1&gt;%2&lt;/a&gt;    |    Pack ID: %3    |    Version ID: %4</source>
-        <translation>Site web&#x202f;: &lt;a href=%1&gt;%2&lt;/a&gt;    |    ID de Pack&#x202f;: %3    |    ID de Version&#x202f;: %4</translation>
+        <translation>Site web&#xa0;: &lt;a href=%1&gt;%2&lt;/a&gt;    |    ID du pack&#xa0;: %3    |    ID de la version&#xa0;: %4</translation>
     </message>
     <message>
         <source>CurseForge</source>
@@ -24929,11 +24927,11 @@ La dissocier&#xa0;?</translation>
     </message>
     <message>
         <source>Failed to search for available versions.</source>
-        <translation>Erreur de la recherche pour des versions disponibles.</translation>
+        <translation>Impossible de rechercher les versions disponibles.</translation>
     </message>
     <message>
         <source>Failed to request changelog data for this modpack.</source>
-        <translation>Erreur dans la requête des données du journal des modifications pour ce pack de mods.</translation>
+        <translation>Impossible de récupérer le journal des modifications de ce pack de mods.</translation>
     </message>
     <message>
         <source>Cannot update!</source>
@@ -24945,7 +24943,7 @@ La dissocier&#xa0;?</translation>
     </message>
     <message>
         <source>The instance updated to pack version %1 successfully.</source>
-        <translation>L’instance a été mise à jour vers la version %1 avec succès.</translation>
+        <translation>L’instance est passée à la version %1 du pack.</translation>
     </message>
     <message>
         <source>Update Failed</source>
@@ -24953,7 +24951,7 @@ La dissocier&#xa0;?</translation>
     </message>
     <message>
         <source>The instance failed to update to pack version %1. Please check launcher logs for more information.</source>
-        <translation>L’instance n’a pas réussi à se mettre à jour vers la version de pack %1. Veuillez consulter les journaux du launcher pour plus d’informations.</translation>
+        <translation>Impossible de mettre l’instance à jour vers la version %1 du pack. Les journaux du launcher en disent plus.</translation>
     </message>
     <message>
         <source>Update from URL</source>
@@ -24969,7 +24967,7 @@ La dissocier&#xa0;?</translation>
     </message>
     <message>
         <source>Please enter a valid HTTP(S) URL.</source>
-        <translation>Veuillez saisir une URL HTTP(S) valide.</translation>
+        <translation>Saisissez une URL HTTP(S) valide.</translation>
     </message>
     <message>
         <source>You are about to update the modpack to a new version.
@@ -25069,7 +25067,7 @@ Voulez-vous continuer&#xa0;?</translation>
     </message>
     <message>
         <source>Launch &amp;Offline</source>
-        <translation>Lancer en mode &amp;Hors-ligne</translation>
+        <translation>Lancer &amp;hors ligne</translation>
     </message>
     <message>
         <source>Ctrl+Shift+O</source>
@@ -25077,7 +25075,7 @@ Voulez-vous continuer&#xa0;?</translation>
     </message>
     <message>
         <source>Launch &amp;Demo</source>
-        <translation>Lancer &amp;Démo</translation>
+        <translation>Lancer la &amp;démo</translation>
     </message>
     <message>
         <source>Ctrl+Alt+O</source>
@@ -25194,7 +25192,7 @@ Voulez-vous continuer&#xa0;?</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Warning&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;: The maximized option may not be fully supported on all Minecraft versions.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Attention&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;&#xa0;: L’option de maximisation pourrait ne pas être entièrement supportée sur toutes les versions de Minecraft.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Attention&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;&#xa0;: L’option de maximisation n’est pas entièrement prise en charge par toutes les versions de Minecraft.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>When the game window closes, quit the launcher</source>
@@ -25202,7 +25200,7 @@ Voulez-vous continuer&#xa0;?</translation>
     </message>
     <message>
         <source>Start Minecraft maximized</source>
-        <translation>Démarrer Minecraft en plein écran</translation>
+        <translation>Démarrer Minecraft en fenêtre maximisée</translation>
     </message>
     <message>
         <source>When the game window opens, hide the launcher</source>
@@ -25230,7 +25228,7 @@ Voulez-vous continuer&#xa0;?</translation>
     </message>
     <message>
         <source>When the game crashes, show the console window</source>
-        <translation>Lorsque le jeu se plante, afficher la fenêtre de la console</translation>
+        <translation>Afficher la console quand le jeu plante</translation>
     </message>
     <message>
         <source>When the game quits, hide the console window</source>
@@ -25243,8 +25241,8 @@ Voulez-vous continuer&#xa0;?</translation>
     <message>
         <source>Allows installing data packs across all worlds if an applicable mod is installed.
 It is most likely you will need to change the path - please refer to the mod&apos;s website.</source>
-        <translation>Permet d’installer des packs de données dans tous les mondes si un mod applicable est installé.
-Il est fort probable que vous deviez modifier le chemin d’accès - veuillez vous y référer sur le site du mod.</translation>
+        <translation>Permet d’installer des packs de données dans tous les mondes si un mod adapté est installé.
+Vous devrez sans doute modifier le chemin&#xa0;: consultez le site du mod.</translation>
     </message>
     <message>
         <source>Folder Path</source>
@@ -25264,11 +25262,11 @@ Il est fort probable que vous deviez modifier le chemin d’accès - veuillez vo
     </message>
     <message>
         <source>Show time spent &amp;playing instances</source>
-        <translation>Afficher le temps passé à &amp;jouer aux instances</translation>
+        <translation>Afficher le temps de &amp;jeu des instances</translation>
     </message>
     <message>
         <source>&amp;Record time spent playing instances</source>
-        <translation>&amp;Enregistrer le temps passé à jouer aux instances</translation>
+        <translation>&amp;Enregistrer le temps de jeu des instances</translation>
     </message>
     <message>
         <source>&amp;Count time playing this instance into total time played</source>
@@ -25288,7 +25286,7 @@ Il est fort probable que vous deviez modifier le chemin d’accès - veuillez vo
     </message>
     <message>
         <source>Shows the pack you are playing and for how long in your Discord status. Requires Discord running on this PC and an application ID below.</source>
-        <translation>Affiche le pack auquel vous jouez et depuis combien de temps dans votre statut Discord. Nécessite Discord ouvert sur ce PC et un ID d’application ci-dessous.</translation>
+        <translation>Affiche le pack auquel vous jouez et depuis combien de temps dans votre statut Discord. Discord doit être ouvert sur ce PC, et il faut un ID d’application ci-dessous.</translation>
     </message>
     <message>
         <source>Show what I&apos;m playing on Discord</source>
@@ -25436,7 +25434,7 @@ Il est fort probable que vous deviez modifier le chemin d’accès - veuillez vo
     </message>
     <message>
         <source>Shows the pack you are playing and for how long in your Discord status. Requires Discord running on this PC.</source>
-        <translation>Affiche le pack auquel vous jouez et depuis combien de temps dans votre statut Discord. Nécessite Discord ouvert sur ce PC.</translation>
+        <translation>Affiche le pack auquel vous jouez et depuis combien de temps dans votre statut Discord. Discord doit être ouvert sur ce PC.</translation>
     </message>
     <message>
         <source>Portal&apos;s own</source>
@@ -25448,15 +25446,15 @@ Il est fort probable que vous deviez modifier le chemin d’accès - veuillez vo
     </message>
     <message>
         <source>Show time &amp;playing this instance</source>
-        <translation>Afficher le temps &amp;joué à cette instance</translation>
+        <translation>Afficher le temps de &amp;jeu de cette instance</translation>
     </message>
     <message>
         <source>&amp;Record time playing this instance</source>
-        <translation>&amp;Enregistrer le temps joué à cette instance</translation>
+        <translation>&amp;Enregistrer le temps de jeu de cette instance</translation>
     </message>
     <message>
         <source>&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Warning&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;: The maximized option is not fully supported on this Minecraft version.&lt;/span&gt;</source>
-        <translation>&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Attention&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;&#xa0;: L’option de maximisation n’est pas complètement supportée sur cette version de Minecraft.&lt;/span&gt;</translation>
+        <translation>&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Attention&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;&#xa0;: L’option de maximisation n’est pas entièrement prise en charge par cette version de Minecraft.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Feral Interactive&apos;s GameMode could not be found on your system.</source>
@@ -25931,7 +25929,7 @@ Les ignorer pourrait perturber le fonctionnement du jeu.</translation>
     </message>
     <message>
         <source>View the homepages of all selected mods.</source>
-        <translation>Voir la page d’acueil des mods séléctionnés.</translation>
+        <translation>Voir la page d’accueil des mods sélectionnés.</translation>
     </message>
     <message>
         <source>Export mod&apos;s metadata to text.</source>
@@ -26058,8 +26056,8 @@ Voulez-vous les désactiver&#x202f;?</translation>
 The old files may not be deleted as they are in use.
 Are you sure you want to do this?</source>
         <translation>Mettre à jour des mods lorsque le jeu est en cours d’exécution risque de dupliquer les mods et de faire planter le jeu.
-Les anciens fichiers ne peuvent pas être supprimés car ils sont en cours d’utilisation.
-Êtes-vous sûr de vouloir faire cela&#x202f;?</translation>
+Les anciens fichiers pourraient ne pas être supprimés, car ils sont utilisés.
+Êtes-vous sûr de vouloir faire cela&#xa0;?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
@@ -26150,7 +26148,7 @@ Are you sure?</source>
 The old files may not be deleted as they are in use.
 Are you sure you want to do this?</source>
         <translation>Changer la version d’un mod pendant que le jeu tourne peut dupliquer des mods et faire planter le jeu.
-Les anciens fichiers ne peuvent pas être supprimés tant qu’ils sont utilisés.
+Les anciens fichiers pourraient ne pas être supprimés, car ils sont utilisés.
 Voulez-vous vraiment changer la version&#xa0;?</translation>
     </message>
     <message>
@@ -26163,7 +26161,7 @@ Voulez-vous vraiment changer la version&#xa0;?</translation>
     </message>
     <message>
         <source>No mod loader was installed. Please try again.</source>
-        <translation>Pas de chargeur de mods a été installé. Veuillez réessayer.</translation>
+        <translation>Aucun chargeur de mods n’a été installé. Réessayez.</translation>
     </message>
     <message>
         <source>Mods</source>
@@ -26258,7 +26256,7 @@ Voulez-vous vraiment changer la version&#xa0;?</translation>
 Please update %1!</source>
         <extracomment>%1 refers to the launcher itself</extracomment>
         <translation>La version de l’API est trop ancienne&#xa0;!
-Veuillez mettre à jour %1&#xa0;!</translation>
+Mettez à jour %1&#xa0;!</translation>
     </message>
 </context>
 <context>
@@ -26320,7 +26318,7 @@ Veuillez mettre à jour %1&#xa0;!</translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>Impossible d’installer un chargeur non pris en charge&#xa0;: %1</translation>
+        <translation>Impossible d’installer ce chargeur, il n’est pas pris en charge&#xa0;: %1</translation>
     </message>
     <message>
         <source>Mod Download Modrinth</source>
@@ -26332,7 +26330,7 @@ Veuillez mettre à jour %1&#xa0;!</translation>
     </message>
     <message>
         <source>The file &apos;%1&apos; is missing a download link. This is invalid in the pack format.</source>
-        <translation>Le Fichier «&#xa0;%1&#xa0;» manque d’un lien de téléchargement. Celui-ci n’est pas valide dans le format du pack.</translation>
+        <translation>Il manque un lien de téléchargement au fichier «&#xa0;%1&#xa0;». Ce n’est pas valide dans ce format de pack.</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -26499,7 +26497,7 @@ Veuillez mettre à jour %1&#xa0;!</translation>
     </message>
     <message>
         <source>Please paste an invite link first.</source>
-        <translation>Veuillez d’abord coller un lien d’invitation.</translation>
+        <translation>Collez d’abord un lien d’invitation.</translation>
     </message>
     <message>
         <source>Looking up the invite…</source>
@@ -26534,7 +26532,7 @@ Veuillez mettre à jour %1&#xa0;!</translation>
     </message>
     <message>
         <source>Fetching changelogs...</source>
-        <translation>Recherche des journaux de mises-à-jour...</translation>
+        <translation>Récupération des journaux des modifications...</translation>
     </message>
     <message>
         <source>Choose update file</source>
@@ -26979,7 +26977,7 @@ Prend effet à votre prochaine publication.</translation>
     </message>
     <message>
         <source>%1 The files of this pack are not here yet, so there is nothing to play. Press Play to try again.</source>
-        <translation>%1 Les fichiers de ce pack ne sont pas encore là, il n’y a donc rien à jouer. Appuyez sur Jouer pour réessayer.</translation>
+        <translation>%1 Les fichiers de ce pack ne sont pas encore là, il n’y a donc rien à jouer. Appuyez sur «&#xa0;Jouer&#xa0;» pour réessayer.</translation>
     </message>
     <message>
         <source>%1 You still have the version from before, all of it.</source>
@@ -27579,7 +27577,7 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
     </message>
     <message>
         <source>The Modrinth sign-in timed out. Please try again.</source>
-        <translation>La connexion à Modrinth a expiré. Veuillez réessayer.</translation>
+        <translation>La connexion à Modrinth a expiré. Réessayez.</translation>
     </message>
     <message>
         <source>Waiting for you to sign in to Modrinth in your browser…</source>
@@ -27597,7 +27595,7 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
     </message>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
-        <translation>Modrinth a renvoyé une session non valide. Veuillez réessayer de vous connecter.</translation>
+        <translation>Modrinth a renvoyé une session non valide. Réessayez de vous connecter.</translation>
     </message>
 </context>
 <context>
@@ -27868,7 +27866,7 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
     </message>
     <message>
         <source>The instance directory &quot;%1&quot; is no longer accessible. Please choose another location.</source>
-        <translation>Le dossier de l’instance «&#xa0;%1&#xa0;» n’est plus accessible. Veuillez choisir un autre emplacement.</translation>
+        <translation>Le dossier de l’instance «&#xa0;%1&#xa0;» n’est plus accessible. Choisissez un autre emplacement.</translation>
     </message>
     <message>
         <source>Default (%1)</source>
@@ -29626,7 +29624,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>What to sync</source>
-        <translation>Que synchroniser</translation>
+        <translation>À synchroniser</translation>
     </message>
     <message>
         <source>Sync history</source>
@@ -29689,7 +29687,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>The default paste service has changed to mclo.gs, please choose what you want to do with your settings.</source>
-        <translation>Le service de copie par défaut a été changé pour mclo.gs, veuillez choisir ce que vous souhaitez faire avec vos paramètres.</translation>
+        <translation>Le service de partage de texte par défaut est maintenant mclo.gs. Choisissez ce que deviennent vos paramètres.</translation>
     </message>
     <message>
         <source>Use new default service</source>
@@ -30055,7 +30053,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Help test Portal. With this badge you can choose early versions in Settings.</source>
-        <translation>Aidez à tester Portal. Avec ce badge, vous pouvez choisir des versions en avance dans les Paramètres.</translation>
+        <translation>Aidez à tester Portal. Avec ce badge, vous pouvez choisir des versions anticipées dans les Paramètres.</translation>
     </message>
     <message>
         <source>Found a security problem and reported it privately.</source>
@@ -34853,7 +34851,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>The pack is in your library without its files. Press Play on it to be asked again, or delete it.</source>
-        <translation>Le pack est dans votre bibliothèque sans ses fichiers. Appuyez sur Jouer pour que Portal vous redemande, ou supprimez-le.</translation>
+        <translation>Le pack est dans votre bibliothèque sans ses fichiers. Appuyez sur «&#xa0;Jouer&#xa0;» pour que Portal vous redemande, ou supprimez-le.</translation>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading: %1</source>
@@ -35043,11 +35041,11 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>%1 need version %2 or newer, and it is not in this instance.</source>
-        <translation>%1 ont besoin de la version %2 ou plus récente, et il n’est pas dans cette instance.</translation>
+        <translation>%1 ont besoin de la version %2 ou plus récente, et ce mod n’est pas dans cette instance.</translation>
     </message>
     <message>
         <source>%1 needs version %2 or newer, and it is not in this instance.</source>
-        <translation>%1 a besoin de la version %2 ou plus récente, et il n’est pas dans cette instance.</translation>
+        <translation>%1 a besoin de la version %2 ou plus récente, et ce mod n’est pas dans cette instance.</translation>
     </message>
     <message>
         <source>%1 is switched off</source>
@@ -36807,7 +36805,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Get early versions here too?</source>
-        <translation>Des versions en avance ici aussi ?</translation>
+        <translation>Des versions anticipées ici aussi&#xa0;?</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -36929,7 +36927,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>the site asked to slow down</source>
-        <translation>le site a demandé de ralentir</translation>
+        <translation>le site limite les requêtes en ce moment</translation>
     </message>
     <message>
         <source>the site is having trouble</source>
@@ -37053,7 +37051,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>The site asked Portal to slow down</source>
-        <translation>Le site a demandé à Portal de ralentir</translation>
+        <translation>Le site limite les requêtes en ce moment</translation>
     </message>
     <message>
         <source>It usually clears up within minutes.</source>
@@ -37131,7 +37129,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>%1 asked Portal to slow down.</source>
-        <translation>%1 a demandé à Portal de ralentir.</translation>
+        <translation>%1 limite les requêtes en ce moment.</translation>
     </message>
     <message>
         <source>%1 is having trouble.</source>
@@ -38725,7 +38723,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Minecraft started to announce your world to every PC on your network, so Portal closed it again. A mod that changes Open to LAN can do this. %1</source>
-        <translation>Minecraft a commencé à annoncer votre monde à tous les PC de votre réseau, Portal l’a donc refermé. Un mod qui modifie Ouvrir au LAN peut en être la cause. %1</translation>
+        <translation>Minecraft a commencé à annoncer votre monde à tous les PC de votre réseau, Portal l’a donc refermé. Un mod qui modifie «&#xa0;Ouvrir au LAN&#xa0;» peut en être la cause. %1</translation>
     </message>
     <message>
         <source>Portal could not make sure that only your friends get in, so your world was not opened. %1</source>
@@ -38737,7 +38735,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>You opened it with Open to LAN, so friends can&apos;t join through Portal. Leave the world and enter it again without Open to LAN. %1</source>
-        <translation>Vous l’avez ouvert avec Ouvrir au LAN, vos amis ne peuvent donc pas le rejoindre par Portal. Quittez le monde et entrez-y à nouveau sans Ouvrir au LAN. %1</translation>
+        <translation>Vous l’avez ouvert avec «&#xa0;Ouvrir au LAN&#xa0;», vos amis ne peuvent donc pas le rejoindre par Portal. Quittez le monde et entrez-y à nouveau sans «&#xa0;Ouvrir au LAN&#xa0;». %1</translation>
     </message>
     <message>
         <source>Friends can join the world you have open there. Close it to let them join this one.</source>
@@ -39390,7 +39388,7 @@ StdErr&#xa0;: %2</translation>
     </message>
     <message>
         <source>There are no new updates available.</source>
-        <translation>Il n’y aucune nouvelle mise à jour disponible.</translation>
+        <translation>Il n’y a aucune nouvelle mise à jour disponible.</translation>
     </message>
     <message>
         <source>Update Not Started</source>
@@ -39476,7 +39474,7 @@ Make sure you have write permissions to the data folder.
 The updater cannot continue until you fix this problem.</source>
         <translation>Impossible de créer un fichier journal lors de la mise à jour&#xa0;: %1.
 
-Veuillez vérifier que vous disposez des droits d’écriture sur le dossier de données.
+Vérifiez que vous disposez des droits d’écriture sur le dossier de données.
 (%2)
 
 La mise à jour ne peut pas se poursuivre tant que ce problème n’est pas résolu.</translation>
@@ -39748,7 +39746,7 @@ Vous pouvez obtenir Portal depuis sa page des versions&#xa0;: %1</translation>
     <message>
         <source>Update already in progress
 </source>
-        <translation>Mise à jour en cours
+        <translation>Une mise à jour est déjà en cours
 </translation>
     </message>
     <message>
@@ -41150,11 +41148,11 @@ Réfléchissez et choisissez votre nom d’utilisateur&#xa0;:</translation>
     </message>
     <message>
         <source>The name %1 is not allowed.</source>
-        <translation>Le nom %1 est interdit. Veuillez en choisir un autre.</translation>
+        <translation>Le nom %1 est interdit. Choisissez-en un autre.</translation>
     </message>
     <message>
         <source>Failed to check name availability.</source>
-        <translation>Impossible de vérifier la disponibilité de ce nom d’utilisateur. Veuillez réessayer plus tard.</translation>
+        <translation>Impossible de vérifier si ce nom est disponible. Réessayez plus tard.</translation>
     </message>
     <message>
         <source>Network Error: %1
@@ -41305,7 +41303,7 @@ Status HTTP&#xa0;: %2</translation>
     <name>ProgressDialog</name>
     <message>
         <source>Please wait...</source>
-        <translation>Veuillez patienter...</translation>
+        <translation>Patientez...</translation>
     </message>
     <message>
         <source>Global Task Status...</source>
@@ -41534,7 +41532,7 @@ Status HTTP&#xa0;: %2</translation>
     </message>
     <message>
         <source>invalid or incomplete deflate data</source>
-        <translation>données décompressées invalides ou incomplètes</translation>
+        <translation>données deflate invalides ou incomplètes</translation>
     </message>
     <message>
         <source>out of memory</source>
@@ -41715,7 +41713,7 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
     </message>
     <message>
         <source>Java checker library could not be found. Please check your installation.</source>
-        <translation>La bibliothèque Java checker est introuvable. Veuillez vérifier votre installation.</translation>
+        <translation>La bibliothèque de vérification de Java est introuvable. Vérifiez votre installation.</translation>
     </message>
     <message>
         <source>%1 or newer</source>
@@ -42183,7 +42181,7 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
     </message>
     <message>
         <source>No Minecraft profile</source>
-        <translation>Aucun profile Minecraft</translation>
+        <translation>Aucun profil Minecraft</translation>
     </message>
     <message>
         <source>Unchecked</source>
@@ -42203,12 +42201,12 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
     <message>
         <source>Working</source>
         <comment>Account status</comment>
-        <translation>Fonctionne</translation>
+        <translation>En cours</translation>
     </message>
     <message>
         <source>Errored</source>
         <comment>Account status</comment>
-        <translation>Erronée</translation>
+        <translation>En erreur</translation>
     </message>
     <message>
         <source>Expired</source>
@@ -42288,7 +42286,7 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
     </message>
     <message>
         <source>The component&apos;s &apos;uid&apos; contains illegal characters! This can cause security issues.</source>
-        <translation>Le composant «&#xa0;uid&#xa0;» contient des caractères interdits&#xa0;! Cela peut causer des problèmes de sécurités.</translation>
+        <translation>Le composant «&#xa0;uid&#xa0;» contient des caractères interdits&#xa0;! Cela peut causer des problèmes de sécurité.</translation>
     </message>
     <message>
         <source>Version file has both &apos;+libraries&apos; and &apos;libraries&apos;. This is no longer supported.</source>
@@ -42328,11 +42326,11 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
     </message>
     <message>
         <source>Invalid component file version, expected %1</source>
-        <translation>Fichier de l’ordre non valide, %1 attendu</translation>
+        <translation>Version du fichier de composants non valide, %1 attendue</translation>
     </message>
     <message>
         <source>Couldn&apos;t parse %1 : bad file format</source>
-        <translation>Ne pouvait pas analyser %1&#xa0;: mauvais format de fichier</translation>
+        <translation>Impossible d’analyser %1&#xa0;: mauvais format de fichier</translation>
     </message>
     <message>
         <source>Unable to open the version file %1: %2.</source>
@@ -42368,7 +42366,7 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
     </message>
     <message>
         <source>Not supported on your platform!</source>
-        <translation>Non supporté sur votre plateforme&#x202f;!</translation>
+        <translation>Non pris en charge sur votre système.</translation>
     </message>
     <message>
         <source>Failed to create %1 shortcut!</source>
@@ -42992,7 +42990,7 @@ Press Play on it to retry the download.</source>
 
 %2
 
-Appuyez sur Jouer pour relancer le téléchargement.</translation>
+Appuyez sur «&#xa0;Jouer&#xa0;» pour relancer le téléchargement.</translation>
     </message>
     <message>
         <source>The download was canceled.</source>
@@ -43245,8 +43243,8 @@ Message d’erreur&#xa0;: %3</translation>
 You should double-check for personal information.
 
 Are you sure?</source>
-        <translation>Vous êtes sur le point d’upload «&#xa0;%1&#xa0;» sur %2.
-Vous devriez revérifier qu’il n’y a pas d’information personnelle.
+        <translation>Vous êtes sur le point d’envoyer «&#xa0;%1&#xa0;» sur %2.
+Vérifiez d’abord qu’il n’y a pas d’informations personnelles.
 
 Êtes-vous sûr&#xa0;?</translation>
     </message>
@@ -43430,23 +43428,23 @@ Procéder au découpage&#xa0;?</translation>
     </message>
     <message>
         <source>Widget style trying to look like your win32 theme</source>
-        <translation>Le style des gadgets essaye de ressembler à votre thème win32</translation>
+        <translation>Style de widgets qui imite votre thème win32</translation>
     </message>
     <message>
         <source>Windows 9x inspired widget style</source>
-        <translation>Style de gadget inspirer de Windows 9x</translation>
+        <translation>Style de widgets inspiré de Windows 9x</translation>
     </message>
     <message>
         <source>WinUI 3 inspired Qt widget style</source>
-        <translation>WinUI 3 a inspiré le style de gadget Qt</translation>
+        <translation>Style de widgets Qt inspiré de WinUI 3</translation>
     </message>
     <message>
         <source>The default Qt widget style</source>
-        <translation>Le style de gadget Qt par défaut</translation>
+        <translation>Style de widgets Qt par défaut</translation>
     </message>
     <message>
         <source>Your current system theme</source>
-        <translation>Votre thème de système actuel</translation>
+        <translation>Votre thème système actuel</translation>
     </message>
     <message>
         <source>Background Cat (from MultiMC)</source>
@@ -43474,7 +43472,7 @@ Procéder au découpage&#xa0;?</translation>
     </message>
     <message>
         <source>The specified Java binary returned unexpected results:&lt;br /&gt;</source>
-        <translation>Le binaire Java spécifié a renvoyé des résultats inattendues&#xa0;:&lt;br /&gt;</translation>
+        <translation>Le binaire Java spécifié a renvoyé des résultats inattendus&#xa0;:&lt;br /&gt;</translation>
     </message>
     <message>
         <source>Java test succeeded!&lt;br /&gt;Platform reported: %1&lt;br /&gt;Java version reported: %2&lt;br /&gt;</source>
@@ -43935,7 +43933,7 @@ Are you sure you want to close this dialog?</source>
     </message>
     <message>
         <source>Opens a new popup to review your selected %1 and confirm your selection. Shortcut: Ctrl+Return</source>
-        <translation>Ouvre une nouvelle popup pour passer en revue les %1 sélectionnés et confirmer votre choix. Raccourci&#x202f;: Ctrl+Entrée</translation>
+        <translation>Ouvre une fenêtre pour vérifier votre sélection (%1) et la confirmer. Raccourci&#xa0;: Ctrl+Entrée</translation>
     </message>
     <message>
         <source>Confirm %1 to download</source>
@@ -43959,7 +43957,7 @@ Are you sure you want to close this dialog?</source>
     </message>
     <message>
         <source>Change %1 version</source>
-        <translation>Changer la version %1</translation>
+        <translation>Changer la version de %1</translation>
     </message>
     <message>
         <source>mods</source>
@@ -44024,7 +44022,7 @@ Are you sure you want to close this dialog?</source>
         <source>API version too old!
 Please update %1!</source>
         <translation>La version de l’API est trop ancienne&#xa0;!
-Veuillez mettre à jour %1&#xa0;!</translation>
+Mettez à jour %1&#xa0;!</translation>
     </message>
 </context>
 <context>
@@ -44037,7 +44035,7 @@ Veuillez mettre à jour %1&#xa0;!</translation>
     <message>
         <source> [selected]</source>
         <comment>Mod version select</comment>
-        <translation> [séléctionné]</translation>
+        <translation> [sélectionné]</translation>
     </message>
     <message>
         <source>Search for %1...</source>
@@ -44296,7 +44294,7 @@ Cette ressource fait l’objet d’un lien fixe ailleurs. Toute modification app
     </message>
     <message>
         <source>Resource pack updates are unavailable when metadata is disabled!</source>
-        <translation>Les mises à jour du pack de ressources sont indisponibles quand la metadata est désactivée&#x202f;!</translation>
+        <translation>Les mises à jour du pack de ressources sont indisponibles quand les métadonnées sont désactivées&#xa0;!</translation>
     </message>
     <message>
         <source>Confirm Update</source>
@@ -44307,8 +44305,8 @@ Cette ressource fait l’objet d’un lien fixe ailleurs. Toute modification app
 The old files may not be deleted as they are in use.
 Are you sure you want to do this?</source>
         <translation>Mettre à jour les packs de ressources pendant que le jeu est en cours d’exécution peut provoquer des duplications de packs et des plantages du jeu.
-Les anciens fichiers pourrais ne pas être supprimés car ils sont en cours d’utilisation.
-Êtes-vous sûr de vouloir faire cela&#x202f;?</translation>
+Les anciens fichiers pourraient ne pas être supprimés, car ils sont utilisés.
+Êtes-vous sûr de vouloir faire cela&#xa0;?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
@@ -44479,7 +44477,7 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
     </message>
     <message>
         <source>The resource &apos;%1&apos; does not have a metadata yet. We need to generate it in order to track relevant information on how to update this mod. To do this, please select a mod provider which we can use to check for updates for this mod.</source>
-        <translation>La ressource «&#xa0;%1&#xa0;» n’a pas encore de métadonnées. Nous devons les générer pour suivre les informations pertinentes sur la façon de mettre à jour ce mod. Pour ce faire, veuillez sélectionner un fournisseur de mods que nous pouvons utiliser pour vérifier les mises à jour de ce mod.</translation>
+        <translation>La ressource «&#xa0;%1&#xa0;» n’a pas encore de métadonnées. Il en faut pour trouver les mises à jour de ce mod. Choisissez le fournisseur de mods à utiliser pour les rechercher.</translation>
     </message>
     <message>
         <source>Generating metadata...</source>
@@ -44527,7 +44525,7 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
     </message>
     <message>
         <source>Changelog of the latest version</source>
-        <translation>Changements depuis la dernière version</translation>
+        <translation>Journal des modifications de la dernière version</translation>
     </message>
 </context>
 <context>
@@ -45242,7 +45240,7 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
     </message>
     <message>
         <source>Sign in with your Minecraft account to read reviews and rate what you have played.</source>
-        <translation>Connectez-vous avec votre compte Minecraft pour lire les avis et noter ce que vous avez joué.</translation>
+        <translation>Connectez-vous avec votre compte Minecraft pour lire les avis et noter ce à quoi vous avez joué.</translation>
     </message>
     <message>
         <source>Be the first to write one.</source>
@@ -45565,7 +45563,7 @@ Cette capture d’écran sera envoyée vers votre %2 si possible&#x202f;; dans l
     </message>
     <message>
         <source>Please select the release you wish to update to.</source>
-        <translation>Veuillez sélectionner la version vers laquelle vous souhaitez effectuer la mise à jour.</translation>
+        <translation>Sélectionnez la version vers laquelle mettre à jour.</translation>
     </message>
     <message>
         <source>Version</source>
@@ -46775,7 +46773,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.</source>
-        <translation>Les éléments apparaissent directement, sans glisser ni s’estomper. Plus reposant pour les yeux, et pour les puces graphiques lentes.</translation>
+        <translation>Les éléments apparaissent directement, sans glisser ni s’estomper. Cela repose les yeux et soulage les puces graphiques lentes.</translation>
     </message>
     <message>
         <source>Using %1</source>
@@ -46807,7 +46805,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Open a theme someone shared with you. You can preview it first and undo it afterwards.</source>
-        <translation>Ouvrez un thème que quelqu’un a partagé avec vous. Vous pouvez d’abord le prévisualiser, puis l’annuler ensuite.</translation>
+        <translation>Ouvrez un thème que quelqu’un a partagé avec vous. Vous pouvez d’abord le prévisualiser, et l’annuler ensuite.</translation>
     </message>
     <message>
         <source>Cards with cover art, compact tiles that fit a big library on one screen, or a list with columns.</source>
@@ -47160,7 +47158,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
-        <translation>Les langues pour lesquelles ce système n&apos;a pas de police ne figurent pas ici. Noto Sans CJK ajoute le chinois, le japonais et le coréen.</translation>
+        <translation>Les langues pour lesquelles ce système n’a pas de police ne figurent pas ici. Noto Sans CJK ajoute le chinois, le japonais et le coréen.</translation>
     </message>
     <message>
         <source>Search languages</source>
@@ -47240,7 +47238,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>An early version of Portal, for testers.</source>
-        <translation>Une version de Portal en avance, pour les testeurs.</translation>
+        <translation>Une version anticipée de Portal, pour les testeurs.</translation>
     </message>
     <message>
         <source>The version of Portal on this PC.</source>
@@ -47416,11 +47414,11 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Early versions</source>
-        <translation>Versions en avance</translation>
+        <translation>Versions anticipées</translation>
     </message>
     <message>
         <source>You&apos;re a Portal tester, so you can choose early versions. They can break, so back up worlds you care about.</source>
-        <translation>Vous êtes testeur de Portal et pouvez donc choisir des versions en avance. Elles peuvent avoir des problèmes&#xa0;: sauvegardez les mondes auxquels vous tenez.</translation>
+        <translation>Vous êtes testeur de Portal et pouvez donc choisir des versions anticipées. Elles peuvent avoir des problèmes&#xa0;: sauvegardez les mondes auxquels vous tenez.</translation>
     </message>
     <message>
         <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
@@ -47428,7 +47426,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Every early version</source>
-        <translation>Toutes les versions en avance</translation>
+        <translation>Toutes les versions anticipées</translation>
     </message>
     <message>
         <source>The newest version from any test.</source>
@@ -47584,7 +47582,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
-        <translation>Vous avez %1, une version en avance, et vous la gardez jusqu’à la sortie d’une version terminée plus récente. Pour la quitter maintenant, choisissez une autre version plus haut.</translation>
+        <translation>Vous avez %1, une version anticipée, et vous la gardez jusqu’à la sortie d’une version terminée plus récente. Pour la quitter maintenant, choisissez une autre version plus haut.</translation>
     </message>
     <message>
         <source>Tests of Portal</source>
@@ -47838,7 +47836,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Off, Portal only picks among the Java versions already on this PC, and a launch stops when none of them fits.</source>
-        <translation>Désactivé, Portal choisit uniquement parmi les versions de Java déjà présentes sur ce PC, et un lancement s’arrête si aucune ne convient.</translation>
+        <translation>Si l’option est désactivée, Portal choisit uniquement parmi les versions de Java déjà présentes sur ce PC, et le lancement s’arrête si aucune ne convient.</translation>
     </message>
     <message>
         <source>Only matters while Portal manages Java.</source>
@@ -47862,7 +47860,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Turn off the switch above to pick one yourself.</source>
-        <translation>Désactivez l’interrupteur ci-dessus pour en choisir un vous-même.</translation>
+        <translation>Désactivez l’option ci-dessus pour en choisir un vous-même.</translation>
     </message>
     <message>
         <source>Every instance starts with the Java you pick here, whatever its Minecraft version.</source>
@@ -49581,6 +49579,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Capes</translation>
     </message>
     <message>
+        <source>Your old Minecraft names, and when Portal saw them change.</source>
+        <translation>Vos anciens noms Minecraft, et quand Portal a remarqué le changement.</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>Votre arrivée sur Minecraft et sur Portal</translation>
     </message>
@@ -49595,6 +49597,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>confidentialité du profil; rendre mon profil privé; masquer mon profil; qui peut voir mes heures</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
+        <translation>Vous seul pouvez voir votre profil. Votre pseudo et votre skin Minecraft sont toujours publics, tout comme le nombre de personnes que vous suivez et qui vous suivent.</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49797,10 +49803,6 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Anciens noms</translation>
     </message>
     <message>
-        <source>Your old Minecraft names, and when you changed them.</source>
-        <translation>Vos anciens noms Minecraft, et quand vous les avez changés.</translation>
-    </message>
-    <message>
         <source>Who your friends are, and how many you have.</source>
         <translation>Qui sont vos amis, et combien vous en avez.</translation>
     </message>
@@ -49839,10 +49841,6 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>Seuls vos amis sur Portal peuvent voir votre profil.</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public.</source>
-        <translation>Vous seul pouvez voir votre profil. Votre pseudo et votre skin Minecraft sont toujours publics.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -51218,7 +51216,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>What to sync</source>
-        <translation>Que synchroniser</translation>
+        <translation>À synchroniser</translation>
     </message>
     <message>
         <source>Portal only copies the kinds of settings switched on here. World saves, mods and anything else are never touched.</source>
@@ -51616,7 +51614,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Every instance was played in the last %1 months.</source>
-        <translation>Toutes les instances ont été jouées au cours des %1 derniers mois.</translation>
+        <translation>Vous avez joué à toutes les instances au cours des %1 derniers mois.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -51725,7 +51723,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Changes sync will make</source>
-        <translation>Changements que la synchronisation va faire</translation>
+        <translation>Changements prévus par la synchronisation</translation>
     </message>
     <message>
         <source>Also left alone: %1</source>
@@ -52373,8 +52371,8 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
 The old files may not be deleted as they are in use.
 Are you sure you want to do this?</source>
         <translation>Mettre à jour les packs de shaders pendant que le jeu est en cours d’exécution peut provoquer des duplications de packs et des plantages du jeu.
-Les anciens fichiers peuvent ne pas être supprimés car ils sont en cours d’utilisation.
-Êtes-vous sûr de vouloir faire cela&#x202f;?</translation>
+Les anciens fichiers pourraient ne pas être supprimés, car ils sont utilisés.
+Êtes-vous sûr de vouloir faire cela&#xa0;?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
@@ -56653,7 +56651,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Vanilla</source>
-        <translation>Vanille</translation>
+        <translation>Vanilla</translation>
     </message>
     <message>
         <source>Realm</source>
@@ -58421,8 +58419,8 @@ inheritsFrom est manquant</translation>
 The old files may not be deleted as they are in use.
 Are you sure you want to do this?</source>
         <translation>Mettre à jour les packs de textures pendant que le jeu est en cours d’exécution peut provoquer des duplications de packs et des plantages du jeu. 
-Les anciens fichiers peuvent ne pas être supprimés car ils sont en cours d’utilisation. 
-Êtes-vous sûr de vouloir faire cela&#x202f;?</translation>
+Les anciens fichiers pourraient ne pas être supprimés, car ils sont utilisés.
+Êtes-vous sûr de vouloir faire cela&#xa0;?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
@@ -58434,7 +58432,7 @@ Les anciens fichiers peuvent ne pas être supprimés car ils sont en cours d’u
     </message>
     <message>
         <source>All selected texture packs are up-to-date! :)</source>
-        <translation>Tous les packs de textures selectionnés sont à jour&#x202f;!&#xa0;:)</translation>
+        <translation>Tous les packs de textures sélectionnés sont à jour&#xa0;!&#xa0;:)</translation>
     </message>
     <message>
         <source>Update checker</source>
@@ -58929,7 +58927,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The native language name.</source>
-        <translation>Le nom de la langue maternelle.</translation>
+        <translation>Le nom de la langue dans cette langue.</translation>
     </message>
     <message>
         <source>Completeness is the percentage of fully translated strings, not counting automatically guessed ones.</source>
@@ -59057,8 +59055,8 @@ Are you sure?</source>
         <source>Max memory allocation exceeds the supported value.
 The selected installation of Java is 32-bit and doesn&apos;t support more than 2048MiB of RAM.
 The instance may not start due to this.</source>
-        <translation>L’allocation de mémoire maximale dépasse la valeur supportée.
-L’installation sélectionnée de Java est de 32-bit et ne supporte pas plus de 2048MiB de RAM.
+        <translation>L’allocation de mémoire maximale dépasse la valeur prise en charge.
+L’installation de Java sélectionnée est en 32 bits et ne prend pas en charge plus de 2048 Mio de RAM.
 L’instance pourrait ne pas démarrer à cause de cela.</translation>
     </message>
     <message>
@@ -59071,7 +59069,7 @@ L’instance pourrait ne pas démarrer à cause de cela.</translation>
         <source>This instance is not compatible with Java version %1.
 Please switch to one of the following Java versions for this instance:</source>
         <translation>Cette instance n’est pas compatible avec la version Java %1.
-Veuillez passer à l’une des versions Java suivantes pour cette instance&#xa0;:</translation>
+Passez à l’une de ces versions de Java pour cette instance&#xa0;:</translation>
     </message>
     <message>
         <source>Java version %1</source>
@@ -59323,7 +59321,7 @@ Ceci est permanent et va complètement effacer le composant personnalisé.
     </message>
     <message>
         <source>Change %1 version</source>
-        <translation>Changer la version %1</translation>
+        <translation>Changer la version de %1</translation>
     </message>
     <message>
         <source>No intermediary mappings versions are currently available.</source>
@@ -59337,7 +59335,7 @@ Ceci est permanent et va complètement effacer le composant personnalisé.
         <source>Cannot download Minecraft or update instances unless you have at least one account added.
 Please add a Microsoft account.</source>
         <translation>Impossible de télécharger Minecraft ou de mettre à jour les instances si vous n’avez pas ajouté au moins un compte.
-Veuillez ajouter un compte Microsoft.</translation>
+Ajoutez un compte Microsoft.</translation>
     </message>
     <message>
         <source>Error updating instance</source>
@@ -59353,7 +59351,7 @@ This is permanent and will completely revert your customizations.
 
 Are you sure?</source>
         <translation>Vous allez rétablir «&#xa0;%1&#xa0;».
-Ceci est permanent et va complètement rétablir vous personnalisations.
+Ceci est permanent et va complètement annuler vos personnalisations.
 
 Êtes-vous sûr&#xa0;?</translation>
     </message>
@@ -59413,7 +59411,7 @@ Ceci est permanent et va complètement rétablir vous personnalisations.
     </message>
     <message>
         <source>The name of the version.</source>
-        <translation>La numérotation de la version.</translation>
+        <translation>Le nom de la version.</translation>
     </message>
     <message>
         <source>Minecraft version</source>
@@ -59781,7 +59779,7 @@ Ceci est permanent et va complètement rétablir vous personnalisations.
     </message>
     <message>
         <source>Press Wear this skin to put the new version on your account.</source>
-        <translation>Appuyez sur Porter ce skin pour mettre la nouvelle version sur votre compte.</translation>
+        <translation>Appuyez sur «&#xa0;Porter ce skin&#xa0;» pour mettre la nouvelle version sur votre compte.</translation>
     </message>
     <message>
         <source>Wearing %1</source>
@@ -60305,7 +60303,7 @@ Ceci est permanent et va complètement rétablir vous personnalisations.
     </message>
     <message>
         <source>The drive did not take the list of the world&apos;s files.</source>
-        <translation>Le disque n’a pas accepté la liste des fichiers du monde.</translation>
+        <translation>Impossible d’écrire la liste des fichiers du monde sur le disque.</translation>
     </message>
     <message>
         <source>A damaged copy is in the way and can&apos;t be removed.</source>
@@ -60313,7 +60311,7 @@ Ceci est permanent et va complètement rétablir vous personnalisations.
     </message>
     <message>
         <source>The finished copy could not get its name. Something has it open.</source>
-        <translation>La copie terminée n’a pas pu recevoir son nom. Elle est ouverte ailleurs.</translation>
+        <translation>Impossible de renommer la copie terminée. Un autre programme l’a ouverte.</translation>
     </message>
     <message>
         <source>There is not enough room on this drive: %1 more is needed.</source>
@@ -60321,7 +60319,7 @@ Ceci est permanent et va complètement rétablir vous personnalisations.
     </message>
     <message>
         <source>The list of the world&apos;s files makes no sense.</source>
-        <translation>La liste des fichiers du monde n’a pas de sens.</translation>
+        <translation>La liste des fichiers du monde est incohérente.</translation>
     </message>
     <message>
         <source>The list of the world&apos;s files can&apos;t be read.</source>
@@ -60377,7 +60375,7 @@ Ceci est permanent et va complètement rétablir vous personnalisations.
     </message>
     <message>
         <source>The drive did not take %1.</source>
-        <translation>Le disque n’a pas accepté %1.</translation>
+        <translation>Impossible d’écrire %1 sur le disque.</translation>
     </message>
     <message>
         <source>The world changed while it was being kept.</source>
@@ -60389,7 +60387,7 @@ Ceci est permanent et va complètement rétablir vous personnalisations.
     </message>
     <message>
         <source>What the world says about itself (level.dat) can&apos;t be read.</source>
-        <translation>Impossible de lire ce que le monde dit de lui-même (level.dat).</translation>
+        <translation>Impossible de lire les informations du monde (level.dat).</translation>
     </message>
     <message>
         <source>%1 was in the world before and is gone.</source>
@@ -60539,7 +60537,7 @@ Chemin canonique&#xa0;: %1</translation>
     </message>
     <message>
         <source>Last Played</source>
-        <translation>Dernière connexion</translation>
+        <translation>Dernière partie</translation>
     </message>
     <message>
         <source>Size</source>
@@ -60556,7 +60554,7 @@ Chemin canonique&#xa0;: %1</translation>
     </message>
     <message>
         <source>Date and time the world was last played.</source>
-        <translation>La date et l’heure de la dernière connexion au monde.</translation>
+        <translation>Date et heure de la dernière partie dans ce monde.</translation>
     </message>
     <message>
         <source>Size of the world on disk.</source>
@@ -61421,7 +61419,7 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     </message>
     <message>
         <source>It opens, but not all of it survives</source>
-        <translation>Il s’ouvre, mais tout n’y survit pas</translation>
+        <translation>Il s’ouvre, mais tout n’est pas conservé</translation>
     </message>
     <message>
         <source>Your world opens in %1</source>
@@ -61465,7 +61463,7 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     </message>
     <message>
         <source>Not all of it would survive</source>
-        <translation>Tout ne survivrait pas</translation>
+        <translation>Tout ne serait pas conservé</translation>
     </message>
     <message>
         <source>Nothing speaks against it so far</source>
@@ -62272,7 +62270,7 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     </message>
     <message>
         <source>This Microsoft account does not have an Xbox Live profile. Buy the game on %1 first.</source>
-        <translation>Ce compte Microsoft n’a pas de profil Xbox Live. Veuillez acheter le jeu sur %1.</translation>
+        <translation>Ce compte Microsoft n’a pas de profil Xbox Live. Achetez d’abord le jeu sur %1.</translation>
     </message>
     <message>
         <source>Xbox Live is not available in your country. You&apos;ve been blocked.</source>
@@ -62282,13 +62280,13 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
         <source>This Microsoft account is underaged and is not linked to a family.
 
 Please set up your account according to %1.</source>
-        <translation>Ce compte Microsoft est mineur et n’est pas lié à une famille.
+        <translation>Ce compte Microsoft appartient à un mineur et n’est pas lié à une famille.
 
-Veuillez configurer votre compte selon %1.</translation>
+Configurez votre compte comme expliqué ici&#xa0;: %1.</translation>
     </message>
     <message>
         <source>This Microsoft account requires proof of age to play. Please login to %1 to provide proof of age.</source>
-        <translation>Ce compte Microsoft exige la preuve de votre âge pour pouvoir jouer. Veuillez vous connecter à %1 pour fournir une preuve d’âge.</translation>
+        <translation>Ce compte Microsoft exige une preuve d’âge pour jouer. Connectez-vous à %1 pour la fournir.</translation>
     </message>
     <message>
         <source>This Microsoft account has reached its limit for playtime. This Microsoft account has been blocked from logging in.</source>
@@ -62300,11 +62298,11 @@ Veuillez configurer votre compte selon %1.</translation>
     </message>
     <message>
         <source>This Microsoft account is currently restricted and your guardian has not given you permission to play online. Login to %1 and have your guardian change your permissions.</source>
-        <translation>Ce compte Microsoft est actuellement limité et votre tuteur ne vous a pas donné la permission de jouer en ligne. Connectez-vous à %1 et que votre tuteur change vos autorisations.</translation>
+        <translation>Ce compte Microsoft est actuellement limité et votre tuteur ne vous a pas donné la permission de jouer en ligne. Connectez-vous à %1 et demandez à votre tuteur de modifier vos autorisations.</translation>
     </message>
     <message>
         <source>This Microsoft account has not accepted Xbox&apos;s Terms of Service. Please login and accept them.</source>
-        <translation>Ce compte Microsoft n’a pas accepté les Conditions de service de Xbox. Veuillez vous connecter et les accepter.</translation>
+        <translation>Ce compte Microsoft n’a pas accepté les conditions d’utilisation de Xbox. Connectez-vous et acceptez-les.</translation>
     </message>
     <message>
         <source>XSTS authentication ended with unrecognized error(s):

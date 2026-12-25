@@ -926,7 +926,7 @@ FocusScope {
 
                 ProfileSection {
                     visible: page.place === "overview" && page.earlier.length > 0
-                    title: page.own ? qsTr("Previous skins") : qsTr("Previous skins")
+                    title: qsTr("Previous skins")
                     action: qsTr("See the wardrobe")
                     onActed: page.openPlace("wardrobe")
 

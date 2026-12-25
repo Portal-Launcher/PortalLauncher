@@ -74,9 +74,10 @@ QtObject {
         button: qsTr("Read"), page: "person", args: { id: "me", book: true } }]
     onGuestsChanged: Notices.publish("guests", guests)
 
-    // Skins and comments came later than the rest of the profile. They open for friends like everything else, and
-    // stay shut for whoever keeps their capes, or all they wrote, to themselves. Nothing was noted before this is said.
-    readonly property var late: People.available && People.mine && People.mine.state === "ready" && People.mine.saving !== true && People.life.tell !== true ? People.mine.ask || [] : []
+    // Skins, comments and the lists of followers came later than the rest of the profile. They open for friends like
+    // everything else, and stay shut for whoever keeps their capes, all they wrote, or their friends to themselves.
+    // Nothing was noted before this is said.
+    readonly property var late: People.available && People.mine && People.mine.state === "ready" && People.mine.saving !== true && People.life.tell !== true ? (People.mine.ask || []).concat(People.mine.askLists || []) : []
     property bool opened: false
     onLateChanged: if (late.length > 0) Qt.callLater(openLate)
     function openLate() {
@@ -85,8 +86,8 @@ QtObject {
         const was = People.mine.who || {}
         const who = {}
         for (const part of late)
-            who[part] = (part === "skins" ? was.capes : was.words) === "nobody" ? "nobody" : "friends"
-        opened = Object.keys(who).some(part => who[part] === "friends")
+            who[part] = (part === "skins" ? was.capes : part === "guests" ? was.words : was.friends) === "nobody" ? "nobody" : "friends"
+        opened = ["skins", "guests"].some(part => who[part] === "friends")
         People.change({ who: who })
     }
     readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can now see your skins and comment on your profile"),

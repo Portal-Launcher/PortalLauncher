@@ -1140,7 +1140,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation>同时打开两个可能会互相覆盖设置、账户和实例。关闭另一个，然后重试。如果那台电脑是在它打开时关机的，仍然打开即可。</translation>
+        <translation>同时打开两个可能会互相覆盖设置、账户和实例。关闭另一个，然后重试。如果那台电脑没有关闭它就关机了，选择“仍然打开”即可。</translation>
     </message>
     <message>
         <source>Open anyway</source>
@@ -3578,7 +3578,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Turning its overlay off for Portal, or updating it, usually fixes this.</source>
-        <translation>为 Portal 关闭它的覆盖层，或更新它，通常就能解决这个问题。</translation>
+        <translation>为 Portal 关闭它的叠加层，或更新它，通常就能解决这个问题。</translation>
     </message>
     <message>
         <source>Portal found something it could not go on from and stopped.</source>
@@ -3598,7 +3598,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Programs that watch or change other programs (antivirus, overlays, recorders) put such files in. Updating or pausing the one it belongs to may help.</source>
-        <translation>监视或修改其他程序的程序（杀毒软件、覆盖层、录屏软件）会放入这类文件。更新或暂停其所属的程序可能会有帮助。</translation>
+        <translation>会监视或修改其他程序的软件（杀毒软件、叠加层、录屏软件）会放入这类文件。更新或暂停相应的软件可能会有帮助。</translation>
     </message>
     <message>
         <source>Portal went in circles until it had no room left.</source>
@@ -3800,7 +3800,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Copy its worlds</source>
-        <translation>复制其世界</translation>
+        <translation>复制它的世界</translation>
     </message>
     <message>
         <source>Choose another</source>
@@ -4861,7 +4861,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Everything in %1 that fits, in one go</source>
-        <translation>一次性添加 %1 中所有合适的内容</translation>
+        <translation>一次性添加“%1”中所有兼容的内容</translation>
     </message>
     <message>
         <source>Every favorite that fits, in one go</source>
@@ -4945,7 +4945,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing in %1 matches &quot;%2&quot;</source>
-        <translation>%1 中没有与“%2”匹配的内容</translation>
+        <translation>“%1”中没有与“%2”匹配的内容</translation>
     </message>
     <message>
         <source>%1 has all of these</source>
@@ -4953,7 +4953,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing in %1 yet</source>
-        <translation>%1 中还没有内容</translation>
+        <translation>“%1”中还没有内容</translation>
     </message>
     <message>
         <source>No %1 in Favorites</source>
@@ -5377,11 +5377,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.</source>
-        <translation>%1 要求放慢速度。%2 秒后重试。你的搜索和筛选条件会保留。</translation>
+        <translation>%1 提示请求过于频繁。%2 秒后重试。你的搜索和筛选条件会保留。</translation>
     </message>
     <message>
         <source>%1 asked us to slow down. Give it a minute, then try again.</source>
-        <translation>%1 要求我们放慢速度。等一分钟再重试。</translation>
+        <translation>%1 提示请求过于频繁。等一分钟再重试。</translation>
     </message>
     <message>
         <source>The site had an error. Try again in a few minutes.</source>
@@ -5484,7 +5484,7 @@ Are you sure?</source>
     <name>DiscoverPartError</name>
     <message>
         <source>The site asked us to slow down.</source>
-        <translation>网站要求放慢速度。</translation>
+        <translation>网站提示请求过于频繁。</translation>
     </message>
     <message>
         <source>The site answered with an error.</source>
@@ -5646,7 +5646,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The site asked us to slow down. Try again in a moment.</source>
-        <translation>网站要求放慢速度。稍后再试。</translation>
+        <translation>网站提示请求过于频繁。稍后再试。</translation>
     </message>
     <message>
         <source>The site had an error. Try again in a few minutes.</source>
@@ -6253,7 +6253,7 @@ Are you sure?</source>
     <name>DiscoverToolbar</name>
     <message>
         <source>Searching %1</source>
-        <translation>正在搜索 %1</translation>
+        <translation>正在 %1 中搜索</translation>
     </message>
     <message>
         <source>No results</source>
@@ -9509,12 +9509,12 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Failed to find pack version %1</source>
-        <translation>无法找到包版本 %1</translation>
+        <translation>找不到整合包版本 %1</translation>
     </message>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>无法解析包清单：
+        <translation>无法解析整合包清单：
 </translation>
     </message>
     <message>
@@ -10252,7 +10252,7 @@ Are you sure you want to do this?</source>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>无法解析包清单：
+        <translation>无法解析整合包清单：
 </translation>
     </message>
     <message>
@@ -10275,7 +10275,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Mysterious trailing dots removed from Minecraft version while importing pack.</source>
-        <translation>导入包时从 Minecraft 版本移除了神秘的尾随点。</translation>
+        <translation>导入整合包时，移除了 Minecraft 版本号末尾多余的点。</translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
@@ -10321,7 +10321,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The modpack is trying to download a file outside of the instance folder (%1). This is a security risk and isn&apos;t allowed.</source>
-        <translation>该整合包尝试在实例文件夹（%1）之外下载文件。这存在安全风险，启动器不允许这种行为。</translation>
+        <translation>该整合包试图把文件下载到实例文件夹之外（%1）。这存在安全风险，因此不允许。</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -10690,21 +10690,17 @@ Are you sure you want to do this?</source>
         <source>Show more</source>
         <translation>显示更多</translation>
     </message>
-    <message>
-        <source>1 more keeps this private.</source>
-        <translation>另有 1 人没有公开。</translation>
+    <message numerus="yes">
+        <source>%Ln more are hidden.</source>
+        <translation>
+            <numerusform>另有 %Ln 人被隐藏。</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 more keep this private.</source>
-        <translation>另有 %1 人没有公开。</translation>
-    </message>
-    <message>
-        <source>1 person is hidden because they keep this private.</source>
-        <translation>有 1 人因为没有公开而被隐藏。</translation>
-    </message>
-    <message>
-        <source>%1 people are hidden because they keep this private.</source>
-        <translation>有 %1 人因为没有公开而被隐藏。</translation>
+    <message numerus="yes">
+        <source>%Ln people are hidden.</source>
+        <translation>
+            <numerusform>有 %Ln 人被隐藏。</numerusform>
+        </translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached, so this list can&apos;t be shown.</source>
@@ -11116,7 +11112,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Minecraft asked Portal to slow down</source>
-        <translation>Minecraft 要求 Portal 放慢速度</translation>
+        <translation>Minecraft 提示请求过于频繁</translation>
     </message>
     <message>
         <source>Minecraft has no player with this UUID now</source>
@@ -17361,7 +17357,7 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>%Ln older lines are not shown here. The log file has the rest.</source>
         <translation>
-            <numerusform>还有 %Ln 行较早的内容未在此显示，其余内容在日志文件中。</numerusform>
+            <numerusform>还有 %Ln 行较早的内容未在此显示，完整内容在日志文件中。</numerusform>
         </translation>
     </message>
     <message>
@@ -18751,7 +18747,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>One row is set here; the rest follow Settings</source>
-        <translation>这里单独设置了一行；其余跟随设置</translation>
+        <translation>这里单独设置了一行，其余跟随“设置”</translation>
     </message>
     <message>
         <source>Set here; the rest follow Settings</source>
@@ -22584,11 +22580,11 @@ Please try again.</source>
     </message>
     <message>
         <source>Third Party Packs</source>
-        <translation>第三方包</translation>
+        <translation>第三方整合包</translation>
     </message>
     <message>
         <source>Failed to download some pack lists: %1</source>
-        <translation>下载一些包列表时出错：%1</translation>
+        <translation>部分整合包列表下载失败：%1</translation>
     </message>
 </context>
 <context>
@@ -22654,7 +22650,7 @@ Please try again.</source>
     </message>
     <message>
         <source>FTB private packs</source>
-        <translation>FTB 私人包</translation>
+        <translation>FTB 私有整合包</translation>
     </message>
     <message>
         <source>Failed to download pack information for code %1.
@@ -22676,7 +22672,7 @@ Should it be removed now?</source>
     </message>
     <message>
         <source>Are you sure you want to remove pack %1?</source>
-        <translation>是否确定要删除包 %1 ？</translation>
+        <translation>确定要删除整合包“%1”吗？</translation>
     </message>
 </context>
 <context>
@@ -24780,7 +24776,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>The instance updated to pack version %1 successfully.</source>
-        <translation>实例已成功升级到整合包版本 %1。</translation>
+        <translation>实例已更新到整合包版本 %1。</translation>
     </message>
     <message>
         <source>Update Failed</source>
@@ -24788,7 +24784,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>The instance failed to update to pack version %1. Please check launcher logs for more information.</source>
-        <translation>无法将实例升级到整合包版本 %1。请查看启动器日志以获取更多信息。</translation>
+        <translation>无法将实例更新到整合包版本 %1。更多信息见启动器日志。</translation>
     </message>
     <message>
         <source>Update from URL</source>
@@ -24812,8 +24808,8 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>你将要将整合包升级到新版本。
-这可能会对实例的文件作出不可逆转的改动。
+        <translation>你即将把整合包更新到新版本。
+这可能会对实例的文件造成不可逆转的改动。
 因此强烈建议你先备份该实例。
 
 你确定要继续吗？</translation>
@@ -24824,8 +24820,8 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>你将要将整合包升级到版本 “%1”。
-这可能会对实例的文件作出不可逆转的改动。
+        <translation>你即将把整合包更新到版本“%1”。
+这可能会对实例的文件造成不可逆转的改动。
 因此强烈建议你先备份该实例。
 
 你确定要继续吗？</translation>
@@ -25239,7 +25235,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable MangoHud&apos;s advanced performance overlay.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;启用 MangoHud 的高级性能覆盖&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;启用 MangoHud 的高级性能叠加层。&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Enable MangoHud</source>
@@ -27739,7 +27735,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>%1 invites you to their world</source>
-        <translation>%1 邀请你进入他们的世界</translation>
+        <translation>来自 %1 的世界邀请</translation>
     </message>
     <message>
         <source>Answer</source>
@@ -29126,7 +29122,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Update now</source>
-        <translation>现在升级</translation>
+        <translation>立即更新</translation>
     </message>
     <message>
         <source>Ready to play with everyone again.</source>
@@ -29609,7 +29605,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from London to Paris</source>
-        <translation>从伦敦到巴黎 %1 趟</translation>
+        <translation>从伦敦到巴黎距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from London to Paris</source>
@@ -29625,7 +29621,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from Paris to Berlin</source>
-        <translation>从巴黎到柏林 %1 趟</translation>
+        <translation>从巴黎到柏林距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from Paris to Berlin</source>
@@ -29641,7 +29637,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from Berlin to Rome</source>
-        <translation>从柏林到罗马 %1 趟</translation>
+        <translation>从柏林到罗马距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from Berlin to Rome</source>
@@ -29657,7 +29653,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from New York to Los Angeles</source>
-        <translation>从纽约到洛杉矶 %1 趟</translation>
+        <translation>从纽约到洛杉矶距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from New York to Los Angeles</source>
@@ -29673,7 +29669,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from London to Tokyo</source>
-        <translation>从伦敦到东京 %1 趟</translation>
+        <translation>从伦敦到东京距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from London to Tokyo</source>
@@ -29697,7 +29693,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times to the Moon</source>
-        <translation>到月球 %1 趟</translation>
+        <translation>地球到月球距离的 %1 倍</translation>
     </message>
     <message>
         <source>Farther than from here to the Moon</source>
@@ -29873,7 +29869,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 double chests of blocks</source>
-        <translation>%1 个大箱子的方块</translation>
+        <translation>能装满 %1 个大箱子的方块</translation>
     </message>
     <message>
         <source>items crafted</source>
@@ -29901,7 +29897,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 double chests of fish</source>
-        <translation>%1 个大箱子的鱼</translation>
+        <translation>能装满 %1 个大箱子的鱼</translation>
     </message>
     <message>
         <source>animals bred</source>
@@ -29929,7 +29925,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Works on Portal.</source>
-        <translation>参与制作 Portal。</translation>
+        <translation>参与开发 Portal。</translation>
     </message>
     <message>
         <source>Only for the people who make Portal. It always shows, so nobody can pretend to be one.</source>
@@ -30007,7 +30003,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>One candle for every year.</source>
-        <translation>每一年，一支蜡烛。</translation>
+        <translation>每年一支蜡烛。</translation>
     </message>
     <message>
         <source>Portal team only</source>
@@ -30910,7 +30906,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This build is packed in a way Portal does not know how to unpack.</source>
-        <translation>这个版本的打包方式 Portal 不知道如何解压。</translation>
+        <translation>Portal 不支持这个版本的压缩格式，无法解压。</translation>
     </message>
     <message>
         <source>Install Java</source>
@@ -31724,7 +31720,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Switch to the game to change worlds.</source>
-        <translation>切换到游戏中以更换世界。</translation>
+        <translation>切换到游戏中才能更换世界。</translation>
     </message>
     <message>
         <source>Joining %1</source>
@@ -33725,7 +33721,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This build is packed in a way Portal does not know how to unpack.</source>
-        <translation>这个版本的打包方式 Portal 不知道如何解压。</translation>
+        <translation>Portal 不支持这个版本的压缩格式，无法解压。</translation>
     </message>
     <message>
         <source>Downloading</source>
@@ -36670,7 +36666,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>the site asked to slow down</source>
-        <translation>网站要求放慢速度</translation>
+        <translation>网站提示请求过于频繁</translation>
     </message>
     <message>
         <source>the site is having trouble</source>
@@ -36794,7 +36790,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The site asked Portal to slow down</source>
-        <translation>网站要求 Portal 放慢速度</translation>
+        <translation>网站提示请求过于频繁</translation>
     </message>
     <message>
         <source>It usually clears up within minutes.</source>
@@ -36871,7 +36867,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked Portal to slow down.</source>
-        <translation>%1 要求 Portal 放慢速度。</translation>
+        <translation>%1 提示请求过于频繁。</translation>
     </message>
     <message>
         <source>%1 is having trouble.</source>
@@ -39643,11 +39639,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <name>PrivateServers::Store</name>
     <message>
         <source>The list of servers you keep private could not be read (%1). Until it can be, no server leaves this PC.</source>
-        <translation>无法读取私密服务器列表（%1）。在能读取之前，不会有任何服务器离开这台电脑。</translation>
+        <translation>无法读取私密服务器列表（%1）。在能读取之前，这台电脑不会发送任何服务器信息。</translation>
     </message>
     <message>
         <source>The list of servers you keep private is damaged. No server leaves this PC until you choose again which ones to keep private.</source>
-        <translation>私密服务器列表已损坏。在你重新选择哪些服务器设为私密之前，不会有任何服务器离开这台电脑。</translation>
+        <translation>私密服务器列表已损坏。在你重新选择哪些服务器设为私密之前，这台电脑不会发送任何服务器信息。</translation>
     </message>
     <message>
         <source>That is no server address.</source>
@@ -43190,7 +43186,7 @@ Proceed with truncation?</source>
     </message>
     <message>
         <source>Java test succeeded!&lt;br /&gt;Platform reported: %1&lt;br /&gt;Java version reported: %2&lt;br /&gt;</source>
-        <translation>Java 测试成功！&lt;br /&gt;平台已报告：%1&lt;br /&gt;Java 版本已报告：%2&lt;br /&gt;</translation>
+        <translation>Java 测试成功！&lt;br /&gt;平台：%1&lt;br /&gt;Java 版本：%2&lt;br /&gt;</translation>
     </message>
     <message>
         <source>Client-side</source>
@@ -43948,7 +43944,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>Is the resource pack enabled?</source>
-        <translation>资源包是否启用?</translation>
+        <translation>资源包是否启用？</translation>
     </message>
     <message>
         <source>The name of the resource pack.</source>
@@ -43956,7 +43952,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>The version of the resource pack.</source>
-        <translation>资源包的版本.</translation>
+        <translation>资源包的版本。</translation>
     </message>
     <message>
         <source>The date and time this resource pack was last changed (or added).</source>
@@ -47103,7 +47099,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You&apos;re a Portal tester, so you can choose early versions. They can break, so back up worlds you care about.</source>
-        <translation>你是 Portal 测试者，所以可以选择抢先版本。它们可能会出问题，记得备份你在意的世界。</translation>
+        <translation>你是 Portal 测试员，所以可以选择抢先版本。它们可能会出问题，记得备份你在意的世界。</translation>
     </message>
     <message>
         <source>update channel; beta updates; get new versions early; preview builds; test portal</source>
@@ -48561,7 +48557,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal loads a short list of well-known mods aimed at speed, without changing how the game plays. They are kept outside your mods folder, so they never clutter it, and a mod your pack already has is left alone.</source>
-        <translation>Portal 会加载一小组知名的提速 Mod，不会改变游戏玩法。它们存放在你的 Mod 文件夹之外，不会造成混乱，整合包中已有的 Mod 也不会被改动。</translation>
+        <translation>Portal 会加载几个知名的性能优化 Mod，不会改变游戏玩法。它们存放在你的 Mod 文件夹之外，不会把文件夹弄乱，整合包中已有的 Mod 也不会被改动。</translation>
     </message>
     <message>
         <source>This instance has no mod loader, so there is nothing to add. The other parts of the boost still apply.</source>
@@ -49263,6 +49259,10 @@ Are you sure?</source>
         <translation>披风</translation>
     </message>
     <message>
+        <source>Your old Minecraft names, and when Portal saw them change.</source>
+        <translation>你以前的 Minecraft 名称，以及 Portal 发现更改的时间。</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>你加入 Minecraft 和 Portal 的时间</translation>
     </message>
@@ -49277,6 +49277,10 @@ Are you sure?</source>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>个人资料隐私; 将我的个人资料设为私密; 隐藏我的个人资料; 谁能看到我的时长</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
+        <translation>只有你能看到你的个人资料。你的 Minecraft 名称和皮肤始终是公开的，你关注的人数和关注者人数也是。</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49479,10 +49483,6 @@ Are you sure?</source>
         <translation>曾用名</translation>
     </message>
     <message>
-        <source>Your old Minecraft names, and when you changed them.</source>
-        <translation>你以前的 Minecraft 名称，以及更改的时间。</translation>
-    </message>
-    <message>
         <source>Who your friends are, and how many you have.</source>
         <translation>你有哪些好友，以及好友的数量。</translation>
     </message>
@@ -49521,10 +49521,6 @@ Are you sure?</source>
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>只有你在 Portal 上的好友能看到你的个人资料。</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public.</source>
-        <translation>只有你能看到你的个人资料。你的 Minecraft 名称和皮肤始终是公开的。</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -53115,7 +53111,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Update now</source>
-        <translation>现在升级</translation>
+        <translation>立即更新</translation>
     </message>
     <message>
         <source>Open</source>
@@ -57768,7 +57764,7 @@ Are you sure?</source>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>无法解析包清单：
+        <translation>无法解析整合包清单：
 </translation>
     </message>
     <message>
@@ -58192,7 +58188,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 invites you to their world</source>
-        <translation>%1 邀请你进入他们的世界</translation>
+        <translation>来自 %1 的世界邀请</translation>
     </message>
     <message>
         <source>%1. It is added to your library as a new instance.</source>
@@ -59893,7 +59889,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The list of the world&apos;s files makes no sense.</source>
-        <translation>世界的文件列表内容有误。</translation>
+        <translation>世界的文件列表有错误。</translation>
     </message>
     <message>
         <source>The list of the world&apos;s files can&apos;t be read.</source>
@@ -59961,7 +59957,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What the world says about itself (level.dat) can&apos;t be read.</source>
-        <translation>无法读取世界自身的信息（level.dat）。</translation>
+        <translation>无法读取世界的基本信息（level.dat）。</translation>
     </message>
     <message>
         <source>%1 was in the world before and is gone.</source>
@@ -61049,7 +61045,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Only you can download it for this version, and your world has something from it. Get it, leave it in your downloads, and try again.</source>
-        <translation>它适用于此版本的文件需要你手动下载，而你的世界中有来自它的内容。下载后留在你的下载文件夹中，然后重试。</translation>
+        <translation>这个版本的文件只能由你自己下载，而你的世界里有它的内容。下载后把文件留在下载文件夹中，然后重试。</translation>
     </message>
     <message>
         <source>Only you can download them for this version, and your world has something from them. Get them, leave them in your downloads, and try again.</source>
@@ -61099,7 +61095,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Something is being installed. Try it once that is done.</source>
-        <translation>正在安装内容。完成后再试。</translation>
+        <translation>有内容正在安装。安装完成后再试。</translation>
     </message>
     <message>
         <source>Sign in first. Minecraft only starts for someone who has it.</source>

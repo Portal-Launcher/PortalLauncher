@@ -116,7 +116,7 @@
     </message>
     <message>
         <source>Failed to get local metadata index for &apos;%1&apos; v%2</source>
-        <translation>&apos;%1&apos; v%2のローカル メタデータインデックスの取得に失敗しました</translation>
+        <translation>&apos;%1&apos; v%2のローカルメタデータインデックスの取得に失敗しました</translation>
     </message>
     <message>
         <source>Deleting existing files...</source>
@@ -216,7 +216,7 @@
     </message>
     <message>
         <source>Failed to get local metadata index for %1</source>
-        <translation>%1のローカル メタデータインデックスの取得に失敗しました</translation>
+        <translation>%1のローカルメタデータインデックスの取得に失敗しました</translation>
     </message>
     <message>
         <source>Loading mod loader metadata...</source>
@@ -2005,7 +2005,7 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     </message>
     <message>
         <source>%1 is playing %2. The game has to be the same on both sides, mods included.</source>
-        <translation>%1が%2をプレイ中です。Modも含めて、ゲームが双方で同じである必要があります。</translation>
+        <translation>%1が%2をプレイ中です。参加するには、Modも含めて同じ構成のゲームが必要です。</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
@@ -4861,11 +4861,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Everything in %1 that fits, in one go</source>
-        <translation>%1内の合うものをまとめて追加</translation>
+        <translation>%1内の対応するものをまとめて追加</translation>
     </message>
     <message>
         <source>Every favorite that fits, in one go</source>
-        <translation>合うお気に入りをまとめて追加</translation>
+        <translation>対応するお気に入りをまとめて追加</translation>
     </message>
     <message>
         <source>More</source>
@@ -5377,11 +5377,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.</source>
-        <translation>%1から速度を落とすよう求められました。%2秒後に再試行します。検索と絞り込みはそのまま残ります。</translation>
+        <translation>%1へのアクセスが多すぎるため、%2秒後に再試行します。検索と絞り込みはそのまま残ります。</translation>
     </message>
     <message>
         <source>%1 asked us to slow down. Give it a minute, then try again.</source>
-        <translation>%1からアクセスを控えるよう求められました。1分ほど待ってから、もう一度お試しください。</translation>
+        <translation>%1へのアクセスが多すぎます。1分ほど待ってから、もう一度お試しください。</translation>
     </message>
     <message>
         <source>The site had an error. Try again in a few minutes.</source>
@@ -5425,7 +5425,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Include what doesn&apos;t fit %1</source>
-        <translation>%1に合わないものも含める</translation>
+        <translation>%1に対応しないものも含める</translation>
     </message>
     <message>
         <source>Any game version</source>
@@ -5484,7 +5484,7 @@ Are you sure?</source>
     <name>DiscoverPartError</name>
     <message>
         <source>The site asked us to slow down.</source>
-        <translation>サイトから速度を落とすよう求められました。</translation>
+        <translation>サイトへのアクセスが多すぎます。</translation>
     </message>
     <message>
         <source>The site answered with an error.</source>
@@ -5646,7 +5646,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The site asked us to slow down. Try again in a moment.</source>
-        <translation>サイトから速度を落とすよう求められました。少し待ってからもう一度お試しください。</translation>
+        <translation>サイトへのアクセスが多すぎます。少し待ってからもう一度お試しください。</translation>
     </message>
     <message>
         <source>The site had an error. Try again in a few minutes.</source>
@@ -6242,7 +6242,7 @@ Are you sure?</source>
     <name>DiscoverSourceMark</name>
     <message>
         <source>From %1. Also on %2.</source>
-        <translation>%1から。%2にもあります。</translation>
+        <translation>入手元：%1。%2にもあります。</translation>
     </message>
     <message>
         <source>From %1</source>
@@ -6538,7 +6538,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Only what fits %1</source>
-        <translation>%1に合うものだけ</translation>
+        <translation>%1に対応するものだけ</translation>
     </message>
     <message>
         <source>Only show versions that fit this instance</source>
@@ -6590,7 +6590,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Doesn&apos;t fit</source>
-        <translation>合いません</translation>
+        <translation>非対応</translation>
     </message>
     <message numerus="yes">
         <source>%Ln versions</source>
@@ -9857,7 +9857,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1 of %2 fit.</source>
-        <translation>%2個中%1個が合います。</translation>
+        <translation>%2個中%1個が対応しています。</translation>
     </message>
     <message>
         <source>Reading what %1 has</source>
@@ -9887,7 +9887,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Don&apos;t fit</source>
-        <translation>合わないもの</translation>
+        <translation>対応していないもの</translation>
     </message>
     <message>
         <source>%1. %2</source>
@@ -9918,7 +9918,7 @@ Are you sure you want to do this?</source>
     <message numerus="yes">
         <source>%Ln don&apos;t fit</source>
         <translation>
-            <numerusform>%Ln個は合いません</numerusform>
+            <numerusform>%Ln個は対応していません</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -10287,7 +10287,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Failed to get local metadata index for %1</source>
-        <translation>%1のローカル メタデータインデックスの取得に失敗しました</translation>
+        <translation>%1のローカルメタデータインデックスの取得に失敗しました</translation>
     </message>
     <message>
         <source>Loading mod loader metadata...</source>
@@ -10690,21 +10690,17 @@ Are you sure you want to do this?</source>
         <source>Show more</source>
         <translation>もっと見る</translation>
     </message>
-    <message>
-        <source>1 more keeps this private.</source>
-        <translation>ほか1人が非公開にしています。</translation>
+    <message numerus="yes">
+        <source>%Ln more are hidden.</source>
+        <translation>
+            <numerusform>ほか%Ln人は表示されません。</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 more keep this private.</source>
-        <translation>ほか%1人が非公開にしています。</translation>
-    </message>
-    <message>
-        <source>1 person is hidden because they keep this private.</source>
-        <translation>1人は非公開にしているため表示されません。</translation>
-    </message>
-    <message>
-        <source>%1 people are hidden because they keep this private.</source>
-        <translation>%1人は非公開にしているため表示されません。</translation>
+    <message numerus="yes">
+        <source>%Ln people are hidden.</source>
+        <translation>
+            <numerusform>%Ln人は表示されません。</numerusform>
+        </translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached, so this list can&apos;t be shown.</source>
@@ -11116,7 +11112,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Minecraft asked Portal to slow down</source>
-        <translation>MinecraftからPortalに速度を落とすよう求められました</translation>
+        <translation>Minecraftへのアクセスが多すぎます</translation>
     </message>
     <message>
         <source>Minecraft has no player with this UUID now</source>
@@ -15683,7 +15679,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Portal only checks when you ask.</source>
-        <translation>Portalは操作したときだけ確認します。</translation>
+        <translation>Portalは手動で確認したときだけ調べます。</translation>
     </message>
     <message>
         <source>Dismiss. Finished updates stay installed. You can undo them in History.</source>
@@ -17633,7 +17629,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Mods are checked for updates only when you ask</source>
-        <translation>Modのアップデートは指示したときだけ確認します</translation>
+        <translation>Modのアップデートは手動でのみ確認します</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -18747,11 +18743,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Every row follows Settings</source>
-        <translation>すべての行が「設定」に従っています</translation>
+        <translation>すべての項目が「設定」に従っています</translation>
     </message>
     <message>
         <source>One row is set here; the rest follow Settings</source>
-        <translation>1行をここで設定、残りは「設定」に従います</translation>
+        <translation>1項目だけここで設定、残りは「設定」に従います</translation>
     </message>
     <message>
         <source>Set here; the rest follow Settings</source>
@@ -24764,7 +24760,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>Failed to search for available versions.</source>
-        <translation>有効なバージョンが検索できませんでした。</translation>
+        <translation>利用可能なバージョンを検索できませんでした。</translation>
     </message>
     <message>
         <source>Failed to request changelog data for this modpack.</source>
@@ -25155,7 +25151,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Singleplayer world:</source>
-        <translation>シングルプレイ ワールド：</translation>
+        <translation>シングルプレイのワールド：</translation>
     </message>
     <message>
         <source>Server address:</source>
@@ -25857,7 +25853,7 @@ Are you sure you want to do this?</source>
     <message>
         <source>The mods you are trying to delete are required by %1 mods.
 Do you want to disable them?</source>
-        <translation>削除しようとしているModは、%1個のModによって必要とされています。
+        <translation>削除しようとしているModは、%1個のModに必要です。
 それらを無効にしますか？</translation>
     </message>
     <message>
@@ -26155,7 +26151,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>One of the files has a path that leads to an arbitrary location (%1). This is a security risk and isn&apos;t allowed.</source>
-        <translation>任意の場所に繋がるパスを持ったファイルがあります（%1）。これはセキリュティ上のリスクがあり、許可されていません。</translation>
+        <translation>任意の場所につながるパスを持つファイルがあります（%1）。セキュリティ上のリスクがあるため、許可されません。</translation>
     </message>
     <message>
         <source>The file &apos;%1&apos; is missing a download link. This is invalid in the pack format.</source>
@@ -27582,15 +27578,15 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>All %1 requests have failed after %2 attempts</source>
-        <translation>%2回試行しましたが、%1の全てに失敗しました</translation>
+        <translation>%2回試行しましたが、%1件のリクエストはすべて失敗しました</translation>
     </message>
     <message>
         <source>Out of %1 requests, %2 have failed after %3 attempts</source>
-        <translation>%3回試行しましたが、%1のうち、%2が失敗しました</translation>
+        <translation>%3回試行しましたが、%1件のリクエストのうち%2件が失敗しました</translation>
     </message>
     <message>
         <source>Out of %1 requests, only %2 succeeded after %3 attempts</source>
-        <translation>%3回試行しましたが、%1のうち、%2のみが成功しました</translation>
+        <translation>%3回試行しましたが、%1件のリクエストのうち成功したのは%2件だけでした</translation>
     </message>
     <message>
         <source>Copy URL</source>
@@ -28139,7 +28135,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Couldn&apos;t delete some files!</source>
-        <translation>一部のファイルが削除できませんでした。</translation>
+        <translation>一部のファイルを削除できませんでした。</translation>
     </message>
     <message>
         <source>Couldn&apos;t delete some files:
@@ -29826,7 +29822,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Given by the Portal team. Curators can make collections on Portal&apos;s website.</source>
-        <translation>Portalチームが渡すバッジです。キュレーターは、Portalのウェブサイトでコレクションを作れます。</translation>
+        <translation>Portalチームが付与するバッジです。キュレーターは、Portalのウェブサイトでコレクションを作れます。</translation>
     </message>
     <message>
         <source>Report a bug and help get it fixed.</source>
@@ -30024,7 +30020,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Given by the Portal team</source>
-        <translation>Portalチームから贈呈</translation>
+        <translation>Portalチームが付与</translation>
     </message>
     <message>
         <source>Ask for it here</source>
@@ -31332,7 +31328,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Doesn&apos;t fit this instance</source>
-        <translation>この起動構成には合いません</translation>
+        <translation>この起動構成には非対応</translation>
     </message>
     <message>
         <source>%1 is made for another Minecraft version or loader.</source>
@@ -36494,7 +36490,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The others are still signed in</source>
-        <translation>他はまだサインインしたままです</translation>
+        <translation>ほかの場所ではまだサインインしたままです</translation>
     </message>
     <message>
         <source>Your Portal account was not deleted</source>
@@ -36671,7 +36667,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>the site asked to slow down</source>
-        <translation>サイトから速度を落とすよう求められました</translation>
+        <translation>サイトへのアクセスが多すぎます</translation>
     </message>
     <message>
         <source>the site is having trouble</source>
@@ -36795,7 +36791,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The site asked Portal to slow down</source>
-        <translation>サイトからPortalに速度を落とすよう求められました</translation>
+        <translation>サイトへのアクセスが多すぎます</translation>
     </message>
     <message>
         <source>It usually clears up within minutes.</source>
@@ -36872,7 +36868,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked Portal to slow down.</source>
-        <translation>%1からPortalに速度を落とすよう求められました。</translation>
+        <translation>%1へのアクセスが多すぎます。</translation>
     </message>
     <message>
         <source>%1 is having trouble.</source>
@@ -38158,7 +38154,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The copy of this world can&apos;t be removed right now. Something has a file of it open.</source>
-        <translation>今はこのワールドのコピーを削除できません。何かがファイルを開いています。</translation>
+        <translation>今はこのワールドのコピーを削除できません。別のプログラムがファイルを開いています。</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached right now. This world is shared as soon as it can.</source>
@@ -39441,11 +39437,11 @@ Portalはリリースページから入手できます：%1</translation>
     </message>
     <message>
         <source>Portal was not updated</source>
-        <translation>Portalは更新されませんでした</translation>
+        <translation>Portalはアップデートされませんでした</translation>
     </message>
     <message>
         <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
-        <translation>Portalには%1のファイルを変更する権限がないため、そこでは更新できませんでした。Portalのファイルを自分のフォルダーに移動してから、もう一度更新してください。</translation>
+        <translation>Portalには%1のファイルを変更する権限がないため、そこではアップデートできませんでした。Portalのファイルを自分のフォルダーに移動してから、もう一度アップデートしてください。</translation>
     </message>
     <message>
         <source>Portal %1 has no download for this computer yet. Try again later.</source>
@@ -40868,7 +40864,7 @@ Choose your name carefully:</source>
     </message>
     <message>
         <source>Minecraft profile with name %1 already exists.</source>
-        <translation>%1の名前は既に使用されています。</translation>
+        <translation>%1という名前はすでに使用されています。</translation>
     </message>
     <message>
         <source>The name %1 is not allowed.</source>
@@ -41971,7 +41967,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>%1, a dependency of this component, is not the suggested version %2</source>
-        <translation>このコンポーネントの依存関係である%1はバージョン%2を推奨していません</translation>
+        <translation>このコンポーネントの依存関係である%1が、推奨バージョンの%2ではありません</translation>
     </message>
     <message>
         <source>%1 and %2 are known to not work together. It is recommended to remove one of them.</source>
@@ -42035,7 +42031,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>Components file %1 doesn&apos;t exist. This should never happen.</source>
-        <translation>コンポーネントファイル%1が存在しません。これは発生してはいけません。</translation>
+        <translation>コンポーネントファイル%1が存在しません。本来は起こらないはずの問題です。</translation>
     </message>
     <message>
         <source>Couldn&apos;t parse file: %1</source>
@@ -46844,7 +46840,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
-        <translation>このシステムにフォントがない言語は表示されません。Noto Sans CJK を入れると、中国語、日本語、韓国語が使えます。</translation>
+        <translation>このシステムにフォントがない言語は表示されません。Noto Sans CJKを入れると、中国語、日本語、韓国語が使えます。</translation>
     </message>
     <message>
         <source>Search languages</source>
@@ -47347,7 +47343,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>of %1 on this PC</source>
-        <translation>このPCの%1中</translation>
+        <translation>このPCのメモリ%1のうち</translation>
     </message>
     <message>
         <source>Java</source>
@@ -49264,6 +49260,10 @@ Are you sure?</source>
         <translation>マント</translation>
     </message>
     <message>
+        <source>Your old Minecraft names, and when Portal saw them change.</source>
+        <translation>以前のMinecraftの名前と、Portalが変更を確認した日です。</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>MinecraftとPortalを始めた時期</translation>
     </message>
@@ -49278,6 +49278,10 @@ Are you sure?</source>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>プロフィールのプライバシー; プロフィールを非公開にする; プロフィールを隠す; プレイ時間を見られる人</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
+        <translation>プロフィールを見られるのは自分だけです。Minecraftの名前とスキン、フォロー中の人数とフォロワーの人数は、常に公開されています。</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -49480,10 +49484,6 @@ Are you sure?</source>
         <translation>以前の名前</translation>
     </message>
     <message>
-        <source>Your old Minecraft names, and when you changed them.</source>
-        <translation>以前のMinecraftの名前と、変更した日です。</translation>
-    </message>
-    <message>
         <source>Who your friends are, and how many you have.</source>
         <translation>フレンドの一覧と人数です。</translation>
     </message>
@@ -49522,10 +49522,6 @@ Are you sure?</source>
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>プロフィールを見られるのは、Portalのフレンドだけです。</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public.</source>
-        <translation>プロフィールを見られるのは自分だけです。Minecraftの名前とスキンは、常に公開されています。</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -50909,7 +50905,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 of %2. Untick an instance to leave it out; it keeps the settings it has.</source>
-        <translation>%2中%1。チェックを外した起動構成は対象外になり、今の設定を保持します。</translation>
+        <translation>%2のうち%1個が対象です。チェックを外した起動構成は対象外になり、今の設定を保持します。</translation>
     </message>
     <message>
         <source>All instances</source>
@@ -52588,7 +52584,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No single mod stands out</source>
-        <translation>特に目立つModはありません</translation>
+        <translation>原因のModは特定できません</translation>
     </message>
     <message>
         <source>Version %1 in this pack</source>
@@ -52823,7 +52819,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>These files are sent as they are. Friends are asked before files like these are added later.</source>
-        <translation>これらのファイルはそのまま送信されます。今後このようなファイルを追加する場合は、事前にフレンドに確認されます。</translation>
+        <translation>これらのファイルはそのまま送信されます。今後このようなファイルが追加されるときは、先にフレンドに確認します。</translation>
     </message>
     <message>
         <source>These stay on your computer.</source>
@@ -53235,11 +53231,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
-        <translation>ほかの人は、自分なしでプレイを続けます。手元のコピーは、自分だけのワールドとして残すか、削除できます。</translation>
+        <translation>退出しても、ほかの人はそのままプレイを続けられます。手元のコピーは、自分だけのワールドとして残すか、削除できます。</translation>
     </message>
     <message>
         <source>The others keep playing without you. %1 can add you again.</source>
-        <translation>ほかの人は、自分なしでプレイを続けます。%1がもう一度追加できます。</translation>
+        <translation>退出しても、ほかの人はそのままプレイを続けられます。%1にもう一度追加してもらうこともできます。</translation>
     </message>
     <message>
         <source>You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can&apos;t be undone.</source>
@@ -58755,7 +58751,7 @@ Please switch to one of the following Java versions for this instance:</source>
     </message>
     <message>
         <source>Add a mod into the Minecraft jar file.</source>
-        <translation>minecraft.jarを直接編集するModを導入します。</translation>
+        <translation>Minecraftのjarファイルに直接Modを追加します。</translation>
     </message>
     <message>
         <source>Replace Minecraft.jar</source>
@@ -59886,7 +59882,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The finished copy could not get its name. Something has it open.</source>
-        <translation>完成したコピーの名前を変更できませんでした。何かが開いています。</translation>
+        <translation>完成したコピーの名前を変更できませんでした。別のプログラムが開いています。</translation>
     </message>
     <message>
         <source>There is not enough room on this drive: %1 more is needed.</source>
@@ -60002,7 +59998,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 can&apos;t be taken out of the world. Something has it open.</source>
-        <translation>%1をワールドから取り出せません。何かが開いています。</translation>
+        <translation>%1をワールドから取り出せません。別のプログラムが開いています。</translation>
     </message>
     <message>
         <source>The folder of the world can&apos;t be written to.</source>
@@ -60018,7 +60014,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 can&apos;t be put into the world. Something has it open.</source>
-        <translation>%1をワールドに入れられません。何かが開いています。</translation>
+        <translation>%1をワールドに入れられません。別のプログラムが開いています。</translation>
     </message>
 </context>
 <context>
@@ -60069,7 +60065,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The world can&apos;t be put into Minecraft&apos;s list. Something has its folder open.</source>
-        <translation>ワールドをMinecraftの一覧に入れられません。何かがフォルダーを開いています。</translation>
+        <translation>ワールドをMinecraftの一覧に入れられません。別のプログラムがフォルダーを開いています。</translation>
     </message>
     <message>
         <source>Something was changed in this world.</source>

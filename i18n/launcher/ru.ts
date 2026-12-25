@@ -81,7 +81,7 @@
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Note: you only need to set this to access private data. Read the &lt;a href=&quot;https://docs.modrinth.com/api/#authentication&quot;&gt;documentation&lt;/a&gt; for more information.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Примечание: вам нужно только установить это для доступа к частным данным. Прочтите &lt;a href=&quot;https://docs.modrinth.com/api/#authentication&quot;&gt;документацию&lt;/a&gt; для получения дополнительной информации.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Примечание: это нужно, только если вам требуется доступ к закрытым данным. Подробнее — в &lt;a href=&quot;https://docs.modrinth.com/api/#authentication&quot;&gt;документации&lt;/a&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>&amp;CurseForge</source>
@@ -101,7 +101,7 @@
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Note: you only need to set this to access private data.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Примечание: нужно только установить это для доступа к частным данным.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Примечание: это нужно, только если вам требуется доступ к закрытым данным.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Services</source>
@@ -2443,7 +2443,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Share %1 with friends</source>
-        <translation>Поделиться «%1» с друзьями</translation>
+        <translation>Поделиться с друзьями: «%1»</translation>
     </message>
     <message>
         <source>share friends send</source>
@@ -4120,7 +4120,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>The data pack format ID, as well as the Minecraft versions it was designed for.</source>
         <extracomment>The string being explained by this is in the format: ID (Lower version - Upper version)</extracomment>
-        <translation>Формат идентификатора набора данных, а также версии Minecraft для которых он был разработан.</translation>
+        <translation>Номер формата набора данных и версии Minecraft, для которых он создан.</translation>
     </message>
     <message>
         <source>Is the data pack enabled? (Only valid for ZIPs)</source>
@@ -4136,7 +4136,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>The date and time this data pack was last changed (or added).</source>
-        <translation>Дата и время когда этот набор данных был изменен (или добавлен) в последний раз.</translation>
+        <translation>Дата и время последнего изменения (или добавления) этого набора данных.</translation>
     </message>
     <message>
         <source>The size of the data pack.</source>
@@ -4155,7 +4155,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Download data packs from online mod platforms</source>
-        <translation>Скачать наборы данных с других онлайн платформ с модификациями</translation>
+        <translation>Скачать наборы данных с онлайн-платформ</translation>
     </message>
     <message>
         <source>Try to check or update all selected data packs (all data packs if none are selected)</source>
@@ -10346,12 +10346,12 @@ Are you sure you want to do this?</source>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>Не удалось обработать манифест пакета:
+        <translation>Не удалось разобрать манифест сборки:
 </translation>
     </message>
     <message>
         <source>The overrides has a path that leads to an arbitrary location (%1). This is a security risk and isn&apos;t allowed.</source>
-        <translation>Переопределения имеют путь, ведущий к произвольному расположению (%1). Это представляет собой угрозу безопасности и недопустимо.</translation>
+        <translation>В overrides есть путь, который ведёт за пределы экземпляра (%1). Это небезопасно, поэтому запрещено.</translation>
     </message>
     <message>
         <source>Could not rename the overrides folder:
@@ -10369,7 +10369,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Mysterious trailing dots removed from Minecraft version while importing pack.</source>
-        <translation>Таинственные конечные точки удалены из версии Minecraft при импорте набора.</translation>
+        <translation>При импорте сборки из версии Minecraft убраны непонятные точки в конце.</translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
@@ -10393,7 +10393,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The recommended memory of the modpack exceeds 90% of your system RAM—reducing it from %1 MiB to %2 MiB!</source>
-        <translation>Рекомендованная память для сборки превышает 90% всей оперативной памяти—уменьшаем объём с %1 МиБ до %2 МиБ!</translation>
+        <translation>Рекомендованная для сборки память превышает 90% оперативной памяти компьютера — уменьшаем её с %1 МиБ до %2 МиБ.</translation>
     </message>
     <message>
         <source>Unable to resolve mod IDs:
@@ -10448,7 +10448,7 @@ Are you sure you want to do this?</source>
     <name>FlameManagedPackPage</name>
     <message>
         <source>&lt;h1&gt;Hey there!&lt;/h1&gt;&lt;h4&gt;It seems like your Pack ID is null. This is because of a bug in older versions of the launcher.&lt;br/&gt;Unfortunately, we can&apos;t do the proper API requests without this information.&lt;br/&gt;&lt;br/&gt;So, in order for this feature to work, you will need to re-download the modpack from the built-in downloader.&lt;br/&gt;&lt;br/&gt;Don&apos;t worry though, it will ask you to update this instance instead, so you&apos;ll not lose this instance!&lt;/h4&gt;</source>
-        <translation>&lt;h1&gt;Привет!&lt;/h1&gt;&lt;h4&gt;Похоже, что у данного набора отсутствует идентификатор. Это связано с ошибкой в старых версиях лаунчера.&lt;br/&gt;К сожалению, без этой информации выполнять правильные запросы к API невозможно.&lt;br/&gt;&lt;br/&gt;Для работы этой функции необходимо повторно скачать сборку из встроенного загрузчика.&lt;br/&gt;&lt;br/&gt;Только не волнуйтесь! Вместо загрузки будет предложено обновить данный экземпляр, и он не будет потерян!&lt;/h4&gt;</translation>
+        <translation>&lt;h1&gt;Привет!&lt;/h1&gt;&lt;h4&gt;Похоже, что у этой сборки нет идентификатора. Это связано с ошибкой в старых версиях лаунчера.&lt;br/&gt;К сожалению, без этой информации выполнять правильные запросы к API невозможно.&lt;br/&gt;&lt;br/&gt;Для работы этой функции необходимо повторно скачать сборку через встроенный загрузчик.&lt;br/&gt;&lt;br/&gt;Только не волнуйтесь! Лаунчер предложит обновить этот экземпляр, так что он не пропадёт.&lt;/h4&gt;</translation>
     </message>
     <message>
         <source>%1 (Current)</source>
@@ -10784,21 +10784,21 @@ Are you sure you want to do this?</source>
         <source>Show more</source>
         <translation>Показать ещё</translation>
     </message>
-    <message>
-        <source>1 more keeps this private.</source>
-        <translation>Ещё 1 игрок скрывает это.</translation>
+    <message numerus="yes">
+        <source>%Ln more are hidden.</source>
+        <translation>
+            <numerusform>Скрыт ещё %Ln игрок.</numerusform>
+            <numerusform>Скрыто ещё %Ln игрока.</numerusform>
+            <numerusform>Скрыто ещё %Ln игроков.</numerusform>
+        </translation>
     </message>
-    <message>
-        <source>%1 more keep this private.</source>
-        <translation>Скрывают это: ещё %1.</translation>
-    </message>
-    <message>
-        <source>1 person is hidden because they keep this private.</source>
-        <translation>Не показан 1 игрок. Он скрывает эти данные.</translation>
-    </message>
-    <message>
-        <source>%1 people are hidden because they keep this private.</source>
-        <translation>Не показано игроков: %1. Они скрывают эти данные.</translation>
+    <message numerus="yes">
+        <source>%Ln people are hidden.</source>
+        <translation>
+            <numerusform>Скрыт %Ln игрок.</numerusform>
+            <numerusform>Скрыто %Ln игрока.</numerusform>
+            <numerusform>Скрыто %Ln игроков.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached, so this list can&apos;t be shown.</source>
@@ -14927,7 +14927,7 @@ Modrinth не проверяет общие экземпляры — прини�
         <source>%1 is known to conflict with %2, which is enabled on this instance. Having both enabled at the same time will likely break the instance.
 
 What would you like to do with %2?</source>
-        <translation>Известно, что %1 конфликтует с %2, который включен в этом экземпляре. Одновременное включение обоих, скорее всего, приведёт к сбою в работе экземпляра.
+        <translation>Известно, что %1 конфликтует с %2, который включён в этом экземпляре. Одновременное включение обоих, скорее всего, приведёт к сбою в работе экземпляра.
 
 Что бы вы хотели сделать с %2?</translation>
     </message>
@@ -15047,7 +15047,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>environment variables</source>
-        <translation>переменные окружения</translation>
+        <translation>переменные среды</translation>
     </message>
     <message>
         <source>a Java path of its own</source>
@@ -17591,9 +17591,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>%Ln older lines are not shown here. The log file has the rest.</source>
         <translation>
-            <numerusform>%Ln более старая строка здесь не показана. Остальное — в файле журнала.</numerusform>
-            <numerusform>%Ln более старые строки здесь не показаны. Остальное — в файле журнала.</numerusform>
-            <numerusform>%Ln более старых строк здесь не показаны. Остальное — в файле журнала.</numerusform>
+            <numerusform>Ещё %Ln более старая строка здесь не показана. Она есть в файле журнала.</numerusform>
+            <numerusform>Ещё %Ln более старые строки здесь не показаны. Они есть в файле журнала.</numerusform>
+            <numerusform>Ещё %Ln более старых строк здесь не показано. Они есть в файле журнала.</numerusform>
         </translation>
     </message>
     <message>
@@ -18697,7 +18697,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Last screenshot here: %1</source>
-        <translation>Последний снимок отсюда: %1</translation>
+        <translation>Последний снимок с этого сервера: %1</translation>
     </message>
     <message>
         <source>Kept private</source>
@@ -18726,9 +18726,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>Last screenshot here: %1. %Ln in all</source>
         <translation>
-            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
-            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
-            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний снимок с этого сервера: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний снимок с этого сервера: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний снимок с этого сервера: %1. Всего: %Ln</numerusform>
         </translation>
     </message>
     <message>
@@ -21186,7 +21186,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>If enabled, the launcher won&apos;t prompt you to choose a Java version if one is not found on startup.</source>
-        <translation>Если этот параметр включен, лаунчер не предложит вам выбрать версию Java, если она не найдена при запуске.</translation>
+        <translation>Если включить, лаунчер не предложит выбрать версию Java, когда при запуске она не найдена.</translation>
     </message>
     <message>
         <source>Skip Java setup prompt on startup</source>
@@ -21288,7 +21288,7 @@ Hover a preset to see the exact flags.</source>
         <source>The following pinned Java paths could not be found on your system. They were saved anyway, but instances needing those versions will fall back to the usual detection.
 
 %1</source>
-        <translation>В вашей системе не удалось найти следующие закреплённые пути к Java. Они всё равно были сохранены, но экземпляры, которым нужны эти версии, будут использовать обычное определение.
+        <translation>Эти закреплённые пути к Java не найдены в вашей системе. Они всё равно сохранены, но для экземпляров, которым нужны эти версии, Java будет искаться как обычно.
 
 %1</translation>
     </message>
@@ -21369,7 +21369,7 @@ You can change the Java version in the settings later.
 %1 не сможет запустить Minecraft. 
 Продолжить? 
 
-Версию Java можно будет изменить в настройке параметров позже.
+Версию Java можно будет изменить в настройках позже.
 </translation>
     </message>
     <message>
@@ -21387,7 +21387,7 @@ You can change the Java version in the settings later.
 %1 не сможет запустить Minecraft.
 Продолжить без рабочей версии Java?
 
-Версию Java можно изменить в настройке параметров позже.
+Версию Java можно изменить в настройках позже.
 </translation>
     </message>
     <message>
@@ -22572,7 +22572,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>When enabled, in addition to the downloads folder, its sub folders will also be searched when looking for resources (e.g. when looking for blocked mods on CurseForge).</source>
-        <translation>Если параметр включен, при поиске ресурсов (например, при поиске заблокированных модов на CurseForge) дополнительно будут включены подпапки из папки загрузок.</translation>
+        <translation>Если включить, ресурсы (например, заблокированные моды с CurseForge) будут искаться не только в папке загрузок, но и в её подпапках.</translation>
     </message>
     <message>
         <source>Check &amp;subfolders for blocked mods</source>
@@ -23733,7 +23733,7 @@ Reason:
     </message>
     <message>
         <source>Upload the log to the paste service configured in preferences</source>
-        <translation>Загрузить журнал на сервис хранения журналов, указанный в настройке параметров</translation>
+        <translation>Загрузить журнал на сервис, выбранный в настройках</translation>
     </message>
     <message>
         <source>Upload</source>
@@ -24261,7 +24261,7 @@ Reason:
     </message>
     <message>
         <source>Change settings.</source>
-        <translation>Изменить настройки параметров.</translation>
+        <translation>Изменить настройки.</translation>
     </message>
     <message>
         <source>Manage &amp;Skins...</source>
@@ -24657,7 +24657,7 @@ Reason:
     </message>
     <message>
         <source>Total playtime: 0s</source>
-        <translation>Общее время игры: 0с</translation>
+        <translation>Общее время игры: 0 с</translation>
     </message>
     <message>
         <source>%1 is online</source>
@@ -24885,7 +24885,7 @@ To clear the metadata cache manually, press Folders -&gt; Launcher Data, and aft
     </message>
     <message>
         <source>The selected instance is currently running and cannot be deleted. Please stop the instance before attempting to delete it.</source>
-        <translation>Выбранный экземпляр в данный момент работает и не может быть удален. Остановите работу экземпляра перед попыткой его удаления.</translation>
+        <translation>Этот экземпляр сейчас запущен, поэтому удалить его нельзя. Сначала остановите игру.</translation>
     </message>
     <message numerus="yes">
         <source> and its %n registered shortcut(s)</source>
@@ -25110,7 +25110,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>The instance updated to pack version %1 successfully.</source>
-        <translation>Экземпляр успешно обновлён до версии пакета %1.</translation>
+        <translation>Экземпляр обновлён до версии сборки %1.</translation>
     </message>
     <message>
         <source>Update Failed</source>
@@ -25118,7 +25118,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>The instance failed to update to pack version %1. Please check launcher logs for more information.</source>
-        <translation>Не удалось обновить экземпляр до версии пакета %1. Проверьте журналы запуска для получения дополнительной информации.</translation>
+        <translation>Не удалось обновить экземпляр до версии сборки %1. Подробности — в журналах лаунчера.</translation>
     </message>
     <message>
         <source>Update from URL</source>
@@ -25328,7 +25328,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft Java profile response could not be parsed</source>
-        <translation>Не удалось получить ответ профиля Minecraft Java</translation>
+        <translation>Не удалось разобрать ответ с профилем Minecraft Java</translation>
     </message>
     <message>
         <source>Got Minecraft profile</source>
@@ -25395,7 +25395,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>When the game crashes, show the console window</source>
-        <translation>Отображать окно консоли при возникновении сбоя игры</translation>
+        <translation>Показывать окно консоли, когда игра вылетает</translation>
     </message>
     <message>
         <source>When the game quits, hide the console window</source>
@@ -25549,7 +25549,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Use system installation of SDL</source>
-        <translation>Использовать системную установку SDL</translation>
+        <translation>Использовать SDL, установленный в системе</translation>
     </message>
     <message>
         <source>&amp;SDL library path:</source>
@@ -25569,7 +25569,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable MangoHud&apos;s advanced performance overlay.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Включить улучшенный оверлей производительности MangoHud.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Включить расширенный оверлей производительности MangoHud.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Enable MangoHud</source>
@@ -25597,7 +25597,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Environment Variables</source>
-        <translation>Переменные окружения</translation>
+        <translation>Переменные среды</translation>
     </message>
     <message>
         <source>Shows the pack you are playing and for how long in your Discord status. Requires Discord running on this PC.</source>
@@ -25937,7 +25937,7 @@ This may be permanent.</source>
     </message>
     <message>
         <source>Is the mod enabled?</source>
-        <translation>Мод включен?</translation>
+        <translation>Мод включён?</translation>
     </message>
     <message>
         <source>The name of the mod.</source>
@@ -26013,7 +26013,7 @@ This may be permanent.</source>
         <source>%n mod(s) will be enabled
 </source>
         <translation>
-            <numerusform>%n мод будет включен
+            <numerusform>%n мод будет включён
 </numerusform>
             <numerusform>%n мода будет включено
 </numerusform>
@@ -26056,7 +26056,7 @@ Ignoring them may break the game.</source>
     </message>
     <message>
         <source>Download mods from online mod platforms</source>
-        <translation>Скачать моды с онлайн платформ</translation>
+        <translation>Скачать моды с онлайн-платформ</translation>
     </message>
     <message>
         <source>Try to check or update all selected mods (all mods if none are selected)</source>
@@ -26203,8 +26203,8 @@ Are you sure you want to do this?</source>
     <message>
         <source>The mods you are trying to delete are required by %1 mods.
 Do you want to disable them?</source>
-        <translation>Моды которые вы пытаетесь удалить необходимы для %1 модов.
-Вы хотите отключить их?</translation>
+        <translation>Моды, которые вы хотите удалить, нужны другим модам (%1).
+Отключить эти моды?</translation>
     </message>
     <message>
         <source>The following mods depend on the mod(s) you want to remove:</source>
@@ -26505,7 +26505,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>The file &apos;%1&apos; is missing a download link. This is invalid in the pack format.</source>
-        <translation>У файла «%1» отсутствует ссылка для скачивания. Это недопустимо в пакетном формате.</translation>
+        <translation>У файла «%1» нет ссылки для скачивания. Формат сборки этого не допускает.</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -26916,11 +26916,11 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The owner uploaded it, and nobody else has checked it.</source>
-        <translation>Его загрузил владелец, и больше никто его не проверял.</translation>
+        <translation>Его добавил владелец, и больше никто его не проверял.</translation>
     </message>
     <message>
         <source>The owner uploaded them, and nobody else has checked them.</source>
-        <translation>Их загрузил владелец, и больше никто их не проверял.</translation>
+        <translation>Их добавил владелец, и больше никто их не проверял.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln config files are included. Nobody has checked those either.</source>
@@ -27094,7 +27094,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Uploading %1 failed: %2</source>
-        <translation>Не удалось загрузить %1: %2</translation>
+        <translation>Не удалось отправить %1: %2</translation>
     </message>
     <message>
         <source>Could not build the config bundle.</source>
@@ -27102,7 +27102,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Uploading %1 of %2 files…</source>
-        <translation>Загрузка файлов: %1 из %2…</translation>
+        <translation>Отправка файлов: %1 из %2…</translation>
     </message>
     <message>
         <source>Optimizing %1…</source>
@@ -27110,7 +27110,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Uploading the instance icon…</source>
-        <translation>Загрузка значка экземпляра…</translation>
+        <translation>Отправка значка экземпляра…</translation>
     </message>
     <message>
         <source>Pushed version %1.</source>
@@ -27136,8 +27136,8 @@ Takes effect with your next push.</source>
         <source>%Ln files that are too big or not config files</source>
         <translation>
             <numerusform>%Ln файл, слишком большой или не относящийся к конфигурации</numerusform>
-            <numerusform>%Ln файла, слишком большие или не относящиеся к конфигурации</numerusform>
-            <numerusform>%Ln файлов, слишком большие или не относящиеся к конфигурации</numerusform>
+            <numerusform>%Ln файла, слишком больших или не относящихся к конфигурации</numerusform>
+            <numerusform>%Ln файлов, слишком больших или не относящихся к конфигурации</numerusform>
         </translation>
     </message>
 </context>
@@ -27185,7 +27185,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The owner&apos;s latest push is still uploading - keeping the current version.</source>
-        <translation>Последняя публикация владельца ещё загружается — остаётся текущая версия.</translation>
+        <translation>Владелец ещё отправляет последнее обновление — остаётся текущая версия.</translation>
     </message>
     <message>
         <source>Shared pack is up to date.</source>
@@ -27494,7 +27494,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Shrink resource packs before uploading</source>
-        <translation>Сжимать наборы ресурсов перед загрузкой</translation>
+        <translation>Сжимать наборы ресурсов перед отправкой</translation>
     </message>
     <message>
         <source>Repacks resource packs so friends download less, typically around 40% smaller.
@@ -27714,7 +27714,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Stop sharing &quot;%1&quot;? Your friends will lose access to updates.</source>
-        <translation>Перестать делиться «%1»? Друзья больше не будут получать обновления.</translation>
+        <translation>Перестать делиться сборкой «%1»? Друзья больше не будут получать обновления.</translation>
     </message>
     <message>
         <source>Modrinth would not delete this shared pack. It has probably been deleted already, or it belongs to another account.</source>
@@ -27905,18 +27905,18 @@ Your own files are never modified.</source>
         <source>Request Rate Limited for %n second(s): Retry After %1</source>
         <comment>seconds</comment>
         <translation>
-            <numerusform>Ограничение скорости запросов на %n секунду: Повторная попытка через %1</numerusform>
-            <numerusform>Ограничение скорости запросов на %n секунды: Повторная попытка через %1</numerusform>
-            <numerusform>Ограничение скорости запросов на %n секунд: Повторная попытка через %1</numerusform>
+            <numerusform>Слишком много запросов: пауза %n секунда. Повтор через %1</numerusform>
+            <numerusform>Слишком много запросов: пауза %n секунды. Повтор через %1</numerusform>
+            <numerusform>Слишком много запросов: пауза %n секунд. Повтор через %1</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Rate Limited: Waiting %n second(s)</source>
         <comment>seconds</comment>
         <translation>
-            <numerusform>Ограничение скорости: Ожидание %n секунда</numerusform>
-            <numerusform>Ограничение скорости: Ожидание %n секунды</numerusform>
-            <numerusform>Ограничение скорости: Ожидание %n секунд</numerusform>
+            <numerusform>Слишком много запросов. Ждём %n секунду</numerusform>
+            <numerusform>Слишком много запросов. Ждём %n секунды</numerusform>
+            <numerusform>Слишком много запросов. Ждём %n секунд</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -28469,7 +28469,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Upload the log to the paste service configured in preferences</source>
-        <translation>Загрузить журнал на сервис хранения журналов, указанный в настройке параметров</translation>
+        <translation>Загрузить журнал на сервис, выбранный в настройках</translation>
     </message>
     <message>
         <source>&amp;Upload</source>
@@ -29132,9 +29132,9 @@ Are you sure?</source>
     <message numerus="yes">
         <source>You changed %Ln things here yourself. They&apos;re sent in the same version as the changes you accept.</source>
         <translation>
-            <numerusform>Вы и сами изменили здесь %Ln вещь. Она выйдет в одной версии с изменениями, которые вы примете.</numerusform>
-            <numerusform>Вы и сами изменили здесь %Ln вещи. Они выйдут в одной версии с изменениями, которые вы примете.</numerusform>
-            <numerusform>Вы и сами изменили здесь %Ln вещей. Они выйдут в одной версии с изменениями, которые вы примете.</numerusform>
+            <numerusform>Вы и сами внесли здесь %Ln изменение. Оно выйдет в одной версии с изменениями, которые вы примете.</numerusform>
+            <numerusform>Вы и сами внесли здесь %Ln изменения. Они выйдут в одной версии с изменениями, которые вы примете.</numerusform>
+            <numerusform>Вы и сами внесли здесь %Ln изменений. Они выйдут в одной версии с изменениями, которые вы примете.</numerusform>
         </translation>
     </message>
     <message>
@@ -29179,7 +29179,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing has changed since you started managing it together. From now on, every version shows who changed what.</source>
-        <translation>С тех пор как вы управляете сборкой вместе, ничего не изменилось. Теперь у каждой версии будет видно, кто что изменил.</translation>
+        <translation>С тех пор как вы начали управлять сборкой вместе, ничего не изменилось. Теперь у каждой версии будет видно, кто что изменил.</translation>
     </message>
     <message>
         <source>A test is a separate instance of the pack, with your settings and without your worlds. Only people who press Try it get it.</source>
@@ -29475,7 +29475,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You are on version %1. A newer one is still being uploaded.</source>
-        <translation>Ваша версия — %1. Владелец ещё загружает более новую.</translation>
+        <translation>Ваша версия — %1. Владелец ещё отправляет более новую.</translation>
     </message>
     <message>
         <source>Shared by %1. You are on version %2.</source>
@@ -29902,7 +29902,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The default paste service has changed to mclo.gs, please choose what you want to do with your settings.</source>
-        <translation>Сервис вставки журналов по умолчанию изменился на mclo.gs, выберите необходимое действие для настройки параметров.</translation>
+        <translation>Сервис для журналов по умолчанию теперь mclo.gs. Выберите, что сделать с вашими настройками.</translation>
     </message>
     <message>
         <source>Use new default service</source>
@@ -30036,7 +30036,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from London to Paris</source>
-        <translation>От Лондона до Парижа, раз: %1</translation>
+        <translation>От Лондона до Парижа ×%1</translation>
     </message>
     <message>
         <source>Farther than from London to Paris</source>
@@ -30052,7 +30052,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from Paris to Berlin</source>
-        <translation>От Парижа до Берлина, раз: %1</translation>
+        <translation>От Парижа до Берлина ×%1</translation>
     </message>
     <message>
         <source>Farther than from Paris to Berlin</source>
@@ -30068,7 +30068,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from Berlin to Rome</source>
-        <translation>От Берлина до Рима, раз: %1</translation>
+        <translation>От Берлина до Рима ×%1</translation>
     </message>
     <message>
         <source>Farther than from Berlin to Rome</source>
@@ -30084,7 +30084,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from New York to Los Angeles</source>
-        <translation>От Нью-Йорка до Лос-Анджелеса, раз: %1</translation>
+        <translation>От Нью-Йорка до Лос-Анджелеса ×%1</translation>
     </message>
     <message>
         <source>Farther than from New York to Los Angeles</source>
@@ -30100,7 +30100,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times from London to Tokyo</source>
-        <translation>От Лондона до Токио, раз: %1</translation>
+        <translation>От Лондона до Токио ×%1</translation>
     </message>
     <message>
         <source>Farther than from London to Tokyo</source>
@@ -30112,7 +30112,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times around the Earth</source>
-        <translation>Вокруг Земли, раз: %1</translation>
+        <translation>Вокруг Земли ×%1</translation>
     </message>
     <message>
         <source>From here to the Moon</source>
@@ -30124,7 +30124,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 times to the Moon</source>
-        <translation>До Луны, раз: %1</translation>
+        <translation>До Луны ×%1</translation>
     </message>
     <message>
         <source>Farther than from here to the Moon</source>
@@ -30912,9 +30912,9 @@ Are you sure?</source>
     <message numerus="yes">
         <source>The update changes %Ln things in all.</source>
         <translation>
-            <numerusform>Всего обновление меняет %Ln вещь.</numerusform>
-            <numerusform>Всего обновление меняет %Ln вещи.</numerusform>
-            <numerusform>Всего обновление меняет %Ln вещей.</numerusform>
+            <numerusform>Всего в обновлении %Ln изменение.</numerusform>
+            <numerusform>Всего в обновлении %Ln изменения.</numerusform>
+            <numerusform>Всего в обновлении %Ln изменений.</numerusform>
         </translation>
     </message>
     <message>
@@ -33496,7 +33496,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 needs %2, which was off in that test, so the test didn&apos;t count. They&apos;ll be tested together from now on.</source>
-        <translation>%1 нужен %2, а в той проверке он был отключён, поэтому она не засчитана. Теперь они будут проверяться вместе.</translation>
+        <translation>Моду %1 нужен %2, а в той проверке он был отключён, поэтому она не засчитана. Теперь они будут проверяться вместе.</translation>
     </message>
     <message>
         <source>That answer could not be saved in the instance folder. You can go on, but if Portal closes now, you&apos;ll have to answer it again.</source>
@@ -38881,7 +38881,7 @@ Are you sure?</source>
     <name>PortalAccount::Service</name>
     <message>
         <source>Minecraft&apos;s sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself.</source>
-        <translation>Не удалось связаться со входом Minecraft, поэтому Portal пока не знает, кто вы. Он повторит попытку сам.</translation>
+        <translation>Сервис входа Minecraft не отвечает, поэтому Portal пока не знает, кто вы. Он сам попробует снова.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in could not be checked just now, so Portal cannot tell who you are yet. It tries again by itself.</source>
@@ -39405,7 +39405,7 @@ Are you sure?</source>
     <name>PortalUpdateNotice</name>
     <message>
         <source>Portal %1 had trouble opening after the update</source>
-        <translation>Portal %1 с трудом открылся после обновления</translation>
+        <translation>После обновления Portal %1 запустился с трудом</translation>
     </message>
     <message>
         <source>Ready to go back to %1</source>
@@ -40200,11 +40200,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <name>PrivateServers::Store</name>
     <message>
         <source>The list of servers you keep private could not be read (%1). Until it can be, no server leaves this PC.</source>
-        <translation>Не удалось прочитать список приватных серверов (%1). Пока он не прочитан, ни один сервер не покинет этот ПК.</translation>
+        <translation>Не удалось прочитать список приватных серверов (%1). Пока он не прочитан, данные о серверах с этого ПК не отправляются.</translation>
     </message>
     <message>
         <source>The list of servers you keep private is damaged. No server leaves this PC until you choose again which ones to keep private.</source>
-        <translation>Список приватных серверов повреждён. Ни один сервер не покинет этот ПК, пока вы снова не выберете, какие из них приватные.</translation>
+        <translation>Список приватных серверов повреждён. Данные о серверах с этого ПК не отправляются, пока вы снова не выберете, какие из них приватные.</translation>
     </message>
     <message>
         <source>That is no server address.</source>
@@ -41812,7 +41812,7 @@ HTTP Status: %2</source>
     </message>
     <message>
         <source>invalid or incomplete deflate data</source>
-        <translation>неверные или неполные данные для сжатия</translation>
+        <translation>неверные или неполные данные deflate</translation>
     </message>
     <message>
         <source>out of memory</source>
@@ -41961,7 +41961,7 @@ Would you like to remove those existing saves as part of this update?</source>
 There are dedicated boxes for these in the settings (Java tab, in the Memory group at the top).
 This message will be displayed until you remove them from the JVM arguments.</source>
         <translation>Выполнена попытка вручную задать параметр памяти JVM (с помощью «-XX:PermSize», «-XX-MaxHeapSize», «-XX:InitialHeapSize», «-Xmx» или «-Xms»).
-В настройке параметров для них имеются выделенные поля (вкладка Java, в группе «Память» вверху).
+В настройках для них есть отдельные поля (вкладка Java, в группе «Память» вверху).
 Данное сообщение будет отображаться до тех пор, пока не будут удалены соответствующие аргументы JVM.</translation>
     </message>
     <message>
@@ -46145,15 +46145,15 @@ This is permanent and the servers will be gone from your list forever (A LONG TI
 Are you sure?</source>
         <translation>
             <numerusform>Вы собираетесь удалить %n выбранный сервер.
-Это действие необратимо, и сервера исчезнут из вашего списка навсегда (ОЧЕНЬ НАДОЛГО).
+Это действие необратимо, и он исчезнет из вашего списка навсегда (ОЧЕНЬ НАДОЛГО).
 
 Вы уверены?</numerusform>
             <numerusform>Вы собираетесь удалить %n выбранных сервера.
-Это действие необратимо, и сервера исчезнут из вашего списка навсегда (ОЧЕНЬ НАДОЛГО).
+Это действие необратимо, и серверы исчезнут из вашего списка навсегда (ОЧЕНЬ НАДОЛГО).
 
 Вы уверены?</numerusform>
             <numerusform>Вы собираетесь удалить %n выбранных серверов.
-Это действие необратимо, и сервера исчезнут из вашего списка навсегда (ОЧЕНЬ НАДОЛГО).
+Это действие необратимо, и серверы исчезнут из вашего списка навсегда (ОЧЕНЬ НАДОЛГО).
 
 Вы уверены?</numerusform>
         </translation>
@@ -47508,7 +47508,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal %1 had trouble opening after the update</source>
-        <translation>Portal %1 с трудом открылся после обновления</translation>
+        <translation>После обновления Portal %1 запустился с трудом</translation>
     </message>
     <message>
         <source>Ready to go back to %1</source>
@@ -48415,7 +48415,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The oldest lines make room for new ones.</source>
-        <translation>Самые старые строки освобождают место новым.</translation>
+        <translation>Новые строки вытесняют самые старые.</translation>
     </message>
     <message>
         <source>Commands around a launch</source>
@@ -49152,7 +49152,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal keeps a copy of the game started and waiting at the title screen, so Play opens it straight away.</source>
-        <translation>Portal держит запущенную копию игры, которая ждёт на титульном экране, поэтому «Играть» открывает её сразу.</translation>
+        <translation>Portal держит запущенную копию игры, которая ждёт в главном меню, поэтому «Играть» открывает её сразу.</translation>
     </message>
     <message>
         <source>Uses about %1 while waiting</source>
@@ -49288,7 +49288,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Make an instance first, then Portal can measure what the boost does for it.</source>
-        <translation>Сначала создайте экземпляр, и тогда Portal сможет измерить, что ускорение даёт для него.</translation>
+        <translation>Сначала создайте экземпляр, и Portal сможет измерить, что ему даёт ускорение.</translation>
     </message>
     <message>
         <source>Measure again</source>
@@ -49898,6 +49898,10 @@ Are you sure?</source>
         <translation>Плащи</translation>
     </message>
     <message>
+        <source>Your old Minecraft names, and when Portal saw them change.</source>
+        <translation>Ваши прежние имена в Minecraft и когда Portal заметил смену.</translation>
+    </message>
+    <message>
         <source>When you joined Minecraft and Portal</source>
         <translation>Когда вы пришли в Minecraft и Portal</translation>
     </message>
@@ -49912,6 +49916,10 @@ Are you sure?</source>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
         <translation>конфиденциальность профиля; сделать мой профиль закрытым; скрыть мой профиль; кто видит мои часы</translation>
+    </message>
+    <message>
+        <source>Only you can see your profile. Your Minecraft name and skin are always public, and so is how many people you follow and how many follow you.</source>
+        <translation>Ваш профиль видите только вы. Имя и скин в Minecraft всегда видны всем, как и число ваших подписок и подписчиков.</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -50114,10 +50122,6 @@ Are you sure?</source>
         <translation>Прежние имена</translation>
     </message>
     <message>
-        <source>Your old Minecraft names, and when you changed them.</source>
-        <translation>Ваши прежние имена в Minecraft и когда вы их сменили.</translation>
-    </message>
-    <message>
         <source>Who your friends are, and how many you have.</source>
         <translation>Кто ваши друзья и сколько их.</translation>
     </message>
@@ -50156,10 +50160,6 @@ Are you sure?</source>
     <message>
         <source>Only your friends on Portal can see your profile.</source>
         <translation>Ваш профиль видят только ваши друзья в Portal.</translation>
-    </message>
-    <message>
-        <source>Only you can see your profile. Your Minecraft name and skin are always public.</source>
-        <translation>Ваш профиль видите только вы. Имя и скин в Minecraft всегда видны всем.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -51587,11 +51587,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Whatever you changed most recently wins. Right now that is %1.</source>
-        <translation>Побеждает то, что вы изменили последним. Сейчас это «%1».</translation>
+        <translation>Главнее то, что вы изменили последним. Сейчас это «%1».</translation>
     </message>
     <message>
         <source>Whatever you changed most recently wins.</source>
-        <translation>Побеждает то, что вы изменили последним.</translation>
+        <translation>Главнее то, что вы изменили последним.</translation>
     </message>
     <message>
         <source>Settings always come from one instance. Changes you make in any other instance are replaced at the next sync.</source>
@@ -52761,7 +52761,7 @@ Are you sure?</source>
     <name>ShareDialog</name>
     <message>
         <source>Another instance is still uploading</source>
-        <translation>Другой экземпляр ещё загружается</translation>
+        <translation>Другой экземпляр ещё отправляется</translation>
     </message>
     <message>
         <source>Share this one when that upload is done.</source>
@@ -52773,7 +52773,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Stop sharing %1?</source>
-        <translation>Перестать делиться «%1»?</translation>
+        <translation>Перестать делиться сборкой «%1»?</translation>
     </message>
     <message>
         <source>Share %1</source>
@@ -52857,7 +52857,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Stopped sharing %1</source>
-        <translation>Вы больше не делитесь «%1»</translation>
+        <translation>Вы больше не делитесь сборкой «%1»</translation>
     </message>
     <message>
         <source>Members keep their copy. It no longer updates.</source>
@@ -53074,7 +53074,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Not on version %1 yet</source>
-        <translation>Ещё не на версии %1</translation>
+        <translation>Версия %1 ещё не установлена</translation>
     </message>
     <message>
         <source>Nothing to report</source>
@@ -53539,7 +53539,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>These files are sent as they are. Friends are asked before files like these are added later.</source>
-        <translation>Эти файлы отправляются как есть. Прежде чем позже добавить такие файлы, у друзей спросят разрешения.</translation>
+        <translation>Эти файлы отправляются как есть. Если позже добавятся такие же, друзей сначала спросят.</translation>
     </message>
     <message>
         <source>These stay on your computer.</source>
@@ -53596,9 +53596,9 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln other files are uploaded</source>
         <translation>
-            <numerusform>Загружается %Ln другой файл</numerusform>
-            <numerusform>Загружаются %Ln других файла</numerusform>
-            <numerusform>Загружаются %Ln других файлов</numerusform>
+            <numerusform>Отправляется %Ln другой файл</numerusform>
+            <numerusform>Отправляются %Ln других файла</numerusform>
+            <numerusform>Отправляются %Ln других файлов</numerusform>
         </translation>
     </message>
     <message>
@@ -53689,7 +53689,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing is shared yet. Try again sends the files again.</source>
-        <translation>Пока ничем не поделились. «Повторить» отправит файлы снова.</translation>
+        <translation>Пока ничего не отправлено. «Повторить» отправит файлы снова.</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -53713,14 +53713,14 @@ Are you sure?</source>
     </message>
     <message>
         <source>Cancel upload</source>
-        <translation>Отменить загрузку</translation>
+        <translation>Отменить отправку</translation>
     </message>
     <message numerus="yes">
         <source>Uploading %Ln files</source>
         <translation>
-            <numerusform>Загружаем %Ln файл</numerusform>
-            <numerusform>Загружаем %Ln файла</numerusform>
-            <numerusform>Загружаем %Ln файлов</numerusform>
+            <numerusform>Отправляем %Ln файл</numerusform>
+            <numerusform>Отправляем %Ln файла</numerusform>
+            <numerusform>Отправляем %Ln файлов</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -53999,7 +53999,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Stop sharing %1?</source>
-        <translation>Перестать делиться «%1»?</translation>
+        <translation>Перестать делиться миром «%1»?</translation>
     </message>
     <message>
         <source>Stop sharing</source>
@@ -58763,7 +58763,7 @@ inheritsFrom отсутствует</translation>
     </message>
     <message>
         <source>Is the texture pack enabled?</source>
-        <translation>Включён ли набор ресурсов?</translation>
+        <translation>Включён ли набор текстур?</translation>
     </message>
     <message>
         <source>The name of the texture pack.</source>
@@ -59501,7 +59501,7 @@ Please switch to one of the following Java versions for this instance:</source>
     </message>
     <message>
         <source>Go to instance Java settings to change your Java version or disable the Java compatibility check if you know what you&apos;re doing.</source>
-        <translation>Перейдите в раздел настройки параметров Java для экземпляра, чтобы изменить версию Java или отключить проверку совместимости, если вы уверены в своих действиях.</translation>
+        <translation>Откройте настройки Java этого экземпляра, чтобы сменить версию Java, или отключите проверку совместимости, если знаете, что делаете.</translation>
     </message>
     <message>
         <source>Incompatible Java major version</source>
@@ -60740,7 +60740,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The finished copy could not get its name. Something has it open.</source>
-        <translation>Готовой копии не удалось дать имя: она чем-то открыта.</translation>
+        <translation>Не удалось переименовать готовую копию: она открыта в другой программе.</translation>
     </message>
     <message>
         <source>There is not enough room on this drive: %1 more is needed.</source>
@@ -60748,7 +60748,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The list of the world&apos;s files makes no sense.</source>
-        <translation>В списке файлов мира какая-то бессмыслица.</translation>
+        <translation>Список файлов мира содержит ошибки.</translation>
     </message>
     <message>
         <source>The list of the world&apos;s files can&apos;t be read.</source>
@@ -60816,7 +60816,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What the world says about itself (level.dat) can&apos;t be read.</source>
-        <translation>Не удаётся прочитать, что мир сообщает о себе (level.dat).</translation>
+        <translation>Не удаётся прочитать данные мира (level.dat).</translation>
     </message>
     <message>
         <source>%1 was in the world before and is gone.</source>
@@ -62123,7 +62123,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>One at a time, so the game has the PC to itself.</source>
-        <translation>По одному, чтобы весь ПК достался игре.</translation>
+        <translation>По одному, чтобы ничто не мешало игре на этом ПК.</translation>
     </message>
     <message>
         <source>Looking for a newer version of the pack</source>
@@ -62735,9 +62735,9 @@ Do you wish to proceed?</source>
         <source>This Microsoft account is underaged and is not linked to a family.
 
 Please set up your account according to %1.</source>
-        <translation>Данная учётная запись Microsoft ниже требуемого возраста и не привязана к семье.
+        <translation>Это детская учётная запись Microsoft, и она не добавлена в семейную группу.
 
-Настройте учётную запись в соответствии с %1.</translation>
+Настройте её по инструкции: %1.</translation>
     </message>
     <message>
         <source>This Microsoft account requires proof of age to play. Please login to %1 to provide proof of age.</source>
