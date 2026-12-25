@@ -83,6 +83,14 @@ Item {
         x: !bar.fits || width <= bar.width || !open ? 0 : Math.max(bar.width - width, Math.min(0, Math.round((bar.width - open.width) / 2 - open.x)))
         height: parent.height
         spacing: 4
+        // Made one by one while the page loads, and not in order: they are shown once all of them are there.
+        opacity: {
+            for (let i = 0; repeater.made >= 0 && i < repeater.count; i++) {
+                if (!repeater.itemAt(i))
+                    return 0
+            }
+            return 1
+        }
 
         Repeater {
             id: repeater

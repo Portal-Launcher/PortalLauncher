@@ -69,6 +69,8 @@ Item {
     // The whole way down, and how much of it is behind.
     readonly property real whole: textRoom + room
     readonly property real at: browser.scrollPosition.y + past
+    readonly property bool beyond: past > 0
+    onBeyondChanged: browser.runJavaScript("window.portalAtEnd = " + beyond + (beyond ? "; window.scrollTo({ top: 1e7, behavior: 'instant' })" : ""), WebEngineScript.ApplicationWorld)
     onRoomChanged: {
         goal = Math.min(goal, room)
         past = Math.min(past, room)
@@ -189,7 +191,9 @@ Item {
                 + "const ready = () => { document.title = 'portal-ready:' + article.dataset.key; };"
                 + "requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(ready, 150);"
                 // How tall it is, each time a picture or a wider window changes that; not before it was said to be ready.
-                + "setTimeout(() => new ResizeObserver(() => { document.title = 'portal-size:' + Math.ceil(article.getBoundingClientRect().height) + ':' + article.dataset.key; }).observe(article), 160);"
+                // While what comes after the text is in sight, the text stays at its end, however it is laid out anew.
+                + "const keep = () => { if (window.portalAtEnd) window.scrollTo({ top: 1e7, behavior: 'instant' }); }; window.addEventListener('resize', keep);"
+                + "setTimeout(() => new ResizeObserver(() => { keep(); document.title = 'portal-size:' + Math.ceil(article.getBoundingClientRect().height) + ':' + article.dataset.key; }).observe(article), 160);"
                 + "const fit = img => { if (img.naturalWidth > 0 && img.getBoundingClientRect().width > img.naturalWidth) { img.style.width = img.naturalWidth + 'px'; img.style.height = 'auto'; } };"
                 + "article.querySelectorAll('img').forEach(img => { if (img.complete) fit(img); else img.addEventListener('load', () => fit(img)); });"
                 + "article.addEventListener('click', event => { const img = event.target.closest('img');"
