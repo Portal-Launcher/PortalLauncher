@@ -350,7 +350,6 @@ Item {
             said: place.page.names
             current: place.who
             since: place.page.facts.nameSince || 0
-            byMonth: place.page.stranger
             told: place.page.shown
             changing: place.mineToChange
         }

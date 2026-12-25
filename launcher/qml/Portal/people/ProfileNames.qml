@@ -14,7 +14,6 @@ ProfileSection {
     property var said: []              // [{ name, until }] from the service
     property string current
     property real since: 0              // when they changed to the name they have now, 0 when nobody knows
-    property bool byMonth: false       // a stranger is told the month only
     property int few: 0
     property bool changing: false
 
@@ -76,7 +75,7 @@ ProfileSection {
                 anchors.verticalCenter: parent.verticalCenter
                 // The day they changed to it. The first name of an account has none that anybody knows.
                 text: row.modelData.off ? qsTr("Hidden")
-                    : row.modelData.since > 0 ? (section.byMonth ? PeopleWords.month(row.modelData.since) : PeopleWords.day(row.modelData.since))
+                    : row.modelData.since > 0 ? PeopleWords.day(row.modelData.since)
                     : !row.modelData.said && row.modelData.until > 0 ? qsTr("Seen on this PC %1").arg(PeopleWords.day(row.modelData.until)) : ""
                 Accessible.name: row.modelData.since > 0 ? qsTr("Changed to this name: %1").arg(text) : text
                 horizontalAlignment: Text.AlignRight
