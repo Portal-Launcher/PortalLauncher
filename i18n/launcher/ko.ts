@@ -10959,6 +10959,22 @@ Are you sure you want to do this?</source>
         <translation>새 소식이 없어요.</translation>
     </message>
     <message>
+        <source>%1 has a new skin</source>
+        <translation>%1 님이 새 스킨을 입었어요</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 님이 %2을(를) 추천해요</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 님이 %2을(를) 추천하지 않아요</translation>
+    </message>
+    <message>
+        <source>%1 commented on your profile</source>
+        <translation>%1 님이 내 프로필에 댓글을 남겼어요</translation>
+    </message>
+    <message>
         <source>Has a new skin</source>
         <translation>새 스킨을 입었어요</translation>
     </message>
@@ -11015,8 +11031,16 @@ Are you sure you want to do this?</source>
         <translation>친구에게 세계가 공개되어 있어요</translation>
     </message>
     <message>
+        <source>Their world is open. If you need their mods, Portal offers to install them.</source>
+        <translation>월드가 열려 있어요. 필요한 모드가 있으면 Portal이 설치를 제안해요.</translation>
+    </message>
+    <message>
         <source>In their own world. You can ask to join.</source>
         <translation>자기 세계에 있어요. 참가를 요청할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>You can ask to join. If you need their mods, Portal offers to install them.</source>
+        <translation>참가를 요청할 수 있어요. 필요한 모드가 있으면 Portal이 설치를 제안해요.</translation>
     </message>
     <message>
         <source>You last played %1 together.</source>
@@ -21918,37 +21942,6 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     <message>
         <source>Use system regional standards</source>
         <translation>시스템 지역 표준 사용</translation>
-    </message>
-</context>
-<context>
-    <name>LatelyShelf</name>
-    <message>
-        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
-        <translation>지금은 Portal에 연결할 수 없어요. 다시 연결되면 불러와요.</translation>
-    </message>
-    <message>
-        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
-        <translation>새 소식이 없어요. 친구가 새 스킨을 입거나 무언가를 추천하면 여기에 나타나요.</translation>
-    </message>
-    <message>
-        <source>%1 has a new skin</source>
-        <translation>%1 님이 새 스킨을 입었어요</translation>
-    </message>
-    <message>
-        <source>%1 recommends %2</source>
-        <translation>%1 님이 %2을(를) 추천해요</translation>
-    </message>
-    <message>
-        <source>%1 doesn&apos;t recommend %2</source>
-        <translation>%1 님이 %2을(를) 추천하지 않아요</translation>
-    </message>
-    <message>
-        <source>%1 commented on your profile</source>
-        <translation>%1 님이 내 프로필에 댓글을 남겼어요</translation>
-    </message>
-    <message>
-        <source>Show more</source>
-        <translation>더 보기</translation>
     </message>
 </context>
 <context>

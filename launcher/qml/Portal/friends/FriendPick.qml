@@ -134,7 +134,7 @@ Item {
             visible: row.favorite
             name: "star"
             size: 12
-            color: Theme.accentText
+            color: pick.chosen ? Theme.mix(Theme.accentText, Theme.text, 0.3) : Theme.accentText
         }
         Icon {
             visible: row.bell

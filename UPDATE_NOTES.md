@@ -54,6 +54,7 @@ After 2.3.1.
   wear in that pack.
 - Under it is what the two of you share: packs you both have with the hours of each, when you last played together, friends
   you have in common, and what they did lately. "All friends" shows everybody's activity.
+- Longer hints next to a button take a few short lines instead of one across the window, and an invite to a world names the pack.
 - Friends in the list say "Can join" or "Can ask" when you can get into their world.
 - Without friends yet, the Friends page shows how to add one and copies the link to your profile.
 - **Clearer words everywhere.** About 1,900 texts in the launcher and on the website were rewritten to be shorter and

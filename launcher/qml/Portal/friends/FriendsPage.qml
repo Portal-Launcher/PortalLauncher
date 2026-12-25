@@ -20,7 +20,7 @@ Item {
     // The list is as wide as a name and what they play need, whatever the window.
     readonly property real listWidth: snug ? Math.max(248, Math.min(284, usable * 0.36)) : 324
     readonly property real sideX: gutter + listWidth + gap
-    readonly property real sideWidth: Math.min(1180, width - gutter - sideX)
+    readonly property real sideWidth: Math.min(1500, width - gutter - sideX)
     readonly property int leadHeight: Math.round(Math.max(290, Math.min(460, Math.min(height * 0.5, sideWidth * 0.56))))
     readonly property bool hasFriends: Friends.count > 0
     // True while the list is driven from the keyboard; shows the focus ring.
@@ -710,7 +710,7 @@ Item {
         id: header
         x: page.gutter
         width: page.listWidth
-        height: search.y + search.height + (labels.visible ? 46 : 10)
+        height: (search.visible ? search.y + search.height : search.y - 10) + (labels.visible ? 46 : 10)
         z: 2
         visible: Friends.signedIn && !page.covered
 
@@ -758,6 +758,8 @@ Item {
         SearchField {
             id: search
             objectName: "friendSearch"
+            // Nobody to search yet. With friends through Portal it finds any player.
+            visible: page.portal || page.hasFriends
             y: 72
             width: parent.width
             placeholderText: page.portal ? qsTr("Search friends or any player") : qsTr("Search friends")
@@ -974,6 +976,7 @@ Item {
             // A friend at the door, the way into a friend's world, invites, and your own world.
             TogetherPanel {
                 objectName: "togetherPanel"
+                shownId: page.pickedId
                 visible: any
                 width: parent.width
             }
@@ -1554,6 +1557,18 @@ Item {
                 }
             }
 
+            // From here on it is not about the one who is picked.
+            Item {
+                visible: lead.visible
+                width: parent.width
+                height: 17
+                Rectangle {
+                    y: 8
+                    width: parent.width
+                    height: 1
+                    color: Theme.line
+                }
+            }
             Column {
                 id: shared
                 objectName: "sharedWithFriends"

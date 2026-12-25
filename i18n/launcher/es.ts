@@ -11015,6 +11015,22 @@ Are you sure you want to do this?</source>
         <translation>Nada nuevo.</translation>
     </message>
     <message>
+        <source>%1 has a new skin</source>
+        <translation>%1 tiene una skin nueva</translation>
+    </message>
+    <message>
+        <source>%1 recommends %2</source>
+        <translation>%1 recomienda %2</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t recommend %2</source>
+        <translation>%1 no recomienda %2</translation>
+    </message>
+    <message>
+        <source>%1 commented on your profile</source>
+        <translation>%1 comentó en tu perfil</translation>
+    </message>
+    <message>
         <source>Has a new skin</source>
         <translation>Tiene una skin nueva</translation>
     </message>
@@ -11071,8 +11087,16 @@ Are you sure you want to do this?</source>
         <translation>Su mundo está abierto a amigos</translation>
     </message>
     <message>
+        <source>Their world is open. If you need their mods, Portal offers to install them.</source>
+        <translation>Su mundo está abierto. Si te faltan mods, Portal te ofrece instalarlos.</translation>
+    </message>
+    <message>
         <source>In their own world. You can ask to join.</source>
         <translation>En su propio mundo. Puedes pedir unirte.</translation>
+    </message>
+    <message>
+        <source>You can ask to join. If you need their mods, Portal offers to install them.</source>
+        <translation>Puedes pedir unirte. Si te faltan mods, Portal te ofrece instalarlos.</translation>
     </message>
     <message>
         <source>You last played %1 together.</source>
@@ -22078,37 +22102,6 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
     <message>
         <source>Use system regional standards</source>
         <translation>Utilizar las configuraciones regionales del sistema</translation>
-    </message>
-</context>
-<context>
-    <name>LatelyShelf</name>
-    <message>
-        <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
-        <translation>No se puede conectar con Portal ahora mismo. Esto se cargará cuando vuelva.</translation>
-    </message>
-    <message>
-        <source>Nothing new. When a friend wears a new skin or recommends something, it shows up here.</source>
-        <translation>Nada nuevo. Cuando un amigo se ponga una skin nueva o recomiende algo, aparecerá aquí.</translation>
-    </message>
-    <message>
-        <source>%1 has a new skin</source>
-        <translation>%1 tiene una skin nueva</translation>
-    </message>
-    <message>
-        <source>%1 recommends %2</source>
-        <translation>%1 recomienda %2</translation>
-    </message>
-    <message>
-        <source>%1 doesn&apos;t recommend %2</source>
-        <translation>%1 no recomienda %2</translation>
-    </message>
-    <message>
-        <source>%1 commented on your profile</source>
-        <translation>%1 comentó en tu perfil</translation>
-    </message>
-    <message>
-        <source>Show more</source>
-        <translation>Mostrar más</translation>
     </message>
 </context>
 <context>

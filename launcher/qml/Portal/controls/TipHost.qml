@@ -83,7 +83,8 @@ QtObject {
         readonly property real anchorWidth: parent ? parent.width : 0
         readonly property real anchorHeight: parent ? parent.height : 0
 
-        x: host.side === "right" ? anchorWidth + 8 : Math.round((anchorWidth - width) / 2)
+        // One line stands in the middle; a few sentences start where the control does.
+        x: host.side === "right" ? anchorWidth + 8 : lines.lineCount > 1 ? 0 : Math.round((anchorWidth - width) / 2)
         y: host.side === "right" ? Math.round((anchorHeight - height) / 2) : host.side === "top" ? -height - 8 : anchorHeight + 8
         delay: 0
         timeout: 8000
@@ -107,6 +108,7 @@ QtObject {
         contentItem: Row {
             spacing: 8
             Label {
+                id: lines
                 text: host.text
                 role: "small"
                 color: Theme.text
