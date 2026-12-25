@@ -6689,12 +6689,20 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Happy holidays</source>
-        <translation>Felices fiestas</translation>
+        <source>Merry Christmas</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Christmas and winter picks until January 3</source>
-        <translation>Selección de Navidad e invierno hasta el 3 de enero</translation>
+        <source>ZambieD&apos;s picks for today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>ZambieD&apos;s winter picks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Until January 3</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6791,6 +6799,10 @@ Are you sure?</source>
     <message>
         <source>Automation on a small, dead planet</source>
         <translation>Automatización en un planeta pequeño y muerto</translation>
+    </message>
+    <message>
+        <source>Horror modpacks</source>
+        <translation>Modpacks de terror</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6965,12 +6977,12 @@ Are you sure?</source>
         <translation>Rápido, con shaders, zoom y texturas conectadas</translation>
     </message>
     <message>
-        <source>Christmas and winter modpacks</source>
-        <translation>Modpacks de Navidad e invierno</translation>
+        <source>Christmas modpacks</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cozy holiday worlds, and hard winters to survive.</source>
-        <translation>Mundos navideños acogedores e inviernos duros a los que sobrevivir.</translation>
+        <source>Snowy worlds with holiday decorations.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A snowy world with holiday decorations everywhere</source>
@@ -6981,12 +6993,24 @@ Are you sure?</source>
         <translation>Supervivencia invernal tranquila con un toque de Navidad</translation>
     </message>
     <message>
-        <source>Sleds, snow and quiet building</source>
-        <translation>Trineos, nieve y construcción tranquila</translation>
+        <source>Sleds, snow and holiday decorations</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
         <translation>Montones de adornos en un mundo cubierto de nieve</translation>
+    </message>
+    <message>
+        <source>Winter modpacks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quiet snowy worlds, and hard winters to survive.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sleds, snow and quiet building</source>
+        <translation>Trineos, nieve y construcción tranquila</translation>
     </message>
     <message>
         <source>Your train crashes in Siberia. Stay warm</source>
@@ -6999,6 +7023,10 @@ Are you sure?</source>
     <message>
         <source>Hard winter survival, with animals that attack</source>
         <translation>Supervivencia invernal dura, con animales que atacan</translation>
+    </message>
+    <message>
+        <source>Survive in a ruined world of extreme heat and cold</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -7027,6 +7055,10 @@ Are you sure?</source>
     <message>
         <source>Dungeons, taverns and other places to find</source>
         <translation>Mazmorras, tabernas y otros lugares por encontrar</translation>
+    </message>
+    <message>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>Aldeas, puestos de saqueadores y barcos nuevos</translation>
     </message>
     <message>
         <source>Quiet ruins with small stories in them</source>
@@ -7099,6 +7131,10 @@ Are you sure?</source>
     <message>
         <source>Strongholds with more rooms to search</source>
         <translation>Fortalezas con más salas que registrar</translation>
+    </message>
+    <message>
+        <source>Furniture and decoration</source>
+        <translation>Muebles y decoración</translation>
     </message>
     <message>
         <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
@@ -7295,6 +7331,10 @@ Are you sure?</source>
     <message>
         <source>Many small effects you notice while playing</source>
         <translation>Muchos pequeños efectos que notas al jugar</translation>
+    </message>
+    <message>
+        <source>Leaves fall from the trees</source>
+        <translation>Las hojas caen de los árboles</translation>
     </message>
     <message>
         <source>Footsteps that match the ground you walk on</source>
@@ -7661,10 +7701,6 @@ Are you sure?</source>
         <translation>Árboles de Navidad gigantes en la nieve, con regalitos dentro</translation>
     </message>
     <message>
-        <source>Food and decorations for Japanese New Year</source>
-        <translation>Comida y adornos para el Año Nuevo japonés</translation>
-    </message>
-    <message>
         <source>The kitchen that the holiday food is made in</source>
         <translation>La cocina donde se prepara la comida navideña</translation>
     </message>
@@ -7717,6 +7753,10 @@ Are you sure?</source>
         <translation>Congela mobs con una bola de nieve</translation>
     </message>
     <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>Comida y adornos para el Año Nuevo japonés</translation>
+    </message>
+    <message>
         <source>Best shaders to start with</source>
         <translation>Los mejores shaders para empezar</translation>
     </message>
@@ -7755,6 +7795,10 @@ Are you sure?</source>
     <message>
         <source>The mod that loads all of these</source>
         <translation>El mod que carga todos estos</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>Shaders para PC más lentos</translation>
     </message>
     <message>
         <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
@@ -7811,6 +7855,10 @@ Are you sure?</source>
     <message>
         <source>Soft pastel colors with several presets</source>
         <translation>Colores pastel suaves con varios preajustes</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>Parece una vieja cinta VHS</translation>
     </message>
     <message>
         <source>Looks like a PlayStation 1 game</source>
@@ -8157,8 +8205,8 @@ Are you sure?</source>
         <translation>Texturas navideñas</translation>
     </message>
     <message>
-        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation>Elige uno de los cinco primeros y añade luego los pequeños. La mayoría son para 1.21.1 a 1.21.11.</translation>
+        <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8177,10 +8225,6 @@ Are you sure?</source>
         <translation>El paquete festivo de la edición de consola, con su música</translation>
     </message>
     <message>
-        <source>Covers everything in snow. With Sodium it needs one more mod</source>
-        <translation>Lo cubre todo de nieve. Con Sodium necesita un mod más</translation>
-    </message>
-    <message>
         <source>Santa hats for almost every mob</source>
         <translation>Gorros de Papá Noel para casi todos los mobs</translation>
     </message>
@@ -8195,6 +8239,38 @@ Are you sure?</source>
     <message>
         <source>Needed for the Santa hats and some full packs</source>
         <translation>Necesario para los gorros y algunos paquetes completos</translation>
+    </message>
+    <message>
+        <source>Winter textures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>Lo cubre todo de nieve. Con Sodium necesita un mod más</translation>
+    </message>
+    <message>
+        <source>White and blue grass, trees and flowers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snowy grass and plants, even where no snow lies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Winter sweaters for your dogs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snow on your hotbar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snowy menus and inventories</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A new world without mods</source>
@@ -8369,28 +8445,24 @@ Are you sure?</source>
         <translation>Gólems de nieve que dañan de verdad a los monstruos</translation>
     </message>
     <message>
-        <source>Horror modpacks</source>
-        <translation>Modpacks de terror</translation>
+        <source>Winter without mods</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>New villages, pillager outposts and ships</source>
-        <translation>Aldeas, puestos de saqueadores y barcos nuevos</translation>
+        <source>Use them all together on Minecraft 1.21.4 to 1.21.10.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Furniture and decoration</source>
-        <translation>Muebles y decoración</translation>
+        <source>Igloos in many sizes, with rooms hidden below</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Leaves fall from the trees</source>
-        <translation>Las hojas caen de los árboles</translation>
+        <source>Old ruins in the snow, with loot inside</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Shaders for slower PCs</source>
-        <translation>Shaders para PC más lentos</translation>
-    </message>
-    <message>
-        <source>Looks like an old VHS tape</source>
-        <translation>Parece una vieja cinta VHS</translation>
+        <source>See your breath in cold places</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

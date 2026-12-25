@@ -6660,12 +6660,20 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Happy holidays</source>
-        <translation>즐거운 연말 보내세요</translation>
+        <source>Merry Christmas</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Christmas and winter picks until January 3</source>
-        <translation>1월 3일까지 만나는 크리스마스와 겨울 추천</translation>
+        <source>ZambieD&apos;s picks for today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>ZambieD&apos;s winter picks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Until January 3</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6762,6 +6770,10 @@ Are you sure?</source>
     <message>
         <source>Automation on a small, dead planet</source>
         <translation>작고 황폐한 행성에서 하는 자동화</translation>
+    </message>
+    <message>
+        <source>Horror modpacks</source>
+        <translation>공포 모드 팩</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6936,12 +6948,12 @@ Are you sure?</source>
         <translation>빠르고, 셰이더, 확대, 연결된 텍스처를 지원해요</translation>
     </message>
     <message>
-        <source>Christmas and winter modpacks</source>
-        <translation>크리스마스와 겨울 모드 팩</translation>
+        <source>Christmas modpacks</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cozy holiday worlds, and hard winters to survive.</source>
-        <translation>아늑한 연말 세계부터 살아남기 힘든 겨울까지 있어요.</translation>
+        <source>Snowy worlds with holiday decorations.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A snowy world with holiday decorations everywhere</source>
@@ -6952,12 +6964,24 @@ Are you sure?</source>
         <translation>크리스마스 분위기를 살짝 더한 느긋한 겨울 서바이벌</translation>
     </message>
     <message>
-        <source>Sleds, snow and quiet building</source>
-        <translation>썰매와 눈, 그리고 조용한 건축</translation>
+        <source>Sleds, snow and holiday decorations</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
         <translation>눈 가득한 세계와 수많은 장식</translation>
+    </message>
+    <message>
+        <source>Winter modpacks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quiet snowy worlds, and hard winters to survive.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sleds, snow and quiet building</source>
+        <translation>썰매와 눈, 그리고 조용한 건축</translation>
     </message>
     <message>
         <source>Your train crashes in Siberia. Stay warm</source>
@@ -6970,6 +6994,10 @@ Are you sure?</source>
     <message>
         <source>Hard winter survival, with animals that attack</source>
         <translation>동물이 공격해 오는 혹독한 겨울 서바이벌</translation>
+    </message>
+    <message>
+        <source>Survive in a ruined world of extreme heat and cold</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -6998,6 +7026,10 @@ Are you sure?</source>
     <message>
         <source>Dungeons, taverns and other places to find</source>
         <translation>던전과 선술집 등 찾아다닐 장소</translation>
+    </message>
+    <message>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>새로운 마을, 약탈자 전초기지, 배</translation>
     </message>
     <message>
         <source>Quiet ruins with small stories in them</source>
@@ -7070,6 +7102,10 @@ Are you sure?</source>
     <message>
         <source>Strongholds with more rooms to search</source>
         <translation>뒤져 볼 방이 더 많은 요새</translation>
+    </message>
+    <message>
+        <source>Furniture and decoration</source>
+        <translation>가구와 장식</translation>
     </message>
     <message>
         <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
@@ -7266,6 +7302,10 @@ Are you sure?</source>
     <message>
         <source>Many small effects you notice while playing</source>
         <translation>플레이하다 보면 눈에 띄는 소소한 효과</translation>
+    </message>
+    <message>
+        <source>Leaves fall from the trees</source>
+        <translation>나무에서 떨어지는 나뭇잎</translation>
     </message>
     <message>
         <source>Footsteps that match the ground you walk on</source>
@@ -7632,10 +7672,6 @@ Are you sure?</source>
         <translation>눈 속의 거대한 크리스마스트리와 그 안의 작은 선물</translation>
     </message>
     <message>
-        <source>Food and decorations for Japanese New Year</source>
-        <translation>일본 새해 음식과 장식</translation>
-    </message>
-    <message>
         <source>The kitchen that the holiday food is made in</source>
         <translation>크리스마스 음식을 만드는 주방</translation>
     </message>
@@ -7688,6 +7724,10 @@ Are you sure?</source>
         <translation>눈덩이로 몹을 얼려요</translation>
     </message>
     <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>일본 새해 음식과 장식</translation>
+    </message>
+    <message>
         <source>Best shaders to start with</source>
         <translation>처음 쓰기 좋은 셰이더</translation>
     </message>
@@ -7726,6 +7766,10 @@ Are you sure?</source>
     <message>
         <source>The mod that loads all of these</source>
         <translation>이 셰이더를 모두 불러오는 모드</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>느린 PC를 위한 셰이더</translation>
     </message>
     <message>
         <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
@@ -7782,6 +7826,10 @@ Are you sure?</source>
     <message>
         <source>Soft pastel colors with several presets</source>
         <translation>부드러운 파스텔 색감과 여러 프리셋</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>오래된 VHS 테이프 같은 화면</translation>
     </message>
     <message>
         <source>Looks like a PlayStation 1 game</source>
@@ -8128,8 +8176,8 @@ Are you sure?</source>
         <translation>크리스마스 텍스처</translation>
     </message>
     <message>
-        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation>처음 다섯 개 중 하나를 고르고 작은 팩을 더하세요. 대부분 1.21.1~1.21.11용이에요.</translation>
+        <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8148,10 +8196,6 @@ Are you sure?</source>
         <translation>콘솔 에디션의 크리스마스 팩, 음악도 들어 있어요</translation>
     </message>
     <message>
-        <source>Covers everything in snow. With Sodium it needs one more mod</source>
-        <translation>모든 것을 눈으로 덮어요. Sodium을 쓰면 모드가 하나 더 필요해요</translation>
-    </message>
-    <message>
         <source>Santa hats for almost every mob</source>
         <translation>거의 모든 몹이 쓰는 산타 모자</translation>
     </message>
@@ -8166,6 +8210,38 @@ Are you sure?</source>
     <message>
         <source>Needed for the Santa hats and some full packs</source>
         <translation>산타 모자와 일부 전체 팩에 필요해요</translation>
+    </message>
+    <message>
+        <source>Winter textures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>모든 것을 눈으로 덮어요. Sodium을 쓰면 모드가 하나 더 필요해요</translation>
+    </message>
+    <message>
+        <source>White and blue grass, trees and flowers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snowy grass and plants, even where no snow lies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Winter sweaters for your dogs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snow on your hotbar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snowy menus and inventories</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A new world without mods</source>
@@ -8340,28 +8416,24 @@ Are you sure?</source>
         <translation>괴물에게 진짜 피해를 주는 눈 골렘</translation>
     </message>
     <message>
-        <source>Horror modpacks</source>
-        <translation>공포 모드 팩</translation>
+        <source>Winter without mods</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>New villages, pillager outposts and ships</source>
-        <translation>새로운 마을, 약탈자 전초기지, 배</translation>
+        <source>Use them all together on Minecraft 1.21.4 to 1.21.10.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Furniture and decoration</source>
-        <translation>가구와 장식</translation>
+        <source>Igloos in many sizes, with rooms hidden below</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Leaves fall from the trees</source>
-        <translation>나무에서 떨어지는 나뭇잎</translation>
+        <source>Old ruins in the snow, with loot inside</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Shaders for slower PCs</source>
-        <translation>느린 PC를 위한 셰이더</translation>
-    </message>
-    <message>
-        <source>Looks like an old VHS tape</source>
-        <translation>오래된 VHS 테이프 같은 화면</translation>
+        <source>See your breath in cold places</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
