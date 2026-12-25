@@ -13559,18 +13559,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>%1件のパック招待が届いています</translation>
     </message>
     <message>
-        <source>%1 in %2 instances</source>
-        <translation>%2個の起動構成に%1</translation>
-    </message>
-    <message>
-        <source>%1 has a pack update</source>
-        <translation>%1にパックのアップデートがあります</translation>
-    </message>
-    <message>
-        <source>%1 packs have an update</source>
-        <translation>%1個のパックにアップデートがあります</translation>
-    </message>
-    <message>
         <source>%1 left on %2</source>
         <translation>%2の空き：%1</translation>
     </message>
@@ -13597,18 +13585,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>A shared pack</source>
         <translation>共有パック</translation>
-    </message>
-    <message>
-        <source>Updating now; the queue has each file</source>
-        <translation>アップデート中。各ファイルはキューで確認できます</translation>
-    </message>
-    <message>
-        <source>Version %1 is ready.</source>
-        <translation>バージョン%1の準備ができました。</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is out.</source>
-        <translation>パックの新しいバージョンが公開されました。</translation>
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
@@ -13647,28 +13623,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>パックに参加</translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation>アップデート</translation>
-    </message>
-    <message>
-        <source>Update all</source>
-        <translation>すべてアップデート</translation>
-    </message>
-    <message>
         <source>Free up space</source>
         <translation>空き容量を増やす</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>Modのアップデート%Ln件</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>アップデート%Ln件</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13807,16 +13763,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>「プレイ」を押すと先に%1をダウンロードします。</translation>
     </message>
     <message>
-        <source>Playing now, %1 in the last seven days</source>
-        <translation>プレイ中、直近7日間で%1</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>プレイ中</translation>
-    </message>
-    <message>
-        <source>%1, %2 in the last seven days</source>
-        <translation>%1、直近7日間で%2</translation>
     </message>
     <message>
         <source>%1 is playing this now</source>
@@ -13853,6 +13801,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Not played yet</source>
         <translation>まだプレイしていません</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1、%3で%2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1、%2プレイ</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -14159,8 +14117,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HomeShot</name>
     <message>
-        <source>Newest screenshot</source>
-        <translation>最新のスクリーンショット</translation>
+        <source>Screenshot</source>
+        <translation>スクリーンショット</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -14322,6 +14280,23 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
         <translation>Prism、MultiMC、CurseForge、Modrinth Appなど</translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln人がオンライン</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
     </message>
 </context>
 <context>
@@ -27828,6 +27803,22 @@ Your own files are never modified.</source>
     <message>
         <source>Portal %1</source>
         <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>%1 left on %2</source>
+        <translation>%2の空き：%1</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice and make room.</source>
+        <translation>重複して保存されたModやパックを見つけて、空き容量を増やします。</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>空き容量を増やす</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>

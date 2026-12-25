@@ -13630,18 +13630,6 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>%1 invitations à des packs en attente</translation>
     </message>
     <message>
-        <source>%1 in %2 instances</source>
-        <translation>%1 dans %2 instances</translation>
-    </message>
-    <message>
-        <source>%1 has a pack update</source>
-        <translation>%1 a une mise à jour de pack</translation>
-    </message>
-    <message>
-        <source>%1 packs have an update</source>
-        <translation>%1 packs ont une mise à jour</translation>
-    </message>
-    <message>
         <source>%1 left on %2</source>
         <translation>%1 libres sur %2</translation>
     </message>
@@ -13668,18 +13656,6 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>A shared pack</source>
         <translation>Un pack partagé</translation>
-    </message>
-    <message>
-        <source>Updating now; the queue has each file</source>
-        <translation>Mise à jour en cours&#xa0;; la file d’attente détaille chaque fichier</translation>
-    </message>
-    <message>
-        <source>Version %1 is ready.</source>
-        <translation>La version %1 est prête.</translation>
-    </message>
-    <message>
-        <source>A newer version of the pack is out.</source>
-        <translation>Une nouvelle version du pack est sortie.</translation>
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
@@ -13718,30 +13694,8 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>Rejoindre le pack</translation>
     </message>
     <message>
-        <source>Update</source>
-        <translation>Mettre à jour</translation>
-    </message>
-    <message>
-        <source>Update all</source>
-        <translation>Tout mettre à jour</translation>
-    </message>
-    <message>
         <source>Free up space</source>
         <translation>Libérer de l’espace</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mod updates</source>
-        <translation>
-            <numerusform>%Ln mise à jour de mod</numerusform>
-            <numerusform>%Ln mises à jour de mods</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln mise à jour</numerusform>
-            <numerusform>%Ln mises à jour</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -13881,16 +13835,8 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>«&#xa0;Jouer&#xa0;» télécharge d’abord %1.</translation>
     </message>
     <message>
-        <source>Playing now, %1 in the last seven days</source>
-        <translation>En jeu, %1 ces sept derniers jours</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>En jeu</translation>
-    </message>
-    <message>
-        <source>%1, %2 in the last seven days</source>
-        <translation>%1, %2 ces sept derniers jours</translation>
     </message>
     <message>
         <source>%1 is playing this now</source>
@@ -13927,6 +13873,16 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Not played yet</source>
         <translation>Pas encore joué</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %2 dans %3</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 de jeu</translation>
     </message>
     <message>
         <source>Shared by you</source>
@@ -14236,8 +14192,8 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
 <context>
     <name>HomeShot</name>
     <message>
-        <source>Newest screenshot</source>
-        <translation>Dernière capture d’écran</translation>
+        <source>Screenshot</source>
+        <translation>Capture</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -14399,6 +14355,24 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
         <translation>Prism, MultiMC, CurseForge, Modrinth App et d’autres</translation>
+    </message>
+</context>
+<context>
+    <name>HomeWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln en ligne</numerusform>
+            <numerusform>%Ln en ligne</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>offline</source>
+        <translation>hors ligne</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -28027,6 +28001,22 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
     <message>
         <source>Portal %1</source>
         <translation>Portal %1</translation>
+    </message>
+    <message>
+        <source>%1 left on %2</source>
+        <translation>%1 libres sur %2</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 Go</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice and make room.</source>
+        <translation>Trouvez les mods et packs stockés en double et libérez de la place.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>Libérer de l’espace</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>
