@@ -752,6 +752,7 @@ FocusScope {
         x: view.gutter
         y: view.headBottom
         width: view.bodyWidth - view.gutter * 2
+        fits: true
         tabs: view.tabList
         current: view.shownTab
         onPicked: key => {

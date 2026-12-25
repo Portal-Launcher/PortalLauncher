@@ -6660,12 +6660,20 @@ Are you sure?</source>
 <context>
     <name>Discovery::Front</name>
     <message>
-        <source>Happy holidays</source>
-        <translation>节日快乐</translation>
+        <source>Merry Christmas</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Christmas and winter picks until January 3</source>
-        <translation>圣诞和冬季精选，截至 1 月 3 日</translation>
+        <source>ZambieD&apos;s picks for today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>ZambieD&apos;s winter picks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Until January 3</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Farming modpacks</source>
@@ -6762,6 +6770,10 @@ Are you sure?</source>
     <message>
         <source>Automation on a small, dead planet</source>
         <translation>在一颗荒芜的小星球上搞自动化</translation>
+    </message>
+    <message>
+        <source>Horror modpacks</source>
+        <translation>恐怖整合包</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6936,12 +6948,12 @@ Are you sure?</source>
         <translation>运行快，支持光影、缩放和连接纹理</translation>
     </message>
     <message>
-        <source>Christmas and winter modpacks</source>
-        <translation>圣诞和冬季整合包</translation>
+        <source>Christmas modpacks</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cozy holiday worlds, and hard winters to survive.</source>
-        <translation>有温馨的节日世界，也有严酷的寒冬生存。</translation>
+        <source>Snowy worlds with holiday decorations.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A snowy world with holiday decorations everywhere</source>
@@ -6952,12 +6964,24 @@ Are you sure?</source>
         <translation>轻松的冬季生存，带点圣诞气氛</translation>
     </message>
     <message>
-        <source>Sleds, snow and quiet building</source>
-        <translation>雪橇、雪景和安静的建造</translation>
+        <source>Sleds, snow and holiday decorations</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
         <translation>白雪覆盖的世界，有大量装饰</translation>
+    </message>
+    <message>
+        <source>Winter modpacks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quiet snowy worlds, and hard winters to survive.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sleds, snow and quiet building</source>
+        <translation>雪橇、雪景和安静的建造</translation>
     </message>
     <message>
         <source>Your train crashes in Siberia. Stay warm</source>
@@ -6970,6 +6994,10 @@ Are you sure?</source>
     <message>
         <source>Hard winter survival, with animals that attack</source>
         <translation>严酷的冬季生存，还有会攻击你的动物</translation>
+    </message>
+    <message>
+        <source>Survive in a ruined world of extreme heat and cold</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -6998,6 +7026,10 @@ Are you sure?</source>
     <message>
         <source>Dungeons, taverns and other places to find</source>
         <translation>可以发现地牢、酒馆和其他地点</translation>
+    </message>
+    <message>
+        <source>New villages, pillager outposts and ships</source>
+        <translation>新的村庄、掠夺者前哨站和船只</translation>
     </message>
     <message>
         <source>Quiet ruins with small stories in them</source>
@@ -7070,6 +7102,10 @@ Are you sure?</source>
     <message>
         <source>Strongholds with more rooms to search</source>
         <translation>房间更多的要塞，值得慢慢搜</translation>
+    </message>
+    <message>
+        <source>Furniture and decoration</source>
+        <translation>家具与装饰</translation>
     </message>
     <message>
         <source>Everything you need to finish a house. For NeoForge 1.21.1.</source>
@@ -7266,6 +7302,10 @@ Are you sure?</source>
     <message>
         <source>Many small effects you notice while playing</source>
         <translation>许多游玩时会留意到的小特效</translation>
+    </message>
+    <message>
+        <source>Leaves fall from the trees</source>
+        <translation>树上会飘下落叶</translation>
     </message>
     <message>
         <source>Footsteps that match the ground you walk on</source>
@@ -7632,10 +7672,6 @@ Are you sure?</source>
         <translation>雪地里的巨型圣诞树，里面藏着小礼物</translation>
     </message>
     <message>
-        <source>Food and decorations for Japanese New Year</source>
-        <translation>日本新年的美食和装饰</translation>
-    </message>
-    <message>
         <source>The kitchen that the holiday food is made in</source>
         <translation>制作节日美食要用的厨房</translation>
     </message>
@@ -7688,6 +7724,10 @@ Are you sure?</source>
         <translation>用雪球冻住生物</translation>
     </message>
     <message>
+        <source>Food and decorations for Japanese New Year</source>
+        <translation>日本新年的美食和装饰</translation>
+    </message>
+    <message>
         <source>Best shaders to start with</source>
         <translation>入门首选光影</translation>
     </message>
@@ -7726,6 +7766,10 @@ Are you sure?</source>
     <message>
         <source>The mod that loads all of these</source>
         <translation>加载以上所有光影的 Mod</translation>
+    </message>
+    <message>
+        <source>Shaders for slower PCs</source>
+        <translation>适合较慢电脑的光影</translation>
     </message>
     <message>
         <source>Shadows and better light without losing too much FPS. Use one at a time.</source>
@@ -7782,6 +7826,10 @@ Are you sure?</source>
     <message>
         <source>Soft pastel colors with several presets</source>
         <translation>柔和的粉彩色调，有多种预设</translation>
+    </message>
+    <message>
+        <source>Looks like an old VHS tape</source>
+        <translation>看起来像旧录像带</translation>
     </message>
     <message>
         <source>Looks like a PlayStation 1 game</source>
@@ -8128,8 +8176,8 @@ Are you sure?</source>
         <translation>圣诞纹理</translation>
     </message>
     <message>
-        <source>Pick one of the first five, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation>从前五个里选一个，再加上那些小的。大多适用于 1.21.1 至 1.21.11。</translation>
+        <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8148,10 +8196,6 @@ Are you sure?</source>
         <translation>来自主机版的节日包，附带音乐</translation>
     </message>
     <message>
-        <source>Covers everything in snow. With Sodium it needs one more mod</source>
-        <translation>让一切盖上白雪。搭配 Sodium 时还需要一个 Mod</translation>
-    </message>
-    <message>
         <source>Santa hats for almost every mob</source>
         <translation>几乎每种生物都戴上圣诞帽</translation>
     </message>
@@ -8166,6 +8210,38 @@ Are you sure?</source>
     <message>
         <source>Needed for the Santa hats and some full packs</source>
         <translation>圣诞帽和部分完整资源包需要它</translation>
+    </message>
+    <message>
+        <source>Winter textures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Covers everything in snow. With Sodium it needs one more mod</source>
+        <translation>让一切盖上白雪。搭配 Sodium 时还需要一个 Mod</translation>
+    </message>
+    <message>
+        <source>White and blue grass, trees and flowers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snowy grass and plants, even where no snow lies</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Winter sweaters for your dogs</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snow on your hotbar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snowy menus and inventories</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A new world without mods</source>
@@ -8340,28 +8416,24 @@ Are you sure?</source>
         <translation>真能伤到怪物的雪傀儡</translation>
     </message>
     <message>
-        <source>Horror modpacks</source>
-        <translation>恐怖整合包</translation>
+        <source>Winter without mods</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>New villages, pillager outposts and ships</source>
-        <translation>新的村庄、掠夺者前哨站和船只</translation>
+        <source>Use them all together on Minecraft 1.21.4 to 1.21.10.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Furniture and decoration</source>
-        <translation>家具与装饰</translation>
+        <source>Igloos in many sizes, with rooms hidden below</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Leaves fall from the trees</source>
-        <translation>树上会飘下落叶</translation>
+        <source>Old ruins in the snow, with loot inside</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Shaders for slower PCs</source>
-        <translation>适合较慢电脑的光影</translation>
-    </message>
-    <message>
-        <source>Looks like an old VHS tape</source>
-        <translation>看起来像旧录像带</translation>
+        <source>See your breath in cold places</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

@@ -256,7 +256,7 @@ When two people changed the same mod, both sides are shown and somebody chooses;
 
 **What you get.** Discover opens on a page that is new every day: five projects at the top with their own pictures, what is rising (grew at least twice as fast as others its size), what goes with a pack you play, collections with a cover and a line on why each project is in there (a whole one can go into favorites or an instance in one step), what is new and already loved, and quiet favorites. A section with nothing to say is left out. When a site cannot be reached, the sections it feeds stay as they were yesterday and are tried again half an hour later. Everything knows what you have: installed, update waiting, queued. The page is there at once from what was saved, also offline.
 
-Portal has 43 collections of its own, up to three of each kind a week. Six are for Christmas and winter (their ID starts with `xmas-`): they lead every page in the weeks of 21 and 28 December and are not there otherwise.
+Portal has 37 collections of its own, up to three of each kind a week. Nine more are by ZambieD: four for Christmas, on December 25 alone, and five for winter, from December 26 to January 3. On those days every page shows all of them and nothing else.
 
 **Where.** Discover, below the search, until you search or filter. The search is as it was.
 

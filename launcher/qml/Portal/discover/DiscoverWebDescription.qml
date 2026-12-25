@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtWebEngine
 import Portal
 import Portal.Backend
@@ -36,7 +37,7 @@ Item {
         + "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; img-src https: http:; media-src https: http:; "
         + "style-src 'unsafe-inline'; script-src 'none'; frame-src https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com https://player.vimeo.com; "
         + "base-uri 'none'; form-action 'none'; object-src 'none'\">"
-        + "<style>html{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:" + Theme.hover + " transparent}"
+        + "<style>html{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}"
         + "html,body{margin:0;padding:0;background:" + Theme.window + ";color:" + Theme.textMuted + ";font:14px/1.6 'Segoe UI',sans-serif}"
         + "*{box-sizing:border-box}article{display:flow-root;overflow-wrap:anywhere;padding:2px 14px 40px 0}"
         + "a{color:" + Theme.accentText + ";text-decoration:none}a:hover{text-decoration:underline}"
@@ -50,14 +51,72 @@ Item {
         + "summary{cursor:pointer}hr{border:0;border-top:1px solid " + Theme.textDim + "}"
         + "</style></head><body><article id='portal-description' data-key='" + (project ? encodeURIComponent(project.id) : "") + "'>" + (project ? project.description : "") + "</article></body></html>"
 
+    // The text goes out at the top once what comes after it comes in.
+    clip: past > 0
+
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Description")
+
+    // How far the text and what comes after it have moved up together, and where that is heading.
+    property real past: 0
+    property real goal: 0
+    // How tall the text is on its page, as the page says; 0 until it has.
+    property real textHeight: 0
+    readonly property bool measured: textHeight > 0
+    // What does not fit under the text. The text of a short description takes no more room than it needs.
+    readonly property real room: after.there ? Math.max(0, browser.height + after.implicitHeight + 40 - height) : 0
+    readonly property real textRoom: Math.max(0, textHeight - browser.height)
+    // The whole way down, and how much of it is behind.
+    readonly property real whole: textRoom + room
+    readonly property real at: browser.scrollPosition.y + past
+    onRoomChanged: {
+        goal = Math.min(goal, room)
+        past = Math.min(past, room)
+    }
+
+    SmoothedAnimation {
+        id: glide
+        target: desc
+        property: "past"
+        velocity: -1
+        duration: Theme.wheel
+        easing.type: Easing.OutCubic
+    }
+    function reach(to, smoothly) {
+        goal = Math.max(0, Math.min(room, to))
+        glide.stop()
+        if (!smoothly || Theme.reduceMotion) {
+            past = goal
+            return
+        }
+        glide.to = goal
+        glide.start()
+    }
+    function scrollText(how, smoothly) {
+        browser.runJavaScript("window." + how.replace("%", smoothly && !Theme.reduceMotion ? "smooth" : "instant"), WebEngineScript.ApplicationWorld)
+    }
+    // By this much, from wherever it is: up again it is the text's turn once what comes after it is out of the way.
+    function turn(by, fine) {
+        if (by < 0 && goal <= 0) {
+            scrollText("scrollBy({ top: " + Math.round(by) + ", behavior: '%' })", !fine)
+            return
+        }
+        reach(goal + by, !fine)
+    }
+    function scrollTo(y, smoothly) {
+        scrollText("scrollTo({ top: " + Math.round(Math.min(y, textRoom)) + ", behavior: '%' })", smoothly)
+        reach(y - textRoom, smoothly)
+    }
 
     // A controller's right stick, every frame it leans: the page scrolls by as much as a list would.
     function padScroll(x, y) {
         if (!desc.showing || Math.abs(y) < 0.01)
             return false
-        browser.runJavaScript("window.scrollBy(0, " + Math.round(y * 1600 / 60) + ")", WebEngineScript.ApplicationWorld)
+        const by = y * 1600 / 60
+        if (past > 0 || by > 0 && browser.atEnd)
+            reach(past + by, false)
+        else
+            scrollText("scrollBy(0, " + Math.round(by) + ")", false)
         return true
     }
 
@@ -90,8 +149,11 @@ Item {
         id: browser
         objectName: "projectDescriptionBrowser"
         x: desc.gutter
+        y: -desc.past
         width: desc.mainWidth
-        height: desc.height
+        // Never taller than the tab, and no taller than its text.
+        height: desc.measured ? Math.min(desc.height, desc.textHeight) : desc.height
+        readonly property bool atEnd: scrollPosition.y >= desc.textHeight - height - 1
         // Always there, so the browser has set up its drawing before the first project is
         // opened; seen once the text is the one on its page, so the page of the project
         // before never shows under a new name.
@@ -126,6 +188,8 @@ Item {
             sourceCode: "const article = document.getElementById('portal-description'); if(article) {"
                 + "const ready = () => { document.title = 'portal-ready:' + article.dataset.key; };"
                 + "requestAnimationFrame(() => requestAnimationFrame(ready)); setTimeout(ready, 150);"
+                // How tall it is, each time a picture or a wider window changes that; not before it was said to be ready.
+                + "setTimeout(() => new ResizeObserver(() => { document.title = 'portal-size:' + Math.ceil(article.getBoundingClientRect().height) + ':' + article.dataset.key; }).observe(article), 160);"
                 + "const fit = img => { if (img.naturalWidth > 0 && img.getBoundingClientRect().width > img.naturalWidth) { img.style.width = img.naturalWidth + 'px'; img.style.height = 'auto'; } };"
                 + "article.querySelectorAll('img').forEach(img => { if (img.complete) fit(img); else img.addEventListener('load', () => fit(img)); });"
                 + "article.addEventListener('click', event => { const img = event.target.closest('img');"
@@ -138,7 +202,7 @@ Item {
         settings.localStorageEnabled: false
         settings.pluginsEnabled: false
         settings.navigateOnDropEnabled: false
-        settings.showScrollBars: true
+        settings.showScrollBars: false
         settings.playbackRequiresUserGesture: true
         settings.focusOnNavigationEnabled: false
         settings.unknownUrlSchemePolicy: WebEngineSettings.DisallowUnknownUrlSchemes
@@ -154,6 +218,8 @@ Item {
             }
             handed = html
             handedId = desc.project.id
+            desc.textHeight = 0
+            desc.reach(0, false)
             loadHtml(html, desc.hit && desc.hit.source === "curseforge" ? "https://www.curseforge.com/" : "https://modrinth.com/")
         }
         onHtmlChanged: loadDescription()
@@ -182,20 +248,18 @@ Item {
                 desc.imageClicked(title.slice(13))
             else if (title.startsWith("portal-ready:"))
                 arrived(decodeURIComponent(title.slice(13)))
-        }
-        // Below the author's text the page leaves as much room as what stands there needs.
-        readonly property real room: after.there ? after.implicitHeight + 76 : 40
-        onRoomChanged: makeRoom()
-        function makeRoom() {
-            if (desc.showing)
-                runJavaScript("{ const a = document.getElementById('portal-description'); if (a) a.style.paddingBottom = '" + Math.round(room) + "px'; }", WebEngineScript.ApplicationWorld)
+            else if (title.startsWith("portal-size:")) {
+                const cut = title.indexOf(":", 12)
+                // The page of the project before may still say something.
+                if (html === handed && decodeURIComponent(title.slice(cut + 1)) === handedId)
+                    desc.textHeight = Number(title.slice(12, cut))
+            }
         }
         // The text of `id` is on the page.
         function arrived(id) {
             if (!desc.hasText || html !== handed || id !== handedId || id !== desc.project.id)
                 return
             desc.shownId = id
-            makeRoom()
             desc.shown()
         }
         onNavigationRequested: request => {
@@ -214,29 +278,24 @@ Item {
         onJavaScriptDialogRequested: request => { request.accepted = true; request.dialogReject() }
         onContextMenuRequested: request => { request.accepted = true }
     }
-    // After the text, in the room the page leaves for it, and scrolled with it. Over it the wheel turns the page too.
+    // What comes after the text. The text scrolls inside its browser; at its end the browser itself moves up and this comes
+    // after it. Both are placed here, in the same frame, so they are one page whatever the browser is still drawing.
     Item {
-        anchors.fill: browser
+        id: strip
+        x: desc.gutter
+        width: desc.mainWidth
+        height: desc.height
         clip: true
         visible: desc.showing
 
         StoreRelated {
             id: after
-            y: browser.contentsSize.height - browser.scrollPosition.y - height - 40
+            y: browser.height - desc.past
             width: parent.width - 14
             height: implicitHeight
             host: desc.host
             hit: desc.hit
-            wanted: desc.showing && desc.enabled
-
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => {
-                    const fine = event.pixelDelta.y !== 0
-                    const by = fine ? -event.pixelDelta.y : -event.angleDelta.y * 100 / 120
-                    browser.runJavaScript("window.scrollBy({ top: " + Math.round(by) + ", behavior: '" + (fine || Theme.reduceMotion ? "instant" : "smooth") + "' })", WebEngineScript.ApplicationWorld)
-                }
-            }
+            wanted: desc.showing && desc.enabled && desc.measured
         }
         // Come to with the keyboard, it is brought into sight.
         readonly property bool within: {
@@ -246,12 +305,56 @@ Item {
             }
             return false
         }
-        onWithinChanged: if (within) browser.runJavaScript("window.scrollTo(0, document.documentElement.scrollHeight)", WebEngineScript.ApplicationWorld)
+        onWithinChanged: if (within) desc.scrollTo(desc.whole, true)
+    }
+    // The wheel turns the text by itself for as long as there is any, and what comes after it from here.
+    Item {
+        x: desc.gutter
+        width: desc.mainWidth
+        height: desc.height
+        visible: desc.showing && desc.room > 0
+
+        WheelHandler {
+            id: turner
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            // Everything else goes on to the browser below.
+            blocking: desc.past > 0 || desc.goal > 0 || browser.atEnd
+            onWheel: event => {
+                if (!blocking)
+                    return
+                const fine = event.pixelDelta.y !== 0
+                desc.turn(fine ? -event.pixelDelta.y : -event.angleDelta.y * 100 / 120, fine)
+            }
+        }
+    }
+    ScrollBar {
+        id: bar
+        objectName: "projectDescriptionBar"
+        x: desc.gutter + desc.mainWidth - width
+        height: desc.height
+        visible: desc.showing && size < 1
+        orientation: Qt.Vertical
+        size: Math.min(1, desc.height / Math.max(1, desc.whole + desc.height))
+        active: hovered || pressed || recently.running
+        onPositionChanged: if (pressed) desc.scrollTo(position / Math.max(0.0001, 1 - size) * desc.whole, false)
+        Binding {
+            target: bar
+            property: "position"
+            value: desc.whole > 0 ? Math.min(1, desc.at / desc.whole) * (1 - bar.size) : 0
+            when: !bar.pressed
+            restoreMode: Binding.RestoreNone
+        }
+        Timer { id: recently; interval: 900 }
+        Connections {
+            target: desc
+            function onAtChanged() { recently.restart() }
+        }
     }
     FocusRing {
         anchors.fill: undefined
         x: browser.x - 4
         width: browser.width + 8
+        y: browser.y
         height: browser.height
         ringRadius: Theme.radiusLg
         visible: browser.activeFocus

@@ -79,6 +79,8 @@ FocusScope {
     // The page by another name, for what is built later: there `page: page` would mean itself.
     readonly property var here: page
     readonly property bool stranger: !own && !isFriend || seenAs === "everyone"
+    // A friend who hides their hours and statistics, or has none yet, is nobody to compare with.
+    readonly property bool comparable: comparing === "on" && (!!facts.hours || (facts.best || []).length > 0 || (facts.firsts || []).length > 0)
     readonly property string comparing: People.compares.length >= 0 ? People.comparing(personId) : ""
 
     // Your own hours come from this PC's record, which knows the last hour played; everybody else gets the card.
@@ -550,7 +552,7 @@ FocusScope {
                     }
                     Button {
                         objectName: "personCompare"
-                        visible: page.isFriend && page.comparing === "on"
+                        visible: page.isFriend && page.comparable
                         onArt: true
                         iconName: "scale"
                         text: qsTr("Compare")
@@ -1196,7 +1198,7 @@ FocusScope {
         followsLists.build().begin(list)
     }
     function compare() {
-        if (comparing === "on")
+        if (comparable)
             versus = true
     }
 

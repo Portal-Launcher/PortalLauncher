@@ -13,6 +13,23 @@ Item {
     property bool ruled: true
     // Off where the words alone have to do: a small window, or a language with long ones.
     property bool pictures: true
+    // On where the bar has a width of its own that the tabs may be too long for: first the pictures go, then the counts,
+    // then some of the room around the words. What is still too long moves along with the tab that is open.
+    property bool fits: false
+    readonly property int less: {
+        if (!fits || width <= 0 || repeater.made < 0)
+            return 0
+        const all = []
+        for (let i = 0; i < repeater.count; i++) {
+            if (repeater.itemAt(i))
+                all.push(repeater.itemAt(i))
+        }
+        const words = all.reduce((sum, tab) => sum + tab.wordWidth, 0) + Math.max(0, all.length - 1) * row.spacing
+        const counts = all.reduce((sum, tab) => sum + tab.countWidth, 0)
+        const icons = all.reduce((sum, tab) => sum + tab.iconWidth, 0)
+        return words + counts + icons + all.length * 24 <= width ? 0 : words + counts + all.length * 24 <= width ? 1 : words + all.length * 24 <= width ? 2 : 3
+    }
+    readonly property int pad: less > 2 ? 6 : 12
     property string current: tabs.length > 0 ? tabs[0].key : ""
     signal picked(string key)
 
@@ -46,6 +63,7 @@ Item {
         return 0
     }
 
+    clip: fits && row.width > width
     implicitHeight: 40
     implicitWidth: row.implicitWidth
 
@@ -61,6 +79,8 @@ Item {
 
     Row {
         id: row
+        readonly property Item open: repeater.made >= 0 && repeater.count > 0 ? repeater.itemAt(bar.currentIndex) : null
+        x: !bar.fits || width <= bar.width || !open ? 0 : Math.max(bar.width - width, Math.min(0, Math.round((bar.width - open.width) / 2 - open.x)))
         height: parent.height
         spacing: 4
 
@@ -81,7 +101,11 @@ Item {
                 objectName: bar.objectName.length > 0 ? bar.objectName + "-" + modelData.key : ""
 
                 height: row.height
-                implicitWidth: content.implicitWidth + 24
+                implicitWidth: content.implicitWidth + 2 * bar.pad
+                // What each part of it takes, also while it is left out.
+                readonly property real wordWidth: word.implicitWidth
+                readonly property real countWidth: modelData.count !== undefined && modelData.count !== null ? number.implicitWidth + content.spacing : 0
+                readonly property real iconWidth: bar.pictures && !!modelData.icon ? 15 + content.spacing : 0
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
                 // Qt presses a button on Space alone.
@@ -125,13 +149,14 @@ Item {
                         spacing: 7
 
                         Icon {
-                            visible: bar.pictures && !!tab.modelData.icon
+                            visible: bar.pictures && bar.less < 1 && !!tab.modelData.icon
                             name: tab.modelData.icon || ""
                             size: 15
                             color: tab.selected ? Theme.text : Theme.textDim
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Label {
+                            id: word
                             text: tab.modelData.label
                             role: "strong"
                             font.weight: tab.selected ? Font.DemiBold : Font.Medium
@@ -139,7 +164,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Label {
-                            visible: tab.modelData.count !== undefined && tab.modelData.count !== null
+                            id: number
+                            visible: bar.less < 2 && tab.modelData.count !== undefined && tab.modelData.count !== null
                             text: tab.modelData.count !== undefined ? String(tab.modelData.count) : ""
                             role: "small"
                             tabular: true
@@ -155,8 +181,8 @@ Item {
     Rectangle {
         readonly property Item target: repeater.made >= 0 && repeater.count > 0 ? repeater.itemAt(bar.currentIndex) : null
         anchors.bottom: parent.bottom
-        x: target ? target.x + 12 : 0
-        width: target ? target.width - 24 : 0
+        x: target ? row.x + target.x + bar.pad : 0
+        width: target ? target.width - 2 * bar.pad : 0
         height: 2
         radius: 1
         color: bar.accent
