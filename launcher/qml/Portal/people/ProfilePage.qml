@@ -1096,7 +1096,6 @@ FocusScope {
                         told: page.shown
                         current: page.name
                         since: page.facts.nameSince || 0
-                        byMonth: page.stranger
                         action: earlier > few ? qsTr("Show all") : ""
                         onActed: page.openPlace("wardrobe")
                     }
