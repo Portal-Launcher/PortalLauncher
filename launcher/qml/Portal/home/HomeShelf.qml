@@ -180,6 +180,7 @@ FocusScope {
 
             objectName: "homeCard" + index
             quiet: true
+            focusRing: true
             width: shelf.cardWidth
             instance: modelData
             selected: list.activeFocus && ListView.isCurrentItem

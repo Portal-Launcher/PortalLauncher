@@ -125,7 +125,7 @@ FocusScope {
     // With a few packs that can be your own screenshots, which are larger; nobody knows yet, so there is room for them.
     readonly property real rowUnder: 32 + 42 + Math.round((!fewPacks ? (shelf ? shelf.cardWidth : 220) : beside ? Math.max(shotWidth, placeWidth) : placeWidth) * 9 / 16) + 56 + (fewPacks ? 18 : 0) + 36
     // Beside the panels the hero has what that row leaves of the window; alone it is held lower, so they still show under it.
-    readonly property real heroHeight: Math.round(beside ? Math.max(panelHeight * 2 + gap, Math.min(560, height - 24 - rowUnder)) : Math.max(320, Math.min(460, height * 0.44)))
+    readonly property real heroHeight: Math.round(beside ? Math.max(panelHeight * 2 + gap, Math.min(680, height - 24 - rowUnder)) : Math.max(320, Math.min(460, height * 0.44)))
 
     // Whether the pack that leads has this picture as its cover already.
     function isCover(shot) {
