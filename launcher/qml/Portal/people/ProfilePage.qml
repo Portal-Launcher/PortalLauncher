@@ -376,6 +376,13 @@ FocusScope {
         onWheel: wheel => wheel.accepted = true
     }
 
+    WinterSnow {
+        id: snow
+        visible: !page.versus
+        // The bar with Save is there then.
+        lies: !page.editing
+    }
+
     // ---- Everything, on one page that scrolls
 
     // What stands in the picture: what is typed while you write, what the account has otherwise.
@@ -393,7 +400,7 @@ FocusScope {
         visible: !page.versus
         width: parent.width
         height: parent.height - (page.editing ? saveBar.height : 0)
-        contentHeight: body.height + 56
+        contentHeight: body.height + 56 + snow.room
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 

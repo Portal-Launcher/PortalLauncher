@@ -11,6 +11,8 @@ Item {
     property bool canGoBack: false
     property bool canGoForward: false
     property bool sidebarCompact: false
+    // The page that is open is one it can snow on.
+    property bool snowHere: false
     // Messages have a lane of their own (see Toasts): the strip between the search button
     // and the activity buttons, which is kept free whether or not a message is showing.
     // The search button gets what is left, and where that is too little it is its icon.
@@ -156,13 +158,50 @@ Item {
         height: parent.height
 
         Item {
-            width: offlineMark.visible ? 84 + offlineMark.width + 2 : 84
+            width: 84 + (offlineMark.visible ? offlineMark.width + 2 : 0) + (snowButton.visible ? snowButton.width + 2 : 0)
             height: parent.height
 
             Row {
                 anchors.centerIn: parent
                 spacing: 2
 
+                // In winter. It keeps its place on the pages without snow, so that nothing beside it moves.
+                IconButton {
+                    id: snowButton
+                    objectName: "snowButton"
+                    visible: Winter.possible
+                    enabled: bar.snowHere
+                    opacity: enabled ? 1 : 0
+                    iconName: "snowflake"
+                    tip: Settings.snow ? qsTr("Turn off the snow") : qsTr("Turn on the snow")
+                    onClicked: Settings.snow = !Settings.snow
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: Theme.fast }
+                    }
+
+                    // Struck through while it is off, with a little room on both sides of the line.
+                    Item {
+                        anchors.centerIn: parent
+                        visible: !Settings.snow
+                        rotation: 45
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 20
+                            height: 4.5
+                            color: snowButton.hovered ? Theme.hover : Theme.sunken
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 19
+                            height: 1.5
+                            radius: 0.75
+                            color: snowButton.iconColor
+                            antialiasing: true
+                        }
+                    }
+                }
                 // Only while nothing gets through. What it means for the person, and the way to find out why.
                 IconButton {
                     id: offlineMark
