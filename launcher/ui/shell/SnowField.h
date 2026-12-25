@@ -147,5 +147,5 @@ class SnowField : public QQuickItem {
     float m_cell = Portal::Snow::kPixel;
     qint64 m_rested = 0;
     double m_cost = 0;
-    bool m_running = false, m_dark = true, m_stale = true, m_ready = false, m_going = false;
+    bool m_running = false, m_dark = true, m_stale = true, m_ready = false, m_going = false, m_unseen = false;
 };
