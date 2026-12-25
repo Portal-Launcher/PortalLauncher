@@ -40663,7 +40663,7 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished">Abbrechen</translation>
+        <translation>Abbrechen</translation>
     </message>
     <message>
         <source>Post</source>
