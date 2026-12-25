@@ -40,6 +40,9 @@ After 2.3.1.
   that world or server.
 - **Christmas and winter collections in Discover.** Mods, modpacks, shaders, textures and data packs for the holidays,
   until January 3.
+- **Snow on Home.** Until January 15 it snows on Home and piles up along the bottom. Move the pointer through it to clear it.
+  You can turn it off in Settings, Appearance.
+- **Christmas 2026 badge.** For everyone who opened Portal on December 25, 2026, by New York time. (service)
 - **More collections in Discover,** such as "Hidden gems" and "Machines and automation".
 
 ### Changed
@@ -148,6 +151,20 @@ After 2.3.1.
 - Not tried yet: a controller, and being signed out.
 - The branches `feature-upgrades` and `bug-hunt` change the same files. Whoever merges them keeps this layout and brings
   their fixes into it.
+
+### Snow (`launcher/ui/shell/SnowField.h`, `launcher/qml/Portal/home/Winter.js`)
+
+- It comes back every winter, from December 1 to January 15, by the PC's own date. The switch in Settings is only there then.
+- `Pile` is the snow itself and knows nothing of windows (`tests/SnowField_test.cpp`). `SnowField` draws it: one before the
+  page with the pile, one behind it with most of the flakes, so that words stay easy to read.
+- It takes no clicks and no hovers from what lies under it. It rests with a game or another window in front, after two
+  minutes without the pointer, with Reduce motion, and without a graphics card.
+
+### The Christmas badge
+
+- The service gives it with the first call a signed-in launcher makes on that day, by its own clock (`cameByChristmas` in
+  `src/people.ts`). The PC's clock and time zone don't matter. It cannot be had afterwards, but the owner can give it.
+- Launchers up to 2.3.1 show it as "A badge", since they don't have its picture.
 
 ### Discover's collections (`launcher/discover/FrontPicks.cpp`)
 

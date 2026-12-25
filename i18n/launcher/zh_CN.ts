@@ -29952,6 +29952,18 @@ Are you sure?</source>
         <translation>在 Modrinth 上有一个下载量超过 10,000 次的 Mod 或整合包，连接该账户，然后点击“检查”。</translation>
     </message>
     <message>
+        <source>Christmas 2026</source>
+        <translation>2026 年圣诞节</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day 2026.</source>
+        <translation>在 2026 年圣诞节当天打开过 Portal。</translation>
+    </message>
+    <message>
+        <source>For everyone who opened Portal on December 25, 2026.</source>
+        <translation>颁发给所有在 2026 年 12 月 25 日打开过 Portal 的玩家。</translation>
+    </message>
+    <message>
         <source>Contributor</source>
         <translation>贡献者</translation>
     </message>
@@ -46435,6 +46447,14 @@ Are you sure?</source>
     <message>
         <source>Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.</source>
         <translation>内容直接出现在原位，不再滑动和淡入淡出。看着更舒服，对性能较弱的显卡也更友好。</translation>
+    </message>
+    <message>
+        <source>Snow on Home</source>
+        <translation>首页下雪</translation>
+    </message>
+    <message>
+        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
+        <translation>首页会一直下雪到 1 月 15 日。把指针移过积雪就能扫开它。开启“减少动态效果”也会关闭下雪。</translation>
     </message>
     <message>
         <source>Using %1</source>

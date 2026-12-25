@@ -29953,6 +29953,18 @@ Are you sure?</source>
         <translation>10,000回を超えてダウンロードされたModかパックをModrinthに持ち、そのアカウントを連携して「確認」を押してください。</translation>
     </message>
     <message>
+        <source>Christmas 2026</source>
+        <translation>2026年のクリスマス</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day 2026.</source>
+        <translation>2026年のクリスマスにPortalを開きました。</translation>
+    </message>
+    <message>
+        <source>For everyone who opened Portal on December 25, 2026.</source>
+        <translation>2026年12月25日にPortalを開いた全員がもらえるバッジです。</translation>
+    </message>
+    <message>
         <source>Contributor</source>
         <translation>貢献者</translation>
     </message>
@@ -46436,6 +46448,14 @@ Are you sure?</source>
     <message>
         <source>Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.</source>
         <translation>スライドやフェードをせず、その場で表示されます。目にやさしく、性能の低いグラフィックチップにも負担をかけません。</translation>
+    </message>
+    <message>
+        <source>Snow on Home</source>
+        <translation>ホームの雪</translation>
+    </message>
+    <message>
+        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
+        <translation>1月15日まで、ホームに雪が降ります。ポインターを雪の上で動かすと、雪をどけられます。「動きを減らす」をオンにすると、雪も降らなくなります。</translation>
     </message>
     <message>
         <source>Using %1</source>

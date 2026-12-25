@@ -29953,6 +29953,18 @@ Are you sure?</source>
         <translation>Modrinth에 다운로드 10,000회를 넘긴 모드나 팩이 있어야 해요. 그 계정을 연결한 다음 확인을 누르세요.</translation>
     </message>
     <message>
+        <source>Christmas 2026</source>
+        <translation>2026년 크리스마스</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day 2026.</source>
+        <translation>2026년 크리스마스에 Portal을 열었어요.</translation>
+    </message>
+    <message>
+        <source>For everyone who opened Portal on December 25, 2026.</source>
+        <translation>2026년 12월 25일에 Portal을 연 모든 분을 위한 배지예요.</translation>
+    </message>
+    <message>
         <source>Contributor</source>
         <translation>기여자</translation>
     </message>
@@ -46436,6 +46448,14 @@ Are you sure?</source>
     <message>
         <source>Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.</source>
         <translation>화면이 움직이거나 서서히 나타나는 효과 없이 바로 표시돼요. 눈이 편하고, 느린 그래픽 칩에도 부담이 적어요.</translation>
+    </message>
+    <message>
+        <source>Snow on Home</source>
+        <translation>홈 화면의 눈</translation>
+    </message>
+    <message>
+        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
+        <translation>1월 15일까지 홈에 눈이 내려요. 포인터를 눈 위로 움직이면 눈을 치울 수 있어요. ‘움직임 줄이기’를 켜도 눈이 꺼져요.</translation>
     </message>
     <message>
         <source>Using %1</source>
