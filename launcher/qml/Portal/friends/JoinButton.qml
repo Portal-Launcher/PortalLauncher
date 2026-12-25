@@ -151,7 +151,7 @@ T.Button {
                 : button.step === "waiting" ? qsTr("%1 has been asked. They answer in their Portal.").arg(button.friendName)
                 : button.step === "failed" ? (Together.visit.problem || qsTr("Try again"))
                 : button.working ? qsTr("Joining %1's world").arg(button.friendName)
-                : button.world === "open" ? qsTr("%1's world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other's internet address.").arg(button.friendName)
+                : button.world === "open" ? qsTr("Portal starts the game. Your two PCs connect directly, so each can see the other's internet address.")
                 : qsTr("Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other's internet address.").arg(button.friendName))
             : button.running ? qsTr("You are in %1").arg(button.packName)
             : button.working ? (button.installing && button.invite ? button.invite.stage : button.launch.stage)
