@@ -602,6 +602,16 @@ void SnowField::updatePolish()
     const bool busy = (m_moved.isValid() && m_moved.elapsed() < 900) || scene().pile.powder() > 0;
     const float every = std::max(1.0F, std::floor(rate / (busy ? 60.0F : 30.0F) + 0.2F));
     float dt = float(m_since.nsecsElapsed()) / 1e9F;
+    // How long it takes from asking for a picture to getting one differs from system to system and from screen to screen. So
+    // it learns when to ask: a little earlier after one that came too late, a little later after one that came too early.
+    if (every >= 2 && dt < 0.2F) {
+        const float came = dt * rate;
+        if (came > every + 0.5F)
+            m_ask -= 0.12F;
+        else if (came < every - 0.5F)
+            m_ask += 0.2F;
+        m_ask = std::clamp(m_ask, 0.0F, every - 0.3F);
+    }
     // As long as the pictures before it are shown, not as long as it happened to take to get here.
     if (const float pictures = std::round(dt * rate); pictures >= 1)
         dt = pictures / rate;
@@ -625,8 +635,7 @@ void SnowField::updatePolish()
         return;
     }
     // The next picture is asked for at once: the window makes one each time the screen shows one. Of those in between, none.
-    // Asked for well after the one before it, so that it never comes a picture too early.
-    m_clock.start(every < 2 ? 0 : int((every - 0.6F) * 1000 / rate));
+    m_clock.start(every < 2 ? 0 : int(m_ask * 1000 / rate));
 }
 
 // Gives the snow this page's size. One of its pixels is a whole number of the screen's.
