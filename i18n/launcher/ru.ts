@@ -28211,6 +28211,14 @@ Your own files are never modified.</source>
         <translation>Каждый новый скин, который вы надеваете, добавляется в ваш профиль. И то, и другое можно выключить в настройках.</translation>
     </message>
     <message>
+        <source>Your profile now shows who your friends and followers are</source>
+        <translation>Теперь в вашем профиле видно, кто ваши друзья и подписчики</translation>
+    </message>
+    <message>
+        <source>You can choose who sees each list in Settings.</source>
+        <translation>Кто видит каждый из списков, можно выбрать в настройках.</translation>
+    </message>
+    <message>
         <source>You have a new badge: %1</source>
         <translation>У вас новый значок: %1</translation>
     </message>

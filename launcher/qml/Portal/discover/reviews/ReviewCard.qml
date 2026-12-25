@@ -26,6 +26,7 @@ Item {
         return at > 0 ? at : 0
     }
     readonly property bool own: review.by !== undefined && review.by.relation === "self"
+    readonly property bool mayReportReply: review.reply !== undefined && review.reply.staff !== true
     readonly property bool byStaff: review.by !== undefined && (review.by.badges || []).some(b => (b.id || b) === "staff")
     readonly property var tags: (review.tags || []).map(t => Words.tag(t)).filter(t => t !== "")
     readonly property bool friends: review.by !== undefined && review.by.relation === "friend"
@@ -87,7 +88,7 @@ Item {
             }
             IconButton {
                 id: more
-                visible: !card.own && (card.review.words || "") !== "" && (!card.byStaff || card.review.reply !== undefined)
+                visible: !card.own && (card.review.words || "") !== "" && (!card.byStaff || card.mayReportReply)
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 extent: 30
@@ -233,7 +234,8 @@ Item {
             MenuItem {
                 text: qsTr("Report the author's reply")
                 iconName: "flag"
-                visible: card.review.reply !== undefined
+                visible: card.mayReportReply
+                height: visible ? implicitHeight : 0
                 onTriggered: card.reportRequested("reply")
             }
         }

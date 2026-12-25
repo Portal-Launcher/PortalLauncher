@@ -79,6 +79,7 @@ QtObject {
     // Nothing was noted before this is said.
     readonly property var late: People.available && People.mine && People.mine.state === "ready" && People.mine.saving !== true && People.life.tell !== true ? (People.mine.ask || []).concat(People.mine.askLists || []) : []
     property bool opened: false
+    property bool openedLists: false
     onLateChanged: if (late.length > 0) Qt.callLater(openLate)
     function openLate() {
         if (late.length === 0)
@@ -88,11 +89,15 @@ QtObject {
         for (const part of late)
             who[part] = (part === "skins" ? was.capes : part === "guests" ? was.words : was.friends) === "nobody" ? "nobody" : "friends"
         opened = ["skins", "guests"].some(part => who[part] === "friends")
+        openedLists = who.followers === "friends"
         People.change({ who: who })
     }
     readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can now see your skins and comment on your profile"),
         detail: qsTr("Each new skin you wear is added to your profile. You can turn either off in Settings."), icon: "shirt", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
     onNewsChanged: Notices.publish("profile-late", news)
+    readonly property var listNews: !openedLists ? [] : [{ key: "profile-lists", act: "see", weight: "soon", title: qsTr("Your profile now shows who your friends and followers are"),
+        detail: qsTr("You can choose who sees each list in Settings."), icon: "users", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
+    onListNewsChanged: Notices.publish("profile-lists", listNews)
 
     // A skin put on here is on your profile a minute later, without waiting for tomorrow.
     readonly property Connections worn: Connections {

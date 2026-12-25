@@ -28012,6 +28012,14 @@ Seus próprios arquivos nunca são modificados.</translation>
         <translation>Cada skin nova que você usa é adicionada ao seu perfil. Você pode desligar as duas coisas nas Configurações.</translation>
     </message>
     <message>
+        <source>Your profile now shows who your friends and followers are</source>
+        <translation>Seu perfil agora mostra quem são seus amigos e seguidores</translation>
+    </message>
+    <message>
+        <source>You can choose who sees each list in Settings.</source>
+        <translation>Nas Configurações, você pode escolher quem vê cada lista.</translation>
+    </message>
+    <message>
         <source>You have a new badge: %1</source>
         <translation>Você ganhou uma insígnia: %1</translation>
     </message>

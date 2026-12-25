@@ -66,6 +66,7 @@ After 2.3.1.
 - Service migration: `0041_past.sql`. The service has to go first.
 - Followers and Following stay shut for everyone until a launcher that knows them has saved a choice. `askLists` in
   `GET /people/me` says which are missing, `NoticeSources.qml` answers.
+  The list of friends waits for the same choice, because 2.3.1 said that it is never shown.
 
 ### Deleting instances
 

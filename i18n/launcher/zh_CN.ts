@@ -27812,6 +27812,14 @@ Your own files are never modified.</source>
         <translation>你换上的每款新皮肤都会添加到你的个人资料。你可以在“设置”中分别关闭这两项。</translation>
     </message>
     <message>
+        <source>Your profile now shows who your friends and followers are</source>
+        <translation>你的个人资料现在会显示你的好友和关注者都有谁</translation>
+    </message>
+    <message>
+        <source>You can choose who sees each list in Settings.</source>
+        <translation>你可以在设置里选择谁能看到每份名单。</translation>
+    </message>
+    <message>
         <source>You have a new badge: %1</source>
         <translation>你获得了新徽章：%1</translation>
     </message>

@@ -27813,6 +27813,14 @@ Your own files are never modified.</source>
         <translation>새로 착용하는 스킨이 프로필에 추가돼요. 둘 다 설정에서 끌 수 있어요.</translation>
     </message>
     <message>
+        <source>Your profile now shows who your friends and followers are</source>
+        <translation>이제 내 프로필에 친구와 팔로워가 누구인지 표시돼요</translation>
+    </message>
+    <message>
+        <source>You can choose who sees each list in Settings.</source>
+        <translation>설정에서 각 목록을 누가 볼지 고를 수 있어요.</translation>
+    </message>
+    <message>
         <source>You have a new badge: %1</source>
         <translation>새 배지를 받았어요: %1</translation>
     </message>
