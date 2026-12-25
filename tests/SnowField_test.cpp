@@ -81,12 +81,12 @@ class SnowFieldTest : public QObject {
         run(pile, 60);
         for (int i = 0; i < pile.columns(); i++)
             QVERIFY2(pile.top(i) < 13, qPrintable(QString::number(i)));
-        // Nor does the one behind it cover anything there: at most a little light is left.
+        // Nor does the bank behind it.
         Drift drift;
-        QVERIFY(drift.paint(pile, 1280 * 3, 3, 1, true));
+        QVERIFY(drift.paint(pile, true));
         const QImage& image = drift.picture();
         for (int x = 0; x < image.width(); x++)
-            QVERIFY2(qAlpha(image.pixel(x, image.height() - 1 - 16 * 3)) < 20, qPrintable(QString::number(x)));
+            QVERIFY2(qAlpha(image.pixel(x, image.height() - 1 - 16)) == 0, qPrintable(QString::number(x)));
     }
 
     void aSweepThrowsPowderToItsEnd()
@@ -204,27 +204,21 @@ class SnowFieldTest : public QObject {
         Pile pile = page();
         pile.away(1000);
         Drift drift;
-        QVERIFY(drift.paint(pile, 1500, 4, 1.25F, true));
+        QVERIFY(drift.paint(pile, true));
         const QImage first = drift.picture();
-        QCOMPARE(first.size(), QSize(1500, Portal::Snow::kRows * 4));
-        QVERIFY(!drift.paint(pile, 1500, 4, 1.25F, true));
+        QCOMPARE(first.size(), QSize(pile.columns(), Portal::Snow::kRows));
+        QVERIFY(!drift.paint(pile, true));
         QCOMPARE(qAlpha(first.pixel(10, 0)), 0);
         QCOMPARE(qAlpha(first.pixel(10, first.height() - 1)), 255);
-        QVERIFY(drift.paint(pile, 1500, 4, 1.25F, false));
+        QVERIFY(drift.paint(pile, false));
         QVERIFY(drift.picture() != first);
-        // Back to how it was, to the last pixel, and only the swept part is drawn anew.
-        QVERIFY(drift.paint(pile, 1500, 4, 1.25F, true));
+        QVERIFY(drift.paint(pile, true));
         QCOMPARE(drift.picture(), first);
-        for (int i = 0; i < 5; i++)
-            pile.step(1.0F / 60, QPointF(60 + i * 4, 256));
-        QVERIFY(drift.paint(pile, 1500, 4, 1.25F, true));
-        Drift fresh;
-        QVERIFY(fresh.paint(pile, 1500, 4, 1.25F, true));
-        QCOMPARE(drift.picture().size(), fresh.picture().size());
         // Another size of the window, and one with nothing in it.
-        QVERIFY(drift.paint(pile, 1600, 4, 1.25F, true));
-        QCOMPARE(drift.picture().width(), 1600);
-        QVERIFY(!drift.paint(Pile(), 1600, 4, 1.25F, true));
+        pile.resize(500, 260);
+        QVERIFY(drift.paint(pile, true));
+        QCOMPARE(drift.picture().width(), 501);
+        QVERIFY(!drift.paint(Pile(), true));
     }
 
     void oneStepIsCheap()
@@ -237,7 +231,7 @@ class SnowFieldTest : public QObject {
         QBENCHMARK {
             x = x > 1200 ? 0 : x + 8;
             pile.step(1.0F / 60, QPointF(x, 715));
-            drift.paint(pile, 3840, 3, 1, true);
+            drift.paint(pile, true);
         }
     }
 };

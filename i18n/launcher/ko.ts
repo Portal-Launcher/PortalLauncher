@@ -29893,6 +29893,18 @@ Are you sure?</source>
         <translation>Portal을 쓴 지 1년이 되면 자동으로 받고, 해마다 업데이트돼요.</translation>
     </message>
     <message>
+        <source>Christmas</source>
+        <translation>크리스마스</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day.</source>
+        <translation>크리스마스에 Portal을 열었어요.</translation>
+    </message>
+    <message>
+        <source>Open Portal on December 25, by New York time. You can get it every year.</source>
+        <translation>뉴욕 시간으로 12월 25일에 Portal을 여세요. 매년 받을 수 있어요.</translation>
+    </message>
+    <message>
         <source>Curator</source>
         <translation>큐레이터</translation>
     </message>
@@ -30035,18 +30047,6 @@ Are you sure?</source>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
         <translation>Modrinth에 다운로드 10,000회를 넘긴 모드나 팩이 있어야 해요. 그 계정을 연결한 다음 확인을 누르세요.</translation>
-    </message>
-    <message>
-        <source>Christmas 2026</source>
-        <translation>2026년 크리스마스</translation>
-    </message>
-    <message>
-        <source>Opened Portal on Christmas Day 2026.</source>
-        <translation>2026년 크리스마스에 Portal을 열었어요.</translation>
-    </message>
-    <message>
-        <source>For everyone who opened Portal on December 25, 2026.</source>
-        <translation>2026년 12월 25일에 Portal을 연 모든 분을 위한 배지예요.</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -46534,14 +46534,6 @@ Are you sure?</source>
         <translation>화면이 움직이거나 서서히 나타나는 효과 없이 바로 표시돼요. 눈이 편하고, 느린 그래픽 칩에도 부담이 적어요.</translation>
     </message>
     <message>
-        <source>Snow on Home</source>
-        <translation>홈 화면의 눈</translation>
-    </message>
-    <message>
-        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
-        <translation>1월 15일까지 홈에 눈이 내려요. 포인터를 눈 위로 움직이면 눈을 치울 수 있어요. ‘움직임 줄이기’를 켜도 눈이 꺼져요.</translation>
-    </message>
-    <message>
         <source>Using %1</source>
         <translation>%1 적용됨</translation>
     </message>
@@ -46580,6 +46572,14 @@ Are you sure?</source>
     <message>
         <source>Choose a folder</source>
         <translation>폴더 선택</translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation>눈</translation>
+    </message>
+    <message>
+        <source>It snows on Home, Friends, Statistics and profiles until January 15. Move your mouse through the snow to clear it. The snowflake at the top turns it on and off too.</source>
+        <translation>1월 15일까지 홈, 친구, 통계, 프로필에 눈이 내려요. 마우스로 눈을 쓸면 치워져요. 위쪽의 눈송이 버튼으로도 켜고 끌 수 있어요.</translation>
     </message>
     <message>
         <source>Choose a file</source>
@@ -58511,6 +58511,14 @@ Are you sure?</source>
     <message>
         <source>Search or jump to anything</source>
         <translation>무엇이든 검색하거나 바로 이동</translation>
+    </message>
+    <message>
+        <source>Turn off the snow</source>
+        <translation>눈 끄기</translation>
+    </message>
+    <message>
+        <source>Turn on the snow</source>
+        <translation>눈 켜기</translation>
     </message>
     <message>
         <source>The internet isn&apos;t responding</source>

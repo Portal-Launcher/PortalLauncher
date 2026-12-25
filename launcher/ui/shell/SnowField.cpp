@@ -49,22 +49,17 @@ constexpr float kPace = 11.0F;
 // What fell while nobody looked comes in at so many seconds of it in one.
 constexpr float kCatchUp = 150;
 
-struct Colour {
-    float r, g, b;
-};
-constexpr Colour mix(const Colour& a, const Colour& b, float t)
-{
-    return { a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t };
-}
+// The pale stone and the violet of Portal's pictures, from the lit edge to deep inside.
+constexpr std::array<QRgb, 8> kDark = { 0xffffffff, 0xffece6fc, 0xffd3c8f3, 0xffb3a4e2, 0xff8f7fc9, 0xff6c5ca9, 0xff4d4083, 0xff352b61 };
+constexpr std::array<QRgb, 8> kLight = { 0xffffffff, 0xfff8f5ff, 0xffebe4fa, 0xffdacff1, 0xffc6b8e6, 0xffb1a1d9, 0xff9f8ecc, 0xff8f7dbf };
 
-// Snow at night with the moon on it, and by day: its edge, just under it, and further down.
-struct Look {
-    Colour rim, top, middle, deep;
-    Colour behindRim, behind, behindDeep;
-    float glow;
-};
-constexpr Look kNight = { { 255, 255, 255 }, { 236, 231, 250 }, { 176, 164, 218 }, { 92, 80, 146 }, { 172, 161, 214 }, { 112, 100, 162 }, { 56, 47, 95 }, 0.08F };
-constexpr Look kDay = { { 255, 255, 255 }, { 255, 255, 255 }, { 230, 222, 245 }, { 195, 183, 227 }, { 230, 223, 246 }, { 208, 198, 234 }, { 185, 172, 222 }, 0 };
+constexpr std::array<int, 16> kBayer = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
+// From -0.5 to 0.5, in the pattern that makes the edge between two colours look worked and not blurred.
+float ordered(int x, int y)
+{
+    return (float(kBayer[size_t((x & 3) + (y & 3) * 4)]) + 0.5F) / 16.0F - 0.5F;
+}
 
 float hashed(int x, int y)
 {
@@ -79,26 +74,13 @@ float smooth(float from, float to, float v)
     return t * t * (3 - 2 * t);
 }
 
-float between(float a, float b, float t)
-{
-    return a + (b - a) * t;
-}
-
 // Soft ups and downs around nothing, `wide` apart.
-float bump(float x, float wide, int row)
+float bump(int x, float wide, int row)
 {
-    const float at = x / wide;
+    const float at = float(x) / wide;
     const int i = int(std::floor(at));
-    return between(hashed(i, row), hashed(i + 1, row), smooth(0, 1, at - float(i))) - 0.5F;
-}
-
-float cloud(float x, float y, float wide, int seed)
-{
-    const float u = x / (wide * 2.4F), v = y / wide;
-    const int i = int(std::floor(u)), j = int(std::floor(v));
-    const float a = smooth(0, 1, u - float(i)), b = smooth(0, 1, v - float(j));
-    const auto at = [seed](int col, int row) { return hashed(col, row * 7 + seed); };
-    return between(between(at(i, j), at(i + 1, j), a), between(at(i, j + 1), at(i + 1, j + 1), a), b);
+    const float a = hashed(i, row), b = hashed(i + 1, row);
+    return a + (b - a) * smooth(0, 1, at - float(i)) - 0.5F;
 }
 
 }  // namespace
@@ -133,7 +115,7 @@ void Pile::resize(float width, float height)
         // Where it drifts: long soft banks, a little higher towards the sides, and low enough for the words above them.
         const float x = float(i) / 100.0F;
         const float side = std::abs(float(i) / float(columns) - 0.5F) * 2;
-        m_full[i] = 5.4F + 1.8F * std::sin(x * 1.25F + 0.6F) + 1.0F * std::sin(x * 2.9F + 2.2F) + 0.4F * std::sin(x * 6.7F) + 1.2F * smooth(0.6F, 1, side);
+        m_full[i] = 6.0F + 2.0F * std::sin(x * 1.25F + 0.6F) + 1.1F * std::sin(x * 2.9F + 2.2F) + 0.5F * std::sin(x * 6.7F) + 1.2F * smooth(0.6F, 1, side);
         if (i >= before)
             m_top[i] = m_full[i] * share;
     }
@@ -182,15 +164,13 @@ void Pile::add(float y)
 {
     const float close = random();
     Flake flake;
-    flake.crystal = close > 0.9F;
+    flake.shape = close > 0.965F ? Shape::Star : close > 0.93F ? Shape::Crystal : close > 0.74F ? Shape::Cross : close > 0.4F ? Shape::Large : Shape::Small;
     flake.x = random() * (m_width + 60) - 30;
     flake.y = y;
     flake.vy = (5 + 12 * close) * (0.85F + 0.3F * random());
     flake.size = 0.67F + close * 0.8F;
-    flake.radius = flake.crystal ? 4.4F + 2.4F * random() : 0.8F + 1.9F * close * close;
     flake.sway = random() * 6.28F;
-    flake.turn = random() * 6.28F;
-    flake.alpha = flake.crystal ? 0.5F + 0.2F * random() : 0.22F + 0.6F * close;
+    flake.alpha = close > 0.74F ? 0.8F : close > 0.4F ? 0.55F : 0.4F;
     flake.depth = close;
     m_flakes.push_back(flake);
 }
@@ -223,7 +203,6 @@ void Pile::step(float dt, std::optional<QPointF> pointer, bool lies)
             flake.alpha -= 0.85F * dt;
         } else {
             flake.x += (wind * (0.5F + 0.5F * flake.depth) + 3.6F * std::sin(m_time * 0.95F + flake.sway)) * dt;
-            flake.turn += (flake.sway > 3.14F ? 0.35F : -0.35F) * dt;
         }
         flake.y += flake.vy * dt;
         if (flake.x < -40 || flake.x > m_width + 40 || flake.alpha < 0.06F || flake.y > m_height + 4)
@@ -314,8 +293,8 @@ void Pile::sweep(float dt, QPointF to)
             flake.vx = speed * (0.25F + 0.4F * random()) + (random() - 0.5F) * 34;
             flake.vy = -(7 + 22 * random() + std::abs(speed) * 0.04F);
             flake.size = 0.8F;
-            flake.radius = 0.9F + 1.5F * random() * random();
-            flake.alpha = 0.55F + 0.35F * random();
+            flake.shape = random() > 0.6F ? Shape::Large : Shape::Small;
+            flake.alpha = 0.9F;
             flake.depth = 0.8F;
             flake.loose = true;
             m_flakes.push_back(flake);
@@ -330,121 +309,63 @@ void Pile::away(float seconds)
         m_top[i] += std::max(0.0F, m_full[i] - m_top[i]) * share;
 }
 
-void Drift::prepare(int width, int rows, float ratio)
-{
-    m_picture = QImage(width, rows, QImage::Format_ARGB32_Premultiplied);
-    m_picture.fill(Qt::transparent);
-    m_ratio = ratio;
-    m_drawn.clear();
-    m_bumps.resize(size_t(width));
-    m_clouds.resize(size_t(width) * size_t(rows));
-    for (int x = 0; x < width; x++) {
-        const float at = float(x) / ratio;
-        m_bumps[size_t(x)] = (bump(at, 13, 1) * 1.6F + bump(at, 5, 2) * 0.8F) * ratio;
-        for (int y = 0; y < rows; y++)
-            m_clouds[size_t(x) * size_t(rows) + size_t(y)] = (cloud(at, float(y) / ratio, 11, 3) * 0.65F + cloud(at, float(y) / ratio, 4, 5) * 0.35F - 0.5F) * 0.2F;
-    }
-}
-
-bool Drift::paint(const Pile& pile, int width, float cell, float ratio, bool dark)
+bool Drift::paint(const Pile& pile, bool dark)
 {
     const int count = pile.columns();
-    if (count < 2 || width < 2)
+    if (count < 2)
         return false;
-    const int rows = int(std::ceil(float(kRows) * cell));
-    if (m_picture.width() != width || m_picture.height() != rows || m_ratio != ratio)
-        prepare(width, rows, ratio);
-    if (dark != m_dark || cell != m_cell || m_drawn.size() != size_t(width) * 3)
-        m_drawn.assign(size_t(width) * 3, -100000);
-    m_dark = dark;
-    m_cell = cell;
-
+    // What is drawn goes by whole pixels: the height in each column, and that of the bank behind it.
+    constexpr int around = 18;
+    m_now.resize(size_t(count) * 2);
     const auto top = [&pile, count](int i) { return pile.top(std::clamp(i, 0, count - 1)); };
-    m_near.resize(size_t(count));
-    m_wide.resize(size_t(count));
-    constexpr int around = 22;
     float sum = 0;
     for (int i = -around; i <= around; i++)
         sum += top(i);
     for (int i = 0; i < count; i++) {
-        m_near[size_t(i)] = (top(i - 2) + 3 * top(i - 1) + 4 * top(i) + 3 * top(i + 1) + top(i + 2)) / 12;
-        const float mean = sum / float(2 * around + 1), at = float(i);
-        m_wide[size_t(i)] = mean * 0.82F + std::min(mean * 0.6F, 2.0F + 1.7F * std::sin(at * 0.017F + 2.1F) + 0.8F * std::sin(at * 0.041F + 0.4F));
+        const float at = float(i), mean = sum / float(2 * around + 1);
+        const float height = (top(i - 1) + 2 * top(i) + top(i + 1)) / 4;
+        const float lumps = (bump(i, 11, 1) * 1.7F + bump(i, 4, 2) * 0.35F) * smooth(0, 2.5F, height);
+        const float over = std::min(mean * 0.6F, 2.4F + 1.9F * std::sin(at * 0.019F + 2.1F) + 0.9F * std::sin(at * 0.047F + 0.4F));
+        m_now[size_t(i)] = std::clamp(int(std::lround(height + lumps)), 0, kRows);
+        m_now[size_t(count + i)] = std::clamp(int(std::lround(mean * 0.85F + over)), 0, kRows);
         sum += top(i + around + 1) - top(i - around);
     }
-    // The curve through the columns, at one of the screen's own.
-    const auto curve = [count, cell](const std::vector<float>& line, int x) {
-        const float at = (float(x) + 0.5F) / cell - 0.5F;
-        const int i = int(std::floor(at));
-        const float t = at - float(i);
-        const auto p = [&line, count](int n) { return line[size_t(std::clamp(n, 0, count - 1))]; };
-        const float a = p(i - 1), b = p(i), c = p(i + 1), d = p(i + 2);
-        return std::max(0.0F, b + 0.5F * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))) * cell;
-    };
-    m_heights.resize(size_t(width));
-    for (int x = 0; x < width; x++) {
-        const float height = curve(m_near, x);
-        m_heights[size_t(x)] = std::max(0.0F, height + m_bumps[size_t(x)] * smooth(0, 6 * ratio, height));
-    }
-    bool changed = false;
-    const int reach = std::max(1, int(std::lround(5 * ratio)));
-    for (int x = 0; x < width; x++) {
-        const float height = m_heights[size_t(x)], behind = curve(m_wide, x);
-        // The light stands to the upper left.
-        const float slope = (m_heights[size_t(std::min(width - 1, x + reach))] - m_heights[size_t(std::max(0, x - reach))]) / float(2 * reach);
-        const float lit = std::clamp(-slope * 1.5F, -0.6F, 0.6F);
-        int* drawn = &m_drawn[size_t(x) * 3];
-        const std::array<int, 3> now = { int(std::lround(height * 8)), int(std::lround(behind * 8)), int(std::lround(lit * 24)) };
-        if (std::equal(now.begin(), now.end(), drawn))
-            continue;
-        std::copy(now.begin(), now.end(), drawn);
-        column(x, height, behind, lit);
-        changed = true;
-    }
-    return changed;
-}
-
-void Drift::column(int x, float height, float behind, float lit)
-{
-    const Look& look = m_dark ? kNight : kDay;
-    const int rows = m_picture.height();
-    const auto line = m_picture.bytesPerLine() / qsizetype(sizeof(QRgb));
-    QRgb* point = reinterpret_cast<QRgb*>(m_picture.bits()) + line * (rows - 1) + x;
-    const float* clouds = &m_clouds[size_t(x) * size_t(rows)];
-    const float over = std::max(height, behind);
-    const float shine = look.glow * smooth(0, 5 * m_ratio, height);
-    for (int y = 0; y < rows; y++, point -= line) {
-        const float at = float(y);
-        if (at >= over) {
-            // A little of the light it throws back.
-            const float glow = shine * std::exp(-(at - over) / m_ratio / 7);
-            *point = glow < 0.004F ? 0 : qPremultiply(qRgba(178, 165, 236, int(glow * 255)));
-            continue;
+    if (m_now == m_drawn && dark == m_dark && m_picture.width() == count)
+        return false;
+    std::swap(m_now, m_drawn);
+    m_dark = dark;
+    if (m_picture.width() != count)
+        m_picture = QImage(count, kRows, QImage::Format_ARGB32_Premultiplied);
+    m_picture.fill(Qt::transparent);
+    const auto& look = dark ? kDark : kLight;
+    const auto shade = [&look](float v, int from, int to) { return look[size_t(std::clamp(int(std::floor(v + 0.5F)), from, to))]; };
+    std::array<QRgb*, size_t(kRows)> rows{};
+    for (int y = 0; y < kRows; y++)
+        rows[size_t(y)] = reinterpret_cast<QRgb*>(m_picture.scanLine(kRows - 1 - y));
+    const auto at = [this, count](int i) { return m_drawn[size_t(std::clamp(i, 0, count - 1))]; };
+    for (int i = 0; i < count; i++) {
+        const int height = at(i), behind = m_drawn[size_t(count + i)];
+        for (int y = height; y < behind; y++) {
+            const int deep = behind - y;
+            rows[size_t(y)][i] = deep == 1 ? look[4] : shade(5 + float(deep - 2) * 0.3F + ordered(i, y) * 0.55F, 5, 7);
         }
-        Colour colour = look.behindDeep;
-        float cover = std::clamp(behind - at, 0.0F, 1.0F);
-        if (cover > 0 && at > height - 1) {
-            const float deep = (behind - at) / m_ratio;
-            colour = mix(mix(look.behind, look.behindDeep, 1 - std::exp(-deep / 10)), look.behindRim, 0.8F * std::exp(-deep / 1.6F));
+        // The light stands to the upper left: more than nothing here is turned away from it.
+        const float away = std::clamp(float(at(i - 1) + at(i - 2) + at(i - 3) - at(i + 1) - at(i + 2) - at(i + 3)) / 9, -1.0F, 1.0F);
+        const float wave = bump(i, 26, 6) * 1.1F + bump(i, 9, 7) * 0.5F;
+        for (int y = 0; y < height; y++) {
+            const int deep = height - y;
+            if (deep == 1) {
+                rows[size_t(y)][i] = look[away > 0.25F ? 1 : 0];
+                continue;
+            }
+            const float under = float(deep);
+            const float v = 0.75F + (under - 2) * 0.36F + wave * smooth(1, 4, under) + away * 1.1F * (1 - smooth(1, 7, under));
+            // Here and there it glitters.
+            const bool glint = deep > 2 && hashed(i, deep * 31 + 5) > 0.988F;
+            rows[size_t(y)][i] = glint ? look[0] : shade(v + ordered(i, y) * 0.55F, 0, 5);
         }
-        const float front = std::clamp(height - at, 0.0F, 1.0F);
-        if (front > 0) {
-            const float deep = (height - at) / m_ratio;
-            const float t = std::clamp(deep / 30 + clouds[y] * smooth(1, 6, deep), 0.0F, 1.0F);
-            const float shallow = std::exp(-deep / 9);
-            Colour snow = t < 0.5F ? mix(look.top, look.middle, t * 2) : mix(look.middle, look.deep, t * 2 - 1);
-            snow = lit < 0 ? mix(snow, look.middle, std::min(1.0F, -lit * 1.5F) * shallow) : mix(snow, look.rim, lit * shallow);
-            snow = mix(snow, look.rim, std::exp(-deep / 1.6F) * std::clamp(0.8F + lit * 1.4F, 0.0F, 1.0F));
-            // What glitters in it.
-            if (deep > 2 && deep < 20 && hashed(x, int(std::lround(height - at)) + 900) > 0.9965F)
-                snow = mix(snow, { 255, 255, 255 }, 0.8F);
-            colour = cover > 0 ? mix(colour, snow, front) : snow;
-            cover = front + cover * (1 - front);
-        }
-        const float grain = (hashed(x, y) - 0.5F) * 6;
-        const auto part = [grain](float v) { return int(std::clamp(v + grain, 0.0F, 255.0F)); };
-        *point = qPremultiply(qRgba(part(colour.r), part(colour.g), part(colour.b), int(std::lround(cover * 255))));
     }
+    return true;
 }
 
 }  // namespace Portal::Snow
@@ -484,75 +405,69 @@ class SnowNode : public QSGNode {
     bool piled = false;
 };
 
-// Makes the flakes out of triangles that fade out towards their edge, so they are soft and move smoothly.
+// A flake close by, as the pixels it is made of.
+constexpr std::array<const char*, 3> kCross = { " o ", "o#o", " o " };
+constexpr std::array<const char*, 5> kCrystal = { "# # #", " ### ", "## ##", " ### ", "# # #" };
+constexpr std::array<const char*, 7> kStar = { "   #   ", " # # # ", "  ###  ", "#######", "  ###  ", " # # # ", "   #   " };
+
+// Puts squares of one colour into the picture, on whole pixels of the screen and never over the page's edge.
 class Brush {
    public:
-    Brush(std::vector<QSGGeometry::ColoredPoint2D>& to, float width, float height) : m_to(to), m_width(width), m_height(height) {}
+    Brush(std::vector<QSGGeometry::ColoredPoint2D>& to, float width, float height, float ratio) : m_to(to), m_width(width), m_height(height), m_ratio(ratio) {}
 
     void colour(const QColor& colour, float alpha)
     {
-        const auto part = [alpha](int v) { return uchar(float(v) * alpha); };
-        m_full = { part(colour.red()), part(colour.green()), part(colour.blue()), uchar(255 * alpha) };
+        m_colour = colour;
+        m_alpha = alpha;
     }
-    void dot(float x, float y, float radius, float soft)
+    // Around that point, that large.
+    void square(float x, float y, float side)
     {
-        const float outer = radius * 1.2F + soft;
-        const float inner = radius * 0.45F;
-        const bool tiny = radius < 1.3F;
-        const int sides = tiny ? 6 : 10;
-        QPointF from(1, 0);
-        for (int k = 1; k <= sides; k++) {
-            const float angle = 6.2831853F * float(k) / float(sides);
-            const QPointF to(std::cos(angle), std::sin(angle));
-            const auto at = [x, y](const QPointF& way, float out) { return QPointF(x + way.x() * out, y + way.y() * out); };
-            if (tiny) {
-                put({ x, y }, true), put(at(from, outer), false), put(at(to, outer), false);
-            } else {
-                put({ x, y }, true), put(at(from, inner), true), put(at(to, inner), true);
-                put(at(from, inner), true), put(at(from, outer), false), put(at(to, outer), false);
-                put(at(from, inner), true), put(at(to, outer), false), put(at(to, inner), true);
-            }
-            from = to;
-        }
+        side = std::max(1.0F, std::round(side * m_ratio)) / m_ratio;
+        box(whole(x - side / 2), whole(y - side / 2), side, side, m_alpha);
     }
-    void crystal(float x, float y, float radius, float turn, float thick)
+    template <size_t Rows>
+    void shape(const std::array<const char*, Rows>& lines, float x, float y, float point)
     {
-        for (int k = 0; k < 6; k++) {
-            const float angle = turn + 1.0471976F * float(k);
-            const QPointF way(std::cos(angle), std::sin(angle));
-            line({ x, y }, QPointF(x, y) + way * radius, thick);
-            for (const float side : { 0.95F, -0.95F }) {
-                const QPointF off(std::cos(angle + side), std::sin(angle + side));
-                line(QPointF(x, y) + way * radius * 0.52F, QPointF(x, y) + way * radius * 0.52F + off * radius * 0.36F, thick * 0.85F);
+        point = std::max(1.0F, std::round(point * m_ratio)) / m_ratio;
+        const float left = whole(x - point * float(Rows) / 2), top = whole(y - point * float(Rows) / 2);
+        for (size_t row = 0; row < Rows; row++) {
+            // Those beside each other are one.
+            for (size_t from = 0; from < Rows;) {
+                const char ink = lines[row][from];
+                size_t to = from + 1;
+                while (to < Rows && lines[row][to] == ink)
+                    to++;
+                if (ink != ' ')
+                    box(left + point * float(from), top + point * float(row), point * float(to - from), point, ink == 'o' ? m_alpha * 0.6F : m_alpha);
+                from = to;
             }
         }
     }
 
    private:
-    struct Tone {
-        uchar r = 0, g = 0, b = 0, a = 0;
-    };
-    void line(const QPointF& from, const QPointF& to, float thick)
+    float whole(float at) const { return std::round(at * m_ratio) / m_ratio; }
+    void box(float x, float y, float wide, float high, float alpha)
     {
-        const QPointF along = to - from;
-        const QPointF side = QPointF(-along.y(), along.x()) / std::max(0.01, std::hypot(along.x(), along.y())) * thick;
-        for (const int way : { 1, -1 }) {
-            put(from, true), put(to, true), put(from + side * way, false);
-            put(to, true), put(to + side * way, false), put(from + side * way, false);
-        }
-    }
-    // Nothing reaches over the page's edge.
-    void put(const QPointF& at, bool full)
-    {
-        const Tone tone = full ? m_full : Tone{};
-        QSGGeometry::ColoredPoint2D point;
-        point.set(std::clamp(float(at.x()), 0.0F, m_width), std::clamp(float(at.y()), 0.0F, m_height), tone.r, tone.g, tone.b, tone.a);
-        m_to.push_back(point);
+        const float x0 = std::clamp(x, 0.0F, m_width), x1 = std::clamp(x + wide, 0.0F, m_width);
+        const float y0 = std::clamp(y, 0.0F, m_height), y1 = std::clamp(y + high, 0.0F, m_height);
+        if (x1 <= x0 || y1 <= y0)
+            return;
+        const auto part = [alpha](int v) { return uchar(float(v) * alpha); };
+        const uchar r = part(m_colour.red()), g = part(m_colour.green()), b = part(m_colour.blue()), a = part(255);
+        const auto put = [&](float px, float py) {
+            QSGGeometry::ColoredPoint2D corner;
+            corner.set(px, py, r, g, b, a);
+            m_to.push_back(corner);
+        };
+        put(x0, y0), put(x1, y0), put(x0, y1);
+        put(x1, y0), put(x1, y1), put(x0, y1);
     }
 
     std::vector<QSGGeometry::ColoredPoint2D>& m_to;
-    float m_width, m_height;
-    Tone m_full;
+    float m_width, m_height, m_ratio;
+    QColor m_colour;
+    float m_alpha = 1;
 };
 
 }  // namespace
@@ -593,7 +508,7 @@ void SnowField::setRunning(bool on)
         const float seconds = all.lay > 0 ? float(double(now - all.lay) / 1000.0) : 0;
         const bool stayed = all.by == this && m_going;
         // On a page that was not to be seen it simply lies there. On one that was, it comes in over a moment.
-        const bool seen = all.by == this && m_shown <= 0 && isVisible() && m_drew.isValid() && !m_unseen;
+        const bool seen = all.by == this && m_shown <= 0 && isVisible() && m_stepped && !m_unseen;
         all.by = this;
         if (m_lies) {
             all.lay = now;
@@ -673,26 +588,26 @@ void SnowField::updatePolish()
         rest();
         return;
     }
-    // One step for every picture up to about 100 a second, and for every second, third... on a faster screen: what falls
-    // slowly looks no better there.
+    // While somebody is in it, one step for every picture up to about 100 a second. Otherwise some 30 a second: what falls
+    // slowly looks no better with more, and the window has half as much to draw.
     const qreal shows = window() && window()->screen() ? window()->screen()->refreshRate() : 60;
     const float rate = float(std::clamp(shows, 24.0, 1000.0));
-    const float every = std::max(1.0F, std::floor(rate / 60 + 0.2F));
+    const bool busy = (m_moved.isValid() && m_moved.elapsed() < 900) || scene().pile.powder() > 0;
+    const float every = std::max(1.0F, std::floor(rate / (busy ? 60.0F : 30.0F) + 0.2F));
     float dt = float(m_since.nsecsElapsed()) / 1e9F;
     // As long as the pictures before it are shown, not as long as it happened to take to get here.
     if (const float pictures = std::round(dt * rate); pictures >= 1)
         dt = pictures / rate;
     dt = std::min(dt, 0.05F);
     m_since.restart();
+    m_stepped = true;
     m_shown = std::clamp(m_shown + (m_running ? dt : -dt) / 0.7F, 0.0F, 1.0F);
     QElapsedTimer work;
     work.start();
     scene().pile.step(dt, m_running ? m_pointer : std::nullopt, m_lies);
     if (m_lies)
         scene().lay = QDateTime::currentMSecsSinceEpoch();
-    // It grows slowly: a new picture of it twenty times a second is enough, unless somebody is in it.
-    if (!m_drew.isValid() || m_drew.elapsed() >= 48 || (m_moved.isValid() && m_moved.elapsed() < 900))
-        draw();
+    draw();
     m_cost += (double(work.nsecsElapsed()) / 1e6 - m_cost) * 0.05;
     update();
     if (m_behind)
@@ -722,13 +637,7 @@ void SnowField::fit()
 
 void SnowField::draw()
 {
-    if (!mine() || !m_lies || width() < 60) {
-        update();
-        return;
-    }
-    m_drew.start();
-    const float ratio = window() ? float(window()->effectiveDevicePixelRatio()) : 1.0F;
-    if (m_drift.paint(scene().pile, int(std::ceil(float(width()) * ratio)), std::round(m_cell * ratio), ratio, m_dark))
+    if (mine() && m_lies && m_drift.paint(scene().pile, m_dark))
         m_stale = true;
     update();
 }
@@ -805,16 +714,16 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
         // On whole pixels of the screen, wherever the page begins.
         const QPointF corner = mapToScene(QPointF(0, h)) * ratio;
         const float left = float(std::round(corner.x()) - corner.x()) / ratio, low = float(std::round(corner.y()) - corner.y()) / ratio;
-        node->pile.setRect(left, h + low - float(picture.height()) / ratio, float(picture.width()) / ratio, float(picture.height()) / ratio);
-        node->pile.setSourceRect(0, 0, picture.width(), picture.height());
+        node->pile.setRect(left, h + low - float(kRows) * cell, w, float(kRows) * cell);
+        node->pile.setSourceRect(0, 0, w / cell, kRows);
     }
     m_points.clear();
     // While another page has the snow, this one keeps what lies on it and nothing in the air.
     if (snow->m_shown > 0 && snow->mine()) {
         // Pale violet far behind, white close by.
-        const QColor behind = snow->m_dark ? QColor(0x8c, 0x80, 0xc8) : QColor(0xbe, 0xb2, 0xe2);
-        const QColor before = snow->m_dark ? QColor(0xfa, 0xf7, 0xff) : QColor(0x96, 0x86, 0xce);
-        Brush brush(m_points, w, h);
+        const QColor behind = snow->m_dark ? QColor(0x96, 0x87, 0xce) : QColor(0xc0, 0xb4, 0xe4);
+        const QColor before = snow->m_dark ? QColor(0xfa, 0xf7, 0xff) : QColor(0x94, 0x83, 0xcc);
+        Brush brush(m_points, w, h, ratio);
         for (const Flake& f : scene().pile.flakes()) {
             if (f.loose == (m_of != nullptr))
                 continue;
@@ -827,10 +736,24 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
             const float close = std::min(1.0F, f.depth * 1.2F);
             const auto tone = [close](int from, int to) { return int(float(from) + float(to - from) * close); };
             brush.colour(QColor(tone(behind.red(), before.red()), tone(behind.green(), before.green()), tone(behind.blue(), before.blue())), alpha);
-            if (f.crystal)
-                brush.crystal(f.x * cell, f.y * cell, f.radius, f.turn, std::max(0.95F, 1.1F / ratio));
-            else
-                brush.dot(f.x * cell, f.y * cell, f.radius, 0.3F);
+            const float x = f.x * cell, y = f.y * cell;
+            switch (f.shape) {
+                case Shape::Small:
+                    brush.square(x, y, 2);
+                    break;
+                case Shape::Large:
+                    brush.square(x, y, cell);
+                    break;
+                case Shape::Cross:
+                    brush.shape(kCross, x, y, 1.6F);
+                    break;
+                case Shape::Crystal:
+                    brush.shape(kCrystal, x, y, 1.6F);
+                    break;
+                case Shape::Star:
+                    brush.shape(kStar, x, y, 1.6F);
+                    break;
+            }
         }
     }
     if (node->geometry.vertexCount() != int(m_points.size()))

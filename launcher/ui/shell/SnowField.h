@@ -45,14 +45,16 @@ constexpr int kRows = 24;
 constexpr int kMostFlakes = 1200;
 constexpr int kMostPowder = 900;
 
+// What a flake looks like: a pixel far behind, and a little star close by.
+enum class Shape { Small, Large, Cross, Crystal, Star };
+
 struct Flake {
     float x = 0, y = 0, vx = 0, vy = 0;
-    float size = 1;    // how much snow it is
-    float radius = 1;  // how large it looks, in the page's pixels
-    float sway = 0, turn = 0, alpha = 1;
-    float depth = 0;       // from far behind to close by: the colour goes by it
-    bool crystal = false;  // drawn with its six arms
-    bool loose = false;    // thrown up by the pointer
+    float size = 1;  // how much snow it is
+    float sway = 0, alpha = 1;
+    float depth = 0;  // from far behind to close by: the colour goes by it
+    Shape shape = Shape::Large;
+    bool loose = false;  // thrown up by the pointer
 };
 
 // The snow itself, without a window: a height for every column, and the flakes in the air.
@@ -75,6 +77,7 @@ class Pile {
     float full(int column) const { return m_full[size_t(column)]; }
     const std::vector<float>& tops() const { return m_top; }
     const std::vector<Flake>& flakes() const { return m_flakes; }
+    int powder() const { return m_powder; }
 
    private:
     float random();
@@ -94,24 +97,16 @@ class Pile {
     std::optional<QPointF> m_last;
 };
 
-// The picture of what lies there, in the pixels of the screen: a drift with the light on it, and one behind it in the
-// shade. Only the columns that changed are drawn again.
+// The picture of what lies there: a bank with the light on it, and one behind it in the shade.
 class Drift {
    public:
-    // `cell`: the screen's pixels to one of the snow's; `ratio`: to one of the page's. The bottom row is the last one.
-    // False when it looks as it did.
-    bool paint(const Pile& pile, int width, float cell, float ratio, bool dark);
+    // One point for one snow pixel, the bottom row last. False, and nothing drawn, when it looks as it did.
+    bool paint(const Pile& pile, bool dark);
     const QImage& picture() const { return m_picture; }
 
    private:
-    void prepare(int width, int rows, float ratio);
-    void column(int x, float height, float behind, float lit);
-
     QImage m_picture;
-    std::vector<int> m_drawn;              // of each column: its height, that of the drift behind it, and its light
-    std::vector<float> m_bumps, m_clouds;  // what makes it powder and not plastic
-    std::vector<float> m_near, m_wide, m_heights;
-    float m_cell = 0, m_ratio = 0;
+    std::vector<int> m_drawn, m_now;
     bool m_dark = false;
 };
 
@@ -168,7 +163,7 @@ class SnowField : public QQuickItem {
 
     Portal::Snow::Drift m_drift;
     QTimer m_clock;
-    QElapsedTimer m_since, m_drew, m_moved;
+    QElapsedTimer m_since, m_moved;
     QPointer<SnowField> m_of;
     QPointer<SnowField> m_behind;
     QPointer<QQuickWindow> m_window;
@@ -177,5 +172,5 @@ class SnowField : public QQuickItem {
     float m_cell = Portal::Snow::kPixel;
     double m_cost = 0;
     std::vector<QSGGeometry::ColoredPoint2D> m_points;
-    bool m_running = false, m_dark = true, m_lies = true, m_stale = true, m_going = false, m_unseen = false;
+    bool m_running = false, m_dark = true, m_lies = true, m_stale = true, m_going = false, m_unseen = false, m_stepped = false;
 };

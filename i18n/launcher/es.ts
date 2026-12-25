@@ -30108,6 +30108,18 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Se da automáticamente después de un año en Portal y se actualiza cada año.</translation>
     </message>
     <message>
+        <source>Christmas</source>
+        <translation>Navidad</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day.</source>
+        <translation>Abrió Portal el día de Navidad.</translation>
+    </message>
+    <message>
+        <source>Open Portal on December 25, by New York time. You can get it every year.</source>
+        <translation>Abre Portal el 25 de diciembre, según la hora de Nueva York. Se puede conseguir cada año.</translation>
+    </message>
+    <message>
         <source>Curator</source>
         <translation>Curaduría</translation>
     </message>
@@ -30250,18 +30262,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
         <translation>Ten un mod o un pack en Modrinth con más de 10 000 descargas, conecta esa cuenta y pulsa Comprobar.</translation>
-    </message>
-    <message>
-        <source>Christmas 2026</source>
-        <translation>Navidad 2026</translation>
-    </message>
-    <message>
-        <source>Opened Portal on Christmas Day 2026.</source>
-        <translation>Abrió Portal el día de Navidad de 2026.</translation>
-    </message>
-    <message>
-        <source>For everyone who opened Portal on December 25, 2026.</source>
-        <translation>Para quienes abrieron Portal el 25 de diciembre de 2026.</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -46852,14 +46852,6 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Las cosas aparecen en su sitio en vez de deslizarse y desvanecerse. Es más cómodo para la vista y exige menos a las tarjetas gráficas lentas.</translation>
     </message>
     <message>
-        <source>Snow on Home</source>
-        <translation>Nieve en Inicio</translation>
-    </message>
-    <message>
-        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
-        <translation>Nieva en Inicio hasta el 15 de enero. Pasa el puntero por la nieve para apartarla. «Reducir movimiento» también la desactiva.</translation>
-    </message>
-    <message>
         <source>Using %1</source>
         <translation>Usando %1</translation>
     </message>
@@ -46898,6 +46890,14 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Choose a folder</source>
         <translation>Elige una carpeta</translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation>Nieve</translation>
+    </message>
+    <message>
+        <source>It snows on Home, Friends, Statistics and profiles until January 15. Move your mouse through the snow to clear it. The snowflake at the top turns it on and off too.</source>
+        <translation>Hasta el 15 de enero nieva en Inicio, Amigos, Estadísticas y los perfiles. Pasa el ratón por la nieve para apartarla. El copo de nieve de arriba también la activa y la desactiva.</translation>
     </message>
     <message>
         <source>Choose a file</source>
@@ -58931,6 +58931,14 @@ Are you sure?</source>
     <message>
         <source>Search or jump to anything</source>
         <translation>Buscar o ir a cualquier cosa</translation>
+    </message>
+    <message>
+        <source>Turn off the snow</source>
+        <translation>Desactivar la nieve</translation>
+    </message>
+    <message>
+        <source>Turn on the snow</source>
+        <translation>Activar la nieve</translation>
     </message>
     <message>
         <source>The internet isn&apos;t responding</source>
