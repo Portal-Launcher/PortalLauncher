@@ -152,6 +152,7 @@ class SnowFieldTest : public QObject {
         QCOMPARE(pile.snowman()->looks, 1);
         QVERIFY(drift.paint(pile, true));
         // It waves at who comes close, and is startled by who rushes past.
+        pile.step(1.0F / 60, std::nullopt);
         run(pile, 0.5F, QPointF(x + 30, 240));
         QVERIFY(pile.snowman()->arm > 0);
         pile.step(1.0F / 60, QPointF(x + 20, 236));
