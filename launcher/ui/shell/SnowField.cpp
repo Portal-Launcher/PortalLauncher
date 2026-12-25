@@ -42,6 +42,8 @@ constexpr float kBroom = 9;
 constexpr float kFirst = 0.34F;
 // Seconds in which most of what is missing falls while nobody looks.
 constexpr float kFill = 90;
+// Flakes that come down in a second, for every column of the page.
+constexpr float kFalling = 0.045F;
 
 // The pale stone and the violet of Portal's pictures, from the lit edge to deep inside.
 constexpr std::array<QRgb, 7> kDark = { 0xfffbf9ff, 0xffe6defa, 0xffcabcee, 0xffa797d9, 0xff8272bd, 0xff61529b, 0xff483b7a };
@@ -100,6 +102,10 @@ void Pile::resize(float width, float height)
     }
     m_last.reset();
     m_drawn.clear();
+    // It is snowing already when the page opens: as many as would be on their way down by now.
+    if (before == 0)
+        for (int n = std::min(int(width * kFalling * height / 14.5F), kMostFlakes); n > 0; n--)
+            add(random() * height);
 }
 
 float Pile::ground(float x) const
@@ -111,7 +117,7 @@ float Pile::ground(float x) const
 void Pile::drop(const Flake& flake)
 {
     const int wide = flake.loose ? 2 : 3;
-    const float amount = flake.size * (flake.loose ? 0.55F : 1.5F);
+    const float amount = flake.size * (flake.loose ? 0.55F : 1.9F);
     for (int k = -wide; k <= wide; k++) {
         const int i = int(std::lround(flake.x)) + k;
         if (i < 0 || i >= columns())
@@ -123,20 +129,25 @@ void Pile::drop(const Flake& flake)
 
 void Pile::fall(float dt)
 {
-    m_owed = std::min(m_owed + dt * m_width * 0.06F, 40.0F);
+    m_owed = std::min(m_owed + dt * m_width * kFalling, 40.0F);
     while (m_owed > 1 && m_flakes.size() < size_t(kMostFlakes)) {
         m_owed--;
-        const float close = random();
-        Flake flake;
-        flake.x = random() * (m_width + 60) - 30;
-        flake.y = -2;
-        flake.vy = (9 + 11 * close) * (0.85F + 0.3F * random());
-        flake.size = close > 0.84F ? 1.34F : close > 0.4F ? 1.0F : 0.67F;
-        flake.sway = random() * 6.28F;
-        flake.alpha = 0.4F + 0.5F * close;
-        flake.front = close > 0.78F;
-        m_flakes.push_back(flake);
+        add(-2);
     }
+}
+
+void Pile::add(float y)
+{
+    const float close = random();
+    Flake flake;
+    flake.x = random() * (m_width + 60) - 30;
+    flake.y = y;
+    flake.vy = (9 + 11 * close) * (0.85F + 0.3F * random());
+    flake.size = close > 0.84F ? 1.34F : close > 0.4F ? 1.0F : 0.67F;
+    flake.sway = random() * 6.28F;
+    flake.alpha = 0.4F + 0.5F * close;
+    flake.front = close > 0.78F;
+    m_flakes.push_back(flake);
 }
 
 void Pile::step(float dt, std::optional<QPointF> pointer)

@@ -37,7 +37,7 @@ namespace Portal::Snow {
 constexpr int kPixel = 3;
 // How high the picture of the pile is. It never grows that far.
 constexpr int kRows = 48;
-constexpr int kMostFlakes = 420;
+constexpr int kMostFlakes = 640;
 
 struct Flake {
     float x = 0, y = 0, vx = 0, vy = 0;
@@ -70,6 +70,7 @@ class Pile {
     float ground(float x) const;
     void drop(const Flake& flake);
     void fall(float dt);
+    void add(float y);
     void sweep(float dt, QPointF to);
     void settle(float dt);
 
