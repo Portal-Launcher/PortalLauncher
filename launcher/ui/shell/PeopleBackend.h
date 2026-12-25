@@ -135,12 +135,12 @@ class PeopleBackend : public QObject {
     // The picture of a skin by that name, the same way.
     Q_INVOKABLE QUrl skin(const QString& hash);
 
-    // Somebody's guest book: { state, open, mayWrite, lines: [{ id, by, words, at, mayRemove }] }.
+    // The comments on somebody's profile: { state, open, mayWrite, lines: [{ id, by, words, at, mayRemove }] }.
     Q_INVOKABLE QVariantMap guests(const QString& id);
     Q_INVOKABLE void writeGuest(const QString& id, const QString& words);
     Q_INVOKABLE void removeGuest(const QString& id, int line);
     Q_INVOKABLE void reportGuest(const QString& id, int line, const QString& why);
-    // Your own guest book is on the screen: nothing in it is new any more.
+    // The comments on your own profile are on the screen: none of them is new any more.
     Q_INVOKABLE void readGuests();
 
     // Your skins as others see them on your profile. Older ones by { hash, slim }; Mojang's picture host has to know them.
@@ -184,7 +184,7 @@ class PeopleBackend : public QObject {
     // `problem`: "" when the browser is open at `site`, or what went wrong.
     void connectAnswered(const QString& site, const QString& problem);
     void latelyChanged();
-    // The line stands in their guest book; or why not.
+    // The comment is on their profile; or why not.
     void guestWritten(const QString& id);
     void guestRefused(const QString& id, const QString& message);
     // Somebody wrote in yours.

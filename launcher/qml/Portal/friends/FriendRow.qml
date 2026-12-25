@@ -17,7 +17,6 @@ Item {
     property string minecraftUuid: ""
     property string avatar
     property string presence
-    property string up: ""             // up for a game: which, or a blank for any
     property string playing
     property string instanceId
     property string inviteId
@@ -249,11 +248,10 @@ Item {
             text: row.gone ? (Friends.source === "portal" ? qsTr("Account deleted") : qsTr("Deleted Modrinth account"))
                 : row.recentlyPlayed ? row.playing + ", " + Social.ago(row.lastSeen)
                 : row.presence === "playing" ? row.playing
-                : row.up.trim().length > 0 ? qsTr("Up for %1").arg(row.up) : row.up.length > 0 ? qsTr("Up for a game")
                 : row.presence === "online" ? (row.idle ? qsTr("Away") : row.grouped ? "" : qsTr("Online"))
                 : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown && !row.grouped ? qsTr("Offline") : ""
             role: "small"
-            color: row.up.length > 0 ? Theme.accentText : row.presence === "playing" ? Theme.textMuted : Theme.textDim
+            color: row.presence === "playing" ? Theme.textMuted : Theme.textDim
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
