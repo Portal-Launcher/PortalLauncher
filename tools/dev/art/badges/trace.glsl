@@ -9,7 +9,7 @@ vec2 map(vec3 p) {
 #elif WHICH == 1
     grain_ = 2.; return map_staff(p);
 #else
-    grain_ = WHICH == 3 || WHICH == 5 ? 1.4 : WHICH == 8 ? 1.7 : WHICH == 9 ? 2. : WHICH == 6 || WHICH == 7 ? 1. : 3.; return map_parts(p);
+    grain_ = WHICH == 3 || WHICH == 5 ? 1.4 : WHICH == 8 ? 1.7 : WHICH == 9 ? 2. : WHICH == 6 || WHICH == 7 || WHICH == 10 ? 1. : 3.; return map_parts(p);
 #endif
 }
 
@@ -87,7 +87,7 @@ void main() {
         if (what == SPARK) { sum += thr * (WHICH == 0 ? vec3(1., .10, .66) : ink) * 1.5; break; }
         vec3 base; float rough; vec2 lean = vec2(0.); vec3 light = vec3(0.);
         vec3 u1 = normalize(abs(n.y) < .99 ? cross(n, vec3(0, 1, 0)) : cross(n, vec3(1, 0, 0))), u2 = cross(n, u1);
-        if (what == TINT || what == CRACKED) {
+        if (what == TINT || what == CRACKED || what == GOLD) {
             // the same small squares on everything, a little lighter or darker, so ten things look cut by one hand
             // the way the side looks in the part's own directions, however the part is turned
             vec3 own = ink; float rough_ = gloss; int runs = run_; float reaches = reach_;
@@ -133,7 +133,10 @@ void main() {
         sum += thr * light;
         n = normalize(n + u1 * lean.x + u2 * lean.y); cosi = max(.001, dot(-rd, n));
         float fr = .05 + .95 * pow(1. - cosi, 5.), pick = max(fr, what == TINT || what == CRACKED ? .2 : .3);
-        if (rnd() < pick) {
+        if (what == GOLD && rnd() < .62) {
+            // metal: what it mirrors has its own colour
+            most = 6.; thr *= mix(base * 1.25, vec3(1., .9, .75), pow(1. - cosi, 5.)); vec3 h = ggx(n, rough); rd = reflect(rd, h); if (dot(rd, n) < 0.) rd = reflect(rd, n);
+        } else if (rnd() < pick) {
             // a flat face that turns past the lamp catches it, and does not flash
             most = what == OBSIDIAN ? 1.3 : 20.; thr *= fr / pick * (what == OBSIDIAN ? vec3(1., .7, 1.6) : vec3(1.)); vec3 h = ggx(n, rough); rd = reflect(rd, h); if (dot(rd, n) < 0.) rd = reflect(rd, n); }
         else { most = 20.; thr *= base * (1. - fr) / (1. - pick); rd = normalize(n + ball() * .999); }
