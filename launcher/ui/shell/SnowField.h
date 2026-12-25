@@ -28,6 +28,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -51,12 +52,30 @@ struct Flake {
     float sway = 0, alpha = 1;
     float depth = 0;  // from far behind to close by: the colour goes by it
     float side = 3;  // how large it is drawn, in points of the page
-    bool loose = false;  // thrown up by the pointer
+    bool loose = false;  // came off what lies there
+    bool lump = false;   // and heavy enough to lie down again
+    bool hat = false;    // the snowman's
+    int hops = 0;
+    unsigned ink = 0;  // a colour of its own
+};
+
+// Made by who pushes a big heap together. This is how it stands there at the moment, in whole pixels.
+struct Snowman {
+    int x = 0;     // the column it stands on
+    int lift = 0;  // under 0 it is still coming up out of the snow
+    int hat = 0;   // how far the hat is off the head
+    int looks = 0, leans = 0;  // to the left, ahead or to the right
+    int arm = 0;    // up, in one of two places, when it waves
+    int scarf = 0;  // which way the wind has it, in one of two places
+    bool blinks = false, startled = false;
+    bool operator==(const Snowman&) const = default;
 };
 
 // The snow itself, without a window: a height for every column, and the flakes in the air.
 class Pile {
    public:
+    // Which hills the banks make. Before the first size, or it shows at the next one.
+    void shape(int day);
     // Keeps what lies there when the size changes. New places get a first thin layer.
     void resize(float width, float height);
     // Moves everything on by so many seconds. `pointer` is where the pointer is, in snow pixels, when it is over the page.
@@ -75,6 +94,7 @@ class Pile {
     const std::vector<float>& tops() const { return m_top; }
     const std::vector<Flake>& flakes() const { return m_flakes; }
     int powder() const { return m_powder; }
+    const std::optional<Snowman>& snowman() const { return m_man; }
 
    private:
     float random();
@@ -85,8 +105,20 @@ class Pile {
     void add(float y);
     void sweep(float dt, QPointF to);
     void settle(float dt);
+    float gust() const;
+    float slope(int column) const;
+    void toss(float x, float y, float vx, float vy, bool lump);
+    void blow(float dt, float gusty);
+    void slide(float dt);
+    void build(float dt);
+    void live(float dt, std::optional<QPointF> pointer, float draught, float gusty);
+    void burst(float speed);
 
     float m_width = 0, m_height = 0, m_time = 0, m_owed = 0, m_dust = 0, m_due = 0;
+    float m_still = 9;  // seconds since somebody swept
+    std::optional<Snowman> m_man;
+    float m_age = 0, m_greets = 0, m_fright = 0, m_calm = 0;
+    std::array<float, 3> m_hills = { 0.6F, 2.2F, 0 };
     int m_powder = 0;
     uint32_t m_seed = 0x2f6e2b1;
     std::vector<float> m_top, m_full;
@@ -102,7 +134,10 @@ class Drift {
     const QImage& picture() const { return m_picture; }
 
    private:
+    void stand(const Snowman& man, const std::array<QRgb*, size_t(kRows)>& rows) const;
+
     QImage m_picture;
+    std::optional<Snowman> m_man;
     std::vector<int> m_drawn, m_now;
     bool m_dark = false;
 };

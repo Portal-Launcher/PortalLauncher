@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numeric>
 
 namespace Portal::Snow {
 
@@ -48,6 +49,18 @@ constexpr float kFalling = 0.026F;
 constexpr float kPace = 11.0F;
 // What fell while nobody looked comes in at so many seconds of it in one.
 constexpr float kCatchUp = 150;
+
+// A gust comes that often, the first one so long after the start.
+constexpr float kGusts = 37, kFirstGust = 24;
+// So much snow within nine columns of one place makes a snowman, when less than this share of a full bank is left beside it.
+constexpr float kHeap = 120, kCleared = 0.6F;
+
+// The snowman, from its foot up: w is lit, m is between and s in the shade.
+constexpr std::array<const char*, 4> kBody = { " wwmmss ", "wwwwwmss", "wwwwwwms", " mmmmms " };
+constexpr std::array<const char*, 3> kHead = { " wwwwms ", " wwwwws ", " mmmmss " };
+constexpr int kTall = 11;
+constexpr QRgb kHat = 0xff352b61, kShine = 0xff6252a0, kScarf = 0xff9146eb, kFold = 0xff6a2cbe, kEye = 0xff20183c;
+constexpr QRgb kCarrot = 0xfff08c3c, kTip = 0xffd66c2c, kStick = 0xff8a685c, kCheek = 0xfff0bee8;
 
 // The pale stone and the violet of Portal's pictures, from the lit edge to deep inside.
 constexpr std::array<QRgb, 8> kDark = { 0xffffffff, 0xffece6fc, 0xffd3c8f3, 0xffb3a4e2, 0xff8f7fc9, 0xff6c5ca9, 0xff4d4083, 0xff352b61 };
@@ -93,6 +106,12 @@ float Pile::random()
     return float(m_seed >> 8) / 16777216.0F;
 }
 
+void Pile::shape(int day)
+{
+    for (size_t i = 0; i < m_hills.size(); i++)
+        m_hills[i] = hashed(day, int(i) + 11) * 6.28F;
+}
+
 void Pile::resize(float width, float height)
 {
     m_width = width;
@@ -115,11 +134,13 @@ void Pile::resize(float width, float height)
         // Where it drifts: long soft banks, a little higher towards the sides, and low enough for the words above them.
         const float x = float(i) / 100.0F;
         const float side = std::abs(float(i) / float(columns) - 0.5F) * 2;
-        m_full[i] = 6.0F + 2.0F * std::sin(x * 1.25F + 0.6F) + 1.1F * std::sin(x * 2.9F + 2.2F) + 0.5F * std::sin(x * 6.7F) + 1.2F * smooth(0.6F, 1, side);
+        m_full[i] = 6.0F + 2.0F * std::sin(x * 1.25F + m_hills[0]) + 1.1F * std::sin(x * 2.9F + m_hills[1]) + 0.5F * std::sin(x * 6.7F + m_hills[2]) + 1.2F * smooth(0.6F, 1, side);
         if (i >= before)
             m_top[i] = m_full[i] * share;
     }
     m_last.reset();
+    if (m_man && m_man->x + 25 >= int(columns))
+        m_man.reset();
     // It is snowing already when the page opens: as many as would be on their way down by now.
     if (before == 0)
         for (int n = int(often() * height / kPace); n > 0; n--)
@@ -153,7 +174,8 @@ void Pile::drop(const Flake& flake)
 
 void Pile::fall(float dt)
 {
-    m_owed = std::min(m_owed + dt * often(), 40.0F);
+    // It comes in calmer and in thicker spells, a minute or so each.
+    m_owed = std::min(m_owed + dt * often() * (1 + 0.3F * std::sin(m_time * 0.045F)), 40.0F);
     while (m_owed > 1 && int(m_flakes.size()) - m_powder < kMostFlakes) {
         m_owed--;
         add(-3);
@@ -176,77 +198,247 @@ void Pile::add(float y)
     m_flakes.push_back(flake);
 }
 
+// From -1 to 1: now and then the wind picks up for a few seconds, once from here and once from there.
+float Pile::gust() const
+{
+    const float at = m_time - kFirstGust;
+    if (at < 0)
+        return 0;
+    const int which = int(at / kGusts);
+    const float since = at - float(which) * kGusts;
+    return (hashed(which, 9) > 0.5F ? 1.0F : -1.0F) * smooth(0, 2.5F, since) * (1 - smooth(4, 8, since));
+}
+
+// How much higher the next column to the right is.
+float Pile::slope(int column) const
+{
+    const auto top = [this](int i) { return m_top[size_t(std::clamp(i, 0, columns() - 1))]; };
+    return (top(column + 2) - top(column - 2)) / 4;
+}
+
+// A piece of what lay there: a lump, which flies, falls and lies down again, or dust, which is gone in the air.
+void Pile::toss(float x, float y, float vx, float vy, bool lump)
+{
+    if (m_powder >= kMostPowder)
+        return;
+    m_powder++;
+    Flake flake;
+    flake.x = x;
+    flake.y = y;
+    flake.vx = vx;
+    flake.vy = vy;
+    flake.size = lump ? 0.8F : 0.15F;
+    flake.side = !lump ? 2.0F : random() > 0.75F ? 5.0F : 3.0F;
+    flake.alpha = lump ? 1.0F : 0.85F;
+    flake.depth = 0.8F;
+    flake.loose = true;
+    flake.lump = lump;
+    m_flakes.push_back(flake);
+}
+
 void Pile::step(float dt, std::optional<QPointF> pointer, bool lies)
 {
     if (m_top.size() < 2 || dt <= 0)
         return;
     dt = std::min(dt, kLongestStep);
     m_time += dt;
+    m_still += dt;
     if (m_due > 0) {
         const float now = std::min(m_due, dt * kCatchUp);
         m_due -= now;
         away(now);
     }
     fall(dt);
+    // What is near the pointer is taken along by the air when it goes past.
+    const float draught = pointer && m_last ? std::clamp(float(pointer->x() - m_last->x()) / dt, -300.0F, 300.0F) : 0.0F;
     if (pointer && lies)
         sweep(dt, *pointer);
     else
-        m_last.reset();
-    const float wind = 2.6F * std::sin(m_time * 0.11F) + 1.8F * std::sin(m_time * 0.37F + 1.3F);
+        m_last = pointer;
+    const float gusty = gust();
+    const float wind = 2.6F * std::sin(m_time * 0.11F) + 1.8F * std::sin(m_time * 0.37F + 1.3F) + 15 * gusty;
+    if (lies)
+        blow(dt, gusty);
     size_t kept = 0;
     m_powder = 0;
     for (size_t n = 0; n < m_flakes.size(); n++) {
         Flake flake = m_flakes[n];
-        if (flake.loose) {
-            flake.vy += 95 * dt;
-            flake.vx *= 1 - 1.6F * dt;
-            flake.x += flake.vx * dt;
-            flake.alpha -= 0.85F * dt;
+        if (flake.hat && flake.vy == 0) {
+            // It lies there for a moment.
+            flake.alpha -= 0.35F * dt;
+            flake.y = ground(flake.x);
+            if (flake.alpha < 0.06F)
+                continue;
+            m_powder++;
+            m_flakes[kept++] = flake;
+            continue;
+        }
+        if (flake.lump) {
+            flake.vy += 120 * dt;
+            flake.vx *= 1 - 0.7F * dt;
+        } else if (flake.loose) {
+            flake.vy += 62 * dt;
+            flake.vx *= 1 - 2.2F * dt;
+            flake.alpha -= 0.95F * dt;
         } else {
+            if (draught != 0) {
+                const float dx = flake.x - float(pointer->x()), dy = flake.y - float(pointer->y());
+                const float away = (dx * dx + dy * dy) / 256;
+                if (away < 1)
+                    flake.vx += draught * 1.6F * (1 - away) * (0.4F + 0.6F * flake.depth) * dt;
+            }
+            flake.vx *= 1 - 1.3F * dt;
             flake.x += (wind * (0.5F + 0.5F * flake.depth) + 3.6F * std::sin(m_time * 0.95F + flake.sway)) * dt;
         }
+        flake.x += flake.vx * dt;
         flake.y += flake.vy * dt;
         if (flake.x < -40 || flake.x > m_width + 40 || flake.alpha < 0.06F || flake.y > m_height + 4)
             continue;
         if (lies && flake.vy > 0 && flake.y >= ground(flake.x)) {
-            drop(flake);
-            continue;
+            // On a slope a lump rolls on down before it lies still.
+            const float steep = flake.lump && flake.hops < 5 ? slope(int(std::lround(flake.x))) : 0;
+            if (flake.hat) {
+                flake.vx = flake.vy = 0;
+                m_powder++;
+                m_flakes[kept++] = flake;
+                continue;
+            }
+            if (std::abs(steep) <= 0.45F) {
+                drop(flake);
+                continue;
+            }
+            flake.hops++;
+            flake.vx = -std::copysign(9 + 9 * random(), steep);
+            flake.vy = -(5 + 6 * random());
+            flake.y = ground(flake.x) - 0.5F;
         }
         m_powder += flake.loose ? 1 : 0;
         m_flakes[kept++] = flake;
     }
     m_flakes.resize(kept);
-    if (lies)
+    if (lies) {
+        slide(dt);
         settle(dt);
+        build(dt);
+        live(dt, pointer, draught, gusty);
+    }
 }
 
-// A slope steeper than snow holds runs down, and every edge softens a little.
-void Pile::settle(float dt)
+// In a gust a little comes off the tops of the banks.
+void Pile::blow(float dt, float gusty)
 {
-    constexpr float hold = 0.85F;
-    const float share = std::min(0.45F, dt * 14);
-    const int last = columns() - 1;
-    const auto run = [this, share](int i) {
-        const float apart = m_top[size_t(i)] - m_top[size_t(i) + 1];
-        const float over = std::abs(apart) - hold;
-        if (over <= 0)
-            return;
-        const float moved = std::copysign(over * share, apart);
-        m_top[size_t(i)] -= moved;
-        m_top[size_t(i) + 1] += moved;
-    };
-    // Once from each side, so that it leans to neither.
-    for (int i = 0; i < last; i++)
-        run(i);
-    for (int i = last - 1; i >= 0; i--)
-        run(i);
-    const float soft = std::min(0.2F, dt * 0.5F);
-    float before = m_top[0];
-    for (int i = 1; i < last; i++) {
-        const float now = m_top[size_t(i)];
-        m_top[size_t(i)] += soft * ((before + m_top[size_t(i) + 1]) / 2 - now);
-        before = now;
+    if (columns() < 60 || std::abs(gusty) < 0.3F || random() > dt * 26 * std::abs(gusty))
+        return;
+    const int i = 17 + int(random() * float(columns() - 34));
+    float& top = m_top[size_t(i)];
+    if (top < 3 || top < (m_top[size_t(i - 16)] + m_top[size_t(i + 16)]) / 2 + 0.1F)
+        return;
+    const float y = m_height - top - 1;
+    top -= 0.25F;
+    for (int k = 0; k < 2; k++)
+        toss(float(i) + 2 * random(), y, gusty * (28 + 26 * random()), -(3 + 7 * random()), false);
+}
+
+// Where it stands too steep a piece breaks off and tumbles down.
+void Pile::slide(float dt)
+{
+    if (columns() < 20)
+        return;
+    for (int k = 0; k < 40; k++) {
+        const int i = 3 + int(random() * float(columns() - 6));
+        const float steep = slope(i);
+        float& top = m_top[size_t(i)];
+        if (std::abs(steep) < 0.72F || top < 4 || random() > dt * 9)
+            continue;
+        top -= 0.5F;
+        toss(float(i), m_height - top - 1.5F, -std::copysign(8 + 8 * random(), steep), -(6 + 6 * random()), true);
     }
+}
+
+// Who pushes enough snow together from both sides, and leaves it alone for a moment, gets a snowman.
+void Pile::build(float dt)
+{
+    if (m_man || m_still < 0.7F || m_still > 3)
+        return;
+    const auto cleared = [this](int i) { return m_top[size_t(i)] < m_full[size_t(i)] * kCleared; };
+    float most = kHeap;
+    int at = 0;
+    for (int i = 30; i < columns() - 30; i++) {
+        if (m_top[size_t(i)] < 6 || !cleared(i - 24) || !cleared(i - 28) || !cleared(i + 24) || !cleared(i + 28))
+            continue;
+        const float heap = std::accumulate(m_top.begin() + i - 9, m_top.begin() + i + 10, 0.0F);
+        if (heap > most) {
+            most = heap;
+            at = i;
+        }
+    }
+    if (at == 0)
+        return;
+    m_man = Snowman{ at, -kTall };
+    m_age = m_fright = m_calm = 0;
+    m_greets = 2.2F;
+    for (int k = -11; k <= 11; k++) {
+        float& top = m_top[size_t(at + k)];
+        top = std::min(top, 4 + 0.1F * float(std::abs(k)));
+    }
+    for (int k = 0; k < 26; k++)
+        toss(float(at) + (random() - 0.5F) * 18, m_height - 6 - 9 * random(), (random() - 0.5F) * 60, -(10 + 26 * random()), false);
+}
+
+// It comes up with a bounce and waves, waves again when the pointer comes by, looks after it, and jumps when it rushes past.
+void Pile::live(float dt, std::optional<QPointF> pointer, float draught, float gusty)
+{
+    if (!m_man)
+        return;
+    Snowman& man = *m_man;
+    m_age += dt;
+    m_calm += dt;
+    m_fright = std::max(0.0F, m_fright - dt);
+    // It is not snowed in.
+    for (int i = man.x - 4; i <= man.x + 4; i++)
+        m_top[size_t(i)] = std::min(m_top[size_t(i)], 5.0F);
+    const float to = pointer ? float(pointer->x()) - float(man.x) : 0;
+    const bool by = pointer && std::abs(to) < 40 && float(pointer->y()) > m_height - 46;
+    if (by && m_age > 1) {
+        if (std::abs(draught) > 170 && m_fright <= 0)
+            m_fright = 0.3F;
+        else if (m_calm > 8)
+            m_greets = 1.5F;
+        m_calm = 0;
+    }
+    const bool waves = m_greets > 0 && m_age > 0.6F && m_fright <= 0;
+    m_greets = std::max(0.0F, m_greets - dt);
+    // A little too far, and back.
+    const float still = std::min(1.0F, m_age / 0.45F) - 1;
+    man.lift = m_fright > 0.12F ? 1 : int(std::lround(float(kTall) * (2.7F * still * still * still + 1.7F * still * still)));
+    man.hat = m_fright > 0 || (m_age > 0.3F && m_age < 0.6F) ? 1 : 0;
+    man.startled = m_fright > 0;
+    // Alone, it looks around now and then.
+    const float turn = pointer ? 0.5F + std::clamp(to / 28, -1.0F, 1.0F) : hashed(int(m_time / 2.9F), 5) * 1.2F - 0.1F;
+    man.looks = turn < 0.07F ? -1 : turn > 0.93F ? 1 : 0;
+    man.leans = by ? man.looks : 0;
+    man.arm = waves ? 1 + int(m_time * 6) % 2 : 0;
+    man.scarf = std::abs(gusty) > 0.3F ? int(std::copysign(1.0F + float(int(m_time * 5) % 2), gusty)) : 0;
+    man.blinks = m_fright <= 0 && std::fmod(m_time, 5.3F) < 0.14F;
+}
+
+// It flies apart, and nearly all of it is snow again. The hat comes down last.
+void Pile::burst(float speed)
+{
+    const float x = float(m_man->x), foot = ground(x);
+    m_man.reset();
+    for (int k = 0; k < 46; k++) {
+        toss(x + (random() - 0.5F) * 8, foot - 9 * random(), speed * (0.25F + 0.35F * random()) + (random() - 0.5F) * 60, -(12 + 34 * random()), k > 8);
+        if (k < 7 && !m_flakes.empty())
+            m_flakes.back().ink = k < 2 ? kCarrot : kScarf;
+    }
+    Flake hat;
+    hat.x = x;
+    hat.y = foot - 9;
+    hat.vx = speed * 0.22F;
+    hat.vy = -48;
+    hat.hat = hat.loose = hat.lump = true;
+    m_flakes.push_back(hat);
 }
 
 // The pointer goes through it like a broom with a round end. Some of what was there is pushed along in front, some is
@@ -258,11 +450,15 @@ void Pile::sweep(float dt, QPointF to)
     const float dx = float(to.x() - from.x()), dy = float(to.y() - from.y());
     const float speed = std::clamp(dx / std::max(dt, 0.001F), -260.0F, 260.0F);
     const bool moving = std::hypot(dx, dy) > 0.2F;
+    // Slowly, it is a plough. Fast, the snow flies.
+    const float brisk = std::min(1.0F, std::abs(speed) / 160);
     const int steps = std::clamp(int(std::ceil(std::abs(dx) / 3)), 1, 400);
     for (int q = 1; q <= steps; q++) {
         const float part = float(q) / float(steps);
         const float cx = float(from.x()) + dx * part, cy = float(from.y()) + dy * part;
         float taken = 0;
+        if (m_man && moving && std::abs(cx - float(m_man->x)) < 9 && cy > ground(float(m_man->x)) - float(kTall) - 3)
+            burst(speed);
         for (int i = std::max(0, int(std::ceil(cx - kBroom))); i <= std::min(columns() - 1, int(std::floor(cx + kBroom))); i++) {
             const float u = (float(i) - cx) / kBroom;
             const float under = m_height - cy - std::sqrt(std::max(0.0F, 1 - u * u)) * kBroom;
@@ -275,30 +471,23 @@ void Pile::sweep(float dt, QPointF to)
         }
         if (taken < 0.02F)
             continue;
+        m_still = 0;
         if (std::abs(speed) >= 6) {
             const int way = speed > 0 ? 1 : -1;
             for (int k = 0; k < 7; k++) {
                 const int i = int(std::lround(cx + float(way) * (kBroom + float(k))));
                 if (i >= 0 && i < columns())
-                    m_top[size_t(i)] = std::max(m_top[size_t(i)], std::min(m_top[size_t(i)] + taken * 0.34F * float(7 - k) / 28, float(kMostHigh)));
+                    m_top[size_t(i)] = std::max(m_top[size_t(i)], std::min(m_top[size_t(i)] + taken * (0.48F - 0.08F * brisk) * float(7 - k) / 28, float(kMostHigh)));
             }
         }
         // The more is in the air, the less is added: it thins out over a long sweep and never stops halfway.
-        m_dust = std::min(m_dust + taken * 0.26F * (1 - float(m_powder) / float(kMostPowder)), 8.0F);
-        while (m_dust > 0.6F && m_powder < kMostPowder) {
-            m_dust -= 0.6F;
-            m_powder++;
-            Flake flake;
-            flake.x = cx + (random() - 0.5F) * kBroom * 1.4F;
-            flake.y = std::min(ground(flake.x), cy + 3) - 1 - 5 * random();
-            flake.vx = speed * (0.25F + 0.4F * random()) + (random() - 0.5F) * 34;
-            flake.vy = -(7 + 22 * random() + std::abs(speed) * 0.04F);
-            flake.size = 0.8F;
-            flake.side = random() > 0.6F ? 3.0F : 2.0F;
-            flake.alpha = 0.9F;
-            flake.depth = 0.8F;
-            flake.loose = true;
-            m_flakes.push_back(flake);
+        m_dust = std::min(m_dust + taken * 0.24F * (0.45F + 0.55F * brisk) * (1 - float(m_powder) / float(kMostPowder)), 8.0F);
+        while (m_dust > 0.8F && m_powder < kMostPowder) {
+            m_dust -= 0.8F;
+            const bool lump = random() < 0.35F;
+            const float x = cx + (random() - 0.5F) * kBroom * 1.4F, y = std::min(ground(x), cy + 3) - 1 - 4 * random();
+            const float along = speed * (lump ? 0.3F + 0.35F * random() : 0.2F + 0.4F * random()) + (random() - 0.5F) * 30;
+            toss(x, y, along, -(lump ? 18 + 26 * random() + std::abs(speed) * 0.06F : 6 + 20 * random()), lump);
         }
     }
 }
@@ -355,9 +544,10 @@ bool Drift::paint(const Pile& pile, bool dark)
             std::copy(m_now.begin() + from, m_now.begin() + to, m_now.begin() + count + from);
         from = to;
     }
-    if (m_now == m_drawn && dark == m_dark && m_picture.width() == count)
+    if (m_now == m_drawn && dark == m_dark && m_picture.width() == count && pile.snowman() == m_man)
         return false;
     std::swap(m_now, m_drawn);
+    m_man = pile.snowman();
     m_dark = dark;
     if (m_picture.width() != count)
         m_picture = QImage(count, kRows, QImage::Format_ARGB32_Premultiplied);
@@ -395,7 +585,80 @@ bool Drift::paint(const Pile& pile, bool dark)
             rows[size_t(y)][i] = glint ? look[0] : shade(v + ordered(i, y) * 0.55F, 0, 5);
         }
     }
+    if (m_man)
+        stand(*m_man, rows);
     return true;
+}
+
+void Drift::stand(const Snowman& man, const std::array<QRgb*, size_t(kRows)>& rows) const
+{
+    const auto& look = m_dark ? kDark : kLight;
+    const int left = man.x - 4, foot = std::max(0, m_drawn[size_t(man.x)] - 1);
+    // Counted from its lower left. What is under the snow, or over the picture, is not to be seen.
+    const auto dot = [&](int column, int row, QRgb ink) {
+        const int x = left + column, y = foot + row + man.lift;
+        if (row + man.lift >= 0 && y < kRows && x >= 0 && x < int(m_drawn.size() / 2))
+            rows[size_t(y)][x] = ink;
+    };
+    // On a light page its sides have a line, as the banks have.
+    const auto line = [&](const char* tones, int row, int aside) {
+        for (int k = 0; k < 8; k++) {
+            if (tones[k] == ' ')
+                continue;
+            const bool side = k == 0 || tones[k - 1] == ' ' || k == 7 || tones[k + 1] == ' ';
+            const int tone = tones[k] == 'w' ? 0 : tones[k] == 'm' ? 1 : 2;
+            dot(k + aside, row, look[size_t(m_dark || !side ? tone : tone == 2 ? 4 : 3)]);
+        }
+    };
+    dot(-1, 3, kStick);
+    dot(-2, 4, kStick);
+    dot(8, 3, kStick);
+    dot(9, 4, kStick);
+    if (man.arm > 0) {
+        dot(man.arm == 1 ? 9 : 10, 5, kStick);
+        dot(man.arm == 1 ? 9 : 11, 6, kStick);
+    }
+    for (int row = 0; row < int(kBody.size()); row++)
+        line(kBody[size_t(row)], row, 0);
+    dot(3 + man.looks, 1, kEye);
+    dot(3 + man.looks, 3, kEye);
+    for (int row = 0; row < int(kHead.size()); row++)
+        line(kHead[size_t(row)], row + 5, man.leans);
+    for (int k = 1; k < 7; k++)
+        dot(k, 4, k > 4 ? kFold : kScarf);
+    if (man.scarf == 0) {
+        dot(5, 3, kScarf);
+        dot(5, 2, kFold);
+    } else {
+        const int way = man.scarf > 0 ? 1 : -1, from = way > 0 ? 7 : 0, up = std::abs(man.scarf) - 1;
+        dot(from, 4, kScarf);
+        dot(from + way, 4 + up, kScarf);
+        dot(from + 2 * way, 5 - up, kFold);
+    }
+    const int face = man.leans + man.looks;
+    for (int k : { 2, 5 }) {
+        dot(k + face, 6, man.blinks ? look[m_dark ? 3 : 5] : kEye);
+        if (man.startled)
+            dot(k + face, 7, kEye);
+    }
+    if (man.looks == 0) {
+        dot(3 + face, 5, kCarrot);
+        dot(4 + face, 5, kTip);
+        dot(1 + face, 5, kCheek);
+        dot(6 + face, 5, kCheek);
+    } else {
+        const int from = man.looks > 0 ? 4 : 3;
+        dot(from + face, 5, kCarrot);
+        dot(from + face + man.looks, 5, kCarrot);
+        dot(from + face + 2 * man.looks, 5, kTip);
+    }
+    const int brim = 8 + man.hat;
+    for (int k = 0; k < 8; k++)
+        dot(k + man.leans, brim, kHat);
+    for (int k = 2; k < 6; k++) {
+        dot(k + man.leans, brim + 1, k > 3 ? kFold : kScarf);
+        dot(k + man.leans, brim + 2, k == 2 ? kShine : kHat);
+    }
 }
 
 }  // namespace Portal::Snow
@@ -451,6 +714,8 @@ class Brush {
         side = std::max(1.0F, std::round(side * m_ratio)) / m_ratio;
         box(whole(x - side / 2), whole(y - side / 2), side, side, m_alpha);
     }
+    // From that corner.
+    void block(float x, float y, float wide, float high) { box(whole(x), whole(y), wide, high, m_alpha); }
 
    private:
     float whole(float at) const { return std::round(at * m_ratio) / m_ratio; }
@@ -599,7 +864,7 @@ void SnowField::updatePolish()
     // slowly looks no better with more, and the window has half as much to draw.
     const qreal shows = window() && window()->screen() ? window()->screen()->refreshRate() : 60;
     const float rate = float(std::clamp(shows, 24.0, 1000.0));
-    const bool busy = (m_moved.isValid() && m_moved.elapsed() < 900) || scene().pile.powder() > 0;
+    const bool busy = (m_moved.isValid() && m_moved.elapsed() < 900) || scene().pile.powder() > 40;
     const float every = std::max(1.0F, std::floor(rate / (busy ? 60.0F : 30.0F) + 0.2F));
     float dt = float(m_since.nsecsElapsed()) / 1e9F;
     // How long it takes from asking for a picture to getting one differs from system to system and from screen to screen. So
@@ -647,6 +912,9 @@ void SnowField::fit()
     m_cell = float(std::max(1.0, std::round(kPixel * ratio)) / ratio);
     Pile& pile = scene().pile;
     const float wide = float(width()) / m_cell, high = float(height()) / m_cell;
+    // Other hills every day.
+    if (pile.columns() == 0)
+        pile.shape(int(QDate::currentDate().toJulianDay() % 100000));
     if (pile.width() != wide || pile.height() != high)
         pile.resize(wide, high);
     draw();
@@ -753,6 +1021,17 @@ QSGNode* SnowField::updatePaintNode(QSGNode* old, UpdatePaintNodeData*)
             const float close = std::min(1.0F, f.depth * 1.2F);
             const auto tone = [close](int from, int to) { return int(float(from) + float(to - from) * close); };
             brush.colour(QColor(tone(behind.red(), before.red()), tone(behind.green(), before.green()), tone(behind.blue(), before.blue())), alpha);
+            if (f.hat) {
+                const float x = f.x * cell, y = f.y * cell;
+                brush.colour(QColor::fromRgb(kHat), alpha);
+                brush.block(x - 4 * cell, y - cell, 8 * cell, cell);
+                brush.block(x - 2 * cell, y - 3 * cell, 4 * cell, cell);
+                brush.colour(QColor::fromRgb(kScarf), alpha);
+                brush.block(x - 2 * cell, y - 2 * cell, 4 * cell, cell);
+                continue;
+            }
+            if (f.ink != 0)
+                brush.colour(QColor::fromRgb(f.ink), alpha);
             brush.square(f.x * cell, f.y * cell, f.side);
         }
     }
