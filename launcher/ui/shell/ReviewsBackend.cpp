@@ -31,6 +31,8 @@ constexpr qint64 kMinute = 60 * 1000;
 constexpr qint64 kDay = 24 * 60 * kMinute;
 constexpr qint64 kPageFresh = 5 * kMinute;
 constexpr qint64 kPersonFresh = 10 * kMinute;
+// What friends said of a project: they rate seldom, and a new friend, or one who went, asks again at once.
+constexpr qint64 kFriendlyFresh = 60 * kMinute;
 constexpr qint64 kCircleFresh = 6 * 60 * kMinute;
 constexpr int kPeopleKept = 100;
 // Kept with the account on this PC: that there is a review to hear about, and which answers were told of.
@@ -91,7 +93,8 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
     m_saidSoon.setInterval(1500);
     connect(&m_saidSoon, &QTimer::timeout, this, &ReviewsBackend::sendSaid);
     m_friendlySoon.setSingleShot(true);
-    m_friendlySoon.setInterval(60);
+    // Rows come one at a time while a list scrolls: what they want is gathered, and asked for in one call.
+    m_friendlySoon.setInterval(1500);
     connect(&m_friendlySoon, &QTimer::timeout, this, &ReviewsBackend::askFriends);
     m_seenSoon.setSingleShot(true);
     m_seenSoon.setInterval(15000);
@@ -646,13 +649,23 @@ QVariantMap ReviewsBackend::friendsSay(const QVariantMap& hit)
 {
     if (!thumbs())
         return {};
+    // Only friends are asked about, so somebody with none has nothing to ask.
+    if (service()->people().friends().isEmpty())
+        return {};
     QVariantMap out;
     for (const QString& key : keysOf(hit)) {
         const auto known = m_friendly.constFind(key);
-        if (known == m_friendly.cend() || now() - known->at > kPersonFresh) {
+        if (known == m_friendly.cend() || now() - known->at > kFriendlyFresh) {
             m_friendlyWanted.insert(key);
-            // Reached from a binding.
-            QMetaObject::invokeMethod(&m_friendlySoon, qOverload<>(&QTimer::start), Qt::QueuedConnection);
+            // Reached from a binding. A round that is planned already takes this one too: it is not put off by
+            // every row that comes after it.
+            QMetaObject::invokeMethod(
+                this,
+                [this] {
+                    if (!m_friendlySoon.isActive())
+                        m_friendlySoon.start();
+                },
+                Qt::QueuedConnection);
         }
         if (known != m_friendly.cend() && !known->said.isEmpty())
             out = known->said;
@@ -668,12 +681,18 @@ void ReviewsBackend::askFriends()
     const QStringList some = m_friendlyWanted.values().first(std::min<qsizetype>(kAtOnce, m_friendlyWanted.size()));
     for (const QString& key : some) {
         m_friendlyWanted.remove(key);
-        // Asked is as good as known for ten minutes: a service that does not answer is not asked by every row.
+        // Asked is as good as known for an hour: a service that does not answer is not asked by every row.
         m_friendly[key].at = now();
     }
     service()->call(this, "POST", QStringLiteral("/reviews/friends"), { { "projects", QJsonArray::fromStringList(some) } }, [this, some, account = m_account](const PortalAccount::Reply& reply) {
-        if (account != m_account || !reply.ok)
+        if (account != m_account)
             return;
+        // Not answered: asked again in ten minutes, not in an hour.
+        if (!reply.ok) {
+            for (const QString& key : some)
+                m_friendly[key].at = now() - kFriendlyFresh + 10 * kMinute;
+            return;
+        }
         const QJsonObject said = reply.body.value(QStringLiteral("projects")).toObject();
         for (const QString& key : some)
             m_friendly[key].said = said.value(key).toObject().toVariantMap();
