@@ -611,6 +611,13 @@ Are you sure?</numerusform>
             <numerusform>%Ln updates</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>HomeWorldCard</name>

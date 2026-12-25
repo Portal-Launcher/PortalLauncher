@@ -13759,10 +13759,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>前回のプレイ以降、%1が%2を変更しました。「プレイ」を押すと先にダウンロードします（約%3）。</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>「プレイ」を押すと先に%1をダウンロードします。</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>プレイ中</translation>
     </message>
@@ -13799,6 +13795,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>プレイ：%1</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>「プレイ」を押すと先に約%1をダウンロードします。</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>まだプレイしていません</translation>
     </message>
@@ -13819,6 +13819,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Shared with you</source>
         <translation>自分に共有</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>新しいスクリーンショット%Ln枚</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -13912,6 +13918,30 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>現在、Portalのフレンドサービス全体に障害が発生しています。復旧すると自動で再接続します。</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>参加</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>プレイ</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>先頭に固定するのをやめる</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>常に先頭に表示</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>このワールドについて</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1を開く</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14055,6 +14085,15 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>%1がプレイ中</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>%1が%2にプレイ</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>クリエイティブ</translation>
     </message>
@@ -14085,6 +14124,10 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>%1, in %2</source>
         <translation>%1（%2内）</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
     </message>
     <message>
         <source>Offline</source>

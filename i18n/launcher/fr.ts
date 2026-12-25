@@ -13831,10 +13831,6 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>%1 a modifié %2 depuis votre dernière partie. «&#xa0;Jouer&#xa0;» les télécharge d’abord, environ %3.</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>«&#xa0;Jouer&#xa0;» télécharge d’abord %1.</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>En jeu</translation>
     </message>
@@ -13871,6 +13867,10 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>Dernière partie&#xa0;: %1</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>« Jouer » télécharge d’abord environ %1.</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>Pas encore joué</translation>
     </message>
@@ -13891,6 +13891,13 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Shared with you</source>
         <translation>Partagé avec vous</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -13987,6 +13994,30 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>Le service d’amis de Portal est en panne pour tout le monde en ce moment. Portal se reconnecte automatiquement.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Jouer</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>Ne plus afficher en premier</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>Toujours afficher en premier</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>À propos de ce monde</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Ouvrir %1</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14130,6 +14161,15 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>%1 joue en ce moment</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>%1 a joué %2</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>Créatif</translation>
     </message>
@@ -14160,6 +14200,10 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>%1, in %2</source>
         <translation>%1, dans %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Offline</source>

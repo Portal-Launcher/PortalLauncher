@@ -13903,10 +13903,6 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>После вашей последней игры от %1 пришли изменения (%2). «Играть» сначала скачает их — примерно %3.</translation>
     </message>
     <message>
-        <source>Play downloads %1 first.</source>
-        <translation>«Играть» сначала скачает %1.</translation>
-    </message>
-    <message>
         <source>Playing now</source>
         <translation>Сейчас играет</translation>
     </message>
@@ -13943,6 +13939,10 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Играли %1</translation>
     </message>
     <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>«Играть» сначала скачает около %1.</translation>
+    </message>
+    <message>
         <source>Not played yet</source>
         <translation>Ещё не запускался</translation>
     </message>
@@ -13963,6 +13963,14 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Shared with you</source>
         <translation>С вами поделились</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -14062,6 +14070,30 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Portal&apos;s friends service is down for everyone right now. Portal reconnects automatically.</source>
         <translation>Сервис друзей Portal сейчас не работает ни у кого. Portal подключится снова автоматически.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Присоединиться</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Играть</translation>
+    </message>
+    <message>
+        <source>Stop keeping it first</source>
+        <translation>Больше не показывать первым</translation>
+    </message>
+    <message>
+        <source>Always show it first</source>
+        <translation>Всегда показывать первым</translation>
+    </message>
+    <message>
+        <source>About this world</source>
+        <translation>Об этом мире</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Открыть %1</translation>
     </message>
     <message>
         <source>Friends online</source>
@@ -14205,6 +14237,15 @@ Modrinth не проверяет общие экземпляры — прини�
 <context>
     <name>HomeQuickRow</name>
     <message>
+        <source>%1 is playing</source>
+        <translation>Сейчас играет %1</translation>
+    </message>
+    <message>
+        <source>%1 played %2</source>
+        <comment>a friend and when: Sam played yesterday</comment>
+        <translation>Последняя игра: %1, %2</translation>
+    </message>
+    <message>
         <source>Creative</source>
         <translation>Творческий</translation>
     </message>
@@ -14235,6 +14276,10 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>%1, in %2</source>
         <translation>%1, в %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Offline</source>
