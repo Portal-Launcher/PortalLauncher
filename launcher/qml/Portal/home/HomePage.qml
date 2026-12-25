@@ -86,7 +86,7 @@ FocusScope {
     // Whether the pack that leads has this picture as its cover already.
     function isCover(shot) {
         const cover = decodeURIComponent(String(heroInstance.cover))
-        return cover.indexOf(shot.name) >= 0 || cover.indexOf(shot.shotId) >= 0
+        return cover.indexOf(shot.name) >= 0 || cover.indexOf(shot.shotId) >= 0 || taken.screenshots.samePicture(shot.file, heroInstance.cover)
     }
 
     // The newest picture from a world or server of the pack that leads. Only one whose place is certain counts.
@@ -97,6 +97,14 @@ FocusScope {
         const key = entry.kind === "server" ? shots.serverKey(entry.address) : shots.worldKey(entry.folder)
         const found = shots.all.find(s => s.placeKey === key && !isCover(s))
         return found ? found.file : ""
+    }
+
+    // Where a picture was taken. A server goes by the name the player gave it.
+    function placeOf(shot) {
+        if (!shot)
+            return ""
+        const server = entries.find(e => e.kind === "server" && taken.screenshots.serverKey(e.address) === shot.placeKey)
+        return server ? server.name : shot.world
     }
 
     // The world or server the hero already offers beside Play. Quick play is the ones it does not.
@@ -114,7 +122,7 @@ FocusScope {
         view: "newestShot"
         instance: page.heroInstance
     }
-    readonly property bool shotsKnown: heroInstance === null || taken.ready.screenshots === true
+    readonly property bool shotsKnown: heroInstance === null || (taken.ready.screenshots === true && !taken.screenshots.loading)
     readonly property var shot: {
         if (heroInstance === null || !shotsKnown)
             return null
@@ -904,6 +912,7 @@ FocusScope {
                                         id: newest
                                         objectName: "homeShot"
                                         shot: page.shot
+                                        place: page.placeOf(page.shot)
                                         onOpened: page.navigate("instance", { id: page.heroInstance.instanceId, tab: "screenshots" })
                                         onActiveFocusChanged: if (activeFocus) page.reveal(newest)
                                     }

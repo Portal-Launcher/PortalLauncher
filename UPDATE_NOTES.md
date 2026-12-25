@@ -51,6 +51,8 @@ After 2.3.1.
   `HomePage.qml`, and why Quick play comes before friends.
 - The banner shows a screenshot of a world only when Portal is sure where it was taken (`placeKey`). For a world still
   called "New World" that is often not the case, and the banner then stays as it is.
+- Home and an instance's own page can show the screenshots of the same pack at once. They share one book of stars and
+  places (`bookOf` in `launcher/ui/shell/InstanceScreenshots.cpp`). Never give a page a copy of its own, or stars get lost.
 - Open: without internet and with one pack, the lower part of the page is empty.
 - Open: "1 more" does not say what it hides. "1 more: 3 updates" would be better.
 - Open: at 1000 x 700 with no friends online, the friends panel is mostly empty.
