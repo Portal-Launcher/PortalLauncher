@@ -837,7 +837,7 @@ bool AccountList::saveList()
 void AccountList::setListFilePath(QString path, bool autosave)
 {
     m_listFilePath = path;
-    m_file = KeptFile(path, tr("It could not be read, so you are signed out. Sign in again to carry on."));
+    m_file = KeptFile(path, tr("It couldn't be read, so you're signed out. Sign in again to continue."));
     m_autosave = autosave;
 }
 

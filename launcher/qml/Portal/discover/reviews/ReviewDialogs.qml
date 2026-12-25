@@ -23,8 +23,8 @@ Item {
     Dialog {
         id: reportDialog
         objectName: "reviewReport"
-        title: both.what === "reply" ? qsTr("Report the maker's answer") : qsTr("Report this review")
-        subtitle: qsTr("The owner of Portal reads every report. Whoever wrote it is not told who sent it.")
+        title: both.what === "reply" ? qsTr("Report the author's reply") : qsTr("Report this review")
+        subtitle: qsTr("Portal staff check every report. The person who wrote it isn't told who sent it.")
         onAboutToShow: both.why = ""
 
         Column {
@@ -93,8 +93,8 @@ Item {
     Dialog {
         id: answerDialog
         objectName: "reviewAnswer"
-        title: qsTr("Answer as the maker")
-        subtitle: qsTr("One answer, for everybody who can read the review. Players trust a maker who thanks, explains or fixes.")
+        title: qsTr("Reply as the author")
+        subtitle: qsTr("You can post one reply. Everyone who can read the review can see it.")
 
         ShareTextArea {
             id: area

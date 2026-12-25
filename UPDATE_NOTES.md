@@ -21,7 +21,16 @@ After 2.3.1.
 
 ### Added
 
-- **Your newest screenshot on Home.** With only a few packs, it stands beside Play and opens your screenshots.
+- **Look up any player.** Friends, "Search friends or any player": type any Minecraft name to see their skin, cape,
+  previous names and Portal profile. They don't need Portal.
+- **Previous skins, capes and names on profiles.** Portal adds them when it sees a player change them.
+- **Followers.** Profiles show how many followers somebody has, and who they are. You choose who can see the list. Your
+  friends and how many you have can be hidden completely.
+- **Cape names.** Every official cape says what it is called and how people got it.
+- **Your screenshots on Home.** With only a few packs, your best ones stand beside and under Play: the ones you starred first,
+  then the ones taken in a world.
+- **What you did last time.** Home says when you last played, for how long and in which world.
+- **Your worlds as pictures.** Quick play on Home shows your last worlds with a picture from the game.
 - **See your world before you go back.** Point at "Continue in …" on Home and the banner shows your newest screenshot from
   that world or server.
 - **Christmas and winter collections in Discover.** Mods, modpacks, shaders, textures and data packs for the holidays,
@@ -30,9 +39,25 @@ After 2.3.1.
 
 ### Changed
 
+- **Clearer words everywhere.** About 1,900 texts in the launcher and on the website were rewritten to be shorter and
+  easier to understand, in all nine languages.
+- The guestbook on profiles is now called **Comments**.
+- Where a player is from and since when they play, use Portal and are your friend now stand in the big card of their
+  profile, with their name and badges.
+- Skins on profiles have two buttons, **Wear it** and **Save**. Click a skin again to see it without a cape.
+- "Hold" is now **Pin** for mods, and "Worlds you keep going together" are **Shared worlds**.
+- The language list only has the languages Portal is translated into.
+- Older translations were read again in all eight languages, and mistakes in them corrected.
+- Big numbers in Japanese, Korean and Chinese are written the way people count there.
+- Dates are written the way each language writes them.
+- Portal staff can't be reported, and only the owner can act on an admin or on what an admin made. (service)
+- Profiles no longer show how many people somebody follows. Only you see who you follow, under "Friends and followers" in
+  the menu of your profile. (service) (website)
 - **A better Home.** The banner shows more of its picture, and Quick play and your friends are right beside it. With three
   packs or fewer, packs you might like fill the rest of the page.
 - Your week is on Home only when there is room for it. It is always in Statistics.
+- Updates and low disk space are in the bell now. Home says it too when less than 2 GB is left.
+- With nobody online, friends take one line on Home.
 - Play stays in the same place when an update or an invite shows up.
 - **Better collections in Discover.** Portal's own collections have new picks, clear names and a line on what each project
   does. The mod collections all work together on NeoForge 1.21.1.
@@ -41,22 +66,56 @@ After 2.3.1.
 
 ### Fixed
 
+- A short review on a profile had a box that was much too big.
+- Deleting an instance while it was still downloading could crash Portal or leave an empty instance behind.
 - Home cut off text and left half the page empty with one or two packs.
 - Half of Home could be empty without internet. Your screenshots show there now, and it says when there is no connection. The packs come back by themselves.
 - The outline around a pack in Discover was cut off at the top when you used the keyboard.
 
 ### Removed
 
+- Up for a game.
+- Interests on profiles ("Into building, redstone and farming"), in the launcher and on the website. What people had
+  picked is deleted. (service)
 - The ping of a server on Home. How many people are playing is still there.
 
 ## For whoever works on this next
+
+### Words
+
+- Say it the way the rest of Portal says it now: Delete, Save, Pin, Comments, Shared worlds, Can host. The translators'
+  words are in `i18n/README.md`.
+- Dates: use `Dates.say` (`launcher/qml/Portal/Dates.js`) and `DateText` (`launcher/ui/shell/DateText.h`), never a fixed
+  "d MMM yyyy". A new language needs its line in both.
+- The website's account, sign-in, connect, invite, status and admin pages are still English only.
+
+### Profiles (`launcher/qml/Portal/people/`)
+
+- A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
+  service). It is built and switched off.
+- The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
+  launcher part comes with this update. The full tests have not run on it yet: run them before the release.
+- Interests: the column `likes` in `profiles` is empty and unused, and can be dropped with the next migration. `who.likes`
+  in `GET /people/me` is there only for launchers up to 2.3.1.
+- Followers and Following stay shut for everyone until a launcher that knows them has saved a choice. `askLists` in
+  `GET /people/me` says which are missing, `NoticeSources.qml` answers.
+  The list of friends waits for the same choice, because 2.3.1 said that it is never shown.
+
+### Deleting instances
+
+- The crash was reported by a player and never happened here in more than 40 tries. One real cause was found and fixed
+  (`ComponentUpdateTask::abort`). If a report comes in again, ask for the newest files of `crashes` and `logs`.
 
 ### Home (`launcher/qml/Portal/home/`)
 
 - Home is there to get a player back into the game with one click. Next come other ways in (worlds, servers, friends) and
   anything that needs a decision. Something that does none of these belongs on another page.
-- Play must not move once the page is up. That is why the row for updates and invites is left out of `rowUnder` in
-  `HomePage.qml`, and why Quick play comes before friends.
+- Play must not move once the page is up. That is why the row for crashes and invites is left out of `rowUnder` in
+  `HomePage.qml`, why that room goes by how many packs there are and not by what is read later, and why Quick play comes
+  before friends.
+- Nothing is on Home twice: Quick play leaves out the world the banner offers, and Keep playing the packs whose worlds stand
+  as pictures.
+- "Last time" (`Feed::lastVisit`) names a world only when it was the only one saved in that time.
 - The banner shows a screenshot of a world only when Portal is sure where it was taken (`placeKey`). For a world still
   called "New World" that is often not the case, and the banner then stays as it is.
 - Home and an instance's own page can show the screenshots of the same pack at once. They share one book of stars and
@@ -65,8 +124,7 @@ After 2.3.1.
   language was changed since), your screenshots take their place, then "No connection" with Try again (`HomeShots.qml`).
   The packs come by themselves once the internet is back. Not tried: a controller, a screen reader, a real cable pulled out
   (tested with a web proxy that was switched off and on).
-- Open: "1 more" does not say what it hides. "1 more: 3 updates" would be better.
-- Open: at 1000 x 700 with no friends online, the friends panel is mostly empty.
+- Open: "1 more" does not say what it hides. "1 more: a pack invite" would be better.
 - Not tried yet: a controller, and being signed out.
 - The branches `feature-upgrades` and `bug-hunt` change the same files. Whoever merges them keeps this layout and brings
   their fixes into it.
@@ -80,4 +138,3 @@ After 2.3.1.
 - Open: the launcher does not fetch the second file of a data pack that has its textures apart
   (`required-resource-pack`). Such data packs stay out of the collections until it does.
 - Not tried: starting the game with whole collections. They were checked on the projects' pages and version lists.
-- The branch `better-profiles` rewrites the old collection texts in `FrontPicks.cpp`. Keep the new ones when it is merged.

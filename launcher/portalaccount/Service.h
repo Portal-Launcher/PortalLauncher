@@ -81,8 +81,8 @@ class Service : public Account {
     // The service said with its first word that it has packs friends look after together, and calls for help.
     // It stays said while the line is away for a moment.
     bool looksAfterPacks() const { return m_looksAfterPacks; }
-    // The service knows one-press answers, skins and guest books on profiles, and "up for a game". What it said last holds
-    // until it says otherwise: without it none of that is offered.
+    // The service knows one-press answers, skins and comments on profiles, and what friends did lately. What it said last
+    // holds until it says otherwise: without it none of that is offered.
     bool social() const;
     // The live line was tried and did not open. It is tried again by itself.
     bool unreached() const { return signedIn() && !m_lineReady && m_lineFailures > 0; }

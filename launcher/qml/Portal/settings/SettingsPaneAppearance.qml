@@ -6,7 +6,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("Appearance")
-    intro: qsTr("How Portal looks. Everything here changes as you click, so try things.")
+    intro: qsTr("How Portal looks. Changes apply right away.")
 
     SettingsGroup {
         title: qsTr("Look")
@@ -15,7 +15,7 @@ SettingsSection {
             id: themeRow
             label: qsTr("Theme")
             answers: qsTr("dark mode; light mode; night mode; follow windows dark mode")
-            description: (Qt.platform.os === "windows" ? qsTr("Dark is the obsidian look Portal was drawn in. Match system follows Windows as it switches between day and night.") : qsTr("Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night."))
+            description: (Qt.platform.os === "windows" ? qsTr("Match system follows the light or dark setting in Windows.") : qsTr("Match system follows your system's light or dark setting."))
             keywords: "dark light mode night day system color scheme"
             store: Settings
             settingKey: "theme"
@@ -71,7 +71,7 @@ SettingsSection {
         SettingRow {
             id: scaleRow
             label: qsTr("Interface size")
-            description: qsTr("Makes text and controls larger or smaller, from 90 to %1 percent: as large as still fits this screen. The larger sizes are for a television across the room.").arg(scaleSlider.to)
+            description: qsTr("Makes text and controls larger or smaller, from 90 to %1 percent, the largest that fits this screen. Larger sizes work well on a TV.").arg(scaleSlider.to)
                 + (Settings.restartNeeded ? " " + qsTr("%1% until Portal starts again.").arg(Settings.appliedUiScale) : "")
             keywords: "scale zoom dpi big small font size percent tv television couch steam deck big picture controller"
             present: Settings.has.uiScale === true
@@ -182,7 +182,7 @@ SettingsSection {
         SettingRow {
             label: qsTr("Open a theme")
             answers: qsTr("import a theme; install a theme; use a theme file")
-            description: qsTr("Open a theme somebody shared with you. You see it first, and can undo it after.")
+            description: qsTr("Open a theme someone shared with you. You can preview it first and undo it afterwards.")
             keywords: "theme import load file portaltheme"
             iconName: "palette"
 
@@ -230,7 +230,7 @@ SettingsSection {
 
         SettingsChoiceRow {
             label: qsTr("Show instances as")
-            description: qsTr("Cards with cover art, compact tiles that fit a big library on one screen, or a list with a column for each fact.")
+            description: qsTr("Cards with cover art, compact tiles that fit a big library on one screen, or a list with columns.")
             keywords: "grid compact tiles list view layout"
             present: Settings.has.libraryView === true
             store: Settings

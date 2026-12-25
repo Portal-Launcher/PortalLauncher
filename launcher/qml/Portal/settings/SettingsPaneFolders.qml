@@ -25,7 +25,7 @@ SettingsSection {
     SettingsGroup {
         id: folders
 
-        title: qsTr("Where instances live")
+        title: qsTr("Instance folders")
         caption: qsTr("An instance is a folder with one copy of Minecraft in it. Portal can keep them in more than one place.")
 
         SettingRow {

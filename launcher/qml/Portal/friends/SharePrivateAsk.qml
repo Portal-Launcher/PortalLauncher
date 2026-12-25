@@ -25,7 +25,7 @@ Dialog {
 
     objectName: "sharePrivateAsk"
     title: qsTr("Your pack may still list a private server")
-    subtitle: qsTr("You keep %1 private now, but it was not yet when you last sent %2. Send your changes first and it is left out.").arg(server).arg(pack ? pack.name : "")
+    subtitle: qsTr("%1 is private now, but it wasn't when you last sent %2. Send your changes first to leave it out.").arg(server).arg(pack ? pack.name : "")
     onOpened: first.forceActiveFocus()
     onClosed: run = null
 

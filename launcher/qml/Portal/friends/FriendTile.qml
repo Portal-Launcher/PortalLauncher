@@ -33,8 +33,6 @@ Item {
     property string nick: ""
     property bool favorite: false
     property bool bell: false
-    // What they are up for, or "" for nothing; " " for any game.
-    property string up: ""
 
     signal picked()
     signal activated()
@@ -71,7 +69,6 @@ Item {
     readonly property bool called: nick.length > 0 && !gone
     readonly property bool other: !called && minecraftName.length > 0 && minecraftName.toLowerCase() !== name.toLowerCase()
     readonly property string status: gone ? (Friends.source === "portal" ? qsTr("Account deleted") : qsTr("Deleted Modrinth account"))
-        : up.trim().length > 0 ? qsTr("Up for %1").arg(up) : up.length > 0 ? qsTr("Up for a game")
         : presence === "playing" ? playing
         : presence === "online" ? (idle ? qsTr("Away") : grouped ? "" : qsTr("Online"))
         : lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(lastSeen)) : ""
@@ -187,7 +184,7 @@ Item {
         // Whoever goes by a name of yours still says who they are, unless they do something worth more.
         text: tile.status.length > 0 ? tile.status : tile.called ? tile.shownName : tile.other ? tile.minecraftName : ""
         role: "small"
-        color: tile.up.length > 0 ? Theme.accentText : tile.presence === "playing" ? Theme.textMuted : Theme.textDim
+        color: tile.presence === "playing" ? Theme.textMuted : Theme.textDim
     }
 
     Loader {

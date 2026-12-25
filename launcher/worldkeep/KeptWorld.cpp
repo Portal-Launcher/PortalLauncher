@@ -176,7 +176,7 @@ std::expected<Made, QString> KeptWorld::first(const QString& world, SaveList abo
     if (!m_readable)
         return std::unexpected(tr("Portal's note about this world can't be read right now."));
     if (StoreFiles::volumeOf(m_worlds) != StoreFiles::volumeOf(QFileInfo(m_home).path()) && QFileInfo::exists(QFileInfo(m_home).path()))
-        return std::unexpected(tr("The worlds of this instance are on another drive than the instance, so this one can't be kept with friends."));
+        return std::unexpected(tr("The worlds of this instance are on another drive than the instance, so this one can't be shared with friends."));
     removeUnfinished(saves());
     about.number = 1;
     about.before.clear();
@@ -193,7 +193,7 @@ KeptWorld::PutAway KeptWorld::begin(const QString& world, const QByteArray& mark
     m_folder = info.fileName();
     m_waiting.clear();
     if (!write())
-        return { tr("Portal can't write its note about this world."), false };
+        return { tr("Portal can't save its data about this world."), false };
     return accepted(mark);
 }
 
@@ -209,18 +209,18 @@ KeptWorld::Opened KeptWorld::open(const Taken& taken, const QString& uuid, const
         // Interrupted after it was given to the game, or played already this evening: it is ready as it is.
         if (m_taken && m_taken->random == taken.random)
             return out;
-        out.problem = tr("The evening before isn't put away yet.");
+        out.problem = tr("The last session isn't saved yet.");
         return out;
     }
     const auto from = save(taken.from);
     if (!from) {
-        out.problem = tr("The newest state of the world isn't on this PC yet.");
+        out.problem = tr("The latest save of this world isn't on this PC yet.");
         return out;
     }
     m_taken = taken;
     m_folder.clear();
     if (!write()) {
-        out.problem = tr("Portal can't write its note about this world.");
+        out.problem = tr("Portal can't save its data about this world.");
         return out;
     }
     // The dates can be trusted: nothing but this function ever wrote into it since, and it dates a file last.
@@ -235,7 +235,7 @@ KeptWorld::Opened KeptWorld::open(const Taken& taken, const QString& uuid, const
     m_same.clear();
     m_given = looksLike(played);
     if (!QDir().mkpath(m_worlds) || !write()) {
-        out.problem = tr("Portal can't write its note about this world.");
+        out.problem = tr("Portal can't save its data about this world.");
         return out;
     }
     if (!moveFolder(played, playing()))
@@ -272,13 +272,13 @@ QString KeptWorld::putBack()
     if (!removeFolder(played))
         return tr("An old folder of this world is in the way.");
     if (!moveFolder(playing(), played))
-        return tr("The world can't be put away. Something has its folder open.");
+        return tr("The world can't be saved because another program has its folder open.");
     // Only its host differs from that save, in files that carry the date of that.
     m_same = m_taken->from;
     m_taken.reset();
     m_folder.clear();
     m_given.clear();
-    return write() ? QString() : tr("Portal can't write its note about this world.");
+    return write() ? QString() : tr("Portal can't save its data about this world.");
 }
 
 std::expected<Made, QString> KeptWorld::goBack(const Taken& taken, const Kept& to, SaveList about, const Watch& watch)
@@ -295,7 +295,7 @@ std::expected<Made, QString> KeptWorld::goBack(const Taken& taken, const Kept& t
     m_folder.clear();
     m_waiting = { made->save.mark };
     if (!write())
-        return std::unexpected(tr("Portal can't write its note about this world."));
+        return std::unexpected(tr("Portal can't save its data about this world."));
     return made;
 }
 
@@ -315,7 +315,7 @@ std::expected<Made, QString> KeptWorld::close(SaveList about, bool thorough, con
         return std::unexpected(tr("The folder of this world isn't where Portal left it."));
     const auto from = save(m_waiting.isEmpty() ? m_taken->from : m_waiting.constLast());
     if (!from)
-        return std::unexpected(tr("The state this evening began with is gone, so Portal can't tell whether everything is there."));
+        return std::unexpected(tr("The save this session started from is missing, so Portal can't check whether everything is there."));
     removeUnfinished(saves());
     about.number = m_taken->number + 1;
     about.before = m_taken->from;
@@ -325,7 +325,7 @@ std::expected<Made, QString> KeptWorld::close(SaveList about, bool thorough, con
     if (!m_waiting.contains(made->save.mark)) {
         m_waiting.append(made->save.mark);
         if (!write())
-            return std::unexpected(tr("Portal can't write its note about this world."));
+            return std::unexpected(tr("Portal can't save its data about this world."));
     }
     return made;
 }
@@ -334,7 +334,7 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
 {
     const auto kept = save(mark);
     if (!m_readable || !kept)
-        return { tr("That state of the world isn't on this PC."), false };
+        return { tr("That save of the world isn't on this PC."), false };
     const Where place = where();
     // The evening is whole among the saves, so it counts without its folder.
     const bool folderless = lost();
@@ -348,7 +348,7 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
             if (!removeFolder(played))
                 return { tr("An old folder of this world is in the way."), false };
             if (!QDir().mkpath(m_home) || !moveFolder(playing(), played))
-                return { tr("The world can't be put away. Something has its folder open."), false };
+                return { tr("The world can't be saved because another program has its folder open."), false };
         }
     }
     // What came before it this evening is in it.
@@ -369,7 +369,7 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
         m_given.clear();
     }
     if (!write())
-        return { tr("Portal can't write its note about this world."), playedOn };
+        return { tr("Portal can't save its data about this world."), playedOn };
     return { {}, playedOn };
 }
 
@@ -404,7 +404,7 @@ KeptWorld::GivenUp KeptWorld::giveUp(const QString& name)
         m_past += m_waiting;
         m_waiting.clear();
         if (!write())
-            out.problem = tr("Portal can't write its note about this world.");
+            out.problem = tr("Portal can't save its data about this world.");
         return out;
     }
     if (WorldSpace::lockOf(playing()) == WorldSpace::Lock::Held)
@@ -421,7 +421,7 @@ KeptWorld::GivenUp KeptWorld::giveUp(const QString& name)
     m_past += m_waiting;
     m_waiting.clear();
     if (!write())
-        out.problem = tr("Portal can't write its note about this world.");
+        out.problem = tr("Portal can't save its data about this world.");
     return out;
 }
 
@@ -430,7 +430,7 @@ QString KeptWorld::letOut(const QString& folder, const QString& name)
 {
     const QString to = m_worlds + QLatin1Char('/') + freeName(name);
     if (!QDir().mkpath(m_worlds) || !moveFolder(folder, to))
-        return tr("The world can't be put away. Something has its folder open.");
+        return tr("The world can't be saved because another program has its folder open.");
     nameWorld(to, name);
     return {};
 }

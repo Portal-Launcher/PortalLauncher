@@ -76,17 +76,17 @@ Dialog {
          : shownPhase === "byHand" ? qsTr("%Ln mods have to be downloaded by you", "", toFetch)
          : shownPhase === "failed" ? qsTr("The mods are not all here yet")
          : coming > 0 ? qsTr("%1 runs mods you don't have").arg(place)
-         : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
+         : JoinMods.unknown > 0 ? qsTr("Couldn't reach the mod sites")
          : JoinMods.notListed === 1 ? qsTr("Portal can't get a mod of %1").arg(place)
          : JoinMods.notListed > 0 ? qsTr("Portal can't get the mods of %1").arg(place)
          : !JoinMods.targetNew ? qsTr("%1 has changed").arg(place)
          : qsTr("%1 needs another instance").arg(place)
     subtitle: shownPhase === "asking" ? qsTr("It runs %1. Portal is asking Modrinth and CurseForge for the mods you don't have.").arg(JoinMods.game)
             : shownPhase === "getting" ? qsTr("The game starts by itself when everything is here. Your own instances stay as they are.")
-            : shownPhase === "byHand" && toFetch === 1 ? qsTr("Its author only allows downloads from CurseForge itself. Open its page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
-            : shownPhase === "byHand" ? qsTr("Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
+            : shownPhase === "byHand" && toFetch === 1 ? qsTr("Its author only allows downloads from CurseForge itself. Open its page and download the file. Portal finds it in your Downloads folder and continues automatically.")
+            : shownPhase === "byHand" ? qsTr("Their authors only allow downloads from CurseForge itself. Open each page and download the file. Portal finds it in your Downloads folder and continues automatically.")
             : shownPhase === "failed" ? JoinMods.problem
-            : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can put the same mods into an instance of its own, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
+            : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can install the same mods in a separate instance, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
                                                : qsTr("It runs %1, and something changed since you last played there. Portal brings \"%2\" up to date.").arg(JoinMods.game).arg(JoinMods.target) + loaderWords + " " + qsTr("Your other instances stay as they are."))
             : JoinMods.unknown > 0 ? qsTr("Modrinth or CurseForge did not answer, so Portal can't say where these mods come from.")
             : JoinMods.notListed === 1 ? qsTr("Neither Modrinth nor CurseForge lists the mod it needs. Ask %1 where it comes from.").arg(asked)
@@ -157,7 +157,7 @@ Dialog {
                 elide: Text.ElideNone
                 lineHeight: 1.3
                 text: JoinMods.notListed > 0
-                      ? qsTr("%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without them. Ask %1 for them.", "", JoinMods.notListed).arg(dialog.asked)
+                      ? qsTr("%Ln of them aren't on Modrinth or CurseForge, so Portal can't download them. You may not get in without them. Ask %1 for them.", "", JoinMods.notListed).arg(dialog.asked)
                       : qsTr("%Ln of them could not be looked up, because a mod site did not answer.", "", JoinMods.unknown)
             }
         }
@@ -166,8 +166,8 @@ Dialog {
         Label {
             visible: dialog.canGoAsIs && dialog.shownPhase !== "asking" && !dialog.onlyInstance
             width: parent.width
-            text: dialog.carried ? qsTr("Playing without them in \"%1\" changes the world for everybody: what those mods added to it is gone.").arg(JoinMods.chosen)
-                                 : qsTr("Joining without them uses \"%1\" as it is, and the world may turn you away.").arg(JoinMods.chosen)
+            text: dialog.carried ? qsTr("Playing without them in \"%1\" removes everything those mods added to the world, for everyone.").arg(JoinMods.chosen)
+                                 : qsTr("Joining without them uses \"%1\" as it is, and the world may not let you in.").arg(JoinMods.chosen)
             role: "small"
             color: Theme.textMuted
             wrapMode: Text.WordWrap

@@ -16,12 +16,12 @@ Item {
     // What the house stands for here. Only the Overworld is where somebody came in.
     readonly property string homeName: {
         switch (place ? place.id : "") {
-        case "minecraft:the_nether": return qsTr("Below the place where you came into this world")
+        case "minecraft:the_nether": return qsTr("World spawn, as a position in the Nether")
         case "minecraft:the_end": return qsTr("The middle of the End")
         case "minecraft:overworld":
-        case "": return qsTr("Where you came into this world")
+        case "": return qsTr("World spawn")
         }
-        return qsTr("The same place as where you came into this world")
+        return qsTr("The same position as the world spawn")
     }
     // Room at the right that something else covers: what is "the middle" leaves it out.
     property real covered: 0
@@ -188,7 +188,7 @@ Item {
     activeFocusOnTab: true
     Accessible.role: Accessible.Graphic
     Accessible.name: place ? qsTr("Map of %1").arg(place.name) : qsTr("Map")
-    Accessible.description: under ? "" : qsTr("The heaviest places are in the list beside it")
+    Accessible.description: under ? "" : qsTr("The largest areas are in the list beside it")
 
     Keys.onPressed: event => {
         pressed = false

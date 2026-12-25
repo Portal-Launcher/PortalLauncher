@@ -287,7 +287,7 @@ Item {
             anchors.right: cancel.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            text: (step.job.skippedDisabled > 0 ? qsTr("%Ln disabled mods are left out.", "", step.job.skippedDisabled) + " " : "") + (step.failed ? qsTr("Nothing is shared until the upload finishes.") : qsTr("You can close this window. The upload carries on."))
+            text: (step.job.skippedDisabled > 0 ? qsTr("%Ln disabled mods are left out.", "", step.job.skippedDisabled) + " " : "") + (step.failed ? qsTr("Nothing is shared until the upload finishes.") : qsTr("You can close this window. The upload continues."))
             role: "small"
             color: Theme.textMuted
         }

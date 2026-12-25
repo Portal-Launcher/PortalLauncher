@@ -104,8 +104,8 @@ Stop firstStop(const Facts& facts, const QSet<QString>& answered)
     // Before the rest: this one costs a world, the others a start.
     if (facts.modsMissing && !answered.contains(QStringLiteral("worldMods")))
         return ask(QStringLiteral("worldMods"), tr("Its mods are not on this version yet"),
-                   tr("The version of this instance changed, and mods its worlds are built with did not come along. A world you open now loses what it has from them."),
-                   QStringLiteral("worldMods"), tr("Bring them"));
+                   tr("This instance's version changed, but some mods its worlds use weren't updated. If you open a world now, it loses everything from those mods."),
+                   QStringLiteral("worldMods"), tr("Update them"));
 
     if (facts.warnLowMemory && lowMemory(facts.maxMemory, facts.availableMemory) && !answered.contains(QStringLiteral("memory")))
         return ask(QStringLiteral("memory"), tr("Not enough free memory"),

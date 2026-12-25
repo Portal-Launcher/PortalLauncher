@@ -34,7 +34,7 @@ Dialog {
 
     objectName: "testAddDialog"
     title: test.name ? qsTr("Add to the test %1").arg(test.name) : ""
-    subtitle: qsTr("Everybody who tries it gets these. The pack stays as it is.")
+    subtitle: qsTr("Everyone testing it gets these. The pack stays as it is.")
 
     Connections {
         target: Crew
@@ -94,7 +94,7 @@ Dialog {
         Label {
             visible: dialog.found !== null && dialog.found.unlisted.length > 0
             width: parent.width
-            text: dialog.found ? qsTr("Not on Modrinth, so it can't come along: %1").arg(dialog.found.unlisted.slice(0, 6).join(", ")) : ""
+            text: dialog.found ? qsTr("Not on Modrinth, so it can't be added: %1").arg(dialog.found.unlisted.slice(0, 6).join(", ")) : ""
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

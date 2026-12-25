@@ -450,7 +450,7 @@ Item {
         MenuItem {
             objectName: "worldMenuTogether"
             visible: SharedWorlds.available && Crew.testOf(tab.inst.instanceId).test === undefined
-            text: qsTr("Keep it going together")
+            text: qsTr("Share world")
             iconName: "users"
             enabled: worldMenu.free
             onTriggered: ShareFlow.keepGoing(tab.inst.instanceId, worldMenu.target)
@@ -570,7 +570,7 @@ Item {
         objectName: "restoreDialog"
         width: Math.min(520, roomWide - 48)
         title: world ? qsTr("Restore \"%1\"").arg(world.name) : ""
-        subtitle: qsTr("Pick a moment to go back to. The world as it is now is saved as a new backup first.")
+        subtitle: qsTr("Choose a backup to restore. The current world is backed up first.")
 
         Column {
             width: parent.width

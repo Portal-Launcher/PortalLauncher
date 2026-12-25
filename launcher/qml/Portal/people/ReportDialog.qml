@@ -16,7 +16,7 @@ Dialog {
     }
     function words(key) {
         return key === "rude" ? qsTr("It is mean or hateful") : key === "sexual" ? qsTr("It is sexual") : key === "private" ? qsTr("It gives away something private")
-            : key === "spam" ? qsTr("It is advertising") : key === "pretending" ? qsTr("It pretends to be somebody else") : qsTr("Something else")
+            : key === "spam" ? qsTr("It is advertising") : key === "pretending" ? qsTr("It pretends to be someone else") : qsTr("Something else")
     }
 
     Column {

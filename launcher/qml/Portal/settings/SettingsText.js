@@ -1,4 +1,5 @@
 .pragma library
+.import "../Dates.js" as Dates
 
 // Text helpers for the settings page.
 
@@ -90,7 +91,7 @@ function when(ms) {
         return qsTr("Today %1").arg(time)
     if (ms >= startOfToday - 24 * 3600 * 1000)
         return qsTr("Yesterday %1").arg(time)
-    return then.toLocaleDateString(Qt.locale(), then.getFullYear() === now.getFullYear() ? "d MMM" : "d MMM yyyy")
+    return Dates.say(then, then.getFullYear() === now.getFullYear() ? "day" : "dayYear")
 }
 
 function validHex(text) {

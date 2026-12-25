@@ -51,8 +51,8 @@ Column {
     SettingsNote {
         objectName: "exportPrivateStopped"
         visible: group.phase === "cancelled"
-        text: qsTr("Not looked through for passwords and keys yet. That happens before the file is written.")
-        actionText: qsTr("Look now")
+        text: qsTr("Not checked for passwords and keys yet. Portal checks before it saves the file.")
+        actionText: qsTr("Check now")
         actionName: "exportPrivateAgain"
         onTriggered: group.secrets.again()
     }
@@ -60,7 +60,7 @@ Column {
         objectName: "exportPrivateFailed"
         visible: group.phase === "failed"
         tone: "warning"
-        text: qsTr("The files could not be looked through. Is the drive they are on connected?")
+        text: qsTr("The files couldn't be checked. Is the drive they're on connected?")
         actionText: qsTr("Try again")
         onTriggered: group.secrets.again()
     }
@@ -83,7 +83,7 @@ Column {
             }
             Label {
                 width: parent.width
-                text: group.asking ? qsTr("Nothing was written yet. They stay on this PC unless you include them. Export again when you have looked.")
+                text: group.asking ? qsTr("Nothing has been exported yet. These files are left out unless you include them. Check them, then export again.")
                                    : qsTr("They stay on this PC unless you include them.")
                 role: "small"
                 color: Theme.textMuted
@@ -205,6 +205,6 @@ Column {
     SettingsNote {
         visible: group.secrets !== null && group.secrets.serversLeftOut
         iconName: "eye-off"
-        text: qsTr("Servers you keep private stay out")
+        text: qsTr("Private servers are left out")
     }
 }

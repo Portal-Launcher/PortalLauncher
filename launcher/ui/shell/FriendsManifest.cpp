@@ -277,7 +277,7 @@ void ShareManifest::reload()
                             row.kind == QLatin1String("mod") && row.source != QLatin1String("disabled") && optional.contains(optionalKeyOf(row));
                     }
                     self->m_error =
-                        ok ? QString() : tr("Modrinth could not be asked which of these mods it has. Check your connection and try again.");
+                        ok ? QString() : tr("Could not check which of these mods are on Modrinth. Check your connection and try again.");
                     self->m_loading = false;
                     self->recount();
                     self->rebuild();

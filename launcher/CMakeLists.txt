@@ -1104,8 +1104,6 @@ SET(LAUNCHER_SOURCES
     ui/setupwizard/BaseWizardPage.h
     ui/setupwizard/JavaWizardPage.cpp
     ui/setupwizard/JavaWizardPage.h
-    ui/setupwizard/LanguageWizardPage.cpp
-    ui/setupwizard/LanguageWizardPage.h
     ui/setupwizard/PasteWizardPage.cpp
     ui/setupwizard/PasteWizardPage.h
     ui/setupwizard/ThemeWizardPage.h
@@ -1785,6 +1783,7 @@ SET(LAUNCHER_SOURCES
     wardrobe/SkinHistory.cpp
     wardrobe/SkinHistory.h
     ui/shell/WardrobeHistory.cpp
+    ui/shell/DateText.h
     ui/shell/WardrobeHistory.h
 )
 
@@ -2250,8 +2249,7 @@ endif()
 # Every language Portal keeps its own file for (i18n/launcher/<code>.ts, see i18n/README.md) is compiled with lrelease
 # and built into the launcher, so the language that fits the PC is there from the very first window, with nothing to
 # download and nothing to choose at install. Only the one in use is ever read: a .qm is opened when its language is
-# picked. Languages that are not Portal's own yet come from Prism Launcher's translations, fetched one at a time when
-# somebody picks one (translations/TranslationsModel.cpp). It goes in the same way as the other resources (a .qrc
+# picked. A language that is not finished is not offered (translations/TranslationsModel.cpp). It goes in the same way as the other resources (a .qrc
 # compiled into Launcher_logic and named in main.cpp), so it needs no target of its own.
 set(PORTAL_I18N_DIR "${CMAKE_SOURCE_DIR}/i18n")
 set(PORTAL_QM_DIR "${CMAKE_CURRENT_BINARY_DIR}/i18n")

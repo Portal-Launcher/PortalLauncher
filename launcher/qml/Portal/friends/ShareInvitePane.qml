@@ -152,10 +152,10 @@ Item {
         Label {
             width: parent.width
             text: !pane.pack ? ""
-                : pane.pack.link.length === 0 ? qsTr("There is no link yet. Pick how long one should last and it is made.")
-                : pane.linkChanged ? qsTr("This is a new link. One you handed out before keeps working until it runs out.")
-                : pane.pack.linkExpires > 0 ? qsTr("Anyone with the link can join until it runs out. Expires %1, good for %2.").arg(Social.until(pane.pack.linkExpires)).arg(qsTr("%Ln uses", "", pane.pack.linkMaxUses))
-                : qsTr("Anyone with the link can join until it runs out.")
+                : pane.pack.link.length === 0 ? qsTr("No link yet. Choose how long it should last to create one.")
+                : pane.linkChanged ? qsTr("This is a new link. Your old link works until it expires.")
+                : pane.pack.linkExpires > 0 ? qsTr("Anyone with the link can join. It expires %1 and works for %2.").arg(Social.until(pane.pack.linkExpires)).arg(qsTr("%Ln uses", "", pane.pack.linkMaxUses))
+                : qsTr("Anyone with the link can join until it expires.")
             role: "small"
             color: pane.linkChanged ? Theme.accentText : Theme.textMuted
             wrapMode: Text.WordWrap
@@ -502,7 +502,7 @@ Item {
             visible: pane.people.length === 0
             width: parent.width - 20
             horizontalAlignment: Text.AlignHCenter
-            text: Friends.count === 0 ? qsTr("No friends on Modrinth yet. Send the link instead.") : qsTr("Nobody matches \"%1\"").arg(friendSearch.text)
+            text: Friends.count === 0 ? qsTr("No friends on Modrinth yet. Send the link instead.") : qsTr("No friends match \"%1\"").arg(friendSearch.text)
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

@@ -43,7 +43,7 @@ T.Button {
     readonly property bool working: toWorld ? reaching : installing || launching
     readonly property real progress: installing ? invite.progress : launching ? launch.progress : 0
 
-    text: toWorld ? (steppedOut ? qsTr("Go back in") : step === "there" ? qsTr("Playing now") : step === "asking" ? qsTr("Asking") : step === "waiting" ? qsTr("Waiting")
+    text: toWorld ? (steppedOut ? qsTr("Rejoin") : step === "there" ? qsTr("Playing now") : step === "asking" ? qsTr("Asking") : step === "waiting" ? qsTr("Waiting")
                      : step === "connecting" ? qsTr("Connecting") : step === "matching" ? qsTr("Matching mods") : step === "starting" ? qsTr("Starting") : step === "failed" ? qsTr("Didn't join")
                      : world === "open" ? qsTr("Join") : qsTr("Ask to join"))
         : running ? qsTr("Playing now") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
@@ -150,7 +150,7 @@ T.Button {
                 : button.step === "there" ? qsTr("You are in %1's world").arg(button.friendName)
                 : button.step === "waiting" ? qsTr("%1 has been asked. They answer in their Portal.").arg(button.friendName)
                 : button.step === "failed" ? (Together.visit.problem || qsTr("Try again"))
-                : button.working ? qsTr("On the way into %1's world").arg(button.friendName)
+                : button.working ? qsTr("Joining %1's world").arg(button.friendName)
                 : button.world === "open" ? qsTr("%1's world is open to friends. Portal starts the game and brings you in. Your two PCs connect directly, so each can see the other's internet address.").arg(button.friendName)
                 : qsTr("Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other's internet address.").arg(button.friendName))
             : button.running ? qsTr("You are in %1").arg(button.packName)

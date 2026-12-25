@@ -17,7 +17,7 @@ T.AbstractButton {
     focusPolicy: Qt.StrongFocus
 
     Accessible.role: Accessible.Button
-    Accessible.name: tile.cape.current ? qsTr("The cape they wear now") : qsTr("Cape seen %1").arg(when.text)
+    Accessible.name: tile.cape.current ? qsTr("Current cape") : qsTr("Cape seen %1").arg(when.text)
     Accessible.onPressAction: tile.click()
 
     Keys.onReturnPressed: tile.click()
@@ -77,7 +77,7 @@ T.AbstractButton {
         // An animated cape is its frames stacked; a big one was drawn at more than the usual 64 by 32.
         text: [tile.cape.frames > 1 ? qsTr("Animated, %1 frames").arg(tile.cape.frames) : "",
                tile.cape.scale > 1 ? qsTr("Drawn at %1 times the usual size").arg(tile.cape.scale) : "",
-               tile.cape.spells > 1 ? qsTr("Put on %1 times").arg(tile.cape.spells) : ""].filter(s => s.length > 0).join(". ")
+               tile.cape.spells > 1 ? qsTr("Worn %1 times").arg(tile.cape.spells) : ""].filter(s => s.length > 0).join(". ")
         shown: (tile.hovered || tile.visualFocus) && !tile.down && text.length > 0
     }
 }

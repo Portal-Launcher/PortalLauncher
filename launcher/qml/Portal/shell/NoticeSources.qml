@@ -64,26 +64,28 @@ QtObject {
 
     // Before the first of a profile goes to friends, its owner is told and can choose.
     readonly property var profile: People.life === undefined || People.life.tell !== true || !(People.life.total >= 3600) ? [] : [{ key: "profile", act: "answer", weight: "soon",
-        title: qsTr("Show your profile to your friends?"), detail: qsTr("Nobody sees it until you say so. Have a look, and choose who sees what."), icon: "user-round",
-        button: qsTr("Look"), page: "person", args: { id: "me" } }]
+        title: qsTr("Show your profile to your friends?"), detail: qsTr("Nobody can see it yet. Take a look, and choose who sees what."), icon: "user-round",
+        button: qsTr("View"), page: "person", args: { id: "me" } }]
     onProfileChanged: Notices.publish("profile", profile)
 
     // A badge the service gave. It is told to its owner alone, and shows once they put it on.
     readonly property var badges: !People.available || !People.mine || !People.mine.badges ? [] : People.mine.badges.filter(b => b.isNew).map(b => ({
         key: "badge." + b.id, stamp: String(b.n || 1), act: "see", weight: "soon", title: qsTr("You have a new badge: %1").arg(PeopleWords.badge(b.id, b.n).name),
-        detail: PeopleWords.badge(b.id, b.n).says, icon: "award", button: qsTr("Look"), page: "badges" }))
+        detail: PeopleWords.badge(b.id, b.n).says, icon: "award", button: qsTr("View"), page: "badges" }))
     onBadgesChanged: Notices.publish("badges", badges)
 
-    // Somebody wrote in the player's guest book.
+    // Somebody commented on the player's profile.
     readonly property var guests: !People.available || !((People.mine || {}).newLines > 0) ? [] : [{ key: "guests", stamp: String(People.mine.newLines), act: "see", weight: "soon",
-        title: People.mine.newLines === 1 ? qsTr("A new line in your guest book") : qsTr("%1 new lines in your guest book").arg(People.mine.newLines), icon: "notebook-pen",
+        title: People.mine.newLines === 1 ? qsTr("New comment on your profile") : qsTr("%1 new comments on your profile").arg(People.mine.newLines), icon: "notebook-pen",
         button: qsTr("Read"), page: "person", args: { id: "me", book: true } }]
     onGuestsChanged: Notices.publish("guests", guests)
 
-    // Skins and the guest book came later than the rest of the profile. They open for friends like everything else, and
-    // stay shut for whoever keeps their capes, or all they wrote, to themselves. Nothing was noted before this is said.
-    readonly property var late: People.available && People.mine && People.mine.state === "ready" && People.mine.saving !== true && People.life.tell !== true ? People.mine.ask || [] : []
+    // Skins, comments and the lists of followers came later than the rest of the profile. They open for friends like
+    // everything else, and stay shut for whoever keeps their capes, all they wrote, or their friends to themselves.
+    // Nothing was noted before this is said.
+    readonly property var late: People.available && People.mine && People.mine.state === "ready" && People.mine.saving !== true && People.life.tell !== true ? (People.mine.ask || []).concat(People.mine.askLists || []) : []
     property bool opened: false
+    property bool openedLists: false
     onLateChanged: if (late.length > 0) Qt.callLater(openLate)
     function openLate() {
         if (late.length === 0)
@@ -91,13 +93,17 @@ QtObject {
         const was = People.mine.who || {}
         const who = {}
         for (const part of late)
-            who[part] = (part === "skins" ? was.capes : was.words) === "nobody" ? "nobody" : "friends"
-        opened = Object.keys(who).some(part => who[part] === "friends")
+            who[part] = (part === "skins" ? was.capes : part === "guests" ? was.words : was.friends) === "nobody" ? "nobody" : "friends"
+        opened = ["skins", "guests"].some(part => who[part] === "friends")
+        openedLists = who.followers === "friends"
         People.change({ who: who })
     }
-    readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can now see the skins you wear, and write in your guest book"),
-        detail: qsTr("Portal notes each skin you put on from today, for your profile. You can turn either off in Settings."), icon: "shirt", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
+    readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can now see your skins and comment on your profile"),
+        detail: qsTr("Each new skin you wear is added to your profile. You can turn either off in Settings."), icon: "shirt", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
     onNewsChanged: Notices.publish("profile-late", news)
+    readonly property var listNews: !openedLists ? [] : [{ key: "profile-lists", act: "see", weight: "soon", title: qsTr("Your profile now shows who your friends and followers are"),
+        detail: qsTr("You can choose who sees each list in Settings."), icon: "users", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
+    onListNewsChanged: Notices.publish("profile-lists", listNews)
 
     // A skin put on here is on your profile a minute later, without waiting for tomorrow.
     readonly property Connections worn: Connections {

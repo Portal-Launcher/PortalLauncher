@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "InstanceWords.js" as InstanceWords
+import "../Dates.js" as Dates
 
 // Every version of one mod, newest first. Picking one holds the mod there
 // until it is unpinned. The list comes from the site the mod was installed
@@ -57,7 +58,7 @@ Dialog {
             }
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: dialog.item ? qsTr("Asking for the versions of %1").arg(dialog.item.name) : ""
+                text: dialog.item ? qsTr("Loading versions of %1").arg(dialog.item.name) : ""
                 color: Theme.textMuted
             }
         }
@@ -187,7 +188,7 @@ Dialog {
                     Label {
                         width: parent.width
                         text: [qsTr("Minecraft %1").arg(entry.modelData.gameVersion), entry.modelData.loader, InstanceWords.channel(entry.modelData.channel),
-                               Qt.locale().toString(new Date(entry.modelData.date), "d MMM yyyy")].join(", ")
+                               Dates.say(entry.modelData.date, "dayYear")].join(", ")
                         role: "small"
                         color: entry.modelData.channel === "release" ? Theme.textDim : Theme.warning
                     }

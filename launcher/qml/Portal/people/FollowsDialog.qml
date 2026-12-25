@@ -3,26 +3,45 @@ import QtQuick.Controls.Basic as Basic
 import Portal
 import Portal.Backend
 
-// Whom you follow, and who follows you. Pressing somebody opens their profile. A follower you would rather not have is
-// taken off here and is not told; somebody you follow is let go here.
+// The people behind the numbers on a profile: friends, followers, and whom they follow. Pressing somebody opens their
+// profile. On your own you can remove a follower, who is not told, and stop following somebody. On another player's,
+// those who keep it to themselves are only counted.
 Dialog {
-    id: follows
+    id: circle
     objectName: "followsDialog"
 
     signal chooseRequested()
 
-    property bool followers: false
-    readonly property var lists: People.follows || ({})
-    readonly property var shown: (followers ? lists.followers : lists.following) || []
-    readonly property bool loading: lists.state === "loading"
-    readonly property bool failed: (lists.state === "failed" || lists.state === "offline") && shown.length === 0
+    property string personId
+    property string personName
+    property bool own: false
+    property var lists: []             // which of the three this player lets you open
+    property string which: "followers" // friends, followers or following
+
+    // Your own followers and those you follow come with more: who is new, and who shows nothing.
+    readonly property bool mine: own && which !== "friends"
+    readonly property var answer: !visible ? ({}) : mine ? People.follows || ({}) : People.revision >= 0 ? People.circle(personId, which) : ({})
+    readonly property var shown: (mine ? answer[which] : answer.people) || []
+    readonly property int hidden: mine ? 0 : answer.hidden || 0
+    readonly property bool loading: answer.state === "loading"
+    readonly property bool failed: (answer.state === "failed" || answer.state === "offline") && shown.length === 0
+    readonly property bool closed: !mine && answer.state === "ready" && answer.open === false
+    readonly property bool empty: !loading && !failed && !closed && shown.length === 0
+
+    function names(list) {
+        return list === "friends" ? qsTr("Friends") : list === "followers" ? qsTr("Followers") : qsTr("Following")
+    }
+    function begin(list) {
+        which = list
+        open()
+    }
 
     width: Math.min(460, (parent ? parent.width : 460) - 32)
-    title: followers ? qsTr("Followers") : qsTr("Following")
-    subtitle: followers ? qsTr("They see what you made public, and nothing more.") : qsTr("You hear about what they make public, like their reviews.")
+    title: lists.length > 1 ? (own ? qsTr("Friends and followers") : personName) : names(which)
+    subtitle: lists.length > 1 || own ? "" : personName
 
-    onAboutToShow: People.loadFollows(followers)
-    onFollowersChanged: if (opened && followers) People.loadFollows(true)
+    onAboutToShow: if (own) People.loadFollows(which === "followers")
+    onWhichChanged: if (opened && own && which === "followers") People.loadFollows(true)
 
     Column {
         width: parent.width
@@ -30,33 +49,32 @@ Dialog {
 
         Segmented {
             objectName: "followsWhich"
-            value: follows.followers ? "followers" : "following"
-            options: [
-                { value: "following", label: qsTr("You follow") },
-                { value: "followers", label: follows.lists.fresh > 0 ? qsTr("Follow you, %1 new").arg(follows.lists.fresh) : qsTr("Follow you") }
-            ]
-            onPicked: value => follows.followers = value === "followers"
+            visible: circle.lists.length > 1
+            value: circle.which
+            options: circle.lists.map(list => ({ value: list, label: circle.names(list) }))
+            onPicked: value => circle.which = value
             Accessible.name: qsTr("Which list")
         }
 
         Repeater {
-            model: follows.loading ? 3 : 0
+            model: circle.loading ? 3 : 0
 
             Skeleton {
-                width: follows.availableWidth - index * 60
+                width: circle.availableWidth - index * 60
                 height: 38
                 required property int index
             }
         }
         ListView {
             id: people
-            visible: follows.shown.length > 0
+            objectName: "followsPeople"
+            visible: circle.shown.length > 0
             width: parent.width
             height: Math.min(contentHeight, 392)
             clip: true
             spacing: 2
             boundsBehavior: Flickable.StopAtBounds
-            model: follows.shown
+            model: circle.shown
             Basic.ScrollBar.vertical: ScrollBar {}
 
             delegate: Item {
@@ -76,61 +94,77 @@ Dialog {
 
                 PersonCard {
                     x: 6
-                    width: Math.min(implicitWidth, row.width - remove.width - 24)
+                    width: Math.min(implicitWidth, row.width - (remove.visible ? remove.width : 0) - 24)
                     anchors.verticalCenter: parent.verticalCenter
                     uuid: row.modelData.id
                     name: row.name
                     badges: row.modelData.badges || []
-                    line: follows.followers ? (row.modelData.isNew ? qsTr("New") : row.modelData.follows ? qsTr("You follow them too") : "")
-                        : row.modelData.open === false ? qsTr("Nothing public yet") : ""
-                    onOpened: follows.close()
+                    line: {
+                        const one = row.modelData
+                        if (circle.mine)
+                            return circle.which === "followers" ? (one.isNew ? qsTr("New") : one.follows ? qsTr("You follow them") : "") : one.open === false ? qsTr("Nothing public yet") : ""
+                        if (circle.own)
+                            return ""
+                        return one.id === People.myId ? qsTr("You") : one.relation === "friend" ? qsTr("Your friend") : one.follows ? qsTr("You follow them") : ""
+                    }
+                    onOpened: circle.close()
                 }
                 Button {
                     id: remove
                     objectName: "followsLet-" + row.index
+                    visible: circle.mine
                     anchors.right: parent.right
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     variant: "ghost"
-                    text: follows.followers ? qsTr("Remove") : qsTr("Unfollow")
-                    Accessible.name: follows.followers ? qsTr("Remove %1 from your followers").arg(row.name) : qsTr("Unfollow %1").arg(row.name)
-                    onClicked: follows.followers ? People.dropFollower(row.modelData.id) : People.follow(row.modelData.id, row.name, false)
+                    text: circle.which === "followers" ? qsTr("Remove") : qsTr("Unfollow")
+                    Accessible.name: circle.which === "followers" ? qsTr("Remove %1 from your followers").arg(row.name) : qsTr("Unfollow %1").arg(row.name)
+                    onClicked: circle.which === "followers" ? People.dropFollower(row.modelData.id) : People.follow(row.modelData.id, row.name, false)
                 }
             }
         }
+        Button {
+            objectName: "followsMore"
+            visible: !circle.mine && circle.answer.next !== undefined
+            variant: "ghost"
+            busy: circle.answer.more === true
+            text: qsTr("Show more")
+            onClicked: People.moreCircle(circle.personId, circle.which)
+        }
         Label {
-            visible: !follows.loading && follows.shown.length === 0
+            objectName: "followsHidden"
+            visible: circle.hidden > 0
+            width: parent.width
+            text: circle.shown.length > 0 ? qsTr("%Ln more are hidden.", "", circle.hidden) : qsTr("%Ln people are hidden.", "", circle.hidden)
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        Label {
+            visible: circle.failed || circle.closed || circle.empty && circle.hidden === 0
             width: parent.width
             topPadding: 8
             bottomPadding: 8
-            text: follows.lists.state === "offline" ? qsTr("Portal can't be reached, so this list can't be shown.")
-                : follows.failed ? qsTr("The list could not be read. Try again in a moment.")
-                : follows.followers ? qsTr("Nobody yet. Set a part of your profile to Everyone, and there is something to follow you for.")
-                : qsTr("Nobody yet. Find a player by their Minecraft name and press Follow.")
+            text: circle.answer.state === "offline" ? qsTr("Portal can't be reached, so this list can't be shown.")
+                : circle.failed ? qsTr("The list could not be loaded. Try again in a moment.")
+                : circle.closed ? qsTr("%1 keeps this list private.").arg(circle.personName)
+                : circle.which === "friends" ? qsTr("No friends yet.")
+                : circle.which === "followers" ? qsTr("No followers yet.")
+                : qsTr("You don't follow anyone yet.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.25
         }
         Button {
-            objectName: "followsChoose"
-            variant: "primary"
-            visible: follows.followers && !follows.loading && !follows.failed && follows.shown.length === 0
-            text: qsTr("Choose who sees what")
-            onClicked: {
-                follows.close()
-                follows.chooseRequested()
-            }
-        }
-        Button {
             objectName: "followsFind"
             variant: "primary"
-            visible: !follows.followers && !follows.loading && !follows.failed && follows.lists.state === "ready" && follows.shown.length === 0
+            visible: circle.own && circle.which === "following" && circle.answer.state === "ready" && circle.empty
             iconName: "search"
             text: qsTr("Find a player")
             onClicked: {
-                follows.close()
+                circle.close()
                 People.findPlayer()
             }
         }
@@ -138,10 +172,21 @@ Dialog {
 
     actions: [
         Button {
-            visible: follows.failed
+            objectName: "followsChoose"
+            visible: circle.own
+            variant: "ghost"
+            iconName: "lock"
+            text: qsTr("Who can see this")
+            onClicked: {
+                circle.close()
+                circle.chooseRequested()
+            }
+        },
+        Button {
+            visible: circle.failed
             text: qsTr("Try again")
             iconName: "refresh-cw"
-            onClicked: People.loadFollows(follows.followers)
+            onClicked: circle.mine ? People.loadFollows(circle.which === "followers") : People.reloadCircle(circle.personId, circle.which)
         }
     ]
 }

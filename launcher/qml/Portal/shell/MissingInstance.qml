@@ -33,8 +33,8 @@ Rectangle {
     EmptyState {
         anchors.fill: parent
         iconName: "ghost"
-        title: qsTr("This instance is gone")
-        detail: qsTr("It may have been deleted, or moved out of the instances folder. Nothing in your library points to it any more.")
+        title: qsTr("Instance not found")
+        detail: qsTr("It may have been deleted, or moved out of the instances folder.")
 
         Button {
             id: toLibrary

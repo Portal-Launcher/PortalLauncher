@@ -102,11 +102,11 @@ Dialog {
 
     objectName: "helpDialog"
     width: Math.min(560, roomWide - 48)
-    title: view === "changes" ? qsTr("What help changed here") : view === "send" ? (letter.compare === true ? qsTr("Show %1 how %2 runs").arg(friend.name).arg(packName) : letter.ask === true ? qsTr("Let %1 help").arg(friend.name) : qsTr("Ask a friend for help")) : view === "read" ? qsTr("Help %1 with %2").arg(friend.name).arg(packName) : qsTr("What %1 found").arg(friend.name)
+    title: view === "changes" ? qsTr("Changes from your friends' help") : view === "send" ? (letter.compare === true ? qsTr("Show %1 how %2 runs").arg(friend.name).arg(packName) : letter.ask === true ? qsTr("Let %1 help").arg(friend.name) : qsTr("Ask a friend for help")) : view === "read" ? qsTr("Help %1 with %2").arg(friend.name).arg(packName) : qsTr("What %1 found").arg(friend.name)
     subtitle: view === "changes" ? qsTr("Play for a while. You can undo what didn't help.")
-            : view === "send" ? qsTr("This is all they get to see. No files, no log, and nobody else's name.")
+            : view === "send" ? qsTr("They only see what's listed here.")
             : view === "read" ? (letter.ask === true ? "" : qsTr("Portal compared it with how it runs for you."))
-            : letter.answered > 0 && letter.fixes.length > 0 ? qsTr("Nothing changes until you press it, and each can be undone, also after you played.") : ""
+            : letter.answered > 0 && letter.fixes.length > 0 ? qsTr("You choose what to change, and you can undo each change later.") : ""
 
     // The last of them was undone.
     onChangesChanged: if (opened && view === "changes" && changes.length === 0) close()
@@ -135,7 +135,7 @@ Dialog {
                 return
             }
             if (what === "send")
-                App.toast("success", qsTr("%1 has it now").arg(dialog.friend.name), dialog.letter.compare === true ? "" : qsTr("You hear about it here when they answer."))
+                App.toast("success", qsTr("Sent to %1").arg(dialog.friend.name), dialog.letter.compare === true ? "" : qsTr("You'll see their answer here."))
             else if (what === "answer")
                 App.toast("success", qsTr("Sent to %1").arg(dialog.friend.name), dialog.chosen.length > 0 ? qsTr("They decide what to change.") : "")
             dialog.close()
@@ -176,7 +176,7 @@ Dialog {
                         anchors.verticalCenter: parent.verticalCenter
                         size: "sm"
                         variant: "ghost"
-                        text: qsTr("Take it back")
+                        text: qsTr("Withdraw")
                         onClicked: {
                             dialog.staying = true
                             HelpDesk.close(seenRow.modelData.id)
@@ -194,7 +194,7 @@ Dialog {
             Label {
                 visible: dialog.friends.length === 0 && dialog.letterId.length === 0
                 width: parent.width
-                text: qsTr("Help goes to a friend with a Portal account, and you have none yet. Add one on the Friends page.")
+                text: qsTr("You need a friend with a Portal account to ask for help. Add one on the Friends page.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }
@@ -371,7 +371,7 @@ Dialog {
             Label {
                 visible: dialog.letter.ask === false && dialog.letter.compare !== true && dialog.letter.causes.length === 0
                 width: parent.width
-                text: qsTr("Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.")
+                text: qsTr("Portal found nothing that explains it. What they sent is below.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }
@@ -453,7 +453,7 @@ Dialog {
                 Label {
                     visible: !dialog.choosing && (dialog.letter.others || []).length === 0
                     width: parent.width
-                    text: qsTr("Ask friends who play the same pack. The more it runs well for, the clearer the difference.")
+                    text: qsTr("Ask friends who play the same pack. More answers make the difference easier to find.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                 }
@@ -532,7 +532,7 @@ Dialog {
             Label {
                 visible: dialog.view === "cure" && dialog.letter.answered === 0
                 width: parent.width
-                text: qsTr("%1 has not answered yet. You hear about it here when they do.").arg(dialog.friend.name)
+                text: qsTr("%1 hasn't answered yet. You'll see their answer here.").arg(dialog.friend.name)
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }
@@ -566,7 +566,7 @@ Dialog {
                         Label {
                             visible: text.length > 0
                             width: parent.width
-                            text: fix.modelData.problem.length > 0 ? fix.modelData.problem : dialog.view === "changes" ? qsTr("%1's idea, %2").arg(fix.modelData.by).arg(Social.ago(fix.modelData.at)) : fix.modelData.state === "done" ? qsTr("Done. Play to see whether that was it.") : ""
+                            text: fix.modelData.problem.length > 0 ? fix.modelData.problem : dialog.view === "changes" ? qsTr("Suggested by %1, %2").arg(fix.modelData.by).arg(Social.ago(fix.modelData.at)) : fix.modelData.state === "done" ? qsTr("Done. Play to see if it helped.") : ""
                             role: "small"
                             color: fix.modelData.state === "already" ? Theme.textMuted : fix.modelData.problem.length > 0 ? Theme.warning : dialog.view === "changes" ? Theme.textMuted : Theme.positive
                             wrapMode: Text.WordWrap
@@ -581,7 +581,7 @@ Dialog {
                         visible: fix.modelData.state !== "already" && (fix.modelData.state !== "done" || fix.modelData.back === true)
                         variant: fix.modelData.state === "done" ? "ghost" : "secondary"
                         busy: fix.modelData.state === "working"
-                        text: fix.modelData.state === "done" ? qsTr("Undo") : fix.modelData.state === "failed" ? qsTr("Try again") : qsTr("Do it")
+                        text: fix.modelData.state === "done" ? qsTr("Undo") : fix.modelData.state === "failed" ? qsTr("Try again") : qsTr("Apply")
                         onClicked: fix.modelData.state === "done" ? HelpDesk.undo(dialog.instanceId, fix.modelData.key) : HelpDesk.apply(dialog.letterId, fix.modelData.index)
                     }
                 }
@@ -602,16 +602,16 @@ Dialog {
         Button {
             visible: dialog.letter.id !== undefined
             variant: "ghost"
-            text: dialog.view === "send" ? qsTr("No, thanks") : dialog.view === "cure" && dialog.letter.answered > 0 ? qsTr("We are done") : dialog.view === "cure" ? qsTr("Take it back") : qsTr("Put it away")
-            tip: dialog.view === "send" ? "" : qsTr("It disappears for both of you")
+            text: dialog.view === "send" ? qsTr("No, thanks") : dialog.view === "cure" && dialog.letter.answered > 0 ? qsTr("Done") : dialog.view === "cure" ? qsTr("Withdraw") : qsTr("Delete")
+            tip: dialog.view === "send" ? "" : qsTr("Deletes it for both of you")
             onClicked: HelpDesk.close(dialog.letterId)
         },
         Button {
             objectName: "helpKeep"
             visible: dialog.view === "changes"
             variant: "ghost"
-            text: dialog.changes.length === 1 ? qsTr("Keep it") : qsTr("Keep them all")
-            tip: qsTr("They stay, and can't be undone here any more")
+            text: dialog.changes.length === 1 ? qsTr("Keep the change") : qsTr("Keep all changes")
+            tip: qsTr("You won't be able to undo them here")
             onClicked: {
                 HelpDesk.keep(dialog.instanceId)
                 dialog.close()
@@ -638,7 +638,7 @@ Dialog {
             visible: dialog.view === "read" && dialog.letter.ask === false && dialog.letter.compare !== true
             variant: "primary"
             busy: dialog.working && !dialog.choosing
-            text: dialog.chosen.length > 0 ? qsTr("Propose %Ln changes", "", dialog.chosen.length) : qsTr("Say you found nothing")
+            text: dialog.chosen.length > 0 ? qsTr("Suggest %Ln changes", "", dialog.chosen.length) : qsTr("Say you found nothing")
             onClicked: {
                 dialog.working = true
                 HelpDesk.answer(dialog.letterId, dialog.chosen.map(f => ({ do: f.do, to: f.to })))

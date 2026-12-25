@@ -645,7 +645,7 @@ void Storage::clearCaches(const QStringList& keys, const QString& announce)
     }
     // What nobody can fetch again stays, whoever asks.
     if (Net::Online::silent() && usedByInstalls) {
-        say(QStringLiteral("info"), tr("Not without a connection"), tr("What is in there could not be downloaded again now, and games may need it to start."));
+        say(QStringLiteral("info"), tr("No connection"), tr("Games may need these files to start, and they can't be downloaded again right now."));
         return;
     }
     const auto cancel = m_cancel;
@@ -785,7 +785,7 @@ void Storage::showKept()
     if (folder.exists() && !folder.isEmpty())
         DesktopServices::openPath(folder.path());
     else
-        say(QStringLiteral("info"), tr("Nothing is kept there any more"), tr("The files Portal put aside have been moved or deleted since."));
+        say(QStringLiteral("info"), tr("There are no files there any more"), tr("The files Portal kept there have been moved or deleted."));
 }
 
 void Storage::shareNow()
@@ -1087,7 +1087,7 @@ void Storage::moveToRecycleBin(const QString& id)
                 // Put back what already went, so an archive is never left without its description.
                 for (int i = 0; i < entry.trashed.size(); i++)
                     FS::move(entry.trashed.at(i), original.at(i));
-                m_app->toast(QStringLiteral("warning"), tr("%1 was not moved").arg(at->name), (OnWindows ? tr("The recycle bin would not take it.") : tr("The trash would not take it.")));
+                m_app->toast(QStringLiteral("warning"), tr("%1 was not moved").arg(at->name), (OnWindows ? tr("It could not be moved to the recycle bin.") : tr("It could not be moved to the trash.")));
                 return;
             }
             entry.trashed.append(where);
@@ -1135,7 +1135,7 @@ void Storage::undoMove(const QString& id)
             back = FS::move(entry.trashed.at(i), original.at(i)) && back;
         reloadArchives();
         if (!back) {
-            m_app->toast(QStringLiteral("warning"), tr("%1 could not be taken back").arg(entry.name), (OnWindows ? tr("Look for it in the recycle bin.") : tr("Look for it in the trash.")));
+            m_app->toast(QStringLiteral("warning"), tr("%1 could not be restored").arg(entry.name), (OnWindows ? tr("Look for it in the recycle bin.") : tr("Look for it in the trash.")));
             return;
         }
     } else {

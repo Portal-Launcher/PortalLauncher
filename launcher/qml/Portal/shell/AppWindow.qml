@@ -141,9 +141,9 @@ Window {
 
             objectName: "leaveDialog"
             title: quitting ? qsTr("Stopping") : waiting ? qsTr("Closing when it's done") : qsTr("Still working")
-            subtitle: waiting ? qsTr("You can leave the PC. Portal closes by itself after this:")
-                    : quitting ? qsTr("Portal closes when these have stopped. Anything stopped part way is taken back out.")
-                               : Format.count(titles.length, qsTr("Closing now would cut this off:"), qsTr("Closing now would cut these off:"))
+            subtitle: waiting ? qsTr("Portal closes when this is done:")
+                    : quitting ? qsTr("Portal closes when these have stopped. Anything unfinished is removed.")
+                               : Format.count(titles.length, qsTr("Closing now will stop this:"), qsTr("Closing now will stop these:"))
             dismissable: !quitting
             onClosed: {
                 waiting = false

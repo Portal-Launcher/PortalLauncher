@@ -486,11 +486,11 @@ void Feed::play(const QVariantMap& entry)
     if (entry.value(QStringLiteral("kind")).toString() == QLatin1String("server")) {
         target.insert(QStringLiteral("server"), entry.value(QStringLiteral("address")));
         m_library->launch(item, target);
-        m_app->toast(QStringLiteral("info"), tr("Joining %1").arg(name), tr("%1 connects as soon as the game is up.").arg(item->name()));
+        m_app->toast(QStringLiteral("info"), tr("Joining %1").arg(name), tr("%1 will join the server once the game has loaded.").arg(item->name()));
     } else {
         target.insert(QStringLiteral("world"), entry.value(QStringLiteral("folder")));
         m_library->launch(item, target);
-        m_app->toast(QStringLiteral("info"), tr("Opening %1").arg(name), tr("%1 starts straight in this world.").arg(item->name()));
+        m_app->toast(QStringLiteral("info"), tr("Opening %1").arg(name), tr("%1 will open this world when it starts.").arg(item->name()));
     }
 }
 

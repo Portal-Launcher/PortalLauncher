@@ -88,7 +88,7 @@ Item {
             }
             case "gone":
                 field.tone = "bad"
-                field.message = qsTr("That invite ran out or was used up. Ask for a new link.")
+                field.message = qsTr("That invite expired or was already used. Ask for a new link.")
                 break
             default:
                 field.tone = "bad"

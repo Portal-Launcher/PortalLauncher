@@ -26,6 +26,8 @@ Item {
         return at > 0 ? at : 0
     }
     readonly property bool own: review.by !== undefined && review.by.relation === "self"
+    readonly property bool mayReportReply: review.reply !== undefined && review.reply.staff !== true
+    readonly property bool byStaff: review.by !== undefined && (review.by.badges || []).some(b => (b.id || b) === "staff")
     readonly property var tags: (review.tags || []).map(t => Words.tag(t)).filter(t => t !== "")
     readonly property bool friends: review.by !== undefined && review.by.relation === "friend"
     property bool unfolded: false
@@ -86,7 +88,7 @@ Item {
             }
             IconButton {
                 id: more
-                visible: !card.own && (card.review.words || "") !== ""
+                visible: !card.own && (card.review.words || "") !== "" && (!card.byStaff || card.mayReportReply)
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 extent: 30
@@ -117,7 +119,7 @@ Item {
                 x: -10
                 variant: "ghost"
                 size: "sm"
-                text: card.unfolded ? qsTr("Show less") : qsTr("Read all of it")
+                text: card.unfolded ? qsTr("Show less") : qsTr("Read more")
                 onClicked: card.unfolded = !card.unfolded
             }
         }
@@ -150,7 +152,7 @@ Item {
 
                 Label {
                     width: parent.width
-                    text: card.review.reply ? qsTr("The maker answered %1").arg(Format.agoInside(card.review.reply.at)) : ""
+                    text: card.review.reply ? qsTr("The author replied %1").arg(Format.agoInside(card.review.reply.at)) : ""
                     role: "small"
                     color: Theme.textMuted
                 }
@@ -164,7 +166,7 @@ Item {
                 Label {
                     visible: card.review.reply !== undefined && card.review.reply.hidden === true
                     width: parent.width
-                    text: qsTr("Your answer is hidden from others while a report about it is looked at.")
+                    text: qsTr("Your reply is hidden while Portal staff check a report about it.")
                     role: "small"
                     color: Theme.warning
                     wrapMode: Text.WordWrap
@@ -184,7 +186,7 @@ Item {
                 iconName: "thumbs-up"
                 iconInk: card.review.marked ? Theme.accentText : ink
                 text: qsTr("Like") + (card.review.helpful > 0 ? "  " + card.review.helpful.toLocaleString(Qt.locale(), "f", 0) : "")
-                tip: card.review.marked ? qsTr("You like this review. Press to take it back") : qsTr("Like this review")
+                tip: card.review.marked ? qsTr("You like this review. Press to undo") : qsTr("Like this review")
                 Accessible.name: qsTr("Like this review")
                 Accessible.description: qsTr("%Ln likes", "", card.review.helpful || 0)
                 Accessible.checkable: true
@@ -199,7 +201,7 @@ Item {
                 iconName: "thumbs-down"
                 iconInk: card.review.disliked ? Theme.accentText : ink
                 text: qsTr("Dislike") + (card.review.nays > 0 ? "  " + card.review.nays.toLocaleString(Qt.locale(), "f", 0) : "")
-                tip: card.review.disliked ? qsTr("You dislike this review. Press to take it back") : qsTr("Dislike this review")
+                tip: card.review.disliked ? qsTr("You dislike this review. Press to undo") : qsTr("Dislike this review")
                 Accessible.name: qsTr("Dislike this review")
                 Accessible.description: qsTr("%Ln dislikes", "", card.review.nays || 0)
                 Accessible.checkable: true
@@ -211,7 +213,7 @@ Item {
                 size: "sm"
                 variant: "ghost"
                 iconName: "reply"
-                text: card.review.reply ? qsTr("Change your answer") : qsTr("Answer as the maker")
+                text: card.review.reply ? qsTr("Edit your reply") : qsTr("Reply as the author")
                 onClicked: card.answerRequested()
             }
         }
@@ -222,14 +224,18 @@ Item {
         prebuild: false
         menu: Menu {
             MenuItem {
+                // Nobody reports Portal's own staff.
+                visible: !card.byStaff
+                height: visible ? implicitHeight : 0
                 text: qsTr("Report this review")
                 iconName: "flag"
                 onTriggered: card.reportRequested("words")
             }
             MenuItem {
-                text: qsTr("Report the maker's answer")
+                text: qsTr("Report the author's reply")
                 iconName: "flag"
-                visible: card.review.reply !== undefined
+                visible: card.mayReportReply
+                height: visible ? implicitHeight : 0
                 onTriggered: card.reportRequested("reply")
             }
         }

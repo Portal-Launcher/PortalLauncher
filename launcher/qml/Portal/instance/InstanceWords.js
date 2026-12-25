@@ -1,4 +1,5 @@
 .pragma library
+.import "../Dates.js" as Dates
 
 function packProjectKey(pack) {
     if (!pack || !pack.project)
@@ -56,15 +57,15 @@ function bytes(n) {
 }
 
 function day(ms) {
-    return Qt.locale().toString(new Date(ms), "ddd d MMM yyyy, HH:mm")
+    return Dates.say(ms, "timeYear")
 }
 
 function backupReason(reason) {
     switch (reason) {
-    case "manual": return qsTr("You made this one")
+    case "manual": return qsTr("Made by you")
     case "update": return qsTr("Before an update")
     case "deleted": return qsTr("You deleted this world")
-    case "restore": return qsTr("Before you restored another one")
+    case "restore": return qsTr("Before restoring a backup")
     default: return qsTr("Before launch")
     }
 }
@@ -79,12 +80,12 @@ function workingSetName(when) {
     start.setHours(0, 0, 0, 0)
     const days = Math.round((start.getTime() - new Date(when).setHours(0, 0, 0, 0)) / 86400000)
     if (days <= 0)
-        return qsTr("today's working set")
+        return qsTr("today's working mods")
     if (days === 1)
-        return qsTr("yesterday's working set")
+        return qsTr("yesterday's working mods")
     if (days < 7)
-        return qsTr("%1's working set").arg(Qt.locale().dayName(new Date(when).getDay(), 0))
-    return qsTr("the working set from %1").arg(Qt.locale().toString(new Date(when), "d MMM"))
+        return qsTr("%1's working mods").arg(Qt.locale().dayName(new Date(when).getDay(), 0))
+    return qsTr("the working mods from %1").arg(Dates.say(when, "day"))
 }
 
 function channel(name) {

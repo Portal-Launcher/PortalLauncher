@@ -69,7 +69,7 @@ FocusScope {
         if (instance.running)
             return qsTr("Playing now")
         if (!(instance.lastPlayed > 0))
-            return qsTr("Ready for its first game")
+            return qsTr("Not played yet")
         if (!(visit.seconds >= 60))
             return qsTr("Played %1").arg(Format.agoInside(instance.lastPlayed))
         const when = Format.ago(visit.end)

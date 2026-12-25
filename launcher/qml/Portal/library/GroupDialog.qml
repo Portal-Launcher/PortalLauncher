@@ -18,7 +18,7 @@ Dialog {
     // What each marker and color is called, for a tip and a screen reader.
     readonly property var markerNames: ({
         "folder": qsTr("Folder"), "users": qsTr("Friends"), "package": qsTr("Modpack"), "flask-conical": qsTr("Testing"),
-        "server": qsTr("Server"), "archive": qsTr("Old ones"), "star": qsTr("Favorite"), "heart": qsTr("Heart"),
+        "server": qsTr("Server"), "archive": qsTr("Archive"), "star": qsTr("Favorite"), "heart": qsTr("Heart"),
         "swords": qsTr("Combat"), "pickaxe": qsTr("Mining"), "hammer": qsTr("Building"), "wrench": qsTr("Tech"),
         "rocket": qsTr("Space"), "sparkles": qsTr("Magic"), "gamepad-2": qsTr("Minigames"), "globe": qsTr("Exploring"),
         "castle": qsTr("Castle"), "trees": qsTr("Nature"), "flame": qsTr("Nether"), "snowflake": qsTr("Winter"),
@@ -37,10 +37,10 @@ Dialog {
             return ""
         const names = joining.slice(0, 2).map(i => i.name)
         if (joining.length === 1)
-            return qsTr("%1 goes in it.").arg(names[0])
+            return qsTr("%1 will be added.").arg(names[0])
         if (joining.length === 2)
-            return qsTr("%1 and %2 go in it.").arg(names[0]).arg(names[1])
-        return qsTr("%1, %2 and %3 more go in it.").arg(names[0]).arg(names[1]).arg(joining.length - 2)
+            return qsTr("%1 and %2 will be added.").arg(names[0]).arg(names[1])
+        return qsTr("%1, %2 and %3 more will be added.").arg(names[0]).arg(names[1]).arg(joining.length - 2)
     }
     width: Math.min(440, roomWide - 48)
 

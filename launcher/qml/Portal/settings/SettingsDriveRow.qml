@@ -15,10 +15,10 @@ SettingRow {
 
     present: drive.offered === true
     description: drive.state === "connecting" ? qsTr("Waiting for you to finish in your browser.")
-               : drive.state === "lost" ? qsTr("Google ended the connection to %1. Friends can play on only while your PC is on.").arg(drive.address)
-               : linked && drive.worlds > 0 ? qsTr("Connected as %1. %Ln worlds lie there from this PC, %2.", "", drive.worlds).arg(drive.address).arg(Social.bytes(drive.bytes))
-               : linked ? qsTr("Connected as %1. Worlds you keep going with friends go there by themselves.").arg(drive.address)
-               : qsTr("Optional. Lets friends carry on a world you keep going together while your PC is off.")
+               : drive.state === "lost" ? qsTr("Google disconnected %1. Friends can only keep playing while your PC is on.").arg(drive.address)
+               : linked && drive.worlds > 0 ? qsTr("Connected as %1. %Ln worlds from this PC are stored there, %2.", "", drive.worlds).arg(drive.address).arg(Social.bytes(drive.bytes))
+               : linked ? qsTr("Connected as %1. Shared worlds are saved there automatically.").arg(drive.address)
+               : qsTr("Optional. Lets friends keep playing a shared world while your PC is off.")
     leadWidth: 36
     iconName: "cloud"
 

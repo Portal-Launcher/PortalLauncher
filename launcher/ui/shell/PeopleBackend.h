@@ -97,6 +97,13 @@ class PeopleBackend : public QObject {
     Q_INVOKABLE void dropFollower(const QString& id);
     // `seen`: the list is on screen, so the new ones are no longer new the next time.
     Q_INVOKABLE void loadFollows(bool seen);
+    // Somebody's friends, followers, or whom they follow, as far as each of them lets you see it:
+    // { state, open, people: [{ id, name, badges, relation, follows }], hidden, next, more }.
+    Q_INVOKABLE QVariantMap circle(const QString& id, const QString& list);
+    // The next page of that list. `more` is true while it is on its way.
+    Q_INVOKABLE void moreCircle(const QString& id, const QString& list);
+    // Asks for it again.
+    Q_INVOKABLE void reloadCircle(const QString& id, const QString& list);
 
     // "on" or "".
     Q_INVOKABLE QString comparing(const QString& id) const;
@@ -135,12 +142,12 @@ class PeopleBackend : public QObject {
     // The picture of a skin by that name, the same way.
     Q_INVOKABLE QUrl skin(const QString& hash);
 
-    // Somebody's guest book: { state, open, mayWrite, lines: [{ id, by, words, at, mayRemove }] }.
+    // The comments on somebody's profile: { state, open, mayWrite, lines: [{ id, by, words, at, mayRemove }] }.
     Q_INVOKABLE QVariantMap guests(const QString& id);
     Q_INVOKABLE void writeGuest(const QString& id, const QString& words);
     Q_INVOKABLE void removeGuest(const QString& id, int line);
     Q_INVOKABLE void reportGuest(const QString& id, int line, const QString& why);
-    // Your own guest book is on the screen: nothing in it is new any more.
+    // The comments on your own profile are on the screen: none of them is new any more.
     Q_INVOKABLE void readGuests();
 
     // Your skins as others see them on your profile. Older ones by { hash, slim }; Mojang's picture host has to know them.
@@ -184,7 +191,7 @@ class PeopleBackend : public QObject {
     // `problem`: "" when the browser is open at `site`, or what went wrong.
     void connectAnswered(const QString& site, const QString& problem);
     void latelyChanged();
-    // The line stands in their guest book; or why not.
+    // The comment is on their profile; or why not.
     void guestWritten(const QString& id);
     void guestRefused(const QString& id, const QString& message);
     // Somebody wrote in yours.
@@ -230,6 +237,7 @@ class PeopleBackend : public QObject {
     Answers m_comparisons;
     Answers m_views;
     Answers m_guests;
+    Answers m_circles;  // by "<id>/people/<list>"
     QVariantMap m_lately;
     qint64 m_latelyAt = 0;
     bool m_latelyAsking = false;
@@ -239,6 +247,8 @@ class PeopleBackend : public QObject {
     QList<QPair<int, QVariantMap>> m_saving;  // choices on their way, in order
     int m_choice = 0;
     int m_sending = 0;  // the one the account is asked about right now
+    // Hands on what Mojang signed about somebody whose profile was opened, so that Portal can write down what changed.
+    void tellSeen(const QString& plain, const QString& value, const QString& signature);
     void showMine();
     void sendChoice();
     QVariantMap m_looking;
