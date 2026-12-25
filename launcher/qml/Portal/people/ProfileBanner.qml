@@ -75,7 +75,7 @@ Item {
         if (narrow || width <= 0)
             return 0.34
         const badges = badgeRow.width > 0 ? (hero.under ? 0 : badgeRow.x) + badgeRow.width : 0
-        return Math.max(0.34, Math.min(0.62, (pad + Math.max(badges, writing ? Math.min(560, block.width) : 0, factGrid.visible ? factGrid.width : 0, wordsShown.visible ? wordsShown.contentWidth : 0)) / width))
+        return Math.max(0.34, Math.min(0.62, (pad + Math.max(badges, writing ? Math.min(560, block.width) : 0, factGrid.visible ? factGrid.childrenRect.width : 0, wordsShown.visible ? wordsShown.contentWidth : 0)) / width))
     }
 
     readonly property real least: over + (narrow ? 440 : Math.min(400, Math.max(330, width * 0.34)))
@@ -353,26 +353,15 @@ Item {
                 sourceComponent: ProfilePen { what: qsTr("Change your description"); onPressed: banner.changeRequested("words") }
             }
         }
-        // Where they are and since when. Two beside two, so the four stand in order in every language; in one row when it is
-        // short enough, and under each other when there is no room for two.
-        Grid {
+        // Where they are and since when: one after the other with the same small space between them, on as many lines as it takes.
+        Flow {
             id: factGrid
             objectName: "personFacts"
-            readonly property int most: Math.min(block.width, 600)
-            readonly property var wide: {
-                const out = []
-                for (let i = 0; i < factList.count; i++)
-                    out.push(factList.itemAt(i) ? factList.itemAt(i).implicitWidth : 0)
-                return out
-            }
-            readonly property real inRow: wide.reduce((sum, w) => sum + w, 0) + columnSpacing * Math.max(0, wide.length - 1)
-            readonly property real inPairs: [0, 1].reduce((sum, side) => sum + Math.max(0, ...wide.filter((w, i) => i % 2 === side)), columnSpacing)
             visible: factList.count > 0
+            width: parent.width
             topPadding: 12
             bottomPadding: 2
-            columnSpacing: 24
-            rowSpacing: 7
-            columns: inRow <= most ? Math.max(1, wide.length) : inPairs <= most ? 2 : 1
+            spacing: 20
 
             Repeater {
                 id: factList
@@ -384,7 +373,7 @@ Item {
                     objectName: "personFact-" + modelData.key
                     implicitWidth: 23 + factText.implicitWidth
                     implicitHeight: factText.implicitHeight
-                    width: Math.min(implicitWidth, factGrid.most)
+                    width: Math.min(implicitWidth, factGrid.width)
 
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
