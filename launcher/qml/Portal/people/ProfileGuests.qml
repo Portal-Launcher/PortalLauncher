@@ -132,24 +132,32 @@ ProfileSection {
         signal posted()
         signal cancelled()
 
+        // An answer has two buttons and stands further in: what is said has a line of its own there, and only when
+        // something is wrong.
+        readonly property bool wrong: problem.length > 0 || letters > guests.most
         width: parent ? parent.width : 0
-        height: visible ? 34 : 0
+        height: !visible ? 0 : cancels ? 34 + (says.visible ? says.height + 6 : 0) : Math.max(34, says.height)
 
         Label {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - (foot.cancels ? cancel.width + 8 : 0) - send.width - 12
+            id: says
+            visible: !foot.cancels || foot.wrong
+            anchors.top: foot.cancels ? parent.top : undefined
+            anchors.verticalCenter: foot.cancels ? undefined : parent.verticalCenter
+            width: parent.width - (foot.cancels ? 0 : send.width + 12)
+            wrapMode: Text.WordWrap
             text: foot.problem.length > 0 ? foot.problem
                 : foot.letters > foot.guests.most ? qsTr("Too long by %1").arg(foot.letters - foot.guests.most)
                 : foot.guests.page.own ? qsTr("You and your friends can see it.")
                 : qsTr("%1 and their friends can see it.").arg(foot.guests.page.name)
             role: "small"
-            color: foot.problem.length > 0 || foot.letters > foot.guests.most ? Theme.warning : Theme.textDim
+            color: foot.wrong ? Theme.warning : Theme.textDim
         }
         Button {
             id: cancel
             visible: foot.cancels
             anchors.right: send.left
             anchors.rightMargin: 8
+            anchors.bottom: parent.bottom
             size: "sm"
             variant: "ghost"
             text: qsTr("Cancel")
@@ -158,6 +166,8 @@ ProfileSection {
         Button {
             id: send
             anchors.right: parent.right
+            anchors.bottom: foot.cancels ? parent.bottom : undefined
+            anchors.verticalCenter: foot.cancels ? undefined : parent.verticalCenter
             size: "sm"
             variant: "primary"
             busy: foot.busy
@@ -176,11 +186,11 @@ ProfileSection {
         signal replied()
         signal moreAsked(var from)
         width: parent ? parent.width : 0
-        height: words.y + words.height
+        height: words.y + words.height + (back.visible ? back.height + 2 : 0)
 
         HoverHandler { id: over }
         PersonCard {
-            width: Math.min(implicitWidth, parent.width - (back.visible ? back.width + 70 : 60))
+            width: Math.min(implicitWidth, parent.width - 48)
             uuid: line.said.by.id
             name: line.said.by.name
             badges: line.said.by.badges || []
@@ -190,7 +200,7 @@ ProfileSection {
             id: words
             x: 50
             y: 46
-            width: parent.width - x - 44
+            width: parent.width - x
             text: line.said.words
             textFormat: Text.PlainText
             font.pixelSize: 15
@@ -202,9 +212,8 @@ ProfileSection {
             id: back
             objectName: "guestBack-" + line.mark
             visible: line.guests.mayWrite
-            anchors.right: more.left
-            anchors.rightMargin: 4
-            y: 4
+            x: words.x - 10
+            y: words.y + words.height + 2
             size: "sm"
             variant: "ghost"
             text: qsTr("Reply")
@@ -290,7 +299,7 @@ ProfileSection {
                 readonly property bool answering: book.answering !== null && book.answering.under === under
                 objectName: "guestLine-" + index
                 width: parent.width
-                height: parts.height + 26
+                height: parts.height + (book.mayWrite ? 20 : 26)
 
                 Rectangle {
                     visible: thread.index > 0 || book.mayWrite
