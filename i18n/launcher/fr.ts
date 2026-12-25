@@ -6723,7 +6723,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A full Pokémon adventure with all 1,025 of them</source>
-        <translation>Une aventure Pokémon complète, avec les 1 025 espèces</translation>
+        <translation>Une aventure Pokémon complète, avec les 1&#xa0;025 espèces</translation>
     </message>
     <message>
         <source>Sail to new places as a Pokémon Ranger</source>
@@ -6735,7 +6735,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pokémon cities, gyms and more than 1,500 trainers</source>
-        <translation>Des villes Pokémon, des arènes et plus de 1 500 Dresseurs</translation>
+        <translation>Des villes Pokémon, des arènes et plus de 1&#xa0;500 Dresseurs</translation>
     </message>
     <message>
         <source>Farm with your Pokémon. Asks for a few extra mods at first start</source>
@@ -7011,7 +7011,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The mod itself: moving machines made of gears and belts</source>
-        <translation>Le mod lui-même : des machines animées par des engrenages et des courroies</translation>
+        <translation>Le mod lui-même&#xa0;: des machines animées par des engrenages et des courroies</translation>
     </message>
     <message>
         <source>Build airships, planes and cars that really move</source>
@@ -8079,7 +8079,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>More than 1,000 new advancements</source>
-        <translation>Plus de 1 000 nouveaux progrès</translation>
+        <translation>Plus de 1&#xa0;000 nouveaux progrès</translation>
     </message>
     <message>
         <source>More than 500 new stonecutter recipes</source>
@@ -14060,6 +14060,49 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>HomeShots</name>
+    <message>
+        <source>Screenshots</source>
+        <translation>Captures d’écran</translation>
+    </message>
+    <message>
+        <source>Packs to try</source>
+        <translation>Packs à essayer</translation>
+    </message>
+    <message>
+        <source>All screenshots</source>
+        <translation>Toutes les captures d’écran</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Capture d’écran</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>No connection</source>
+        <translation>Pas de connexion</translation>
+    </message>
+    <message>
+        <source>Can&apos;t load packs to try</source>
+        <translation>Impossible de charger les packs à essayer</translation>
+    </message>
+    <message>
+        <source>Packs to try show up here when you&apos;re online.</source>
+        <translation>Les packs à essayer s’afficheront ici quand vous serez en ligne.</translation>
+    </message>
+    <message>
+        <source>The site answered with an error. It usually clears up within minutes.</source>
+        <translation>Le site a répondu par une erreur. Cela se règle en général en quelques minutes.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Réessayer</translation>
     </message>
 </context>
 <context>

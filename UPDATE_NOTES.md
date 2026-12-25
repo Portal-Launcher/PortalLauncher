@@ -42,6 +42,7 @@ After 2.3.1.
 ### Fixed
 
 - Home cut off text and left half the page empty with one or two packs.
+- Half of Home could be empty without internet. Your screenshots show there now, and it says when there is no connection. The packs come back by themselves.
 - The outline around a pack in Discover was cut off at the top when you used the keyboard.
 
 ### Removed
@@ -60,7 +61,10 @@ After 2.3.1.
   called "New World" that is often not the case, and the banner then stays as it is.
 - Home and an instance's own page can show the screenshots of the same pack at once. They share one book of stars and
   places (`bookOf` in `launcher/ui/shell/InstanceScreenshots.cpp`). Never give a page a copy of its own, or stars get lost.
-- Open: without internet and with one pack, the lower part of the page is empty.
+- Without internet the packs to try are the ones from last time. When there are none (Portal was never online, or its
+  language was changed since), your screenshots take their place, then "No connection" with Try again (`HomeShots.qml`).
+  The packs come by themselves once the internet is back. Not tried: a controller, a screen reader, a real cable pulled out
+  (tested with a web proxy that was switched off and on).
 - Open: "1 more" does not say what it hides. "1 more: 3 updates" would be better.
 - Open: at 1000 x 700 with no friends online, the friends panel is mostly empty.
 - Not tried yet: a controller, and being signed out.
