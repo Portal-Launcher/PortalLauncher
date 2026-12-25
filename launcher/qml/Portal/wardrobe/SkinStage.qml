@@ -71,7 +71,7 @@ Item {
     activeFocusOnTab: true
     Accessible.role: Accessible.Graphic
     Accessible.name: title.length > 0 ? qsTr("3D preview of %1").arg(title) : qsTr("3D preview")
-    Accessible.description: qsTr("Arrow keys turn the figure, plus and minus zoom, Home resets the view, F gives it the whole page.")
+    Accessible.description: qsTr("Arrow keys turn the model, plus and minus zoom, Home resets the view, F shows it on the full page.")
 
     // The controller's arrows come to the stage itself first (see PadNav): it holds its own tools,
     // which moving between controls never steps into from the stage.
@@ -357,7 +357,7 @@ Item {
             objectName: "stageWideButton"
             iconName: stage.wide ? "minimize-2" : "maximize-2"
             active: stage.wide
-            tip: stage.wide ? qsTr("Back to the wardrobe") : qsTr("Give the figure the whole page")
+            tip: stage.wide ? qsTr("Back to the wardrobe") : qsTr("Show on the full page")
             shortcut: stage.wide ? "Esc" : "F"
             onClicked: stage.wideRequested(!stage.wide)
         }

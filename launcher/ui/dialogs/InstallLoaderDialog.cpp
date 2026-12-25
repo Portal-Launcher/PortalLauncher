@@ -186,7 +186,7 @@ bool InstallLoaderDialog::resolveLoaderConflicts(InstallLoaderPage* page)
                "likely break the instance.\n\nWhat would you like to do with %2?")
                 .arg(targetVersion, conflictVersion),
             QMessageBox::Warning, QMessageBox::Cancel);
-        QAbstractButton* keepButton = msgBox->addButton(tr("Keep it"), QMessageBox::AcceptRole);
+        QAbstractButton* keepButton = msgBox->addButton(tr("Keep both"), QMessageBox::AcceptRole);
         QAbstractButton* disableButton = conflict->canBeDisabled() ? msgBox->addButton(tr("Disable it"), QMessageBox::ActionRole) : nullptr;
         QAbstractButton* uninstallButton =
             conflict->isRemovable() ? msgBox->addButton(tr("Uninstall it"), QMessageBox::DestructiveRole) : nullptr;

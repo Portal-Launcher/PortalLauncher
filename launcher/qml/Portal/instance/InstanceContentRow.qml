@@ -300,7 +300,7 @@ Item {
                     visible: row.item !== null && row.item.channel.length > 0
                     text: row.item ? InstanceWords.channel(row.item.channel) : ""
                     tone: Theme.warning
-                    tip: qsTr("Its author does not call this version finished")
+                    tip: qsTr("The author marked this version as alpha or beta")
                 }
                 Mark {
                     visible: row.item !== null && row.item.neededByCount > 0 && row.wide && !row.compact
@@ -327,7 +327,7 @@ Item {
                             return ""
                         const r = Updates.revision
                         const o = Updates.offer(row.content.instance.instanceId, row.content.updateKey(row.item))
-                        return o.heldReason ? qsTr("Held: %1").arg(o.heldReason) : qsTr("Held at this version. Update all leaves it as it is.")
+                        return o.heldReason ? qsTr("Pinned: %1").arg(o.heldReason) : qsTr("Pinned at this version. Update all skips it.")
                     }
                 }
             }

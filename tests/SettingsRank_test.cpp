@@ -239,7 +239,7 @@ class SettingsRankTest : public QObject {
             { "reduce motion", "Reduce motion" },
             { "offline account", "Add an offline account" },
             { "curseforge key", "CurseForge API key" },
-            { "timeout", "Wait for a server" },
+            { "timeout", "Server timeout" },
             { "downloads at once", "Downloads at once" },
             { "modpack updates", "Look for modpack updates" },
             { "dependencies", "Install what a mod needs" },
@@ -260,7 +260,7 @@ class SettingsRankTest : public QObject {
             { "instances not played", "Instances not played for months" },
             { "duplicate mods", "Shared mods" },
             { "keyboard shortcuts", "Keyboard shortcuts" },
-            { "release notes", "What is new" },
+            { "release notes", "What's new" },
             { "report a bug", "Website, help, Discord and bug reports" },
         };
         for (const auto& [query, first] : table)

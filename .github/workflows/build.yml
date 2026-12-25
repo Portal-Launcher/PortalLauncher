@@ -56,6 +56,10 @@ on:
         description: Build the files for this existing release (2.2.0), named and versioned as its own. Use with Release
         type: string
         default: ''
+      without-tests:
+        description: Only build. For a quick build to try out; what is released is tested
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -130,7 +134,7 @@ jobs:
   # What a release is put together with: .github/scripts, against a small server on the runner
   scripts:
     name: Test (release scripts)
-    if: ${{ !inputs.ui-driver }}
+    if: ${{ !inputs.ui-driver && !inputs.without-tests }}
     permissions:
       contents: read
     runs-on: ubuntu-slim
@@ -145,7 +149,7 @@ jobs:
   take:
     name: Test (taking the files)
     needs: [linux, windows, macos]
-    if: ${{ github.ref_type != 'tag' && !inputs.ui-driver }}
+    if: ${{ github.ref_type != 'tag' && !inputs.ui-driver && !inputs.without-tests }}
     permissions:
       contents: read
       actions: read
@@ -183,7 +187,7 @@ jobs:
 
   test:
     name: Test (${{ matrix.artifact-name }})
-    if: ${{ !inputs.ui-driver }}
+    if: ${{ !inputs.ui-driver && !inputs.without-tests }}
     permissions:
       contents: read
       packages: read
@@ -211,7 +215,7 @@ jobs:
   # publishes files runs them beside this workflow instead (without-mac-tests), so that it does not even wait for them.
   test_macos:
     name: Test (macOS)
-    if: ${{ !inputs.ui-driver && !inputs.without-mac-tests }}
+    if: ${{ !inputs.ui-driver && !inputs.without-mac-tests && !inputs.without-tests }}
     permissions:
       contents: read
       packages: read

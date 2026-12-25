@@ -240,7 +240,7 @@ ListView {
                     id: changes
                     visible: entry.words.state === "ready"
                     width: parent.width
-                    text: entry.words.html !== "" ? log.sheet + entry.words.html : qsTr("The author did not write down what changed.")
+                    text: entry.words.html !== "" ? log.sheet + entry.words.html : qsTr("The author didn't say what changed.")
                     textFormat: entry.words.html !== "" ? Text.RichText : Text.PlainText
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone

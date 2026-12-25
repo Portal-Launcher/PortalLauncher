@@ -485,7 +485,7 @@ T.Popup {
                 objectName: "lightboxZoom"
                 iconName: box.closeUp ? "zoom-out" : "zoom-in"
                 onImage: true
-                tip: box.closeUp ? qsTr("Show all of it") : qsTr("Look closer")
+                tip: box.closeUp ? qsTr("Zoom out") : qsTr("Zoom in")
                 onClicked: box.zoomTo(box.closeUp ? 1 : 2.5, frame.width / 2, frame.height / 2, true)
             }
             IconButton {

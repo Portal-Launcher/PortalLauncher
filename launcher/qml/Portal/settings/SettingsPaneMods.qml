@@ -31,7 +31,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Download game files when an instance is made")
-            description: qsTr("Off, a new instance appears at once and Minecraft's own files are fetched the first time you press Play.")
+            description: qsTr("When off, a new instance is created right away and Minecraft's own files are downloaded the first time you press Play.")
             keywords: "download game files create instance assets libraries first launch"
             store: pane.more
             settingKey: "fetchGameFilesOnCreate"
@@ -44,7 +44,7 @@ SettingsSection {
         SettingsChoiceRow {
             label: qsTr("Mod updates to offer")
             description: pane.more === null ? "" : pane.more.modUpdateTypes === "release" ? qsTr("Only finished releases of a mod count as an update.")
-                       : pane.more.modUpdateTypes === "beta" ? qsTr("Beta versions count as updates too. They arrive sooner and can be rougher.")
+                       : pane.more.modUpdateTypes === "beta" ? qsTr("Beta versions count as updates too. They come out sooner but may have more bugs.")
                        : qsTr("Every version a mod author publishes counts, alpha builds included.")
             keywords: "mod update release beta alpha channel versions"
             store: pane.more
@@ -59,7 +59,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Look for mod updates when Portal starts")
-            description: qsTr("A short while after Portal opens it asks Modrinth and CurseForge about every instance's mods, a few requests each, and the counts show on the library, the bell and each instance.")
+            description: qsTr("Shortly after Portal opens, it checks Modrinth and CurseForge for updates to every instance's mods. The number of updates shows in the library, in notifications and on each instance.")
             keywords: "mod update check startup start automatic look"
             store: pane.more
             settingKey: "modUpdatesOnStart"
@@ -68,7 +68,7 @@ SettingsSection {
         SettingsChoiceRow {
             label: qsTr("Look for mod updates again")
             description: pane.more === null ? "" : pane.more.modUpdatesEvery === "never" ? qsTr("Only when Portal starts or when you press Check now.")
-                       : pane.more.modUpdatesEvery === "hourly" ? qsTr("Every hour while Portal is open. What was found is kept, so a site is only asked again when something changed or an hour has passed.")
+                       : pane.more.modUpdatesEvery === "hourly" ? qsTr("Every hour while Portal is open.")
                        : pane.more.modUpdatesEvery === "daily" ? qsTr("Once a day while Portal is open.")
                        : qsTr("Every six hours while Portal is open.")
             keywords: "mod update check interval hours often schedule automatic"
@@ -93,7 +93,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Remember where mods came from")
-            description: qsTr("Portal keeps a small note beside each mod saying which site and version it is. Updates, version changes and health checks all read it.")
+            description: qsTr("Portal saves which site and version each mod came from. Updates, version changes and health checks need this.")
             keywords: "metadata index packwiz toml mod tracking"
             store: pane.more
             settingKey: "modMetadata"
@@ -101,7 +101,7 @@ SettingsSection {
             notes: SettingsNote {
                 visible: pane.more !== null && pane.more.modMetadata === false
                 tone: "warning"
-                text: qsTr("Without the notes, Portal cannot offer updates for mods or say which version one is.")
+                text: qsTr("Without this, Portal can't offer mod updates or tell which version a mod is.")
             }
         }
     }

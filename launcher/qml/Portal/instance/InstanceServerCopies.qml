@@ -18,7 +18,7 @@ Dialog {
 
     objectName: "serverCopies"
     title: qsTr("%n other instance(s) have this server", "", instances.length)
-    subtitle: qsTr("Take %1 out of their server lists too? A copy of each list is kept in the backups folder of its instance.").arg(address)
+    subtitle: qsTr("Remove %1 from their server lists too? A copy of each list is saved in the instance's backups folder.").arg(address)
     onOpened: leave.forceActiveFocus()
 
     ListView {
@@ -76,13 +76,13 @@ Dialog {
         Button {
             id: leave
             variant: "ghost"
-            text: qsTr("Leave them")
+            text: qsTr("Not now")
             onClicked: dialog.close()
         },
         Button {
             objectName: "serverCopiesTakeOut"
             variant: "primary"
-            text: qsTr("Take it out")
+            text: qsTr("Remove")
             onClicked: {
                 dialog.close()
                 dialog.servers.takeOutCopies(dialog.address, dialog.instances.map(one => one.id))

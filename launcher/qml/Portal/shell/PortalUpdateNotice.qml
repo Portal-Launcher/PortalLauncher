@@ -28,18 +28,18 @@ Item {
                                   && (phase === "ready" || phase === "out" || phase === "fetching")
 
     readonly property string heading: phase === "unopened" ? qsTr("Portal %1 had trouble opening after the update").arg(PortalUpdate.running)
-                                    : notIn ? qsTr("Portal %1 didn't go in").arg(PortalUpdate.version)
-                                    : back && phase === "failed" ? qsTr("Going back to %1 did not come through").arg(PortalUpdate.pinned)
+                                    : notIn ? qsTr("Portal %1 couldn't be installed").arg(PortalUpdate.version)
+                                    : back && phase === "failed" ? qsTr("Couldn't go back to %1").arg(PortalUpdate.pinned)
                                     : back && phase === "ready" ? qsTr("Ready to go back to %1").arg(PortalUpdate.version)
-                                    : back && phase === "fetching" ? qsTr("Getting Portal %1 to go back").arg(PortalUpdate.version)
+                                    : back && phase === "fetching" ? qsTr("Downloading Portal %1 to go back").arg(PortalUpdate.version)
                                     : phase === "ready" ? qsTr("Portal %1 is ready").arg(PortalUpdate.version)
-                                    : phase === "pinned" ? qsTr("On %1 by choice").arg(PortalUpdate.pinned.length > 0 ? PortalUpdate.pinned : PortalUpdate.running)
-                                    : phase === "failed" ? qsTr("Portal %1 did not come through").arg(PortalUpdate.version)
-                                    : phase === "fetching" ? qsTr("Getting Portal %1").arg(PortalUpdate.version)
+                                    : phase === "pinned" ? qsTr("Staying on %1").arg(PortalUpdate.pinned.length > 0 ? PortalUpdate.pinned : PortalUpdate.running)
+                                    : phase === "failed" ? qsTr("Couldn't download Portal %1").arg(PortalUpdate.version)
+                                    : phase === "fetching" ? qsTr("Downloading Portal %1").arg(PortalUpdate.version)
                                     : qsTr("Portal %1 is out").arg(PortalUpdate.version)
-    readonly property string body: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
-                                 : notIn ? PortalUpdate.repaired ? qsTr("Something went wrong halfway, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
-                                         : qsTr("It was undone, so nothing on this PC changed. You're still on %1.").arg(PortalUpdate.running)
+    readonly property string body: phase === "unopened" ? qsTr("Portal closed while it was opening after the update. If it happens again, go back to %1 until a fixed version is out.").arg(PortalUpdate.backTo)
+                                 : notIn ? PortalUpdate.repaired ? qsTr("The update failed partway, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
+                                         : qsTr("The update was undone. You're still on %1.").arg(PortalUpdate.running)
                                  : phase === "failed" ? qsTr("Nothing on this PC was changed. %1").arg(PortalUpdate.error)
                                  : back ? qsTr("You stay on it until you choose to go back to updates.")
                                  : phase === "pinned" ? qsTr("You chose to stay on this version, so Portal does not update. Go back to updates to get the newest one again.")
@@ -48,16 +48,16 @@ Item {
     // When a ready update goes in, true to the switch and to whether Update was pressed.
     readonly property string whenLine: phase !== "ready" || playing || PortalUpdate.restartArmed || PortalUpdate.handedOver ? ""
                                      : PortalUpdate.error.length > 0 ? PortalUpdate.error
-                                     : notIn ? qsTr("It goes in only when you try again.")
-                                     : PortalUpdate.autoUpdate || PortalUpdate.requested ? qsTr("It goes in when you close Portal, or now with a restart.")
-                                     : qsTr("It goes in when you restart Portal.")
+                                     : notIn ? qsTr("It only installs when you try again.")
+                                     : PortalUpdate.autoUpdate || PortalUpdate.requested ? qsTr("It installs when you close Portal, or now if you restart.")
+                                     : qsTr("It installs when you restart Portal.")
     readonly property string fetchLine: {
         if (phase !== "fetching")
             return ""
         if (PortalUpdate.paused)
-            return qsTr("Paused while you play. It goes on when the game closes.")
+            return qsTr("Paused while you play. It continues when the game closes.")
         if (PortalUpdate.total <= 0)
-            return qsTr("Getting ready to fetch")
+            return qsTr("Preparing the download")
         const line = qsTr("%1 of %2").arg(Words.bytes(Math.max(1, PortalUpdate.done))).arg(Words.bytes(PortalUpdate.total))
         return PortalUpdate.speed > 0 ? qsTr("%1, %2/s").arg(line).arg(Words.bytes(PortalUpdate.speed)) : line
     }
@@ -134,7 +134,7 @@ Item {
                 // Held, it keeps the accent, quieter: still on its way, not gone.
                 tone: PortalUpdate.paused ? Theme.mix(Theme.line, Theme.accent, 0.45) : Theme.accent
                 // A name that stays put, so a screen reader does not say it again at every percent.
-                Accessible.name: qsTr("Getting Portal %1").arg(PortalUpdate.version)
+                Accessible.name: qsTr("Downloading Portal %1").arg(PortalUpdate.version)
                 Accessible.description: notice.fetchLine
             }
             Label {
@@ -179,7 +179,7 @@ Item {
             visible: PortalUpdate.leftToInstaller && notice.phase === "ready"
             x: 44
             width: parent.width - 44
-            text: qsTr("The installer has Portal open now, so this waits for it.")
+            text: qsTr("The installer is using Portal right now, so this waits until it's done.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.Wrap
@@ -188,7 +188,7 @@ Item {
             visible: (notice.phase === "out" || notice.phase === "failed") && !notice.helper && !notice.playing && !PortalUpdate.restartArmed
             x: 44
             width: parent.width - 44
-            text: qsTr("Updating closes Portal while the new version goes in, then opens it again.")
+            text: qsTr("Portal closes to install the update, then opens again.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.Wrap
@@ -213,11 +213,11 @@ Item {
                     : notice.phase === "pinned" ? qsTr("Go back to updates")
                     : notice.phase === "failed" ? qsTr("Try again")
                     : qsTr("Update")
-                Accessible.name: notice.notIn && notice.phase === "ready" ? qsTr("Try putting in Portal %1 again").arg(PortalUpdate.version)
+                Accessible.name: notice.notIn && notice.phase === "ready" ? qsTr("Try installing Portal %1 again").arg(PortalUpdate.version)
                                : notice.phase === "ready" && notice.back ? qsTr("Restart now to go back to Portal %1").arg(PortalUpdate.version)
-                               : notice.phase === "ready" ? qsTr("Restart now to put in Portal %1").arg(PortalUpdate.version)
+                               : notice.phase === "ready" ? qsTr("Restart now to install Portal %1").arg(PortalUpdate.version)
                                : notice.phase === "unopened" || notice.phase === "pinned" ? text
-                               : notice.phase === "failed" ? qsTr("Try getting Portal %1 again").arg(PortalUpdate.version)
+                               : notice.phase === "failed" ? qsTr("Try downloading Portal %1 again").arg(PortalUpdate.version)
                                : qsTr("Update to Portal %1").arg(PortalUpdate.version)
                 onClicked: {
                     if (notice.phase === "ready")
@@ -245,7 +245,7 @@ Item {
                 visible: notice.phase === "fetching" && PortalUpdate.requested && !PortalUpdate.autoUpdate && !notice.back
                 size: "sm"
                 text: qsTr("Stop")
-                Accessible.name: qsTr("Stop getting Portal %1").arg(PortalUpdate.version)
+                Accessible.name: qsTr("Stop downloading Portal %1").arg(PortalUpdate.version)
                 onClicked: PortalUpdate.stopFetch()
             }
             Button {
@@ -302,8 +302,8 @@ Item {
                 quiet: true
                 checked: PortalUpdate.autoUpdate
                 Accessible.name: qsTr("Update automatically")
-                Accessible.description: checked ? qsTr("New versions are fetched in the background and go in when Portal closes.")
-                                                : qsTr("Portal tells you about a new version and waits for you.")
+                Accessible.description: checked ? qsTr("New versions are downloaded in the background and installed when Portal closes.")
+                                                : qsTr("Portal tells you about a new version, and you choose when to install it.")
                 // The value lives in the service: back to following it once the press is passed on.
                 onToggled: {
                     PortalUpdate.autoUpdate = checked

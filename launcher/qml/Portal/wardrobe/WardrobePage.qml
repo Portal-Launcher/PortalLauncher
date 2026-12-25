@@ -181,7 +181,7 @@ Item {
         if (got.indexOf("name:") === 0)
             playerDialog.lookFor(got.substring(5))
         else if (got === "")
-            App.toast("info", qsTr("Nothing to paste as a skin"), qsTr("Copy a 64 by 64 PNG, a link to one, or a player name first."))
+            App.toast("info", qsTr("No skin to paste"), qsTr("Copy a 64 by 64 PNG, a link to one, or a player name first."))
     }
 
     function takePhoto(size, shape, how) {
@@ -263,7 +263,7 @@ Item {
         lookSlim = outfit.slim
         lookCapeId = outfit.capeId
         if (!Wardrobe.signedIn) {
-            App.toast("info", qsTr("Sign in to wear outfits"), qsTr("The outfit is on the stage so you can look at it."))
+            App.toast("info", qsTr("Sign in to wear outfits"), qsTr("You can still preview the outfit."))
             return
         }
         failedId = ""
@@ -313,7 +313,7 @@ Item {
             return
         historyKey = key
         if (!Wardrobe.signedIn) {
-            App.toast("info", qsTr("Sign in to wear skins"), qsTr("The skin is on the stage so you can look at it."))
+            App.toast("info", qsTr("Sign in to wear skins"), qsTr("You can still preview the skin."))
             return
         }
         failedId = ""
@@ -360,7 +360,7 @@ Item {
         }
         if (Wardrobe.holdEdit(target.skinId, editor.document) === true) {
             editor.swatches = editor.document.palette(16)
-            App.toast("info", qsTr("Your changes to %1 are back").arg(target.name), qsTr("They are not saved yet."))
+            App.toast("info", qsTr("Your changes to %1 were restored").arg(target.name), qsTr("They are not saved yet."))
         }
         mode = "edit"
         editor.forceActiveFocus()
@@ -373,7 +373,7 @@ Item {
         keptOffered = true
         const kept = Wardrobe.skinById(Wardrobe.keptEdit())
         if (kept)
-            App.toastAction("info", qsTr("Your changes to %1 are kept").arg(kept.name), qsTr("They were not saved yet."), qsTr("Keep editing"), "wardrobe.keptEdit:" + kept.skinId)
+            App.toastAction("info", qsTr("You have unsaved changes to %1").arg(kept.name), qsTr("Portal closed before they were saved."), qsTr("Keep editing"), "wardrobe.keptEdit:" + kept.skinId)
     }
 
     function saveEdits() {
@@ -599,11 +599,11 @@ Item {
             page.failedId = skin.skinId
             if (page.historyWearing !== "") {
                 page.historyWearing = ""
-                App.toast("error", qsTr("That skin was not put on"), reason)
+                App.toast("error", qsTr("Couldn't change to that skin"), reason)
                 return
             }
             if (page.selectedId !== skin.skinId || page.mode !== "browse")
-                App.toast("error", qsTr("%1 was not put on").arg(skin.name), reason)
+                App.toast("error", qsTr("Couldn't change to %1").arg(skin.name), reason)
         }
         function onSkinAdded(skin) {
             page.tab = "skins"
@@ -1002,7 +1002,7 @@ Item {
                         enabled: page.skin !== null
                         iconName: "bookmark-plus"
                         text: shelfBar.addWord ? word : ""
-                        tip: page.skin ? qsTr("Keep the skin, arm style and cape on the stage as an outfit") : shelfBar.addWord ? "" : word
+                        tip: page.skin ? qsTr("Save this skin, arm style and cape as an outfit") : shelfBar.addWord ? "" : word
                         onClicked: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), page.skin.name, page.skin)
                     }
                 }
@@ -1058,7 +1058,7 @@ Item {
 
                         IconButton {
                             iconName: "star"
-                            tip: qsTr("Favorite, or not")
+                            tip: qsTr("Add or remove favorite")
                             enabled: page.pickedIds.length > 0
                             onClicked: page.favoriteMarked()
                         }
@@ -1197,7 +1197,7 @@ Item {
                         { key: "file", title: qsTr("From a file"), detail: qsTr("Pick a PNG, or drop one on this page"), hint: "" },
                         { key: "player", title: qsTr("From a player"), detail: qsTr("Any Java player's skin, by name"), hint: "" },
                         { key: "paste", title: qsTr("Paste"), detail: qsTr("A picture, a link or a name"), hint: "" },
-                        { key: "launchers", title: qsTr("From another launcher"), detail: qsTr("Skins other launchers keep here"), hint: "" }
+                        { key: "launchers", title: qsTr("From another launcher"), detail: qsTr("Skins saved by other launchers"), hint: "" }
                     ]
 
                     function take(key) {
@@ -1536,13 +1536,13 @@ Item {
         objectName: "unsavedDialog"
 
         title: editor.skin ? qsTr("Save your changes to %1?").arg(editor.skin.name) : ""
-        subtitle: qsTr("You painted on this skin and have not saved it. Leaving now throws the changes away.")
+        subtitle: qsTr("You have unsaved changes to this skin. They're lost if you leave now.")
 
         actions: [
             Button {
                 objectName: "unsavedDiscard"
                 variant: "ghost"
-                text: qsTr("Throw away")
+                text: qsTr("Discard")
                 onClicked: {
                     unsavedDialog.close()
                     page.leaveEditor(true)

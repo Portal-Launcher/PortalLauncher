@@ -57,7 +57,7 @@ QString problemText(const QString& problem, const QString& site)
     if (problem == QLatin1String("offline"))
         return Discover::tr("%1 could not be reached. Check your connection.").arg(site);
     if (problem == QLatin1String("rateLimited"))
-        return Discover::tr("%1 asked us to slow down. Try again in a minute.").arg(site);
+        return Discover::tr("%1 is getting too many requests. Try again in a minute.").arg(site);
     if (problem == QLatin1String("notFound"))
         return Discover::tr("%1 no longer has this.").arg(site);
     return Discover::tr("%1 answered with an error. It usually clears up within minutes.").arg(site);
@@ -523,7 +523,7 @@ void Discover::failJob(DiscoverJob* job, const QString& reason)
         return;
     }
     const QString headline = job->kind() == QLatin1String("update")     ? tr("%1 did not update").arg(job->title())
-                             : job->kind() == QLatin1String("rollback") ? tr("%1 did not go back").arg(job->title())
+                             : job->kind() == QLatin1String("rollback") ? tr("%1 couldn't go back to the earlier version").arg(job->title())
                                                                          : tr("%1 did not install").arg(job->title());
     m_app->toastAction(QStringLiteral("error"), headline, reason,
                        tr("Try again"), QStringLiteral("discover.retry:") + job->jobId());
@@ -571,7 +571,7 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         if (!woken.isEmpty())
             lines.append(tr("Switched on %1, which it needs.").arg(woken));
         if (!missing.isEmpty())
-            lines.append(noLoader ? tr("It also needs %1, and nothing in this instance loads mods. Add a mod loader on the instance's page first.").arg(missing)
+            lines.append(noLoader ? tr("It also needs %1, but this instance has no mod loader. Add one on the instance's page first.").arg(missing)
                                   : tr("It also needs %1, which has nothing that fits this instance.").arg(missing));
         detail = lines.join(QLatin1Char(' '));
     }
@@ -589,7 +589,7 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         if (!woken.isEmpty())
             lines.append(tr("Switched on %1, which they need.").arg(woken));
         if (!run->leftOut.isEmpty())
-            lines.append(tr("Left out, with no build for it: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
+            lines.append(tr("Skipped, because there's no version for this instance: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
         if (!run->betas.isEmpty())
             lines.append(run->betas.size() == 1 ? tr("%1 is a beta, the only build there is.").arg(run->betas.constFirst())
                                                 : tr("%1 are betas, the only builds there are.").arg(run->betas.join(QStringLiteral(", "))));
@@ -957,7 +957,7 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
                 run->parts.append(resolved);
                 resolveNeeds(run, resolved);
             } else {
-                const QString name = !titleOf(resolved.key).isEmpty() ? titleOf(resolved.key) : !said.isEmpty() ? said : tr("something its page does not name");
+                const QString name = !titleOf(resolved.key).isEmpty() ? titleOf(resolved.key) : !said.isEmpty() ? said : tr("an unnamed project");
                 if (resolved.unreached) {
                     // It may well be there. Without it the game would not start, so nothing goes in until it can be had.
                     if (run->failure.isEmpty())

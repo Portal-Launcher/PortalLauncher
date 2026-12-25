@@ -1,6 +1,6 @@
 .pragma library
 
-// Where else somebody can be found, and what they like to do. Each is an account its owner signed in to, and every address
+// Where else somebody can be found. Each is an account its owner signed in to, and every address
 // is put together here, from the name or from the account's number (`by: "ref"`), so a profile can never send anybody to a
 // place of its owner's choosing. The number is the better one, where a site has a page for it: a name given up can be
 // somebody else's tomorrow.
@@ -43,34 +43,6 @@ function shown(links) {
                    title: link.site === "youtube" && link.name[0] !== "@", verified: link.verified === true })
     }
     return out
-}
-
-const likes = [
-    { key: "building", name: QT_TR_NOOP("Building"), inside: QT_TR_NOOP("building") },
-    { key: "redstone", name: QT_TR_NOOP("Redstone"), inside: QT_TR_NOOP("redstone") },
-    { key: "exploring", name: QT_TR_NOOP("Exploring"), inside: QT_TR_NOOP("exploring") },
-    { key: "fighting", name: QT_TR_NOOP("Fighting"), inside: QT_TR_NOOP("fighting") },
-    { key: "farming", name: QT_TR_NOOP("Farming"), inside: QT_TR_NOOP("farming") },
-    { key: "speedrunning", name: QT_TR_NOOP("Speedrunning"), inside: QT_TR_NOOP("speedrunning") },
-    { key: "modding", name: QT_TR_NOOP("Making mods"), inside: QT_TR_NOOP("making mods") },
-    { key: "servers", name: QT_TR_NOOP("Running servers"), inside: QT_TR_NOOP("running servers") },
-    { key: "roleplay", name: QT_TR_NOOP("Roleplay"), inside: QT_TR_NOOP("roleplay") },
-    { key: "collecting", name: QT_TR_NOOP("Collecting"), inside: QT_TR_NOOP("collecting") }
-]
-
-function likeName(key) {
-    const known = likes.find(l => l.key === key)
-    return known ? qsTr(known.name) : ""
-}
-
-// "Into building, redstone and farming"
-function likesLine(keys) {
-    const said = (keys || []).map(key => likes.find(l => l.key === key)).filter(l => l !== undefined).map(l => qsTr(l.inside))
-    if (said.length === 0)
-        return ""
-    if (said.length === 1)
-        return qsTr("Into %1").arg(said[0])
-    return qsTr("Into %1 and %2").arg(said.slice(0, -1).join(", ")).arg(said[said.length - 1])
 }
 
 // What was typed and not saved yet, by account. It stays while the launcher runs, also when the profile is closed.

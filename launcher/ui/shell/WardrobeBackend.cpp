@@ -21,6 +21,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "DateText.h"
 #include "FileSystem.h"
 #include "ShellApp.h"
 #include "WardrobeHistory.h"
@@ -402,6 +403,7 @@ void WardrobeBackend::refreshCapes()
             next.append(QVariantMap{ { "capeId", cape.id },
                                      { "name", cape.alias.isEmpty() ? cape.id : cape.alias },
                                      { "file", have ? fileUrl(path) : QUrl() },
+                                     { "texture", cape.url.section(QLatin1Char('/'), -1) },
                                      { "worn", cape.id == m_account->accountData()->minecraftProfile.currentCape } });
         }
         // The one on the account leads, the rest go by name.
@@ -802,7 +804,7 @@ QVariant WardrobeBackend::rename(const QString& skinId, const QString& name)
         return skinById(skinId);
     // The account is told which skin it gets by name when the upload ends, so that name has to stay until then.
     if (m_applying && m_applyingSkin == skinId) {
-        note(QStringLiteral("warning"), tr("%1 is being put on your account").arg(skinId), tr("Wait for it to finish, then try again."));
+        note(QStringLiteral("warning"), tr("%1 is being uploaded to your account").arg(skinId), tr("Wait for it to finish, then try again."));
         return none();
     }
     const auto refuse = [this, &skinId](const QString& why) {
@@ -884,7 +886,7 @@ void WardrobeBackend::remove(const QString& skinId)
         return;
     }
     if (m_applying && m_applyingSkin == skinId) {
-        note(QStringLiteral("warning"), tr("%1 is being put on your account").arg(skinId), tr("Wait for it to finish, then try again."));
+        note(QStringLiteral("warning"), tr("%1 is being uploaded to your account").arg(skinId), tr("Wait for it to finish, then try again."));
         return;
     }
     // The recycle bin is the first choice, like the older dialog. A scripted run only ever has throwaway files.
@@ -922,7 +924,7 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
         }
         // So does the one being put on it.
         if (m_applying && m_applyingSkin == skinId) {
-            note(QStringLiteral("warning"), tr("%1 is being put on your account").arg(skinId), tr("Wait for it to finish, then try again."));
+            note(QStringLiteral("warning"), tr("%1 is being uploaded to your account").arg(skinId), tr("Wait for it to finish, then try again."));
             continue;
         }
         Removed kept;
@@ -1714,15 +1716,15 @@ bool WardrobeBackend::wearForLaunch(const QString& instanceId, const QString& ac
             m_waitingAccount = accountId;
             return false;
         case Wardrobe::LaunchWear::SkinGone:
-            note(QStringLiteral("warning"), tr("%1 was not put on").arg(outfit->name), tr("Its skin is no longer in your wardrobe."));
+            note(QStringLiteral("warning"), tr("Couldn't change to %1").arg(outfit->name), tr("Its skin is no longer in your wardrobe."));
             return false;
         case Wardrobe::LaunchWear::Busy:
-            note(QStringLiteral("warning"), tr("%1 was not put on").arg(outfit->name), tr("Another skin was still on its way to your account."));
+            note(QStringLiteral("warning"), tr("Couldn't change to %1").arg(outfit->name), tr("Another skin was still being uploaded to your account."));
             return false;
         case Wardrobe::LaunchWear::OtherAccount:
             if (!facts.launchProfile.isEmpty())
-                note(QStringLiteral("info"), tr("%1 was not put on").arg(outfit->name),
-                     tr("%1 plays as another account. Outfits go on the account the Wardrobe dresses.").arg(instanceName(instanceId)));
+                note(QStringLiteral("info"), tr("Couldn't change to %1").arg(outfit->name),
+                     tr("%1 uses a different account than the Wardrobe.").arg(instanceName(instanceId)));
             return false;
         // Nothing to say: no outfit, or a launch whose skin nobody sees.
         case Wardrobe::LaunchWear::NoOutfit:
@@ -1757,7 +1759,7 @@ void WardrobeBackend::wearOutfit(const QString& outfitId)
     const QString name = outfit->name;
     // A cape the account does not own cannot be equipped; the skin goes on without it.
     if (signedIn() && !capeOwned(cape)) {
-        note(QStringLiteral("info"), tr("That cape is not on this account"), tr("%1 goes on without it.").arg(name));
+        note(QStringLiteral("info"), tr("That cape is not on this account"), tr("%1 will be used without it.").arg(name));
         cape.clear();
     }
     startWear(skin, slim, cape, outfitId);
@@ -1802,7 +1804,7 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
         // A launch asked for it, so the page may not be there to say so.
         if (!forInstance.isEmpty()) {
             const Wardrobe::Outfit* outfit = m_store->find(outfitId);
-            note(QStringLiteral("error"), tr("%1 was not put on").arg(outfit ? outfit->name : skin.toMap().value("name").toString()), reason);
+            note(QStringLiteral("error"), tr("Couldn't change to %1").arg(outfit ? outfit->name : skin.toMap().value("name").toString()), reason);
         }
     };
     if (!signedIn()) {
@@ -1977,7 +1979,7 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
     // Said only when something was sent; an outfit that was already on goes without a word.
     if (!job.forInstance.isEmpty() && !job.plan.isEmpty()) {
         const Wardrobe::Outfit* outfit = m_store->find(job.outfitId);
-        note(QStringLiteral("success"), tr("Wearing %1").arg(outfit ? outfit->name : job.skinId), tr("Put on for %1.").arg(instanceName(job.forInstance)));
+        note(QStringLiteral("success"), tr("Wearing %1").arg(outfit ? outfit->name : job.skinId), tr("For %1.").arg(instanceName(job.forInstance)));
     }
 }
 
@@ -2077,13 +2079,13 @@ QVariant WardrobeBackend::keepFromHistory(const QString& key)
         return skinById(have);
     const QByteArray png = m_history->picture(key);
     if (png.isEmpty()) {
-        note(QStringLiteral("error"), tr("That skin could not be kept"), tr("Its picture is missing from the history folder."));
+        note(QStringLiteral("error"), tr("That skin could not be saved"), tr("Its picture is missing from the history folder."));
         return none();
     }
     QString wanted = entry.value("name").toString().trimmed();
     if (wanted.isEmpty() || !Wardrobe::nameProblem(wanted).isEmpty()) {
         const qint64 seen = static_cast<qint64>(entry.value("lastSeen").toDouble());
-        wanted = seen > 0 ? tr("Worn %1").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(seen).date(), QStringLiteral("d MMM yyyy")))
+        wanted = seen > 0 ? tr("Worn %1").arg(DateText::say(QDateTime::fromMSecsSinceEpoch(seen), DateText::Style::DayYear))
                           : tr("Worn before");
     }
     const QString capeId = entry.value("capeId").toString();
@@ -2099,7 +2101,7 @@ QVariant WardrobeBackend::keepFromHistory(const QString& key)
         entry.value("slim").toBool(), capeOwned(capeId) ? capeId : QString(), QString(), QStringLiteral("history"), &problem);
     m_keepQuiet = quiet;
     if (isNone(skin))
-        note(QStringLiteral("error"), tr("That skin could not be kept"), problem);
+        note(QStringLiteral("error"), tr("That skin could not be saved"), problem);
     else if (m_historyShown)
         refreshShelfDigests();
     return skin;

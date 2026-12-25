@@ -550,14 +550,14 @@ FocusScope {
             width: parent.width
             text: tab.log.reading ? qsTr("Reading the log")
                 : tab.log.selectedLog.length > 0 ? qsTr("This file is empty, or could not be read")
-                : tab.log.live ? qsTr("Waiting for the game's first line")
+                : tab.log.live ? qsTr("Waiting for the game to write to the log")
                 : qsTr("Nothing logged yet")
             role: "heading"
         }
         Label {
             visible: quiet.waits
             width: parent.width
-            text: qsTr("The game writes here from the moment it starts.")
+            text: qsTr("The log shows up here when the game starts.")
             color: Theme.textMuted
         }
         Item {
@@ -973,7 +973,7 @@ FocusScope {
 
         Label {
             width: parent.width
-            text: (Qt.platform.os === "windows" ? qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.") : qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths."))
+            text: (Qt.platform.os === "windows" ? qsTr("Anyone with the link can read it. Portal first removes sign-in tokens, your Windows user name and your account names, including in folder paths.") : qsTr("Anyone with the link can read it. Portal first removes sign-in tokens, your user name on this computer and your account names, including in folder paths."))
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -992,7 +992,7 @@ FocusScope {
         }
         Label {
             width: parent.width
-            text: qsTr("Where: %1, the service chosen in Settings under Network. This question is not asked again for it.").arg(tab.log.uploadHost)
+            text: qsTr("Uploads to %1, the service chosen in Settings under Network. You won't be asked again for this service.").arg(tab.log.uploadHost)
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap
@@ -1122,7 +1122,7 @@ FocusScope {
             objectName: "logPickLine"
             visible: lineMenu.byKeys && (tab.pickCount === 0 || (tab.pickCount === 1 && tab.pickFrom === lineMenu.index))
             height: visible ? implicitHeight : 0
-            text: tab.pickCount === 1 && tab.pickFrom === lineMenu.index ? qsTr("Let go of this line") : qsTr("Choose this line")
+            text: tab.pickCount === 1 && tab.pickFrom === lineMenu.index ? qsTr("Deselect this line") : qsTr("Select this line")
             iconName: "text-select"
             onTriggered: {
                 const only = tab.pickCount === 1 && tab.pickFrom === lineMenu.index
@@ -1133,7 +1133,7 @@ FocusScope {
             objectName: "logPickTo"
             visible: lineMenu.byKeys && tab.pickCount > 0 && !(tab.pickCount === 1 && tab.pickFrom === lineMenu.index)
             height: visible ? implicitHeight : 0
-            text: qsTr("Choose up to this line")
+            text: qsTr("Select up to this line")
             iconName: "text-select"
             onTriggered: {
                 tab.follow = false
@@ -1142,7 +1142,7 @@ FocusScope {
         }
         MenuItem {
             objectName: "logCopyPicked"
-            text: qsTr("Copy the %Ln chosen lines", "", tab.pickCount)
+            text: qsTr("Copy the %Ln selected lines", "", tab.pickCount)
             iconName: "copy"
             visible: tab.pickCount > 1
             onTriggered: tab.copyPicked()

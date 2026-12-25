@@ -87,7 +87,7 @@ Item {
         Label {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: veil.kindWords.length > 0 ? qsTr("%1, let go to start").arg(veil.kindWords) : ""
+            text: veil.kindWords.length > 0 ? qsTr("%1, drop to start").arg(veil.kindWords) : ""
             role: "meta"
             color: Theme.textMuted
         }

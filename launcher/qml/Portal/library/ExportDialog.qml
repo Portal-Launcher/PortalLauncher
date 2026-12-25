@@ -30,8 +30,8 @@ Dialog {
 
     title: instance ? qsTr("Export %1").arg(instance.name) : qsTr("Export")
     subtitle: format === "zip" ? qsTr("Everything in one zip that Portal, Prism and MultiMC can import.")
-            : format === "mrpack" ? qsTr("A Modrinth pack: mods are listed by where they come from, the rest is packed in.")
-            : qsTr("A CurseForge pack: mods are listed by where they come from, the rest is packed in.")
+            : format === "mrpack" ? qsTr("A Modrinth pack. Mods are listed as links, everything else is included in the file.")
+            : qsTr("A CurseForge pack. Mods are listed as links, everything else is included in the file.")
     width: Math.min(560, roomWide - 48)
     dismissable: !busy
 
@@ -274,7 +274,7 @@ Dialog {
         spacing: 8
 
         Label {
-            text: qsTr("What comes along")
+            text: qsTr("What to include")
             role: "caption"
             color: Theme.textMuted
         }
@@ -355,7 +355,7 @@ Dialog {
         }
         Label {
             width: parent.width
-            text: qsTr("Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.")
+            text: qsTr("Mods, resource packs, shaders and configs are included too. Logs, crash reports and caches aren't.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

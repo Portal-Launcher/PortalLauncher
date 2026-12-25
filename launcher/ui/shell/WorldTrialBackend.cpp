@@ -245,7 +245,7 @@ void WorldTrialView::startPack()
     // Some packs put their own name into the version's.
     const QString name = m_item->instance()->getManagedPackName();
     target.name = target.packVersion.contains(name, Qt::CaseInsensitive) || name.isEmpty() ? target.packVersion : name + QLatin1Char(' ') + target.packVersion;
-    m_problem = target.packUrl.isEmpty() ? tr("Only you can download this version of the pack, so Portal cannot try it by itself.")
+    m_problem = target.packUrl.isEmpty() ? tr("This version of the pack has to be downloaded by hand, so Portal can't try it.")
                                          : WorldTrial::get()->begin(m_item->instance(), m_folder, m_worldName, target);
     emit changed();
 }
@@ -342,7 +342,7 @@ void WorldTrialView::backUp(const QStringList& folders)
                 const QString world = QDir(saves).filePath(folder);
                 // This backup is the way back, so it has to be all of the world, at one moment.
                 if (const QString link = WorldTest::planWorld(world, world).link; !link.isEmpty())
-                    return tr("%1 has a folder that leads somewhere else (%2), and a backup would be without it.").arg(folder, QFileInfo(link).fileName());
+                    return tr("%1 has a linked folder (%2) that a backup can't include.").arg(folder, QFileInfo(link).fileName());
                 if (WorldSpace::lockOf(world) == WorldSpace::Lock::Held)
                     return open.arg(folder);
                 if (const QString problem = InstanceWorlds::backUpAs(root, world, QStringLiteral("update")); !problem.isEmpty())

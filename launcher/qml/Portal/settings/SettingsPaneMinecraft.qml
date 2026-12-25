@@ -121,8 +121,8 @@ SettingsSection {
         }
 
         SettingsNumberRow {
-            label: qsTr("Memory to start with")
-            description: qsTr("What Java takes the moment the game starts, before it grows towards the amount above.")
+            label: qsTr("Starting memory")
+            description: qsTr("The memory Java uses when the game starts. It can grow up to the amount above.")
             keywords: "minimum memory xms initial heap starting ram"
             store: pane.more
             settingKey: "minMemoryMb"
@@ -315,7 +315,7 @@ SettingsSection {
             }
 
             label: qsTr("Get another Java")
-            description: qsTr("Downloads one particular Java into Portal's own folder, for a pack that asks for a version or a maker Portal would not pick by itself.")
+            description: qsTr("Downloads a specific Java into Portal's own folder, for a pack that needs one Portal wouldn't pick.")
             keywords: "java download install get another temurin adoptium zulu azul jre jdk version specific manual"
 
             Button {
@@ -391,7 +391,7 @@ SettingsSection {
                         model: getJavaRow.open ? JavaGet.vendors : []
                         textRole: "label"
                         currentIndex: getJavaRow.open ? JavaGet.vendors.findIndex(v => v.value === JavaGet.vendor) : -1
-                        Accessible.name: qsTr("Who makes it")
+                        Accessible.name: qsTr("Made by")
                         onActivated: index => {
                             JavaGet.vendor = JavaGet.vendors[index].value
                             currentIndex = Qt.binding(() => getJavaRow.open ? JavaGet.vendors.findIndex(v => v.value === JavaGet.vendor) : -1)
@@ -454,7 +454,7 @@ SettingsSection {
             readonly property string phase: pane.more ? pane.more.javaTestState : "idle"
 
             label: qsTr("Test the chosen Java")
-            description: qsTr("Starts the Java picked above with the memory and the arguments set here, and says whether it runs. Catches a mistyped argument before a launch does.")
+            description: qsTr("Starts the Java picked above with the memory and arguments set here, and tells you whether it runs.")
             keywords: "java test check verify arguments works"
             advanced: true
             dim: Settings.javaOverride.length === 0
@@ -494,8 +494,8 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Steadier frames")
-            description: pane.runtimeTunes ? qsTr("Runtime boost picks the garbage collector itself while it is on, so this waits.")
-                                           : qsTr("Sets Java's garbage collector up for short pauses, so the game hitches less while it tidies memory.")
+            description: pane.runtimeTunes ? qsTr("Runtime boost picks the garbage collector while it's on, so this isn't used.")
+                                           : qsTr("Sets Java's garbage collector up for short pauses, so the game stutters less.")
             keywords: "garbage collector gc g1 aikar flags stutter lag frames optimized"
             store: pane.more
             settingKey: "gcTuning"
@@ -531,7 +531,7 @@ SettingsSection {
 
         SettingsChoiceRow {
             label: qsTr("Show the game log window")
-            description: qsTr("A window with everything the game prints while it runs. Handy when something breaks, noise the rest of the time.")
+            description: qsTr("A window with everything the game prints while it runs. Useful when something breaks.")
             keywords: "console output log crash window"
             store: Settings
             settingKey: "consoleMode"
@@ -553,7 +553,7 @@ SettingsSection {
 
         SettingsSelectRow {
             label: qsTr("Log font")
-            description: qsTr("The typeface of the game log window. Fonts with letters of one width keep its columns straight.")
+            description: qsTr("The font of the game log window. Monospace fonts keep its columns lined up.")
             keywords: "console font typeface monospace log"
             store: pane.more
             settingKey: "consoleFont"
@@ -622,7 +622,7 @@ SettingsSection {
 
         SettingsTextRow {
             label: qsTr("Wrapper")
-            description: qsTr("A program that starts Java in Portal's place and is handed the whole command, such as a profiler or a sandbox.")
+            description: qsTr("A program that Java is started through, such as a profiler or a sandbox. It gets the whole command.")
             keywords: "wrapper command prefix optirun gamemode profiler"
             store: pane.more
             settingKey: "wrapperCommand"
@@ -666,7 +666,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Fix skins and sounds in very old versions")
-            description: qsTr("Minecraft from before 1.6 asks servers that are long gone for skins, capes and sounds. This sends those requests somewhere that still answers.")
+            description: qsTr("Minecraft before 1.6 gets skins, capes and sounds from servers that no longer exist. This sends those requests to a server that still works.")
             keywords: "legacy online fixes old versions skins sounds beta alpha betacraft"
             store: pane.more
             settingKey: "onlineFixes"

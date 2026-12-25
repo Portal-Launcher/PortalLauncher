@@ -74,10 +74,10 @@ Are you sure?</numerusform>
 <context>
     <name>DeleteForGoodDialog</name>
     <message numerus="yes">
-        <source>Delete %Ln instances for good?</source>
+        <source>Permanently delete %Ln instances?</source>
         <translation>
-            <numerusform>Delete %Ln instance for good?</numerusform>
-            <numerusform>Delete %Ln instances for good?</numerusform>
+            <numerusform>Permanently delete %Ln instance?</numerusform>
+            <numerusform>Permanently delete %Ln instances?</numerusform>
         </translation>
     </message>
 </context>
@@ -179,10 +179,10 @@ Are you sure?</numerusform>
 <context>
     <name>DiscoverInstancePicker</name>
     <message numerus="yes">
-        <source>%Ln instances can take it</source>
+        <source>Works with %Ln instances</source>
         <translation>
-            <numerusform>%Ln instance can take it</numerusform>
-            <numerusform>%Ln instances can take it</numerusform>
+            <numerusform>Works with %Ln instance</numerusform>
+            <numerusform>Works with %Ln instances</numerusform>
         </translation>
     </message>
 </context>
@@ -355,10 +355,10 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>(%Ln have an update; Update all on the instance takes them)</source>
+        <source>(%Ln have an update. Use Update all on the instance to get them.)</source>
         <translation>
-            <numerusform>(%Ln has an update; Update all on the instance takes it)</numerusform>
-            <numerusform>(%Ln have an update; Update all on the instance takes them)</numerusform>
+            <numerusform>(%Ln has an update. Use Update all on the instance to get it.)</numerusform>
+            <numerusform>(%Ln have an update. Use Update all on the instance to get them.)</numerusform>
         </translation>
     </message>
 </context>
@@ -372,10 +372,10 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln entries name nothing that can be found and are left out.</source>
+        <source>%Ln entries can&apos;t be found and are skipped.</source>
         <translation>
-            <numerusform>%Ln entry names nothing that can be found and is left out.</numerusform>
-            <numerusform>%Ln entries name nothing that can be found and are left out.</numerusform>
+            <numerusform>%Ln entry can&apos;t be found and is skipped.</numerusform>
+            <numerusform>%Ln entries can&apos;t be found and are skipped.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -383,6 +383,23 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>Add %Ln</numerusform>
             <numerusform>Add %Ln</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FollowsDialog</name>
+    <message numerus="yes">
+        <source>%Ln more are hidden.</source>
+        <translation>
+            <numerusform>%Ln more is hidden.</numerusform>
+            <numerusform>%Ln more are hidden.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln people are hidden.</source>
+        <translation>
+            <numerusform>%Ln person is hidden.</numerusform>
+            <numerusform>%Ln people are hidden.</numerusform>
         </translation>
     </message>
 </context>
@@ -445,16 +462,6 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
-    <name>FriendsPage</name>
-    <message numerus="yes">
-        <source>Find one of %Ln friends, or anybody</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>GameFiles</name>
     <message numerus="yes">
         <source>%Ln more files</source>
@@ -481,10 +488,10 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Propose %Ln changes</source>
+        <source>Suggest %Ln changes</source>
         <translation>
-            <numerusform>Propose %Ln change</numerusform>
-            <numerusform>Propose %Ln changes</numerusform>
+            <numerusform>Suggest %Ln change</numerusform>
+            <numerusform>Suggest %Ln changes</numerusform>
         </translation>
     </message>
 </context>
@@ -770,10 +777,45 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Putting %Ln files in place</source>
+        <source>Installing %Ln files</source>
         <translation>
-            <numerusform>Putting %Ln file in place</numerusform>
-            <numerusform>Putting %Ln files in place</numerusform>
+            <numerusform>Installing %Ln file</numerusform>
+            <numerusform>Installing %Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Update the pack first, because it sets its mods&apos; versions. %Ln more are for mods you added.</source>
+        <translation>
+            <numerusform>Update the pack first, because it sets its mods&apos; versions. %Ln more is for a mod you added.</numerusform>
+            <numerusform>Update the pack first, because it sets its mods&apos; versions. %Ln more are for mods you added.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Checking %Ln files</source>
+        <translation>
+            <numerusform>Checking %Ln file</numerusform>
+            <numerusform>Checking %Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more pinned</source>
+        <translation>
+            <numerusform>%Ln more pinned</numerusform>
+            <numerusform>%Ln more pinned</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln pinned.</source>
+        <translation>
+            <numerusform>%Ln pinned.</numerusform>
+            <numerusform>%Ln pinned.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files aren&apos;t from Modrinth or CurseForge, so Portal can&apos;t check them.</source>
+        <translation>
+            <numerusform>%Ln file isn&apos;t from Modrinth or CurseForge, so Portal can&apos;t check it.</numerusform>
+            <numerusform>%Ln files aren&apos;t from Modrinth or CurseForge, so Portal can&apos;t check them.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -791,45 +833,10 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>The pack sets its mods&apos; versions, so it comes first. %Ln more are for mods you added.</source>
-        <translation>
-            <numerusform>The pack sets its mods&apos; versions, so it comes first. %Ln more update is for a mod you added.</numerusform>
-            <numerusform>The pack sets its mods&apos; versions, so it comes first. %Ln more are for mods you added.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Asking about %Ln files</source>
-        <translation>
-            <numerusform>Asking about %Ln file</numerusform>
-            <numerusform>Asking about %Ln files</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln more held</source>
-        <translation>
-            <numerusform>%Ln more held</numerusform>
-            <numerusform>%Ln more held</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln skipped</source>
         <translation>
             <numerusform>%Ln skipped</numerusform>
             <numerusform>%Ln skipped</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln held at their versions.</source>
-        <translation>
-            <numerusform>%Ln held at its version.</numerusform>
-            <numerusform>%Ln held at their versions.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln files are from neither site and are not looked for.</source>
-        <translation>
-            <numerusform>%Ln file is from neither site and is not looked for.</numerusform>
-            <numerusform>%Ln files are from neither site and are not looked for.</numerusform>
         </translation>
     </message>
 </context>
@@ -843,10 +850,17 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln chosen</source>
+        <source>%Ln selected</source>
         <translation>
-            <numerusform>%Ln chosen</numerusform>
-            <numerusform>%Ln chosen</numerusform>
+            <numerusform>%Ln selected</numerusform>
+            <numerusform>%Ln selected</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to check first</source>
+        <translation>
+            <numerusform>%Ln to check first</numerusform>
+            <numerusform>%Ln to check first</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -854,13 +868,6 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln no longer needed</numerusform>
             <numerusform>%Ln no longer needed</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln worth a look first</source>
-        <translation>
-            <numerusform>%Ln worth a look first</numerusform>
-            <numerusform>%Ln worth a look first</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -956,10 +963,10 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Copy the %Ln chosen lines</source>
+        <source>Copy the %Ln selected lines</source>
         <translation>
-            <numerusform>Copy the chosen line</numerusform>
-            <numerusform>Copy the %Ln chosen lines</numerusform>
+            <numerusform>Copy the selected line</numerusform>
+            <numerusform>Copy the %Ln selected lines</numerusform>
         </translation>
     </message>
 </context>
@@ -970,13 +977,6 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln mod update</numerusform>
             <numerusform>%Ln mod updates</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Update all leaves the %Ln mods held at their versions.</source>
-        <translation>
-            <numerusform>Update all leaves the one mod held at its version.</numerusform>
-            <numerusform>Update all leaves the %Ln mods held at their versions.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1028,6 +1028,13 @@ Are you sure?</numerusform>
             <numerusform>Help changed %Ln things here</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Update all skips the %Ln pinned mods.</source>
+        <translation>
+            <numerusform>Update all skips the pinned mod.</numerusform>
+            <numerusform>Update all skips the %Ln pinned mods.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -1053,10 +1060,10 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Delete %Ln screenshots for good?</source>
+        <source>Permanently delete %Ln screenshots?</source>
         <translation>
-            <numerusform>Delete %Ln screenshot for good?</numerusform>
-            <numerusform>Delete %Ln screenshots for good?</numerusform>
+            <numerusform>Permanently delete %Ln screenshot?</numerusform>
+            <numerusform>Permanently delete %Ln screenshots?</numerusform>
         </translation>
     </message>
 </context>
@@ -1251,10 +1258,10 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without them. Ask %1 for them.</source>
+        <source>%Ln of them aren&apos;t on Modrinth or CurseForge, so Portal can&apos;t download them. You may not get in without them. Ask %1 for them.</source>
         <translation>
-            <numerusform>%Ln of them is on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without it. Ask %1 for it.</numerusform>
-            <numerusform>%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without them. Ask %1 for them.</numerusform>
+            <numerusform>%Ln of them isn&apos;t on Modrinth or CurseForge, so Portal can&apos;t download it. You may not get in without it. Ask %1 for it.</numerusform>
+            <numerusform>%Ln of them aren&apos;t on Modrinth or CurseForge, so Portal can&apos;t download them. You may not get in without them. Ask %1 for them.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1396,6 +1403,13 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
+        <source>%Ln config files are included. Nobody has checked those either.</source>
+        <translation>
+            <numerusform>%Ln config file is included. Nobody has checked that either.</numerusform>
+            <numerusform>%Ln config files are included. Nobody has checked those either.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
         <translation>
             <numerusform>%Ln file of your own is replaced; yours is kept in this instance&apos;s backups folder.</numerusform>
@@ -1414,13 +1428,6 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>This version changes %Ln config file, and nobody else has checked it.</numerusform>
             <numerusform>This version changes %Ln config files, and nobody else has checked them.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln config files come along, which nobody has checked either.</source>
-        <translation>
-            <numerusform>%Ln config file comes along, which nobody has checked either.</numerusform>
-            <numerusform>%Ln config files come along, which nobody has checked either.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1632,10 +1639,10 @@ This may be permanent.</numerusform>
 <context>
     <name>PackCrewDialog</name>
     <message numerus="yes">
-        <source>%Ln changes your friends made since are taken out too.</source>
+        <source>%Ln changes your friends made since then are removed too.</source>
         <translation>
-            <numerusform>%Ln change your friends made since is taken out too.</numerusform>
-            <numerusform>%Ln changes your friends made since are taken out too.</numerusform>
+            <numerusform>%Ln change your friends made since then is removed too.</numerusform>
+            <numerusform>%Ln changes your friends made since then are removed too.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1653,10 +1660,10 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>You changed %Ln things here yourself. They go out in the same version as what you take in.</source>
+        <source>You changed %Ln things here yourself. They&apos;re sent in the same version as the changes you accept.</source>
         <translation>
-            <numerusform>You changed something here yourself. It goes out in the same version as what you take in.</numerusform>
-            <numerusform>You changed %Ln things here yourself. They go out in the same version as what you take in.</numerusform>
+            <numerusform>You changed %Ln thing here yourself. It&apos;s sent in the same version as the changes you accept.</numerusform>
+            <numerusform>You changed %Ln things here yourself. They&apos;re sent in the same version as the changes you accept.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1909,38 +1916,38 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
+        <source>Add %Ln unchecked files?</source>
+        <translation>
+            <numerusform>Add %Ln unchecked file?</numerusform>
+            <numerusform>Add %Ln unchecked files?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>This pack has %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only add them if you trust where the pack came from.</source>
+        <translation>
+            <numerusform>This pack has %Ln file that did not come from Modrinth or CurseForge, so neither site has checked it. Only add it if you trust where the pack came from.</numerusform>
+            <numerusform>This pack has %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only add them if you trust where the pack came from.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln problem will stop the game from starting</numerusform>
+            <numerusform>%Ln problems will stop the game from starting</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal can fix %Ln of them.</numerusform>
+            <numerusform>Portal can fix %Ln of them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln files were missing or damaged and have been downloaded again.</source>
         <translation>
             <numerusform>%Ln file was missing or damaged and has been downloaded again.</numerusform>
             <numerusform>%Ln files were missing or damaged and have been downloaded again.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Put in %Ln files nobody has checked?</source>
-        <translation>
-            <numerusform>Put in %Ln file nobody has checked?</numerusform>
-            <numerusform>Put in %Ln files nobody has checked?</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln things would stop the game before it opens</source>
-        <translation>
-            <numerusform>%Ln thing would stop the game before it opens</numerusform>
-            <numerusform>%Ln things would stop the game before it opens</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can put %Ln of them right by itself.</source>
-        <translation>
-            <numerusform>Portal can put one of them right by itself.</numerusform>
-            <numerusform>Portal can put %Ln of them right by itself.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</source>
-        <translation>
-            <numerusform>This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only put it in if you trust where the pack came from.</numerusform>
-            <numerusform>This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</numerusform>
         </translation>
     </message>
 </context>
@@ -1957,27 +1964,27 @@ This may be permanent.</numerusform>
 <context>
     <name>Portal::PlayMods</name>
     <message numerus="yes">
-        <source>%Ln things would stop the game before it opens</source>
+        <source>%Ln problems will stop the game from starting</source>
         <translation>
-            <numerusform>%Ln thing would stop the game before it opens</numerusform>
-            <numerusform>%Ln things would stop the game before it opens</numerusform>
+            <numerusform>%Ln problem will stop the game from starting</numerusform>
+            <numerusform>%Ln problems will stop the game from starting</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Portal can put %Ln of them right by itself.</source>
+        <source>Portal can fix %Ln of them.</source>
         <translation>
-            <numerusform>Portal can put one of them right by itself.</numerusform>
-            <numerusform>Portal can put %Ln of them right by itself.</numerusform>
+            <numerusform>Portal can fix %Ln of them.</numerusform>
+            <numerusform>Portal can fix %Ln of them.</numerusform>
         </translation>
     </message>
 </context>
 <context>
     <name>Portal::ServerCopies</name>
     <message numerus="yes">
-        <source>Taken out of %n server list(s)</source>
+        <source>Removed from %n server list(s)</source>
         <translation>
-            <numerusform>Taken out of %n server list</numerusform>
-            <numerusform>Taken out of %n server lists</numerusform>
+            <numerusform>Removed from %n server list</numerusform>
+            <numerusform>Removed from %n server lists</numerusform>
         </translation>
     </message>
 </context>
@@ -2038,10 +2045,10 @@ This may be permanent.</numerusform>
 <context>
     <name>Portal::Sharing</name>
     <message numerus="yes">
-        <source>%Ln config files of %1 stayed on this PC</source>
+        <source>%Ln config files of %1 weren&apos;t shared</source>
         <translation>
-            <numerusform>%Ln config file of %1 stayed on this PC</numerusform>
-            <numerusform>%Ln config files of %1 stayed on this PC</numerusform>
+            <numerusform>%Ln config file of %1 wasn&apos;t shared</numerusform>
+            <numerusform>%Ln config files of %1 weren&apos;t shared</numerusform>
         </translation>
     </message>
 </context>
@@ -2058,17 +2065,17 @@ This may be permanent.</numerusform>
 <context>
     <name>Portal::Together</name>
     <message numerus="yes">
-        <source>%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.</source>
+        <source>%n file(s) can&apos;t be downloaded from a site, so they stay on this PC. You can get everything else on another PC.</source>
         <translation>
-            <numerusform>%n file come from no site and stay on this PC. Everything else can be fetched on another PC.</numerusform>
-            <numerusform>%n files come from no site and stay on this PC. Everything else can be fetched on another PC.</numerusform>
+            <numerusform>%n file can&apos;t be downloaded from a site, so they stay on this PC. You can get everything else on another PC.</numerusform>
+            <numerusform>%n files can&apos;t be downloaded from a site, so they stay on this PC. You can get everything else on another PC.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Asked %n of your Minecraft friends</source>
+        <source>Sent requests to %n of your Minecraft friends</source>
         <translation>
-            <numerusform>Asked %n of your Minecraft friends</numerusform>
-            <numerusform>Asked %n of your Minecraft friends</numerusform>
+            <numerusform>Sent a request to %n of your Minecraft friends</numerusform>
+            <numerusform>Sent requests to %n of your Minecraft friends</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2092,20 +2099,20 @@ This may be permanent.</numerusform>
 <context>
     <name>Portal::UpdatesBackend</name>
     <message numerus="yes">
-        <source>%Ln did not; the queue says why. Undo puts the rest back.</source>
+        <source>%Ln failed. See the queue for details. Undo puts the old versions back.</source>
         <translation>
-            <numerusform>%Ln did not; the queue says why. Undo puts the rest back.</numerusform>
-            <numerusform>%Ln did not; the queue says why. Undo puts the rest back.</numerusform>
+            <numerusform>%Ln failed. See the queue for details. Undo puts the old versions back.</numerusform>
+            <numerusform>%Ln failed. See the queue for details. Undo puts the old versions back.</numerusform>
         </translation>
     </message>
 </context>
 <context>
     <name>Portal::WorldMove</name>
     <message numerus="yes">
-        <source>%Ln mods of %1 did not come along</source>
+        <source>%Ln mods of %1 weren&apos;t updated</source>
         <translation>
-            <numerusform>%Ln mod of %1 did not come along</numerusform>
-            <numerusform>%Ln mods of %1 did not come along</numerusform>
+            <numerusform>%Ln mod of %1 wasn&apos;t updated</numerusform>
+            <numerusform>%Ln mods of %1 weren&apos;t updated</numerusform>
         </translation>
     </message>
 </context>
@@ -2189,24 +2196,24 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln files were left alone, because something in them could not be read for certain.</source>
+        <source>%Ln files were skipped, because something in them could not be read.</source>
         <translation>
-            <numerusform>%Ln file was left alone, because something in it could not be read for certain.</numerusform>
-            <numerusform>%Ln files were left alone, because something in them could not be read for certain.</numerusform>
+            <numerusform>%Ln file was skipped, because something in it could not be read.</numerusform>
+            <numerusform>%Ln files were skipped, because something in them could not be read.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln files were left alone, because they are write-protected, linked or only in the cloud.</source>
+        <source>%Ln files were skipped, because they&apos;re write-protected, linked or only in the cloud.</source>
         <translation>
-            <numerusform>%Ln file was left alone, because it is write-protected, linked or only in the cloud.</numerusform>
-            <numerusform>%Ln files were left alone, because they are write-protected, linked or only in the cloud.</numerusform>
+            <numerusform>%Ln file was skipped, because it&apos;s write-protected, linked or only in the cloud.</numerusform>
+            <numerusform>%Ln files were skipped, because they&apos;re write-protected, linked or only in the cloud.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln files could not be written just now and are as they were.</source>
+        <source>%Ln files could not be written and were not changed.</source>
         <translation>
-            <numerusform>%Ln file could not be written just now and is as it was.</numerusform>
-            <numerusform>%Ln files could not be written just now and are as they were.</numerusform>
+            <numerusform>%Ln file could not be written and was not changed.</numerusform>
+            <numerusform>%Ln files could not be written and were not changed.</numerusform>
         </translation>
     </message>
 </context>
@@ -2435,10 +2442,10 @@ Are you sure?</numerusform>
 <context>
     <name>SettingsDriveRow</name>
     <message numerus="yes">
-        <source>Connected as %1. %Ln worlds lie there from this PC, %2.</source>
+        <source>Connected as %1. %Ln worlds from this PC are stored there, %2.</source>
         <translation>
-            <numerusform>Connected as %1. %Ln world lies there from this PC, %2.</numerusform>
-            <numerusform>Connected as %1. %Ln worlds lie there from this PC, %2.</numerusform>
+            <numerusform>Connected as %1. %Ln world from this PC is stored there, %2.</numerusform>
+            <numerusform>Connected as %1. %Ln worlds from this PC are stored there, %2.</numerusform>
         </translation>
     </message>
 </context>
@@ -2502,13 +2509,6 @@ Are you sure?</numerusform>
 <context>
     <name>SettingsPanePortal</name>
     <message numerus="yes">
-        <source>Not carried: %1, and %n more</source>
-        <translation>
-            <numerusform>Not carried: %1, and %n more</numerusform>
-            <numerusform>Not carried: %1, and %n more</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln files</source>
         <translation>
             <numerusform>%Ln file</numerusform>
@@ -2520,6 +2520,13 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln more only on the PC it came from</numerusform>
             <numerusform>%Ln more only on the PC it came from</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Not included: %1, and %n more</source>
+        <translation>
+            <numerusform>Not included: %1, and %n more</numerusform>
+            <numerusform>Not included: %1, and %n more</numerusform>
         </translation>
     </message>
 </context>
@@ -2547,17 +2554,31 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln instances have their games</source>
+        <source>%Ln instances are</source>
         <translation>
-            <numerusform>%Ln instance has its game</numerusform>
-            <numerusform>%Ln instances have their games</numerusform>
+            <numerusform>%Ln instance is</numerusform>
+            <numerusform>%Ln instances are</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.</source>
+        <source>%Ln files were damaged and have been downloaded again for every instance that uses them.</source>
         <translation>
-            <numerusform>%Ln file had gone bad and was fetched again. Every instance that uses it has the good copy now.</numerusform>
-            <numerusform>%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.</numerusform>
+            <numerusform>%Ln file was damaged and has been downloaded again for every instance that uses it.</numerusform>
+            <numerusform>%Ln files were damaged and have been downloaded again for every instance that uses them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Next: %1, if nothing needs them for %Ln more days.</source>
+        <translation>
+            <numerusform>Next: %1, if nothing needs them for %Ln more day.</numerusform>
+            <numerusform>Next: %1, if nothing needs them for %Ln more days.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances can&apos;t be found, maybe because their drive isn&apos;t plugged in. The files they need are kept.</source>
+        <translation>
+            <numerusform>%Ln instance can&apos;t be found, maybe because its drive isn&apos;t plugged in. The files it needs are kept.</numerusform>
+            <numerusform>%Ln instances can&apos;t be found, maybe because their drive isn&apos;t plugged in. The files they need are kept.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2565,20 +2586,6 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln file was written to just now, so nothing was done there. Check again once that is over.</numerusform>
             <numerusform>%Ln files were written to just now, so nothing was done there. Check again once that is over.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Next: %1, after %Ln more days without anything needing them.</source>
-        <translation>
-            <numerusform>Next: %1, after %Ln more day without anything needing them.</numerusform>
-            <numerusform>Next: %1, after %Ln more days without anything needing them.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</source>
-        <translation>
-            <numerusform>%Ln instance is not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</numerusform>
-            <numerusform>%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2896,10 +2903,10 @@ Are you sure?</numerusform>
 <context>
     <name>SharedWorldAsk</name>
     <message numerus="yes">
-        <source>Put %Ln evenings back?</source>
+        <source>Restore %Ln saves?</source>
         <translation>
-            <numerusform>Put %Ln evening back?</numerusform>
-            <numerusform>Put %Ln evenings back?</numerusform>
+            <numerusform>Restore %Ln save?</numerusform>
+            <numerusform>Restore %Ln saves?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2913,20 +2920,20 @@ Are you sure?</numerusform>
 <context>
     <name>SharedWorldDialog</name>
     <message numerus="yes">
-        <source>%Ln evenings, the last %1</source>
+        <source>%Ln saves, the last %1</source>
         <translation>
-            <numerusform>%Ln evening, %1</numerusform>
-            <numerusform>%Ln evenings, the last %1</numerusform>
+            <numerusform>%Ln save, %1</numerusform>
+            <numerusform>%Ln saves, the last %1</numerusform>
         </translation>
     </message>
 </context>
 <context>
     <name>SharedWorldSheets</name>
     <message numerus="yes">
-        <source>Delete %1 with the last evening in %Ln worlds?</source>
+        <source>Delete %1 and the latest save of %Ln worlds?</source>
         <translation>
-            <numerusform>Delete %1 with the last evening in %Ln world?</numerusform>
-            <numerusform>Delete %1 with the last evening in %Ln worlds?</numerusform>
+            <numerusform>Delete %1 and the latest save of %Ln world?</numerusform>
+            <numerusform>Delete %1 and the latest save of %Ln worlds?</numerusform>
         </translation>
     </message>
 </context>
@@ -3047,10 +3054,10 @@ Are you sure?</numerusform>
 <context>
     <name>StatsLife</name>
     <message numerus="yes">
-        <source>None in the %Ln games that say how they ended</source>
+        <source>None in %Ln recorded games</source>
         <translation>
-            <numerusform>None in the %Ln game that says how it ended</numerusform>
-            <numerusform>None in the %Ln games that say how they ended</numerusform>
+            <numerusform>None in %Ln recorded game</numerusform>
+            <numerusform>None in %Ln recorded games</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3434,10 +3441,17 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln stacks you carry are gone</source>
+        <source>%Ln stacks are missing from your inventory</source>
         <translation>
-            <numerusform>%Ln stack you carry is gone</numerusform>
-            <numerusform>%Ln stacks you carry are gone</numerusform>
+            <numerusform>%Ln stack is missing from your inventory</numerusform>
+            <numerusform>%Ln stacks are missing from your inventory</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>It isn&apos;t known whether %Ln mods work with this version</source>
+        <translation>
+            <numerusform>It isn&apos;t known whether %Ln mod works with this version</numerusform>
+            <numerusform>It isn&apos;t known whether %Ln mods work with this version</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3469,13 +3483,6 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Nobody says whether %Ln mods fit this version</source>
-        <translation>
-            <numerusform>Nobody says whether %Ln mod fits this version</numerusform>
-            <numerusform>Nobody says whether %Ln mods fit this version</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln chunks or files of your world could not be read</source>
         <translation>
             <numerusform>%Ln chunk or file of your world could not be read</numerusform>
@@ -3500,10 +3507,24 @@ Are you sure?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln more come along, because they need them.</source>
+        <source>%Ln more are added, because those need them.</source>
         <translation>
-            <numerusform>%Ln more comes along, because they need it.</numerusform>
-            <numerusform>%Ln more come along, because they need them.</numerusform>
+            <numerusform>%Ln more is added, because those need it.</numerusform>
+            <numerusform>%Ln more are added, because those need them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods weren&apos;t updated</source>
+        <translation>
+            <numerusform>%Ln mod wasn&apos;t updated</numerusform>
+            <numerusform>%Ln mods weren&apos;t updated</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>This changes the whole instance, including %Ln other worlds that weren&apos;t tested. The backups are the only way back to %1.</source>
+        <translation>
+            <numerusform>This changes the whole instance, including %Ln other world that wasn&apos;t tested. The backups are the only way back to %1.</numerusform>
+            <numerusform>This changes the whole instance, including %Ln other worlds that weren&apos;t tested. The backups are the only way back to %1.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3511,20 +3532,6 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%1 and %Ln more</numerusform>
             <numerusform>%1 and %Ln more</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods did not come along</source>
-        <translation>
-            <numerusform>%Ln mod did not come along</numerusform>
-            <numerusform>%Ln mods did not come along</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.</source>
-        <translation>
-            <numerusform>Changing for real moves the whole instance, with the %Ln other world in it, which was not tried. The backups are the only way back to %1.</numerusform>
-            <numerusform>Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3538,10 +3545,10 @@ Are you sure?</numerusform>
 <context>
     <name>WorldWords</name>
     <message numerus="yes">
-        <source>%Ln evenings</source>
+        <source>%Ln saves</source>
         <translation>
-            <numerusform>%Ln evening</numerusform>
-            <numerusform>%Ln evenings</numerusform>
+            <numerusform>%Ln save</numerusform>
+            <numerusform>%Ln saves</numerusform>
         </translation>
     </message>
 </context>

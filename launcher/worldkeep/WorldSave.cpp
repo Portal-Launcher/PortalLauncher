@@ -532,7 +532,7 @@ std::expected<Made, QString> makeSave(const QString& world, const QString& saves
             total += file.size;
     }
     if (all > kMostBytes)
-        return std::unexpected(tr("The world is too big to be kept with friends."));
+        return std::unexpected(tr("The world is too big to be shared with friends."));
     QString why;
     if (!roomFor(saves, total, &why))
         return std::unexpected(why);

@@ -311,7 +311,7 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
 
     // The look follows the system while the theme is "system".
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] { applyLook(); });
-    // A language that finishes downloading installs itself; the window has to hear about it too.
+    // A translation somebody is working on installs itself when its file changes; the window has to hear about it too.
     qApp->installEventFilter(this);
     if (TranslationsModel* model = APPLICATION->translations()) {
         connect(model, &QAbstractItemModel::modelReset, this, &Settings::languagesChanged);
@@ -471,11 +471,8 @@ void Settings::setLanguage(const QString& code)
         known = known || entry.toMap().value("code").toString() == code;
     if (!known)
         return;
-    // The same steps as the classic language page: use what is there now, fetch a language that comes from Prism's
-    // translations if it has a newer file, and remember the choice (none, to follow the PC).
+    // Use it now, and remember the choice (none, to follow the PC).
     model->selectLanguage(code);
-    if (!code.isEmpty())
-        model->updateLanguage(code);
     put("Language", code);
     retranslate();
 }
@@ -485,7 +482,7 @@ void Settings::retranslate()
     if (m_engine)
         m_engine->retranslate();
     emit retranslated();
-    // the names in the list are words too ("Same as this PC", "translated")
+    // the names in the list are words too ("Same as this PC")
     emit languagesChanged();
     emit changed();
 }
@@ -503,25 +500,19 @@ QVariantList Settings::languages() const
     TranslationsModel* model = APPLICATION->translations();
     if (!model)
         return list;
-    // First, the choice to follow the PC, named with what that gives now. Then every language: Portal's own as they
-    // are, the rest with how much of Portal they cover, so nobody picks a half-translated window by surprise.
+    // First, the choice to follow the PC, named with what that gives now. Then every language Portal is translated into.
     QString systemName;
     const QVariantList all = model->languageList();
     for (const QVariant& entry : all)
         if (entry.toMap().value("code").toString() == model->systemLanguage())
             systemName = entry.toMap().value("name").toString();
     list.append(QVariantMap{ { "code", QString() },
-                             { "name", tr("Same as this PC (%1)").arg(systemName) },
-                             { "percent", 100 },
-                             { "complete", true } });
+                             { "name", tr("Same as this PC (%1)").arg(systemName) } });
     for (const QVariant& entry : all) {
-        QVariantMap map = entry.toMap();
         // One picked before stays, or the row would show another as picked.
-        if (const QString code = map.value("code").toString(); code != language() && !TranslationsModel::canShow(code))
+        if (const QString code = entry.toMap().value("code").toString(); code != language() && !TranslationsModel::canShow(code))
             continue;
-        if (!map.value("complete").toBool() && map.value("code").toString() != QLatin1String("en_US"))
-            map.insert("name", tr("%1 · %2% translated").arg(map.value("name").toString(), QLocale().toString(map.value("percent").toInt())));
-        list.append(map);
+        list.append(entry);
     }
     return list;
 }
@@ -1475,7 +1466,7 @@ void Settings::restart()
     }
     const QStringList arguments = Restart::arguments(QCoreApplication::arguments(), APPLICATION->dataRoot(), QCoreApplication::applicationPid());
     if (!QProcess::startDetached(Restart::program(), arguments)) {
-        m_app->toast(QStringLiteral("error"), tr("Portal could not start again by itself"), tr("Close it and open it again to use the new settings."));
+        m_app->toast(QStringLiteral("error"), tr("Portal could not restart"), tr("Close it and open it again to use the new settings."));
         return;
     }
     // A turn later: leaving takes the window down, and this was called from inside it.

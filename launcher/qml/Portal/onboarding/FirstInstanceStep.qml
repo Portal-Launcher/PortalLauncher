@@ -19,8 +19,8 @@ SetupStep {
 
     title: qsTr("Your first instance")
     lead: phase === "idle" ? qsTr("Pick one and Portal sets it up now. Each setup like this is called an instance; you can have as many as you like.")
-        : phase === "ready" ? (canPlay ? qsTr("%1 is ready. It is in your library whenever you want it.") : qsTr("%1 is in your library. Sign in from the sidebar when you want to play it.")).arg(chosen ? chosen.name : "")
-        : phase === "failed" ? qsTr("%1 could not be set up. Pick something else, or carry on and try again later.").arg(chosen ? chosen.name : "")
+        : phase === "ready" ? (canPlay ? qsTr("%1 is ready in your library.") : qsTr("%1 is in your library. Sign in from the sidebar when you want to play it.")).arg(chosen ? chosen.name : "")
+        : phase === "failed" ? qsTr("%1 couldn't be set up. Pick something else, or continue and try again later.").arg(chosen ? chosen.name : "")
         : qsTr("Setting up %1. No need to wait here; it finishes on its own.").arg(chosen ? chosen.name : "")
     primaryLabel: canPlay ? qsTr("Play") : qsTr("Continue")
     primaryIcon: canPlay ? "play" : ""
@@ -243,7 +243,7 @@ SetupStep {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, gridBox.width - 40)
-                        text: Setup.packsState === "error" ? qsTr("The pack sites could not be reached. Discover has them once you are online.") : qsTr("Fetching the list")
+                        text: Setup.packsState === "error" ? qsTr("Couldn't load modpacks. You can find them in Discover when you're online.") : qsTr("Fetching the list")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone

@@ -14,8 +14,7 @@ whole. This page says how it fits together and how to add a language from start 
   `pt_PT` finds `pt_BR`, `zh_SG` finds `zh_CN`; Traditional Chinese never falls into Simplified. Only the one file
   that is used is read (about 2 ms), and nothing goes over the network at start.
 - **Settings, Language.** The first entry is "Same as this PC", which is the default: Portal follows the PC's language
-  each time it starts. Below it come the built-in languages, then every language from Prism Launcher's translations with how
-  much of it is done. Picking one of those downloads that one file then, and only then.
+  each time it starts. Below it come the built-in languages and no others: a language can be picked once it is finished.
 - **Website.** A visitor's browser languages send them to the page in their language (`/de/download`). A `lang`
   cookie, set by the language picker in the header, wins over the browser; `?lang=en_US` always shows English (and remembers it).
   Every page lists its other languages with `hreflang`, so search engines show the right one.
@@ -27,7 +26,7 @@ i18n/
   languages.json          every language: which are built in, which the installer and the website speak
   launcher/<code>.ts      the launcher's words, one Qt Linguist file per built-in language
   launcher/en_US.ts       English plural forms only ("1 instance", "2 instances")
-  launcher/status.json    how much of each language is done (written by the tool; Portal shows it in Settings)
+  launcher/status.json    how much of each language is done (written by the tool; Portal offers a language from 90%)
   glossary/<code>.json    the words and style each language uses, for every translator, human or not
 installer/ui/words/<bcp47>.js   the installer's words per language; pick.js chooses one
 tools/i18n/portal_i18n.py       extract, seed, status, check, export, import, add
@@ -66,7 +65,7 @@ The website keeps its own translations in the portal-web repository (`i18n/<code
    of plural forms. `status` must show 100%.
 6. **Build it in.** Set `"launcher": "bundled"` in `languages.json`. The build reads that list: it compiles the
    language's `.qm`, adds Qt's own translations for it, and embeds both. Auto-detection then picks it with no
-   further change. A language is built in only when it is complete; a partial one stays a download in Settings.
+   further change. A language is built in only when it is complete, and only a built-in one can be picked in Settings.
 7. **Installer.** Add `installer/ui/words/<bcp47>.js` (copy `de.js`; every key of `words.js`, the glossary's
    words and the launcher's own names for buttons and pages), add its `<script>` line to `installer/ui/index.html`,
    and set `"installer": true`.

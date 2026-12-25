@@ -302,6 +302,13 @@ void Library::rebuild()
 
     // The list has let go of what was taken away, so there is nothing left to hide.
     m_leaving.intersect(present);
+    m_unsaved.removeIf([this](const std::pair<const QString&, QPointer<SettingsObject>&>& held) {
+        if (m_leaving.contains(held.first))
+            return false;
+        if (held.second)
+            held.second->resumeSave();
+        return true;
+    });
 
     const QList<InstanceItem*> gone = old.values() + replaced;
     // The list said something changed and none of it is anything the interface shows.
@@ -607,7 +614,7 @@ void Library::fetchGameFiles(InstanceItem* item, bool repair, bool quiet)
         return;
     if (item->running() || item->launching()) {
         if (!quiet)
-            say(QStringLiteral("info"), tr("%1 is starting").arg(item->name()), tr("Its files are fetched as part of that."));
+            say(QStringLiteral("info"), tr("%1 is starting").arg(item->name()), tr("Its files will be downloaded as it starts."));
         return;
     }
     // The same rule the launcher has always had: Mojang's files are for people with an account.
@@ -655,7 +662,7 @@ void Library::fetchGameFiles(InstanceItem* item, bool repair, bool quiet)
             return;
         if (ok && repair)
             say(QStringLiteral("success"), replaced > 0 ? tr("%1 is repaired").arg(name) : tr("Nothing to repair"),
-                replaced == 0   ? tr("Every game file of %1 is in one piece.").arg(name)
+                replaced == 0   ? tr("All game files of %1 are fine.").arg(name)
                 : tr("%Ln files were missing or damaged and have been downloaded again.", "", replaced));
         else if (ok)
             say(QStringLiteral("success"), tr("%1 is ready to play").arg(name), tr("Every game file it needs is on this PC."));
@@ -763,6 +770,8 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     // As the list does before it deletes: out of its group first, so a group left empty goes with it.
     APPLICATION->instances()->setInstanceGroup(job.id, QString());
     m_leaving.insert(job.id);
+    instance->settings()->suspendSave();
+    m_unsaved.insert(job.id, instance->settings());
     emit leaving(job.id);
     rebuild();
 

@@ -14,7 +14,7 @@ Dialog {
 
     title: qsTr("Skins from other launchers")
     subtitle: Wardrobe.scanning ? qsTr("Looking through the launchers on this PC.")
-              : Wardrobe.found.length === 0 ? qsTr("No other launcher on this PC has saved skins. Portal looks in the Minecraft Launcher, Prism Launcher and its relatives, and ATLauncher.")
+              : Wardrobe.found.length === 0 ? qsTr("No other launcher on this PC has saved skins. Portal looks in the Minecraft Launcher, Prism Launcher and similar launchers, and ATLauncher.")
               : fresh.length === 0 ? qsTr("Every skin they have is in your wardrobe already.")
               : qsTr("Pick the ones to copy into your wardrobe. Nothing in the other launcher changes.")
 

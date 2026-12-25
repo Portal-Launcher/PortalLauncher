@@ -94,7 +94,7 @@ InstancePanel {
                 iconName: "rocket"
                 label: qsTr("Usual time to start")
                 value: life.seconds(life.facts.usualLaunch || 0)
-                detail: life.launchTrend <= -0.1 ? qsTr("Quicker than it was") : life.launchTrend >= 0.1 ? qsTr("Slower than it was") : qsTr("Steady")
+                detail: life.launchTrend <= -0.1 ? qsTr("Faster than before") : life.launchTrend >= 0.1 ? qsTr("Slower than before") : qsTr("No change")
                 detailTone: life.launchTrend <= -0.1 ? Theme.positive : life.launchTrend >= 0.1 ? Theme.warning : Theme.textDim
                 detailIcon: life.launchTrend <= -0.1 ? "trending-down" : life.launchTrend >= 0.1 ? "trending-up" : ""
             }
@@ -143,10 +143,10 @@ InstancePanel {
             iconName: "heart-pulse"
             label: qsTr("Crashes")
             value: Words.whole(life.play.crashes || 0)
-            detail: (life.play.crashes || 0) === 0 ? qsTr("None in the %Ln games that say how they ended", "", life.noted)
-                  : life.play.recovered >= life.play.crashes ? qsTr("A clean game came after each")
-                  : life.play.recovered > 0 ? qsTr("A clean game came after %1 of %2").arg(life.play.recovered).arg(life.play.crashes)
-                  : qsTr("No clean game since")
+            detail: (life.play.crashes || 0) === 0 ? qsTr("None in %Ln recorded games", "", life.noted)
+                  : life.play.recovered >= life.play.crashes ? qsTr("The game ran normally after each one")
+                  : life.play.recovered > 0 ? qsTr("The game ran normally after %1 of %2").arg(life.play.recovered).arg(life.play.crashes)
+                  : qsTr("The game hasn't run normally since")
             detailTone: (life.play.crashes || 0) === 0 || life.play.recovered >= life.play.crashes ? Theme.positive : life.play.recovered > 0 ? Theme.textDim : Theme.warning
             detailIcon: (life.play.crashes || 0) === 0 || life.play.recovered >= life.play.crashes ? "check" : ""
         }

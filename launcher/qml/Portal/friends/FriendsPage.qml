@@ -35,16 +35,6 @@ Item {
     onCompactChanged: Library.setPref("friends.compact", compact)
     readonly property int columns: compact ? (listWidth >= 640 ? 2 : 1) : Math.max(2, Math.floor((listWidth + 20) / 166))
     readonly property int cellHeight: compact ? 62 : 178
-    // Who is up for a game, by id: the pack they named, or a blank.
-    readonly property var ups: {
-        const out = {}
-        const now = Date.now()
-        for (const f of Friends.all) {
-            if ((f.upUntil || 0) > now && f.presence !== "offline" && f.presence !== "playing")
-                out[f.userId] = f.upGame || " "
-        }
-        return out
-    }
     // The column beside the friends: what they did, or what you share with them. What waits for an answer is above both.
     property string side: "lately"
     // Where each group starts, for the column a friend stands in, and the pack the big card is an invite to.
@@ -474,7 +464,7 @@ Item {
     function setBell(friend, on) {
         Friends.notes.setBell(friend.userId, on)
         if (on)
-            App.toast("info", qsTr("You will hear when %1's world is open to you").arg(friend.name), qsTr("Not while you are in a game yourself."))
+            App.toast("info", qsTr("You'll be told when you can join %1's world").arg(friend.name), qsTr("Not while you're in a game yourself."))
     }
 
     FriendNotesDialog {
@@ -560,7 +550,7 @@ Item {
     function sendInvite(pack, friend) {
         Sharing.invite(pack, [friend.userId])
         App.toast("success", qsTr("Invited %1 to %2").arg(friend.name).arg(pack.name),
-                  page.portal ? qsTr("It shows in their Portal, and waits there if they are away.") : qsTr("They get a notification on Modrinth."))
+                  page.portal ? qsTr("They'll see it in Portal the next time they're online.") : qsTr("They get a notification on Modrinth."))
     }
 
     SharePrivateAsk {
@@ -573,7 +563,7 @@ Item {
         property var friend: null
 
         title: friend ? qsTr("Remove %1 from your friends?").arg(friend.name) : ""
-        subtitle: qsTr("You stop seeing each other online. Packs you share with them stay shared. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
+        subtitle: qsTr("You stop seeing each other online. Packs you share with them stay shared. You can undo this in the message that appears. After that, you have to send a new request.")
         actions: [
             Button {
                 text: qsTr("Cancel")
@@ -598,7 +588,7 @@ Item {
         property var friend: null
 
         title: friend ? qsTr("Block %1?").arg(friend.name) : ""
-        subtitle: qsTr("They come off your friends list and can no longer send you requests, see when you are online or ask to join your world. They are not told. You can undo it in Settings, under Account.")
+        subtitle: qsTr("They're removed from your friends list and can't send you requests, see when you're online or ask to join your world. They aren't told. You can undo it in Settings, under Account.")
         actions: [
             Button {
                 text: qsTr("Cancel")
@@ -794,44 +784,6 @@ Item {
             }
         }
 
-        // Said here, seen by friends in their own Friends page until it ends.
-        Button {
-            id: upButton
-            objectName: "upForGame"
-            visible: Friends.signedIn && Friends.social && page.portal && page.hasFriends && !((Friends.myUp.until || 0) > Date.now()) && Library.running.length === 0
-            x: page.railX
-            y: 28
-            iconName: "hand"
-            text: qsTr("Up for a game?")
-            tip: qsTr("Your friends see it until you play, or for 12 hours")
-            onClicked: upMenu.popup(upButton, 0, upButton.height + 6)
-
-            LazyMenu {
-                id: upMenu
-                menu: Menu {
-                    id: upList
-                    MenuItem {
-                        objectName: "upAny"
-                        text: qsTr("Any game")
-                        iconName: "hand"
-                        onTriggered: Friends.sayUp(true)
-                    }
-                    MenuSeparator { visible: Library.count > 0; height: visible ? implicitHeight : 0 }
-                    Instantiator {
-                        model: Library.all.slice().sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 6)
-                        delegate: MenuItem {
-                            required property var modelData
-                            text: Social.clip(modelData.name, 34)
-                            iconName: "gamepad-2"
-                            onTriggered: Friends.sayUp(true, modelData.instanceId)
-                        }
-                        onObjectAdded: (index, object) => upList.insertItem(index + 2, object)
-                        onObjectRemoved: (index, object) => upList.removeItem(object)
-                    }
-                }
-            }
-        }
-
         // Ends where every row action in the list ends, level with the filter.
         Button {
             id: addButton
@@ -852,14 +804,30 @@ Item {
             }
         }
 
+        // Anybody who plays Minecraft, on Portal or not: their skin, cape and the names Portal has seen.
+        Button {
+            id: findButton
+            objectName: "findPlayerButton"
+            readonly property bool words: page.listWidth >= 760
+            visible: Friends.signedIn
+            x: (addButton.visible ? addButton.x - 8 : page.gutter + page.listWidth) - width
+            y: addButton.visible ? addButton.y : 22
+            size: page.oneLine ? "lg" : "md"
+            iconName: "user-search"
+            text: words || !addButton.visible ? qsTr("Find a player") : ""
+            tip: words || !addButton.visible ? "" : qsTr("Find a player")
+            Accessible.name: qsTr("Find a player")
+            onClicked: People.findPlayer()
+        }
+
         IconButton {
             id: compactButton
             objectName: "friendsCompact"
             visible: addButton.visible
-            x: addButton.x - width - 8
+            x: findButton.x - width - 8
             anchors.verticalCenter: addButton.verticalCenter
             iconName: page.compact ? "layout-grid" : "layout-list"
-            tip: page.compact ? qsTr("Show friends as people") : qsTr("Show friends in lines")
+            tip: page.compact ? qsTr("Show friends as cards") : qsTr("Show friends as a list")
             onClicked: page.compact = !page.compact
         }
 
@@ -873,7 +841,7 @@ Item {
             y: page.oneLine ? 22 : 86
             width: compactButton.x - x - 8
             // How many there are, said where it is of use.
-            placeholderText: Friends.count > 1 ? qsTr("Find one of %Ln friends, or anybody", "", Friends.count) : qsTr("Find a friend, or anybody")
+            placeholderText: qsTr("Search friends or any player")
             Keys.onDownPressed: {
                 list.forceActiveFocus()
                 list.currentIndex = Math.min(1, list.count - 1)
@@ -1255,7 +1223,6 @@ Item {
                 FriendRow {
                     objectName: "friend-" + slot.userId
                     grouped: true
-                    up: page.ups[slot.userId] || ""
                     primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
@@ -1301,7 +1268,6 @@ Item {
                 FriendTile {
                     objectName: "friend-" + slot.userId
                     grouped: true
-                    up: page.ups[slot.userId] || ""
                     primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
@@ -1361,11 +1327,11 @@ Item {
         anchors.bottom: parent.bottom
         width: page.listWidth
         quiet: true
-        title: search.text.length === 0 ? qsTr("Nobody here right now") : view.label.length > 0 ? qsTr("Nobody here matches \"%1\"").arg(search.text) : qsTr("Nobody matches \"%1\"").arg(search.text)
+        title: search.text.length === 0 ? qsTr("No friends to show") : view.label.length > 0 ? qsTr("No friends here match \"%1\"").arg(search.text) : qsTr("No friends match \"%1\"").arg(search.text)
         readonly property string typed: search.text.trim()
         readonly property bool stranger: page.portal && view.label.length === 0 && /^[A-Za-z0-9_]{3,16}$/.test(typed)
         id: nobody
-        detail: view.label.length > 0 ? qsTr("Only part of your friends is shown.") : stranger ? qsTr("Not one of your friends. Is that somebody's Minecraft name?") : qsTr("Check the spelling, or search by the pack someone is playing.")
+        detail: view.label.length > 0 ? qsTr("Only some of your friends are shown.") : stranger ? qsTr("If this is someone's Minecraft name, you can look them up.") : qsTr("Check the spelling, or search by the pack someone is playing.")
 
         Button {
             objectName: "searchLookUp"
@@ -1452,7 +1418,7 @@ Item {
         width: page.listWidth
         iconName: "cloud-off"
         title: qsTr("Portal can't be reached")
-        detail: qsTr("It can be your connection, or Portal itself. Your friends are still your friends. They show up here by themselves as soon as it answers, and your games keep working.")
+        detail: qsTr("It could be your connection or Portal's servers. Your friends show up again when Portal answers, and your games keep working.")
 
         Button {
             objectName: "friendsRetry"
@@ -1558,11 +1524,6 @@ Item {
                 onOpened: (id, name) => page.navigate("person", { id: id, name: name })
             }
 
-            UpForGame {
-                objectName: "upForGameCards"
-                width: railColumn.width
-            }
-
             Item { width: 1; height: 6; visible: sideTabs.visible && sideTabs.y > 40 }
             Tabs {
                 id: sideTabs
@@ -1570,7 +1531,7 @@ Item {
                 readonly property int sharedCount: Sharing.packs.length + SharedWorlds.ids.length
                 visible: page.portal && page.hasFriends
                 width: railColumn.width
-                tabs: [{ key: "lately", label: qsTr("Lately") }, sharedCount > 0 ? { key: "shared", label: qsTr("Shared with friends"), count: sharedCount } : { key: "shared", label: qsTr("Shared with friends") }]
+                tabs: [{ key: "lately", label: qsTr("Recent activity") }, sharedCount > 0 ? { key: "shared", label: qsTr("Shared with friends"), count: sharedCount } : { key: "shared", label: qsTr("Shared with friends") }]
                 current: page.side
                 onPicked: key => page.side = key
             }
@@ -1591,7 +1552,7 @@ Item {
                 SectionHeading {
                     anchors.bottom: parent.bottom
                     width: parent.width
-                    title: qsTr("Worlds you keep going")
+                    title: qsTr("Shared worlds")
                     count: SharedWorlds.ids.length
                 }
             }
@@ -1631,7 +1592,7 @@ Item {
                 }
                 Label {
                     width: parent.width
-                    text: qsTr("Not on Portal yet. They join your friends here by themselves when they sign in to Portal.")
+                    text: qsTr("Not on Portal yet. They're added to your friends when they sign in to Portal.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -1781,7 +1742,7 @@ Item {
                         }
                         Label {
                             width: parent.width
-                            text: qsTr("The file that says which shared pack this is got damaged, so it gets no updates. The instance and your worlds are fine. Let go of the pack to share it again, or to join again with a new invite.")
+                            text: qsTr("The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.")
                             role: "small"
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
@@ -1790,7 +1751,7 @@ Item {
                         }
                         Button {
                             size: "sm"
-                            text: qsTr("Let go of the pack")
+                            text: qsTr("Unlink the pack")
                             onClicked: Sharing.forget(damaged.modelData.instanceId)
                         }
                     }
@@ -1813,7 +1774,7 @@ Item {
 
                     Label {
                         width: parent.width
-                        text: Library.count > 0 ? qsTr("Share an instance and friends get the same mods you have. When you change something, their copy follows.")
+                        text: Library.count > 0 ? qsTr("Share an instance and friends get the same mods you have. When you change something, they get the update.")
                                                 : qsTr("Once you have an instance, share it here and friends get the same mods you have.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
@@ -1957,15 +1918,15 @@ Item {
              : qsTr("Your Portal account is switched off")
         detail: !page.portal ? (Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
                                                   : qsTr("Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too."))
-              : Together.state === "noAccount" ? qsTr("Friends on Portal go by their Minecraft names. Sign in with Microsoft and yours is set up by itself: no second account, no password.")
-              : Together.state === "connecting" ? qsTr("Showing Portal that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.")
-              : Together.state === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Portal uses it to know who you are, so friends come back as soon as you are signed in.")
+              : Together.state === "noAccount" ? qsTr("Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.")
+              : Together.state === "connecting" ? qsTr("Confirming that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.")
+              : Together.state === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in expired. Sign in again to see your friends.")
               // Down for everyone, not only here (the status page says so): nothing on this PC needs fixing.
-              : Together.state === "failed" && Together.downForAll === "portal" ? qsTr("It isn't your PC or your connection: Portal's own service isn't answering anyone right now. Friends come back by themselves as soon as it does, and your games keep working.")
-              : Together.state === "failed" && Together.downForAll === "minecraft" ? qsTr("Microsoft's sign-in isn't answering anyone right now, so Portal can't tell who you are yet. Nothing on this PC needs fixing, and Portal tries again by itself.")
+              : Together.state === "failed" && Together.downForAll === "portal" ? qsTr("Portal's servers are down, so it isn't your PC or your connection. Your friends come back when the servers do, and your games keep working.")
+              : Together.state === "failed" && Together.downForAll === "minecraft" ? qsTr("Microsoft's sign-in is down, so Portal can't sign you in yet. Nothing on this PC needs fixing, and Portal keeps trying.")
               : Together.state === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Check your connection, then try again."))
-              : !Together.introduced ? qsTr("Add friends by their Minecraft names, see what they play and join each other's worlds, with no second account. Switching it on sends your Minecraft name and ID to Portal's service, and keeps the launcher settings that are about you there for your next PC. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.")
-              : qsTr("Friends, playing in each other's worlds, and what follows you to another PC all use it. Switch it on and you are signed in with your Minecraft account.")
+              : !Together.introduced ? qsTr("Add friends by their Minecraft names, see what they play and join each other's worlds. Switching it on sends your Minecraft name and ID to Portal's service, and saves your personal launcher settings there for your other PCs. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.")
+              : qsTr("You need it for friends, joining each other's worlds and syncing to your other PCs. Switch it on to sign in with your Minecraft account.")
 
         Button {
             objectName: "portalSignIn"
@@ -1980,7 +1941,7 @@ Item {
             text: Together.state === "noAccount" ? qsTr("Add an account") : Together.outdated ? qsTr("Check for updates") : Together.accountStale ? qsTr("Sign in again")
                 : downForAll ? qsTr("See Portal's status")
                 : Together.state === "failed" ? qsTr("Try again")
-                : Together.state === "connecting" ? qsTr("Signing in") : qsTr("Switch on")
+                : Together.state === "connecting" ? qsTr("Signing in") : qsTr("Turn on")
             onClicked: {
                 if (Together.outdated)
                     Settings.checkForUpdates()

@@ -83,9 +83,6 @@ void Person::readPresence(const QJsonObject& from)
            : may == QLatin1String("open")         ? Join::Open
            : may == QLatin1String("ask")          ? Join::Ask
                                                   : Join::No;
-    const QJsonObject up = state == State::Offline ? QJsonObject() : from.value(QStringLiteral("up")).toObject();
-    upUntil = number(up, "until");
-    upGame = Game::read(up.value(QStringLiteral("game")).toObject());
 }
 
 Person Person::read(const QJsonObject& from)

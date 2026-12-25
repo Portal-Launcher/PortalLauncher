@@ -77,7 +77,6 @@ void LanguageSelectionWidget::languageRowChanged(const QModelIndex& current, con
     auto* translations = APPLICATION->translations();
     QString key = translations->data(current, Qt::UserRole).toString();
     translations->selectLanguage(key);
-    translations->updateLanguage(key);
 }
 
 void LanguageSelectionWidget::languageSettingChanged(const Setting& /*unused*/, const QVariant& /*unused*/)

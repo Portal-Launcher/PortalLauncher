@@ -86,8 +86,8 @@ Item {
         Fact {
             width: step.cellWidth
             iconName: "link"
-            title: !step.manifest ? "" : step.reading ? qsTr("Reading the instance") : step.broken ? qsTr("Could not ask Modrinth") : step.hasMods ? qsTr("%1 of %2 mods come from Modrinth").arg(step.manifest.modrinthCount).arg(step.manifest.modCount) : qsTr("No mods in this instance")
-            detail: !step.manifest ? "" : step.reading ? qsTr("Checking every mod against Modrinth. Nothing is uploaded yet.") : step.broken ? qsTr("Without that, the launcher cannot tell which mods need uploading.") : step.hasMods ? qsTr("Friends download those from Modrinth. They are not uploaded.") : qsTr("Friends get Minecraft %1 set up the way you have it.").arg(step.manifest.instance.mcVersion)
+            title: !step.manifest ? "" : step.reading ? qsTr("Reading the instance") : step.broken ? qsTr("Couldn't check with Modrinth") : step.hasMods ? qsTr("%1 of %2 mods come from Modrinth").arg(step.manifest.modrinthCount).arg(step.manifest.modCount) : qsTr("No mods in this instance")
+            detail: !step.manifest ? "" : step.reading ? qsTr("Checking every mod against Modrinth. Nothing is uploaded yet.") : step.broken ? qsTr("Portal needs this to know which mods to upload.") : step.hasMods ? qsTr("Friends download those from Modrinth. They are not uploaded.") : qsTr("Friends get Minecraft %1 set up the way you have it.").arg(step.manifest.instance.mcVersion)
         }
         // Says nothing about uploads until the mods have been checked: before that a 0 here
         // would claim everything is on Modrinth when nothing has been asked yet.
@@ -112,7 +112,7 @@ Item {
             iconName: "shrink"
             tone: step.manifest && step.manifest.shrinkPacks ? Theme.accentText : Theme.textMuted
             title: !step.manifest ? "" : step.manifest.shrinkPacks ? qsTr("Resource packs are shrunk first") : qsTr("Resource packs are sent as they are")
-            detail: !step.manifest ? "" : step.manifest.shrinkPacks ? qsTr("%1 before shrinking. They look the same in game.").arg(Social.bytes(step.manifest.packBytes)) : qsTr("%1 as they are.").arg(Social.bytes(step.manifest.packBytes))
+            detail: !step.manifest ? "" : step.manifest.shrinkPacks ? qsTr("%1 before shrinking. They look the same in game.").arg(Social.bytes(step.manifest.packBytes)) : qsTr("%1 in total.").arg(Social.bytes(step.manifest.packBytes))
 
             Switch {
                 objectName: "shrinkSwitch"

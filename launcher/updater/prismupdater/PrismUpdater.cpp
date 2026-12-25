@@ -1081,7 +1081,7 @@ bool PrismUpdaterApp::updateAppImage(const GitHubRelease& release)
     if (const QString appDir = qEnvironmentVariable("APPDIR"); !QFileInfo(tool).isFile() && !appDir.isEmpty())
         tool = FS::PathCombine(appDir, "bin", "appimageupdatetool.AppImage");
 
-    QProgressDialog dialog(tr("Getting Portal %1").arg(release.tag_name), tr("Cancel"), 0, 100);
+    QProgressDialog dialog(tr("Downloading Portal %1").arg(release.tag_name), tr("Cancel"), 0, 100);
     dialog.setWindowTitle(tr("Updating Portal"));
     dialog.setMinimumWidth(420);
     dialog.setMinimumDuration(0);

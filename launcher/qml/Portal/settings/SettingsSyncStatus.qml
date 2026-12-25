@@ -78,8 +78,8 @@ Panel {
                         : block.sourceGone ? qsTr("The instance to copy from is gone")
                         : !block.source ? qsTr("Nothing to copy from yet")
                         : block.waiting > 0 ? qsTr("%1 in %2").arg(qsTr("%Ln settings differ", "", block.waiting)).arg(qsTr("%Ln instances", "", block.waitingInstances))
-                        : block.held > 0 ? qsTr("Everything else is in step")
-                        : qsTr("Everything is in step")
+                        : block.held > 0 ? qsTr("Everything else is in sync")
+                        : qsTr("Everything is in sync")
                     role: "title"
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -90,7 +90,7 @@ Panel {
                         : block.checking ? qsTr("Reading the settings of every instance that takes part.")
                         : block.sourceGone ? qsTr("Nothing is copied until you choose another one below.")
                         : !block.source ? qsTr("Play an instance once and Portal has settings to copy to the others.")
-                        : block.waiting === 0 && block.held > 0 ? qsTr("%1 left as you have them, because you skipped or undid them. Review changes to tick any of them again.").arg(qsTr("%Ln settings are", "", block.held))
+                        : block.waiting === 0 && block.held > 0 ? qsTr("%1 not changed, because you skipped or undid them. Choose Review changes to select them again.").arg(qsTr("%Ln settings are", "", block.held))
                         : block.waiting === 0 ? qsTr("Every instance that takes part has the same settings in the categories below.")
                         : block.first ? qsTr("A first sync copies them from %1. Nothing is copied until you have looked through the list.").arg(block.source.name)
                         : SettingsSync.rule === "fixed" ? qsTr("The next sync copies them from %1, the instance you chose.").arg(block.source.name)
@@ -123,7 +123,7 @@ Panel {
                     variant: "primary"
                     iconName: "refresh-cw"
                     text: qsTr("Sync now")
-                    tip: qsTr("Copies every ticked change in the list. You can undo it afterwards.")
+                    tip: qsTr("Copies every selected change in the list. You can undo it afterwards.")
                     onClicked: SettingsSync.syncNow()
                 }
                 Button {

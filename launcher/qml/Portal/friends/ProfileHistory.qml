@@ -86,7 +86,7 @@ Column {
                     text: {
                         const n = nameRow.modelData
                         if (!n.dated)
-                            return qsTr("Linked by you, no date kept")
+                            return qsTr("Linked by you, date unknown")
                         const when = Social.stretch(n.first, n.last)
                         // A usercache only says roughly when the game last saw the name.
                         if (n.how === "usercache")
@@ -102,7 +102,7 @@ Column {
         visible: history.unseenChange
         width: parent.width
         topPadding: 8
-        text: history.before ? qsTr("Changed from %1 between %2 and %3, while Portal was not looking.").arg(history.before.name)
+        text: history.before ? qsTr("Changed from %1 between %2 and %3.").arg(history.before.name)
                                 .arg(Social.day(history.before.last)).arg(Social.day(history.current.first)) : ""
         role: "small"
         color: Theme.accentText
@@ -114,8 +114,8 @@ Column {
         width: parent.width
         topPadding: 8
         text: history.names.length === 0
-              ? qsTr("No name seen yet. Mojang no longer tells anyone a player's old names, so Portal keeps each one it sees from now on.")
-              : qsTr("Only one name so far. Mojang no longer tells anyone a player's old names, so Portal keeps each new one it sees from %1.")
+              ? qsTr("No names seen yet. Mojang doesn't share old names, so Portal saves each one it sees from now on.")
+              : qsTr("Only one name so far. Mojang doesn't share old names, so Portal saves each new one it sees from %1.")
                 .arg(history.since.length > 0 ? history.since : qsTr("today"))
         role: "small"
         color: Theme.textDim
@@ -160,9 +160,9 @@ Column {
         width: parent.width
         topPadding: history.skins.length > 0 ? 10 : 0
         text: history.skins.length === 0
-              ? qsTr("No skin seen yet. Each one Portal sees on %1 is kept here, from the day it first sees it.").arg(history.who)
+              ? qsTr("No skins seen yet. Skins Portal sees on %1 are saved here.").arg(history.who)
               : history.skins.length === 1
-                ? qsTr("One skin so far. When %1 changes it, the new one is added here and this one stays.").arg(history.who)
+                ? qsTr("One skin so far. When %1 changes it, the new one is added here.").arg(history.who)
                 : qsTr("Select one to see it on the figure.")
         role: "small"
         color: Theme.textDim
@@ -203,12 +203,12 @@ Column {
         topPadding: history.capes.length > 0 ? 10 : 0
         text: {
             if (!history.player || !history.player.capeKnown)
-                return qsTr("Portal has not looked at their back yet.")
+                return qsTr("Portal hasn't checked for capes yet.")
             if (history.capes.length === 0)
-                return qsTr("No cape seen on %1 yet. Mojang only says what a player wears now, not which capes they own.").arg(history.who)
+                return qsTr("No capes seen on %1 yet. Mojang only shows the cape a player is wearing, not all the capes they own.").arg(history.who)
             if (history.player.cape.key === undefined)
-                return qsTr("Nothing on their back right now. Mojang only says what a player wears now, not which capes they own.")
-            return qsTr("Mojang only says what a player wears now, not which capes they own.")
+                return qsTr("Not wearing a cape right now. Mojang only shows the cape a player is wearing, not all the capes they own.")
+            return qsTr("Mojang only shows the cape a player is wearing, not all the capes they own.")
         }
         role: "small"
         color: Theme.textDim
