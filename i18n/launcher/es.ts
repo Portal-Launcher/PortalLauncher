@@ -30168,6 +30168,18 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Ten un mod o un pack en Modrinth con más de 10 000 descargas, conecta esa cuenta y pulsa Comprobar.</translation>
     </message>
     <message>
+        <source>Christmas 2026</source>
+        <translation>Navidad 2026</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day 2026.</source>
+        <translation>Abrió Portal el día de Navidad de 2026.</translation>
+    </message>
+    <message>
+        <source>For everyone who opened Portal on December 25, 2026.</source>
+        <translation>Para quienes abrieron Portal el 25 de diciembre de 2026.</translation>
+    </message>
+    <message>
         <source>Contributor</source>
         <translation>Colaboración</translation>
     </message>
@@ -46754,6 +46766,14 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.</source>
         <translation>Las cosas aparecen en su sitio en vez de deslizarse y desvanecerse. Es más cómodo para la vista y exige menos a las tarjetas gráficas lentas.</translation>
+    </message>
+    <message>
+        <source>Snow on Home</source>
+        <translation>Nieve en Inicio</translation>
+    </message>
+    <message>
+        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
+        <translation>Nieva en Inicio hasta el 15 de enero. Pasa el puntero por la nieve para apartarla. «Reducir movimiento» también la desactiva.</translation>
     </message>
     <message>
         <source>Using %1</source>

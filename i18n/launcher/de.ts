@@ -30168,6 +30168,18 @@ Bist du sicher?</translation>
         <translation>Hab auf Modrinth einen Mod oder ein Paket mit mehr als 10.000 Downloads, verbinde das Konto und klicke auf „Prüfen“.</translation>
     </message>
     <message>
+        <source>Christmas 2026</source>
+        <translation>Weihnachten 2026</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day 2026.</source>
+        <translation>Hat Portal am 25. Dezember 2026 geöffnet.</translation>
+    </message>
+    <message>
+        <source>For everyone who opened Portal on December 25, 2026.</source>
+        <translation>Für alle, die Portal am 25. Dezember 2026 geöffnet haben.</translation>
+    </message>
+    <message>
         <source>Contributor</source>
         <translation>Mitwirkender</translation>
     </message>
@@ -46754,6 +46766,14 @@ Bist du sicher?</numerusform>
     <message>
         <source>Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.</source>
         <translation>Dinge erscheinen direkt, statt zu gleiten und einzublenden. Schont die Augen und schwache Grafikchips.</translation>
+    </message>
+    <message>
+        <source>Snow on Home</source>
+        <translation>Schnee auf der Startseite</translation>
+    </message>
+    <message>
+        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
+        <translation>Bis zum 15. Januar schneit es auf der Startseite. Beweg den Mauszeiger durch den Schnee, um ihn wegzuräumen. „Bewegung reduzieren“ schaltet ihn ebenfalls aus.</translation>
     </message>
     <message>
         <source>Using %1</source>

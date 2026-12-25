@@ -30383,6 +30383,18 @@ Are you sure?</source>
         <translation>Подключите учётную запись Modrinth, где у вашего мода или сборки больше 10&#xa0;000 загрузок, и нажмите «Проверить».</translation>
     </message>
     <message>
+        <source>Christmas 2026</source>
+        <translation>Рождество 2026</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day 2026.</source>
+        <translation>Запуск Portal 25 декабря 2026 года.</translation>
+    </message>
+    <message>
+        <source>For everyone who opened Portal on December 25, 2026.</source>
+        <translation>Для всех, кто открыл Portal 25 декабря 2026 года.</translation>
+    </message>
+    <message>
         <source>Contributor</source>
         <translation>Участник проекта</translation>
     </message>
@@ -47072,6 +47084,14 @@ Are you sure?</source>
     <message>
         <source>Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.</source>
         <translation>Элементы появляются на месте, без сдвигов и затуханий. Легче для глаз и для слабых видеокарт.</translation>
+    </message>
+    <message>
+        <source>Snow on Home</source>
+        <translation>Снег на главной</translation>
+    </message>
+    <message>
+        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
+        <translation>До 15 января на главной идёт снег. Проведите по нему указателем, чтобы его расчистить. «Меньше анимации» тоже отключает снег.</translation>
     </message>
     <message>
         <source>Using %1</source>

@@ -30168,6 +30168,18 @@ Tem certeza?</translation>
         <translation>Tenha um mod ou pack no Modrinth com mais de 10.000 downloads, conecte essa conta e clique em Verificar.</translation>
     </message>
     <message>
+        <source>Christmas 2026</source>
+        <translation>Natal de 2026</translation>
+    </message>
+    <message>
+        <source>Opened Portal on Christmas Day 2026.</source>
+        <translation>Abriu o Portal no Natal de 2026.</translation>
+    </message>
+    <message>
+        <source>For everyone who opened Portal on December 25, 2026.</source>
+        <translation>Para todos que abriram o Portal em 25 de dezembro de 2026.</translation>
+    </message>
+    <message>
         <source>Contributor</source>
         <translation>Colaboração</translation>
     </message>
@@ -46754,6 +46766,14 @@ Tem certeza?</numerusform>
     <message>
         <source>Things appear in place instead of sliding and fading. Easier on the eyes, and on slow graphics chips.</source>
         <translation>As coisas aparecem direto no lugar, sem deslizar nem esmaecer. É mais confortável para os olhos e mais leve para placas de vídeo fracas.</translation>
+    </message>
+    <message>
+        <source>Snow on Home</source>
+        <translation>Neve no Início</translation>
+    </message>
+    <message>
+        <source>It snows on Home until January 15. Move the pointer through the snow to clear it. Reduce motion turns it off too.</source>
+        <translation>Neva no Início até 15 de janeiro. Passe o ponteiro pela neve para limpá-la. “Reduzir movimento” também a desativa.</translation>
     </message>
     <message>
         <source>Using %1</source>
