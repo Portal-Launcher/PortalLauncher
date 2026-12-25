@@ -165,8 +165,6 @@ FocusScope {
     onSeenAsChanged: place = "overview"
     readonly property bool first: place === "overview" || editing
     readonly property string stagePicture: banner.picture
-    // Up for a game, as friends see it.
-    readonly property bool up: friend !== null && (friend.upUntil || 0) > Date.now() && friend.presence !== "offline" && friend.presence !== "playing"
 
     // From Lately: that one skin on their stage.
     property string lookAsked: ""
@@ -319,7 +317,7 @@ FocusScope {
         function onMovementStarted() { bookStill.stop() }
     }
 
-    // Down to the guest book, once it is there.
+    // Down to the comments, once it is there.
     property bool bookAsked: false
     function toBook() {
         if (place !== "overview")
@@ -433,8 +431,6 @@ FocusScope {
                         const p = page.friend.presence
                         if (p === "playing")
                             return page.friend.playing.length > 0 ? qsTr("Playing %1").arg(page.friend.playing) : qsTr("In game")
-                        if (page.up)
-                            return page.friend.upGame ? qsTr("Up for %1").arg(page.friend.upGame) : qsTr("Up for a game")
                         if (p === "online")
                             return page.friend.idle === true ? qsTr("Away") : qsTr("Online")
                         return Friends.presenceKnown ? qsTr("Offline") : ""
@@ -482,14 +478,6 @@ FocusScope {
                         world: page.friend ? (page.friend.world || "") : ""
                         friendId: page.personId
                         onClicked: Friends.join(page.personId)
-                    }
-                    Button {
-                        objectName: "personIn"
-                        visible: page.up && Friends.told[page.personId] !== page.friend.upUntil
-                        variant: "primary"
-                        iconName: "hand"
-                        text: qsTr("I'm in")
-                        onClicked: Friends.sayIn(page.personId)
                     }
                     Button {
                         objectName: "personAccept"
@@ -1414,7 +1402,7 @@ FocusScope {
         dialog: Dialog {
             id: removeDialog
             title: qsTr("Remove %1 from your friends?").arg(page.name)
-            subtitle: qsTr("You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Lines you wrote in each other's guest books go for good. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
+            subtitle: qsTr("You stop seeing each other online, and comparing ends. Packs you share with them stay shared. Comments you left on each other's profiles are deleted. Undo on the message takes it back; after that, adding them again sends a request they have to accept.")
             actions: [
                 Button {
                     text: qsTr("Cancel")
@@ -1440,7 +1428,7 @@ FocusScope {
             objectName: "personBlockDialog"
             readonly property bool open_: Object.keys(page.who).some(part => page.who[part] === "everyone")
             title: qsTr("Block %1?").arg(page.name)
-            subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Lines you wrote in each other's guest books go for good. They are not told.")
+            subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. Comments you left on each other's profiles are deleted. They are not told.")
                       + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so somebody with a second account could still read those.") : "")
             property bool reports: false
             onAboutToShow: {

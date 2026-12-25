@@ -7,7 +7,7 @@ import "../people/PeopleWords.js" as PeopleWords
 import "../discover"
 import "../discover/reviews/ReviewWords.js" as Words
 
-// What friends did lately that they let friends see: a new skin, something they recommend, a line in your guest book.
+// What friends did lately that they let friends see: a new skin, something they recommend, a comment on your profile.
 // It says the day and never the hour. Each leads to the thing itself.
 Column {
     id: shelf
@@ -135,7 +135,7 @@ Column {
                             width: parent.width
                             text: news.what === "skin" ? qsTr("%1 has a new skin").arg(news.modelData.by.name)
                                 : news.what === "review" ? (news.review.answer > 1 ? qsTr("%1 recommends %2") : qsTr("%1 doesn't recommend %2")).arg(news.modelData.by.name).arg(news.hit.title || "")
-                                : qsTr("%1 wrote in your guest book").arg(news.modelData.by.name)
+                                : qsTr("%1 commented on your profile").arg(news.modelData.by.name)
                             role: "strong"
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2

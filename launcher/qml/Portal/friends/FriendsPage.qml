@@ -35,16 +35,6 @@ Item {
     onCompactChanged: Library.setPref("friends.compact", compact)
     readonly property int columns: compact ? (listWidth >= 640 ? 2 : 1) : Math.max(2, Math.floor((listWidth + 20) / 166))
     readonly property int cellHeight: compact ? 62 : 178
-    // Who is up for a game, by id: the pack they named, or a blank.
-    readonly property var ups: {
-        const out = {}
-        const now = Date.now()
-        for (const f of Friends.all) {
-            if ((f.upUntil || 0) > now && f.presence !== "offline" && f.presence !== "playing")
-                out[f.userId] = f.upGame || " "
-        }
-        return out
-    }
     // The column beside the friends: what they did, or what you share with them. What waits for an answer is above both.
     property string side: "lately"
     // Where each group starts, for the column a friend stands in, and the pack the big card is an invite to.
@@ -794,44 +784,6 @@ Item {
             }
         }
 
-        // Said here, seen by friends in their own Friends page until it ends.
-        Button {
-            id: upButton
-            objectName: "upForGame"
-            visible: Friends.signedIn && Friends.social && page.portal && page.hasFriends && !((Friends.myUp.until || 0) > Date.now()) && Library.running.length === 0
-            x: page.railX
-            y: 28
-            iconName: "hand"
-            text: qsTr("Up for a game?")
-            tip: qsTr("Your friends see it until you play, or for 12 hours")
-            onClicked: upMenu.popup(upButton, 0, upButton.height + 6)
-
-            LazyMenu {
-                id: upMenu
-                menu: Menu {
-                    id: upList
-                    MenuItem {
-                        objectName: "upAny"
-                        text: qsTr("Any game")
-                        iconName: "hand"
-                        onTriggered: Friends.sayUp(true)
-                    }
-                    MenuSeparator { visible: Library.count > 0; height: visible ? implicitHeight : 0 }
-                    Instantiator {
-                        model: Library.all.slice().sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 6)
-                        delegate: MenuItem {
-                            required property var modelData
-                            text: Social.clip(modelData.name, 34)
-                            iconName: "gamepad-2"
-                            onTriggered: Friends.sayUp(true, modelData.instanceId)
-                        }
-                        onObjectAdded: (index, object) => upList.insertItem(index + 2, object)
-                        onObjectRemoved: (index, object) => upList.removeItem(object)
-                    }
-                }
-            }
-        }
-
         // Ends where every row action in the list ends, level with the filter.
         Button {
             id: addButton
@@ -1255,7 +1207,6 @@ Item {
                 FriendRow {
                     objectName: "friend-" + slot.userId
                     grouped: true
-                    up: page.ups[slot.userId] || ""
                     primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
@@ -1301,7 +1252,6 @@ Item {
                 FriendTile {
                     objectName: "friend-" + slot.userId
                     grouped: true
-                    up: page.ups[slot.userId] || ""
                     primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
@@ -1556,11 +1506,6 @@ Item {
                 primaryId: page.requestPrimary
                 portal: page.portal
                 onOpened: (id, name) => page.navigate("person", { id: id, name: name })
-            }
-
-            UpForGame {
-                objectName: "upForGameCards"
-                width: railColumn.width
             }
 
             Item { width: 1; height: 6; visible: sideTabs.visible && sideTabs.y > 40 }

@@ -28,8 +28,19 @@ ProfileSection {
         columnSpacing: 14
         rowSpacing: 14
         readonly property bool worded: part.shown.some(r => (r.words || "").length > 0)
+        // As high as the longest of the reviews beside each other, four lines at most.
+        readonly property real wordsHigh: {
+            let high = 0
+            for (let i = 0; i < cards.count; i++) {
+                const one = cards.itemAt(i)
+                if (one && one.words.length > 0)
+                    high = Math.max(high, one.wordsHigh)
+            }
+            return Math.ceil(high)
+        }
 
         Repeater {
+            id: cards
             model: part.shown
 
             Rectangle {
@@ -38,10 +49,13 @@ ProfileSection {
                 required property int index
                 readonly property string words: modelData.words || ""
                 readonly property bool lit: over.hovered || activeFocus
+                readonly property real wordsHigh: measure.implicitHeight
+                // Under each other each has its own height; beside each other they share one.
+                readonly property real textHigh: grid.columns === 1 ? (words.length > 0 ? wordsHigh : 0) : grid.wordsHigh
                 objectName: "recommends-" + index
 
                 width: Math.floor((grid.width - (grid.columns - 1) * 14) / grid.columns)
-                height: grid.worded ? 176 : 72
+                height: textHigh > 0 ? 16 + textHigh + 14 + 42 + 14 : 72
                 radius: Theme.radiusLg
                 color: lit ? Theme.raised : Theme.surface
                 border.width: 1
@@ -59,11 +73,22 @@ ProfileSection {
                 TapHandler { onTapped: part.opened(card.modelData.hit) }
 
                 Label {
-                    visible: grid.worded
+                    id: measure
+                    visible: false
+                    width: parent.width - 36
+                    text: card.words
+                    textFormat: Text.PlainText
+                    font.pixelSize: 16
+                    lineHeight: 1.3
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 4
+                }
+                Label {
+                    visible: card.textHigh > 0
                     x: 18
                     y: 16
                     width: parent.width - 36
-                    height: 88
+                    height: card.textHigh
                     text: card.words.length > 0 ? card.words : card.modelData.hit.summary || ""
                     textFormat: Text.PlainText
                     font.pixelSize: 16

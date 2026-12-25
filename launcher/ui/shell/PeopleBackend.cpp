@@ -974,7 +974,7 @@ void PeopleBackend::reportSkin(const QString& id, const QString& hash, const QSt
 }
 
 // ---------------------------------------------------------------------------
-// Guest books
+// Comments on profiles
 
 QVariantMap PeopleBackend::guests(const QString& id)
 {
@@ -1009,7 +1009,7 @@ void PeopleBackend::writeGuest(const QString& id, const QString& words)
         if (account != m_account)
             return;
         if (!reply.ok) {
-            emit guestRefused(plain, reply.status == 0 ? tr("Portal could not be reached. Your line was not sent.") : reply.message);
+            emit guestRefused(plain, reply.status == 0 ? tr("Portal could not be reached. Your comment was not posted.") : reply.message);
             return;
         }
         takeGuests(plain, reply.body.toVariantMap());
