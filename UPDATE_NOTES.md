@@ -117,7 +117,8 @@ After 2.3.1.
 
 - The numbers under Statistics are `LifeCounts.qml`. A launcher sends its summary every three days; when that has no
   numbers yet, the service takes them from the account's own statistics (`src/lived.ts`, which counts like `Traits.cpp`:
-  change both together). There, a world that was copied counts once for each copy.
+  change both together). A friend who hides when they play
+  shows only the summary of the week.
 - A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
   service). It is built and switched off.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
