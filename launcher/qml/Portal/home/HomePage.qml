@@ -155,7 +155,9 @@ FocusScope {
 
     // Worlds and servers shown as pictures; the rest are lines under them.
     readonly property int cardHeight: 116
-    readonly property int worldCards: Math.min(quickEntries.length, beside && heroHeight >= 418 ? 2 : 1)
+    // Under the hero with nobody online they have the whole width, side by side.
+    readonly property bool spread: paired && (friendsQuiet || !friendsOn) && quickEntries.length > 1
+    readonly property int worldCards: Math.min(quickEntries.length, spread || beside && heroHeight >= 418 ? 2 : 1)
     function cardsRoom(count) {
         return count > 0 ? count * (cardHeight + 8) - 8 : 0
     }
@@ -718,10 +720,10 @@ FocusScope {
                             // Two places when they do not stand beside the hero: the worlds or what fills in for them, and friends.
                             readonly property bool friendsBoxed: page.friendsOn && !page.friendsQuiet
                             readonly property real room: page.beside ? hero.height - (page.friendsOn ? friendsHeight + page.gap : 0) : page.panelHeight
-                            readonly property bool filled: filler.kind.length > 0 && (worlds === 0 || (page.beside ? room - worldsNeed - page.gap >= 150 : page.paired && !friendsBoxed))
+                            readonly property bool filled: filler.kind.length > 0 && (worlds === 0 || (page.beside ? room - worldsNeed - page.gap >= 150 : page.paired && !page.spread && !friendsBoxed))
                             readonly property real worldsHeight: worlds === 0 ? 0 : page.beside && filled ? worldsNeed : room
                             readonly property real friendsX: !page.beside && page.paired && friendsBoxed && (worlds > 0 || filled) ? page.sideWidth + page.gap : 0
-                            readonly property real friendsY: page.beside ? height - friendsHeight
+                            readonly property real friendsY: page.beside ? hero.height - friendsHeight
                                 : page.friendsQuiet ? (worlds > 0 || filled ? page.panelHeight + page.gap : 0)
                                 : page.paired || worlds === 0 && !filled ? 0 : page.panelHeight + page.gap
                             readonly property real fillX: !page.beside && worlds > 0 ? page.sideWidth + page.gap : 0
@@ -738,7 +740,7 @@ FocusScope {
                             HomePanel {
                                 id: worldsBox
                                 visible: panels.worlds > 0
-                                width: page.sideWidth
+                                width: page.spread ? panels.width : page.sideWidth
                                 height: panels.worldsHeight
 
                                 SectionHeading {
@@ -754,8 +756,9 @@ FocusScope {
                                     readonly property real each: Math.floor(Math.min(width * 9 / 16, (worldsBox.height - 58 - (count - 1) * 8 - (quickList.count > 0 ? 6 + quickList.count * page.rowHeight : 0)) / Math.max(1, count)))
                                     y: 34
                                     width: parent.width
-                                    height: contentHeight
-                                    spacing: 8
+                                    height: page.spread ? worldsBox.height - 66 : contentHeight
+                                    orientation: page.spread ? ListView.Horizontal : ListView.Vertical
+                                    spacing: page.spread ? 12 : 8
                                     interactive: false
                                     keyNavigationEnabled: true
                                     activeFocusOnTab: true
@@ -781,8 +784,8 @@ FocusScope {
                                         required property var modelData
                                         required property int index
                                         objectName: "homeWorldCard" + index
-                                        width: worldList.width
-                                        height: worldList.each
+                                        width: page.spread ? (worldList.width - worldList.spacing) / 2 : worldList.width
+                                        height: page.spread ? worldList.height : worldList.each
                                         entry: modelData
                                         known: page.heroInstance !== null && modelData.instanceId === page.heroInstance.instanceId ? page.taken : null
                                         current: worldList.activeFocus && ListView.isCurrentItem
