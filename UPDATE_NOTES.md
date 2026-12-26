@@ -54,7 +54,7 @@ After 2.3.2.
 
 ### Profiles (`launcher/qml/Portal/people/`)
 
-- Replies need the service with migration 0045. With the older one the launcher shows comments as before, without Reply.
+- Replies need the service with migration 0047. With the older one the launcher shows comments as before, without Reply.
   A reply names the comment it stands under (`to`); replies to replies stand under the same comment. Who was answered on
   somebody else's profile is told through `newAnswers` in `GET /people/me` until they read it there.
 - Comments are still written in the launcher only. The website shows them, with their replies.
