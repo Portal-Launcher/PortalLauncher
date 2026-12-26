@@ -65,6 +65,8 @@ After 2.3.2.
 - The search in Discover says what it searches in proper words in every language, and is never cut off.
 - A single word, such as "Library" in the sidebar, no longer stays in English now and then in the other languages.
 - Better words in German, Spanish, French, Japanese, Brazilian Portuguese, Russian and Chinese, such as the poses in the Wardrobe.
+- The admins' count of downloads stayed empty when GitHub refused to answer at night. Portal now asks again every hour until
+  it gets the day's numbers. (service)
 
 ### Removed
 
@@ -89,6 +91,9 @@ After 2.3.2.
 - An instance with many disabled mods is compared with packs of that whole size (`InstanceItem::modCount` counts them too).
 - The launcher can't tell why Microsoft's sign-in page failed, so that is counted as "another reason" unless it was offline.
 - Portal's own people and testers can be told apart from the day the new service is live. Older days still have them.
+- GitHub often refuses the service's question for the download counts, as it isn't signed in there (`downloadsHour` in the
+  service's `src/index.ts`). Once `GITHUB_ID` and `GITHUB_SECRET` are set, it asks as that app and has its own allowance.
+  Live since 2026-12-26. The full service tests were stopped part way for it: 223 passed, none failed, the rest not run.
 - The start-time comparison needs five people and fifty starts for one size of pack and memory (`GET /stats/starts`).
 - "Which features make people stay" is left out on purpose until a few hundred people play. Before that it is chance.
 
@@ -154,6 +159,8 @@ After 2.3.2.
   service's state in the menu (`_admin-health.js`), saving tables as CSV (`_admin-csv.js`).
 - The new statistics of the admin page have their words in `admin.json` too. A key must not end in `.other` or `.one` unless
   it is a plural: the check then asks for the other forms.
+- Today and Service never count the people who make Portal and its testers. Only Statistics can, with its switch "Everyone",
+  and it asks for them itself (`figures.span(span, true)`).
 - People > Online shows the first 40, because the service sends no more. "New here" is left out from 500 accounts on, because
   the list comes sorted by who was here last.
 - Tried with made-up accounts in the lab. Not tried: a keyboard alone, and a screen reader.
