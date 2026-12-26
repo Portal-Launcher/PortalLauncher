@@ -44876,7 +44876,7 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
     </message>
     <message>
         <source>Your appearance settings were kept: %1.</source>
-        <translation>Vos paramètres d’apparence ont été conservés&#xa0;: %1.</translation>
+        <translation>Votre apparence est conservée&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Change</source>

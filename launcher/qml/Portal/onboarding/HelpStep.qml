@@ -14,12 +14,18 @@ SetupStep {
 
     readonly property bool waits: !Together.online && Together.state !== "connecting"
 
+    // A no from before, or from an account that answers while this is up, takes the tick away. Nothing here ever sets it:
+    // bound to the answer, the tick came back by itself whenever Together changed, over the no of whoever took it away.
+    readonly property bool saidNo: Together.helpAnswer === "no"
+    onSaidNoChanged: if (saidNo) agree.checked = false
+    Component.onCompleted: if (saidNo) agree.checked = false
+
     // The words were read here, so the note in the window does not come as well.
     function keep() {
+        const on = agree.checked // read before anything is told: what changes in Together must have no say in it
         Together.helpTold()
-        const now = agree.checked ? "yes" : "no"
-        if (Together.helpAnswer !== now)
-            Together.answerHelp(agree.checked, agree.checked) // the words below name the hardware
+        if (Together.helpAnswer !== (on ? "yes" : "no"))
+            Together.answerHelp(on, on) // the words below name the hardware
     }
 
     function primary() {
@@ -37,7 +43,7 @@ SetupStep {
             id: agree
             objectName: "setupHelp"
             width: Math.min(implicitWidth, parent.width)
-            checked: Together.helpAnswer !== "no"
+            checked: true
             text: qsTr("Help make Portal better")
         }
 
