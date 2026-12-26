@@ -58,6 +58,7 @@
 #include "FileSystem.h"
 
 #include "POTranslator.h"
+#include "WaitingTranslator.h"
 
 #include "Application.h"
 #include "settings/SettingsObject.h"
@@ -161,7 +162,7 @@ bool put(Installed& into, std::unique_ptr<QTranslator> translator)
 
 std::unique_ptr<QTranslator> loaded(const QString& file)
 {
-    auto t = std::make_unique<QTranslator>();
+    auto t = std::make_unique<WaitingTranslator>();
     if (!t->load(file))
         return nullptr;
     return t;
