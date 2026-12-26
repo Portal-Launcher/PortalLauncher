@@ -58,8 +58,8 @@ After 2.3.2.
 - On a profile, the place, "Playing since" and "On Portal since" stand next to each other, without the big gaps.
 - Swimming at the surface counts as swimming now, and riding a nautilus as riding. Portal reads your worlds once more after
   the update, so what you swam before is added too.
-- In a small window, the Filters button in Discover no longer lies over Favorites, the tabs of an instance are no longer cut
-  off, and "Stop sharing" no longer runs under "Manage together". This happened in languages with longer words.
+- In a small window, the Filters button in Discover no longer lies over Favorites. In the Share window, "Stop sharing" no
+  longer runs under "Manage together". Both happened in languages with longer words.
 - Sizes and times are written the way your language does it, such as 3,5 GB in German, and "Vor 2 Stunden" starts with a capital
   where it stands alone.
 - The search in Discover says what it searches in proper words in every language, and is never cut off.
