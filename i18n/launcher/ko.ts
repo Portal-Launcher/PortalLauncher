@@ -13725,8 +13725,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>Portal 개선에 참여하기</translation>
     </message>
     <message>
-        <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
-        <translation>Portal을 어떻게 쓰고 어떻게 작동하는지에 관한 정보를 일부 보낼 수 있어요. 문제를 고치고 Portal을 개선하는 데 도움이 돼요.</translation>
+        <source>When a game crashes or runs badly, this helps find out why and fix it for everyone.</source>
+        <translation>게임이 튕기거나 잘 돌아가지 않을 때, 원인을 찾아 모두를 위해 고치는 데 도움이 돼요.</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -13761,8 +13761,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>게임이 튕겼다면 그 시각, 어떤 종류였는지, 종료 코드, 원인으로 보이는 모드, 고치기가 통했는지도 보내요. 실패한 설치, 업데이트, 가져오기, 로그인, 친구 게임 참가와 그 이유도 보내요.</translation>
     </message>
     <message>
-        <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation>Portal 관리자가 계정과 함께 볼 수 있어요. 파일, 로그, 채팅은 절대 보내지 않아요. 답변은 설정에서 언제든 바꿀 수 있어요.</translation>
+        <source>Once enough people help, Portal also shows you how fast your packs start compared with PCs like yours.</source>
+        <translation>충분히 많은 사람이 참여하면, 내 팩이 비슷한 PC에 비해 얼마나 빨리 시작되는지도 Portal에서 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>파일, 로그, 채팅, 검색한 내용은 절대 보내지 않아요. Portal 계정과 함께 저장되고, 설정에서 언제든 바꿀 수 있어요.</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>무엇을 보내는지 자세히 보기</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
@@ -44667,8 +44675,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Portal 개선에 참여하기</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
-        <translation>사용하는 기능, PC 종류와 프로세서, 그래픽 카드 이름, 게임이 어떻게 돌아가는지와 무엇이 잘못됐는지를 보내요. Portal 관리자가 계정과 함께 볼 수 있어요. 설정에서 언제든 바꿀 수 있어요.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>문제를 찾아 고칠 수 있도록 사용하는 기능, PC 종류와 프로세서, 그래픽 카드 이름, 게임이 어떻게 돌아가는지와 무엇이 잘못됐는지를 보내요. 파일, 로그, 채팅은 절대 보내지 않아요. Portal 계정과 함께 저장되고, 설정에서 언제든 바꿀 수 있어요.</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>무엇을 보내는지 자세히 보기</translation>
     </message>
     <message>
         <source>Open Portal</source>

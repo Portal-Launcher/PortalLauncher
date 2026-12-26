@@ -13863,8 +13863,8 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Помогать делать Portal лучше</translation>
     </message>
     <message>
-        <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
-        <translation>Portal может отправлять данные о том, как вы им пользуетесь и как он работает. Это помогает исправлять проблемы и улучшать его.</translation>
+        <source>When a game crashes or runs badly, this helps find out why and fix it for everyone.</source>
+        <translation>Когда игра вылетает или плохо работает, это помогает найти причину и исправить её для всех.</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -13899,8 +13899,16 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>При вылете — когда он случился, какого рода он был, код выхода, мод, который его, вероятно, вызвал, и помогло ли исправление. Установки, обновления, импорт, входы в аккаунт и подключения к друзьям, которые не удались, и почему.</translation>
     </message>
     <message>
-        <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation>Эти данные видит администратор Portal вместе с вашей учётной записью. Никаких файлов, журналов и чата. Ответ можно изменить в любой момент в «Настройках».</translation>
+        <source>Once enough people help, Portal also shows you how fast your packs start compared with PCs like yours.</source>
+        <translation>Когда поможет достаточно людей, Portal также покажет, насколько быстро запускаются ваши сборки по сравнению с похожими ПК.</translation>
+    </message>
+    <message>
+        <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>Никаких файлов, журналов, чата и того, что вы ищете. Данные хранятся вместе с вашей учётной записью Portal, а передумать можно в любой момент в «Настройках».</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>Посмотреть, что именно отправляется</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
@@ -45263,8 +45271,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Помогать делать Portal лучше</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
-        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, как работают ваши игры и что идёт не так. Эти данные видит администратор Portal вместе с вашей учётной записью. Изменить это можно в любой момент в настройках.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, как работают ваши игры и что идёт не так, чтобы находить и исправлять проблемы. Никаких файлов, журналов и чата. Данные хранятся вместе с вашей учётной записью Portal, а передумать можно в любой момент в «Настройках».</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>Посмотреть, что именно отправляется</translation>
     </message>
     <message>
         <source>Open Portal</source>

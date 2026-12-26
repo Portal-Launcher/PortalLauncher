@@ -175,12 +175,20 @@ SetupStep {
                 Label {
                     x: 27
                     width: parent.width - x
-                    text: qsTr("Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal's admin can see it with your account. Change it any time in Settings.")
+                    text: qsTr("Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     lineHeight: 1.25
+                }
+                Button {
+                    x: 27
+                    objectName: "returningHelpMore"
+                    size: "sm"
+                    text: qsTr("See exactly what is sent")
+                    trailingIconName: "external-link"
+                    onClicked: App.openExternal("https://portallauncher.com/help/what-is-sent")
                 }
             }
         }
