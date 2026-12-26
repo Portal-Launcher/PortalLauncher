@@ -58,6 +58,8 @@ After 2.3.2.
 - On a profile, the place, "Playing since" and "On Portal since" stand next to each other, without the big gaps.
 - Swimming at the surface counts as swimming now, and riding a nautilus as riding. Portal reads your worlds once more after
   the update, so what you swam before is added too.
+- The admins' count of downloads stayed empty when GitHub refused to answer at night. Portal now asks again every hour until
+  it gets the day's numbers. (service)
 
 ### Removed
 
@@ -82,6 +84,9 @@ After 2.3.2.
 - An instance with many disabled mods is compared with packs of that whole size (`InstanceItem::modCount` counts them too).
 - The launcher can't tell why Microsoft's sign-in page failed, so that is counted as "another reason" unless it was offline.
 - Portal's own people and testers can be told apart from the day the new service is live. Older days still have them.
+- GitHub often refuses the service's question for the download counts, as it isn't signed in there (`downloadsHour` in the
+  service's `src/index.ts`). Once `GITHUB_ID` and `GITHUB_SECRET` are set, it asks as that app and has its own allowance.
+  Live since 2026-12-26. The full service tests were stopped part way for it: 223 passed, none failed, the rest not run.
 - The start-time comparison needs five people and fifty starts for one size of pack and memory (`GET /stats/starts`).
 - "Which features make people stay" is left out on purpose until a few hundred people play. Before that it is chance.
 
