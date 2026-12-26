@@ -14,23 +14,12 @@ ProfileSection {
     required property var page
     readonly property var said: page.facts.guests === true || page.own ? (People.revision >= 0 ? People.guests(page.personId) : ({})) : ({})
     readonly property var lines: said.lines || []
-    readonly property var byId: {
-        const all = {}
-        for (const line of lines)
-            all[line.id] = line
-        return all
-    }
-    // The numbers of the answers under each comment, the oldest first.
-    readonly property var under: {
-        const all = {}
-        for (const line of lines)
-            if (line.to > 0)
-                (all[line.to] = all[line.to] || []).unshift(line.id)
-        return all
-    }
-    // The comments by their number. The one with the newest line comes first when the page is opened; after that each
-    // keeps its place, and only a new one goes on top. A list that is made anew would take the cursor out of an answer
-    // that is being written, so it is changed line by line.
+    // Both are worked out in syncAll, before the list is put in order by them.
+    property var byId: ({})
+    property var under: ({})            // the numbers of the answers under each comment, the oldest first
+    // The comments by their number, the one with the newest line by somebody else first, so what is new is never behind
+    // "Show more". While something is being written each keeps its place, and only a new comment goes on top. A list that
+    // is made anew would take the cursor out of that, so it is changed line by line.
     property var order: []
     ListModel { id: threads }   // as many of them as are shown
     onShownChanged: sync(threads, order.slice(0, shown))
@@ -48,24 +37,64 @@ ProfileSection {
             model.remove(ids.length, model.count - ids.length)
     }
     function syncAll() {
-        const last = id => under[id] ? under[id][under[id].length - 1] : id
+        // The next person's comments are here before the page has turned to them: turnTo comes back to this.
+        if (whose !== page.personId)
+            return
+        const all = {}
+        const answers = {}
+        const newest = {}
+        for (const line of lines) {
+            const top = line.to > 0 ? line.to : line.id
+            all[line.id] = line
+            if (line.to > 0)
+                (answers[top] = answers[top] || []).unshift(line.id)
+            if (!(line.to > 0) || line.by.id !== People.myId)
+                newest[top] = Math.max(newest[top] || 0, line.id)
+        }
+        byId = all
+        under = answers
         const place = {}
-        for (let i = 0; i < order.length; ++i)
-            place[order[i]] = i + 1
+        if (answering !== null || field.text.length > 0)
+            for (let i = 0; i < order.length; ++i)
+                place[order[i]] = i + 1
         const ids = lines.filter(line => !(line.to > 0)).map(line => line.id)
-        ids.sort((a, b) => place[a] && place[b] ? place[a] - place[b] : place[a] ? 1 : place[b] ? -1 : last(b) - last(a))
+        ids.sort((a, b) => place[a] && place[b] ? place[a] - place[b] : place[a] ? 1 : place[b] ? -1 : newest[b] - newest[a])
         order = ids
         sync(threads, ids.slice(0, shown))
+        if (said.state !== "ready")
+            return
         if (answering !== null && !byId[answering.under])
             answering = null
         if (sought > 0)
             find()
+        Qt.callLater(() => book.settled = true)
     }
+    // Once the first ones stand there, one that comes in eases into its place.
+    property bool settled: false
     onLinesChanged: syncAll()
     // The answer somebody came for: its comment is unfolded, and it lights up once.
     property int sought: 0
     property Item target: null
     signal brought(Item item)
+    // Where something new stands is known once the window has drawn it.
+    property Item toBring: null
+    property int drawn: 0
+    function bringSoon(item) {
+        drawn = 0
+        toBring = item
+        Window.window.update()
+    }
+    Connections {
+        target: book.toBring ? book.Window.window : null
+        function onFrameSwapped() {
+            if (++book.drawn < 2)
+                return book.Window.window.update()
+            const item = book.toBring
+            book.toBring = null
+            if (item)
+                book.brought(item)
+        }
+    }
     property bool ownWords: false       // what was just posted here is only brought into view
     function seek(id, own) {
         ownWords = own === true
@@ -117,13 +146,14 @@ ProfileSection {
         unfolded = ({})
         sought = 0
         target = null
+        settled = false
         order = []
         threads.clear()
         const left = drafts[whose] || { own: "", answering: null, answer: "" }
         answerText = left.answer
         answering = left.answering
         field.text = left.own
-        syncAll()
+        Qt.callLater(syncAll)
     }
     Component.onCompleted: turnTo()
     Connections {
@@ -276,12 +306,17 @@ ProfileSection {
                 return
             guests.sought = 0
             if (guests.ownWords)
-                return Qt.callLater(guests.brought, line)
+                return guests.bringSoon(line)
             guests.target = line
             if (!Theme.reduceMotion)
                 shine.start()
         }
-        Component.onCompleted: here()
+        Component.onCompleted: {
+            here()
+            if (guests.settled && !Theme.reduceMotion)
+                come.start()
+        }
+        NumberAnimation on opacity { id: come; running: false; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
         Component.onDestruction: if (guests.target === line) guests.target = null
         Connections {
             target: line.guests
@@ -289,8 +324,7 @@ ProfileSection {
         }
         Rectangle {
             id: light
-            anchors.fill: parent
-            anchors.margins: -8
+            anchors { fill: parent; leftMargin: -8; topMargin: -6 }
             radius: Theme.radius
             color: Theme.accent
             opacity: 0
@@ -499,7 +533,7 @@ ProfileSection {
                                             return
                                         book.wants = false
                                         answerField.forceActiveFocus(Qt.OtherFocusReason)
-                                        Qt.callLater(book.brought, writer)
+                                        book.bringSoon(writer)
                                     }
                                     Component.onCompleted: take()
                                     Connections {
