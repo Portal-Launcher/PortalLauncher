@@ -9,7 +9,7 @@ SetupStep {
     id: step
 
     title: qsTr("Help make Portal better")
-    lead: qsTr("Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.")
+    lead: qsTr("When a game crashes or runs badly, this helps find out why and fix it for everyone.")
     bodyNatural: column.height
 
     readonly property bool waits: !Together.online && Together.state !== "connecting"
@@ -49,16 +49,34 @@ SetupStep {
             onToggled: if (!checked) step.keep()
         }
 
-        // Who sees it stands with the tick: the list below may go on past the edge of the window.
+        // What they get for it, where the tick is. True only for people who help (InstanceItem, "Packs of this size").
         Label {
             width: parent.width
-            text: qsTr("Portal's admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.")
+            text: qsTr("Once enough people help, Portal also shows you how fast your packs start compared with PCs like yours.")
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.3
+        }
+
+        // That it is kept with their account stands with the tick: the list below may go on past the edge of the window.
+        // Who can see it is on the page the button opens, in Settings and on the privacy page (the owner's choice).
+        Label {
+            width: parent.width
+            text: qsTr("Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.")
                 + (step.waits ? " " + qsTr("Portal is not connected to an account now, so your answer is kept on this PC until it is.") : "")
             role: "small"
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.3
+        }
+
+        Button {
+            objectName: "setupHelpMore"
+            size: "sm"
+            text: qsTr("See exactly what is sent")
+            trailingIconName: "external-link"
+            onClicked: App.openExternal("https://portallauncher.com/help/what-is-sent")
         }
 
         Panel {
@@ -72,10 +90,10 @@ SetupStep {
 
                 Repeater {
                     model: [
-                        { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.") },
-                        { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor's cores, memory and how much the game gets, screens, system, Java, Portal's version and your country.") },
+                        { icon: "triangle-alert", name: qsTr("What goes wrong"), text: qsTr("For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.") },
                         { icon: "gauge", name: qsTr("How your games run"), text: qsTr("How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.") },
-                        { icon: "triangle-alert", name: qsTr("What goes wrong"), text: qsTr("For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.") }
+                        { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor's cores, memory and how much the game gets, screens, system, Java, Portal's version and your country.") },
+                        { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.") }
                     ]
 
                     Item {

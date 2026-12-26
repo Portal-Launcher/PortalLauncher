@@ -13794,8 +13794,8 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>Portal besser machen</translation>
     </message>
     <message>
-        <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
-        <translation>Portal kann einige Daten darüber senden, wie du es nutzt und wie es läuft. Das hilft, Probleme zu beheben und Portal zu verbessern.</translation>
+        <source>When a game crashes or runs badly, this helps find out why and fix it for everyone.</source>
+        <translation>Wenn ein Spiel abstürzt oder schlecht läuft, hilft das, den Fehler zu finden und für alle zu beheben.</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -13830,8 +13830,16 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>Bei einem Absturz, wann er war, welche Art von Absturz es war, den Exit-Code, den wahrscheinlich schuldigen Mod und ob „Beheben“ geholfen hat. Installationen, Updates, Importe, Anmeldungen und Beitritte zu Freunden, die nicht geklappt haben, und warum.</translation>
     </message>
     <message>
-        <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation>Portals Admin kann es zusammen mit deinem Konto sehen. Nie deine Dateien, Logs oder Chats. Deine Antwort kannst du jederzeit in den Einstellungen ändern.</translation>
+        <source>Once enough people help, Portal also shows you how fast your packs start compared with PCs like yours.</source>
+        <translation>Sobald genug Leute mitmachen, zeigt dir Portal auch, wie schnell deine Pakete starten, verglichen mit PCs wie deinem.</translation>
+    </message>
+    <message>
+        <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>Nie deine Dateien, Logs, Chats oder wonach du suchst. Es wird mit deinem Portal-Konto gespeichert, und du kannst es jederzeit in den Einstellungen ändern.</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>Genau ansehen, was gesendet wird</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
@@ -44965,8 +44973,12 @@ Möchtest du die fehlenden Abhängigkeiten suchen und zu diesem Update hinzufüg
         <translation>Portal besser machen</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
-        <translation>Sendet, welche Funktionen du nutzt, was für einen PC du hast, mit den Namen von Prozessor und Grafikkarte, wie deine Spiele laufen und was schiefgeht. Portals Admin kann es zusammen mit deinem Konto sehen. Ändern kannst du das jederzeit in den Einstellungen.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>Sendet, welche Funktionen du nutzt, was für einen PC du hast, mit den Namen von Prozessor und Grafikkarte, wie deine Spiele laufen und was schiefgeht, damit Probleme gefunden und behoben werden können. Nie deine Dateien, Logs oder Chats. Es wird mit deinem Portal-Konto gespeichert, und du kannst es jederzeit in den Einstellungen ändern.</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>Genau ansehen, was gesendet wird</translation>
     </message>
     <message>
         <source>Open Portal</source>
