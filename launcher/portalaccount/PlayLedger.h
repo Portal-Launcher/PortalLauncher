@@ -15,6 +15,7 @@
 namespace PortalAccount {
 
 class Account;
+class AccountStore;
 class Later;
 
 // An instance as it was when it was played, for its description in the statistics.
