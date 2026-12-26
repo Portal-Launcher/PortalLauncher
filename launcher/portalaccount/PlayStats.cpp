@@ -929,6 +929,11 @@ void PlayStats::answerHelp(bool on, bool named)
     if (whose == who) {
         m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
         m_service->box().setNote(thisPc(), namesNote(), QJsonValue());
+        // So are the words: whoever answers has read them, and the next account is told by itself.
+        if (m_service->box().note(thisPc(), QStringLiteral("help:shown")).toBool()) {
+            m_service->box().setNote(who, QStringLiteral("help:shown"), true);
+            m_service->box().setNote(thisPc(), QStringLiteral("help:shown"), QJsonValue());
+        }
     }
     m_answerAfter = 0;
     // A no counts from the moment it is given.

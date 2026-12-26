@@ -2752,6 +2752,16 @@ class PortalAccountTest : public QObject {
         QVERIFY(!sent("starts") && !sent("setup") && !sent("uses"));
         account.box().setNote(who, "help:shown", true);
         QTRY_VERIFY((later.sendNow(), sent("starts")));
+
+        // Read with no account, then answered as somebody: the next account here has not read them.
+        const QString anna(32, 'a');
+        const QString ben(32, 'b');
+        account.offlineAs({});
+        account.box().setNote("pc", "help:shown", true);
+        account.offlineAs(anna);
+        stats.answerHelp(false, false);
+        QVERIFY(PortalAccount::PlayLedger::told(account.box(), anna));
+        QVERIFY(!PortalAccount::PlayLedger::told(account.box(), ben));
     }
 
     // The two switches: what goes along with `stats` never says what this PC remembers of the other one.
