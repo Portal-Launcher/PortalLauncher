@@ -28339,6 +28339,25 @@ Deine eigenen Dateien werden nie verändert.</translation>
         <translation>%1 neue Kommentare in deinem Profil</translation>
     </message>
     <message>
+        <source>%1 replied to your comment</source>
+        <translation>%1 hat auf deinen Kommentar geantwortet</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>%Ln neue Antwort auf deine Kommentare</numerusform>
+            <numerusform>%Ln neue Antworten auf deine Kommentare</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On their profile.</source>
+        <translation>Im eigenen Profil.</translation>
+    </message>
+    <message>
+        <source>On %1&apos;s profile.</source>
+        <translation>Im Profil von %1.</translation>
+    </message>
+    <message>
         <source>You can turn that off in Settings.</source>
         <translation>Das kannst du in den Einstellungen ausschalten.</translation>
     </message>
@@ -40639,8 +40658,20 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>%1 und die Freunde dieser Person können es sehen.</translation>
     </message>
     <message>
+        <source>You and your friends can see it.</source>
+        <translation>Du und deine Freunde können es sehen.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
         <source>Post</source>
         <translation>Posten</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>%1 antworten</translation>
     </message>
     <message>
         <source>No comments yet. Your friends can write one here.</source>
@@ -40651,12 +40682,23 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Antworten</translation>
     </message>
     <message>
-        <source>Comment on their profile</source>
-        <translation>Profil kommentieren</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>Mehr</translation>
+    </message>
+    <message>
+        <source>No comments yet. You and your friends can write one here.</source>
+        <translation>Noch keine Kommentare. Du und deine Freunde könnt hier einen schreiben.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>Alle %Ln Antworten anzeigen</numerusform>
+            <numerusform>Alle %Ln Antworten anzeigen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Write a reply</source>
+        <translation>Schreib eine Antwort</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -56776,10 +56818,6 @@ Bist du sicher?</translation>
         <translation>Schwimmen</translation>
     </message>
     <message>
-        <source>On water</source>
-        <translation>Auf dem Wasser</translation>
-    </message>
-    <message>
         <source>Broken</source>
         <translation>Zerbrochen</translation>
     </message>
@@ -56798,6 +56836,10 @@ Bist du sicher?</translation>
     <message>
         <source>On horseback</source>
         <translation>Zu Pferd</translation>
+    </message>
+    <message>
+        <source>On a camel</source>
+        <translation>Auf einem Kamel</translation>
     </message>
     <message>
         <source>On a pig</source>

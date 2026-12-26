@@ -1593,6 +1593,13 @@ This may be permanent.</numerusform>
             <numerusform>%Ln mod updates</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>%Ln new reply to your comments</numerusform>
+            <numerusform>%Ln new replies to your comments</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>Notices</name>
@@ -2251,6 +2258,16 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%Ln line</numerusform>
             <numerusform>%Ln lines</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ProfileGuests</name>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>Show the reply</numerusform>
+            <numerusform>Show all %Ln replies</numerusform>
         </translation>
     </message>
 </context>
