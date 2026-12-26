@@ -40944,8 +40944,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>フレンドには、書いた内容、プレイ時間、初めての記録、統計、パックのほか、バッジと共通のフレンドが見えるようになります。</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes are always public.</source>
-        <translation>以前の名前、スキン、マントは常に公開されています。</translation>
+        <source>Your badges, previous names, skins and capes are always public.</source>
+        <translation>バッジ、以前の名前、スキン、マントは常に公開されています。</translation>
     </message>
     <message>
         <source>Show my friends</source>
@@ -40962,6 +40962,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>フレンドに公開しているものはまだありません</translation>
+    </message>
+    <message>
+        <source>The rest of this profile is private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>このプロフィールのほかの部分は非公開です。スキン、マント、名前はクローゼットで見られます。</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
@@ -41156,8 +41160,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1をブロックしますか？</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes stay public.</source>
-        <translation>以前の名前、スキン、マントは公開されたままです。</translation>
+        <source>Your badges, previous names, skins and capes stay public.</source>
+        <translation>バッジ、以前の名前、スキン、マントは公開されたままです。</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -49586,10 +49590,6 @@ Are you sure?</source>
         <translation>MinecraftとPortalを始めた時期</translation>
     </message>
     <message>
-        <source>Badges</source>
-        <translation>バッジ</translation>
-    </message>
-    <message>
         <source>Who sees your profile</source>
         <translation>プロフィールを見られる人</translation>
     </message>
@@ -49622,16 +49622,16 @@ Are you sure?</source>
         <translation>自分だけ：プレイ統計はアカウントに保存されていません。</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
-        <translation>プロフィールはまだ誰にも見えません。見えるのは名前、スキン、マントだけです。見られる人を選んでから、「プロフィールを公開」を押してください。</translation>
+        <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>プロフィールはまだ誰にも見えません。見えるのは名前、バッジ、スキン、マントだけです。見られる人を選んでから、「プロフィールを公開」を押してください。</translation>
     </message>
     <message>
-        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
-        <translation>プロフィールを見られるのは、Portalのフレンドだけです。名前、スキン、マントは常に公開されています。</translation>
+        <source>Only your friends on Portal can see your profile. Your names, badges, skins and capes are always public.</source>
+        <translation>プロフィールを見られるのは、Portalのフレンドだけです。名前、バッジ、スキン、マントは常に公開されています。</translation>
     </message>
     <message>
-        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
-        <translation>プロフィールを見られるのは自分だけです。名前、スキン、マント、フォロワーの人数は、常に公開されています。</translation>
+        <source>Only you can see your profile. Your names, badges, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>プロフィールを見られるのは自分だけです。名前、バッジ、スキン、マント、フォロワーの人数は、常に公開されています。</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49820,10 +49820,6 @@ Are you sure?</source>
     <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>フレンドには日付まで、ほかの人には月だけが表示されます。</translation>
-    </message>
-    <message>
-        <source>The Portal staff badge is always shown.</source>
-        <translation>Portalスタッフのバッジは常に表示されます。</translation>
     </message>
     <message>
         <source>Everyone with a Portal account can see your whole profile.</source>

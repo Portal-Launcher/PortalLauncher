@@ -40944,8 +40944,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>친구는 내가 쓴 글, 플레이 시간, 첫 순간, 통계, 팩과 함께 배지와 함께 아는 친구를 볼 수 있게 돼요.</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes are always public.</source>
-        <translation>이전 이름, 스킨, 망토는 항상 공개돼 있어요.</translation>
+        <source>Your badges, previous names, skins and capes are always public.</source>
+        <translation>배지, 이전 이름, 스킨, 망토는 항상 공개돼 있어요.</translation>
     </message>
     <message>
         <source>Show my friends</source>
@@ -40962,6 +40962,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>아직 친구에게 보이는 것이 없어요</translation>
+    </message>
+    <message>
+        <source>The rest of this profile is private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>이 프로필의 나머지는 비공개예요. 스킨, 망토, 이름은 옷장에 있어요.</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
@@ -41156,8 +41160,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 님을 차단할까요?</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes stay public.</source>
-        <translation>이전 이름, 스킨, 망토는 계속 공개돼요.</translation>
+        <source>Your badges, previous names, skins and capes stay public.</source>
+        <translation>배지, 이전 이름, 스킨, 망토는 계속 공개돼요.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -49586,10 +49590,6 @@ Are you sure?</source>
         <translation>Minecraft와 Portal을 시작한 때</translation>
     </message>
     <message>
-        <source>Badges</source>
-        <translation>배지</translation>
-    </message>
-    <message>
         <source>Who sees your profile</source>
         <translation>내 프로필 공개 대상</translation>
     </message>
@@ -49622,16 +49622,16 @@ Are you sure?</source>
         <translation>나만 볼 수 있어요. 플레이 통계를 계정에 보관하지 않고 있어요.</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
-        <translation>아직 아무도 내 프로필을 볼 수 없고, 이름, 스킨, 망토만 보여요. 볼 수 있는 사람을 고른 다음 &apos;내 프로필 공개&apos;를 누르세요.</translation>
+        <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>아직 아무도 내 프로필을 볼 수 없고, 이름, 배지, 스킨, 망토만 보여요. 볼 수 있는 사람을 고른 다음 &apos;내 프로필 공개&apos;를 누르세요.</translation>
     </message>
     <message>
-        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
-        <translation>Portal 친구만 내 프로필을 볼 수 있어요. 이름, 스킨, 망토는 항상 공개돼 있어요.</translation>
+        <source>Only your friends on Portal can see your profile. Your names, badges, skins and capes are always public.</source>
+        <translation>Portal 친구만 내 프로필을 볼 수 있어요. 이름, 배지, 스킨, 망토는 항상 공개돼 있어요.</translation>
     </message>
     <message>
-        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
-        <translation>나만 내 프로필을 볼 수 있어요. 이름, 스킨, 망토, 팔로워 수는 항상 공개돼 있어요.</translation>
+        <source>Only you can see your profile. Your names, badges, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>나만 내 프로필을 볼 수 있어요. 이름, 배지, 스킨, 망토, 팔로워 수는 항상 공개돼 있어요.</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49820,10 +49820,6 @@ Are you sure?</source>
     <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>친구에게는 날짜까지 보이고, 다른 사람에게는 월까지만 보여요.</translation>
-    </message>
-    <message>
-        <source>The Portal staff badge is always shown.</source>
-        <translation>Portal 스태프 배지는 항상 표시돼요.</translation>
     </message>
     <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
