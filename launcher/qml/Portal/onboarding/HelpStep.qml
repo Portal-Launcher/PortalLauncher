@@ -45,6 +45,20 @@ SetupStep {
             width: Math.min(implicitWidth, parent.width)
             checked: true
             text: qsTr("Help make Portal better")
+            // A no is kept the moment it is given, so closing the window here does not lose it. The yes waits for keep().
+            onToggled: if (!checked) step.keep()
+        }
+
+        // Who sees it stands with the tick: the list below may go on past the edge of the window.
+        Label {
+            width: parent.width
+            text: qsTr("Portal's admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.")
+                + (step.waits ? " " + qsTr("Portal is not connected to an account now, so your answer is kept on this PC until it is.") : "")
+            role: "small"
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.3
         }
 
         Panel {
@@ -102,17 +116,6 @@ SetupStep {
                     }
                 }
             }
-        }
-
-        Label {
-            width: parent.width
-            text: qsTr("Portal's admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.")
-                + (step.waits ? " " + qsTr("Portal is not connected to an account now, so your answer is kept on this PC until it is.") : "")
-            role: "small"
-            color: Theme.textMuted
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
-            lineHeight: 1.3
         }
     }
 }

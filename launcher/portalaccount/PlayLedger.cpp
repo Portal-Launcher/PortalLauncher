@@ -336,6 +336,11 @@ QJsonObject setupOfThisPc()
     return out;
 }
 
+bool PlayLedger::told(AccountStore& box, const QString& account)
+{
+    return box.note(account, QStringLiteral("help:shown")).toBool() || box.note(QStringLiteral("pc"), QStringLiteral("help:shown")).toBool();
+}
+
 PlayLedger::PlayLedger(Account* account, Later* later, std::function<bool(const QString&)> wanted, std::function<bool(const QString&)> helps,
                        std::function<bool(const QString&)> names, QObject* parent)
     : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_helps(std::move(helps)), m_names(std::move(names)), m_today(today), m_firstPlayed(firstPlayed)
@@ -780,7 +785,7 @@ void PlayLedger::addSections()
     uses.name = QStringLiteral("uses");
     // Each day goes as its total so far, oldest first, only while the total is more than the service last took.
     uses.take = [this](const QString& account) -> QJsonValue {
-        if (!m_helps(account))
+        if (!m_helps(account) || !told(m_service->box(), account))
             return {};
         const QJsonObject days = m_service->box().note(account, usesNote()).toObject();
         const QJsonObject taken = m_service->box().note(account, usesTakenNote()).toObject();
@@ -830,7 +835,7 @@ void PlayLedger::addSections()
     setup.name = QStringLiteral("setup");
     // Sent while the service has another one of this sign-in, or none: whether anything was played or not.
     setup.take = [this](const QString& account) -> QJsonValue {
-        if (m_service->me().isEmpty() || !m_helps(account))
+        if (m_service->me().isEmpty() || !m_helps(account) || !told(m_service->box(), account))
             return {};
         // A service from before it said which PC it has gets it once a day.
         const bool says = m_service->me().contains(QStringLiteral("pc"));
@@ -864,7 +869,7 @@ void PlayLedger::addSections()
     starts.name = QStringLiteral("starts");
     starts.take = [this](const QString& account) -> QJsonValue {
         // A service that does not count them yet is not sent any; they wait.
-        if (!m_helps(account) || !m_service->me().contains(QStringLiteral("pc")))
+        if (!m_helps(account) || !told(m_service->box(), account) || !m_service->me().contains(QStringLiteral("pc")))
             return {};
         const bool names = m_names(account);
         QJsonArray now;

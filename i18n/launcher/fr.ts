@@ -11916,7 +11916,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
-        <translation>Portal envoie maintenant aussi les images par seconde, les types de plantage, ce qui a échoué et d’où vous installez. Tout voir ou désactiver : dans les Paramètres.</translation>
+        <translation>Portal envoie maintenant aussi les images par seconde, les types de plantage, ce qui a échoué et d’où vous installez. Vous pouvez tout voir ou le désactiver dans les Paramètres.</translation>
     </message>
 </context>
 <context>
@@ -44891,8 +44891,8 @@ Voulez-vous rechercher les dépendances manquantes et les ajouter à cette mise 
         <translation>Aider à améliorer Portal</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
-        <translation>Envoie les fonctions que vous utilisez, votre type de PC avec les noms de son processeur et de sa carte graphique, comment vos parties tournent et ce qui ne va pas. Modifiable à tout moment dans les Paramètres.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>Envoie les fonctions que vous utilisez, votre type de PC avec les noms de son processeur et de sa carte graphique, comment vos parties tournent et ce qui ne va pas. L’administrateur de Portal peut le voir avec votre compte. Modifiable à tout moment dans les Paramètres.</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -50206,6 +50206,14 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>Vous n’avez pas encore choisi, rien de tout cela n’est donc envoyé.</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>Cela s’activera une fois le message à ce sujet affiché sur votre écran. Rien n’a encore été envoyé.</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>Laisser désactivé</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>

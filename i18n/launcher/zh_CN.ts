@@ -44594,8 +44594,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>帮助 Portal 变得更好</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
-        <translation>发送你使用哪些功能、你的电脑类型（包括处理器和显卡型号）、你的游戏运行得怎样，以及出了什么问题。随时可以在“设置”中更改。</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>发送你使用哪些功能、你的电脑类型（包括处理器和显卡型号）、你的游戏运行得怎样，以及出了什么问题。Portal 的管理员可以看到这些信息和对应的账户。随时可以在“设置”中更改。</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -49885,6 +49885,14 @@ Are you sure?</source>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>你还没有选择，所以不会发送这些内容。</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>相关提示在屏幕上显示后，此项会开启。目前尚未发送任何内容。</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>保持关闭</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>

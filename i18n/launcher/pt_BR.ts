@@ -44891,8 +44891,8 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
         <translation>Ajudar a melhorar o Portal</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
-        <translation>Envia quais recursos você usa, que tipo de PC você tem, com os nomes do processador e da placa de vídeo, como seus jogos rodam e o que dá errado. Mude quando quiser em Configurações.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>Envia quais recursos você usa, que tipo de PC você tem, com os nomes do processador e da placa de vídeo, como seus jogos rodam e o que dá errado. O administrador do Portal pode ver isso junto com sua conta. Mude quando quiser em Configurações.</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -50206,6 +50206,14 @@ Tem certeza?</numerusform>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>Você ainda não escolheu, então nada disto é enviado.</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>Isso será ativado depois que a mensagem sobre isso aparecer na sua tela. Nada foi enviado ainda.</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>Deixar desativado</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>

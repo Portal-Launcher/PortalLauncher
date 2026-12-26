@@ -44595,8 +44595,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Portal 개선에 참여하기</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
-        <translation>사용하는 기능, PC 종류와 프로세서, 그래픽 카드 이름, 게임이 어떻게 돌아가는지와 무엇이 잘못됐는지를 보내요. 설정에서 언제든 바꿀 수 있어요.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>사용하는 기능, PC 종류와 프로세서, 그래픽 카드 이름, 게임이 어떻게 돌아가는지와 무엇이 잘못됐는지를 보내요. Portal 관리자가 계정과 함께 볼 수 있어요. 설정에서 언제든 바꿀 수 있어요.</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -49886,6 +49886,14 @@ Are you sure?</source>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>아직 선택하지 않아서 이런 정보를 보내지 않아요.</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>안내 메시지가 화면에 표시된 뒤에 켜져요. 아직 아무것도 보내지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>꺼진 상태로 두기</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>

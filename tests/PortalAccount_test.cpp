@@ -270,6 +270,8 @@ class FakeAccount : public PortalAccount::Account {
         m_id = who;
         m_me = said;
         m_in = true;
+        if (told)
+            m_box.setNote(who, "help:shown", true);
         emit stateChanged();
         emit meChanged();
         emit settledChanged();
@@ -294,6 +296,8 @@ class FakeAccount : public PortalAccount::Account {
     }
     QJsonObject keptValues(const QString& account, const QString& key) const { return kept.value(account + "/" + key).second.value("values").toObject(); }
 
+    // What "Help make Portal better" sends has been on the screen for whoever signs in.
+    bool told = true;
     QList<Call> calls;
     // The kept documents, by "account/key": the number each stands at, and what it holds.
     QHash<QString, QPair<int, QJsonObject>> kept;
@@ -2705,9 +2709,49 @@ class PortalAccountTest : public QObject {
         QTest::qWait(20);
         QCOMPARE(account.count("PATCH", "/me"), patches);
 
+        // Nor is it anybody else's: the next account here has not answered, and stays so. Whoever gave it still has it.
+        const QString eve(32, 'e');
+        account.offlineAs(eve);
+        stats.answerHelp(true, true);
+        account.signIn(QString(32, 'f'), said(QJsonValue::Null));
+        QVERIFY(stats.helpAnswer().isNull());
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), patches);
+        account.signIn(eve, said(QJsonValue::Null));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        QTRY_COMPARE(account.count("PATCH", "/me"), patches + 1);
+        QCOMPARE(last(), (QJsonObject{ { "help", true } }));
+        QTRY_VERIFY(!account.box().note(eve, "help:answer").isBool());
+
         // An account whose choices nobody has read yet is not asked as if it had none.
         account.offlineAs(QString(32, 'c'));
         QVERIFY(!stats.helpKnown());
+    }
+
+    // A yes from before more was sent: nothing goes until the words were on the screen here, and then it does.
+    void nothingGoesBeforeTheWords()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        FakeAccount account(dir.filePath("box.json"));
+        account.told = false;
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        stats.ledger()->setSetup(QJsonObject{ { "ramGb", 16 } });
+        stats.ledger()->setParts(partsOf({}));
+        account.signIn(who, QJsonObject{ { "pc", "" }, { "prefs", QJsonObject{ { "stats", false }, { "help", true }, { "names", QJsonValue::Null } } } });
+        stats.started("one", known(), dir.path());
+        stats.stopped("one", false, "java");
+        QCOMPARE(account.box().note(who, "help:starts").toArray().size(), 1);
+        const auto sent = [&account](const QString& section) {
+            return std::any_of(account.bundles.cbegin(), account.bundles.cend(), [&section](const QJsonObject& one) { return one.contains(section); });
+        };
+        later.sendNow();
+        QTest::qWait(50);
+        QVERIFY(!sent("starts") && !sent("setup") && !sent("uses"));
+        account.box().setNote(who, "help:shown", true);
+        QTRY_VERIFY((later.sendNow(), sent("starts")));
     }
 
     // The two switches: what goes along with `stats` never says what this PC remembers of the other one.

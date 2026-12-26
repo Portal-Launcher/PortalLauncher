@@ -44891,8 +44891,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Ayudar a mejorar Portal</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
-        <translation>Envía qué funciones usas, qué tipo de PC tienes, con los nombres de su procesador y su tarjeta gráfica, cómo funcionan tus partidas y qué falla. Puedes cambiarlo cuando quieras en Ajustes.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>Envía qué funciones usas, qué tipo de PC tienes, con los nombres de su procesador y su tarjeta gráfica, cómo funcionan tus partidas y qué falla. Quien administra Portal puede verlo junto con tu cuenta. Puedes cambiarlo cuando quieras en Ajustes.</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -50206,6 +50206,14 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>Aún no has elegido, así que no se envía nada de esto.</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>Se activará cuando el aviso sobre esto haya aparecido en tu pantalla. Todavía no se ha enviado nada.</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>Dejar desactivado</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>

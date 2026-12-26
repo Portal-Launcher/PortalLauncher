@@ -1362,6 +1362,7 @@ Item {
             item.laneWidth = Qt.binding(() => topBar.laneWidth)
             item.laneHeight = Qt.binding(() => topBar.height - 8)
             item.asleep = Qt.binding(() => shell.asleep)
+            item.attended = Qt.binding(() => shell.windowActive)
         }
     }
     Connections {

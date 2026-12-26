@@ -101,6 +101,9 @@ class PlayLedger : public QObject {
     void usedCard(const QString& account, const QString& name);
     // The parts of this PC as they are named, once they were asked for; nothing before.
     const PcParts& parts() const { return m_parts; }
+    // Whether what "Help make Portal better" sends has been on the screen here, for this account: in setup, in Settings or
+    // in the message in the window. A yes from before more was sent, or given somewhere else, sends nothing until then.
+    static bool told(AccountStore& box, const QString& account);
     // The statistics were deleted: what the service had is gone too, so every instance is described again.
     void forget(const QString& account);
 
