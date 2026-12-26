@@ -37,6 +37,8 @@ After 2.3.2.
   said yes before are told once.
 - The admin statistics leave out Portal's own people and testers, with a switch to show everyone. While fewer than 20 people
   play in a month, shares are written as "3 of 16" and not as a percentage. (website)
+- Open the profile of any Minecraft player and see their older names, skins and capes, also when they don't use Portal.
+  (service) (website)
 
 ### Fixed
 
@@ -92,10 +94,9 @@ After 2.3.2.
   never worn are missing. The oldest name mostly has no date.
   A date is when Portal or Crafty saw the change, so it can be late. For a player with an account, only their own launcher
   adds skins and names, not the people who look them up.
-- (service) Older names, skins and capes of players with a Portal account come from Crafty since December 25, 2026
-  (`CRAFTY_TOKEN` in the service): asked when their launcher starts, once a week for each. For players without an account,
-  the history starts at the first look-up. Ready but not live: the same for every player somebody opens, on the branch
-  `any-player` in the service (migration 0046) and the website (privacy page and help).
+- (service) Older names, skins and capes come from Crafty (`CRAFTY_TOKEN`), for every player since December 25, 2026: asked
+  when somebody opens a profile and when a member's launcher starts, at most once a week for each player, or again after an
+  hour when Crafty did not answer (`src/past.ts`, migration 0046). The full service tests have not run on this.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
   launcher part came with 2.3.2.
 - Interests: the column `likes` in `profiles` is empty and unused, and can be dropped with the next migration. `who.likes`
