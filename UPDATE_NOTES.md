@@ -58,6 +58,12 @@ After 2.3.2.
 - On a profile, the place, "Playing since" and "On Portal since" stand next to each other, without the big gaps.
 - Swimming at the surface counts as swimming now, and riding a nautilus as riding. Portal reads your worlds once more after
   the update, so what you swam before is added too.
+- In a small window, the Filters button in Discover no longer lies over Favorites, the tabs of an instance are no longer cut
+  off, and "Stop sharing" no longer runs under "Manage together". This happened in languages with longer words.
+- Sizes and times are written the way your language does it, such as 3,5 GB in German, and "Vor 2 Stunden" starts with a capital
+  where it stands alone.
+- The search in Discover says what it searches in proper words in every language, and is never cut off.
+- Better words in German, Spanish, French, Japanese, Brazilian Portuguese, Russian and Chinese, such as the poses in the Wardrobe.
 
 ### Removed
 
@@ -93,6 +99,13 @@ After 2.3.2.
   "d MMM yyyy". A new language needs its line in both.
 - The website's invite, status, statistics and crash guide pages are still English only. The account pages take their words
   from `i18n/<code>/account.json`, the admin page from `admin.json`.
+
+- `Format.ago` is for a time that stands alone ("Vor 3 Stunden"), `Format.agoInside` for one inside a sentence. Write numbers
+  with `Format.number`, never `toFixed`, which always writes a point.
+- Don't put a translated word into a sentence with `toLowerCase()`: German keeps its capitals. Give every sentence whole, as
+  `searchWords` in `DiscoverHeader.qml` does.
+- `Tabs` with `fits: true` gives way when its words are too long. Use it wherever tabs share a line with something.
+- Settings counts a language you picked as changed, on purpose: the default is "Same as this PC".
 
 ### Profiles (`launcher/qml/Portal/people/`)
 
