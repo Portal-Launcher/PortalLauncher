@@ -41338,6 +41338,12 @@ HTTPステータス：%2</translation>
         <source>You have this cape too.</source>
         <translation>このマントは自分も持っています。</translation>
     </message>
+    <message numerus="yes">
+        <source>Portal has seen this cape on %Ln players.</source>
+        <translation>
+            <numerusform>Portalは、このマントを%Ln人のプレイヤーで確認しています。</numerusform>
+        </translation>
+    </message>
     <message>
         <source>You&apos;re wearing this skin. Rejoin your world to see it in the game.</source>
         <translation>このスキンを着用しています。ゲームで見るには、ワールドに入り直してください。</translation>
