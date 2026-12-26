@@ -63,6 +63,7 @@ After 2.3.2.
 - Sizes and times are written the way your language does it, such as 3,5 GB in German, and "Vor 2 Stunden" starts with a capital
   where it stands alone.
 - The search in Discover says what it searches in proper words in every language, and is never cut off.
+- A single word, such as "Library" in the sidebar, no longer stays in English now and then in the other languages.
 - Better words in German, Spanish, French, Japanese, Brazilian Portuguese, Russian and Chinese, such as the poses in the Wardrobe.
 
 ### Removed
@@ -105,6 +106,8 @@ After 2.3.2.
 - Don't put a translated word into a sentence with `toLowerCase()`: German keeps its capitals. Give every sentence whole, as
   `searchWords` in `DiscoverHeader.qml` does.
 - `Tabs` with `fits: true` gives way when its words are too long. Use it wherever tabs share a line with something.
+- Load Portal's own language files with `WaitingTranslator`, never a plain `QTranslator`: Qt's gives up when two threads look
+  a word up at once, and that word then stays in English.
 - Settings counts a language you picked as changed, on purpose: the default is "Same as this PC".
 
 ### Profiles (`launcher/qml/Portal/people/`)

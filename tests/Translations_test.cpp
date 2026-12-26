@@ -7,8 +7,12 @@
 #include <QJsonObject>
 #include <QTest>
 #include <QTranslator>
+#include <atomic>
+#include <thread>
+#include <vector>
 
 #include "translations/TranslationsModel.h"
+#include "translations/WaitingTranslator.h"
 
 namespace {
 
@@ -70,6 +74,36 @@ class TranslationsTest : public QObject {
             QVERIFY2(c.value(QStringLiteral("total")).toInt() > 0, qPrintable(code));
             QCOMPARE(c.value(QStringLiteral("translated")).toInt(), c.value(QStringLiteral("total")).toInt());
         }
+    }
+
+    // Pages are made and words are looked up on more than one thread. A word asked for while another thread is asking must
+    // not come out in English.
+    void aWordIsFoundWhileOthersAreLookingToo()
+    {
+        const auto misses = [](const QTranslator& german) {
+            std::atomic<int> missed = 0;
+            std::atomic<bool> go = false;
+            std::vector<std::thread> threads;
+            for (int i = 0; i < 4; i++)
+                threads.emplace_back([&] {
+                    while (!go)
+                        std::this_thread::yield();
+                    for (int n = 0; n < 50000; n++)
+                        if (german.translate("Sidebar", "Library") != QLatin1String("Bibliothek"))
+                            missed++;
+                });
+            go = true;
+            for (std::thread& thread : threads)
+                thread.join();
+            return missed.load();
+        };
+        const QString file = QStringLiteral(":/i18n/launcher/de.qm");
+        QTranslator plain;
+        QVERIFY(plain.load(file));
+        qInfo() << "Qt's own translator missed" << misses(plain) << "of 200000";
+        WaitingTranslator waiting;
+        QVERIFY(waiting.load(file));
+        QCOMPARE(misses(waiting), 0);
     }
 
     void englishSaysItsOwnPlurals()
