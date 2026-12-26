@@ -41227,8 +41227,8 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Verían lo que escribiste, tus horas, primeras veces, estadísticas y packs, además de tus insignias y los amigos que tienen en común.</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes are always public.</source>
-        <translation>Tus nombres, skins y capas anteriores siempre son públicos.</translation>
+        <source>Your badges, previous names, skins and capes are always public.</source>
+        <translation>Tus insignias y tus nombres, skins y capas anteriores siempre son públicos.</translation>
     </message>
     <message>
         <source>Show my friends</source>
@@ -41245,6 +41245,10 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <message>
         <source>Nothing here for friends yet</source>
         <translation>Aún no hay nada aquí para amigos</translation>
+    </message>
+    <message>
+        <source>The rest of this profile is private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>El resto de este perfil es privado. Sus skins, capas y nombres están en el armario.</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
@@ -41439,8 +41443,8 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>¿Bloquear a %1?</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes stay public.</source>
-        <translation>Tus nombres, skins y capas anteriores siguen siendo públicos.</translation>
+        <source>Your badges, previous names, skins and capes stay public.</source>
+        <translation>Tus insignias y tus nombres, skins y capas anteriores siguen siendo públicos.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -49907,10 +49911,6 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Cuándo llegaste a Minecraft y a Portal</translation>
     </message>
     <message>
-        <source>Badges</source>
-        <translation>Insignias</translation>
-    </message>
-    <message>
         <source>Who sees your profile</source>
         <translation>Quién ve tu perfil</translation>
     </message>
@@ -49943,16 +49943,16 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Solo tú: tus estadísticas de juego no se guardan con tu cuenta.</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
-        <translation>Nadie puede ver tu perfil todavía, solo tus nombres, skins y capas. Elige quién puede y luego pulsa “Mostrar mi perfil”.</translation>
+        <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>Nadie puede ver tu perfil todavía, solo tus nombres, insignias, skins y capas. Elige quién puede y luego pulsa “Mostrar mi perfil”.</translation>
     </message>
     <message>
-        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
-        <translation>Solo tus amigos de Portal pueden ver tu perfil. Tus nombres, skins y capas siempre son públicos.</translation>
+        <source>Only your friends on Portal can see your profile. Your names, badges, skins and capes are always public.</source>
+        <translation>Solo tus amigos de Portal pueden ver tu perfil. Tus nombres, insignias, skins y capas siempre son públicos.</translation>
     </message>
     <message>
-        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
-        <translation>Solo tú puedes ver tu perfil. Tus nombres, skins y capas siempre son públicos, igual que cuántas personas te siguen.</translation>
+        <source>Only you can see your profile. Your names, badges, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>Solo tú puedes ver tu perfil. Tus nombres, insignias, skins y capas siempre son públicos, igual que cuántas personas te siguen.</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -50141,10 +50141,6 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>Tus amigos ven el día. Los demás solo ven el mes.</translation>
-    </message>
-    <message>
-        <source>The Portal staff badge is always shown.</source>
-        <translation>La insignia del equipo de Portal siempre se muestra.</translation>
     </message>
     <message>
         <source>Everyone with a Portal account can see your whole profile.</source>

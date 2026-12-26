@@ -41510,8 +41510,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Они увидят то, что вы написали, ваши часы, вехи, статистику и сборки, а также значки и общих друзей.</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes are always public.</source>
-        <translation>Ваши прежние имена, скины и плащи всегда видны всем.</translation>
+        <source>Your badges, previous names, skins and capes are always public.</source>
+        <translation>Ваши значки, прежние имена, скины и плащи всегда видны всем.</translation>
     </message>
     <message>
         <source>Show my friends</source>
@@ -41528,6 +41528,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>Друзьям здесь пока нечего показать</translation>
+    </message>
+    <message>
+        <source>The rest of this profile is private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>Остальная часть профиля закрыта. Скины, плащи и имена этого игрока — в гардеробе.</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
@@ -41722,8 +41726,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Заблокировать %1?</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes stay public.</source>
-        <translation>Ваши прежние имена, скины и плащи по-прежнему видны всем.</translation>
+        <source>Your badges, previous names, skins and capes stay public.</source>
+        <translation>Ваши значки, прежние имена, скины и плащи по-прежнему видны всем.</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -50228,10 +50232,6 @@ Are you sure?</source>
         <translation>Когда вы пришли в Minecraft и Portal</translation>
     </message>
     <message>
-        <source>Badges</source>
-        <translation>Значки</translation>
-    </message>
-    <message>
         <source>Who sees your profile</source>
         <translation>Кто видит ваш профиль</translation>
     </message>
@@ -50264,16 +50264,16 @@ Are you sure?</source>
         <translation>Только вы: ваша игровая статистика не хранится в учётной записи.</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
-        <translation>Ваш профиль пока никто не видит, видны только имена, скины и плащи. Выберите, кому его показывать, и нажмите «Показать мой профиль».</translation>
+        <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>Ваш профиль пока никто не видит, видны только имена, значки, скины и плащи. Выберите, кому его показывать, и нажмите «Показать мой профиль».</translation>
     </message>
     <message>
-        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
-        <translation>Ваш профиль видят только ваши друзья в Portal. Имена, скины и плащи всегда видны всем.</translation>
+        <source>Only your friends on Portal can see your profile. Your names, badges, skins and capes are always public.</source>
+        <translation>Ваш профиль видят только ваши друзья в Portal. Имена, значки, скины и плащи всегда видны всем.</translation>
     </message>
     <message>
-        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
-        <translation>Ваш профиль видите только вы. Имена, скины и плащи всегда видны всем, как и число ваших подписчиков.</translation>
+        <source>Only you can see your profile. Your names, badges, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>Ваш профиль видите только вы. Имена, значки, скины и плащи всегда видны всем, как и число ваших подписчиков.</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -50462,10 +50462,6 @@ Are you sure?</source>
     <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>Друзья видят день, все остальные — только месяц.</translation>
-    </message>
-    <message>
-        <source>The Portal staff badge is always shown.</source>
-        <translation>Значок команды Portal виден всегда.</translation>
     </message>
     <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
