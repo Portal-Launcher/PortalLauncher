@@ -270,6 +270,8 @@ class FakeAccount : public PortalAccount::Account {
         m_id = who;
         m_me = said;
         m_in = true;
+        if (told)
+            m_box.setNote(who, "help:shown", true);
         emit stateChanged();
         emit meChanged();
         emit settledChanged();
@@ -294,6 +296,8 @@ class FakeAccount : public PortalAccount::Account {
     }
     QJsonObject keptValues(const QString& account, const QString& key) const { return kept.value(account + "/" + key).second.value("values").toObject(); }
 
+    // What "Help make Portal better" sends has been on the screen for whoever signs in.
+    bool told = true;
     QList<Call> calls;
     // The kept documents, by "account/key": the number each stands at, and what it holds.
     QHash<QString, QPair<int, QJsonObject>> kept;
@@ -1726,6 +1730,25 @@ class PortalAccountTest : public QObject {
         QVERIFY(!PortalAccount::PlayLedger::newSearch("cobble", "cob"));
         QVERIFY(PortalAccount::PlayLedger::newSearch("cobble", "diamond"));
         QVERIFY(!PortalAccount::PlayLedger::newSearch("cobble", ""));
+        // A search says where it was, a failure its reason in one of the service's own words, and neither what it was about.
+        using PortalAccount::PlayLedger;
+        for (const char* known : { "search.none.discover", "fail.install.full", "fail.join.other", "from.collection", "review.write", "stats.open" })
+            QVERIFY2(PlayLedger::knownUse(known), known);
+        for (const char* unknown : { "fail.install.C:/Users", "fail.play.network", "from.my-pack", "search.none.cobble", "fail.install" })
+            QVERIFY2(!PlayLedger::knownUse(unknown), unknown);
+        QCOMPARE(PlayLedger::reasonOf("diskFull"), QString("full"));
+        QCOMPARE(PlayLedger::reasonOf("offline"), QString("network"));
+        QCOMPARE(PlayLedger::reasonOf("Could not open C:/Users/somebody"), QString("other"));
+        for (const char* problem : { "offline", "rateLimited", "server", "notFound", "withdrawn", "missing", "browser", "inUse", "noPermission", "disk", "diskFull",
+                                     "hashMismatch", "refused", "expired", "version", "" })
+            QVERIFY2(PlayLedger::knownUse("fail.install." + PlayLedger::reasonOf(problem)), problem);
+        PlayLedger::searched("library", "", "cob");
+        PlayLedger::searched("library", "cob", "cobble");
+        PlayLedger::failed("install", "hashMismatch");
+        const QJsonObject counted = account.box().note(who, "stats:uses").toObject().value(today).toObject();
+        QCOMPARE(counted.value("search.library").toInt(), 1);
+        QCOMPARE(counted.value("search.used").toInt(), 1);
+        QCOMPARE(counted.value("fail.install.damaged").toInt(), 1);
 
         const QJsonObject instance{ { "instance", QString(40, 'a') }, { "pack", "Cobblestone Nights" }, { "minecraft", "1.21.1" }, { "loader", "fabric" }, { "mods", QJsonArray() } };
         ledger->describe(who, instance);
@@ -1755,6 +1778,14 @@ class PortalAccountTest : public QObject {
         later.sendNow();
         QTRY_COMPARE(account.bundles.size(), rounds + 1);
         QVERIFY(!account.bundles.last().contains("setup"));
+
+        // Play statistics off: a start that waits no longer says which pack it was.
+        account.holdLater = true;
+        ledger->start(who, QJsonObject{ { "id", "33333333-cccc" }, { "ended", "closed" }, { "source", QJsonObject{ { "site", "modrinth" }, { "project", "AbCd1234" } } } });
+        QVERIFY(QJsonDocument(account.box().note(who, "help:starts").toArray()).toJson().contains("AbCd1234"));
+        ledger->clearSources(who);
+        QVERIFY(!QJsonDocument(account.box().note(who, "help:starts").toArray()).toJson().contains("AbCd1234"));
+        account.holdLater = false;
 
         // Switched off: what waited is dropped and nothing more is counted.
         ledger->describe(who, instance);
@@ -2667,9 +2698,60 @@ class PortalAccountTest : public QObject {
         account.signIn(anna, said(true));
         QCOMPARE(stats.helpAnswer(), QJsonValue(true));
 
+        // A yes for an account nobody could read yet never undoes the no it turns out to hold.
+        const QString dora(32, 'd');
+        const int patches = account.count("PATCH", "/me");
+        account.offlineAs(dora);
+        stats.answerHelp(true, true);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        account.signIn(dora, said(false));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), patches);
+
+        // Nor is it anybody else's: the next account here has not answered, and stays so. Whoever gave it still has it.
+        const QString eve(32, 'e');
+        account.offlineAs(eve);
+        stats.answerHelp(true, true);
+        account.signIn(QString(32, 'f'), said(QJsonValue::Null));
+        QVERIFY(stats.helpAnswer().isNull());
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), patches);
+        account.signIn(eve, said(QJsonValue::Null));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        QTRY_COMPARE(account.count("PATCH", "/me"), patches + 1);
+        QCOMPARE(last(), (QJsonObject{ { "help", true } }));
+        QTRY_VERIFY(!account.box().note(eve, "help:answer").isBool());
+
         // An account whose choices nobody has read yet is not asked as if it had none.
         account.offlineAs(QString(32, 'c'));
         QVERIFY(!stats.helpKnown());
+    }
+
+    // A yes from before more was sent: nothing goes until the words were on the screen here, and then it does.
+    void nothingGoesBeforeTheWords()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        FakeAccount account(dir.filePath("box.json"));
+        account.told = false;
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        stats.ledger()->setSetup(QJsonObject{ { "ramGb", 16 } });
+        stats.ledger()->setParts(partsOf({}));
+        account.signIn(who, QJsonObject{ { "pc", "" }, { "prefs", QJsonObject{ { "stats", false }, { "help", true }, { "names", QJsonValue::Null } } } });
+        stats.started("one", known(), dir.path());
+        stats.stopped("one", false, "java");
+        QCOMPARE(account.box().note(who, "help:starts").toArray().size(), 1);
+        const auto sent = [&account](const QString& section) {
+            return std::any_of(account.bundles.cbegin(), account.bundles.cend(), [&section](const QJsonObject& one) { return one.contains(section); });
+        };
+        later.sendNow();
+        QTest::qWait(50);
+        QVERIFY(!sent("starts") && !sent("setup") && !sent("uses"));
+        account.box().setNote(who, "help:shown", true);
+        QTRY_VERIFY((later.sendNow(), sent("starts")));
     }
 
     // The two switches: what goes along with `stats` never says what this PC remembers of the other one.

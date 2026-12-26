@@ -1281,8 +1281,8 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     }
     // A comma can't be passed on to the agent.
     if (runtimeSwitches.framesFile.isEmpty() && !instanceRoot().contains(QLatin1Char(','))) {
-        // How smoothly it runs. It changes nothing about the game and stays on this PC, for the day a friend is asked for
-        // help and the player agrees to show it.
+        // How smoothly it runs. It changes nothing about the game. The file stays on this PC, for the day a friend is asked
+        // for help and the player agrees to show it; the average goes out with "Help make Portal better" (PlayStats).
         runtimeSwitches.framesFile = PortalSocial::RunNotes::framesPath(instanceRoot());
     }
     m_runtimeLaunch = std::make_shared<RuntimeLaunch>(this, runtimeSwitches, warm && runtimeSwitches.boost);

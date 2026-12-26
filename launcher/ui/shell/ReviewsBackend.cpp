@@ -21,6 +21,7 @@
 #include "discover/DiscoverMatch.h"
 #include "discover/ReviewWords.h"
 #include "portalaccount/AccountStore.h"
+#include "portalaccount/PlayLedger.h"
 #include "portalaccount/Service.h"
 
 namespace Portal {
@@ -745,6 +746,7 @@ void ReviewsBackend::write(const QVariantMap& hit, const QVariantMap& review)
             m_mine.remove(key);
         m_drafts.remove(keys.first());
         setMine(kept);
+        PortalAccount::PlayLedger::count(QStringLiteral("review.write"));
         service()->box().setNote(m_account, kWrote, true);
         m_people.remove(m_account);
         m_kept.clear();

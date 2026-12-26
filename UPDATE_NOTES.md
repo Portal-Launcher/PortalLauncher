@@ -21,13 +21,69 @@ After 2.3.2.
 
 ### Added
 
+- An instance's statistics say how long packs of the same size take to start on PCs with as much memory as yours. It shows
+  once enough people help make Portal better, and only to people who do.
+- The Statistics page for admins shows how many people use each feature, which part of Portal installs come from, how often a
+  search found nothing, what kind of crash a game had, which installs, updates, sign-ins and joins failed and why, how
+  many people a crash happened to, frame rates by graphics card and pack, and the downloads of each release. (website)
+- You can comment on your own profile.
+- Comments have replies. Press Reply under any comment on your profile or a friend's. Replies stand under the comment, and
+  whoever you replied to is told in the bell.
+- (website) Your account, profiles, sign-in and the admin page are in every language Portal has.
+- (website) The pictures of the launcher are new, and show it in the language you read the page in.
+- (website) Your profile has a new page: a large picture with you in it, your hours by year, and tabs for statistics, wardrobe,
+  what you play and reviews. You edit it right on the page, and choose which badges stand beside your name.
+- (website) Share your profile as a link or as a picture you can save, see it the way a friend or everyone else does, and pick
+  a friend to compare with from your own profile.
+- (website) In the wardrobe, skins and capes go on a figure you can turn, and that stands, walks or waves.
+- (website) The Friends page has a search and can be sorted, and shows who follows you and whom you follow.
+
 ### Changed
 
+- "Help make Portal better" is on for new players. Setup shows what is sent, with the box ticked, and you can untick it there
+  or turn it off in Settings. If you said no before, it stays off. If you were never asked, Portal tells you once that it is
+  on and where to turn it off, and sends nothing before that message was on the screen.
+- Help make Portal better also sends the frame rate, how many mods a game had, the kind of crash, what failed and why, where in
+  Discover you installed something and how often a search found nothing. It never sends what you searched for. People who
+  said yes before are told once, and nothing at all is sent for them until that message was on the screen.
+- The admin statistics leave out Portal's own people and testers, with a switch to show everyone. While fewer than 20 people
+  play in a month, shares are written as "3 of 16" and not as a percentage. (website)
+- Open the profile of any Minecraft player and see their older names, skins and capes, also when they don't use Portal.
+  (service) (website)
+- (website) The settings of your account stand on one page with a list of its parts.
+- Statistics lists swimming once, not at the surface and under water apart.
+
 ### Fixed
+
+- On a profile, the place, "Playing since" and "On Portal since" stand next to each other, without the big gaps.
+- Swimming at the surface counts as swimming now, and riding a nautilus as riding. Portal reads your worlds once more after
+  the update, so what you swam before is added too.
 
 ### Removed
 
 ## For whoever works on this next
+
+### Statistics and "Help make Portal better"
+
+- The service and the website parts are live since 2026-12-25. The launcher part goes out with the next release.
+- The help and privacy pages change by themselves once a release after 2.3.2 is out (`release.helpsFromStart` in `build.mjs`).
+- The names of features, reasons and places are written down twice and have to match: `PlayLedger.cpp`, and `USE_NAMES`,
+  `FAILED`, `REASONS` and `SOURCES` in the service's `src/stats.ts`. The website's words for them are in `_admin-kit.js`.
+- A new kind of data needs its words first: setup (`HelpStep.qml`), Settings, the privacy page and `32-what-is-sent.md`,
+  in every language, and a new note for the people who said yes (`helpGrown` in `TogetherBackend.cpp`).
+- A yes given while the account can't be read waits as `help:offered` of that account (`PlayStats::answerHelp`), so it never
+  undoes a no the account turns out to hold, and never goes to another account. Keep it that way: the box is ticked by
+  default now.
+- The box in setup must not be bound to the answer. It was, and the tick came back by itself and saved a yes over a no. A no
+  is kept the moment the box is unticked. `tools/dev/onboarding-run.ps1 -Only fresh` checks that it lasts.
+- The message about it (`together.help.<kind>.<account>`) shows all of its words and only runs out while Portal is the window
+  in front. It counts for the account it was shown to and no other. `PlayLedger::told` holds everything back until then.
+- The migration deletes the counts of who came back. The next night works them out again without Portal's own people.
+- An instance with many disabled mods is compared with packs of that whole size (`InstanceItem::modCount` counts them too).
+- The launcher can't tell why Microsoft's sign-in page failed, so that is counted as "another reason" unless it was offline.
+- Portal's own people and testers can be told apart from the day the new service is live. Older days still have them.
+- The start-time comparison needs five people and fifty starts for one size of pack and memory (`GET /stats/starts`).
+- "Which features make people stay" is left out on purpose until a few hundred people play. Before that it is chance.
 
 ### Words
 
@@ -35,9 +91,17 @@ After 2.3.2.
   words are in `i18n/README.md`.
 - Dates: use `Dates.say` (`launcher/qml/Portal/Dates.js`) and `DateText` (`launcher/ui/shell/DateText.h`), never a fixed
   "d MMM yyyy". A new language needs its line in both.
-- The website's account, sign-in, connect, invite, status and admin pages are still English only.
+- The website's invite, status, statistics and crash guide pages are still English only. The account pages take their words
+  from `i18n/<code>/account.json`, the admin page from `admin.json`.
 
 ### Profiles (`launcher/qml/Portal/people/`)
+
+- Replies need the service with migration 0047. With the older one the launcher shows comments as before, without Reply.
+  A reply names the comment it stands under (`to`); replies to replies stand under the same comment. Who was answered on
+  somebody else's profile is told through `newAnswers` in `GET /people/me` until they read it there.
+- Comments are still written in the launcher only. The website shows them, with their replies.
+- When you change what `Traits.cpp` takes out of a world, raise `kCountsAs` in `LifeKeeper.cpp`: worlds that did not change
+  are not read again otherwise. `src/lived.ts` in the service counts the same list.
 
 - The numbers under Statistics are `LifeCounts.qml`. A launcher sends its summary every three days; when that has no
   numbers yet, the service takes them from the account's own statistics (`src/lived.ts`, which counts like `Traits.cpp`:
@@ -46,9 +110,7 @@ After 2.3.2.
   The cure is to remember, when a world is sent with `from`, that the old key has ended. (service)
 - Your own profile and everybody else's are one page, `ProfilePage.qml`. Keep them the same: what only you need goes into the
   editing. The lines are written in `ProfileBanner.qml`, what is picked is in `ProfileEdit.qml`, which also holds the draft.
-- The website still edits a profile with a form.
-- "Background shadow" is kept as `pins.shadow` in the service, which is online. The website keeps the choice when it saves a
-  profile, but does not show or offer it yet.
+- "Background shadow" is kept as `pins.shadow` in the service. The website shows it and offers it too.
 - Four larger designs for profile, Wardrobe and friends wait for the owner's choice. This change picks none of them.
 - Names, skins and capes are always `everyone` in the service (`ALWAYS` in `people.ts`), whatever a launcher sends. Hiding is
   `hideName`/`showName` and `hideSkin`/`showSkin` in `PATCH /people/me`. The launcher part needs that service.
@@ -57,8 +119,9 @@ After 2.3.2.
   never worn are missing. The oldest name mostly has no date.
   A date is when Portal or Crafty saw the change, so it can be late. For a player with an account, only their own launcher
   adds skins and names, not the people who look them up.
-- A player's history starts at the first look-up. Older history would need Crafty's OK and a token (`CRAFTY_TOKEN` in the
-  service). It is built and switched off.
+- (service) Older names, skins and capes come from Crafty (`CRAFTY_TOKEN`), for every player since December 25, 2026: asked
+  when somebody opens a profile and when a member's launcher starts, at most once a week for each player, or again after an
+  hour when Crafty did not answer (`src/past.ts`, migration 0046). The full service tests have not run on this.
 - The service with `0041_past.sql` and the website part of the profile changes are live since December 24, 2026. The
   launcher part came with 2.3.2.
 - Interests: the column `likes` in `profiles` is empty and unused, and can be dropped with the next migration. `who.likes`
@@ -66,6 +129,18 @@ After 2.3.2.
 - Followers and Following stay shut for everyone until a launcher that knows them has saved a choice. `askLists` in
   `GET /people/me` says which are missing, `NoticeSources.qml` answers.
   The list of friends waits for the same choice, because 2.3.1 said that it is never shown.
+
+### The website's account and admin pages
+
+- The profile's top is `.front` in `src/css/_player.css`, the rest `src/css/account.css`. The player card is drawn in
+  `src/js/_account-share.js`; a picture its site does not let a page draw with is replaced by Portal's valley.
+- The admin page: Today (`_admin-today.js`), the search (`_admin-find.js`), reports one after another (`_admin-desk.js`), the
+  service's state in the menu (`_admin-health.js`), saving tables as CSV (`_admin-csv.js`).
+- The new statistics of the admin page have their words in `admin.json` too. A key must not end in `.other` or `.one` unless
+  it is a plural: the check then asks for the other forms.
+- People > Online shows the first 40, because the service sends no more. "New here" is left out from 500 accounts on, because
+  the list comes sorted by who was here last.
+- Tried with made-up accounts in the lab. Not tried: a keyboard alone, and a screen reader.
 
 ### A project's page in Discover (`DiscoverWebDescription.qml`)
 
@@ -162,6 +237,7 @@ After 2.3.2.
 - The service gives it with the first call a signed-in launcher makes on December 25 in New York, every year, by its own
   clock (`cameByChristmas` in `src/people.ts`). The PC's clock and time zone don't matter. It keeps the date of the first
   time, and the owner can give it too.
+- A badge that turns shows one of its 48 pictures at a time. Never fade between two: it looks blurred.
 - Its chest is made of the same obsidian, violet and pale stone as the other badges. Only the ribbon is red.
 - Launchers up to 2.3.1 show it as "A badge", since they don't have its picture.
 
@@ -261,6 +337,7 @@ After 2.3.2.
 
 ### Fixed
 
+- Badges looked blurred while you turned them. (website: the Christmas badge)
 - "See all" on a week's collections showed other collections too, and not all of the week's. (service)
 - "More like this" under a description lagged behind when you scrolled, and could cover the description when you opened a
   mod for the first time.

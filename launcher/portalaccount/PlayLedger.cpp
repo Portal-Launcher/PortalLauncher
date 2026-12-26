@@ -252,7 +252,13 @@ const QSet<QString>& useNames()
                                       QStringLiteral("pack.update"),   QStringLiteral("mod.update"),       QStringLiteral("wardrobe.skin"),
                                       QStringLiteral("wardrobe.cape"), QStringLiteral("friends.add"),      QStringLiteral("friends.join"),
                                       QStringLiteral("share.pack"),    QStringLiteral("import.done"),      QStringLiteral("fix.run"),
-                                      QStringLiteral("sync.on"),       QStringLiteral("search.used"),      QStringLiteral("theme.light") };
+                                      QStringLiteral("sync.on"),       QStringLiteral("search.used"),      QStringLiteral("theme.light"),
+                                      QStringLiteral("search.discover"),      QStringLiteral("search.library"),      QStringLiteral("search.settings"),
+                                      QStringLiteral("search.palette"),
+                                      QStringLiteral("search.none.discover"), QStringLiteral("search.none.library"), QStringLiteral("review.write"),
+                                      QStringLiteral("comment.write"),        QStringLiteral("collection.open"),     QStringLiteral("world.share"),
+                                      QStringLiteral("boost.on"),             QStringLiteral("profile.edit"),        QStringLiteral("profile.open"),
+                                      QStringLiteral("stats.open"),           QStringLiteral("friends.open"),        QStringLiteral("wardrobe.open") };
     return names;
 }
 
@@ -330,6 +336,11 @@ QJsonObject setupOfThisPc()
     return out;
 }
 
+bool PlayLedger::told(AccountStore& box, const QString& account)
+{
+    return box.note(account, QStringLiteral("help:shown")).toBool() || box.note(QStringLiteral("pc"), QStringLiteral("help:shown")).toBool();
+}
+
 PlayLedger::PlayLedger(Account* account, Later* later, std::function<bool(const QString&)> wanted, std::function<bool(const QString&)> helps,
                        std::function<bool(const QString&)> names, QObject* parent)
     : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_helps(std::move(helps)), m_names(std::move(names)), m_today(today), m_firstPlayed(firstPlayed)
@@ -391,7 +402,38 @@ QString PlayLedger::accentUse(const QString& color)
 bool PlayLedger::knownUse(const QString& name)
 {
     static const QRegularExpression accent(QStringLiteral("^accent\\.[a-z][a-z0-9-]{0,23}$"));
-    return useNames().contains(name) || accent.match(name).hasMatch();
+    // The same two lists as in the service (FAILED, REASONS and SOURCES in its stats.ts).
+    static const QRegularExpression other(QStringLiteral("^(fail\\.(install|update|import|signin|join)\\.(network|server|missing|blocked|disk|full|damaged|refused|expired|version|other)"
+                                                         "|from\\.(search|browse|front|home|collection|related|favorites|link))$"));
+    return useNames().contains(name) || accent.match(name).hasMatch() || other.match(name).hasMatch();
+}
+
+QString PlayLedger::reasonOf(const QString& problem)
+{
+    static const QHash<QString, QString> reasons{
+        { QStringLiteral("offline"), QStringLiteral("network") },     { QStringLiteral("rateLimited"), QStringLiteral("server") },
+        { QStringLiteral("server"), QStringLiteral("server") },       { QStringLiteral("notFound"), QStringLiteral("missing") },
+        { QStringLiteral("withdrawn"), QStringLiteral("missing") },   { QStringLiteral("missing"), QStringLiteral("missing") },
+        { QStringLiteral("browser"), QStringLiteral("blocked") },     { QStringLiteral("inUse"), QStringLiteral("disk") },
+        { QStringLiteral("noPermission"), QStringLiteral("disk") },   { QStringLiteral("disk"), QStringLiteral("disk") },
+        { QStringLiteral("diskFull"), QStringLiteral("full") },       { QStringLiteral("hashMismatch"), QStringLiteral("damaged") },
+        { QStringLiteral("refused"), QStringLiteral("refused") },     { QStringLiteral("expired"), QStringLiteral("expired") },
+        { QStringLiteral("version"), QStringLiteral("version") },
+    };
+    return reasons.value(problem, QStringLiteral("other"));
+}
+
+void PlayLedger::failed(const QString& what, const QString& problem)
+{
+    count(QStringLiteral("fail.%1.%2").arg(what, reasonOf(problem)));
+}
+
+void PlayLedger::searched(const QString& where, const QString& before, const QString& now)
+{
+    if (!newSearch(before, now))
+        return;
+    count(QStringLiteral("search.used"));
+    count(QStringLiteral("search.") + where);
 }
 
 void PlayLedger::used(const QString& name, int times)
@@ -455,6 +497,19 @@ void PlayLedger::clearNames(const QString& account)
         QJsonObject one = starts.at(i).toObject();
         one.remove(QStringLiteral("cpu"));
         one.remove(QStringLiteral("gpu"));
+        starts.replace(i, one);
+    }
+    m_service->box().setNote(account, startsNote(), starts);
+}
+
+void PlayLedger::clearSources(const QString& account)
+{
+    QJsonArray starts = m_service->box().note(account, startsNote()).toArray();
+    if (starts.isEmpty())
+        return;
+    for (qsizetype i = 0; i < starts.size(); ++i) {
+        QJsonObject one = starts.at(i).toObject();
+        one.remove(QStringLiteral("source"));
         starts.replace(i, one);
     }
     m_service->box().setNote(account, startsNote(), starts);
@@ -730,7 +785,7 @@ void PlayLedger::addSections()
     uses.name = QStringLiteral("uses");
     // Each day goes as its total so far, oldest first, only while the total is more than the service last took.
     uses.take = [this](const QString& account) -> QJsonValue {
-        if (!m_helps(account))
+        if (!m_helps(account) || !told(m_service->box(), account))
             return {};
         const QJsonObject days = m_service->box().note(account, usesNote()).toObject();
         const QJsonObject taken = m_service->box().note(account, usesTakenNote()).toObject();
@@ -780,7 +835,7 @@ void PlayLedger::addSections()
     setup.name = QStringLiteral("setup");
     // Sent while the service has another one of this sign-in, or none: whether anything was played or not.
     setup.take = [this](const QString& account) -> QJsonValue {
-        if (m_service->me().isEmpty() || !m_helps(account))
+        if (m_service->me().isEmpty() || !m_helps(account) || !told(m_service->box(), account))
             return {};
         // A service from before it said which PC it has gets it once a day.
         const bool says = m_service->me().contains(QStringLiteral("pc"));
@@ -814,7 +869,7 @@ void PlayLedger::addSections()
     starts.name = QStringLiteral("starts");
     starts.take = [this](const QString& account) -> QJsonValue {
         // A service that does not count them yet is not sent any; they wait.
-        if (!m_helps(account) || !m_service->me().contains(QStringLiteral("pc")))
+        if (!m_helps(account) || !told(m_service->box(), account) || !m_service->me().contains(QStringLiteral("pc")))
             return {};
         const bool names = m_names(account);
         QJsonArray now;
@@ -826,6 +881,8 @@ void PlayLedger::addSections()
                 one.remove(QStringLiteral("cpu"));
                 one.remove(QStringLiteral("gpu"));
             }
+            if (!m_wanted(account))
+                one.remove(QStringLiteral("source"));
             now.append(one);
         }
         return now;

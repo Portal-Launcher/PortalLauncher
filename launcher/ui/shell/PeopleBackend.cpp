@@ -28,6 +28,7 @@
 #include "lifetime/LifeKeeper.h"
 #include "lifetime/Traits.h"
 #include "minecraft/auth/AccountList.h"
+#include "portalaccount/PlayLedger.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/PlayerLog.h"
 
@@ -129,7 +130,9 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
         if (kind == QLatin1String("badge"))
             PortalAccount::Service::get()->refreshMe();
         if (kind == QLatin1String("guest")) {
-            m_guests.remove(m_account);
+            // On this player's profile, or an answer on a friend's. What is on the screen stays until the new one is there.
+            for (Answer& known : m_guests)
+                known.asked = 0;
             m_latelyAt = 0;
             loadMine();
             bump();
@@ -220,8 +223,11 @@ void PeopleBackend::sayProblem(const QString& title, const Reply& reply)
 void PeopleBackend::open(const QString& id, const QString& name)
 {
     const QString plain = PortalSocial::plainUuid(id);
-    if (!plain.isEmpty())
-        emit openRequested(plain, name);
+    if (plain.isEmpty())
+        return;
+    if (plain != m_account)
+        PortalAccount::PlayLedger::count(str("profile.open"));
+    emit openRequested(plain, name);
 }
 
 void PeopleBackend::setLooking(const QString& name, const QString& state)
@@ -826,6 +832,7 @@ void PeopleBackend::sendChoice()
             // From now on your skins are noted, beginning with the one you wear.
             const bool noted = change.value(str("who")).toMap().contains(str("skins"));
             takeMine(reply.body.toVariantMap());
+            PortalAccount::PlayLedger::count(str("profile.edit"));
             if (noted)
                 m_skinSoon.start(1000);
         } else {
@@ -1089,12 +1096,15 @@ void PeopleBackend::takeGuests(const QString& id, const QVariantMap& body)
     bump();
 }
 
-void PeopleBackend::writeGuest(const QString& id, const QString& words)
+void PeopleBackend::writeGuest(const QString& id, const QString& words, int to)
 {
     const QString plain = PortalSocial::plainUuid(id);
     if (!available())
         return;
-    service()->call(this, "POST", QStringLiteral("/people/%1/guests").arg(plain), { { str("words"), words } }, [this, plain, account = m_account](const Reply& reply) {
+    QJsonObject said{ { str("words"), words } };
+    if (to > 0)
+        said.insert(str("to"), to);
+    service()->call(this, "POST", QStringLiteral("/people/%1/guests").arg(plain), said, [this, plain, account = m_account](const Reply& reply) {
         if (account != m_account)
             return;
         if (!reply.ok) {
@@ -1102,6 +1112,7 @@ void PeopleBackend::writeGuest(const QString& id, const QString& words)
             return;
         }
         takeGuests(plain, reply.body.toVariantMap());
+        PortalAccount::PlayLedger::count(str("comment.write"));
         emit guestWritten(plain);
     });
 }
@@ -1147,6 +1158,22 @@ void PeopleBackend::readGuests()
     service()->call(this, "GET", QStringLiteral("/people/%1/guests?seen=1").arg(m_account), {}, [this, account = m_account](const Reply& reply) {
         if (account == m_account && reply.ok)
             takeGuests(account, reply.body.toVariantMap());
+    });
+}
+
+void PeopleBackend::readAnswers(const QString& id)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    QVariantList left = m_mineKept.value(str("newAnswers")).toList();
+    const auto here = [&plain](const QVariant& one) { return one.toMap().value(str("page")).toMap().value(str("id")).toString() == plain; };
+    if (!available() || left.removeIf(here) == 0)
+        return;
+    m_mineKept.insert(str("newAnswers"), left);
+    showMine();
+    emit mineChanged();
+    service()->call(this, "GET", QStringLiteral("/people/%1/guests?seen=1").arg(plain), {}, [this, plain, account = m_account](const Reply& reply) {
+        if (account == m_account && reply.ok)
+            takeGuests(plain, reply.body.toVariantMap());
     });
 }
 

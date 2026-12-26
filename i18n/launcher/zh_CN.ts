@@ -11742,8 +11742,8 @@ Are you sure you want to do this?</source>
         <translation>查找好友</translation>
     </message>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>帮助 Portal 变得更好？</translation>
+        <source>You help make Portal better</source>
+        <translation>你正在帮助 Portal 变得更好</translation>
     </message>
     <message>
         <source>Share the names of your processor and graphics card?</source>
@@ -11758,8 +11758,8 @@ Are you sure you want to do this?</source>
         <translation>打开设置</translation>
     </message>
     <message>
-        <source>Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on.</source>
-        <translation>Portal 可以发送它在你这里的运行情况：你的电脑类型、游戏如何启动和结束，以及你使用哪些功能。此项默认关闭，由你决定是否开启。</translation>
+        <source>Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings.</source>
+        <translation>Portal 会发送你使用哪些功能、游戏的运行情况，以及处理器和显卡的型号。你可以在“设置”中关闭。</translation>
     </message>
     <message>
         <source>Sign in to add %1</source>
@@ -11856,6 +11856,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Continue</source>
         <translation>继续</translation>
+    </message>
+    <message>
+        <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
+        <translation>Portal 现在还会发送帧率、崩溃类型、哪些操作失败了，以及你从哪里安装内容。你可以在“设置”中查看全部内容或将其关闭。</translation>
     </message>
 </context>
 <context>
@@ -13685,8 +13689,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HelpStep</name>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>帮助 Portal 变得更好？</translation>
+        <source>Help make Portal better</source>
+        <translation>帮助 Portal 变得更好</translation>
     </message>
     <message>
         <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
@@ -13697,8 +13701,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>你使用哪些功能</translation>
     </message>
     <message>
-        <source>How many times a day, such as opening Discover or updating a pack.</source>
-        <translation>每天使用的次数，例如打开“发现”或更新整合包。</translation>
+        <source>How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.</source>
+        <translation>每天使用的次数，例如打开“发现”或更新整合包。你在“发现”的哪个位置安装了内容，以及搜索没有结果的次数。绝不包含你搜索的内容。</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
@@ -13709,12 +13713,20 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>你的处理器和显卡型号，例如 AMD Ryzen 7 5800X，以及游戏在哪张显卡上运行。还包括处理器核心数、内存和分配给游戏的大小、屏幕、系统、Java、Portal 的版本和你所在的国家或地区。</translation>
     </message>
     <message>
-        <source>How your games start and end</source>
-        <translation>你的游戏如何启动和结束</translation>
+        <source>How your games run</source>
+        <translation>你的游戏运行得怎样</translation>
     </message>
     <message>
-        <source>How long each start took, the Minecraft version and loader, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, the exit code, the mod that likely caused it and whether Fix it worked.</source>
-        <translation>每次启动用了多久、Minecraft 版本和加载器、什么原因导致启动中断，以及游玩时电脑或 Portal 是否关闭。你第一次拥有实例、按下“开始游戏”和进入游戏的时间。在服务器上，是否统计了数据。发生崩溃时，还包括崩溃时间、退出代码、可能导致崩溃的 Mod，以及“修复”是否有效。</translation>
+        <source>What goes wrong</source>
+        <translation>出了什么问题</translation>
+    </message>
+    <message>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
+        <translation>每次启动用了多久、帧率、Minecraft 版本和加载器、Mod 数量、什么原因导致启动中断，以及游玩时电脑或 Portal 是否关闭。你第一次拥有实例、按下“开始游戏”和进入游戏的时间。在服务器上，是否统计了数据。在你保留游戏统计期间，还包括是哪个整合包。</translation>
+    </message>
+    <message>
+        <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
+        <translation>发生崩溃时，崩溃时间、崩溃类型、退出代码、可能导致崩溃的 Mod，以及“修复”是否有效。失败的安装、更新、导入、登录和加入好友，以及原因。</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
@@ -13723,18 +13735,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
         <translation>Portal 现在没有连接账户，所以你的回答会先保存在这台电脑上，直到连接为止。</translation>
-    </message>
-    <message>
-        <source>Yes, help</source>
-        <translation>好，我来帮忙</translation>
-    </message>
-    <message>
-        <source>No, thanks</source>
-        <translation>不用了</translation>
-    </message>
-    <message>
-        <source>%1, chosen</source>
-        <translation>%1，已选择</translation>
     </message>
 </context>
 <context>
@@ -28138,6 +28138,24 @@ Your own files are never modified.</source>
         <translation>你的个人资料上有 %1 条新留言</translation>
     </message>
     <message>
+        <source>%1 replied to your comment</source>
+        <translation>%1 回复了你的留言</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>你的留言有 %Ln 条新回复</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On their profile.</source>
+        <translation>在对方的个人资料上。</translation>
+    </message>
+    <message>
+        <source>On %1&apos;s profile.</source>
+        <translation>在 %1 的个人资料上。</translation>
+    </message>
+    <message>
         <source>You can turn that off in Settings.</source>
         <translation>你可以在“设置”中关闭此项。</translation>
     </message>
@@ -40357,8 +40375,20 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>%1 和对方的好友可以看到。</translation>
     </message>
     <message>
+        <source>You and your friends can see it.</source>
+        <translation>你和你的好友可以看到。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
         <source>Post</source>
         <translation>发布</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>回复 %1</translation>
     </message>
     <message>
         <source>No comments yet. Your friends can write one here.</source>
@@ -40369,12 +40399,22 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>回复</translation>
     </message>
     <message>
-        <source>Comment on their profile</source>
-        <translation>在对方的个人资料上留言</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>更多</translation>
+    </message>
+    <message>
+        <source>No comments yet. You and your friends can write one here.</source>
+        <translation>还没有留言。你和你的好友可以在这里留言。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>显示全部 %Ln 条回复</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Write a reply</source>
+        <translation>写回复</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -44590,24 +44630,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>完成</translation>
     </message>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>帮助 Portal 变得更好？</translation>
+        <source>Help make Portal better</source>
+        <translation>帮助 Portal 变得更好</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash. Change it any time in Settings.</source>
-        <translation>发送你使用哪些功能、你的电脑类型（包括处理器和显卡型号），以及游戏如何启动和崩溃。随时可以在“设置”中更改。</translation>
-    </message>
-    <message>
-        <source>Yes</source>
-        <translation>是</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>否</translation>
-    </message>
-    <message>
-        <source>%1, chosen</source>
-        <translation>%1，已选择</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>发送你使用哪些功能、你的电脑类型（包括处理器和显卡型号）、你的游戏运行得怎样，以及出了什么问题。Portal 的管理员可以看到这些信息和对应的账户。随时可以在“设置”中更改。</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -49891,12 +49919,20 @@ Are you sure?</source>
         <translation>删除所有游戏时段、所有世界和服务器的计数，以及“帮助 Portal 变得更好”发送的内容。如果开关保持开启，仍会保存新数据。</translation>
     </message>
     <message>
-        <source>Off for new accounts. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>新账户默认关闭。它会发送：你使用 Portal 各项功能的频率；你的电脑类型（系统、内存和分配给游戏的大小、处理器核心数、显卡品牌、屏幕、Java、Portal 的版本和你所在的国家或地区）；你第一次拥有实例、按下“开始游戏”和进入游戏的时间；每次启动游戏的结果、用时和中断原因；游玩时电脑或 Portal 是否关闭；是否统计了服务器的数据；每个游戏时段如何结束；游戏崩溃时，还包括崩溃时间、Minecraft 版本和加载器、退出代码、导致崩溃的 Mod，以及“修复”是否有效。Portal 的管理员可以看到这些信息。绝不包含文件、日志或聊天内容。它与你的游戏统计是分开的。关闭后停止发送，并删除之前已发送的内容。</translation>
+        <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>默认开启，你可以随时关闭。它会发送：你使用 Portal 各项功能的频率；你在“发现”的哪个位置安装了内容；搜索没有结果的次数（绝不包含你搜索的内容）；你的电脑类型（系统、内存和分配给游戏的大小、处理器核心数、显卡品牌、屏幕、Java、Portal 的版本和你所在的国家或地区）；你第一次拥有实例、按下“开始游戏”和进入游戏的时间；每次启动游戏的结果、用时和中断原因；帧率；Mod 数量；在你保留游戏统计期间，是哪个整合包；失败的安装、更新、导入、登录和加入好友及原因；游玩时电脑或 Portal 是否关闭；是否统计了服务器的数据；每个游戏时段如何结束；游戏崩溃时，还包括崩溃时间、崩溃类型、Minecraft 版本和加载器、退出代码、导致崩溃的 Mod，以及“修复”是否有效。Portal 的管理员可以看到这些信息。绝不包含文件、日志或聊天内容。它与你的游戏统计是分开的。关闭后停止发送，并删除之前已发送的内容。</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>你还没有选择，所以不会发送这些内容。</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>相关提示在屏幕上显示后，此项会开启。目前尚未发送任何内容。</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>保持关闭</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>
@@ -50366,12 +50402,12 @@ Are you sure?</source>
         <translation>用法相同。上方关闭的内容在这里也不会显示。</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash.</source>
-        <translation>你正在帮助 Portal 变得更好，所以它还会发送你使用哪些 Portal 功能、你的电脑类型（包括处理器和显卡型号），以及游戏如何启动和崩溃。</translation>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong.</source>
+        <translation>你正在帮助 Portal 变得更好，所以它还会发送你使用哪些 Portal 功能、你的电脑类型（包括处理器和显卡型号）、你的游戏运行得怎样，以及出了什么问题。</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, and how games start and crash.</source>
-        <translation>你正在帮助 Portal 变得更好，所以它还会发送你使用哪些 Portal 功能、你的电脑类型，以及游戏如何启动和崩溃。</translation>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, how your games run and what goes wrong.</source>
+        <translation>你正在帮助 Portal 变得更好，所以它还会发送你使用哪些 Portal 功能、你的电脑类型、你的游戏运行得怎样，以及出了什么问题。</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in Settings, under Account.</source>
@@ -55742,6 +55778,10 @@ Are you sure?</source>
             <numerusform>移除 %Ln 个</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Packs of this size take about %1 on PCs with as much memory as yours.</source>
+        <translation>在内存与你的电脑相当的电脑上，这种规模的整合包启动大约需要 %1。</translation>
+    </message>
 </context>
 <context>
     <name>StatsListDialog</name>
@@ -56368,10 +56408,6 @@ Are you sure?</source>
         <translation>游泳</translation>
     </message>
     <message>
-        <source>On water</source>
-        <translation>水面行走</translation>
-    </message>
-    <message>
         <source>Broken</source>
         <translation>损坏次数</translation>
     </message>
@@ -56390,6 +56426,10 @@ Are you sure?</source>
     <message>
         <source>On horseback</source>
         <translation>骑马</translation>
+    </message>
+    <message>
+        <source>On a camel</source>
+        <translation>骑骆驼</translation>
     </message>
     <message>
         <source>On a pig</source>

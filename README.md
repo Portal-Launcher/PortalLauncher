@@ -128,7 +128,7 @@ Portal handles your Minecraft account, so here is exactly what it does with it.
 - **Your Portal account proves itself without your token.** The launcher shows Portal's service a player certificate signed by Mojang, so the service knows the Minecraft account is yours without ever holding your Minecraft or Microsoft sign-in.
 - **What Portal's service keeps:** your Minecraft name and ID, your friends and requests, your privacy choices, the packs and settings you save to your account, and your play statistics. It runs on Cloudflare at `api.portallauncher.com`. You can delete all of it from Settings or the website, and turning the Portal account off sends nothing at all.
 - **Play statistics are on by default and yours to turn off** in Settings, where you can also delete everything they kept, or before Portal ever starts: the installer says so on its first screen and has a Play statistics switch in Options. They are used for your own look back and for totals such as how many hours are played. The [privacy page](https://portallauncher.com/privacy) has all of it.
-- **"Help make Portal better" is a question of its own**, asked once during setup with nothing chosen for you: which features you use, what kind of PC you have, and what crashed. Until you say yes, none of it is sent, and you can change your answer in Settings. Portal 2.2.0 and older do not ask yet and send these with the play statistics, under the same switch.
+- **"Help make Portal better" is a question of its own**, shown during setup with the box ticked: which features you use, what kind of PC you have, how games run, and what went wrong. Untick it there or turn it off in Settings and none of it is sent. Nothing is sent before Portal has told you about it. Portal 2.2.0 and older do not ask yet and send these with the play statistics, under the same switch.
 - **Worlds open only to the friends you let in.** Somebody who is not on your list cannot join a world you have open, and you can stop hosting entirely.
 - **Logs hide your tokens and names**, so a log you post for help does not give anything away.
 - **No ads.** Portal talks to Microsoft and Mojang to sign you in and fetch the game, to Modrinth and CurseForge when you browse or sync a pack, to Portal's own service for friends and statistics, to GitHub for updates, and to Prism Launcher's metadata server for version data.
@@ -172,6 +172,23 @@ Portal builds the same way Prism Launcher does: follow the upstream [build instr
 
 Free code signing on Windows provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 -->
+
+## Special thanks
+
+Portal is made by one person, but it stands on a lot of other people's work. Thank you to:
+
+- **[Prism Launcher](https://prismlauncher.org)** and everyone who has worked on it. Portal is a fork of Prism, and most of what it can do started there. It also uses Prism's metadata server for its lists of Minecraft, mod loader and Java versions.
+- **[PolyMC](https://github.com/PolyMC/PolyMC)** and **[MultiMC](https://multimc.org)**, which Prism grew out of.
+- **[Modrinth](https://modrinth.com)** for its mods and modpacks, and for Shared Instances, which keeps friends on the same pack.
+- **[CurseForge](https://www.curseforge.com)** for its mods and modpacks.
+- **[Cloudflare](https://www.cloudflare.com)**, where Portal's service runs and stores accounts, friends and saved packs.
+- **[Crafty](https://crafty.gg)** for the names, skins and capes players had before they joined Portal.
+- **[Fabric](https://fabricmc.net)**, **[Forge](https://minecraftforge.net)**, **[NeoForge](https://neoforged.net)** and **[Quilt](https://quiltmc.org)**, and everyone who makes mods, modpacks, resource packs and shaders. Without them there would be nothing to launch.
+- **[Qt](https://www.qt.io)**, which Portal's window is built with, **[Lucide](https://lucide.dev)** for the icons, and **[PackSquash](https://github.com/ComunidadAylas/PackSquash)** for making resource packs smaller.
+- **[GitHub](https://github.com)**, which builds and hosts every download.
+- **Everyone who tests early versions, reports bugs and shares ideas** on [Discord](https://discord.gg/rP5Zq6z3tA) and GitHub.
+
+Being listed here doesn't mean they endorse Portal or are affiliated with it. The libraries Portal uses and their licenses are on the [credits page](https://portallauncher.com/credits) and in [COPYING.md](COPYING.md).
 
 ## License
 

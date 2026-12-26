@@ -18,8 +18,10 @@ constexpr Custom kCustom[]{
     { "walk_one_cm", "walked" },     { "sprint_one_cm", "walked" },     { "crouch_one_cm", "walked" },
     { "aviate_one_cm", "flown" },    { "boat_one_cm", "sailed" },       { "minecart_one_cm", "ridden" },
     { "horse_one_cm", "ridden" },    { "pig_one_cm", "ridden" },        { "strider_one_cm", "ridden" },
-    { "camel_one_cm", "ridden" },    { "happy_ghast_one_cm", "ridden" }, { "swim_one_cm", "swum" },
-    { "walk_under_water_one_cm", "swum" }, { "dive_one_cm", "swum" },   { "mob_kills", "killed" },
+    { "camel_one_cm", "ridden" },    { "happy_ghast_one_cm", "ridden" }, { "nautilus_one_cm", "ridden" },
+    // What the game calls walking on water is swimming at the surface. Before 1.13 it was the only swimming it had.
+    { "swim_one_cm", "swum" },       { "walk_on_water_one_cm", "swum" }, { "walk_under_water_one_cm", "swum" },
+    { "dive_one_cm", "swum" },       { "mob_kills", "killed" },
     { "fish_caught", "fished" },     { "animals_bred", "bred" },        { "traded_with_villager", "traded" },
     { "enchant_item", "enchanted" }, { "sleep_in_bed", "slept" },       { "jump", "jumped" },
     { "raid_win", "raids" },         { "deaths", "deaths" },

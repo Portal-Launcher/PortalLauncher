@@ -22,7 +22,7 @@ Item {
 
     signal opened()
 
-    readonly property real face: small ? 24 : 38
+    property real face: small ? 24 : 38
     readonly property bool lit: opens && (hover.hovered || card.activeFocus)
 
     function open() {

@@ -8,6 +8,8 @@ import Portal.Backend
 Item {
     id: overlay
 
+    property string helpSaid   // what "Help make Portal better" sends was put on the screen, or waits its turn
+
     signal navigate(string page, var args)
     // The New instance window, from nothing ({}) or with a pack file already chosen ({ from: "file", file }).
     signal createRequested(var preset)
@@ -78,21 +80,58 @@ Item {
                             qsTr("Open settings"), "together.names")
         }
     }
-    // Somebody who had set Portal up before the question existed: asked once, and nothing is sent until they say yes.
+    // Somebody who said yes when less was sent: told once what was added, and where it can be turned off.
     Timer {
         interval: 6000
-        running: Together.helpUntold && !Together.untold && !Setup.needed
+        running: Together.helpGrown && overlay.helpSaid !== Together.uuid && !Together.untold && !Setup.needed
         onTriggered: {
-            Together.helpTold()
-            App.toastAction("info", qsTr("Help make Portal better?"),
-                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on."),
-                            qsTr("Open settings"), "together.names")
+            overlay.helpSaid = Together.uuid
+            App.toastAction("info", qsTr("You help make Portal better"),
+                            qsTr("Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings."),
+                            qsTr("Open settings"), "together.help.grown." + Together.uuid)
         }
     }
+    // Somebody who never answered, or skipped setup before that step: told once that it is on. It is on from when the
+    // message has been on the screen and leaves it (onToastLeft), so nothing is sent before.
+    Timer {
+        interval: 6000
+        running: Together.helpUntold && overlay.helpSaid !== Together.uuid && !Together.untold && !Setup.needed
+        onTriggered: {
+            overlay.helpSaid = Together.uuid
+            App.toastAction("info", qsTr("You help make Portal better"),
+                            qsTr("Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings."),
+                            qsTr("Open settings"), "together.help.untold." + Together.uuid)
+        }
+    }
+    // The message speaks to one account. Another one chosen, or a no given while it is up: it goes, and counts for nobody.
+    readonly property string helpWho: Together.uuid
+    onHelpWhoChanged: {
+        if (helpSaid.length === 0 || helpSaid === helpWho)
+            return
+        helpSaid = ""
+        App.withdrawToasts("together.help.")
+    }
+    readonly property bool helpRefused: Together.helpAnswer === "no"
+    onHelpRefusedChanged: if (helpRefused) App.withdrawToasts("together.help.")
     Connections {
         target: App
+        function onToastLeft(key) {
+            if (!key.startsWith("together.help."))
+                return
+            const [kind, who] = key.slice("together.help.".length).split(".")
+            if (who.length === 0 || who !== Together.uuid)
+                return
+            if (Together.helpUntold && kind === "untold") {
+                Together.helpTold()
+                Together.answerHelp(true, true) // the words name the hardware
+            } else if (Together.helpAnswer.length > 0) {
+                Together.helpTold() // answered in Settings while it was up: that is the answer
+            } else {
+                overlay.helpSaid = "" // the account cannot be read now: said again once it can
+            }
+        }
         function onToastActionTriggered(key) {
-            if (key === "together.names")
+            if (key === "together.names" || key.startsWith("together.help."))
                 overlay.navigate("settings", { section: "portal" })
             if (key !== "together.look")
                 return
