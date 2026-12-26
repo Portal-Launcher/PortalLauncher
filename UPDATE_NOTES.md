@@ -138,6 +138,8 @@ After 2.3.2.
   service's state in the menu (`_admin-health.js`), saving tables as CSV (`_admin-csv.js`).
 - The new statistics of the admin page have their words in `admin.json` too. A key must not end in `.other` or `.one` unless
   it is a plural: the check then asks for the other forms.
+- Today and Service never count the people who make Portal and its testers. Only Statistics can, with its switch "Everyone",
+  and it asks for them itself (`figures.span(span, true)`).
 - People > Online shows the first 40, because the service sends no more. "New here" is left out from 500 accounts on, because
   the list comes sorted by who was here last.
 - Tried with made-up accounts in the lab. Not tried: a keyboard alone, and a screen reader.
