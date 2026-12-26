@@ -811,7 +811,7 @@ FocusScope {
                             width: Math.min(parent.width, 680)
                             text: (People.life.kept === false ? qsTr("They would see what you wrote, your badges and the friends you share.")
                                                               : qsTr("They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share."))
-                                  + " " + qsTr("Other people can't see it unless you allow it. You can change this any time.") + " " + qsTr("Your previous names, skins and capes are always public.")
+                                  + " " + qsTr("Other people can't see it unless you allow it. You can change this any time.") + " " + qsTr("Your badges, previous names, skins and capes are always public.")
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
@@ -893,7 +893,8 @@ FocusScope {
                         Label {
                             width: Math.min(parent.width, 460)
                             visible: !page.isFriend
-                            text: page.dressed ? qsTr("They either don't use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.")
+                            text: page.dressed && page.badges.length > 0 ? qsTr("The rest of this profile is private. Their skins, capes and names are in the wardrobe.")
+                                : page.dressed ? qsTr("They either don't use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.")
                                                : qsTr("They either don't use Portal or keep their profile private. You can still see their skin, cape and names.")
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
@@ -1584,7 +1585,7 @@ FocusScope {
             title: qsTr("Block %1?").arg(page.name)
             subtitle: qsTr("They're removed from your friends list. They can't send you requests, follow you, compare with you, see your profile or read your reviews, and you won't see theirs. Comments you left on each other's profiles are deleted. They aren't told.")
                       + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so they could still see those with a second account.") : "")
-                      + "\n\n" + qsTr("Your previous names, skins and capes stay public.")
+                      + "\n\n" + qsTr("Your badges, previous names, skins and capes stay public.")
             property bool reports: false
             onAboutToShow: {
                 reports = false

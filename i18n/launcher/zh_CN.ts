@@ -40943,8 +40943,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>他们会看到你写的内容、时长、各种第一次、统计和整合包，以及徽章和你们的共同好友。</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes are always public.</source>
-        <translation>你的曾用名、皮肤和披风始终是公开的。</translation>
+        <source>Your badges, previous names, skins and capes are always public.</source>
+        <translation>你的徽章、曾用名、皮肤和披风始终是公开的。</translation>
     </message>
     <message>
         <source>Show my friends</source>
@@ -40961,6 +40961,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Nothing here for friends yet</source>
         <translation>这里还没有对好友展示的内容</translation>
+    </message>
+    <message>
+        <source>The rest of this profile is private. Their skins, capes and names are in the wardrobe.</source>
+        <translation>这份个人资料的其余部分没有公开。对方的皮肤、披风和名字在衣橱里。</translation>
     </message>
     <message>
         <source>They either don&apos;t use Portal or keep the rest of their profile private. Their skins, capes and names are in the wardrobe.</source>
@@ -41155,8 +41159,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>屏蔽 %1？</translation>
     </message>
     <message>
-        <source>Your previous names, skins and capes stay public.</source>
-        <translation>你的曾用名、皮肤和披风仍然公开。</translation>
+        <source>Your badges, previous names, skins and capes stay public.</source>
+        <translation>你的徽章、曾用名、皮肤和披风仍然公开。</translation>
     </message>
     <message>
         <source>Report what they wrote as well</source>
@@ -49585,10 +49589,6 @@ Are you sure?</source>
         <translation>你加入 Minecraft 和 Portal 的时间</translation>
     </message>
     <message>
-        <source>Badges</source>
-        <translation>徽章</translation>
-    </message>
-    <message>
         <source>Who sees your profile</source>
         <translation>谁能看到你的个人资料</translation>
     </message>
@@ -49621,16 +49621,16 @@ Are you sure?</source>
         <translation>仅自己：你的游戏统计没有保存在你的账户中。</translation>
     </message>
     <message>
-        <source>Nobody can see your profile yet, only your names, skins and capes. Choose who can, then press Show my profile.</source>
-        <translation>还没有人能看到你的个人资料，只能看到你的名字、皮肤和披风。选择谁可以看到，然后点击“显示我的个人资料”。</translation>
+        <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
+        <translation>还没有人能看到你的个人资料，只能看到你的名字、徽章、皮肤和披风。选择谁可以看到，然后点击“显示我的个人资料”。</translation>
     </message>
     <message>
-        <source>Only your friends on Portal can see your profile. Your names, skins and capes are always public.</source>
-        <translation>只有你在 Portal 上的好友能看到你的个人资料。你的名字、皮肤和披风始终是公开的。</translation>
+        <source>Only your friends on Portal can see your profile. Your names, badges, skins and capes are always public.</source>
+        <translation>只有你在 Portal 上的好友能看到你的个人资料。你的名字、徽章、皮肤和披风始终是公开的。</translation>
     </message>
     <message>
-        <source>Only you can see your profile. Your names, skins and capes are always public, and so is how many people follow you.</source>
-        <translation>只有你能看到你的个人资料。你的名字、皮肤和披风始终是公开的，你的关注者人数也是。</translation>
+        <source>Only you can see your profile. Your names, badges, skins and capes are always public, and so is how many people follow you.</source>
+        <translation>只有你能看到你的个人资料。你的名字、徽章、皮肤和披风始终是公开的，你的关注者人数也是。</translation>
     </message>
     <message>
         <source>As a friend</source>
@@ -49819,10 +49819,6 @@ Are you sure?</source>
     <message>
         <source>Friends see the day. Everyone else only sees the month.</source>
         <translation>好友可以看到具体日期，其他人只能看到月份。</translation>
-    </message>
-    <message>
-        <source>The Portal staff badge is always shown.</source>
-        <translation>Portal 工作人员徽章始终显示。</translation>
     </message>
     <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
