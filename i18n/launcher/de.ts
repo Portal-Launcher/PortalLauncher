@@ -13782,12 +13782,20 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>Die Namen deines Prozessors und deiner Grafikkarten, zum Beispiel AMD Ryzen 7 5800X, und auf welcher Karte das Spiel lief. Außerdem die Prozessorkerne, den Arbeitsspeicher und wie viel davon das Spiel bekommt, Bildschirme, System, Java, Portals Version und dein Land.</translation>
     </message>
     <message>
-        <source>How your games run and what goes wrong</source>
-        <translation>Wie deine Spiele laufen und was schiefgeht</translation>
+        <source>How your games run</source>
+        <translation>Wie deine Spiele laufen</translation>
     </message>
     <message>
-        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
-        <translation>Wie lange jeder Start gedauert hat, die Bildrate, die Minecraft-Version und der Loader, wie viele Mods es waren, was ihn aufgehalten hat und ob der PC oder Portal ausging, während du gespielt hast. Wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist. Auf einem Server, ob seine Zahlen gezählt wurden. Bei einem Absturz auch, wann er war, welche Art von Absturz es war, den Exit-Code, den wahrscheinlich schuldigen Mod und ob „Beheben“ geholfen hat. Installationen, Updates, Importe, Anmeldungen und Beitritte zu Freunden, die nicht geklappt haben, und warum. Solange du Spielstatistiken speicherst, auch, welches Paket es war.</translation>
+        <source>What goes wrong</source>
+        <translation>Was schiefgeht</translation>
+    </message>
+    <message>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
+        <translation>Wie lange jeder Start gedauert hat, die Bildrate, die Minecraft-Version und der Loader, wie viele Mods es waren, was ihn aufgehalten hat und ob der PC oder Portal ausging, während du gespielt hast. Wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist. Auf einem Server, ob seine Zahlen gezählt wurden. Solange du Spielstatistiken speicherst, auch, welches Paket es war.</translation>
+    </message>
+    <message>
+        <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
+        <translation>Bei einem Absturz, wann er war, welche Art von Absturz es war, den Exit-Code, den wahrscheinlich schuldigen Mod und ob „Beheben“ geholfen hat. Installationen, Updates, Importe, Anmeldungen und Beitritte zu Freunden, die nicht geklappt haben, und warum.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>

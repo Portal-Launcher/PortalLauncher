@@ -13782,12 +13782,20 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>Los nombres de tu procesador y tus tarjetas gráficas, como AMD Ryzen 7 5800X, y con qué tarjeta se ejecutó el juego. También los núcleos del procesador, la memoria y cuánta recibe el juego, las pantallas, el sistema, Java, la versión de Portal y tu país.</translation>
     </message>
     <message>
-        <source>How your games run and what goes wrong</source>
-        <translation>Cómo funcionan tus partidas y qué falla</translation>
+        <source>How your games run</source>
+        <translation>Cómo funcionan tus partidas</translation>
     </message>
     <message>
-        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
-        <translation>Cuánto tardó cada inicio, los fotogramas por segundo, la versión de Minecraft y el loader, cuántos mods había, qué lo detuvo y si el PC o Portal se apagaron mientras jugabas. Cuándo tuviste tu primera instancia, pulsaste Jugar y entraste en una partida por primera vez. En un servidor, si se contaron sus números. En un cierre inesperado, también cuándo ocurrió, de qué tipo fue, el código de salida, el mod que probablemente lo causó y si “Arreglarlo” funcionó. Instalaciones, actualizaciones, importaciones, inicios de sesión e intentos de unirte a amigos que fallaron, y por qué. Mientras guardes estadísticas de juego, también qué pack era.</translation>
+        <source>What goes wrong</source>
+        <translation>Qué falla</translation>
+    </message>
+    <message>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
+        <translation>Cuánto tardó cada inicio, los fotogramas por segundo, la versión de Minecraft y el loader, cuántos mods había, qué lo detuvo y si el PC o Portal se apagaron mientras jugabas. Cuándo tuviste tu primera instancia, pulsaste Jugar y entraste en una partida por primera vez. En un servidor, si se contaron sus números. Mientras guardes estadísticas de juego, también qué pack era.</translation>
+    </message>
+    <message>
+        <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
+        <translation>En un cierre inesperado, cuándo ocurrió, de qué tipo fue, el código de salida, el mod que probablemente lo causó y si “Arreglarlo” funcionó. Instalaciones, actualizaciones, importaciones, inicios de sesión e intentos de unirte a amigos que fallaron, y por qué.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>

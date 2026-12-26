@@ -13713,12 +13713,20 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>你的处理器和显卡型号，例如 AMD Ryzen 7 5800X，以及游戏在哪张显卡上运行。还包括处理器核心数、内存和分配给游戏的大小、屏幕、系统、Java、Portal 的版本和你所在的国家或地区。</translation>
     </message>
     <message>
-        <source>How your games run and what goes wrong</source>
-        <translation>你的游戏运行得怎样，出了什么问题</translation>
+        <source>How your games run</source>
+        <translation>你的游戏运行得怎样</translation>
     </message>
     <message>
-        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
-        <translation>每次启动用了多久、帧率、Minecraft 版本和加载器、Mod 数量、什么原因导致启动中断，以及游玩时电脑或 Portal 是否关闭。你第一次拥有实例、按下“开始游戏”和进入游戏的时间。在服务器上，是否统计了数据。发生崩溃时，还包括崩溃时间、崩溃类型、退出代码、可能导致崩溃的 Mod，以及“修复”是否有效。失败的安装、更新、导入、登录和加入好友，以及原因。在你保留游戏统计期间，还包括是哪个整合包。</translation>
+        <source>What goes wrong</source>
+        <translation>出了什么问题</translation>
+    </message>
+    <message>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
+        <translation>每次启动用了多久、帧率、Minecraft 版本和加载器、Mod 数量、什么原因导致启动中断，以及游玩时电脑或 Portal 是否关闭。你第一次拥有实例、按下“开始游戏”和进入游戏的时间。在服务器上，是否统计了数据。在你保留游戏统计期间，还包括是哪个整合包。</translation>
+    </message>
+    <message>
+        <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
+        <translation>发生崩溃时，崩溃时间、崩溃类型、退出代码、可能导致崩溃的 Mod，以及“修复”是否有效。失败的安装、更新、导入、登录和加入好友，以及原因。</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>

@@ -32,6 +32,15 @@ SetupStep {
         width: Math.min(parent.width, 660)
         spacing: step.compact ? 14 : 22
 
+        // Above the list, so that nobody goes on without seeing that it is on: in a small window the list scrolls.
+        CheckBox {
+            id: agree
+            objectName: "setupHelp"
+            width: Math.min(implicitWidth, parent.width)
+            checked: Together.helpAnswer !== "no"
+            text: qsTr("Help make Portal better")
+        }
+
         Panel {
             width: parent.width
             height: kinds.height + 24
@@ -45,7 +54,8 @@ SetupStep {
                     model: [
                         { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.") },
                         { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor's cores, memory and how much the game gets, screens, system, Java, Portal's version and your country.") },
-                        { icon: "triangle-alert", name: qsTr("How your games run and what goes wrong"), text: qsTr("How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.") }
+                        { icon: "gauge", name: qsTr("How your games run"), text: qsTr("How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.") },
+                        { icon: "triangle-alert", name: qsTr("What goes wrong"), text: qsTr("For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.") }
                     ]
 
                     Item {
@@ -97,14 +107,6 @@ SetupStep {
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.3
-        }
-
-        CheckBox {
-            id: agree
-            objectName: "setupHelp"
-            width: Math.min(implicitWidth, parent.width)
-            checked: Together.helpAnswer !== "no"
-            text: qsTr("Help make Portal better")
         }
     }
 }
