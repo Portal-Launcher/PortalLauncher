@@ -131,6 +131,8 @@ T.Popup {
     closePolicy: T.Popup.NoAutoClose
 
     readonly property bool hasAction: current !== null && current.actionLabel.length > 0
+    // What "Help make Portal better" sends counts as said once this has been up: all of it is on screen, for long enough.
+    readonly property bool whole: current !== null && current.actionKey === "together.help"
     readonly property color tone: current === null ? Theme.info : current.kind === "error" ? Theme.danger : current.kind === "success" ? Theme.positive : current.kind === "warning" ? Theme.warning : Theme.info
     // There is room for two lines of title, or a title and two lines of detail. What
     // is still cut short is read in full by hovering the message, which also holds it.
@@ -164,7 +166,7 @@ T.Popup {
     Timer {
         id: life
         interval: {
-            const base = host.current === null ? 0 : host.current.kind === "error" ? 8000 : host.hasAction ? 7000 : 4200
+            const base = host.current === null ? 0 : host.whole ? 16000 : host.current.kind === "error" ? 8000 : host.hasAction ? 7000 : 4200
             return host.queue.length > 0 && !host.hasAction ? Math.min(base, 2400) : base
         }
         running: host.current !== null && !hold.hovered && !host.asleep
@@ -219,7 +221,7 @@ T.Popup {
                 text: host.heading
                 role: "strong"
                 wrapMode: Text.WordWrap
-                maximumLineCount: detailLabel.visible ? 1 : 2
+                maximumLineCount: detailLabel.visible && !host.whole ? 1 : 2
                 elide: Text.ElideRight
             }
             Label {
@@ -231,7 +233,7 @@ T.Popup {
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
-                maximumLineCount: 2
+                maximumLineCount: host.whole ? 8 : 2
                 elide: Text.ElideRight
             }
         }

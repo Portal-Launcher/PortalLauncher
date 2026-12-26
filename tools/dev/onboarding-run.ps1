@@ -99,6 +99,9 @@ if (-not $r) { Check 'fresh: the launcher wrote results' $false } else {
     Check 'fresh: remembered as seen' ((Read-Setting $fresh 'ShellOnboarding') -eq 'fresh')
     Check 'fresh: appearance written to the settings the Settings page uses' ((Read-Setting $fresh 'PortalTheme') -eq 'light' -and (Read-Setting $fresh 'PortalAccent')) ("PortalTheme=$(Read-Setting $fresh 'PortalTheme') PortalAccent=$(Read-Setting $fresh 'PortalAccent')")
     Check 'fresh: memory written' ([bool](Read-Setting $fresh 'MaxMemAlloc')) "MaxMemAlloc=$(Read-Setting $fresh 'MaxMemAlloc')"
+    # The tick is on by default, so taking it away has to last: through Continue, Back and Continue again.
+    $help = (Get-Content (Join-Path $fresh 'portal-account.json') -Raw | ConvertFrom-Json).pc.'help:answer'
+    Check 'fresh: "Help make Portal better" unticked is kept as a no' ($help -is [bool] -and -not $help) "help:answer=$help"
     $names = @(Get-Instances $fresh | ForEach-Object { $_.Name })
     Check 'fresh: four instances came in and one was left behind' (@($names | Where-Object { $_ -notlike 'Minecraft*' }).Count -eq 4 -and ($names -notcontains 'RLCraft')) ($names -join ', ')
     Check 'fresh: the first instance was made' (@($names | Where-Object { $_ -like 'Minecraft*' }).Count -eq 1)

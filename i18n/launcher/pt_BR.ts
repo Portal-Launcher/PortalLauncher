@@ -44876,7 +44876,7 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
     </message>
     <message>
         <source>Your appearance settings were kept: %1.</source>
-        <translation>Suas configurações de aparência foram mantidas: %1.</translation>
+        <translation>Sua aparência foi mantida: %1.</translation>
     </message>
     <message>
         <source>Change</source>

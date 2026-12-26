@@ -44876,7 +44876,7 @@ Möchtest du die fehlenden Abhängigkeiten suchen und zu diesem Update hinzufüg
     </message>
     <message>
         <source>Your appearance settings were kept: %1.</source>
-        <translation>Deine Einstellungen zum Aussehen wurden übernommen: %1.</translation>
+        <translation>Dein Aussehen wurde übernommen: %1.</translation>
     </message>
     <message>
         <source>Change</source>
