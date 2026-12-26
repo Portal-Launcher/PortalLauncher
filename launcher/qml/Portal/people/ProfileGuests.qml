@@ -60,7 +60,13 @@ ProfileSection {
         const ids = lines.filter(line => !(line.to > 0)).map(line => line.id)
         ids.sort((a, b) => place[a] && place[b] ? place[a] - place[b] : place[a] ? 1 : place[b] ? -1 : newest[b] - newest[a])
         order = ids
+        // Neither what is being answered nor what came in meanwhile stays behind "Show more".
+        let far = answering !== null ? ids.indexOf(answering.under) + 1 : 0
+        if (knownTo > 0)
+            ids.forEach((id, i) => { if (newest[id] > knownTo) far = Math.max(far, i + 1) })
+        shown = Math.max(shown, far)
         sync(threads, ids.slice(0, shown))
+        knownTo = Math.max(knownTo, ...lines.map(line => line.id))
         if (said.state !== "ready")
             return
         if (answering !== null && !byId[answering.under])
@@ -71,6 +77,7 @@ ProfileSection {
     }
     // Once the first ones stand there, one that comes in eases into its place.
     property bool settled: false
+    property int knownTo: 0             // the newest line that was here already
     onLinesChanged: syncAll()
     // The answer somebody came for: its comment is unfolded, and it lights up once.
     property int sought: 0
@@ -147,6 +154,7 @@ ProfileSection {
         sought = 0
         target = null
         settled = false
+        knownTo = 0
         order = []
         threads.clear()
         const left = drafts[whose] || { own: "", answering: null, answer: "" }
@@ -174,7 +182,10 @@ ProfileSection {
 
     // Whoever came to answer can type at once.
     function write() {
-        if (mayWrite)
+        if (mayAnswer && answering !== null) {
+            wants = true
+            wanted()
+        } else if (mayWrite)
             field.forceActiveFocus(Qt.OtherFocusReason)
     }
     // Another line of the same conversation keeps what is written already.
@@ -299,7 +310,8 @@ ProfileSection {
         signal replied()
         signal moreAsked(var from)
         width: parent ? parent.width : 0
-        height: words.y + words.height + (back.visible ? back.height : 0)
+        property real room: 1           // how far the place for a line that just came in has opened
+        height: (words.y + words.height + (back.visible ? back.height : 0)) * room
 
         function here() {
             if (guests.sought !== number || number === 0)
@@ -313,9 +325,13 @@ ProfileSection {
         }
         Component.onCompleted: {
             here()
-            if (guests.settled && !Theme.reduceMotion)
-                come.start()
+            if (!guests.settled || Theme.reduceMotion)
+                return
+            come.start()
+            if (number > guests.knownTo && said.by.id !== People.myId)
+                opens.start()
         }
+        NumberAnimation on room { id: opens; running: false; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
         NumberAnimation on opacity { id: come; running: false; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
         Component.onDestruction: if (guests.target === line) guests.target = null
         Connections {
