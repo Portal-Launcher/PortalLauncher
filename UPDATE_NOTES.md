@@ -100,6 +100,10 @@ After 2.3.2.
 - The website asks the service for skins (`GET /skins`, `src/js/_skins.js`) and draws them from Mojang's picture host.
   mc-heads.net, which gives a plain Steve for some players, is left for players Portal has no skin of. A member's skin is the
   one their launcher last sent, so one changed elsewhere shows once they open Portal again.
+  In the service's `main`, not live yet; put the service live first, then the website. Its own tests passed; the rest of the
+  service's tests were stopped part way (the PC ran out of memory), so run them before the deploy.
+- The new words in setup were built and their translations checked, but nobody has looked at the two screens yet, also not in
+  German or in a small window.
 - GitHub often refuses the service's question for the download counts, as it isn't signed in there (`downloadsHour` in the
   service's `src/index.ts`). `GITHUB_ID` and `GITHUB_SECRET` are set since 2026-12-26, so it asks as that
   app, with its own allowance, and players can connect GitHub. If the log says GitHub answered 401, one of the two is wrong.
