@@ -588,6 +588,7 @@ set(TRANSLATIONS_SOURCES
     translations/TranslationsModel.cpp
     translations/POTranslator.h
     translations/POTranslator.cpp
+    translations/WaitingTranslator.h
 )
 
 set(TOOLS_SOURCES
