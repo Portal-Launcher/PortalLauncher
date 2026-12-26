@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QtConcurrentRun>
 
@@ -71,7 +72,7 @@ QString flat(const QString& text)
 QString gigabytes(int mb)
 {
     const double gb = mb / 1024.0;
-    return gb == static_cast<int>(gb) ? QObject::tr("%1 GB").arg(static_cast<int>(gb)) : QObject::tr("%1 GB").arg(gb, 0, 'f', 1);
+    return QObject::tr("%1 GB").arg(QLocale().toString(gb, 'f', gb == static_cast<int>(gb) ? 0 : 1));
 }
 
 struct Raw {

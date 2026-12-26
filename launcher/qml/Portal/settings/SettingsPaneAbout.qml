@@ -190,7 +190,7 @@ SettingsSection {
                             variant: "ghost"
                             size: "sm"
                             text: qsTr("View")
-                            Accessible.name: qsTr("View the crash report from %1").arg(Format.ago(earlier.modelData.when))
+                            Accessible.name: qsTr("View the crash report from %1").arg(Format.agoInside(earlier.modelData.when))
                             onClicked: reportDialog.openFor(earlier.modelData.id, earlier.modelData)
                         }
                     }

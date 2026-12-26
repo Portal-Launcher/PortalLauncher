@@ -51,8 +51,11 @@ Item {
                 "copy": qsTr("A copy"),
                 "history": qsTr("From your skin history")
             })[skin.origin] || ""
-            const when = skin.worn > 0 ? qsTr("Worn %1").arg(Format.ago(skin.worn)) : qsTr("Added %1").arg(Format.ago(skin.added))
-            return from.length > 0 ? from + ", " + when : when
+            const when = Format.agoInside(skin.worn > 0 ? skin.worn : skin.added)
+            if (from.length === 0)
+                return (skin.worn > 0 ? qsTr("Worn %1") : qsTr("Added %1")).arg(when)
+            //: %1 is where a skin came from, %2 how long ago: "From your account, worn 3 days ago"
+            return (skin.worn > 0 ? qsTr("%1, worn %2") : qsTr("%1, added %2")).arg(from).arg(when)
         }
         if (wearState === "unsaved")
             return qsTr("On your account, not in your wardrobe")

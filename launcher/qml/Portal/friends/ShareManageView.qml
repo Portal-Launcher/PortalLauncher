@@ -686,7 +686,23 @@ Item {
         width: parent.width
         height: Theme.controlHeight
 
+        // Long words need more than the line has: then Close goes first (the window has its x), then "Manage together"
+        // keeps its picture only.
+        FontMetrics {
+            id: footerMetrics
+            font: footerSample.font
+        }
+        Label {
+            id: footerSample
+            visible: false
+            role: "strong"
+        }
+        readonly property real closeRoom: footerMetrics.advanceWidth(qsTr("Close")) + 26 + 8
+        readonly property real crewWord: crewButton.visible ? footerMetrics.advanceWidth(qsTr("Manage together")) + 7 + 26 - 16 : 0
+        readonly property real spare: width - stopButton.implicitWidth - 16 - (crewButton.visible ? Theme.controlHeight : 0) - (pushButton.visible ? pushButton.implicitWidth + 8 : 0)
+
         Button {
+            id: stopButton
             objectName: "shareStop"
             variant: "ghost"
             iconName: "circle-x"
@@ -699,10 +715,12 @@ Item {
             spacing: 8
 
             Button {
+                id: crewButton
                 objectName: "shareCrew"
                 visible: Crew.available && view.pack !== null
                 iconName: "users"
-                text: qsTr("Manage together")
+                text: footer.spare >= footer.crewWord ? qsTr("Manage together") : ""
+                tip: text.length > 0 ? "" : qsTr("Manage together")
                 onClicked: {
                     const id = view.pack.packId
                     view.finished()
@@ -710,10 +728,13 @@ Item {
                 }
             }
             Button {
+                objectName: "shareClose"
+                visible: footer.spare >= footer.crewWord + footer.closeRoom
                 text: qsTr("Close")
                 onClicked: view.finished()
             }
             Button {
+                id: pushButton
                 objectName: "sharePush"
                 visible: view.tab === "update" && view.pack !== null && (view.pack.changeCount > 0 || view.pushing)
                 variant: "primary"
@@ -799,7 +820,7 @@ Item {
                             role: "heading"
                         }
                         Label {
-                            text: detail.crash ? qsTr("%1, %2 after it started").arg(Social.ago(detail.crash.when)).arg(Social.span(detail.crash.afterSeconds)) : ""
+                            text: detail.crash ? qsTr("%1, %2 after it started").arg(Format.ago(detail.crash.when)).arg(Social.span(detail.crash.afterSeconds)) : ""
                             role: "small"
                             color: Theme.textDim
                         }

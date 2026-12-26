@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "Social.js" as Social
+import "../Format.js" as Format
 
 // One friend in the list beside the picture: who they are, what they are doing, and whether you can come along.
 // A click picks them, and the picture shows them.
@@ -35,7 +36,7 @@ Item {
     readonly property string shownName: gone ? qsTr("Deleted account") : nick.length > 0 ? nick : name
     readonly property string along: !joinable ? "" : world === "ask" ? qsTr("Can ask") : qsTr("Can join")
     readonly property string doing: gone ? "" : presence === "playing" ? playing : presence === "online" ? (idle ? qsTr("Away") : qsTr("In Portal"))
-                                  : lastSeen > 0 ? Social.ago(lastSeen) : ""
+                                  : lastSeen > 0 ? Format.ago(lastSeen) : ""
 
     implicitHeight: 50
 

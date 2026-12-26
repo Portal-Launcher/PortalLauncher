@@ -106,7 +106,7 @@ Dialog {
             return ""
         if (bytes < 1024 * 1024)
             return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
-        return qsTr("%1 MB").arg((bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0))
+        return qsTr("%1 MB").arg(Format.number(bytes / 1024 / 1024, bytes < 10 * 1024 * 1024 ? 1 : 0))
     }
 
     objectName: "updatesReview"

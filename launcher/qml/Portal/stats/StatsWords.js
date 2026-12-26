@@ -344,7 +344,7 @@ function modeLabel(mode, hardcore) {
     switch (mode) {
     case "survival": return qsTr("Survival")
     case "creative": return qsTr("Creative")
-    case "adventure": return qsTr("Adventure")
+    case "adventure": return qsTr("Adventure", "the game mode")
     case "spectator": return qsTr("Spectator")
     }
     return ""

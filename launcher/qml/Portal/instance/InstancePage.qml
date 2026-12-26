@@ -770,6 +770,7 @@ Item {
             id: tabs
             objectName: "instanceTabs"
             accent: page.tint
+            fits: true
             x: page.gutter - 12
             y: 4
             width: parent.width - x - page.gutter

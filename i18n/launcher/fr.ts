@@ -5206,12 +5206,44 @@ Are you sure?</source>
         <translation>Rechercher dans Favoris</translation>
     </message>
     <message>
-        <source>Search %1 for %2</source>
-        <translation>Rechercher des %1 pour %2</translation>
+        <source>Search modpacks</source>
+        <translation>Rechercher des packs de mods</translation>
     </message>
     <message>
-        <source>Search %1</source>
-        <translation>Rechercher des %1</translation>
+        <source>Search resource packs</source>
+        <translation>Rechercher des packs de ressources</translation>
+    </message>
+    <message>
+        <source>Search shaders</source>
+        <translation>Rechercher des shaders</translation>
+    </message>
+    <message>
+        <source>Search data packs</source>
+        <translation>Rechercher des packs de données</translation>
+    </message>
+    <message>
+        <source>Search mods</source>
+        <translation>Rechercher des mods</translation>
+    </message>
+    <message>
+        <source>Search resource packs for %1</source>
+        <translation>Rechercher des packs de ressources pour %1</translation>
+    </message>
+    <message>
+        <source>Search shaders for %1</source>
+        <translation>Rechercher des shaders pour %1</translation>
+    </message>
+    <message>
+        <source>Search data packs for %1</source>
+        <translation>Rechercher des packs de données pour %1</translation>
+    </message>
+    <message>
+        <source>Search mods for %1</source>
+        <translation>Rechercher des mods pour %1</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Rechercher</translation>
     </message>
     <message>
         <source>All</source>
@@ -13795,7 +13827,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
-        <translation>Pour un plantage, quand il a eu lieu, son type, le code de sortie, le mod probablement en cause et si « Corriger » a marché. Les installations, mises à jour, importations, connexions et tentatives de rejoindre des amis qui ont échoué, et pourquoi.</translation>
+        <translation>Pour un plantage, quand il a eu lieu, son type, le code de sortie, le mod probablement en cause et si «&#xa0;Corriger&#xa0;» a marché. Les installations, mises à jour, importations, connexions et tentatives de rejoindre des amis qui ont échoué, et pourquoi.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
@@ -50243,7 +50275,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>Activé tant que vous ne le désactivez pas. Envoie combien de fois vous utilisez les fonctions de Portal, où dans Découvrir vous avez installé quelque chose, combien de fois une recherche n’a rien trouvé (jamais ce que vous avez cherché), votre type de PC (système, mémoire et part donnée au jeu, cœurs du processeur, marque de la carte graphique, écrans, Java, version de Portal et votre pays), quand vous avez eu votre première instance, appuyé sur Jouer et lancé une partie pour la première fois, comment chaque démarrage du jeu s’est passé, combien de temps il a pris et ce qui l’a arrêté, le nombre d’images par seconde, le nombre de mods, de quel pack il s’agissait tant que vous gardez vos statistiques de jeu, les installations, mises à jour, importations, connexions et tentatives de rejoindre des amis qui ont échoué et pourquoi, si le PC ou Portal s’est éteint pendant que vous jouiez, si les statistiques d’un serveur ont été comptées, comment chaque session s’est terminée et, quand un jeu plante, la date, le type de plantage, la version de Minecraft et le chargeur, le code de sortie, le mod en cause et si « Corriger » a marché. L’administrateur de Portal peut le voir. Jamais de fichiers, de journaux ni de messages. C’est séparé de vos statistiques de jeu. La désactivation arrête l’envoi et supprime ce qui a été envoyé.</translation>
+        <translation>Activé tant que vous ne le désactivez pas. Envoie combien de fois vous utilisez les fonctions de Portal, où dans Découvrir vous avez installé quelque chose, combien de fois une recherche n’a rien trouvé (jamais ce que vous avez cherché), votre type de PC (système, mémoire et part donnée au jeu, cœurs du processeur, marque de la carte graphique, écrans, Java, version de Portal et votre pays), quand vous avez eu votre première instance, appuyé sur Jouer et lancé une partie pour la première fois, comment chaque démarrage du jeu s’est passé, combien de temps il a pris et ce qui l’a arrêté, le nombre d’images par seconde, le nombre de mods, de quel pack il s’agissait tant que vous gardez vos statistiques de jeu, les installations, mises à jour, importations, connexions et tentatives de rejoindre des amis qui ont échoué et pourquoi, si le PC ou Portal s’est éteint pendant que vous jouiez, si les statistiques d’un serveur ont été comptées, comment chaque session s’est terminée et, quand un jeu plante, la date, le type de plantage, la version de Minecraft et le chargeur, le code de sortie, le mod en cause et si «&#xa0;Corriger&#xa0;» a marché. L’administrateur de Portal peut le voir. Jamais de fichiers, de journaux ni de messages. C’est séparé de vos statistiques de jeu. La désactivation arrête l’envoi et supprime ce qui a été envoyé.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
@@ -54651,11 +54683,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Worn %1</source>
-        <translation>Porté&#xa0;: %1</translation>
+        <translation>Porté %1</translation>
     </message>
     <message>
         <source>Added %1</source>
-        <translation>Ajouté&#xa0;: %1</translation>
+        <translation>Ajouté %1</translation>
     </message>
     <message>
         <source>On your account, not in your wardrobe</source>
@@ -54684,6 +54716,15 @@ Are you sure?</source>
     <message>
         <source>No skin selected</source>
         <translation>Aucun skin sélectionné</translation>
+    </message>
+    <message>
+        <source>%1, worn %2</source>
+        <extracomment>%1 is where a skin came from, %2 how long ago: &quot;From your account, worn 3 days ago&quot;</extracomment>
+        <translation>%1, porté %2</translation>
+    </message>
+    <message>
+        <source>%1, added %2</source>
+        <translation>%1, ajouté %2</translation>
     </message>
     <message>
         <source>Paint on this skin</source>
@@ -55351,7 +55392,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Run</source>
-        <translation>Exécuter</translation>
+        <translation>Courir</translation>
     </message>
     <message>
         <source>Wave</source>
@@ -56936,6 +56977,11 @@ Are you sure?</source>
     <message>
         <source>Creative</source>
         <translation>Créatif</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <comment>the game mode</comment>
+        <translation>Aventure</translation>
     </message>
     <message>
         <source>Adventure</source>

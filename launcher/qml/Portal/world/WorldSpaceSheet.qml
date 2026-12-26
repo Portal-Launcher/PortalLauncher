@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "../instance/InstanceWords.js" as InstanceWords
+import "../Format.js" as Format
 
 // What takes up the space in a world: its map, and beside it where the size is, what makes it big
 // and what can be done about it.
@@ -72,7 +73,7 @@ T.Popup {
             return qsTr("less than a minute here")
         if (seconds < 3600)
             return qsTr("%1 min here").arg(Math.round(seconds / 60))
-        return qsTr("%1 h here").arg((seconds / 3600).toFixed(seconds < 36000 ? 1 : 0))
+        return qsTr("%1 h here").arg(Format.number(seconds / 3600, seconds < 36000 ? 1 : 0))
     }
 
     parent: T.Overlay.overlay

@@ -17,6 +17,27 @@ Item {
     width: parent ? parent.width : 0
     height: host.headerHeight
 
+    // Whole phrases for each kind: a kind's name put into "Search %1" came out with a small letter in German.
+    function searchWords(type) {
+        switch (type) {
+        case "favorites": return qsTr("Search Favorites")
+        case "modpack": return qsTr("Search modpacks")
+        case "resourcepack": return qsTr("Search resource packs")
+        case "shader": return qsTr("Search shaders")
+        case "datapack": return qsTr("Search data packs")
+        default: return qsTr("Search mods")
+        }
+    }
+    // %1 is the instance that Discover was opened for.
+    function searchForWords(type) {
+        switch (type) {
+        case "resourcepack": return qsTr("Search resource packs for %1")
+        case "shader": return qsTr("Search shaders for %1")
+        case "datapack": return qsTr("Search data packs for %1")
+        default: return qsTr("Search mods for %1")
+        }
+    }
+
     Component.onCompleted: {
         if (search.text !== host.searchText)
             search.text = host.searchText
@@ -36,7 +57,8 @@ Item {
         x: title.x + title.width + 22
         y: 22
         width: (sourceSwitch.visible ? sourceSwitch.x : header.width - host.gutter) - x - 14
-        placeholderText: host.favorites ? qsTr("Search Favorites") : host.context !== null ? qsTr("Search %1 for %2").arg(host.typeLabel.toLowerCase()).arg(host.context.name) : qsTr("Search %1").arg(host.typeLabel.toLowerCase())
+        placeholders: host.context !== null && !host.favorites ? [header.searchForWords(host.type).arg(host.context.name), header.searchWords(host.type), qsTr("Search")]
+                                                               : [header.searchWords(host.type), qsTr("Search")]
         busy: host.busy
         onTextChanged: host.searchChanged(text)
         onAccepted: host.searchAccepted()
@@ -69,7 +91,9 @@ Item {
         objectName: "discoverTabs"
         x: host.gutter
         y: 78
-        width: host.usable
+        // The Filters button stands in the same line in a small window. Long words give way to it.
+        width: host.usable - (filtersButton.visible ? filtersButton.width + 12 : 0)
+        fits: true
         tabs: host.tabList
         current: host.type
         onPicked: key => {
@@ -79,6 +103,16 @@ Item {
                 host.type = key
             current = Qt.binding(() => host.type)
         }
+    }
+
+    // The line under the tabs goes on under the button.
+    Rectangle {
+        visible: filtersButton.visible
+        anchors.left: typeTabs.right
+        anchors.right: filtersButton.right
+        anchors.bottom: typeTabs.bottom
+        height: 1
+        color: Theme.line
     }
 
     Button {

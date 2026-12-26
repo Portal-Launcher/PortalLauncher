@@ -28,10 +28,10 @@ Item {
 
     function sizeText(bytes) {
         if (!bytes || bytes <= 0)
-            return "0 KB"
+            return qsTr("%1 KB").arg(0)
         if (bytes < 1024 * 1024)
             return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
-        return qsTr("%1 MB").arg((bytes / 1024 / 1024).toFixed(1))
+        return qsTr("%1 MB").arg(Format.number(bytes / 1024 / 1024, 1))
     }
 
     function timeText(seconds) {

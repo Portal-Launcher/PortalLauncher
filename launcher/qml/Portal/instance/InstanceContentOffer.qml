@@ -65,7 +65,7 @@ Column {
             return ""
         if (bytes < 1024 * 1024)
             return qsTr("%1 KB").arg(Math.max(1, Math.round(bytes / 1024)))
-        return qsTr("%1 MB").arg((bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0))
+        return qsTr("%1 MB").arg(Format.number(bytes / 1024 / 1024, bytes < 10 * 1024 * 1024 ? 1 : 0))
     }
 
     Rectangle {
@@ -162,7 +162,7 @@ Column {
                         else if (o.channel)
                             out.push({ text: qsTr("Release"), tone: Theme.textMuted })
                         if (o.published > 0)
-                            out.push({ text: qsTr("Out %1").arg(Format.ago(o.published)), tone: Theme.textMuted })
+                            out.push({ text: qsTr("Out %1").arg(Format.agoInside(o.published)), tone: Theme.textMuted })
                         const size = offerView.sizeText(o.size)
                         if (size.length > 0)
                             out.push({ text: size, tone: Theme.textMuted })
@@ -215,7 +215,7 @@ Column {
                     elide: Text.ElideNone
                     role: "small"
                     color: Theme.textMuted
-                    text: offerView.offer.heldReason ? qsTr("\"%1\", pinned %2.").arg(offerView.offer.heldReason).arg(Format.ago(offerView.offer.heldSince))
+                    text: offerView.offer.heldReason ? qsTr("\"%1\", pinned %2.").arg(offerView.offer.heldReason).arg(Format.agoInside(offerView.offer.heldSince))
                                                      : qsTr("Update all skips it. No reason was given.")
                 }
                 Button {

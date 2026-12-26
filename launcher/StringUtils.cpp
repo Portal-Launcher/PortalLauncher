@@ -219,8 +219,10 @@ QString StringUtils::humanReadableCount(double number, int decimal_points)
         u++;
     } while (std::round(std::abs(number) * r) / r >= 1000 && u < s_count_units.length() - 1);
 
-    QString result = QString::number(number, 'f', decimal_points);
-    if (result.endsWith(".0")) {
+    // 1.5M in English, 1,5M in German.
+    const QLocale locale;
+    QString result = locale.toString(number, 'f', decimal_points);
+    if (result.endsWith(locale.decimalPoint() + QLatin1Char('0'))) {
         result.chop(2);
     }
     return result + s_count_units[u];

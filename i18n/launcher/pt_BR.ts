@@ -5206,12 +5206,44 @@ Você tem certeza?</numerusform>
         <translation>Pesquisar em Favoritos</translation>
     </message>
     <message>
-        <source>Search %1 for %2</source>
-        <translation>Pesquisar %2 em %1</translation>
+        <source>Search modpacks</source>
+        <translation>Pesquisar modpacks</translation>
     </message>
     <message>
-        <source>Search %1</source>
-        <translation>Pesquisar em %1</translation>
+        <source>Search resource packs</source>
+        <translation>Pesquisar pacotes de recursos</translation>
+    </message>
+    <message>
+        <source>Search shaders</source>
+        <translation>Pesquisar shaders</translation>
+    </message>
+    <message>
+        <source>Search data packs</source>
+        <translation>Pesquisar pacotes de dados</translation>
+    </message>
+    <message>
+        <source>Search mods</source>
+        <translation>Pesquisar mods</translation>
+    </message>
+    <message>
+        <source>Search resource packs for %1</source>
+        <translation>Pesquisar pacotes de recursos para %1</translation>
+    </message>
+    <message>
+        <source>Search shaders for %1</source>
+        <translation>Pesquisar shaders para %1</translation>
+    </message>
+    <message>
+        <source>Search data packs for %1</source>
+        <translation>Pesquisar pacotes de dados para %1</translation>
+    </message>
+    <message>
+        <source>Search mods for %1</source>
+        <translation>Pesquisar mods para %1</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Pesquisar</translation>
     </message>
     <message>
         <source>All</source>
@@ -54686,6 +54718,15 @@ Tem certeza?</numerusform>
         <translation>Nenhuma skin selecionada</translation>
     </message>
     <message>
+        <source>%1, worn %2</source>
+        <extracomment>%1 is where a skin came from, %2 how long ago: &quot;From your account, worn 3 days ago&quot;</extracomment>
+        <translation>%1, usada %2</translation>
+    </message>
+    <message>
+        <source>%1, added %2</source>
+        <translation>%1, adicionada %2</translation>
+    </message>
+    <message>
         <source>Paint on this skin</source>
         <translation>Pintar nesta skin</translation>
     </message>
@@ -55339,7 +55380,7 @@ Tem certeza?</translation>
     <name>SkinStage</name>
     <message>
         <source>Idle</source>
-        <translation>Ausente</translation>
+        <translation>Parado</translation>
     </message>
     <message>
         <source>Stand and breathe</source>
@@ -56936,6 +56977,11 @@ Tem certeza?</translation>
     <message>
         <source>Creative</source>
         <translation>Criativo</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <comment>the game mode</comment>
+        <translation>Aventura</translation>
     </message>
     <message>
         <source>Adventure</source>

@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "Social.js" as Social
+import "../Format.js" as Format
 
 // Friends on the left: what waits for an answer, then who is playing, online and offline. The one who is picked fills
 // the right: the pack they are in with them standing in it and the way to join, what you two have together, what they
@@ -1346,7 +1347,7 @@ Item {
                         }
                         Label {
                             width: parent.width
-                            text: Social.ago(met.modelData.lastSeen)
+                            text: Format.ago(met.modelData.lastSeen)
                             color: Theme.textMuted
                         }
                     }

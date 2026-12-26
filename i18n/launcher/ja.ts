@@ -5187,12 +5187,44 @@ Are you sure?</source>
         <translation>お気に入りを検索</translation>
     </message>
     <message>
-        <source>Search %1 for %2</source>
-        <translation>%1で「%2」を検索</translation>
+        <source>Search modpacks</source>
+        <translation>Modパックを検索</translation>
     </message>
     <message>
-        <source>Search %1</source>
-        <translation>%1を検索</translation>
+        <source>Search resource packs</source>
+        <translation>リソースパックを検索</translation>
+    </message>
+    <message>
+        <source>Search shaders</source>
+        <translation>シェーダーを検索</translation>
+    </message>
+    <message>
+        <source>Search data packs</source>
+        <translation>データパックを検索</translation>
+    </message>
+    <message>
+        <source>Search mods</source>
+        <translation>Modを検索</translation>
+    </message>
+    <message>
+        <source>Search resource packs for %1</source>
+        <translation>%1用のリソースパックを検索</translation>
+    </message>
+    <message>
+        <source>Search shaders for %1</source>
+        <translation>%1用のシェーダーを検索</translation>
+    </message>
+    <message>
+        <source>Search data packs for %1</source>
+        <translation>%1用のデータパックを検索</translation>
+    </message>
+    <message>
+        <source>Search mods for %1</source>
+        <translation>%1用のModを検索</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>検索</translation>
     </message>
     <message>
         <source>All</source>
@@ -31349,7 +31381,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure</source>
-        <translation>アドベンチャー</translation>
+        <translation>冒険</translation>
     </message>
     <message>
         <source>Decoration</source>
@@ -54311,6 +54343,15 @@ Are you sure?</source>
         <translation>スキンが選択されていません</translation>
     </message>
     <message>
+        <source>%1, worn %2</source>
+        <extracomment>%1 is where a skin came from, %2 how long ago: &quot;From your account, worn 3 days ago&quot;</extracomment>
+        <translation>%1、着用：%2</translation>
+    </message>
+    <message>
+        <source>%1, added %2</source>
+        <translation>%1、追加：%2</translation>
+    </message>
+    <message>
         <source>Paint on this skin</source>
         <translation>このスキンに描く</translation>
     </message>
@@ -54963,7 +55004,7 @@ Are you sure?</source>
     <name>SkinStage</name>
     <message>
         <source>Idle</source>
-        <translation>待機中</translation>
+        <translation>立つ</translation>
     </message>
     <message>
         <source>Stand and breathe</source>
@@ -56530,7 +56571,12 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure</source>
+        <comment>the game mode</comment>
         <translation>アドベンチャー</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <translation>冒険</translation>
     </message>
     <message>
         <source>Spectator</source>

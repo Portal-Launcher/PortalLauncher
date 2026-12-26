@@ -129,7 +129,7 @@ Item {
 
     function gigabytes(mb) {
         const g = mb / 1024
-        return qsTr("%1 GB").arg(g === Math.round(g) ? g : g.toFixed(1))
+        return qsTr("%1 GB").arg(Format.number(g, g === Math.round(g) ? 0 : 1))
     }
 
     // "Survival, played 3 weeks ago", or the mode alone for a world never opened.
@@ -885,7 +885,7 @@ Item {
                     onClicked: tab.host.showShot(index)
 
                     Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Screenshot from %1").arg(Format.ago(modelData.taken))
+                    Accessible.name: qsTr("Screenshot from %1").arg(Format.agoInside(modelData.taken))
 
                     contentItem: Cover {
                         radius: Theme.radius

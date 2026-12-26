@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "Social.js" as Social
+import "../Format.js" as Format
 
 // One friend, opened from their row or card: their Minecraft figure on the
 // wardrobe's stage, what Portal knows about them and where it comes from, the
@@ -519,7 +520,7 @@ FocusScope {
                 Fact {
                     visible: profile.linked
                     label: qsTr("Played together")
-                    value: profile.met.length > 0 ? Social.ago(profile.met[0].last) : qsTr("Not yet")
+                    value: profile.met.length > 0 ? Format.ago(profile.met[0].last) : qsTr("Not yet")
                     detail: profile.met.length === 0 ? qsTr("Shows up when you play in the same game")
                           : profile.met.length === 1 ? qsTr("In %1").arg(profile.met[0].instance)
                           : qsTr("In %1. %2 times since %3").arg(profile.met[0].instance).arg(profile.met.length).arg(Social.day(profile.met[profile.met.length - 1].first))
