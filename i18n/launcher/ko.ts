@@ -5187,12 +5187,44 @@ Are you sure?</source>
         <translation>즐겨찾기 검색</translation>
     </message>
     <message>
-        <source>Search %1 for %2</source>
-        <translation>%2용 %1 검색</translation>
+        <source>Search modpacks</source>
+        <translation>모드 팩 검색</translation>
     </message>
     <message>
-        <source>Search %1</source>
-        <translation>%1 검색</translation>
+        <source>Search resource packs</source>
+        <translation>리소스 팩 검색</translation>
+    </message>
+    <message>
+        <source>Search shaders</source>
+        <translation>셰이더 검색</translation>
+    </message>
+    <message>
+        <source>Search data packs</source>
+        <translation>데이터 팩 검색</translation>
+    </message>
+    <message>
+        <source>Search mods</source>
+        <translation>모드 검색</translation>
+    </message>
+    <message>
+        <source>Search resource packs for %1</source>
+        <translation>%1에 넣을 리소스 팩 검색</translation>
+    </message>
+    <message>
+        <source>Search shaders for %1</source>
+        <translation>%1에 넣을 셰이더 검색</translation>
+    </message>
+    <message>
+        <source>Search data packs for %1</source>
+        <translation>%1에 넣을 데이터 팩 검색</translation>
+    </message>
+    <message>
+        <source>Search mods for %1</source>
+        <translation>%1에 넣을 모드 검색</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>검색</translation>
     </message>
     <message>
         <source>All</source>
@@ -54311,6 +54343,15 @@ Are you sure?</source>
         <translation>선택한 스킨 없음</translation>
     </message>
     <message>
+        <source>%1, worn %2</source>
+        <extracomment>%1 is where a skin came from, %2 how long ago: &quot;From your account, worn 3 days ago&quot;</extracomment>
+        <translation>%1, %2 착용</translation>
+    </message>
+    <message>
+        <source>%1, added %2</source>
+        <translation>%1, %2 추가됨</translation>
+    </message>
+    <message>
         <source>Paint on this skin</source>
         <translation>이 스킨에 그리기</translation>
     </message>
@@ -56527,6 +56568,11 @@ Are you sure?</source>
     <message>
         <source>Creative</source>
         <translation>크리에이티브</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <comment>the game mode</comment>
+        <translation>모험</translation>
     </message>
     <message>
         <source>Adventure</source>

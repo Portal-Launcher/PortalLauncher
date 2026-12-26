@@ -50,9 +50,9 @@ function difficulty(level) {
 
 function bytes(n) {
     if (n >= 1e9)
-        return qsTr("%1 GB").arg((n / 1e9).toFixed(n >= 1e10 ? 0 : 1))
+        return qsTr("%1 GB").arg((n / 1e9).toLocaleString(Qt.locale(), "f", n >= 1e10 ? 0 : 1))
     if (n >= 1e6)
-        return qsTr("%1 MB").arg((n / 1e6).toFixed(n >= 1e7 ? 0 : 1))
+        return qsTr("%1 MB").arg((n / 1e6).toLocaleString(Qt.locale(), "f", n >= 1e7 ? 0 : 1))
     return qsTr("%1 KB").arg(Math.max(1, Math.round(n / 1e3)))
 }
 

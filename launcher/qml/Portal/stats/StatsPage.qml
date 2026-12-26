@@ -681,7 +681,7 @@ Item {
 
                             Accessible.role: clickable ? Accessible.Button : Accessible.StaticText
                             Accessible.name: [friendName.length > 0 ? qsTr("%1, your friend").arg(modelData.name) : modelData.name,
-                                              inst ? inst.name : "", modelData.lastSeen > 0 ? Format.ago(modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
+                                              inst ? inst.name : "", modelData.lastSeen > 0 ? Format.agoInside(modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
 
                             FriendAvatar {
                                 id: face
@@ -730,7 +730,7 @@ Item {
                                 anchors.rightMargin: 8
                                 anchors.top: who.bottom
                                 anchors.topMargin: 1
-                                text: [met.inst ? met.inst.name : "", met.modelData.lastSeen > 0 ? Format.ago(met.modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
+                                text: [met.inst ? met.inst.name : "", met.modelData.lastSeen > 0 ? (met.inst ? Format.agoInside(met.modelData.lastSeen) : Format.ago(met.modelData.lastSeen)) : ""].filter(t => t.length > 0).join(", ")
                                 role: "small"
                                 color: Theme.textDim
                                 elide: Text.ElideRight

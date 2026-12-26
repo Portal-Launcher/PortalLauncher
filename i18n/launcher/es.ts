@@ -5206,12 +5206,44 @@ Are you sure?</source>
         <translation>Buscar en Favoritos</translation>
     </message>
     <message>
-        <source>Search %1 for %2</source>
-        <translation>Buscar %2 en %1</translation>
+        <source>Search modpacks</source>
+        <translation>Buscar modpacks</translation>
     </message>
     <message>
-        <source>Search %1</source>
-        <translation>Buscar en %1</translation>
+        <source>Search resource packs</source>
+        <translation>Buscar paquetes de recursos</translation>
+    </message>
+    <message>
+        <source>Search shaders</source>
+        <translation>Buscar shaders</translation>
+    </message>
+    <message>
+        <source>Search data packs</source>
+        <translation>Buscar paquetes de datos</translation>
+    </message>
+    <message>
+        <source>Search mods</source>
+        <translation>Buscar mods</translation>
+    </message>
+    <message>
+        <source>Search resource packs for %1</source>
+        <translation>Buscar paquetes de recursos para %1</translation>
+    </message>
+    <message>
+        <source>Search shaders for %1</source>
+        <translation>Buscar shaders para %1</translation>
+    </message>
+    <message>
+        <source>Search data packs for %1</source>
+        <translation>Buscar paquetes de datos para %1</translation>
+    </message>
+    <message>
+        <source>Search mods for %1</source>
+        <translation>Buscar mods para %1</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Buscar</translation>
     </message>
     <message>
         <source>All</source>
@@ -54655,7 +54687,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Added %1</source>
-        <translation>Se añadió %1</translation>
+        <translation>Añadida %1</translation>
     </message>
     <message>
         <source>On your account, not in your wardrobe</source>
@@ -54684,6 +54716,15 @@ Are you sure?</source>
     <message>
         <source>No skin selected</source>
         <translation>Ninguna skin seleccionada</translation>
+    </message>
+    <message>
+        <source>%1, worn %2</source>
+        <extracomment>%1 is where a skin came from, %2 how long ago: &quot;From your account, worn 3 days ago&quot;</extracomment>
+        <translation>%1, usada %2</translation>
+    </message>
+    <message>
+        <source>%1, added %2</source>
+        <translation>%1, añadida %2</translation>
     </message>
     <message>
         <source>Paint on this skin</source>
@@ -55339,7 +55380,7 @@ Are you sure?</source>
     <name>SkinStage</name>
     <message>
         <source>Idle</source>
-        <translation>Inactivo</translation>
+        <translation>Quieto</translation>
     </message>
     <message>
         <source>Stand and breathe</source>
@@ -56936,6 +56977,11 @@ Are you sure?</source>
     <message>
         <source>Creative</source>
         <translation>Creativo</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <comment>the game mode</comment>
+        <translation>Aventura</translation>
     </message>
     <message>
         <source>Adventure</source>

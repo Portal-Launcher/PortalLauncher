@@ -8,6 +8,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QProcess>
 #include <QScreen>
 #include <QQmlEngine>
@@ -206,7 +207,7 @@ bool samePath(const QString& a, const QString& b)
 QString memoryText(int mb)
 {
     const double gb = mb / 1024.0;
-    return QCoreApplication::translate("Portal::Settings", "%1 GB").arg(gb, 0, 'f', qAbs(gb - qRound(gb)) < 0.01 ? 0 : 1);
+    return QCoreApplication::translate("Portal::Settings", "%1 GB").arg(QLocale().toString(gb, 'f', qAbs(gb - qRound(gb)) < 0.01 ? 0 : 1));
 }
 
 // "21.0.8" or "1.8.0_462" to the version people say aloud: 21, 8.

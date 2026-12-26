@@ -2,7 +2,14 @@
 
 // Small text helpers shared by the pages.
 
+// How long ago, as words that stand by themselves: "3 hours ago", and "Vor 3 Stunden" in German. Inside a sentence it is
+// agoInside().
 function ago(ms) {
+    const text = said(ms)
+    return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+function said(ms) {
     if (!ms || ms <= 0)
         return qsTr("Never played")
     const s = Math.max(0, (Date.now() - ms) / 1000)
@@ -31,6 +38,11 @@ function ago(ms) {
 function agoInside(ms) {
     const text = ago(ms)
     return text.charAt(0).toLowerCase() + text.slice(1)
+}
+
+// A number the way the language writes it: 3.5 in English, 3,5 in German.
+function number(value, decimals) {
+    return Number(value).toLocaleString(Qt.locale(), "f", decimals || 0)
 }
 
 function playtime(seconds) {
