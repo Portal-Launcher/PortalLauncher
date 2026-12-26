@@ -45,7 +45,7 @@ After 2.3.2.
   on and where to turn it off, and sends nothing before that message was on the screen.
 - Help make Portal better also sends the frame rate, how many mods a game had, the kind of crash, what failed and why, where in
   Discover you installed something and how often a search found nothing. It never sends what you searched for. People who
-  said yes before are told once.
+  said yes before are told once, and nothing at all is sent for them until that message was on the screen.
 - The admin statistics leave out Portal's own people and testers, with a switch to show everyone. While fewer than 20 people
   play in a month, shares are written as "3 of 16" and not as a percentage. (website)
 - Open the profile of any Minecraft player and see their older names, skins and capes, also when they don't use Portal.
@@ -65,15 +65,19 @@ After 2.3.2.
 
 ### Statistics and "Help make Portal better"
 
-- Order: the service with `0045_better_stats.sql` goes live before the website and the launcher. An older service ignores
-  what it does not know, so the new numbers would be lost.
+- The service and the website parts are live since 2026-12-25. The launcher part goes out with the next release.
 - The help and privacy pages change by themselves once a release after 2.3.2 is out (`release.helpsFromStart` in `build.mjs`).
 - The names of features, reasons and places are written down twice and have to match: `PlayLedger.cpp`, and `USE_NAMES`,
   `FAILED`, `REASONS` and `SOURCES` in the service's `src/stats.ts`. The website's words for them are in `_admin-kit.js`.
 - A new kind of data needs its words first: setup (`HelpStep.qml`), Settings, the privacy page and `32-what-is-sent.md`,
   in every language, and a new note for the people who said yes (`helpGrown` in `TogetherBackend.cpp`).
-- A yes given while the account can't be read is kept for the PC (`PlayStats::answerHelp`), so it never undoes a no the
-  account turns out to hold. Keep it that way: the box is ticked by default now.
+- A yes given while the account can't be read waits as `help:offered` of that account (`PlayStats::answerHelp`), so it never
+  undoes a no the account turns out to hold, and never goes to another account. Keep it that way: the box is ticked by
+  default now.
+- The box in setup must not be bound to the answer. It was, and the tick came back by itself and saved a yes over a no. A no
+  is kept the moment the box is unticked. `tools/dev/onboarding-run.ps1 -Only fresh` checks that it lasts.
+- The message about it (`together.help.<kind>.<account>`) shows all of its words and only runs out while Portal is the window
+  in front. It counts for the account it was shown to and no other. `PlayLedger::told` holds everything back until then.
 - The migration deletes the counts of who came back. The next night works them out again without Portal's own people.
 - An instance with many disabled mods is compared with packs of that whole size (`InstanceItem::modCount` counts them too).
 - The launcher can't tell why Microsoft's sign-in page failed, so that is counted as "another reason" unless it was offline.
