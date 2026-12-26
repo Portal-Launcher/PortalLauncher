@@ -92,7 +92,8 @@ After 2.3.2.
 - The launcher can't tell why Microsoft's sign-in page failed, so that is counted as "another reason" unless it was offline.
 - Portal's own people and testers can be told apart from the day the new service is live. Older days still have them.
 - GitHub often refuses the service's question for the download counts, as it isn't signed in there (`downloadsHour` in the
-  service's `src/index.ts`). Once `GITHUB_ID` and `GITHUB_SECRET` are set, it asks as that app and has its own allowance.
+  service's `src/index.ts`). `GITHUB_ID` and `GITHUB_SECRET` are set since 2026-12-26, so it asks as that
+  app, with its own allowance, and players can connect GitHub. If the log says GitHub answered 401, one of the two is wrong.
   Live since 2026-12-26. The full service tests were stopped part way for it: 223 passed, none failed, the rest not run.
 - The start-time comparison needs five people and fifty starts for one size of pack and memory (`GET /stats/starts`).
 - "Which features make people stay" is left out on purpose until a few hundred people play. Before that it is chance.
