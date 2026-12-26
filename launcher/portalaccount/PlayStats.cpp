@@ -135,6 +135,17 @@ QString namesNote()
     return QStringLiteral("names:answer");
 }
 
+// A yes given while the account could not be read: the account's own if it turns out to have no answer, and nobody
+// else's.
+QString offeredNote()
+{
+    return QStringLiteral("help:offered");
+}
+QString offeredNamesNote()
+{
+    return QStringLiteral("names:offered");
+}
+
 // A game has loaded and draws by now, and says which graphics card it does that on.
 constexpr int kCardAfter = 60 * 1000;
 // The agent asks a server for the numbers within a minute and a half of joining: a game shorter than this says nothing
@@ -906,15 +917,14 @@ void PlayStats::answerHelp(bool on, bool named)
 {
     const QString who = m_service->id();
     // A yes is on unless somebody takes the tick away, so it must not undo a no nobody here knows of yet. While the account
-    // has not said what it holds, a yes waits as one given with no account does: taken only by an account without an answer.
+    // has not said what it holds, a yes waits beside it: taken only if it has no answer, and by no other account.
     const bool unread = !who.isEmpty() && on && (!m_service->signedIn() || m_service->me().isEmpty()) && !accountAnswer().isBool();
-    if (unread) {
-        m_service->box().setNote(who, answerNote(), QJsonValue());
-        m_service->box().setNote(who, namesNote(), QJsonValue());
-    }
-    const QString whose = who.isEmpty() || unread ? thisPc() : who;
-    m_service->box().setNote(whose, answerNote(), on);
-    m_service->box().setNote(whose, namesNote(), on && named ? QJsonValue(true) : QJsonValue());
+    const QString whose = who.isEmpty() ? thisPc() : who;
+    const QJsonValue alsoNames = on && named ? QJsonValue(true) : QJsonValue();
+    m_service->box().setNote(whose, answerNote(), unread ? QJsonValue() : QJsonValue(on));
+    m_service->box().setNote(whose, namesNote(), unread ? QJsonValue() : alsoNames);
+    m_service->box().setNote(whose, offeredNote(), unread ? QJsonValue(true) : QJsonValue());
+    m_service->box().setNote(whose, offeredNamesNote(), unread ? alsoNames : QJsonValue());
     // Newer than one given before anybody was signed in, which is not handed to the next account after this.
     if (whose == who) {
         m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
@@ -947,10 +957,22 @@ void PlayStats::takeUpAnswer()
 {
     const QJsonValue here = m_service->box().note(thisPc(), answerNote());
     const QJsonObject prefs = m_service->me().value(QStringLiteral("prefs")).toObject();
-    // Until the account has said what it holds, the answer stays with the PC.
-    if (!here.isBool() || !m_service->signedIn() || !prefs.contains(QStringLiteral("help")))
+    // Until the account has said what it holds, the answer stays where it is.
+    if (!m_service->signedIn() || !prefs.contains(QStringLiteral("help")))
         return;
     const QString who = m_service->id();
+    if (m_service->box().note(who, offeredNote()).isBool()) {
+        if (!prefs.value(QStringLiteral("help")).isBool() && !m_service->box().note(who, answerNote()).isBool()) {
+            m_service->box().setNote(who, answerNote(), true);
+            // Names answered since, in Settings, are the newer word on them.
+            if (!m_service->box().note(who, namesNote()).isBool())
+                m_service->box().setNote(who, namesNote(), m_service->box().note(who, offeredNamesNote()));
+        }
+        m_service->box().setNote(who, offeredNote(), QJsonValue());
+        m_service->box().setNote(who, offeredNamesNote(), QJsonValue());
+    }
+    if (!here.isBool())
+        return;
     // A no always counts: the service may hold a yes nobody gave, from before this was a question. A yes may have been
     // given by somebody else, so an account that has answered keeps its answer.
     if (!here.toBool() || (!prefs.value(QStringLiteral("help")).isBool() && !m_service->box().note(who, answerNote()).isBool())) {
@@ -977,6 +999,8 @@ QJsonValue PlayStats::waitingAnswer() const
     const QJsonValue own = m_service->box().note(who, answerNote());
     if (own.isBool())
         return own;
+    if (m_service->box().note(who, offeredNote()).isBool() && !accountAnswer().isBool())
+        return QJsonValue(true);
     // One given with no account is this account's only as long as the account is not known to have answered.
     return here.isBool() && !accountAnswer().isBool() ? here : none;
 }
@@ -999,6 +1023,10 @@ QJsonValue PlayStats::waitingNames() const
     const QJsonValue own = m_service->box().note(who, namesNote());
     if (own.isBool())
         return own;
+    if (m_service->box().note(who, offeredNote()).isBool() && !accountAnswer().isBool()) {
+        const QJsonValue offered = m_service->box().note(who, offeredNamesNote());
+        return offered.isBool() ? offered : none;
+    }
     // One given with no account goes along with the answer it was given with, or not at all.
     return here.isBool() && waitingAnswer().isBool() && !m_service->box().note(who, answerNote()).isBool() ? here : none;
 }
@@ -1935,7 +1963,7 @@ void PlayStats::addSections()
         const QJsonArray all = sessionsWithoutPrivate(m_service->box().note(account, waitingNote()).toArray(), PrivateServers::Store::get());
         QJsonArray now;
         for (qsizetype i = 0; i < all.size() && i < kPlaysAtOnce; ++i)
-            now.append(helps(account) ? all.at(i) : QJsonValue(withoutHelp(all.at(i).toObject())));
+            now.append(helps(account) && PlayLedger::told(m_service->box(), account) ? all.at(i) : QJsonValue(withoutHelp(all.at(i).toObject())));
         return now;
     };
     plays.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
@@ -2030,7 +2058,7 @@ void PlayStats::addSections()
 
     Later::Section crashes;
     crashes.name = QStringLiteral("crashes");
-    crashes.take = [this](const QString& account) -> QJsonValue { return helps(account) ? m_service->box().note(account, crashListNote()) : QJsonValue(); };
+    crashes.take = [this](const QString& account) -> QJsonValue { return helps(account) && PlayLedger::told(m_service->box(), account) ? m_service->box().note(account, crashListNote()) : QJsonValue(); };
     crashes.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
         const QJsonObject said = answer.toObject();
         if (Later::notNow(said.value(QStringLiteral("error")).toString()))

@@ -13791,7 +13791,7 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
     </message>
     <message>
         <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
-        <translation>Wie lange jeder Start gedauert hat, die Bildrate, die Minecraft-Version und der Loader, wie viele Mods es waren, was ihn aufgehalten hat und ob der PC oder Portal ausging, während du gespielt hast. Wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist. Auf einem Server, ob seine Zahlen gezählt wurden. Solange du Spielstatistiken speicherst, auch, welches Paket es war.</translation>
+        <translation>Wie lange jeder Start gedauert hat, die Bildrate, die Minecraft-Version und der Loader, wie viele Mods es waren, woran er gescheitert ist und ob der PC oder Portal ausging, während du gespielt hast. Wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist. Auf einem Server, ob seine Zahlen gezählt wurden. Solange du Spielstatistiken speicherst, auch, welches Paket es war.</translation>
     </message>
     <message>
         <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
@@ -44891,8 +44891,8 @@ Möchtest du die fehlenden Abhängigkeiten suchen und zu diesem Update hinzufüg
         <translation>Portal besser machen</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
-        <translation>Sendet, welche Funktionen du nutzt, was für einen PC du hast, mit den Namen von Prozessor und Grafikkarte, wie deine Spiele laufen und was schiefgeht. Ändern kannst du das jederzeit in den Einstellungen.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>Sendet, welche Funktionen du nutzt, was für einen PC du hast, mit den Namen von Prozessor und Grafikkarte, wie deine Spiele laufen und was schiefgeht. Portals Admin kann es zusammen mit deinem Konto sehen. Ändern kannst du das jederzeit in den Einstellungen.</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -50201,11 +50201,19 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>An, bis du es ausschaltest. Sendet, wie oft du Portals Funktionen nutzt, wo in Entdecken du etwas installiert hast, wie oft eine Suche nichts gefunden hat (nie, wonach du gesucht hast), was für einen PC du hast (System, Arbeitsspeicher und wie viel davon das Spiel bekommt, Prozessorkerne, Grafikmarke, Bildschirme, Java, Portals Version und dein Land), wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist, wie jeder Start des Spiels lief, wie lange er dauerte und was ihn aufgehalten hat, die Bildrate, wie viele Mods es waren, welches Paket es war, solange du Spielstatistiken speicherst, Installationen, Updates, Importe, Anmeldungen und Beitritte zu Freunden, die nicht geklappt haben, und warum, ob der PC oder Portal ausging, während du gespielt hast, ob die Statistiken eines Servers gezählt wurden, wie jede Sitzung endete, und wenn ein Spiel abstürzt, wann das war, welche Art von Absturz es war, die Minecraft-Version und den Loader, den Exit-Code, den schuldigen Mod und ob „Beheben“ geholfen hat. Portals Admin kann es sehen. Nie Dateien, Logs oder Chats. Das ist unabhängig von deinen Spielstatistiken. Wenn du es ausschaltest, wird nichts mehr gesendet und das bisher Gesendete gelöscht.</translation>
+        <translation>An, bis du es ausschaltest. Sendet, wie oft du Portals Funktionen nutzt, wo in Entdecken du etwas installiert hast, wie oft eine Suche nichts gefunden hat (nie, wonach du gesucht hast), was für einen PC du hast (System, Arbeitsspeicher und wie viel davon das Spiel bekommt, Prozessorkerne, Grafikmarke, Bildschirme, Java, Portals Version und dein Land), wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist, wie jeder Start des Spiels lief, wie lange er dauerte und woran er gescheitert ist, die Bildrate, wie viele Mods es waren, welches Paket es war, solange du Spielstatistiken speicherst, Installationen, Updates, Importe, Anmeldungen und Beitritte zu Freunden, die nicht geklappt haben, und warum, ob der PC oder Portal ausging, während du gespielt hast, ob die Statistiken eines Servers gezählt wurden, wie jede Sitzung endete, und wenn ein Spiel abstürzt, wann das war, welche Art von Absturz es war, die Minecraft-Version und den Loader, den Exit-Code, den schuldigen Mod und ob „Beheben“ geholfen hat. Portals Admin kann es sehen. Nie Dateien, Logs oder Chats. Das ist unabhängig von deinen Spielstatistiken. Wenn du es ausschaltest, wird nichts mehr gesendet und das bisher Gesendete gelöscht.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>Du hast noch nicht gewählt, daher wird nichts davon gesendet.</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>Das geht an, sobald der Hinweis dazu auf deinem Bildschirm war. Bisher wurde nichts gesendet.</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>Ausgeschaltet lassen</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>

@@ -13,6 +13,9 @@ SetupStep {
     property bool asks: false
     readonly property bool unanswered: Together.available && Together.enabled && Together.state !== "connecting" && Together.helpKnown && Together.helpAnswer.length === 0
     onUnansweredChanged: if (unanswered) asks = true
+    // An account that signed in while this was up may have said no before: that stays, and the tick shows it.
+    readonly property bool saidNo: Together.helpAnswer === "no"
+    onSaidNoChanged: if (saidNo) agree.checked = false
     Component.onCompleted: asks = unanswered
 
     bare: true
@@ -24,11 +27,12 @@ SetupStep {
 
     // SetupFlow.leave calls it, whichever way this screen is left.
     function keep() {
-        // An account that signed in while this was up may have said no before: that stays.
-        if (!asks || Together.helpAnswer === "no")
+        if (!asks)
             return
+        const on = agree.checked // read before anything is told: what changes in Together must have no say in it
         Together.helpTold()
-        Together.answerHelp(agree.checked, agree.checked) // the words name the hardware
+        if (Together.helpAnswer !== (on ? "yes" : "no"))
+            Together.answerHelp(on, on) // the words name the hardware
     }
 
     readonly property real textLeft: Math.round(Math.max(host.portal.centerX + host.portal.frameWidth / 2 + 48, width * 0.47))
@@ -166,11 +170,12 @@ SetupStep {
                     width: Math.min(implicitWidth, parent.width)
                     checked: true
                     text: qsTr("Help make Portal better")
+                    onToggled: if (!checked) step.keep() // kept at once: closing the window here does not lose a no
                 }
                 Label {
                     x: 27
                     width: parent.width - x
-                    text: qsTr("Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.")
+                    text: qsTr("Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal's admin can see it with your account. Change it any time in Settings.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

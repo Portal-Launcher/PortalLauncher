@@ -292,6 +292,11 @@ FocusScope {
             flow.hurry()
             event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            // Held down it would run through every step, past what is on by default, before anybody has read a word.
+            if (event.isAutoRepeat) {
+                event.accepted = true
+                return
+            }
             flow.keyboardDriven = true
             // Enter presses the button that has focus; anywhere else it is the step's way forward.
             const w = flow.Window.window

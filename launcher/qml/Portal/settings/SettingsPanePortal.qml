@@ -1293,7 +1293,15 @@ SettingsSection {
 
             notes: SettingsNote {
                 visible: pane.on && (Together.helpWaiting || (Together.helpKnown && Together.helpAnswer.length === 0))
-                text: !Together.helpWaiting
+                actionText: Together.helpUntold ? qsTr("Keep it off") : ""
+                actionName: "portalHelpKeepOff"
+                onTriggered: {
+                    Together.helpTold()
+                    Together.answerHelp(false, false)
+                }
+                text: Together.helpUntold
+                    ? qsTr("This turns on once the message about it has been on your screen. Nothing has been sent yet.")
+                    : !Together.helpWaiting
                     ? qsTr("You haven't chosen yet, so none of this is sent.")
                     : Together.helpAnswer === "yes"
                     ? (Together.online ? qsTr("This couldn't be saved to your account yet. Portal will try again, and nothing is sent before then.")

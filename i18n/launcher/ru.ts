@@ -13868,7 +13868,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation>Их видит администратор Portal вместе с вашей учётной записью. Никаких файлов, журналов и чата. Ответ можно изменить в любой момент в «Настройках».</translation>
+        <translation>Эти данные видит администратор Portal вместе с вашей учётной записью. Никаких файлов, журналов и чата. Ответ можно изменить в любой момент в «Настройках».</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
@@ -45187,8 +45187,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Помогать делать Portal лучше</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
-        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, как работают ваши игры и что идёт не так. Изменить это можно в любой момент в настройках.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, как работают ваши игры и что идёт не так. Эти данные видит администратор Portal вместе с вашей учётной записью. Изменить это можно в любой момент в настройках.</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -50526,6 +50526,14 @@ Are you sure?</source>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>Вы ещё не выбрали, поэтому ничего из этого не отправляется.</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>Это включится после того, как сообщение об этом появится на экране. Пока ничего не отправлено.</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>Не включать</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>

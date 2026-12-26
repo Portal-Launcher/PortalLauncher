@@ -21,6 +21,8 @@ T.Popup {
     property real laneHeight: 44
     // A game is in front of the window: nobody is reading, so a message stays until somebody can.
     property bool asleep: false
+    // The window is the one in front. Only a message that has to be read waits for it.
+    property bool attended: true
 
     readonly property bool showing: current !== null
     property var current: null
@@ -131,8 +133,9 @@ T.Popup {
     closePolicy: T.Popup.NoAutoClose
 
     readonly property bool hasAction: current !== null && current.actionLabel.length > 0
-    // What "Help make Portal better" sends counts as said once this has been up: all of it is on screen, for long enough.
-    readonly property bool whole: current !== null && current.actionKey === "together.help"
+    // What "Help make Portal better" sends counts as said once this has been up: all of it is on screen, for long enough,
+    // while the window is in front.
+    readonly property bool whole: current !== null && current.actionKey.startsWith("together.help.")
     readonly property color tone: current === null ? Theme.info : current.kind === "error" ? Theme.danger : current.kind === "success" ? Theme.positive : current.kind === "warning" ? Theme.warning : Theme.info
     // There is room for two lines of title, or a title and two lines of detail. What
     // is still cut short is read in full by hovering the message, which also holds it.
@@ -169,7 +172,7 @@ T.Popup {
             const base = host.current === null ? 0 : host.whole ? 16000 : host.current.kind === "error" ? 8000 : host.hasAction ? 7000 : 4200
             return host.queue.length > 0 && !host.hasAction ? Math.min(base, 2400) : base
         }
-        running: host.current !== null && !hold.hovered && !host.asleep
+        running: host.current !== null && !hold.hovered && !host.asleep && (!host.whole || host.attended)
         onTriggered: host.advance()
     }
 
@@ -210,7 +213,7 @@ T.Popup {
             id: body
             x: 42
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - 40 - (host.hasAction ? act.width + 8 : 0) - (waiting.visible ? waiting.width + 10 : 0)
+            width: parent.width - x - 40 - (host.hasAction && !host.whole ? act.width + 8 : 0) - (waiting.visible ? waiting.width + 10 : 0)
             spacing: 1
 
             Label {
@@ -221,7 +224,7 @@ T.Popup {
                 text: host.heading
                 role: "strong"
                 wrapMode: Text.WordWrap
-                maximumLineCount: detailLabel.visible && !host.whole ? 1 : 2
+                maximumLineCount: host.whole ? 4 : detailLabel.visible ? 1 : 2
                 elide: Text.ElideRight
             }
             Label {
@@ -233,8 +236,14 @@ T.Popup {
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
-                maximumLineCount: host.whole ? 8 : 2
+                maximumLineCount: host.whole ? 12 : 2
                 elide: Text.ElideRight
+            }
+            // Room for the button, which stands under words that are said in full: beside them it made a narrow column.
+            Item {
+                visible: host.whole
+                width: 1
+                height: act.height + 8
             }
         }
         // How many more are waiting behind this one.
@@ -242,8 +251,8 @@ T.Popup {
             id: waiting
             objectName: "toastWaiting"
             visible: host.queue.length > 0
-            anchors.right: act.visible ? act.left : parent.right
-            anchors.rightMargin: act.visible ? 10 : 40
+            anchors.right: act.visible && !host.whole ? act.left : parent.right
+            anchors.rightMargin: act.visible && !host.whole ? 10 : 40
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("+%1").arg(host.queue.length)
             role: "meta"
@@ -258,9 +267,8 @@ T.Popup {
             id: act
             objectName: "toastAction"
             visible: host.hasAction
-            anchors.right: parent.right
-            anchors.rightMargin: 40
-            anchors.verticalCenter: parent.verticalCenter
+            x: host.whole ? body.x : parent.width - width - 40
+            y: host.whole ? body.y + body.height - height : Math.round((parent.height - height) / 2)
             size: "sm"
             text: host.current === null ? "" : host.current.actionLabel
             onClicked: host.runAction()

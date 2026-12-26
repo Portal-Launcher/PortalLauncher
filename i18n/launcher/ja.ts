@@ -44595,8 +44595,8 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Portalの改善に協力する</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
-        <translation>使った機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの動作の様子、起きた問題を送信します。「設定」でいつでも変更できます。</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
+        <translation>使った機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの動作の様子、起きた問題を送信します。Portalの管理者は、アカウントとひも付けてこの情報を見ることができます。「設定」でいつでも変更できます。</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -49886,6 +49886,14 @@ Are you sure?</source>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
         <translation>まだ選んでいないため、これらの情報は送信していません。</translation>
+    </message>
+    <message>
+        <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
+        <translation>お知らせが画面に表示されたあと、オンになります。まだ何も送信していません。</translation>
+    </message>
+    <message>
+        <source>Keep it off</source>
+        <translation>オフのままにする</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>

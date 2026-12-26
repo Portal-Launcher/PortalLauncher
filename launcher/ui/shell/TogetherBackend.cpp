@@ -988,8 +988,7 @@ bool Together::helpGrown() const
 {
     if (!signedIn() || helpAnswer() != QLatin1String("yes"))
         return false;
-    const auto& box = Service::get()->box();
-    return !box.note(Service::get()->id(), str("help:shown")).toBool() && !box.note(str("pc"), str("help:shown")).toBool();
+    return !PortalAccount::PlayLedger::told(Service::get()->box(), Service::get()->id());
 }
 
 void Together::helpTold()
