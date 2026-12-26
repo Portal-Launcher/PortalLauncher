@@ -13851,12 +13851,20 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Названия процессора и видеокарт, например AMD Ryzen 7 5800X, и на какой видеокарте шла игра. А также ядра процессора, память и сколько из неё получает игра, экраны, система, Java, версия Portal и ваша страна.</translation>
     </message>
     <message>
-        <source>How your games run and what goes wrong</source>
-        <translation>Как работают ваши игры и что идёт не так</translation>
+        <source>How your games run</source>
+        <translation>Как работают ваши игры</translation>
     </message>
     <message>
-        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
-        <translation>Сколько занял каждый запуск, частота кадров, версия Minecraft и загрузчик, сколько было модов, что остановило запуск и не выключались ли ПК или Portal во время игры. Когда у вас впервые появился экземпляр, когда вы впервые нажали «Играть» и попали в игру. На сервере — учитывалась ли его статистика. При вылете — ещё и когда он случился, какого рода он был, код выхода, мод, который его, вероятно, вызвал, и помогло ли исправление. Установки, обновления, импорт, входы в аккаунт и подключения к друзьям, которые не удались, и почему. Пока вы сохраняете игровую статистику — ещё и какая это была сборка.</translation>
+        <source>What goes wrong</source>
+        <translation>Что идёт не так</translation>
+    </message>
+    <message>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
+        <translation>Сколько занял каждый запуск, частота кадров, версия Minecraft и загрузчик, сколько было модов, что остановило запуск и не выключались ли ПК или Portal во время игры. Когда у вас впервые появился экземпляр, когда вы впервые нажали «Играть» и попали в игру. На сервере — учитывалась ли его статистика. Пока вы сохраняете игровую статистику — ещё и какая это была сборка.</translation>
+    </message>
+    <message>
+        <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
+        <translation>При вылете — когда он случился, какого рода он был, код выхода, мод, который его, вероятно, вызвал, и помогло ли исправление. Установки, обновления, импорт, входы в аккаунт и подключения к друзьям, которые не удались, и почему.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>

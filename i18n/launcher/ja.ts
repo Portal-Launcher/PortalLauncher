@@ -13713,12 +13713,20 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>プロセッサーとグラフィックカードの名前（AMD Ryzen 7 5800Xなど）と、ゲームが使ったカード。プロセッサーのコア数、メモリとゲームへの割り当て量、画面、システム、Java、Portalのバージョン、国も含みます。</translation>
     </message>
     <message>
-        <source>How your games run and what goes wrong</source>
-        <translation>ゲームの動作の様子と起きた問題</translation>
+        <source>How your games run</source>
+        <translation>ゲームの動作の様子</translation>
     </message>
     <message>
-        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
-        <translation>起動にかかった時間、フレームレート、Minecraftのバージョンとローダー、Modの数、起動を止めた原因、プレイ中にPCやPortalが終了したかどうか。初めて起動構成を作った日時、「プレイ」を押した日時、ゲームに入れた日時。サーバーでは、統計が集計されたかどうか。クラッシュした場合は、その日時、クラッシュの種類、終了コード、原因と思われるMod、「直す」で解決したかどうかも含みます。失敗したインストール、アップデート、インポート、サインイン、フレンドへの参加とその理由。プレイ統計を記録している間は、どのパックだったかも含みます。</translation>
+        <source>What goes wrong</source>
+        <translation>起きた問題</translation>
+    </message>
+    <message>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
+        <translation>起動にかかった時間、フレームレート、Minecraftのバージョンとローダー、Modの数、起動を止めた原因、プレイ中にPCやPortalが終了したかどうか。初めて起動構成を作った日時、「プレイ」を押した日時、ゲームに入れた日時。サーバーでは、統計が集計されたかどうか。プレイ統計を記録している間は、どのパックだったかも含みます。</translation>
+    </message>
+    <message>
+        <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
+        <translation>クラッシュした場合は、その日時、クラッシュの種類、終了コード、原因と思われるMod、「直す」で解決したかどうかも含みます。失敗したインストール、アップデート、インポート、サインイン、フレンドへの参加とその理由。</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>

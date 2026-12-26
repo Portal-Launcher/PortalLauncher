@@ -13713,12 +13713,20 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>AMD Ryzen 7 5800X 같은 프로세서와 그래픽 카드 이름, 게임이 실행된 그래픽 카드예요. 프로세서 코어 수, 메모리와 게임에 할당된 양, 화면, 시스템, Java, Portal 버전, 국가도 포함돼요.</translation>
     </message>
     <message>
-        <source>How your games run and what goes wrong</source>
-        <translation>게임이 어떻게 돌아가고 무엇이 잘못됐는지</translation>
+        <source>How your games run</source>
+        <translation>게임이 어떻게 돌아가는지</translation>
     </message>
     <message>
-        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
-        <translation>시작할 때마다 걸린 시간, 프레임 속도, Minecraft 버전과 로더, 모드 수, 시작을 막은 원인, 플레이 중에 PC나 Portal이 꺼졌는지 여부예요. 처음으로 인스턴스를 만들고, 플레이를 누르고, 게임에 들어간 시점도 포함돼요. 서버에서는 통계가 집계됐는지도 보내요. 게임이 튕겼다면 그 시각, 어떤 종류였는지, 종료 코드, 원인으로 보이는 모드, 고치기가 통했는지도 보내요. 실패한 설치, 업데이트, 가져오기, 로그인, 친구 게임 참가과 그 이유도 보내요. 플레이 통계를 기록하는 동안에는 어떤 팩이었는지도 보내요.</translation>
+        <source>What goes wrong</source>
+        <translation>무엇이 잘못됐는지</translation>
+    </message>
+    <message>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
+        <translation>시작할 때마다 걸린 시간, 프레임 속도, Minecraft 버전과 로더, 모드 수, 시작을 막은 원인, 플레이 중에 PC나 Portal이 꺼졌는지 여부예요. 처음으로 인스턴스를 만들고, 플레이를 누르고, 게임에 들어간 시점도 포함돼요. 서버에서는 통계가 집계됐는지도 보내요. 플레이 통계를 기록하는 동안에는 어떤 팩이었는지도 보내요.</translation>
+    </message>
+    <message>
+        <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
+        <translation>게임이 튕겼다면 그 시각, 어떤 종류였는지, 종료 코드, 원인으로 보이는 모드, 고치기가 통했는지도 보내요. 실패한 설치, 업데이트, 가져오기, 로그인, 친구 게임 참가와 그 이유도 보내요.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
@@ -49873,7 +49881,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>직접 끄기 전까지는 켜져 있어요. Portal 기능을 얼마나 자주 쓰는지, 탐색의 어디에서 설치했는지, 검색에서 아무것도 나오지 않은 횟수(무엇을 검색했는지는 절대 보내지 않아요), PC 종류(시스템, 메모리와 게임에 할당된 양, 프로세서 코어 수, 그래픽 제조사, 화면, Java, Portal 버전, 국가), 처음으로 인스턴스를 만들고 플레이를 누르고 게임에 들어간 시점, 게임을 시작할 때마다 어떻게 됐는지와 걸린 시간, 시작을 막은 원인, 프레임 속도, 모드 수, 플레이 통계를 기록하는 동안에는 어떤 팩이었는지, 실패한 설치, 업데이트, 가져오기, 로그인, 친구 게임 참가과 그 이유, 플레이 중에 PC나 Portal이 꺼졌는지, 서버 통계가 집계됐는지, 각 세션이 어떻게 끝났는지를 보내요. 게임이 튕기면 그 시각, 어떤 종류였는지, Minecraft 버전과 로더, 종료 코드, 원인이 된 모드, 고치기가 통했는지도 보내요. Portal 관리자가 볼 수 있어요. 파일, 로그, 채팅은 절대 보내지 않아요. 플레이 통계와는 별개예요. 끄면 더 이상 보내지 않고 이미 보낸 것도 삭제돼요.</translation>
+        <translation>직접 끄기 전까지는 켜져 있어요. Portal 기능을 얼마나 자주 쓰는지, 탐색의 어디에서 설치했는지, 검색에서 아무것도 나오지 않은 횟수(무엇을 검색했는지는 절대 보내지 않아요), PC 종류(시스템, 메모리와 게임에 할당된 양, 프로세서 코어 수, 그래픽 제조사, 화면, Java, Portal 버전, 국가), 처음으로 인스턴스를 만들고 플레이를 누르고 게임에 들어간 시점, 게임을 시작할 때마다 어떻게 됐는지와 걸린 시간, 시작을 막은 원인, 프레임 속도, 모드 수, 플레이 통계를 기록하는 동안에는 어떤 팩이었는지, 실패한 설치, 업데이트, 가져오기, 로그인, 친구 게임 참가와 그 이유, 플레이 중에 PC나 Portal이 꺼졌는지, 서버 통계가 집계됐는지, 각 세션이 어떻게 끝났는지를 보내요. 게임이 튕기면 그 시각, 어떤 종류였는지, Minecraft 버전과 로더, 종료 코드, 원인이 된 모드, 고치기가 통했는지도 보내요. Portal 관리자가 볼 수 있어요. 파일, 로그, 채팅은 절대 보내지 않아요. 플레이 통계와는 별개예요. 끄면 더 이상 보내지 않고 이미 보낸 것도 삭제돼요.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>

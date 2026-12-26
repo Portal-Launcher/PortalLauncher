@@ -13782,12 +13782,20 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <translation>Les noms de votre processeur et de vos cartes graphiques, comme AMD Ryzen 7 5800X, et la carte utilisée par le jeu. Aussi les cœurs du processeur, la mémoire et la part donnée au jeu, les écrans, le système, Java, la version de Portal et votre pays.</translation>
     </message>
     <message>
-        <source>How your games run and what goes wrong</source>
-        <translation>Comment vos parties tournent et ce qui ne va pas</translation>
+        <source>How your games run</source>
+        <translation>Comment vos parties tournent</translation>
     </message>
     <message>
-        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
-        <translation>La durée de chaque démarrage, le nombre d’images par seconde, la version de Minecraft et le chargeur, le nombre de mods, ce qui l’a arrêté, et si le PC ou Portal s’est éteint pendant que vous jouiez. Quand vous avez eu votre première instance, appuyé sur Jouer et lancé une partie pour la première fois. Sur un serveur, si ses chiffres ont été comptés. Pour un plantage, aussi quand il a eu lieu, son type, le code de sortie, le mod probablement en cause et si « Corriger » a marché. Les installations, mises à jour, importations, connexions et tentatives de rejoindre des amis qui ont échoué, et pourquoi. Tant que vous gardez vos statistiques de jeu, aussi de quel pack il s’agissait.</translation>
+        <source>What goes wrong</source>
+        <translation>Ce qui ne va pas</translation>
+    </message>
+    <message>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
+        <translation>La durée de chaque démarrage, le nombre d’images par seconde, la version de Minecraft et le chargeur, le nombre de mods, ce qui l’a arrêté, et si le PC ou Portal s’est éteint pendant que vous jouiez. Quand vous avez eu votre première instance, appuyé sur Jouer et lancé une partie pour la première fois. Sur un serveur, si ses chiffres ont été comptés. Tant que vous gardez vos statistiques de jeu, aussi de quel pack il s’agissait.</translation>
+    </message>
+    <message>
+        <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
+        <translation>Pour un plantage, quand il a eu lieu, son type, le code de sortie, le mod probablement en cause et si « Corriger » a marché. Les installations, mises à jour, importations, connexions et tentatives de rejoindre des amis qui ont échoué, et pourquoi.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
