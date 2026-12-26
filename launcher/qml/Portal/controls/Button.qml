@@ -72,7 +72,9 @@ T.Button {
             return down ? Theme.pressed : hovered ? Theme.hover : "transparent"
         return down ? Theme.pressed : hovered ? Theme.hover : Theme.raised
     }
-    readonly property color ink: !enabled ? Theme.textDisabled : variant === "primary" ? Theme.buttonInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : onArt ? Theme.onArt : Theme.text
+    // One that stands under every line of a list: its words are as quiet as the line's until it is pointed at.
+    property bool quiet: false
+    readonly property color ink: !enabled ? Theme.textDisabled : quiet && !hovered && !activeFocus ? Theme.textMuted : variant === "primary" ? Theme.buttonInk : variant === "danger" ? Theme.dangerInk : variant === "dangerQuiet" ? Theme.danger : onArt ? Theme.onArt : Theme.text
 
     // The icon may say more than the words beside it, such as that it is on.
     property color iconInk: ink

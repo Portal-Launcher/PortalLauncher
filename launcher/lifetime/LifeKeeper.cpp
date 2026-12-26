@@ -47,6 +47,8 @@ constexpr qint64 kTellEvery = 3 * kDay;
 constexpr qint64 kTellAgain = 60 * 60 * 1000;
 // How old the account's copy may be when a card is made from it, in ms.
 constexpr qint64 kFreshFor = 60 * 60 * 1000;
+// What is taken out of a world (Traits.cpp), by number: one more when that changes, and every world is read once more.
+constexpr int kCountsAs = 2;
 
 QString plain(QString id)
 {
@@ -192,8 +194,11 @@ void LifeKeeper::load()
     QFile seen(m_path + QStringLiteral(".seen"));
     if (!m_firstRead && seen.open(QIODevice::ReadOnly)) {
         const QJsonObject kept = QJsonDocument::fromJson(seen.readAll()).object();
-        for (auto it = kept.constBegin(); it != kept.constEnd(); ++it)
-            m_signatures.insert(it.key(), it.value().toString());
+        const bool same = kept.value(QStringLiteral("countsAs")).toInt() == kCountsAs;
+        for (auto it = kept.constBegin(); same && it != kept.constEnd(); ++it) {
+            if (it.value().isString())
+                m_signatures.insert(it.key(), it.value().toString());
+        }
     }
 }
 
@@ -216,7 +221,7 @@ void LifeKeeper::save()
         return;
     }
     // Only to save work: without it every world is read once more.
-    QJsonObject seen;
+    QJsonObject seen{ { QStringLiteral("countsAs"), kCountsAs } };
     for (auto it = m_signatures.cbegin(); it != m_signatures.cend(); ++it)
         seen.insert(it.key(), it.value());
     QSaveFile kept(m_path + QStringLiteral(".seen"));

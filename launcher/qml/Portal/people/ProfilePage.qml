@@ -318,7 +318,7 @@ FocusScope {
         if (look)
             showLook(look)
         if (book)
-            Qt.callLater(page.toBook)
+            Qt.callLater(page.toBook, book)
         if (own && (as === "friend" || as === "everyone") && People.available)
             seenAs = as
         if (writing && own && People.available) {
@@ -334,31 +334,55 @@ FocusScope {
     }
 
     function atBook() {
-        side.contentY = Math.max(0, Math.min(side.contentHeight - side.height, lower.y + beside.y + guestBook.y - 90))
+        const top = lower.y + beside.y + guestBook.y + (guestBook.target ? guestBook.target.mapToItem(guestBook, 0, 0).y - 170 : 0)
+        bookAt = Math.max(0, Math.min(side.contentHeight - side.height, top - 90))
+        side.contentY = bookAt
     }
     // What stands above it may still be coming in: it stays in view until that has settled, or until they scroll.
-    Timer { id: bookStill; interval: 1500 }
+    property real bookAt: 0
+    Timer { id: bookStill; interval: 6000 }
     Connections {
         target: bookStill.running ? guestBook : null
         function onYChanged() { Qt.callLater(page.atBook) }
+        function onTargetChanged() { Qt.callLater(page.atBook) }
     }
     Connections {
         target: bookStill.running ? side : null
         function onContentHeightChanged() { Qt.callLater(page.atBook) }
-        function onMovementStarted() { bookStill.stop() }
+        // By the wheel, a finger or the scroll bar: wherever it was not put.
+        function onContentYChanged() {
+            if (Math.abs(side.contentY - page.bookAt) > 1)
+                bookStill.stop()
+        }
+    }
+    // Something in the comments was opened, and is brought into view if it is not there already.
+    function bring(item) {
+        bookStill.stop()
+        const y = item.mapToItem(side.contentItem, 0, 0).y
+        if (y + item.height + 40 > side.contentY + side.height)
+            side.contentY = Math.min(Math.max(0, side.contentHeight - side.height), y + item.height + 40 - side.height)
+        else if (y < side.contentY + bar.height + 20)
+            side.contentY = Math.max(0, y - bar.height - 20)
     }
 
     // Down to the comments, once it is there.
     property bool bookAsked: false
-    function toBook() {
+    // `line` is the number of the comment somebody came for, or true for all of them.
+    property int bookLine: 0
+    function toBook(line) {
+        if (line !== undefined)
+            bookLine = line === true ? 0 : line
         if (place !== "overview")
             openPlace("overview")
         bookAsked = !guestBook.visible
         if (guestBook.visible) {
             bookStill.restart()
             Qt.callLater(() => {
+                if (page.bookLine > 0)
+                    guestBook.seek(page.bookLine)
                 page.atBook()
-                guestBook.write()
+                if (page.bookLine === 0)
+                    guestBook.write()
             })
         }
     }
@@ -1138,6 +1162,7 @@ FocusScope {
                         visible: page.place === "overview" && present
                         page: here
                         onVisibleChanged: if (visible && page.bookAsked) Qt.callLater(page.toBook)
+                        onBrought: item => page.bring(item)
                         inSight: visible && side.contentY + side.height > lower.y + beside.y + y + 80
                     }
                 }

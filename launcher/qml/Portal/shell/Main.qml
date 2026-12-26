@@ -273,7 +273,7 @@ Item {
         const plain = id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase()
         const under = person === null ? null : person.id === plain ? person.from : person
         personAhead = null
-        person = { id: plain, name: name, byKey: Pad.active, from: under, place: how && how.place === "wardrobe" ? "wardrobe" : "overview", look: (how && how.look) || "", book: !!how && how.book === true, compare: !!how && how.compare === true, edit: !!how && how.edit === true,
+        person = { id: plain, name: name, byKey: Pad.active, from: under, place: how && how.place === "wardrobe" ? "wardrobe" : "overview", look: (how && how.look) || "", book: (how && how.book) || false, compare: !!how && how.compare === true, edit: !!how && how.edit === true,
                    seenAs: (how && how.seenAs) || "" }
         // The page is open already, on them or on somebody else, and only what it is opened for is new.
         if (there) {

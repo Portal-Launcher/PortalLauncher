@@ -28339,6 +28339,25 @@ Seus próprios arquivos nunca são modificados.</translation>
         <translation>%1 novos comentários no seu perfil</translation>
     </message>
     <message>
+        <source>%1 replied to your comment</source>
+        <translation>%1 respondeu ao seu comentário</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new replies to your comments</source>
+        <translation>
+            <numerusform>%Ln nova resposta aos seus comentários</numerusform>
+            <numerusform>%Ln novas respostas aos seus comentários</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On their profile.</source>
+        <translation>No perfil dessa pessoa.</translation>
+    </message>
+    <message>
+        <source>On %1&apos;s profile.</source>
+        <translation>No perfil de %1.</translation>
+    </message>
+    <message>
         <source>You can turn that off in Settings.</source>
         <translation>Você pode desligar isso nas Configurações.</translation>
     </message>
@@ -40639,8 +40658,20 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>%1 e os amigos dessa pessoa podem ver.</translation>
     </message>
     <message>
+        <source>You and your friends can see it.</source>
+        <translation>Você e seus amigos podem ver.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
         <source>Post</source>
         <translation>Publicar</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>Responder a %1</translation>
     </message>
     <message>
         <source>No comments yet. Your friends can write one here.</source>
@@ -40651,12 +40682,23 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Responder</translation>
     </message>
     <message>
-        <source>Comment on their profile</source>
-        <translation>Comentar no perfil</translation>
-    </message>
-    <message>
         <source>More</source>
         <translation>Mais</translation>
+    </message>
+    <message>
+        <source>No comments yet. You and your friends can write one here.</source>
+        <translation>Nenhum comentário ainda. Você e seus amigos podem escrever um aqui.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show all %Ln replies</source>
+        <translation>
+            <numerusform>Mostrar a resposta</numerusform>
+            <numerusform>Mostrar todas as %Ln respostas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Write a reply</source>
+        <translation>Escrever uma resposta</translation>
     </message>
     <message>
         <source>Show more</source>
@@ -56776,10 +56818,6 @@ Tem certeza?</translation>
         <translation>Nadando</translation>
     </message>
     <message>
-        <source>On water</source>
-        <translation>Sobre a água</translation>
-    </message>
-    <message>
         <source>Broken</source>
         <translation>Quebrados</translation>
     </message>
@@ -56798,6 +56836,10 @@ Tem certeza?</translation>
     <message>
         <source>On horseback</source>
         <translation>A cavalo</translation>
+    </message>
+    <message>
+        <source>On a camel</source>
+        <translation>Em um camelo</translation>
     </message>
     <message>
         <source>On a pig</source>

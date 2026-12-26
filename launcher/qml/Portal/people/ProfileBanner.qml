@@ -75,7 +75,7 @@ Item {
         if (narrow || width <= 0)
             return 0.34
         const badges = badgeRow.width > 0 ? (hero.under ? 0 : badgeRow.x) + badgeRow.width : 0
-        return Math.max(0.34, Math.min(0.62, (pad + Math.max(badges, writing ? Math.min(560, block.width) : 0, factGrid.visible ? factGrid.childrenRect.width : 0, wordsShown.visible ? wordsShown.contentWidth : 0)) / width))
+        return Math.max(0.34, Math.min(0.62, (pad + Math.max(badges, writing ? Math.min(560, block.width) : 0, factGrid.visible ? factGrid.implicitWidth : 0, wordsShown.visible ? wordsShown.contentWidth : 0)) / width))
     }
 
     readonly property real least: over + (narrow ? 440 : Math.min(400, Math.max(330, width * 0.34)))
