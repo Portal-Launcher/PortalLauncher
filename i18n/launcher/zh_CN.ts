@@ -13725,8 +13725,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>帮助 Portal 变得更好</translation>
     </message>
     <message>
-        <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
-        <translation>Portal 可以发送一些关于你如何使用它以及它运行情况的数据，帮助修复问题并改进 Portal。</translation>
+        <source>When a game crashes or runs badly, this helps find out why and fix it for everyone.</source>
+        <translation>游戏崩溃或运行不顺畅时，这有助于找出原因，为所有人修复问题。</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -13761,8 +13761,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>发生崩溃时，崩溃时间、崩溃类型、退出代码、可能导致崩溃的 Mod，以及“修复”是否有效。失败的安装、更新、导入、登录和加入好友，以及原因。</translation>
     </message>
     <message>
-        <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation>Portal 的管理员可以看到这些信息和对应的账户。绝不包含你的文件、日志或聊天内容。随时可以在“设置”中更改。</translation>
+        <source>Once enough people help, Portal also shows you how fast your packs start compared with PCs like yours.</source>
+        <translation>参与的人足够多以后，Portal 还会告诉你，与配置相近的电脑相比，你的整合包启动得有多快。</translation>
+    </message>
+    <message>
+        <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>绝不包含你的文件、日志、聊天内容或搜索内容。数据会随你的 Portal 账户保存，你可以随时在“设置”中更改。</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>查看具体发送的内容</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
@@ -44666,8 +44674,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>帮助 Portal 变得更好</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
-        <translation>发送你使用哪些功能、你的电脑类型（包括处理器和显卡型号）、你的游戏运行得怎样，以及出了什么问题。Portal 的管理员可以看到这些信息和对应的账户。随时可以在“设置”中更改。</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>发送你使用哪些功能、你的电脑类型（包括处理器和显卡型号）、你的游戏运行得怎样，以及出了什么问题，以便找出并修复问题。绝不包含你的文件、日志或聊天内容。数据会随你的 Portal 账户保存，你可以随时在“设置”中更改。</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>查看具体发送的内容</translation>
     </message>
     <message>
         <source>Open Portal</source>

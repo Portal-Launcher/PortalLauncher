@@ -42,7 +42,8 @@ After 2.3.2.
 
 - "Help make Portal better" is on for new players. Setup shows what is sent, with the box ticked, and you can untick it there
   or turn it off in Settings. If you said no before, it stays off. If you were never asked, Portal tells you once that it is
-  on and where to turn it off, and sends nothing before that message was on the screen.
+  on and where to turn it off, and sends nothing before that message was on the screen. Setup says what it is good for and
+  what you get for it, and has a button to the page that lists everything that is sent.
 - Help make Portal better also sends the frame rate, how many mods a game had, the kind of crash, what failed and why, where in
   Discover you installed something and how often a search found nothing. It never sends what you searched for. People who
   said yes before are told once, and nothing at all is sent for them until that message was on the screen.
@@ -65,6 +66,8 @@ After 2.3.2.
 - The search in Discover says what it searches in proper words in every language, and is never cut off.
 - A single word, such as "Library" in the sidebar, no longer stays in English now and then in the other languages.
 - Better words in German, Spanish, French, Japanese, Brazilian Portuguese, Russian and Chinese, such as the poses in the Wardrobe.
+- (website) Many players had the face of a plain Steve though they wear a skin of their own. Faces, the figures on profiles and
+  you on the home page now come from the skin Portal knows.
 - The admins' count of downloads stayed empty when GitHub refused to answer at night. Portal now asks again every hour until
   it gets the day's numbers. (service)
 
@@ -83,6 +86,9 @@ After 2.3.2.
 - A yes given while the account can't be read waits as `help:offered` of that account (`PlayStats::answerHelp`), so it never
   undoes a no the account turns out to hold, and never goes to another account. Keep it that way: the box is ticked by
   default now.
+- Setup (`HelpStep.qml`, `ReturningStep.qml`) no longer says that Portal's admin can see it: the owner's choice. It says that it
+  is saved with the account, and its button opens the help page `what-is-sent`, which says who can see it. Settings and the
+  privacy page say so too. Keep it in those three.
 - The box in setup must not be bound to the answer. It was, and the tick came back by itself and saved a yes over a no. A no
   is kept the moment the box is unticked. `tools/dev/onboarding-run.ps1 -Only fresh` checks that it lasts.
 - The message about it (`together.help.<kind>.<account>`) shows all of its words and only runs out while Portal is the window
@@ -91,6 +97,9 @@ After 2.3.2.
 - An instance with many disabled mods is compared with packs of that whole size (`InstanceItem::modCount` counts them too).
 - The launcher can't tell why Microsoft's sign-in page failed, so that is counted as "another reason" unless it was offline.
 - Portal's own people and testers can be told apart from the day the new service is live. Older days still have them.
+- The website asks the service for skins (`GET /skins`, `src/js/_skins.js`) and draws them from Mojang's picture host.
+  mc-heads.net, which gives a plain Steve for some players, is left for players Portal has no skin of. A member's skin is the
+  one their launcher last sent, so one changed elsewhere shows once they open Portal again.
 - GitHub often refuses the service's question for the download counts, as it isn't signed in there (`downloadsHour` in the
   service's `src/index.ts`). `GITHUB_ID` and `GITHUB_SECRET` are set since 2026-12-26, so it asks as that
   app, with its own allowance, and players can connect GitHub. If the log says GitHub answered 401, one of the two is wrong.

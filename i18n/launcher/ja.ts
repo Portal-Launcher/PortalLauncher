@@ -13725,8 +13725,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>Portalの改善に協力する</translation>
     </message>
     <message>
-        <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
-        <translation>Portalの使い方と動作に関するデータを送信できます。問題の修正と改善に役立ちます。</translation>
+        <source>When a game crashes or runs badly, this helps find out why and fix it for everyone.</source>
+        <translation>ゲームがクラッシュしたり動きが悪かったりしたときに、原因を見つけて、みんなのために直すのに役立ちます。</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -13761,8 +13761,16 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>クラッシュした場合は、その日時、クラッシュの種類、終了コード、原因と思われるMod、「直す」で解決したかどうかも含みます。失敗したインストール、アップデート、インポート、サインイン、フレンドへの参加とその理由。</translation>
     </message>
     <message>
-        <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation>Portalの管理者は、アカウントとひも付けてこの情報を見ることができます。ファイル、ログ、チャットは決して送信しません。回答は「設定」でいつでも変更できます。</translation>
+        <source>Once enough people help, Portal also shows you how fast your packs start compared with PCs like yours.</source>
+        <translation>協力する人が十分に集まると、同じようなPCと比べてパックがどのくらい速く起動するかも、Portalで見られるようになります。</translation>
+    </message>
+    <message>
+        <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>ファイル、ログ、チャット、検索した言葉は決して送信しません。データはPortalアカウントとともに保存され、「設定」でいつでも変更できます。</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>送信される内容を詳しく見る</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
@@ -44667,8 +44675,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Portalの改善に協力する</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
-        <translation>使った機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの動作の様子、起きた問題を送信します。Portalの管理者は、アカウントとひも付けてこの情報を見ることができます。「設定」でいつでも変更できます。</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>使っている機能、PCの種類とプロセッサやグラフィックカードの名前、ゲームの動作の様子、起きた問題を送信し、問題を見つけて直すのに役立てます。ファイル、ログ、チャットは決して送信しません。データはPortalアカウントとともに保存され、「設定」でいつでも変更できます。</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>送信される内容を詳しく見る</translation>
     </message>
     <message>
         <source>Open Portal</source>

@@ -13794,8 +13794,8 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>Ayudar a mejorar Portal</translation>
     </message>
     <message>
-        <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
-        <translation>Portal puede enviar algunos datos sobre cómo lo usas y cómo funciona, lo que ayuda a arreglar problemas y mejorarlo.</translation>
+        <source>When a game crashes or runs badly, this helps find out why and fix it for everyone.</source>
+        <translation>Cuando el juego se cierra inesperadamente o va mal, esto ayuda a encontrar la causa y arreglarla para todos.</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -13830,8 +13830,16 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>En un cierre inesperado, cuándo ocurrió, de qué tipo fue, el código de salida, el mod que probablemente lo causó y si “Arreglarlo” funcionó. Instalaciones, actualizaciones, importaciones, inicios de sesión e intentos de unirte a amigos que fallaron, y por qué.</translation>
     </message>
     <message>
-        <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation>Quien administra Portal puede verlo junto con tu cuenta. Nunca tus archivos, registros ni chat. Cambia tu respuesta cuando quieras en Ajustes.</translation>
+        <source>Once enough people help, Portal also shows you how fast your packs start compared with PCs like yours.</source>
+        <translation>Cuando ayude suficiente gente, Portal también te mostrará cuánto tardan en iniciar tus packs en comparación con PC como el tuyo.</translation>
+    </message>
+    <message>
+        <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>Nunca tus archivos, registros, chat ni lo que buscas. Se guarda con tu cuenta de Portal, y puedes cambiar de idea cuando quieras en Ajustes.</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>Ver exactamente qué se envía</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
@@ -44965,8 +44973,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Ayudar a mejorar Portal</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Portal&apos;s admin can see it with your account. Change it any time in Settings.</source>
-        <translation>Envía qué funciones usas, qué tipo de PC tienes, con los nombres de su procesador y su tarjeta gráfica, cómo funcionan tus partidas y qué falla. Quien administra Portal puede verlo junto con tu cuenta. Puedes cambiarlo cuando quieras en Ajustes.</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
+        <translation>Envía qué funciones usas, qué tipo de PC tienes, con los nombres de su procesador y su tarjeta gráfica, cómo funcionan tus partidas y qué falla, para poder encontrar y arreglar los problemas. Nunca tus archivos, registros ni chat. Se guarda con tu cuenta de Portal, y puedes cambiar de idea cuando quieras en Ajustes.</translation>
+    </message>
+    <message>
+        <source>See exactly what is sent</source>
+        <translation>Ver exactamente qué se envía</translation>
     </message>
     <message>
         <source>Open Portal</source>
