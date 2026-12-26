@@ -41338,6 +41338,12 @@ HTTP 상태: %2</translation>
         <source>You have this cape too.</source>
         <translation>이 망토는 나도 갖고 있어요.</translation>
     </message>
+    <message numerus="yes">
+        <source>Portal has seen this cape on %Ln players.</source>
+        <translation>
+            <numerusform>Portal이 이 망토를 플레이어 %Ln명에게서 봤어요.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>You&apos;re wearing this skin. Rejoin your world to see it in the game.</source>
         <translation>이 스킨을 착용했어요. 게임에서 보려면 세계에 다시 참가하세요.</translation>

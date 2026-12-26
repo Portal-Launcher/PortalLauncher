@@ -41337,6 +41337,12 @@ HTTP 状态码：%2</translation>
         <source>You have this cape too.</source>
         <translation>你也有这款披风。</translation>
     </message>
+    <message numerus="yes">
+        <source>Portal has seen this cape on %Ln players.</source>
+        <translation>
+            <numerusform>Portal 见过 %Ln 位玩家穿这件披风。</numerusform>
+        </translation>
+    </message>
     <message>
         <source>You&apos;re wearing this skin. Rejoin your world to see it in the game.</source>
         <translation>你正穿着这款皮肤。重新加入你的世界，即可在游戏中看到。</translation>

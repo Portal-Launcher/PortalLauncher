@@ -41621,6 +41621,13 @@ Status HTTP: %2</translation>
         <source>You have this cape too.</source>
         <translation>Você também tem esta capa.</translation>
     </message>
+    <message numerus="yes">
+        <source>Portal has seen this cape on %Ln players.</source>
+        <translation>
+            <numerusform>O Portal já viu esta capa em %Ln jogador.</numerusform>
+            <numerusform>O Portal já viu esta capa em %Ln jogadores.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>You&apos;re wearing this skin. Rejoin your world to see it in the game.</source>
         <translation>Você está usando esta skin. Entre de novo no seu mundo para vê-la no jogo.</translation>

@@ -2272,6 +2272,16 @@ This may be permanent.</numerusform>
     </message>
 </context>
 <context>
+    <name>ProfileWardrobe</name>
+    <message numerus="yes">
+        <source>Portal has seen this cape on %Ln players.</source>
+        <translation>
+            <numerusform>Portal has seen this cape on %Ln player.</numerusform>
+            <numerusform>Portal has seen this cape on %Ln players.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message numerus="yes">
         <source>The following instance(s) might reference files in this instance:

@@ -41904,6 +41904,14 @@ HTTP Status: %2</source>
         <source>You have this cape too.</source>
         <translation>У вас тоже есть этот плащ.</translation>
     </message>
+    <message numerus="yes">
+        <source>Portal has seen this cape on %Ln players.</source>
+        <translation>
+            <numerusform>Portal видел этот плащ у %Ln игрока.</numerusform>
+            <numerusform>Portal видел этот плащ у %Ln игроков.</numerusform>
+            <numerusform>Portal видел этот плащ у %Ln игроков.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>You&apos;re wearing this skin. Rejoin your world to see it in the game.</source>
         <translation>Этот скин на вас. Зайдите в мир заново, чтобы увидеть его в игре.</translation>

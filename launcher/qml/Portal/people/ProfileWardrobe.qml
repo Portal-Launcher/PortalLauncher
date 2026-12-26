@@ -176,12 +176,13 @@ Item {
                 Label {
                     width: parent.width
                     visible: text.length > 0
-                    text: place.cape.length > 0 ? [Capes.about(place.cape), place.capeMine ? qsTr("You have this cape too.") : ""].filter(s => s.length > 0).join(" ")
+                    text: place.cape.length > 0 ? [Capes.about(place.cape), place.capeMine ? qsTr("You have this cape too.") : "",
+                                                   place.capeSeen > 0 ? qsTr("Portal has seen this cape on %Ln players.", "", place.capeSeen) : ""].filter(s => s.length > 0).join(" ")
                         : place.done ? qsTr("You're wearing this skin. Rejoin your world to see it in the game.")
                         : place.look && place.look.hidden ? qsTr("Only you can see this skin here.") : ""
                     color: Theme.onArtMuted
                     wrapMode: Text.WordWrap
-                    maximumLineCount: 3
+                    maximumLineCount: 4
                     lineHeight: 1.2
                 }
             }
@@ -241,6 +242,8 @@ Item {
         const one = capes.find(c => c.hash === cape)
         return one ? Capes.name(one.hash, one.name) : ""
     }
+    // How many players the service has seen with it. An older service does not say.
+    readonly property int capeSeen: (capes.find(c => c.hash === cape) || {}).players || 0
     readonly property bool capeMine: !own && ((People.mine.profile && People.mine.profile.capes) || []).some(c => c.hash === cape)
 
     // ---- What there is
