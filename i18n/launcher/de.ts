@@ -5206,12 +5206,44 @@ Bist du sicher?</numerusform>
         <translation>Favoriten durchsuchen</translation>
     </message>
     <message>
-        <source>Search %1 for %2</source>
-        <translation>%1 nach %2 durchsuchen</translation>
+        <source>Search modpacks</source>
+        <translation>Modpakete durchsuchen</translation>
     </message>
     <message>
-        <source>Search %1</source>
-        <translation>%1 durchsuchen</translation>
+        <source>Search resource packs</source>
+        <translation>Ressourcenpakete durchsuchen</translation>
+    </message>
+    <message>
+        <source>Search shaders</source>
+        <translation>Shader durchsuchen</translation>
+    </message>
+    <message>
+        <source>Search data packs</source>
+        <translation>Datenpakete durchsuchen</translation>
+    </message>
+    <message>
+        <source>Search mods</source>
+        <translation>Mods durchsuchen</translation>
+    </message>
+    <message>
+        <source>Search resource packs for %1</source>
+        <translation>Ressourcenpakete für %1 suchen</translation>
+    </message>
+    <message>
+        <source>Search shaders for %1</source>
+        <translation>Shader für %1 suchen</translation>
+    </message>
+    <message>
+        <source>Search data packs for %1</source>
+        <translation>Datenpakete für %1 suchen</translation>
+    </message>
+    <message>
+        <source>Search mods for %1</source>
+        <translation>Mods für %1 suchen</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Suchen</translation>
     </message>
     <message>
         <source>All</source>
@@ -31569,7 +31601,7 @@ Bist du sicher?</translation>
     </message>
     <message>
         <source>Adventure</source>
-        <translation>Abenteuermodus</translation>
+        <translation>Abenteuer</translation>
     </message>
     <message>
         <source>Decoration</source>
@@ -54655,7 +54687,7 @@ Bist du sicher?</numerusform>
     </message>
     <message>
         <source>Added %1</source>
-        <translation>%1 hinzugefügt</translation>
+        <translation>Hinzugefügt %1</translation>
     </message>
     <message>
         <source>On your account, not in your wardrobe</source>
@@ -54684,6 +54716,15 @@ Bist du sicher?</numerusform>
     <message>
         <source>No skin selected</source>
         <translation>Kein Skin ausgewählt</translation>
+    </message>
+    <message>
+        <source>%1, worn %2</source>
+        <extracomment>%1 is where a skin came from, %2 how long ago: &quot;From your account, worn 3 days ago&quot;</extracomment>
+        <translation>%1, getragen %2</translation>
+    </message>
+    <message>
+        <source>%1, added %2</source>
+        <translation>%1, hinzugefügt %2</translation>
     </message>
     <message>
         <source>Paint on this skin</source>
@@ -55339,7 +55380,7 @@ Bist du sicher?</translation>
     <name>SkinStage</name>
     <message>
         <source>Idle</source>
-        <translation>Untätig</translation>
+        <translation>Stehen</translation>
     </message>
     <message>
         <source>Stand and breathe</source>
@@ -56939,7 +56980,12 @@ Bist du sicher?</translation>
     </message>
     <message>
         <source>Adventure</source>
+        <comment>the game mode</comment>
         <translation>Abenteuermodus</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <translation>Abenteuer</translation>
     </message>
     <message>
         <source>Spectator</source>

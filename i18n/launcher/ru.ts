@@ -5225,12 +5225,44 @@ Are you sure?</source>
         <translation>Поиск в избранном</translation>
     </message>
     <message>
-        <source>Search %1 for %2</source>
-        <translation>Поиск: %1 для %2</translation>
+        <source>Search modpacks</source>
+        <translation>Искать сборки модов</translation>
     </message>
     <message>
-        <source>Search %1</source>
-        <translation>Поиск: %1</translation>
+        <source>Search resource packs</source>
+        <translation>Искать наборы ресурсов</translation>
+    </message>
+    <message>
+        <source>Search shaders</source>
+        <translation>Искать шейдеры</translation>
+    </message>
+    <message>
+        <source>Search data packs</source>
+        <translation>Искать наборы данных</translation>
+    </message>
+    <message>
+        <source>Search mods</source>
+        <translation>Искать моды</translation>
+    </message>
+    <message>
+        <source>Search resource packs for %1</source>
+        <translation>Искать наборы ресурсов для %1</translation>
+    </message>
+    <message>
+        <source>Search shaders for %1</source>
+        <translation>Искать шейдеры для %1</translation>
+    </message>
+    <message>
+        <source>Search data packs for %1</source>
+        <translation>Искать наборы данных для %1</translation>
+    </message>
+    <message>
+        <source>Search mods for %1</source>
+        <translation>Искать моды для %1</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Поиск</translation>
     </message>
     <message>
         <source>All</source>
@@ -31789,7 +31821,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure</source>
-        <translation>Приключение</translation>
+        <translation>Приключения</translation>
     </message>
     <message>
         <source>Decoration</source>
@@ -55030,7 +55062,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Added %1</source>
-        <translation>Добавлено: %1</translation>
+        <translation>Добавлен %1</translation>
     </message>
     <message>
         <source>On your account, not in your wardrobe</source>
@@ -55059,6 +55091,15 @@ Are you sure?</source>
     <message>
         <source>No skin selected</source>
         <translation>Скин не выбран</translation>
+    </message>
+    <message>
+        <source>%1, worn %2</source>
+        <extracomment>%1 is where a skin came from, %2 how long ago: &quot;From your account, worn 3 days ago&quot;</extracomment>
+        <translation>%1, надевался %2</translation>
+    </message>
+    <message>
+        <source>%1, added %2</source>
+        <translation>%1, добавлен %2</translation>
     </message>
     <message>
         <source>Paint on this skin</source>
@@ -57348,7 +57389,12 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure</source>
+        <comment>the game mode</comment>
         <translation>Приключение</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <translation>Приключения</translation>
     </message>
     <message>
         <source>Spectator</source>

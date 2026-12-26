@@ -638,7 +638,7 @@ T.Popup {
                 opacity: here || smallHover.hovered ? 1 : 0.5
 
                 Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Screenshot, %1").arg(Format.ago(modelData.taken))
+                Accessible.name: qsTr("Screenshot, %1").arg(Format.agoInside(modelData.taken))
                 Accessible.onPressAction: box.go(index)
 
                 Behavior on opacity {

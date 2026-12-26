@@ -77,7 +77,7 @@ Item {
                 id: when
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: card.invite && card.invite.sentAt > 0 ? Social.ago(card.invite.sentAt) : ""
+                text: card.invite && card.invite.sentAt > 0 ? Format.ago(card.invite.sentAt) : ""
                 role: "caption"
                 color: Theme.textDim
             }

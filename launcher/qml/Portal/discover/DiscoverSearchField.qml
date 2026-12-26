@@ -8,6 +8,9 @@ T.TextField {
     id: field
 
     property bool busy: false
+    // What the empty field says, the longest first. The first that fits is shown.
+    property var placeholders: []
+    placeholderText: placeholders.length > 0 ? placeholders[0] : ""
 
     implicitHeight: 44
     implicitWidth: 420
@@ -56,12 +59,17 @@ T.TextField {
         size: 18
     }
 
+    FontMetrics {
+        id: hintMetrics
+        font: hint.font
+    }
     Label {
+        id: hint
         visible: field.text.length === 0 && field.preeditText.length === 0
         x: field.leftPadding
         width: field.width - field.leftPadding - field.rightPadding
         anchors.verticalCenter: parent.verticalCenter
-        text: field.placeholderText
+        text: field.placeholders.find(words => Math.ceil(hintMetrics.advanceWidth(words)) <= width) || field.placeholders[field.placeholders.length - 1] || ""
         font.pixelSize: 15
         color: Theme.textDim
     }

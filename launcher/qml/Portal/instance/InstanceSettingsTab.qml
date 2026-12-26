@@ -227,7 +227,7 @@ Item {
 
     function gigabytes(mb) {
         const g = mb / 1024
-        return qsTr("%1 GB").arg(g === Math.round(g) ? g : g.toFixed(1))
+        return qsTr("%1 GB").arg(SettingsText.number(g, g === Math.round(g) ? 0 : 1))
     }
 
     readonly property var consoleWords: ({ never: qsTr("never"), crash: qsTr("if the game crashes"), always: qsTr("always") })

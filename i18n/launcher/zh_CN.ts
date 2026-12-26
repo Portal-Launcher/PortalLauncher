@@ -5187,12 +5187,44 @@ Are you sure?</source>
         <translation>搜索收藏</translation>
     </message>
     <message>
-        <source>Search %1 for %2</source>
-        <translation>在 %1 中搜索 %2</translation>
+        <source>Search modpacks</source>
+        <translation>搜索整合包</translation>
     </message>
     <message>
-        <source>Search %1</source>
-        <translation>搜索 %1</translation>
+        <source>Search resource packs</source>
+        <translation>搜索资源包</translation>
+    </message>
+    <message>
+        <source>Search shaders</source>
+        <translation>搜索光影</translation>
+    </message>
+    <message>
+        <source>Search data packs</source>
+        <translation>搜索数据包</translation>
+    </message>
+    <message>
+        <source>Search mods</source>
+        <translation>搜索 Mod</translation>
+    </message>
+    <message>
+        <source>Search resource packs for %1</source>
+        <translation>为 %1 搜索资源包</translation>
+    </message>
+    <message>
+        <source>Search shaders for %1</source>
+        <translation>为 %1 搜索光影</translation>
+    </message>
+    <message>
+        <source>Search data packs for %1</source>
+        <translation>为 %1 搜索数据包</translation>
+    </message>
+    <message>
+        <source>Search mods for %1</source>
+        <translation>为 %1 搜索 Mod</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>搜索</translation>
     </message>
     <message>
         <source>All</source>
@@ -18222,7 +18254,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Shared with %1</source>
-        <translation>与 %1 共享</translation>
+        <translation>与 %1共享</translation>
     </message>
     <message>
         <source>%1&apos;s pack</source>
@@ -31348,7 +31380,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure</source>
-        <translation>冒险模式</translation>
+        <translation>冒险</translation>
     </message>
     <message>
         <source>Decoration</source>
@@ -52426,11 +52458,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Shared with %1. Version %2, pushed %3.</source>
-        <translation>已与 %1 分享。版本 %2，%3推送。</translation>
+        <translation>已与 %1分享。版本 %2，%3推送。</translation>
     </message>
     <message>
         <source>Shared with %1. Version %2.</source>
-        <translation>已与 %1 分享。版本 %2。</translation>
+        <translation>已与 %1分享。版本 %2。</translation>
     </message>
     <message>
         <source>You can come back to this from the instance or the Friends page.</source>
@@ -54205,7 +54237,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Slim</source>
-        <translation>苗条</translation>
+        <translation>纤细</translation>
     </message>
     <message>
         <source>Classic</source>
@@ -54279,7 +54311,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Added %1</source>
-        <translation>已添加 %1</translation>
+        <translation>%1添加</translation>
     </message>
     <message>
         <source>On your account, not in your wardrobe</source>
@@ -54310,6 +54342,15 @@ Are you sure?</source>
         <translation>没有选择皮肤</translation>
     </message>
     <message>
+        <source>%1, worn %2</source>
+        <extracomment>%1 is where a skin came from, %2 how long ago: &quot;From your account, worn 3 days ago&quot;</extracomment>
+        <translation>%1，%2穿过</translation>
+    </message>
+    <message>
+        <source>%1, added %2</source>
+        <translation>%1，%2添加</translation>
+    </message>
+    <message>
         <source>Paint on this skin</source>
         <translation>在这款皮肤上绘制</translation>
     </message>
@@ -54331,7 +54372,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Slim</source>
-        <translation>苗条</translation>
+        <translation>纤细</translation>
     </message>
     <message>
         <source>Arms 3 pixels wide</source>
@@ -54772,7 +54813,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Slim</source>
-        <translation>苗条</translation>
+        <translation>纤细</translation>
     </message>
     <message>
         <source>Cape</source>
@@ -54962,7 +55003,7 @@ Are you sure?</source>
     <name>SkinStage</name>
     <message>
         <source>Idle</source>
-        <translation>空闲</translation>
+        <translation>站立</translation>
     </message>
     <message>
         <source>Stand and breathe</source>
@@ -56529,7 +56570,12 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure</source>
+        <comment>the game mode</comment>
         <translation>冒险模式</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <translation>冒险</translation>
     </message>
     <message>
         <source>Spectator</source>

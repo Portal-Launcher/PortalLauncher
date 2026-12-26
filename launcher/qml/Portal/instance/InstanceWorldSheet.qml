@@ -113,7 +113,7 @@ Dialog {
         property var shot: null
         scale: tap.pressed ? Theme.pressScaleLarge : 1
         Accessible.role: Accessible.Button
-        Accessible.name: shot ? qsTr("Screenshot, %1").arg(Format.ago(shot.taken)) : ""
+        Accessible.name: shot ? qsTr("Screenshot, %1").arg(Format.agoInside(shot.taken)) : ""
         Accessible.onPressAction: look()
         activeFocusOnTab: true
         Keys.onPressed: event => {
