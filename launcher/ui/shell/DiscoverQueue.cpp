@@ -14,6 +14,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSet>
+#include <QStorageInfo>
 #include <QtConcurrent>
 
 #include <utility>
@@ -63,6 +64,34 @@ QString problemText(const QString& problem, const QString& site)
     return Discover::tr("%1 answered with an error. It usually clears up within minutes.").arg(site);
 }
 
+// What stopped something that could not be kept here: a full drive, or one that may not be written to.
+QString whyHere()
+{
+    const QStorageInfo drive(APPLICATION->settings()->get("InstanceDir").toString());
+    return drive.isValid() && drive.bytesAvailable() >= 0 && drive.bytesAvailable() < 64 * 1024 * 1024 ? QStringLiteral("diskFull") : QString();
+}
+
+// What stopped a download, in one word.
+QString whyOf(const QList<Discovery::FilesTask::Failure>& failures)
+{
+    for (const Discovery::FilesTask::Failure& failure : failures) {
+        if (!failure.problem.isEmpty())
+            return whyHere().isEmpty() ? QStringLiteral("disk") : whyHere();
+        // all of it came, and it was not the file it should have been
+        if (failure.status >= 200 && failure.status < 300)
+            return QStringLiteral("hashMismatch");
+        if (failure.status == 404 || failure.status == 410)
+            return QStringLiteral("notFound");
+        if (failure.status == 401 || failure.status == 403)
+            return QStringLiteral("browser");
+        if (failure.status == 429 || failure.status >= 500)
+            return QStringLiteral("server");
+        if (failure.status == 0)
+            return QStringLiteral("offline");
+    }
+    return {};
+}
+
 // Where a person downloads a file by hand.
 QString filePage(const QString& source, const QString& type, const QString& slug, const QString& versionId)
 {
@@ -103,6 +132,8 @@ struct Discover::Run {
     QSet<QString> named;
     int pending = 0;
     QString failure;
+    QString why;   // the reason in one word, for PlayLedger::failed
+    QString from;  // where in Discover it was asked for, one of a few fixed names
     bool cancelled = false;
     // It failed while a server was silent, and whether that is the connection is being found out.
     bool doubted = false;
@@ -243,7 +274,7 @@ DiscoverJob* Discover::makeJob(const QString& projectId, const QString& kind, co
     return job;
 }
 
-QObject* Discover::install(const QString& projectId, const QString& instanceId, const QString& versionId)
+QObject* Discover::install(const QString& projectId, const QString& instanceId, const QString& versionId, const QString& from)
 {
     const QVariantMap hit = m_hits.value(projectId);
     if (hit.isEmpty())
@@ -275,6 +306,7 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     run->instanceId = target;
     run->versionId = versionId;
     run->type = type;
+    run->from = from;
     m_runs.insert(job, run);
     changed();
     pump();
@@ -294,6 +326,7 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
     run->instanceId = instanceId;
     run->type = QStringLiteral("mod");
     run->many = keys;
+    run->from = QStringLiteral("favorites");
     m_runs.insert(job, run);
     changed();
     pump();
@@ -482,24 +515,25 @@ void Discover::startJob(DiscoverJob* job)
         startResource(run);
 }
 
-void Discover::failJob(DiscoverJob* job, const QString& reason)
+void Discover::failJob(DiscoverJob* job, const QString& reason, const QString& why)
 {
     const std::shared_ptr<Run> lost = runOf(job);
     // Something did not answer a moment ago. Whether that was the connection is known in a few seconds, and until
     // then this is no failure.
     if (lost && !lost->cancelled && !lost->external.start && Net::Online::get()->doubtful() && !lost->doubted) {
         lost->doubted = true;
-        QTimer::singleShot(Net::Online::HELLO_MS + 500, this, [this, guard = QPointer<DiscoverJob>(job), reason] {
+        QTimer::singleShot(Net::Online::HELLO_MS + 500, this, [this, guard = QPointer<DiscoverJob>(job), reason, why] {
             const std::shared_ptr<Run> run = guard ? runOf(guard) : nullptr;
             if (!run || run->cancelled || guard->phase() != QLatin1String("working"))
                 return;
-            failJob(guard, reason);
+            failJob(guard, reason, why);
             run->doubted = false;
         });
         return;
     }
     if (lost && !lost->cancelled && !lost->external.start && Net::Online::silent()) {
         lost->failure.clear();
+        lost->why.clear();
         job->setProgress(0);
         job->setStage(tr("Queued"));
         job->setWaitingFor(QStringLiteral("internet"));
@@ -513,6 +547,9 @@ void Discover::failJob(DiscoverJob* job, const QString& reason)
     job->setPhase(QStringLiteral("failed"));
     changed();
     emit installFailed(job);
+    // Mod updates are counted by the run itself, which knows what each file ran into.
+    if ((job->kind() == QLatin1String("install") || job->kind() == QLatin1String("update")) && why != QLatin1String("stopped"))
+        PortalAccount::PlayLedger::failed(job->kind(), why);
     // A run of mod updates says itself what went through and what did not.
     if (job->kind() == QLatin1String("modUpdate")) {
         pump();
@@ -542,8 +579,11 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         pump();
         return;
     }
-    if (job->kind() == QLatin1String("install"))
+    if (job->kind() == QLatin1String("install")) {
         PortalAccount::PlayLedger::count(QStringLiteral("discover.install"));
+        if (const auto done = runOf(job); done && !done->from.isEmpty())
+            PortalAccount::PlayLedger::count(QStringLiteral("from.") + done->from);
+    }
     if (const auto asked = runOf(job); asked && asked->forPlay) {
         pump();
         return;
@@ -636,6 +676,7 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
     run->parts.clear();
     run->named.clear();
     run->failure.clear();
+    run->why.clear();
     run->blocked.clear();
     run->kinds.clear();
     run->neededBy.clear();
@@ -701,8 +742,10 @@ void Discover::resolveAsked(const std::shared_ptr<Run>& run)
                 // One favorite with no build for this instance does not hold up the rest.
                 run->leftOut.append(titleOf(resolved.key).isEmpty() ? resolved.key : titleOf(resolved.key));
             } else if (!resolved.ok) {
-                if (run->failure.isEmpty())
+                if (run->failure.isEmpty()) {
                     run->failure = resolved.error;
+                    run->why = resolved.why;
+                }
             } else {
                 run->parts.append(resolved);
                 resolveNeeds(run, resolved);
@@ -744,6 +787,7 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             const QJsonObject project = flame ? root.value(QStringLiteral("data")).toObject() : root;
             if (!reply.ok || project.isEmpty()) {
                 resolved.error = problemText(reply.problem, site);
+                resolved.why = reply.problem;
                 resolved.unreached = reply.problem != QLatin1String("notFound");
                 done(resolved);
                 return;
@@ -773,6 +817,7 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             at = Discovery::pickVersion(rows, type, target);
         if (at < 0) {
             const QString name = titleOf(key).isEmpty() ? tr("This") : titleOf(key);
+            resolved.why = QStringLiteral("version");
             if (type == QLatin1String("modpack") || !versionId.isEmpty())
                 resolved.error = tr("%1 has no version that can be downloaded.").arg(name);
             else if (Discovery::usesLoader(type))
@@ -816,6 +861,7 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             Resolved resolved;
             resolved.key = key;
             resolved.error = problemText(reply.problem, site);
+            resolved.why = reply.problem;
             resolved.unreached = reply.problem != QLatin1String("notFound");
             done(resolved);
             return;
@@ -852,6 +898,7 @@ void Discover::resolveNeed(const std::shared_ptr<Run>& run, const QString& key, 
             Resolved resolved;
             resolved.key = key;
             resolved.error = tr("This instance has no mod loader.");
+            resolved.why = QStringLiteral("version");
             run->noLoader = true;
             done(resolved);
             return;
@@ -889,6 +936,7 @@ void Discover::resolveNeed(const std::shared_ptr<Run>& run, const QString& key, 
             Resolved resolved;
             resolved.key = key;
             resolved.error = problemText(reply.problem, sourceName(Discovery::sourceOfKey(key)));
+            resolved.why = reply.problem;
             resolved.unreached = reply.problem != QLatin1String("notFound");
             done(resolved);
             return;
@@ -960,8 +1008,10 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
                 const QString name = !titleOf(resolved.key).isEmpty() ? titleOf(resolved.key) : !said.isEmpty() ? said : tr("an unnamed project");
                 if (resolved.unreached) {
                     // It may well be there. Without it the game would not start, so nothing goes in until it can be had.
-                    if (run->failure.isEmpty())
+                    if (run->failure.isEmpty()) {
                         run->failure = tr("%1 needs %2. %3").arg(asker, name, resolved.error);
+                        run->why = resolved.why;
+                    }
                 } else {
                     // There is no build of it to be had. The rest goes in, and the job says what it lacks.
                     qWarning() << "Discover: leaving out a dependency," << resolved.key << resolved.error;
@@ -984,6 +1034,7 @@ void Discover::nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, 
             return;
         if (!reply.ok && run->failure.isEmpty()) {
             run->failure = problemText(reply.problem, sourceName(QStringLiteral("modrinth")));
+            run->why = reply.problem;
         } else {
             // The same once more, with only what was found. What is gone from the site has no name to tell the player.
             QVariantList named;
@@ -1010,9 +1061,9 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
     const bool many = !run->many.isEmpty();
     if (!run->failure.isEmpty() || run->parts.isEmpty()) {
         if (many && run->failure.isEmpty())
-            failJob(job, tr("None of them has a build for this instance: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
+            failJob(job, tr("None of them has a build for this instance: %1.").arg(run->leftOut.join(QStringLiteral(", "))), QStringLiteral("version"));
         else
-            failJob(job, run->failure.isEmpty() ? tr("Nothing to install was found.") : run->failure);
+            failJob(job, run->failure.isEmpty() ? tr("Nothing to install was found.") : run->failure, run->why);
         return;
     }
     const InstanceItem* target = m_library->itemFor(run->instanceId);
@@ -1169,11 +1220,11 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
         if (refused)
             blockJob(run);
         else
-            failJob(job, reason);
+            failJob(job, reason, whyOf(task->failures()));
     });
     connect(task, &Task::aborted, this, [this, run, job] {
         if (!run->cancelled)
-            failJob(job, tr("The download was stopped."));
+            failJob(job, tr("The download was stopped."), QStringLiteral("stopped"));
     });
     task->start();
 }
@@ -1400,7 +1451,7 @@ void Discover::startPack(const std::shared_ptr<Run>& run)
         if (run->cancelled)
             return;
         if (!resolved.ok) {
-            failJob(job, resolved.error);
+            failJob(job, resolved.error, resolved.why);
             return;
         }
         run->parts.append(resolved);
@@ -1515,11 +1566,11 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
         if (run->cancelled)
             return;
         reason.remove(QStringLiteral("Error while creating new instance:\n"));
-        failJob(job, reason.trimmed().isEmpty() ? tr("The pack could not be installed.") : reason.trimmed());
+        failJob(job, reason.trimmed().isEmpty() ? tr("The pack could not be installed.") : reason.trimmed(), Net::Online::silent() ? QStringLiteral("offline") : whyHere());
     });
     connect(staged, &Task::aborted, this, [this, run, job] {
         if (!run->cancelled)
-            failJob(job, tr("The install was stopped."));
+            failJob(job, tr("The install was stopped."), QStringLiteral("stopped"));
     });
     connect(staged, &Task::finished, this, [this, run, staged] {
         if (m_packRun == run) {

@@ -9,7 +9,8 @@
 // How the last games of a shared pack ran on this PC: how smoothly, how often the picture stood still and whether that
 // was Java tidying its memory. The agent writes a line a second while the game runs. The next launch, or a report for a
 // friend, adds that up and throws the lines away. The notes lie beside the instance and leave the PC only in a report,
-// which shows them first.
+// which shows them first. The averages of one game also go with its start while somebody helps make Portal better
+// (PlayStats::stopped).
 namespace PortalSocial {
 
 struct Run {

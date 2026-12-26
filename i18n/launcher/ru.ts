@@ -11856,8 +11856,8 @@ Are you sure you want to do this?</source>
         <translation>Найти друзей</translation>
     </message>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Поможете сделать Portal лучше?</translation>
+        <source>You help make Portal better</source>
+        <translation>Вы помогаете делать Portal лучше</translation>
     </message>
     <message>
         <source>Share the names of your processor and graphics card?</source>
@@ -11872,8 +11872,8 @@ Are you sure you want to do this?</source>
         <translation>Открыть настройки</translation>
     </message>
     <message>
-        <source>Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on.</source>
-        <translation>Portal может отправлять данные о том, как он у вас работает: какой у вас ПК, как запускаются и завершаются игры и какими функциями вы пользуетесь. Это выключено, пока вы сами не включите.</translation>
+        <source>Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings.</source>
+        <translation>Portal отправляет, какими функциями вы пользуетесь, как работают игры и названия процессора и видеокарты. Отключить это можно в настройках.</translation>
     </message>
     <message>
         <source>Sign in to add %1</source>
@@ -11970,6 +11970,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Continue</source>
         <translation>Продолжить</translation>
+    </message>
+    <message>
+        <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
+        <translation>Теперь Portal отправляет ещё частоту кадров, виды вылетов, что не удалось и откуда вы устанавливаете. Посмотреть всё или отключить это можно в настройках.</translation>
     </message>
 </context>
 <context>
@@ -13823,8 +13827,8 @@ Modrinth не проверяет общие экземпляры — прини�
 <context>
     <name>HelpStep</name>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Поможете сделать Portal лучше?</translation>
+        <source>Help make Portal better</source>
+        <translation>Помогать делать Portal лучше</translation>
     </message>
     <message>
         <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
@@ -13835,8 +13839,8 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Какими функциями вы пользуетесь</translation>
     </message>
     <message>
-        <source>How many times a day, such as opening Discover or updating a pack.</source>
-        <translation>Сколько раз в день: например, открыть каталог или обновить сборку.</translation>
+        <source>How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.</source>
+        <translation>Сколько раз в день: например, открыть каталог или обновить сборку. Где в каталоге вы что-то установили и как часто поиск ничего не находил. Что вы искали, не отправляется никогда.</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
@@ -13847,12 +13851,12 @@ Modrinth не проверяет общие экземпляры — прини�
         <translation>Названия процессора и видеокарт, например AMD Ryzen 7 5800X, и на какой видеокарте шла игра. А также ядра процессора, память и сколько из неё получает игра, экраны, система, Java, версия Portal и ваша страна.</translation>
     </message>
     <message>
-        <source>How your games start and end</source>
-        <translation>Как запускаются и завершаются ваши игры</translation>
+        <source>How your games run and what goes wrong</source>
+        <translation>Как работают ваши игры и что идёт не так</translation>
     </message>
     <message>
-        <source>How long each start took, the Minecraft version and loader, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, the exit code, the mod that likely caused it and whether Fix it worked.</source>
-        <translation>Сколько занял каждый запуск, версия Minecraft и загрузчик, что остановило запуск и не выключались ли ПК или Portal во время игры. Когда у вас впервые появился экземпляр, когда вы впервые нажали «Играть» и попали в игру. На сервере — учитывалась ли его статистика. При вылете — ещё и когда он случился, код выхода, мод, который его, вероятно, вызвал, и помогло ли исправление.</translation>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
+        <translation>Сколько занял каждый запуск, частота кадров, версия Minecraft и загрузчик, сколько было модов, что остановило запуск и не выключались ли ПК или Portal во время игры. Когда у вас впервые появился экземпляр, когда вы впервые нажали «Играть» и попали в игру. На сервере — учитывалась ли его статистика. При вылете — ещё и когда он случился, какого рода он был, код выхода, мод, который его, вероятно, вызвал, и помогло ли исправление. Установки, обновления, импорт, входы в аккаунт и подключения к друзьям, которые не удались, и почему. Пока вы сохраняете игровую статистику — ещё и какая это была сборка.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
@@ -13861,18 +13865,6 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
         <translation>Portal сейчас не подключён к учётной записи, поэтому ваш ответ пока хранится на этом ПК.</translation>
-    </message>
-    <message>
-        <source>Yes, help</source>
-        <translation>Да, помогу</translation>
-    </message>
-    <message>
-        <source>No, thanks</source>
-        <translation>Нет, спасибо</translation>
-    </message>
-    <message>
-        <source>%1, chosen</source>
-        <translation>%1, выбрано</translation>
     </message>
 </context>
 <context>
@@ -45183,24 +45175,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>Готово</translation>
     </message>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Поможете сделать Portal лучше?</translation>
+        <source>Help make Portal better</source>
+        <translation>Помогать делать Portal лучше</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash. Change it any time in Settings.</source>
-        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, и как запускаются и вылетают игры. Изменить это можно в любой момент в настройках.</translation>
-    </message>
-    <message>
-        <source>Yes</source>
-        <translation>Да</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>Нет</translation>
-    </message>
-    <message>
-        <source>%1, chosen</source>
-        <translation>%1, выбрано</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
+        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, как работают ваши игры и что идёт не так. Изменить это можно в любой момент в настройках.</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -50532,8 +50512,8 @@ Are you sure?</source>
         <translation>Удаляет все сеансы, все данные о мирах и серверах и всё, что отправила настройка «Помогать делать Portal лучше». Если переключатели останутся включёнными, новые данные будут сохраняться.</translation>
     </message>
     <message>
-        <source>Off for new accounts. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>У новых учётных записей выключено. Отправляет, как часто вы пользуетесь функциями Portal, какой у вас ПК (система, память и сколько из неё получает игра, ядра процессора, марка видеокарты, экраны, Java, версия Portal и ваша страна), когда у вас впервые появился экземпляр, когда вы впервые нажали «Играть» и попали в игру, как прошёл каждый запуск игры, сколько он занял и что его остановило, не выключались ли ПК или Portal во время игры, учитывалась ли статистика сервера, чем закончился каждый сеанс, а при вылете игры — когда он случился, версию Minecraft и загрузчик, код выхода, мод, из-за которого он произошёл, и помогло ли исправление. Это может видеть администратор Portal. Файлы, журналы и чат не отправляются никогда. С вашей игровой статистикой это не связано. Если выключить, отправка прекратится, а уже отправленное удалится.</translation>
+        <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>Включено, пока вы не выключите. Отправляет, как часто вы пользуетесь функциями Portal, где в каталоге вы что-то установили, как часто поиск ничего не находил (но не то, что вы искали), какой у вас ПК (система, память и сколько из неё получает игра, ядра процессора, марка видеокарты, экраны, Java, версия Portal и ваша страна), когда у вас впервые появился экземпляр, когда вы впервые нажали «Играть» и попали в игру, как прошёл каждый запуск игры, сколько он занял и что его остановило, частоту кадров, сколько было модов, какая это была сборка, пока вы сохраняете игровую статистику, какие установки, обновления, импорт, входы в аккаунт и подключения к друзьям не удались и почему, не выключались ли ПК или Portal во время игры, учитывалась ли статистика сервера, чем закончился каждый сеанс, а при вылете игры — когда он случился, какого рода он был, версию Minecraft и загрузчик, код выхода, мод, из-за которого он произошёл, и помогло ли исправление. Это может видеть администратор Portal. Файлы, журналы и чат не отправляются никогда. С вашей игровой статистикой это не связано. Если выключить, отправка прекратится, а уже отправленное удалится.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
@@ -51011,12 +50991,12 @@ Are you sure?</source>
         <translation>Работает так же. То, что выключено выше, не показывается и здесь.</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash.</source>
-        <translation>Вы помогаете сделать Portal лучше, поэтому он отправляет и то, какими функциями Portal вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, и как запускаются и вылетают игры.</translation>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong.</source>
+        <translation>Вы помогаете сделать Portal лучше, поэтому он отправляет и то, какими функциями Portal вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, как работают ваши игры и что идёт не так.</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, and how games start and crash.</source>
-        <translation>Вы помогаете сделать Portal лучше, поэтому он отправляет и то, какими функциями Portal вы пользуетесь, какой у вас ПК и как запускаются и вылетают игры.</translation>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, how your games run and what goes wrong.</source>
+        <translation>Вы помогаете сделать Portal лучше, поэтому он отправляет и то, какими функциями Portal вы пользуетесь, какой у вас ПК, как работают ваши игры и что идёт не так.</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in Settings, under Account.</source>
@@ -56526,6 +56506,10 @@ Are you sure?</source>
             <numerusform>%Ln удалено</numerusform>
             <numerusform>%Ln удалено</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Packs of this size take about %1 on PCs with as much memory as yours.</source>
+        <translation>Сборки такого размера запускаются примерно за %1 на ПК с таким же объёмом памяти, как у вашего.</translation>
     </message>
 </context>
 <context>

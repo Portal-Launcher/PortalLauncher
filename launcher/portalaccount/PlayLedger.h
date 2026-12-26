@@ -56,6 +56,15 @@ class PlayLedger : public QObject {
     // Counts a use of one of the launcher's features for today, for the account signed in. Does nothing before the
     // launcher has statistics running, for a name not on the list, or while the player does not help make Portal better.
     static void count(const QString& name, int times = 1);
+    // Something that did not work, for how often that happens and why: `what` is install, update, import, signin or join,
+    // `problem` the launcher's own word for the reason (offline, diskFull, ...). One it has no word for is "other". What
+    // was being installed, and what an error said, is never part of it.
+    static void failed(const QString& what, const QString& problem = {});
+    // The reason the service counts a problem as.
+    static QString reasonOf(const QString& problem);
+    // A search in one part of the launcher ("discover", "library", "settings", "palette") going from `before` to `now`: counted once
+    // for each new search, with where it was. Never what was typed.
+    static void searched(const QString& where, const QString& before, const QString& now);
     // Whether a search box going from `before` to `now` is a new search, not the same one typed further.
     static bool newSearch(const QString& before, const QString& now);
     // The use an accent colour counts as: accent.<name> for one of the launcher's own, accent.custom otherwise.
@@ -73,6 +82,8 @@ class PlayLedger : public QObject {
     void clearHelp(const QString& account);
     // No, or not any more, to the names of the processor and the graphics cards.
     void clearNames(const QString& account);
+    // The starts that wait forget which pack it was: that goes only with the play statistics.
+    void clearSources(const QString& account);
 
     // How far somebody got who has not played yet: "play" when Play is pressed, "up" when a game came up. The first
     // time of each is kept. What stopped a start counts until one comes up.

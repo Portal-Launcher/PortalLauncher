@@ -15,7 +15,9 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSignInTask.h"
+#include "net/Online.h"
 #include "portalaccount/AccountStore.h"
+#include "portalaccount/PlayLedger.h"
 #include "portalaccount/Service.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -336,6 +338,21 @@ void Accounts::beginSignIn(const QString& accountId)
     connect(m_flow.get(), &Task::aborted, this, [this] { finishSignIn(false); });
     connect(m_flow.get(), &Task::failed, this, [this](const QString& reason) {
         // The code ran out, Microsoft said no, or the account does not own the game: the reason says which.
+        switch (m_flow->taskState()) {
+            case AccountTaskState::STATE_OFFLINE:
+                PortalAccount::PlayLedger::failed(QStringLiteral("signin"), QStringLiteral("offline"));
+                break;
+            // Microsoft's page: no connection, an error of theirs, a no, or a code that ran out, and it does not say which.
+            case AccountTaskState::STATE_FAILED_HARD:
+                PortalAccount::PlayLedger::failed(QStringLiteral("signin"), Net::Online::silent() ? QStringLiteral("offline") : QString());
+                break;
+            case AccountTaskState::STATE_FAILED_SOFT:
+            case AccountTaskState::STATE_FAILED_GONE:
+                PortalAccount::PlayLedger::failed(QStringLiteral("signin"), QStringLiteral("refused"));
+                break;
+            default:
+                PortalAccount::PlayLedger::failed(QStringLiteral("signin"));
+        }
         m_flow->disconnect(this);
         m_flow.reset();
         m_signingIn.reset();

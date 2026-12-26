@@ -17,6 +17,8 @@ InstancePanel {
     property var facts: ({})
 
     readonly property var launches: facts.launches || []
+    // What packs like this one take on PCs like this one; 0 when that is not known.
+    readonly property real othersStart: Together.startsKnown >= 0 && instance && launches.length > 0 ? Together.usualStart(instance.modCount, instance.loader) : 0
     readonly property var changes: facts.changes || []
     readonly property int noted: (play.crashes || 0) + (play.closed || 0) + (play.killed || 0)
     // The changes between good games and the crashes, one mark a day for each, so a day of several reads as one.
@@ -97,6 +99,15 @@ InstancePanel {
                 detail: life.launchTrend <= -0.1 ? qsTr("Faster than before") : life.launchTrend >= 0.1 ? qsTr("Slower than before") : qsTr("No change")
                 detailTone: life.launchTrend <= -0.1 ? Theme.positive : life.launchTrend >= 0.1 ? Theme.warning : Theme.textDim
                 detailIcon: life.launchTrend <= -0.1 ? "trending-down" : life.launchTrend >= 0.1 ? "trending-up" : ""
+            }
+            Label {
+                visible: life.othersStart > 0
+                width: parent.width
+                text: qsTr("Packs of this size take about %1 on PCs with as much memory as yours.").arg(life.seconds(life.othersStart))
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                maximumLineCount: 3
             }
             Item {
                 width: parent.width

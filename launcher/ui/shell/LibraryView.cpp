@@ -22,6 +22,12 @@ LibraryView::LibraryView(ItemSource* source, QObject* parent)
     m_timer.setSingleShot(true);
     m_timer.setInterval(0);
     connect(&m_timer, &QTimer::timeout, this, &LibraryView::run);
+    m_nothingFound.setSingleShot(true);
+    m_nothingFound.setInterval(2000);
+    connect(&m_nothingFound, &QTimer::timeout, this, [this] {
+        if (m_flat.isEmpty() && !m_search.trimmed().isEmpty() && !std::exchange(m_nothingCounted, true))
+            PortalAccount::PlayLedger::count(QStringLiteral("search.none.library"));
+    });
     connectSource();
     collect();
     layout();
@@ -40,8 +46,14 @@ void LibraryView::setSearch(const QString& search)
 {
     if (m_search == search)
         return;
+    PortalAccount::PlayLedger::searched(QStringLiteral("library"), m_search, search);
+    // Nothing found is counted once for a search, when it has stood there for a moment: half a word finds nothing too.
     if (PortalAccount::PlayLedger::newSearch(m_search, search))
-        PortalAccount::PlayLedger::count(QStringLiteral("search.used"));
+        m_nothingCounted = false;
+    if (search.trimmed().isEmpty())
+        m_nothingFound.stop();
+    else
+        m_nothingFound.start();
     m_search = search;
     emit inputsChanged();
     schedule(Everything);

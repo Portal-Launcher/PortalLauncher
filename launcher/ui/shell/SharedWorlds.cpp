@@ -22,6 +22,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "portalaccount/GoogleDrive.h"
 #include "portalaccount/Keeper.h"
+#include "portalaccount/PlayLedger.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/PlayerLog.h"
 
@@ -524,6 +525,7 @@ void SharedWorlds::share(const QString& instanceId, const QString& folder, const
         if (!self)
             return;
         if (problem.isEmpty()) {
+            PortalAccount::PlayLedger::count(str("world.share"));
             for (const QVariant& one : people) {
                 const QVariantMap person = one.toMap();
                 self->let(*id, person.value(str("id")).toString(), person.value(str("carries")).toBool());

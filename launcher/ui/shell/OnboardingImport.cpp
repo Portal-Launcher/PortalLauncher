@@ -445,6 +445,7 @@ void OnboardingImport::next()
     });
     connect(staged, &Task::failed, this, [this, item](const QString& reason) {
         item->setState(QStringLiteral("failed"), 0, reason);
+        PortalAccount::PlayLedger::failed(QStringLiteral("import"));
         m_doneBytes += item->bytes();
         m_at++;
         next();

@@ -11742,8 +11742,8 @@ Are you sure you want to do this?</source>
         <translation>フレンドを探す</translation>
     </message>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Portalの改善に協力しますか？</translation>
+        <source>You help make Portal better</source>
+        <translation>Portalの改善に協力しています</translation>
     </message>
     <message>
         <source>Share the names of your processor and graphics card?</source>
@@ -11758,8 +11758,8 @@ Are you sure you want to do this?</source>
         <translation>設定を開く</translation>
     </message>
     <message>
-        <source>Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on.</source>
-        <translation>PCの種類、ゲームの起動と終了の様子、使っている機能など、Portalの動作状況を送信できます。オンにするまでは送信しません。</translation>
+        <source>Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings.</source>
+        <translation>Portalは、使った機能、ゲームの動作の様子、プロセッサーとグラフィックカードの名前を送信します。「設定」でオフにできます。</translation>
     </message>
     <message>
         <source>Sign in to add %1</source>
@@ -11856,6 +11856,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Continue</source>
         <translation>続ける</translation>
+    </message>
+    <message>
+        <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
+        <translation>Portalは、フレームレート、クラッシュの種類、失敗したこと、どこからインストールしたかも送信するようになりました。「設定」ですべて確認でき、オフにもできます。</translation>
     </message>
 </context>
 <context>
@@ -13685,8 +13689,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
 <context>
     <name>HelpStep</name>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Portalの改善に協力しますか？</translation>
+        <source>Help make Portal better</source>
+        <translation>Portalの改善に協力する</translation>
     </message>
     <message>
         <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
@@ -13697,8 +13701,8 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>使っている機能</translation>
     </message>
     <message>
-        <source>How many times a day, such as opening Discover or updating a pack.</source>
-        <translation>「探す」を開く、パックをアップデートするなどの操作を1日に何回したか。</translation>
+        <source>How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.</source>
+        <translation>「探す」を開く、パックをアップデートするなどの操作を1日に何回したか。「探す」のどこからインストールしたか、検索で何も見つからなかった回数。検索した言葉は決して送信しません。</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
@@ -13709,12 +13713,12 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <translation>プロセッサーとグラフィックカードの名前（AMD Ryzen 7 5800Xなど）と、ゲームが使ったカード。プロセッサーのコア数、メモリとゲームへの割り当て量、画面、システム、Java、Portalのバージョン、国も含みます。</translation>
     </message>
     <message>
-        <source>How your games start and end</source>
-        <translation>ゲームの起動と終了の様子</translation>
+        <source>How your games run and what goes wrong</source>
+        <translation>ゲームの動作の様子と起きた問題</translation>
     </message>
     <message>
-        <source>How long each start took, the Minecraft version and loader, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, the exit code, the mod that likely caused it and whether Fix it worked.</source>
-        <translation>起動にかかった時間、Minecraftのバージョンとローダー、起動を止めた原因、プレイ中にPCやPortalが終了したかどうか。初めて起動構成を作った日時、「プレイ」を押した日時、ゲームに入れた日時。サーバーでは、統計が集計されたかどうか。クラッシュした場合は、その日時、終了コード、原因と思われるMod、「直す」で解決したかどうかも含みます。</translation>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
+        <translation>起動にかかった時間、フレームレート、Minecraftのバージョンとローダー、Modの数、起動を止めた原因、プレイ中にPCやPortalが終了したかどうか。初めて起動構成を作った日時、「プレイ」を押した日時、ゲームに入れた日時。サーバーでは、統計が集計されたかどうか。クラッシュした場合は、その日時、クラッシュの種類、終了コード、原因と思われるMod、「直す」で解決したかどうかも含みます。失敗したインストール、アップデート、インポート、サインイン、フレンドへの参加とその理由。プレイ統計を記録している間は、どのパックだったかも含みます。</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
@@ -13723,18 +13727,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
         <translation>Portalは現在アカウントに接続していないため、接続するまで回答はこのPCに保存されます。</translation>
-    </message>
-    <message>
-        <source>Yes, help</source>
-        <translation>協力する</translation>
-    </message>
-    <message>
-        <source>No, thanks</source>
-        <translation>協力しない</translation>
-    </message>
-    <message>
-        <source>%1, chosen</source>
-        <translation>%1、選択中</translation>
     </message>
 </context>
 <context>
@@ -44591,24 +44583,12 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <translation>完了</translation>
     </message>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Portalの改善に協力しますか？</translation>
+        <source>Help make Portal better</source>
+        <translation>Portalの改善に協力する</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash. Change it any time in Settings.</source>
-        <translation>使った機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの起動とクラッシュの様子を送信します。「設定」でいつでも変更できます。</translation>
-    </message>
-    <message>
-        <source>Yes</source>
-        <translation>はい</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>いいえ</translation>
-    </message>
-    <message>
-        <source>%1, chosen</source>
-        <translation>%1、選択中</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
+        <translation>使った機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの動作の様子、起きた問題を送信します。「設定」でいつでも変更できます。</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -49892,8 +49872,8 @@ Are you sure?</source>
         <translation>すべてのセッション、ワールドとサーバーの記録、「Portalの改善に協力する」で送信した情報を削除します。スイッチがオンのままなら、新しいデータは引き続き保存されます。</translation>
     </message>
     <message>
-        <source>Off for new accounts. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>新しいアカウントではオフです。次の情報を送信します。Portalの各機能を使った頻度、PCの種類（システム、メモリとゲームへの割り当て量、プロセッサーのコア数、グラフィックのメーカー、画面、Java、Portalのバージョン、国）、初めて起動構成を作った日時、「プレイ」を押した日時、ゲームに入れた日時、ゲームの起動結果とかかった時間、起動を止めた原因、プレイ中にPCやPortalが終了したかどうか、サーバーの統計が集計されたかどうか、各セッションの終わり方。ゲームがクラッシュした場合は、その日時、Minecraftのバージョンとローダー、終了コード、原因のMod、「直す」で解決したかどうかも送信します。Portalの管理者が見ることができます。ファイル、ログ、チャットは決して送信しません。プレイ統計とは別の設定です。オフにすると送信が止まり、送信済みの情報は削除されます。</translation>
+        <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>オフにするまではオンです。次の情報を送信します。Portalの各機能を使った頻度、「探す」のどこからインストールしたか、検索で何も見つからなかった回数（検索した言葉は決して送信しません）、PCの種類（システム、メモリとゲームへの割り当て量、プロセッサーのコア数、グラフィックのメーカー、画面、Java、Portalのバージョン、国）、初めて起動構成を作った日時、「プレイ」を押した日時、ゲームに入れた日時、ゲームの起動結果とかかった時間、起動を止めた原因、フレームレート、Modの数、プレイ統計を記録している間はどのパックだったか、失敗したインストール、アップデート、インポート、サインイン、フレンドへの参加とその理由、プレイ中にPCやPortalが終了したかどうか、サーバーの統計が集計されたかどうか、各セッションの終わり方。ゲームがクラッシュした場合は、その日時、クラッシュの種類、Minecraftのバージョンとローダー、終了コード、原因のMod、「直す」で解決したかどうかも送信します。Portalの管理者が見ることができます。ファイル、ログ、チャットは決して送信しません。プレイ統計とは別の設定です。オフにすると送信が止まり、送信済みの情報は削除されます。</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
@@ -50367,12 +50347,12 @@ Are you sure?</source>
         <translation>上の行と同じように使えます。上でオフにした項目は、ここにも表示されません。</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash.</source>
-        <translation>Portalの改善に協力しているため、使ったPortalの機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの起動とクラッシュの様子も送信します。</translation>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong.</source>
+        <translation>Portalの改善に協力しているため、使ったPortalの機能、PCの種類（プロセッサーとグラフィックカードの名前を含む）、ゲームの動作の様子、起きた問題も送信します。</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, and how games start and crash.</source>
-        <translation>Portalの改善に協力しているため、使ったPortalの機能、PCの種類、ゲームの起動とクラッシュの様子も送信します。</translation>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, how your games run and what goes wrong.</source>
+        <translation>Portalの改善に協力しているため、使ったPortalの機能、PCの種類、ゲームの動作の様子、起きた問題も送信します。</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in Settings, under Account.</source>
@@ -55742,6 +55722,10 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln個を削除</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Packs of this size take about %1 on PCs with as much memory as yours.</source>
+        <translation>この規模のパックは、このPCと同じくらいのメモリを積んだPCでは起動に約%1かかります。</translation>
     </message>
 </context>
 <context>

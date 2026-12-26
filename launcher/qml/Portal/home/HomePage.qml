@@ -477,11 +477,11 @@ FocusScope {
         if (made.state === "installed")
             page.openInstance(Library.byId(made.instanceId))
         else if (made.state === "update" || (job && job.phase === "blocked"))
-            page.navigate("discover", { projectId: hit.id, type: "modpack" })
+            page.navigate("discover", { projectId: hit.id, type: "modpack", from: "home" })
         else {
             heldHero = heroInstance.instanceId
             heldIds = shelfInstances.map(i => i.instanceId)
-            Discover.install(hit.id, "", "")
+            Discover.install(hit.id, "", "", "home")
         }
     }
 
@@ -1251,7 +1251,7 @@ FocusScope {
                                         id: pick
                                         objectName: "homePickTile"
                                         entry: page.picksRow && page.picksRow.lead ? Object.assign({}, page.picksRow.lead, { short: qsTr("A pack to try") }) : null
-                                        onOpened: page.navigate("discover", { projectId: hit.id, type: "modpack" })
+                                        onOpened: page.navigate("discover", { projectId: hit.id, type: "modpack", from: "home" })
                                         onInstallRequested: page.installPick(hit)
                                         onInstanceRequested: id => page.openInstance(Library.byId(id))
                                         onActiveFocusChanged: if (activeFocus) page.reveal(pick)
@@ -1458,7 +1458,7 @@ FocusScope {
                         // Beside packs of your own they are as high as those; alone there is room to say what each is.
                         lines: few.own.length > 0 ? 1 : 2
                         on: page.smallLibrary && across > 0 && App.pages.indexOf("discover") >= 0
-                        onOpened: hit => page.navigate("discover", { projectId: hit.id, type: "modpack" })
+                        onOpened: hit => page.navigate("discover", { projectId: hit.id, type: "modpack", from: "home" })
                         onInstallRequested: hit => page.installPick(hit)
                         onInstanceRequested: id => page.openInstance(Library.byId(id))
                         onDiscoverRequested: page.navigate("discover", { type: "modpack" })

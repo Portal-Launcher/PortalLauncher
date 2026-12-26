@@ -21,13 +21,46 @@ After 2.3.2.
 
 ### Added
 
+- An instance's statistics say how long packs of the same size take to start on PCs with as much memory as yours. It shows
+  once enough people help make Portal better, and only to people who do.
+- The Statistics page for admins shows how many people use each feature, which part of Portal installs come from, how often a
+  search found nothing, what kind of crash a game had, which installs, updates, sign-ins and joins failed and why, how
+  many people a crash happened to, frame rates by graphics card and pack, and the downloads of each release. (website)
+
 ### Changed
+
+- "Help make Portal better" is on for new players. Setup shows what is sent, with the box ticked, and you can untick it there
+  or turn it off in Settings. If you said no before, it stays off. If you were never asked, Portal tells you once that it is
+  on and where to turn it off, and sends nothing before that message was on the screen.
+- Help make Portal better also sends the frame rate, how many mods a game had, the kind of crash, what failed and why, where in
+  Discover you installed something and how often a search found nothing. It never sends what you searched for. People who
+  said yes before are told once.
+- The admin statistics leave out Portal's own people and testers, with a switch to show everyone. While fewer than 20 people
+  play in a month, shares are written as "3 of 16" and not as a percentage. (website)
 
 ### Fixed
 
 ### Removed
 
 ## For whoever works on this next
+
+### Statistics and "Help make Portal better"
+
+- Order: the service with `0045_better_stats.sql` goes live before the website and the launcher. An older service ignores
+  what it does not know, so the new numbers would be lost.
+- The help and privacy pages change by themselves once a release after 2.3.2 is out (`release.helpsFromStart` in `build.mjs`).
+- The names of features, reasons and places are written down twice and have to match: `PlayLedger.cpp`, and `USE_NAMES`,
+  `FAILED`, `REASONS` and `SOURCES` in the service's `src/stats.ts`. The website's words for them are in `_admin-kit.js`.
+- A new kind of data needs its words first: setup (`HelpStep.qml`), Settings, the privacy page and `32-what-is-sent.md`,
+  in every language, and a new note for the people who said yes (`helpGrown` in `TogetherBackend.cpp`).
+- A yes given while the account can't be read is kept for the PC (`PlayStats::answerHelp`), so it never undoes a no the
+  account turns out to hold. Keep it that way: the box is ticked by default now.
+- The migration deletes the counts of who came back. The next night works them out again without Portal's own people.
+- An instance with many disabled mods is compared with packs of that whole size (`InstanceItem::modCount` counts them too).
+- The launcher can't tell why Microsoft's sign-in page failed, so that is counted as "another reason" unless it was offline.
+- Portal's own people and testers can be told apart from the day the new service is live. Older days still have them.
+- The start-time comparison needs five people and fifty starts for one size of pack and memory (`GET /stats/starts`).
+- "Which features make people stay" is left out on purpose until a few hundred people play. Before that it is chance.
 
 ### Words
 

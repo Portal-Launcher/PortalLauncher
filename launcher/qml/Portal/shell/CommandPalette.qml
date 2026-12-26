@@ -548,7 +548,7 @@ T.Popup {
         if (!r)
             return
         // Something found by typing counts as a search for the play statistics.
-        Together.searched("", input.text)
+        Together.searched("palette", "", input.text)
         close()
         if (alternate && r.alt)
             r.alt()

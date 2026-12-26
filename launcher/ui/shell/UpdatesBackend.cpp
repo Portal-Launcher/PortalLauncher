@@ -1730,6 +1730,16 @@ void UpdatesBackend::runFinished(UpdateRun* run)
     if (updated > 0)
         PortalAccount::PlayLedger::count(QStringLiteral("mod.update"), updated);
     const int failed = job ? job->failedFiles() : 0;
+    // A run that did not go through as a whole counts once, by the first thing it ran into.
+    if (failed > 0) {
+        for (const QVariant& value : job->files()) {
+            const QString problem = value.toMap().value(QStringLiteral("problem")).toString();
+            if (problem.isEmpty())
+                continue;
+            PortalAccount::PlayLedger::failed(QStringLiteral("update"), problem);
+            break;
+        }
+    }
     // A version its author took down is looked for again at once: the offer it came from is out of date.
     bool withdrawn = false;
     if (job) {

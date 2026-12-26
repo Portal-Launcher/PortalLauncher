@@ -11799,8 +11799,8 @@ Willst du das wirklich tun?</translation>
         <translation>Freunde finden</translation>
     </message>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Portal besser machen?</translation>
+        <source>You help make Portal better</source>
+        <translation>Du hilfst, Portal besser zu machen</translation>
     </message>
     <message>
         <source>Share the names of your processor and graphics card?</source>
@@ -11815,8 +11815,8 @@ Willst du das wirklich tun?</translation>
         <translation>Einstellungen öffnen</translation>
     </message>
     <message>
-        <source>Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on.</source>
-        <translation>Portal kann senden, wie es bei dir läuft: was für einen PC du hast, wie Spiele starten und enden und welche Funktionen du nutzt. Das ist aus, bis du es einschaltest.</translation>
+        <source>Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings.</source>
+        <translation>Portal sendet, welche Funktionen du nutzt, wie Spiele laufen und die Namen von Prozessor und Grafikkarte. In den Einstellungen kannst du es ausschalten.</translation>
     </message>
     <message>
         <source>Sign in to add %1</source>
@@ -11913,6 +11913,10 @@ Willst du das wirklich tun?</translation>
     <message>
         <source>Continue</source>
         <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
+        <translation>Portal sendet jetzt auch Bildraten, Arten von Abstürzen, was nicht geklappt hat und von wo aus du installierst. Alles ansehen oder ausschalten kannst du in den Einstellungen.</translation>
     </message>
 </context>
 <context>
@@ -13754,8 +13758,8 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
 <context>
     <name>HelpStep</name>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Portal besser machen?</translation>
+        <source>Help make Portal better</source>
+        <translation>Portal besser machen</translation>
     </message>
     <message>
         <source>Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.</source>
@@ -13766,8 +13770,8 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>Welche Funktionen du nutzt</translation>
     </message>
     <message>
-        <source>How many times a day, such as opening Discover or updating a pack.</source>
-        <translation>Wie oft am Tag, zum Beispiel Entdecken öffnen oder ein Paket aktualisieren.</translation>
+        <source>How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.</source>
+        <translation>Wie oft am Tag, zum Beispiel Entdecken öffnen oder ein Paket aktualisieren. Wo in Entdecken du etwas installiert hast und wie oft eine Suche nichts gefunden hat. Nie, wonach du gesucht hast.</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
@@ -13778,12 +13782,12 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <translation>Die Namen deines Prozessors und deiner Grafikkarten, zum Beispiel AMD Ryzen 7 5800X, und auf welcher Karte das Spiel lief. Außerdem die Prozessorkerne, den Arbeitsspeicher und wie viel davon das Spiel bekommt, Bildschirme, System, Java, Portals Version und dein Land.</translation>
     </message>
     <message>
-        <source>How your games start and end</source>
-        <translation>Wie deine Spiele starten und enden</translation>
+        <source>How your games run and what goes wrong</source>
+        <translation>Wie deine Spiele laufen und was schiefgeht</translation>
     </message>
     <message>
-        <source>How long each start took, the Minecraft version and loader, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, the exit code, the mod that likely caused it and whether Fix it worked.</source>
-        <translation>Wie lange jeder Start gedauert hat, die Minecraft-Version und der Loader, was ihn aufgehalten hat und ob der PC oder Portal ausging, während du gespielt hast. Wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist. Auf einem Server, ob seine Zahlen gezählt wurden. Bei einem Absturz auch, wann er war, den Exit-Code, den wahrscheinlich schuldigen Mod und ob „Beheben“ geholfen hat.</translation>
+        <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.</source>
+        <translation>Wie lange jeder Start gedauert hat, die Bildrate, die Minecraft-Version und der Loader, wie viele Mods es waren, was ihn aufgehalten hat und ob der PC oder Portal ausging, während du gespielt hast. Wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist. Auf einem Server, ob seine Zahlen gezählt wurden. Bei einem Absturz auch, wann er war, welche Art von Absturz es war, den Exit-Code, den wahrscheinlich schuldigen Mod und ob „Beheben“ geholfen hat. Installationen, Updates, Importe, Anmeldungen und Beitritte zu Freunden, die nicht geklappt haben, und warum. Solange du Spielstatistiken speicherst, auch, welches Paket es war.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
@@ -13792,18 +13796,6 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
         <translation>Portal ist gerade nicht mit einem Konto verbunden, daher bleibt deine Antwort bis dahin auf diesem PC.</translation>
-    </message>
-    <message>
-        <source>Yes, help</source>
-        <translation>Ja, helfen</translation>
-    </message>
-    <message>
-        <source>No, thanks</source>
-        <translation>Nein, danke</translation>
-    </message>
-    <message>
-        <source>%1, chosen</source>
-        <translation>%1, ausgewählt</translation>
     </message>
 </context>
 <context>
@@ -44887,24 +44879,12 @@ Möchtest du die fehlenden Abhängigkeiten suchen und zu diesem Update hinzufüg
         <translation>Fertig</translation>
     </message>
     <message>
-        <source>Help make Portal better?</source>
-        <translation>Portal besser machen?</translation>
+        <source>Help make Portal better</source>
+        <translation>Portal besser machen</translation>
     </message>
     <message>
-        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash. Change it any time in Settings.</source>
-        <translation>Sendet, welche Funktionen du nutzt, was für einen PC du hast, mit den Namen von Prozessor und Grafikkarte, und wie Spiele starten und abstürzen. Ändern kannst du das jederzeit in den Einstellungen.</translation>
-    </message>
-    <message>
-        <source>Yes</source>
-        <translation>Ja</translation>
-    </message>
-    <message>
-        <source>No</source>
-        <translation>Nein</translation>
-    </message>
-    <message>
-        <source>%1, chosen</source>
-        <translation>%1, ausgewählt</translation>
+        <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.</source>
+        <translation>Sendet, welche Funktionen du nutzt, was für einen PC du hast, mit den Namen von Prozessor und Grafikkarte, wie deine Spiele laufen und was schiefgeht. Ändern kannst du das jederzeit in den Einstellungen.</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -50212,8 +50192,8 @@ Bist du sicher?</numerusform>
         <translation>Löscht jede Sitzung, alle Zähler zu Welten und Servern und was „Portal besser machen“ gesendet hat. Neue Daten werden weiter gespeichert, solange die Schalter an sind.</translation>
     </message>
     <message>
-        <source>Off for new accounts. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>Bei neuen Konten aus. Sendet, wie oft du Portals Funktionen nutzt, was für einen PC du hast (System, Arbeitsspeicher und wie viel davon das Spiel bekommt, Prozessorkerne, Grafikmarke, Bildschirme, Java, Portals Version und dein Land), wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist, wie jeder Start des Spiels lief, wie lange er dauerte und was ihn aufgehalten hat, ob der PC oder Portal ausging, während du gespielt hast, ob die Statistiken eines Servers gezählt wurden, wie jede Sitzung endete, und wenn ein Spiel abstürzt, wann das war, die Minecraft-Version und den Loader, den Exit-Code, den schuldigen Mod und ob „Beheben“ geholfen hat. Portals Admin kann es sehen. Nie Dateien, Logs oder Chats. Das ist unabhängig von deinen Spielstatistiken. Wenn du es ausschaltest, wird nichts mehr gesendet und das bisher Gesendete gelöscht.</translation>
+        <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>An, bis du es ausschaltest. Sendet, wie oft du Portals Funktionen nutzt, wo in Entdecken du etwas installiert hast, wie oft eine Suche nichts gefunden hat (nie, wonach du gesucht hast), was für einen PC du hast (System, Arbeitsspeicher und wie viel davon das Spiel bekommt, Prozessorkerne, Grafikmarke, Bildschirme, Java, Portals Version und dein Land), wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist, wie jeder Start des Spiels lief, wie lange er dauerte und was ihn aufgehalten hat, die Bildrate, wie viele Mods es waren, welches Paket es war, solange du Spielstatistiken speicherst, Installationen, Updates, Importe, Anmeldungen und Beitritte zu Freunden, die nicht geklappt haben, und warum, ob der PC oder Portal ausging, während du gespielt hast, ob die Statistiken eines Servers gezählt wurden, wie jede Sitzung endete, und wenn ein Spiel abstürzt, wann das war, welche Art von Absturz es war, die Minecraft-Version und den Loader, den Exit-Code, den schuldigen Mod und ob „Beheben“ geholfen hat. Portals Admin kann es sehen. Nie Dateien, Logs oder Chats. Das ist unabhängig von deinen Spielstatistiken. Wenn du es ausschaltest, wird nichts mehr gesendet und das bisher Gesendete gelöscht.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
@@ -50689,12 +50669,12 @@ Bist du sicher?</numerusform>
         <translation>Funktioniert genauso. Was oben ausgeschaltet ist, wird auch hier nicht angezeigt.</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash.</source>
-        <translation>Du hilfst, Portal besser zu machen. Deshalb sendet es auch, welche Funktionen von Portal du nutzt, was für einen PC du hast, mit den Namen von Prozessor und Grafikkarte, und wie Spiele starten und abstürzen.</translation>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong.</source>
+        <translation>Du hilfst, Portal besser zu machen. Deshalb sendet es auch, welche Funktionen von Portal du nutzt, was für einen PC du hast, mit den Namen von Prozessor und Grafikkarte, wie deine Spiele laufen und was schiefgeht.</translation>
     </message>
     <message>
-        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, and how games start and crash.</source>
-        <translation>Du hilfst, Portal besser zu machen. Deshalb sendet es auch, welche Funktionen von Portal du nutzt, was für einen PC du hast und wie Spiele starten und abstürzen.</translation>
+        <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, how your games run and what goes wrong.</source>
+        <translation>Du hilfst, Portal besser zu machen. Deshalb sendet es auch, welche Funktionen von Portal du nutzt, was für einen PC du hast, wie deine Spiele laufen und was schiefgeht.</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in Settings, under Account.</source>
@@ -56134,6 +56114,10 @@ Bist du sicher?</translation>
             <numerusform>%Ln entfernt</numerusform>
             <numerusform>%Ln entfernt</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Packs of this size take about %1 on PCs with as much memory as yours.</source>
+        <translation>Pakete dieser Größe brauchen auf PCs mit so viel Arbeitsspeicher wie deinem etwa %1.</translation>
     </message>
 </context>
 <context>
