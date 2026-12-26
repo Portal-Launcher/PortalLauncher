@@ -61,6 +61,10 @@ node_modules/
 .env
 .env.*
 
+# Working notes are kept beside the repositories, in portal-notes, and never committed
+/UPDATE_NOTES.md
+/FEATURES.md
+
 # Output of tools/dev/check.ps1 and the other scripted runs
 /_gate/
 

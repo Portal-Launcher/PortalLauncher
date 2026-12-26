@@ -27,7 +27,7 @@ See [Signing your work](#signing-your-work) for more information.
 
 ## Update notes
 
-If players notice your change, add it to [UPDATE_NOTES.md](UPDATE_NOTES.md) in the same pull request. The top of that file says how.
+If players notice your change, say in the pull request what they will notice, in one or two plain sentences. The release notes are made from that.
 
 ## Code style
 
