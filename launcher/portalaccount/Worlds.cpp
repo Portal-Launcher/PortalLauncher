@@ -178,7 +178,7 @@ Worlds::Worlds(QObject* parent) : QObject(parent)
         if (was && !m_shown)
             emit hostingChanged();
         if (!Service::get()->online() && (m_visit.step == Visit::Step::Asking || m_visit.step == Visit::Step::Waiting))
-            visitFailed(tr("The connection to Portal was lost."));
+            visitFailed(tr("The connection to Portal was lost."), QStringLiteral("offline"));
     });
     m_account = service->signedIn() ? service->id() : QString();
     settleChoices();
@@ -214,7 +214,7 @@ Worlds::Worlds(QObject* parent) : QObject(parent)
         if (m_visit.byHand)
             visitFailed(tr("Nothing connected to the address in time, so the connection to %1's world was closed. Join again when you're ready.").arg(m_visit.name));
         else
-            visitFailed(tr("Minecraft didn't reach %1's world in time. Try joining again.").arg(m_visit.name));
+            visitFailed(tr("Minecraft didn't reach %1's world in time. Try joining again.").arg(m_visit.name), QStringLiteral("other"));
     });
     connect(Keeper::get(), &Keeper::openChanged, this, [this](const QString& instanceId) {
         if (instanceId.isEmpty() || instanceId == m_here)
@@ -1048,7 +1048,7 @@ void Worlds::join(const QString& hostId, const QString& instanceId, bool sure)
         return;
     startVisit(hostId, instanceId, sure);
     if (!canJoin()) {
-        visitFailed(tr("This version of Portal Launcher can't connect two PCs, so you can't join friends' worlds with it."));
+        visitFailed(tr("This version of Portal Launcher can't connect two PCs, so you can't join friends' worlds with it."), QStringLiteral("version"));
         return;
     }
     setStep(Visit::Step::Asking);
@@ -1056,7 +1056,7 @@ void Worlds::join(const QString& hostId, const QString& instanceId, bool sure)
         if (m_visit.step != Visit::Step::Asking || m_visit.host != hostId)
             return;
         if (!reply.ok) {
-            visitFailed(reply.message);
+            visitFailed(reply.message, reply.status == 0 ? QStringLiteral("offline") : reply.status >= 500 ? QStringLiteral("server") : QStringLiteral("refused"));
         } else if (reply.body.value(QStringLiteral("answer")).toString() == QLatin1String("yes")) {
             enter(reply.body.value(QStringLiteral("pass")).toString());
         } else {
@@ -1076,7 +1076,7 @@ void Worlds::acceptInvite(const Invite& invite, const QString& instanceId, bool 
         m_visit.name = invite.name;
     m_visit.game = invite.game;
     if (!canJoin()) {
-        visitFailed(tr("This version of Portal Launcher can't connect two PCs, so you can't join friends' worlds with it."));
+        visitFailed(tr("This version of Portal Launcher can't connect two PCs, so you can't join friends' worlds with it."), QStringLiteral("version"));
         return;
     }
     setStep(Visit::Step::Asking);
@@ -1085,7 +1085,7 @@ void Worlds::acceptInvite(const Invite& invite, const QString& instanceId, bool 
         if (m_visit.step != Visit::Step::Asking || m_visit.host != invite.from)
             return;
         if (!reply.ok)
-            visitFailed(reply.message);
+            visitFailed(reply.message, reply.status == 0 ? QStringLiteral("offline") : reply.status >= 500 ? QStringLiteral("server") : QStringLiteral("refused"));
         else
             enter(reply.body.value(QStringLiteral("pass")).toString());
     });
@@ -1097,7 +1097,7 @@ void Worlds::enter(const QString& pass)
     m_early.clear();
     // a yes without a way in is no way in; nothing would ever connect
     if (pass.isEmpty()) {
-        visitFailed(tr("Portal couldn't connect you to %1's world. Try joining again.").arg(m_visit.name));
+        visitFailed(tr("Portal couldn't connect you to %1's world. Try joining again.").arg(m_visit.name), QStringLiteral("server"));
         return;
     }
     m_visit.pass = pass;
@@ -1143,9 +1143,9 @@ void Worlds::enter(const QString& pass)
             if (m_link != link)
                 return;
             if (reason == QLatin1String("unreachable"))
-                visitFailed(stuckWords(m_stuck, m_visit.name));
+                visitFailed(stuckWords(m_stuck, m_visit.name), QStringLiteral("offline"));
             else if (reason == QLatin1String("lost"))
-                visitFailed(tr("The connection to %1 was lost.").arg(m_visit.name));
+                visitFailed(tr("The connection to %1 was lost.").arg(m_visit.name), m_visit.step == Visit::Step::There ? QString() : QStringLiteral("offline"));  // once in the world, joining worked
             else
                 visitEnded();
         });
@@ -1222,15 +1222,17 @@ void Worlds::leave()
         visitEnded();
 }
 
-void Worlds::startFailed(const QString& instanceId, const QString& why)
+void Worlds::startFailed(const QString& instanceId, const QString& why, bool cancelled)
 {
     if (m_visit.step != Visit::Step::Starting || m_visit.instanceId != instanceId)
         return;
-    visitFailed(why.isEmpty() ? tr("Minecraft could not be started.") : why);
+    visitFailed(why.isEmpty() ? tr("Minecraft could not be started.") : why, cancelled ? QString() : QStringLiteral("other"));
 }
 
-void Worlds::visitFailed(const QString& problem)
+void Worlds::visitFailed(const QString& problem, const QString& why)
 {
+    if (!why.isEmpty())
+        PlayLedger::failed(QStringLiteral("join"), why);
     Visit failed = m_visit;
     visitEnded();
     failed.pass.clear();

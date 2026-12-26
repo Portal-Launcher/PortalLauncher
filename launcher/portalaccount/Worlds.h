@@ -142,7 +142,7 @@ class Worlds : public QObject {
     static bool tellsMods();
     void leave();
     // The game that startGame() asked for could not be started. `why` is a sentence for the person.
-    void startFailed(const QString& instanceId, const QString& why);
+    void startFailed(const QString& instanceId, const QString& why, bool cancelled = false);
 
    signals:
     void hostingChanged();
@@ -176,7 +176,9 @@ class Worlds : public QObject {
     Guest* guest(const QString& pass);
     void startVisit(const QString& hostId, const QString& instanceId, bool sure);
     void enter(const QString& pass);
-    void visitFailed(const QString& problem);
+    // `why` is the reason in one word for PlayLedger::failed. Empty for what is no failure of Portal's: a friend who said
+    // no, or an end the player brought about.
+    void visitFailed(const QString& problem, const QString& why = {});
     void visitEnded();
     void setStep(Visit::Step step);
     void match(PeerLink* link);

@@ -37,6 +37,12 @@ void PackJoin::finish(bool ok, const QString& error, const QString& instanceId)
     emit finished(ok, error, instanceId);
 }
 
+void PackJoin::decline(const QString& error, const QString& instanceId)
+{
+    m_declined = true;
+    finish(false, error, instanceId);
+}
+
 QString PackJoin::existingInstance() const
 {
     InstanceList* list = APPLICATION->instances();
@@ -55,17 +61,17 @@ void PackJoin::start()
     // A pending invite is accepted before the pack can be read; one that is gone already counts as accepted.
     const auto accepted = [this](const ModrinthShared::Response& res) {
         if (m_cancelled)
-            return finish(false, tr("Cancelled."));
+            return decline(tr("Cancelled."));
         if (!res.ok && res.status != 404)
             return finish(false, res.error.isEmpty() ? tr("Modrinth did not accept the invite.") : res.error);
         emit progress(tr("Getting the pack"), 0.06);
         m_api->latestVersion(this, m_packId, [this](const ModrinthShared::Response& version) {
             if (m_cancelled)
-                return finish(false, tr("Cancelled."));
+                return decline(tr("Cancelled."));
             if (!version.ok || !version.json.isObject())
                 return finish(false, version.error.isEmpty() ? tr("The pack could not be read.") : version.error);
             if (const QString joined = existingInstance(); !joined.isEmpty())
-                return finish(false, tr("You already joined this pack."), joined);
+                return decline(tr("You already joined this pack."), joined);
             createInstance(version.json.object());
         });
     };
@@ -95,7 +101,7 @@ void PackJoin::createInstance(const QJsonObject& version)
     });
     connect(staged, &Task::aborted, this, [this] {
         m_task = nullptr;
-        finish(false, tr("Cancelled."));
+        decline(tr("Cancelled."));
     });
     connect(staged, &Task::finished, staged, &QObject::deleteLater);
     if (Activity* activity = Activity::current())

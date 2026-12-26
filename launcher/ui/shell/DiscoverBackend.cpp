@@ -13,6 +13,8 @@
 #include <QUrl>
 #include <QtConcurrent>
 
+#include <utility>
+
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DiscoverJob.h"
@@ -64,6 +66,12 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
     s_active = this;
     m_downloadsFolder = QDir::toNativeSeparators(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
 
+    m_nothingFound.setSingleShot(true);
+    m_nothingFound.setInterval(2000);
+    connect(&m_nothingFound, &QTimer::timeout, this, [this] {
+        if (!std::exchange(m_nothingCounted, true))
+            PortalAccount::PlayLedger::count(QStringLiteral("search.none.discover"));
+    });
     m_retryTick.setInterval(1000);
     connect(&m_retryTick, &QTimer::timeout, this, [this] {
         m_retryAfter = std::max(0, m_retryAfter - 1);
@@ -368,8 +376,11 @@ void Discover::search(const QString& query, const QVariantMap& filters)
 {
     abortSearch();
     // A new search counts for the play statistics; the same one typed on, or paged through, does not.
+    PortalAccount::PlayLedger::searched(QStringLiteral("discover"), m_lastQuery, query);
+    m_nothingFound.stop();
+    // once for a search, however often it is typed on or filtered
     if (PortalAccount::PlayLedger::newSearch(m_lastQuery, query))
-        PortalAccount::PlayLedger::count(QStringLiteral("search.used"));
+        m_nothingCounted = false;
     m_lastQuery = query;
     m_lastFilters = filters;
     m_search = Search();
@@ -565,6 +576,9 @@ void Discover::finishPage()
     if (refill)
         s.refills++;
     m_loadingMore = repeats || refill;
+    // Nothing on either site for what was typed. Counted once it has stood there for a moment: half a word finds nothing too.
+    if (firstPage && !more && !stopped && m_results->count() == 0 && s.hidden == 0 && !s.query.isEmpty())
+        m_nothingFound.start();
     emit searchChanged();
     if (repeats || refill)
         fetchPage();

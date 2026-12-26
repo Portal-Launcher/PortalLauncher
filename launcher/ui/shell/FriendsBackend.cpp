@@ -1699,6 +1699,8 @@ void Friends::acceptInvite(QObject* object)
         } else {
             guard->state = QStringLiteral("failed");
             guard->error = error;
+            if (!join->declined())
+                PortalAccount::PlayLedger::failed(QStringLiteral("install"));
         }
         emit guard->changed();
         if (!instanceId.isEmpty())

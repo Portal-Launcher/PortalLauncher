@@ -8,6 +8,8 @@ import Portal.Backend
 Item {
     id: overlay
 
+    property bool helpSaid: false   // what "Help make Portal better" sends was put on the screen, or waits its turn
+
     signal navigate(string page, var args)
     // The New instance window, from nothing ({}) or with a pack file already chosen ({ from: "file", file }).
     signal createRequested(var preset)
@@ -78,21 +80,41 @@ Item {
                             qsTr("Open settings"), "together.names")
         }
     }
-    // Somebody who had set Portal up before the question existed: asked once, and nothing is sent until they say yes.
+    // Somebody who said yes when less was sent: told once what was added, and where it can be turned off.
     Timer {
         interval: 6000
-        running: Together.helpUntold && !Together.untold && !Setup.needed
+        running: Together.helpGrown && !overlay.helpSaid && !Together.untold && !Setup.needed
         onTriggered: {
-            Together.helpTold()
-            App.toastAction("info", qsTr("Help make Portal better?"),
-                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. This is off until you switch it on."),
-                            qsTr("Open settings"), "together.names")
+            overlay.helpSaid = true
+            App.toastAction("info", qsTr("You help make Portal better"),
+                            qsTr("Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings."),
+                            qsTr("Open settings"), "together.help")
+        }
+    }
+    // Somebody who never answered, or skipped setup before that step: told once that it is on. It is on from when the
+    // message has been on the screen and leaves it (onToastLeft), so nothing is sent before.
+    Timer {
+        interval: 6000
+        running: Together.helpUntold && !overlay.helpSaid && !Together.untold && !Setup.needed
+        onTriggered: {
+            overlay.helpSaid = true
+            App.toastAction("info", qsTr("You help make Portal better"),
+                            qsTr("Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings."),
+                            qsTr("Open settings"), "together.help")
         }
     }
     Connections {
         target: App
+        function onToastLeft(key) {
+            if (key !== "together.help")
+                return
+            // Answered in Settings while it was up: that is the answer.
+            if (Together.helpUntold)
+                Together.answerHelp(true, true) // the words name the hardware
+            Together.helpTold()
+        }
         function onToastActionTriggered(key) {
-            if (key === "together.names")
+            if (key === "together.names" || key === "together.help")
                 overlay.navigate("settings", { section: "portal" })
             if (key !== "together.look")
                 return

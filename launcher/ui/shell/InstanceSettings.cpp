@@ -15,6 +15,7 @@
 #include "InstanceComponents.h"
 #include "InstanceItem.h"
 #include "Json.h"
+#include "portalaccount/PlayLedger.h"
 #include "ShellWindow.h"
 #include "SyncBackend.h"
 #include "java/JavaInstall.h"
@@ -668,6 +669,8 @@ void InstanceSettings::setBoost(bool on)
         return;
     // The instance takes the runtime's switches over as they stand, then changes the one.
     PortalSettings::setOwn(store(), kRuntimeGate, kRuntimeKeys, QStringLiteral("RuntimeBoost"), on);
+    if (on)
+        PortalAccount::PlayLedger::count(QStringLiteral("boost.on"));
     touch();
 }
 

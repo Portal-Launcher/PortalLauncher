@@ -28,10 +28,12 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <cmath>
 
 #include "Application.h"
 #include "DesktopNote.h"
 #include "FriendsBackend.h"
+#include "HardwareInfo.h"
 #include "InstanceItem.h"
 #include "JoinMods.h"
 #include "SettingsBackend.h"
@@ -978,8 +980,16 @@ bool Together::helpUntold() const
 {
     if (!signedIn() || !helpKnown() || !helpAnswer().isEmpty())
         return false;
+    // Not "help:told", the note of launchers up to 2.3.2: they said that nothing is sent without an answer.
+    return !Service::get()->box().note(Service::get()->id(), str("help:shown")).toBool();
+}
+
+bool Together::helpGrown() const
+{
+    if (!signedIn() || helpAnswer() != QLatin1String("yes"))
+        return false;
     const auto& box = Service::get()->box();
-    return !box.note(Service::get()->id(), str("help:told")).toBool() && !box.note(str("pc"), str("help:told")).toBool();
+    return !box.note(Service::get()->id(), str("help:shown")).toBool() && !box.note(str("pc"), str("help:shown")).toBool();
 }
 
 void Together::helpTold()
@@ -988,7 +998,7 @@ void Together::helpTold()
         return;
     // Seen in the setup before anybody had signed in, it was still put to whoever sits here.
     const QString who = Service::get()->id();
-    Service::get()->box().setNote(who.isEmpty() ? str("pc") : who, str("help:told"), true);
+    Service::get()->box().setNote(who.isEmpty() ? str("pc") : who, str("help:shown"), true);
     for (Together* one : std::as_const(keeping().windows))
         emit one->accountChanged();
 }
@@ -1047,10 +1057,40 @@ void Together::fixTried(const QString& instanceId)
         PortalAccount::PlayStats::get()->fixTried(instanceId);
 }
 
-void Together::searched(const QString& before, const QString& now)
+double Together::usualStart(int mods, const QString& loader)
 {
-    if (PortalAccount::PlayLedger::newSearch(before, now))
-        PortalAccount::PlayLedger::count(str("search.used"));
+    if (helpAnswer() != QLatin1String("yes"))
+        return 0;
+    if (!m_startsAsked) {
+        m_startsAsked = true;
+        Service::get()->call(this, "GET", str("/stats/starts"), {}, [this](const Reply& reply) {
+            if (!reply.ok) {
+                m_startsAsked = false;  // asked again the next time somebody looks
+                return;
+            }
+            m_starts = reply.body;
+            m_startsKnown++;
+            emit startsKnownChanged();
+        });
+    }
+    // The step a number is in: the last one that begins at or below it.
+    const auto step = [this](const QString& of, int value) {
+        const QJsonArray from = m_starts.value(of).toArray();
+        int at = 0;
+        for (int i = 0; i < from.size(); i++) {
+            if (value >= from.at(i).toInt())
+                at = i;
+        }
+        return at;
+    };
+    const int ramGb = static_cast<int>(std::round(HardwareInfo::totalRamMiB() / 1024.0));
+    const QString key = str("%1 %2 %3").arg(step(str("ram"), ramGb)).arg(step(str("mods"), mods)).arg(loader.isEmpty() ? str("vanilla") : loader.toLower());
+    return m_starts.value(str("seconds")).toObject().value(key).toDouble();
+}
+
+void Together::searched(const QString& where, const QString& before, const QString& now)
+{
+    PortalAccount::PlayLedger::searched(where, before, now);
 }
 
 void Together::signOutOthers()
@@ -1765,7 +1805,7 @@ void Together::startGame(const QString& instanceId, const QString& address)
         // After that it is the game having been closed, which the visit hears of by itself, for the instance it
         // is in: this watch is on the last game started from here, and that may be another visit's by now.
         if (Worlds::get()->visit().step == Worlds::Visit::Step::Starting && Worlds::get()->visit().instanceId == m_started->instanceId())
-            Worlds::get()->startFailed(m_started->instanceId(), m_started->launchEndDetail());
+            Worlds::get()->startFailed(m_started->instanceId(), m_started->launchEndDetail(), m_started->launchEnd() == QLatin1String("cancelled"));
     });
 }
 

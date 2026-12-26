@@ -1281,12 +1281,15 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Help make Portal better")
             answers: qsTr("telemetry; analytics; usage data; crash reports; diagnostics")
-            description: qsTr("Off for new accounts. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, whether the PC or Portal shut down while you played, whether a server's statistics were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.")
-            keywords: "telemetry analytics usage data crash reports diagnostics features pc hardware privacy opt in"
+            description: qsTr("On unless you turn it off. Sends how often you use Portal's features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server's statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.")
+            keywords: "telemetry analytics usage data crash reports diagnostics features pc hardware privacy opt out"
             switchName: "portalHelp"
             dim: !pane.on
             checked: pane.on && Together.helpAnswer === "yes"
-            onFlipped: on => Together.answerHelp(on, false) // the names have a switch and words of their own
+            onFlipped: on => {
+                Together.helpTold() // what is sent is read right here
+                Together.answerHelp(on, false) // the names have a switch and words of their own
+            }
 
             notes: SettingsNote {
                 visible: pane.on && (Together.helpWaiting || (Together.helpKnown && Together.helpAnswer.length === 0))

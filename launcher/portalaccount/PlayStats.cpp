@@ -44,6 +44,7 @@
 #include "minecraft/WorldFiles.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
+#include "portalsocial/RunNotes.h"
 #include "ui/shell/InstanceSettings.h"
 #include "ui/shell/InstanceHealth.h"
 
@@ -305,9 +306,17 @@ struct Afterwards {
     QJsonArray worlds;
     int shots = -1;
     QString cause;
+    // What kind of crash it was, by the launcher's own reading of it (Finding::kind); empty when it did not crash.
+    QString kind;
+    // How smoothly it ran, when that was measured for long enough to say something.
+    int fps = 0;
+    int lowFps = 0;
 };
 
-Afterwards lookAfterwards(const QString& root, const QString& player, qint64 start, qint64 end, bool crashed, const QList<ModRef>& mods)
+// Seconds of play a frame rate is taken from: less is mostly loading a world.
+constexpr int kMeasuredAtLeast = 120;
+
+Afterwards lookAfterwards(const QString& root, const QString& instanceFolder, const QString& player, qint64 start, qint64 end, bool crashed, const QList<ModRef>& mods)
 {
     Afterwards out;
     if (!player.isEmpty()) {
@@ -323,7 +332,22 @@ Afterwards lookAfterwards(const QString& root, const QString& player, qint64 sta
             if (!mod.modId.isEmpty())
                 ids.append(mod.modId);
         }
-        out.cause = causeOf(Portal::InstanceHealth::lastCrashOf(root, static_cast<double>(start), ids), mods);
+        const QVariantMap crash = Portal::InstanceHealth::lastCrashOf(root, static_cast<double>(start), ids);
+        out.cause = causeOf(crash, mods);
+        out.kind = crash.value(QStringLiteral("kind")).toString();
+        if (out.kind == QLatin1String("javaBug"))
+            out.kind = QStringLiteral("java");
+        if (out.kind.isEmpty())
+            out.kind = QStringLiteral("unknown");
+    }
+    // Only read here: the next launch, or a report for a friend, adds the lines up and lets go of them.
+    QFile frames(PortalSocial::RunNotes::framesPath(instanceFolder));
+    if (!instanceFolder.isEmpty() && QFileInfo(frames).lastModified().toMSecsSinceEpoch() >= start && frames.size() <= 8 * 1024 * 1024 && frames.open(QIODevice::ReadOnly)) {
+        const PortalSocial::Run ran = PortalSocial::runOf(frames.readAll());
+        if (ran.measured >= kMeasuredAtLeast && ran.fps > 0) {
+            out.fps = std::min(ran.fps, 2000);
+            out.lowFps = std::min(ran.lowFps, out.fps);
+        }
     }
     return out;
 }
@@ -881,10 +905,18 @@ void PlayStats::noteChoice()
 void PlayStats::answerHelp(bool on, bool named)
 {
     const QString who = m_service->id();
-    m_service->box().setNote(who.isEmpty() ? thisPc() : who, answerNote(), on);
-    m_service->box().setNote(who.isEmpty() ? thisPc() : who, namesNote(), on && named ? QJsonValue(true) : QJsonValue());
+    // A yes is on unless somebody takes the tick away, so it must not undo a no nobody here knows of yet. While the account
+    // has not said what it holds, a yes waits as one given with no account does: taken only by an account without an answer.
+    const bool unread = !who.isEmpty() && on && (!m_service->signedIn() || m_service->me().isEmpty()) && !accountAnswer().isBool();
+    if (unread) {
+        m_service->box().setNote(who, answerNote(), QJsonValue());
+        m_service->box().setNote(who, namesNote(), QJsonValue());
+    }
+    const QString whose = who.isEmpty() || unread ? thisPc() : who;
+    m_service->box().setNote(whose, answerNote(), on);
+    m_service->box().setNote(whose, namesNote(), on && named ? QJsonValue(true) : QJsonValue());
     // Newer than one given before anybody was signed in, which is not handed to the next account after this.
-    if (!who.isEmpty()) {
+    if (whose == who) {
         m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
         m_service->box().setNote(thisPc(), namesNote(), QJsonValue());
     }
@@ -927,6 +959,11 @@ void PlayStats::takeUpAnswer()
     }
     m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
     m_service->box().setNote(thisPc(), namesNote(), QJsonValue());
+    // Whoever signed in is who read the words: the next account here is told by itself (Together::helpGrown).
+    if (m_service->box().note(thisPc(), QStringLiteral("help:shown")).toBool()) {
+        m_service->box().setNote(who, QStringLiteral("help:shown"), true);
+        m_service->box().setNote(thisPc(), QStringLiteral("help:shown"), QJsonValue());
+    }
 }
 
 QJsonValue PlayStats::waitingAnswer() const
@@ -1142,6 +1179,7 @@ void PlayStats::dropYear(const QString& account)
     for (const QString& note : { waitingNote(), worldsNote(), openNote() })
         m_service->box().setNote(account, note, QJsonValue());
     m_ledger->clearInstances(account);
+    m_ledger->clearSources(account);
 }
 
 void PlayStats::dropHelp(const QString& account)
@@ -1426,6 +1464,8 @@ QJsonObject PlayStats::startOf(const Running& run)
         one.insert(QStringLiteral("memoryMb"), run.launch.memoryMb);
     if (run.launch.java > 0)
         one.insert(QStringLiteral("java"), run.launch.java);
+    if (run.launch.mods >= 0)
+        one.insert(QStringLiteral("mods"), std::min(run.launch.mods, 5000));
     if (run.session.launchMs > 0 && run.session.launchMs <= 60 * 60 * 1000)
         one.insert(QStringLiteral("launchMs"), static_cast<double>(run.session.launchMs));
     if (!run.card.isEmpty())
@@ -1437,6 +1477,9 @@ void PlayStats::countStart(const Running& run, const QString& ended, qint64 play
 {
     QJsonObject one = startOf(run);
     one.insert(QStringLiteral("ended"), ended);
+    // Which pack it was belongs to their statistics, so only with those on.
+    if (wanted(run.account) && !run.launch.source.isEmpty())
+        one.insert(QStringLiteral("source"), run.launch.source);
     m_ledger->start(run.account, one);
     // A game that ran for a while came up, also one whose log says it in words nobody knows.
     const bool never = run.session.launchMs < 0 && played < 60 * 1000;
@@ -1755,7 +1798,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
         m_later->gameEnded(account, crash);
     else
         m_later->nudge();
-    if (!year && !alone)
+    if (!year && !help)
         return;
 
     // What the game itself counted in the worlds that were played, the screenshots taken and what a crash names,
@@ -1775,6 +1818,17 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
                 more.insert(QStringLiteral("crash"), QJsonObject{ { QStringLiteral("cause"), found.cause.left(80) } });
             amend(account, run.id, more);
         }
+        if (helps(account)) {
+            QJsonObject more;
+            if (!found.kind.isEmpty())
+                more.insert(QStringLiteral("crash"), found.kind);
+            if (found.fps > 0) {
+                more.insert(QStringLiteral("fps"), found.fps);
+                more.insert(QStringLiteral("lowFps"), found.lowFps);
+            }
+            if (!more.isEmpty())
+                m_ledger->amendStart(account, run.startId, more);
+        }
         if (wanted(account)) {
             sendWorlds(found.worlds, run, account, began, instanceId, until);
             // Played on a server with the agent in: whether the game's own numbers came back. One without a public
@@ -1789,7 +1843,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
         }
         m_later->reading(false);
     });
-    reading->setFuture(QtConcurrent::run(lookAfterwards, run.root, player, since, until, session.crashed(), run.launch.modList));
+    reading->setFuture(QtConcurrent::run(lookAfterwards, run.root, run.launch.instanceFolder, player, since, until, session.crashed(), run.launch.modList));
 }
 
 void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId, qint64 end)

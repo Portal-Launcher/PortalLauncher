@@ -9,11 +9,10 @@ SetupStep {
     id: step
 
     property bool changing: false
-    // Whether the account has an answer is known once it is signed in; asked once, the question stays to be changed.
+    // Whether the account has an answer is known once it is signed in; shown once, the choice stays to be changed.
     property bool asks: false
     readonly property bool unanswered: Together.available && Together.enabled && Together.state !== "connecting" && Together.helpKnown && Together.helpAnswer.length === 0
     onUnansweredChanged: if (unanswered) asks = true
-    onAsksChanged: if (asks) Together.helpTold()
     Component.onCompleted: asks = unanswered
 
     bare: true
@@ -21,6 +20,15 @@ SetupStep {
 
     function primary() {
         host.leave(false)
+    }
+
+    // SetupFlow.leave calls it, whichever way this screen is left.
+    function keep() {
+        // An account that signed in while this was up may have said no before: that stays.
+        if (!asks || Together.helpAnswer === "no")
+            return
+        Together.helpTold()
+        Together.answerHelp(agree.checked, agree.checked) // the words name the hardware
     }
 
     readonly property real textLeft: Math.round(Math.max(host.portal.centerX + host.portal.frameWidth / 2 + 48, width * 0.47))
@@ -139,7 +147,7 @@ SetupStep {
             height: 10
         }
 
-        // Somebody who came from before the question is asked it here, and may leave it: unanswered, nothing is sent.
+        // Somebody without an answer yet: on unless they take the tick away, and nothing is sent before they go on.
         Panel {
             visible: step.asks
             width: parent.width
@@ -149,45 +157,25 @@ SetupStep {
                 id: askWords
                 x: 14
                 y: 14
-                width: parent.width - x - askButtons.width - 26
-                spacing: 2
+                width: parent.width - 28
+                spacing: 4
 
-                Label {
-                    width: parent.width
-                    text: qsTr("Help make Portal better?")
-                    role: "strong"
+                CheckBox {
+                    id: agree
+                    objectName: "returningHelp"
+                    width: Math.min(implicitWidth, parent.width)
+                    checked: true
+                    text: qsTr("Help make Portal better")
                 }
                 Label {
-                    width: parent.width
-                    text: qsTr("Sends which features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash. Change it any time in Settings.")
+                    x: 27
+                    width: parent.width - x
+                    text: qsTr("Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong. Change it any time in Settings.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     lineHeight: 1.25
-                }
-            }
-            Row {
-                id: askButtons
-                anchors.right: parent.right
-                anchors.rightMargin: 9
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-
-                Repeater {
-                    model: [{ answer: "yes", text: qsTr("Yes") }, { answer: "no", text: qsTr("No") }]
-
-                    Button {
-                        required property var modelData
-                        readonly property bool chosen: Together.helpAnswer === modelData.answer
-
-                        objectName: "returningHelp-" + modelData.answer
-                        size: "sm"
-                        iconName: chosen ? "check" : ""
-                        text: modelData.text
-                        Accessible.name: chosen ? qsTr("%1, chosen").arg(modelData.text) : modelData.text
-                        onClicked: Together.answerHelp(modelData.answer === "yes", true) // the words above name the hardware
-                    }
                 }
             }
         }

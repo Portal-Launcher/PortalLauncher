@@ -220,6 +220,8 @@ class LibraryView : public QAbstractListModel {
     QSet<QString> m_removed;
     Pending m_pending = Nothing;
     QTimer m_timer;
+    QTimer m_nothingFound;  // a search that found nothing, until it counts as one
+    bool m_nothingCounted = false;
 };
 
 }  // namespace Portal

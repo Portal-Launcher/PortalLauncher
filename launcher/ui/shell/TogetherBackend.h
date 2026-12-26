@@ -71,6 +71,10 @@ class Together : public QObject {
     Q_PROPERTY(bool namesUntold READ namesUntold NOTIFY accountChanged)
     // The question was never put to them: they had set Portal up before there was one. Said once.
     Q_PROPERTY(bool helpUntold READ helpUntold NOTIFY accountChanged)
+    // Said yes to the words of launchers up to 2.3.2, which named less: told once what was added.
+    Q_PROPERTY(bool helpGrown READ helpGrown NOTIFY accountChanged)
+    // Goes up when usualStart() may have an answer it had not before.
+    Q_PROPERTY(int startsKnown READ startsKnown NOTIFY startsKnownChanged)
     // What Portal's service holds about this account, asked of it by lookUpHeld() and never remembered:
     // [{ kind, what }], and "", "looking", "failed" or "known".
     Q_PROPERTY(QVariantList held READ held NOTIFY heldChanged)
@@ -149,6 +153,8 @@ class Together : public QObject {
     bool namesUntold() const;
     Q_INVOKABLE void namesTold();
     bool helpUntold() const;
+    bool helpGrown() const;
+    int startsKnown() const { return m_startsKnown; }
     Q_INVOKABLE void helpTold();
     QVariantList held() const { return m_held; }
     QString heldState() const { return m_heldState; }
@@ -176,8 +182,12 @@ class Together : public QObject {
     Q_INVOKABLE void used(const QString& name);
     // "Fix it" was used on the last crash of this instance.
     Q_INVOKABLE void fixTried(const QString& instanceId);
-    // Whether a search box going from `before` to `now` is a new search, and if so counts it.
-    Q_INVOKABLE void searched(const QString& before, const QString& now);
+    // Seconds that packs with about as many mods take to start on PCs with about as much memory as this one, from
+    // everybody who helps make Portal better. 0 while that is not known, or for somebody who does not help. The service
+    // sends its whole table and the row is found here, so asking says nothing about this PC.
+    Q_INVOKABLE double usualStart(int mods, const QString& loader);
+    // Whether a search box in one part of the launcher going from `before` to `now` is a new search, and if so counts it.
+    Q_INVOKABLE void searched(const QString& where, const QString& before, const QString& now);
     Q_INVOKABLE void signOutOthers();
     // Deletes the account and everything kept with it. `typed` is the name, typed by hand.
     Q_INVOKABLE void deleteAccount(const QString& typed);
@@ -236,6 +246,7 @@ class Together : public QObject {
     Q_INVOKABLE bool openPack(const QVariantMap& game);
 
    signals:
+    void startsKnownChanged();
     void accountChanged();
     void shownChanged();
     void heldChanged();
@@ -278,6 +289,9 @@ class Together : public QObject {
     QString m_heldState;
     // Which look is the newest: an answer to an older one, or for another account, is let go.
     int m_heldTurn = 0;
+    QJsonObject m_starts;  // GET /stats/starts, once asked
+    bool m_startsAsked = false;
+    int m_startsKnown = 0;
     QString m_packBusy;
     // Saved packs taken off the account a moment ago, with the account they belong to: held back until Undo runs out.
     QHash<QString, QString> m_forgetting;

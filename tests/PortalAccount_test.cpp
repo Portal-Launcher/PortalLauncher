@@ -1726,6 +1726,25 @@ class PortalAccountTest : public QObject {
         QVERIFY(!PortalAccount::PlayLedger::newSearch("cobble", "cob"));
         QVERIFY(PortalAccount::PlayLedger::newSearch("cobble", "diamond"));
         QVERIFY(!PortalAccount::PlayLedger::newSearch("cobble", ""));
+        // A search says where it was, a failure its reason in one of the service's own words, and neither what it was about.
+        using PortalAccount::PlayLedger;
+        for (const char* known : { "search.none.discover", "fail.install.full", "fail.join.other", "from.collection", "review.write", "stats.open" })
+            QVERIFY2(PlayLedger::knownUse(known), known);
+        for (const char* unknown : { "fail.install.C:/Users", "fail.play.network", "from.my-pack", "search.none.cobble", "fail.install" })
+            QVERIFY2(!PlayLedger::knownUse(unknown), unknown);
+        QCOMPARE(PlayLedger::reasonOf("diskFull"), QString("full"));
+        QCOMPARE(PlayLedger::reasonOf("offline"), QString("network"));
+        QCOMPARE(PlayLedger::reasonOf("Could not open C:/Users/somebody"), QString("other"));
+        for (const char* problem : { "offline", "rateLimited", "server", "notFound", "withdrawn", "missing", "browser", "inUse", "noPermission", "disk", "diskFull",
+                                     "hashMismatch", "refused", "expired", "version", "" })
+            QVERIFY2(PlayLedger::knownUse("fail.install." + PlayLedger::reasonOf(problem)), problem);
+        PlayLedger::searched("library", "", "cob");
+        PlayLedger::searched("library", "cob", "cobble");
+        PlayLedger::failed("install", "hashMismatch");
+        const QJsonObject counted = account.box().note(who, "stats:uses").toObject().value(today).toObject();
+        QCOMPARE(counted.value("search.library").toInt(), 1);
+        QCOMPARE(counted.value("search.used").toInt(), 1);
+        QCOMPARE(counted.value("fail.install.damaged").toInt(), 1);
 
         const QJsonObject instance{ { "instance", QString(40, 'a') }, { "pack", "Cobblestone Nights" }, { "minecraft", "1.21.1" }, { "loader", "fabric" }, { "mods", QJsonArray() } };
         ledger->describe(who, instance);
@@ -1755,6 +1774,14 @@ class PortalAccountTest : public QObject {
         later.sendNow();
         QTRY_COMPARE(account.bundles.size(), rounds + 1);
         QVERIFY(!account.bundles.last().contains("setup"));
+
+        // Play statistics off: a start that waits no longer says which pack it was.
+        account.holdLater = true;
+        ledger->start(who, QJsonObject{ { "id", "33333333-cccc" }, { "ended", "closed" }, { "source", QJsonObject{ { "site", "modrinth" }, { "project", "AbCd1234" } } } });
+        QVERIFY(QJsonDocument(account.box().note(who, "help:starts").toArray()).toJson().contains("AbCd1234"));
+        ledger->clearSources(who);
+        QVERIFY(!QJsonDocument(account.box().note(who, "help:starts").toArray()).toJson().contains("AbCd1234"));
+        account.holdLater = false;
 
         // Switched off: what waited is dropped and nothing more is counted.
         ledger->describe(who, instance);
@@ -2666,6 +2693,17 @@ class PortalAccountTest : public QObject {
         // Used once: the next account keeps its own.
         account.signIn(anna, said(true));
         QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+
+        // A yes for an account nobody could read yet never undoes the no it turns out to hold.
+        const QString dora(32, 'd');
+        const int patches = account.count("PATCH", "/me");
+        account.offlineAs(dora);
+        stats.answerHelp(true, true);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        account.signIn(dora, said(false));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), patches);
 
         // An account whose choices nobody has read yet is not asked as if it had none.
         account.offlineAs(QString(32, 'c'));

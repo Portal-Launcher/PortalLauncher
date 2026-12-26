@@ -2,30 +2,28 @@ import QtQuick
 import Portal
 import Portal.Backend
 
-// One question, answered with a plain yes or no. Neither button is chosen
-// beforehand or stands out, Enter picks neither, and until somebody answers
-// nothing of the kind is sent. What the person plays is not part of it: that is
-// "Keep my play statistics" in Settings.
+// On unless somebody takes the tick away (the owner's choice, December 25, 2026). The words say what is sent before
+// anything is: the answer is kept when this step is left, whichever way (keep(), which SetupFlow.leave calls too).
+// A no given before stays a no. What the person plays is not part of it: that is "Keep my play statistics" in Settings.
 SetupStep {
     id: step
 
-    title: qsTr("Help make Portal better?")
+    title: qsTr("Help make Portal better")
     lead: qsTr("Portal can send some data on how you use it and how it runs, which helps fix problems and improve it.")
-    footer: false
-    question: true
     bodyNatural: column.height
 
     readonly property bool waits: !Together.online && Together.state !== "connecting"
 
-    Component.onCompleted: Together.helpTold() // not asked a second time by the note in the window
-
-    function primary() {
-        if (Together.helpAnswer.length > 0)
-            host.next()
+    // The words were read here, so the note in the window does not come as well.
+    function keep() {
+        Together.helpTold()
+        const now = agree.checked ? "yes" : "no"
+        if (Together.helpAnswer !== now)
+            Together.answerHelp(agree.checked, agree.checked) // the words below name the hardware
     }
 
-    function answer(yes) {
-        Together.answerHelp(yes, yes) // the words below name the hardware
+    function primary() {
+        keep()
         host.next()
     }
 
@@ -45,9 +43,9 @@ SetupStep {
 
                 Repeater {
                     model: [
-                        { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack.") },
+                        { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.") },
                         { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor's cores, memory and how much the game gets, screens, system, Java, Portal's version and your country.") },
-                        { icon: "triangle-alert", name: qsTr("How your games start and end"), text: qsTr("How long each start took, the Minecraft version and loader, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, the exit code, the mod that likely caused it and whether Fix it worked.") }
+                        { icon: "triangle-alert", name: qsTr("How your games run and what goes wrong"), text: qsTr("How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash, also when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why. While you keep play statistics, also which pack it was.") }
                     ]
 
                     Item {
@@ -101,26 +99,12 @@ SetupStep {
             lineHeight: 1.3
         }
 
-        Row {
-            spacing: 12
-
-            Repeater {
-                model: [{ answer: "yes", text: qsTr("Yes, help") }, { answer: "no", text: qsTr("No, thanks") }]
-
-                Button {
-                    required property var modelData
-                    readonly property bool chosen: Together.helpAnswer === modelData.answer
-
-                    objectName: "setupHelp-" + modelData.answer
-                    width: 180
-                    size: "lg"
-                    // Only when they come back to it: their own answer.
-                    iconName: chosen ? "check" : ""
-                    text: modelData.text
-                    Accessible.name: chosen ? qsTr("%1, chosen").arg(modelData.text) : modelData.text
-                    onClicked: step.answer(modelData.answer === "yes")
-                }
-            }
+        CheckBox {
+            id: agree
+            objectName: "setupHelp"
+            width: Math.min(implicitWidth, parent.width)
+            checked: Together.helpAnswer !== "no"
+            text: qsTr("Help make Portal better")
         }
     }
 }

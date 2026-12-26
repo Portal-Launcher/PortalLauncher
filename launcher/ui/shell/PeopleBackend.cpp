@@ -28,6 +28,7 @@
 #include "lifetime/LifeKeeper.h"
 #include "lifetime/Traits.h"
 #include "minecraft/auth/AccountList.h"
+#include "portalaccount/PlayLedger.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/PlayerLog.h"
 
@@ -220,8 +221,11 @@ void PeopleBackend::sayProblem(const QString& title, const Reply& reply)
 void PeopleBackend::open(const QString& id, const QString& name)
 {
     const QString plain = PortalSocial::plainUuid(id);
-    if (!plain.isEmpty())
-        emit openRequested(plain, name);
+    if (plain.isEmpty())
+        return;
+    if (plain != m_account)
+        PortalAccount::PlayLedger::count(str("profile.open"));
+    emit openRequested(plain, name);
 }
 
 void PeopleBackend::setLooking(const QString& name, const QString& state)
@@ -826,6 +830,7 @@ void PeopleBackend::sendChoice()
             // From now on your skins are noted, beginning with the one you wear.
             const bool noted = change.value(str("who")).toMap().contains(str("skins"));
             takeMine(reply.body.toVariantMap());
+            PortalAccount::PlayLedger::count(str("profile.edit"));
             if (noted)
                 m_skinSoon.start(1000);
         } else {
@@ -1102,6 +1107,7 @@ void PeopleBackend::writeGuest(const QString& id, const QString& words)
             return;
         }
         takeGuests(plain, reply.body.toVariantMap());
+        PortalAccount::PlayLedger::count(str("comment.write"));
         emit guestWritten(plain);
     });
 }

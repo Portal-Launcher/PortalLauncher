@@ -30,6 +30,8 @@ class PackJoin : public QObject {
 
     void start();
     void cancel();
+    // It ended because somebody stopped it, or the pack was joined already: no failure of the install.
+    bool declined() const { return m_declined; }
 
    signals:
     // `fraction` runs from 0 to 1 over the whole install.
@@ -41,6 +43,7 @@ class PackJoin : public QObject {
     void createInstance(const QJsonObject& version);
     void download(const QString& instanceId);
     void finish(bool ok, const QString& error, const QString& instanceId = QString());
+    void decline(const QString& error, const QString& instanceId = QString());
     QString existingInstance() const;
 
     PortalSocial::SocialApi* m_api;
@@ -51,6 +54,7 @@ class PackJoin : public QObject {
     QPointer<Task> m_task;
     bool m_cancelled = false;
     bool m_done = false;
+    bool m_declined = false;
 };
 
 }  // namespace Portal

@@ -59,9 +59,9 @@ Item {
 
     function show(name, args) {
         ask(name)
-        // Opening Discover counts for the play statistics.
-        if (name === "discover" && name !== page)
-            Together.used("discover.open")
+        // Opening one of these counts for the play statistics.
+        if (name !== page && ["discover", "stats", "friends", "wardrobe"].indexOf(name) >= 0)
+            Together.used(name + ".open")
         if (name !== page)
             pages.askedAt = Date.now()
         pageArgs = args || {}

@@ -213,7 +213,7 @@ class Discover : public QObject, public Discovery::Prompts {
     // as the place installs go; the web page when the file cannot be traced.
     Q_INVOKABLE void openInstalled(const QString& instanceId, const QString& fileName, const QString& link);
 
-    Q_INVOKABLE QObject* install(const QString& projectId, const QString& instanceId, const QString& versionId);
+    Q_INVOKABLE QObject* install(const QString& projectId, const QString& instanceId, const QString& versionId, const QString& from = {});
     Q_INVOKABLE void skipFile(QObject* job, const QString& fileId);
     Q_INVOKABLE void rescan(QObject* job);
     Q_INVOKABLE void cancel(QObject* job);
@@ -390,6 +390,7 @@ class Discover : public QObject, public Discovery::Prompts {
     struct Resolved {
         bool ok = false;
         QString error;
+        QString why;  // the same in one word, for PlayLedger::failed
         // The site could not be asked, which says nothing about whether there is a build.
         bool unreached = false;
         QString key;
@@ -479,7 +480,7 @@ class Discover : public QObject, public Discovery::Prompts {
     void startFiles(const std::shared_ptr<Run>& run);
     void placeFound(const std::shared_ptr<Run>& run);
     void runPackTask(const std::shared_ptr<Run>& run, const Resolved& resolved);
-    void failJob(DiscoverJob* job, const QString& reason);
+    void failJob(DiscoverJob* job, const QString& reason, const QString& why = {});
     void finishJob(DiscoverJob* job, const QString& stage);
     void blockJob(const std::shared_ptr<Run>& run);
     void checkDownloads();
@@ -504,6 +505,8 @@ class Discover : public QObject, public Discovery::Prompts {
     Search m_search;
     quint64 m_searchSerial = 0;
     QString m_lastQuery;
+    QTimer m_nothingFound;  // a search that found nothing, until it counts as one
+    bool m_nothingCounted = false;
     QVariantMap m_lastFilters;
     QString m_searchState = QStringLiteral("idle");
     QString m_searchError;

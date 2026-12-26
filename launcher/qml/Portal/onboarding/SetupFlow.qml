@@ -121,6 +121,9 @@ FocusScope {
     function back() {
         if (leaving || index === 0)
             return
+        // A tick taken away stays away, also for somebody who goes back and skips the rest from there.
+        if (current && typeof current.keep === "function")
+            current.keep()
         direction = -1
         let to = index - 1
         while (to > 0 && skips(steps[to]))
@@ -147,6 +150,9 @@ FocusScope {
     function leave(plain) {
         if (leaving)
             return
+        // A step with something ticked keeps it, also when the rest is skipped.
+        if (current && typeof current.keep === "function")
+            current.keep()
         leaving = true
         if (plain || Theme.reduceMotion || !cinematic) {
             fade.start()

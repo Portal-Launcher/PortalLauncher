@@ -721,6 +721,7 @@ FocusScope {
             page.ensureIndex()
             if (SettingsUi.query.trim().length === 0 && text.trim().length > 0)
                 page.scrollBeforeSearch = scroller.contentY
+            Together.searched("settings", SettingsUi.query, text)
             SettingsUi.query = text
         }
         // Enter goes to the best answer, Down to the first of the results; with no search, Down goes to the sections.

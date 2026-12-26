@@ -156,10 +156,25 @@ FocusScope {
             nearMode = mode
     }
 
+    // Which part of Discover something was found in, for counting what people install from where. One of a few fixed
+    // names (PlayLedger::knownUse), never what was searched for.
+    readonly property var foundBy: ({})
+    function browsingIn() {
+        if (favorites)
+            return "favorites"
+        if (placeOn)
+            return place.kind === "collection" ? "collection" : "front"
+        return showFront ? "front" : appliedQuery.trim() !== "" ? "search" : "browse"
+    }
+    function cameFrom(id) {
+        // With a project open, anything else that can be installed is on that project's page.
+        return projectId === "" ? browsingIn() : id !== projectId ? "related" : foundBy[id] || (args && args.from === "home" ? "home" : "link")
+    }
+
     // What a project is opened with, without what was only meant for the one before it.
     function projectArgs(id) {
         const next = Object.assign({}, args)
-        for (const once of ["project", "projectTab", "pick", "pickVersion", "update", "thenPlay", "playTarget", "addFavorites"])
+        for (const once of ["project", "projectTab", "pick", "pickVersion", "update", "thenPlay", "playTarget", "addFavorites", "from"])
             delete next[once]
         next.projectId = id
         return next
@@ -170,6 +185,7 @@ FocusScope {
         if (!hit || hit.id === projectId)
             return
         Discover.mark("click")
+        foundBy[hit.id] = foundBy[projectId] || "link"
         const at = findNear(hit.id)
         stepDir = at >= 0 && nearIndex >= 0 ? (at > nearIndex ? 1 : -1) : 0
         replaceRequested("discover", projectArgs(hit.id))
@@ -713,6 +729,7 @@ FocusScope {
         if (fromBrowse)
             focusOrigin = had && had.cursorPosition === undefined ? had : null
         setNear(id)
+        foundBy[id] = fromBrowse ? browsingIn() : "related"
         Discover.mark("click")
         // Closing the sheet gives the keyboard back to the result it was opened from.
         if (nearMode === "results" && resultList) {
@@ -777,11 +794,11 @@ FocusScope {
             else if (made.state === "update")
                 openUpdate(hit)
             else
-                Discover.install(hit.id, "", "")
+                Discover.install(hit.id, "", "", cameFrom(hit.id))
         } else if (contextId !== "") {
             const here = Discover.status(hit.id, contextId)
             if (here.state === "available" || here.state === "update")
-                Discover.install(hit.id, contextId, "")
+                Discover.install(hit.id, contextId, "", cameFrom(hit.id))
         } else {
             withPopup("picker", "DiscoverInstancePicker.qml", p => p.openFor(hit, anchor, ""))
         }
@@ -795,9 +812,9 @@ FocusScope {
             if (made.state === "update")
                 openUpdate(hit, versionId)
             else if (made.state !== "installed")
-                Discover.install(hit.id, "", versionId)
+                Discover.install(hit.id, "", versionId, cameFrom(hit.id))
         } else if (contextId !== "") {
-            Discover.install(hit.id, contextId, versionId)
+            Discover.install(hit.id, contextId, versionId, cameFrom(hit.id))
         } else {
             withPopup("picker", "DiscoverInstancePicker.qml", p => p.openFor(hit, anchor, versionId))
         }
@@ -848,7 +865,7 @@ FocusScope {
                 }
                 const made = component.createObject(page, name === "filters" ? { host: page } : {})
                 if (name === "picker")
-                    made.picked.connect((instanceId, version) => Discover.install(made.hit.id, instanceId, version))
+                    made.picked.connect((instanceId, version) => Discover.install(made.hit.id, instanceId, version, page.cameFrom(made.hit.id)))
                 else if (name === "update")
                     made.openInstanceRequested.connect(id => page.openInstance(Library.byId(id)))
                 popups[name] = made
@@ -870,6 +887,8 @@ FocusScope {
     }
 
     function openPlace(place) {
+        if (place.kind === "collection")
+            Together.used("collection.open")
         // Favorites is a kind of its own here, and has no front page to stand behind.
         navigate("discover", { type: favorites ? "modpack" : type, place: place })
     }

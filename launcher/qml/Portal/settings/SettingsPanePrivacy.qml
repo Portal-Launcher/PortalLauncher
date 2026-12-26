@@ -291,11 +291,11 @@ SettingsSection {
             // With a Portal account the play statistics are on until they are turned off (Settings, Account).
             readonly property bool account: Together.available && Together.enabled && Together.signedIn
             readonly property bool counting: account && Together.prefs.stats !== false
-            // Asked for on its own, and off until it is answered with a yes.
+            // On unless it was turned off in setup or in Settings, and never before its words were shown.
             readonly property bool helping: account && Together.helpAnswer === "yes"
             readonly property string help: helping ? " " + (Together.namesAnswer === "yes"
-                ? qsTr("You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash.")
-                : qsTr("You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, and how games start and crash.")) : ""
+                ? qsTr("You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong.")
+                : qsTr("You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, how your games run and what goes wrong.")) : ""
             label: counting ? qsTr("Your play statistics are kept with your Portal account") : helping ? qsTr("You help make Portal better") : qsTr("Portal collects no usage statistics")
             description: counting
                 ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal's admin can see them. You can turn them off or remove them in Settings, under Account.") + help
