@@ -26,6 +26,7 @@
 #include "ContentImageProvider.h"
 #include "crashfix/ModHold.h"
 #include "minecraft/InstanceReady.h"
+#include "updates/PackChange.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
 #include "launch/LaunchTask.h"
@@ -855,6 +856,8 @@ void InstanceItem::refreshDetails(bool force)
     (void)QtConcurrent::run([self, root, gameRoot, cached, force] {
         const Store::Details fresh = scan(root, gameRoot, cached, force);
         const bool searched = QFileInfo::exists(ModHold::journalOf(root));
+        // Changes of the whole pack that were never finished, and the oldest that could still be undone.
+        ::Updates::PackChange::clean(root);
         QMetaObject::invokeMethod(
             qApp,
             [self, fresh, searched] {

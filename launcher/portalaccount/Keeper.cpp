@@ -51,7 +51,8 @@ constexpr qint64 kFriendsFirst = 6000;
 constexpr qint64 kOwnerAfter = 2 * 60 * 1000;
 constexpr qint64 kOthersAfter = 10 * 60 * 1000;
 constexpr qint64 kDay = 24LL * 60 * 60 * 1000;
-// The last evening of somebody who isn't in it any more is for the others until they have it.
+// How long a world still lies in somebody's Google Drive after they left it or it ended. What lies there can be the only
+// copy of the last evening, so it never goes at once.
 constexpr qint64 kAfterLeaving = 30 * kDay;
 // The key can be on a PC that is only off. After this long its owner makes another.
 constexpr qint64 kKeyless = 7 * kDay;
@@ -562,9 +563,8 @@ void Keeper::gone(const QString& id, const QString& why)
     if (!one || one->over)
         return;
     hangUp(one);
-    // Over for everybody, it goes from this player's Google Drive too. Otherwise the others may still need it.
     if (m_shelf)
-        m_shelf->leave(id, why == QLatin1String("ended") ? 0 : nowMs() + kAfterLeaving);
+        m_shelf->leave(id, nowMs() + kAfterLeaving);
     const QString name = one->seen ? one->seen->name : QString();
     const bool mine = one->seen && one->seen->mine();
     const bool nothing = one->instanceId.isEmpty();
@@ -2341,6 +2341,11 @@ void Keeper::rename(const QString& world, const QString& name, const Told& then)
 
 void Keeper::end(const QString& world, const Told& then)
 {
+    // It becomes the owner's own world from what is on this PC, so the newest save has to be here first. Only when it lies in
+    // no Google Drive, nobody can be reached who has it and this PC has none of it at all, waiting would be for nothing.
+    if (const auto now = this->world(world); now && now->world.save && now->here.mark != now->world.save->mark
+                                             && (now->card.is != WorldCard::Is::Missing || now->card.sealed || now->here.number > 0))
+        return then(tr("The latest save of this world isn't on this PC yet."));
     say({ { QStringLiteral("t"), QStringLiteral("keep.end") }, { QStringLiteral("world"), world } }, [this, world, then](const Reply& reply) {
         plainly(then)(reply);
         if (!reply.ok)

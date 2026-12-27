@@ -1994,6 +1994,10 @@ set(LAUNCHER_SOURCES
     updates/UpdateScan.h
     updates/UpdateSwap.cpp
     updates/UpdateSwap.h
+    updates/PackChange.cpp
+    updates/PackChange.h
+    updates/PackChangeTask.cpp
+    updates/PackChangeTask.h
     ui/shell/ThemeShare.cpp
     ui/shell/ThemeShare.h
     ui/shell/UpdatesBackend.cpp
