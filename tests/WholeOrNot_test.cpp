@@ -223,7 +223,11 @@ class WholeOrNotTest : public QObject {
         const QString notes = WorldBackup::backupsRoot(m_root) + "/Home!/contents.json";
         QString error;
         QVERIFY(WorldBackup::backupOneWorld(m_root, world, WorldBackup::KeepAll, &error));
-        const auto kept = [this] { return WorldBackup::backupChangedWorlds(m_root, m_saves, 9).skipped == 1; };
+        // Windows dates files in steps of up to 16 ms: two backups in one step have no newest.
+        const auto kept = [this] {
+            QTest::qSleep(20);
+            return WorldBackup::backupChangedWorlds(m_root, m_saves, 9).skipped == 1;
+        };
         QVERIFY(kept());
         // The last file keeps being the newest, so only the size or the number says it.
         const auto putOld = [](const QString& path, const QByteArray& data) {
