@@ -771,9 +771,9 @@ Item {
             objectName: "instanceTabs"
             accent: page.tint
             fits: true
-            x: page.gutter - 12
+            x: page.gutter
             y: 4
-            width: parent.width - x - page.gutter
+            width: parent.width - 2 * page.gutter
             current: page.tab
             onPicked: key => page.openTab(key)
             tabs: [

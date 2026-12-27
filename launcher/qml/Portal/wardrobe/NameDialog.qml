@@ -1,7 +1,7 @@
 import QtQuick
 import Portal
 
-// Asks for one name: renaming a skin, naming an outfit, saving a copy.
+// Asks for one name: renaming a skin, saving a copy.
 Dialog {
     id: dialog
 

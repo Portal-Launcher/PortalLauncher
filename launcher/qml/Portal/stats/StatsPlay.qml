@@ -42,7 +42,9 @@ Column {
     spacing: gap
 
     InstancePanel {
+
         id: timePanel
+        framed: true
         objectName: "statsPlayTime"
         width: parent.width
         title: qsTr("Play time")
@@ -161,7 +163,9 @@ Column {
         spacing: section.gap
 
         InstancePanel {
+
             id: daysPanel
+            framed: true
             objectName: "statsDaysPlayed"
             width: section.wide ? Math.round((section.width - section.gap) * 0.6) : section.width
             height: section.wide ? Math.max(implicitHeight, whenPanel.implicitHeight) : implicitHeight
@@ -180,7 +184,9 @@ Column {
         }
 
         InstancePanel {
+
             id: whenPanel
+            framed: true
             objectName: "statsWhen"
             width: section.wide ? section.width - section.gap - Math.round((section.width - section.gap) * 0.6) : section.width
             height: section.wide ? Math.max(implicitHeight, daysPanel.implicitHeight) : implicitHeight

@@ -10,6 +10,7 @@ import "StatsWords.js" as Words
 // files carry are not a record of when they came, so they are not used.
 InstancePanel {
     id: life
+    framed: true
 
     property var instance: null
     // Stats.play(id) and Stats.life(id)

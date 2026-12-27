@@ -15,9 +15,9 @@ using namespace PortalSettings;
 namespace {
 
 // The panes in the order the page lists them (SettingsSections.js).
-const QStringList kPanes = { "SettingsPaneGeneral.qml", "SettingsPaneAppearance.qml", "SettingsPaneMinecraft.qml", "SettingsPanePerformance.qml",
-                             "SettingsPaneMods.qml",    "SettingsPaneFolders.qml",    "SettingsPaneNetwork.qml",   "SettingsPanePortal.qml",
-                             "SettingsPaneSync.qml",    "SettingsPaneStorage.qml",    "SettingsPanePrivacy.qml",   "SettingsPaneShortcuts.qml",
+const QStringList kPanes = { "SettingsPaneGeneral.qml",     "SettingsPaneAppearance.qml", "SettingsPaneShortcuts.qml", "SettingsPaneMinecraft.qml",
+                             "SettingsPanePerformance.qml", "SettingsPaneMods.qml",       "SettingsPaneFolders.qml",   "SettingsPaneStorage.qml",
+                             "SettingsPaneNetwork.qml",     "SettingsPanePortal.qml",     "SettingsPaneSync.qml",      "SettingsPanePrivacy.qml",
                              "SettingsPaneAbout.qml" };
 
 struct Row {

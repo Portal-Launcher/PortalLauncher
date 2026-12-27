@@ -112,7 +112,9 @@ class ReviewsBackend : public QObject {
     void pageChanged();
     // The player's answer is kept (or taken away).
     void written(const QVariantMap& review);
-    void removed();
+    void removed(const QVariantMap& review);
+    // Somebody pressed Edit on one of their reviews somewhere else: the form of that project opens with the draft in it.
+    void editAsked(const QString& key);
     void reported();
     // Something could not be done; `code` is the service's word for why, `message` the sentence to show.
     void refused(const QString& code, const QString& message);
@@ -128,6 +130,8 @@ class ReviewsBackend : public QObject {
         qint64 at = 0;
     };
 
+    // The player's own list has changed: asked for again, while what is known of it stays on the page.
+    void renewOwn(const QVariantMap& gone = {});
     void startOver();
     void othersMoved();
     void bump();

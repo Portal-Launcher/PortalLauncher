@@ -370,7 +370,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         LaunchController* controller = APPLICATION->launchQuietly(guard->instance(), offline || silent ? LaunchMode::Offline : LaunchMode::Normal, join, account,
                                                                   offlineName.isEmpty() && silent && account ? account->profileName() : offlineName, why);
         if (controller)
-            emit self->launchStarting(guard->instanceId(), account ? account->internalId() : QString(), offline || without);
+            emit self->launchStarting();
         if (controller && without && App::current())
             App::current()->toast(QStringLiteral("info"), tr("%1 starts without signing in").arg(guard->name()),
                                   silent ? tr("There is no internet right now. You can play your worlds, but servers may not let you in.")

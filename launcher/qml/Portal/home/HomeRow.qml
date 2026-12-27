@@ -14,6 +14,7 @@ Item {
     // A control inside the row that handles its own clicks.
     property Item inner: null
     readonly property bool hot: hover.hovered
+    readonly property bool down: tap.pressed
     default property alias content: slot.data
 
     signal activated()

@@ -70,12 +70,10 @@ Item {
     // The words end where whoever may stand furthest left begins.
     readonly property real wordsRoom: Math.max(200, (canJoin ? mineAt : friendAt) - 0.27 * tall - 28 - 8)
 
-    // What you would be wearing: the outfit tied to that pack if there is one, else what you wear now.
-    readonly property var outfit: instance !== null && Wardrobe.outfits.length > 0 ? Wardrobe.outfitForInstance(instance.instanceId) : null
-    readonly property var outfitSkin: outfit && Wardrobe.skins.length > 0 ? Wardrobe.skinById(outfit.skinId) : null
-    readonly property url mineFile: outfitSkin ? outfitSkin.file : Wardrobe.current.file
-    readonly property bool mineSlim: outfitSkin ? outfit.slim === true : Wardrobe.current.slim === true
-    readonly property var mineCape: Wardrobe.capes.length > 0 ? Wardrobe.capeById(outfitSkin ? outfit.capeId : Wardrobe.current.capeId) : null
+    // What you are wearing.
+    readonly property url mineFile: Wardrobe.current.file
+    readonly property bool mineSlim: Wardrobe.current.slim === true
+    readonly property var mineCape: Wardrobe.capes.length > 0 ? Wardrobe.capeById(Wardrobe.current.capeId) : null
 
     readonly property Item firstButton: join.visible ? join : find.visible ? find : inviteButton.visible ? inviteButton : more
     function focusFirst() {

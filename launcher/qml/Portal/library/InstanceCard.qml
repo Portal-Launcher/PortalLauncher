@@ -58,7 +58,8 @@ Item {
     readonly property LaunchState launch: LaunchState {
         instance: card.instance
     }
-    readonly property real coverHeight: Math.round(width * 9 / 16)
+    // Cards in one row may differ by a pixel in width; whoever lays them out gives them one height.
+    property real coverHeight: Math.round(width * 9 / 16)
     readonly property bool active: instance !== null && (instance.running || instance.launching)
     readonly property bool hasStatus: instance !== null && (instance.running || (instance.updateCount > 0 && !active) || instance.shareRole !== "" || instance.pinned || instance.needsAttention)
     // A fact the grid is put in order by, when that is not just when it was last played: "playtime",

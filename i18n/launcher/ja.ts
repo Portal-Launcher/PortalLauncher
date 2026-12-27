@@ -1693,6 +1693,17 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     </message>
 </context>
 <context>
+    <name>CapeCard</name>
+    <message>
+        <source>%1, on your account</source>
+        <translation>%1（アカウントにあり）</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>アカウントにあり</translation>
+    </message>
+</context>
+<context>
     <name>CapePicker</name>
     <message>
         <source>No cape</source>
@@ -1710,13 +1721,16 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <source>All %1 capes</source>
         <translation>%1個のマントすべて</translation>
     </message>
+</context>
+<context>
+    <name>CapeShelf</name>
     <message>
-        <source>All capes</source>
-        <translation>すべてのマント</translation>
+        <source>No cape</source>
+        <translation>マントなし</translation>
     </message>
     <message>
-        <source>Find among %1 capes</source>
-        <translation>%1個のマントから探す</translation>
+        <source>Filter capes</source>
+        <translation>マントを絞り込み</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -1724,17 +1738,31 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     </message>
     <message>
         <source>No cape is called &quot;%1&quot;</source>
-        <translation>「%1」というマントはありません</translation>
+        <translation>「%1」という名前のマントはありません</translation>
     </message>
     <message>
-        <source>On your account</source>
-        <translation>アカウントにあるもの</translation>
+        <source>Clear the filter</source>
+        <translation>絞り込みを解除</translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln capes</source>
-        <translation>
-            <numerusform>マント%Ln個</numerusform>
-        </translation>
+    <message>
+        <source>No capes on this account</source>
+        <translation>このアカウントにはマントがありません</translation>
+    </message>
+    <message>
+        <source>Sign in to see your capes</source>
+        <translation>マントを見るにはサインイン</translation>
+    </message>
+    <message>
+        <source>Minecraft gives capes away at events and on special days. Once your account has one, you can put it on here.</source>
+        <translation>Minecraftでは、イベントや特別な日にマントが配られます。アカウントにマントが追加されると、ここで着られます。</translation>
+    </message>
+    <message>
+        <source>Capes belong to your Minecraft account.</source>
+        <translation>マントはMinecraftアカウントに付属します。</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>サインイン</translation>
     </message>
 </context>
 <context>
@@ -14777,6 +14805,127 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>前回のプレイ以降、%1が%2を変更しました。「プレイ」を押すと先にダウンロードします（約%3）。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>Mod %Ln個</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>「プレイ」を押すと先に約%1をダウンロードします。</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>プレイ中</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>まだプレイしていません</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>プレイ：%1</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1、%3で%2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1、%2プレイ</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>%1がプレイ中</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>%1と%2がプレイ中</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>%1とほか%2人がプレイ中</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1に参加</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>%1で続ける</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln人がオンライン</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>最終プレイ：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>アップデート%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>自分が共有</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>自分に共有</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1を開く</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>Mod、ワールド、ログ、設定</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>開く：Mod、ワールド、ログ、設定</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1プレイ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>新しいスクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>
@@ -15247,10 +15396,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>offline</source>
         <translation>オフライン</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1、%2</translation>
     </message>
 </context>
 <context>
@@ -23850,6 +23995,10 @@ Reason:
         <translation>%1の起動構成はありません</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>すべて</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>最終プレイ</translation>
     </message>
@@ -29154,140 +29303,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>OutfitCard</name>
-    <message>
-        <source>%1 and %2 more</source>
-        <translation>%1ほか%2件</translation>
-    </message>
-    <message>
-        <source>Wear outfit %1</source>
-        <translation>コーデ「%1」を着る</translation>
-    </message>
-    <message>
-        <source>Worn when you launch %1</source>
-        <translation>%1の起動時に着用</translation>
-    </message>
-    <message>
-        <source>Skin was deleted</source>
-        <translation>スキンが削除されています</translation>
-    </message>
-    <message>
-        <source>Not tied to an instance</source>
-        <translation>起動構成に結び付いていません</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>その他</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitLaunchDialog</name>
-    <message>
-        <source>Wear %1 at launch</source>
-        <translation>起動時に「%1」を着る</translation>
-    </message>
-    <message>
-        <source>%1 instances</source>
-        <translation>%1個の起動構成</translation>
-    </message>
-    <message>
-        <source>Portal changes to this outfit when you launch one of these instances. You keep wearing it afterwards.</source>
-        <translation>これらの起動構成のどれかを起動すると、Portalがこのコーデに着替えます。その後も着たままになります。</translation>
-    </message>
-    <message>
-        <source>%1 is worn when you launch %2</source>
-        <translation>%2の起動時に「%1」を着用します</translation>
-    </message>
-    <message>
-        <source>Portal changes your skin before the game starts.</source>
-        <translation>ゲームが始まる前に、Portalがスキンを変更します。</translation>
-    </message>
-    <message>
-        <source>%1 is no longer tied to an instance</source>
-        <translation>「%1」は起動構成に結び付かなくなりました</translation>
-    </message>
-    <message>
-        <source>No instance chosen</source>
-        <translation>起動構成が選ばれていません</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>保存</translation>
-    </message>
-    <message>
-        <source>Filter instances</source>
-        <translation>起動構成を絞り込み</translation>
-    </message>
-    <message>
-        <source>Now %1</source>
-        <translation>現在：%1</translation>
-    </message>
-    <message>
-        <source>You have no instances yet. Create one in the Library first.</source>
-        <translation>起動構成がまだありません。先にライブラリで作成してください。</translation>
-    </message>
-    <message>
-        <source>No instance matches that.</source>
-        <translation>一致する起動構成はありません。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances</source>
-        <translation>
-            <numerusform>起動構成%Ln個</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>OutfitShelf</name>
-    <message>
-        <source>Outfits</source>
-        <translation>コーデ</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitSlot</name>
-    <message>
-        <source>No outfits yet</source>
-        <translation>コーデはまだありません</translation>
-    </message>
-    <message>
-        <source>No skin chosen</source>
-        <translation>スキンが選ばれていません</translation>
-    </message>
-    <message>
-        <source>Pick a skin first, then save it as an outfit.</source>
-        <translation>先にスキンを選んでから、コーデとして保存してください。</translation>
-    </message>
-    <message>
-        <source>Slim arms</source>
-        <translation>スリム</translation>
-    </message>
-    <message>
-        <source>Classic arms</source>
-        <translation>クラシック</translation>
-    </message>
-    <message>
-        <source>No cape</source>
-        <translation>マントなし</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>この見た目を保存</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape. Wear it with one click, or automatically when you launch an instance.</source>
-        <translation>コーデはスキンを腕のタイプやマントと一緒に保存します。ワンクリックで着替えることも、起動構成の起動時に自動で着用することもできます。</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape, so you can wear them all with one click.</source>
-        <translation>コーデはスキンを腕のタイプやマントと一緒に保存するので、ワンクリックでまとめて着替えられます。</translation>
-    </message>
-</context>
-<context>
     <name>PackChangeRow</name>
     <message>
         <source>Adds %1</source>
@@ -31128,8 +31143,40 @@ Are you sure?</source>
         <translation>%1：%2</translation>
     </message>
     <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
         <source>Show all %1</source>
         <translation>%1件をすべて表示</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>うまくいきませんでした</translation>
+    </message>
+    <message>
+        <source>Edit your review</source>
+        <translation>レビューを編集</translation>
+    </message>
+    <message>
+        <source>Remove your review</source>
+        <translation>レビューを削除</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>レビューを削除しますか？</translation>
+    </message>
+    <message>
+        <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
+        <translation>書いたレビューも削除されます。元に戻せません。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
     </message>
 </context>
 <context>
@@ -38148,18 +38195,6 @@ Are you sure?</source>
         <translation>「%1」を保存できませんでした</translation>
     </message>
     <message>
-        <source>For %1.</source>
-        <translation>%1用です。</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>そのスキンはもうクローゼットにありません。</translation>
-    </message>
-    <message>
-        <source>That cape is not on this account</source>
-        <translation>そのマントはこのアカウントにありません</translation>
-    </message>
-    <message>
         <source>Sign in with a Microsoft account first.</source>
         <translation>先にMicrosoftアカウントでサインインしてください。</translation>
     </message>
@@ -38168,32 +38203,8 @@ Are you sure?</source>
         <translation>そのスキンファイルを読み込めませんでした。</translation>
     </message>
     <message>
-        <source>Couldn&apos;t change to %1</source>
-        <translation>%1に着替えられませんでした</translation>
-    </message>
-    <message>
-        <source>Another skin was still being uploaded to your account.</source>
-        <translation>別のスキンをまだアカウントにアップロード中でした。</translation>
-    </message>
-    <message>
-        <source>%1 uses a different account than the Wardrobe.</source>
-        <translation>%1が使うアカウントは、クローゼットのアカウントと異なります。</translation>
-    </message>
-    <message>
-        <source>%1 will be used without it.</source>
-        <translation>%1はマントなしで着用します。</translation>
-    </message>
-    <message>
         <source>Starting</source>
         <translation>起動中</translation>
-    </message>
-    <message>
-        <source>%1 was not put on for %2</source>
-        <translation>%2に「%1」を着せられませんでした</translation>
-    </message>
-    <message>
-        <source>Wearing %1</source>
-        <translation>「%1」を着用中</translation>
     </message>
     <message>
         <source>Its picture is missing from the history folder.</source>
@@ -41265,14 +41276,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>この名前に変えた日：%1</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>表示</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation>隠す</translation>
-    </message>
-    <message>
         <source>Show %1</source>
         <translation>%1を表示</translation>
     </message>
@@ -41377,10 +41380,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>統計</translation>
-    </message>
-    <message>
-        <source>Top statistics</source>
-        <translation>主な統計</translation>
     </message>
     <message>
         <source>Last updated %1</source>
@@ -41966,6 +41965,14 @@ HTTPステータス：%2</translation>
         <translation>スキンは変更されませんでした</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>マント</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>エリトラ</translation>
+    </message>
+    <message>
         <source>Your current skin</source>
         <translation>自分の今のスキン</translation>
     </message>
@@ -41998,6 +42005,10 @@ HTTPステータス：%2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>コピーをクローゼットに保存します</translation>
+    </message>
+    <message>
+        <source>Open the wardrobe</source>
+        <translation>クローゼットを開く</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -54590,6 +54601,10 @@ Are you sure?</source>
         <translation>統計</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1人がオンライン</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>ピン留め済み</translation>
     </message>
@@ -54984,10 +54999,6 @@ Are you sure?</source>
         <translation>お気に入りに追加</translation>
     </message>
     <message>
-        <source>Save this skin to pick its arms and a cape.</source>
-        <translation>このスキンを保存すると、腕のタイプとマントを選べます。</translation>
-    </message>
-    <message>
         <source>Edit</source>
         <translation>編集</translation>
     </message>
@@ -55043,26 +55054,6 @@ Are you sure?</source>
     <message>
         <source>Sign in to pick a cape.</source>
         <translation>マントを選ぶにはサインインしてください。</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation>表示</translation>
-    </message>
-    <message>
-        <source>Hat</source>
-        <translation>帽子</translation>
-    </message>
-    <message>
-        <source>Jacket</source>
-        <translation>ジャケット</translation>
-    </message>
-    <message>
-        <source>Sleeves</source>
-        <translation>袖</translation>
-    </message>
-    <message>
-        <source>Trousers</source>
-        <translation>ズボン</translation>
     </message>
     <message>
         <source>Another skin change has to finish first</source>
@@ -56597,6 +56588,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>最長の連続記録</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>概要</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>ゲーム内</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>ワールドとサーバー</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -60368,10 +60371,6 @@ Are you sure?</source>
         <translation>先に64×64のPNG、そのリンク、またはプレイヤー名をコピーしてください。</translation>
     </message>
     <message>
-        <source>Sign in to wear outfits</source>
-        <translation>コーデを着るにはサインイン</translation>
-    </message>
-    <message>
         <source>Its picture was deleted from this PC.</source>
         <translation>画像をこのPCから削除しました。</translation>
     </message>
@@ -60444,14 +60443,6 @@ Are you sure?</source>
         <translation>%1をエクスポートしました</translation>
     </message>
     <message>
-        <source>The outfit could not be restored</source>
-        <translation>コーデを復元できませんでした</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>そのスキンはもうクローゼットにありません。</translation>
-    </message>
-    <message>
         <source>Photo copied</source>
         <translation>写真をコピーしました</translation>
     </message>
@@ -60478,10 +60469,6 @@ Are you sure?</source>
     <message>
         <source>Skins</source>
         <translation>スキン</translation>
-    </message>
-    <message>
-        <source>Outfits</source>
-        <translation>コーデ</translation>
     </message>
     <message>
         <source>History</source>
@@ -60540,6 +60527,14 @@ Are you sure?</source>
         <translation>着ているスキンを保存</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>マント</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>エリトラ</translation>
+    </message>
+    <message>
         <source>Look on this PC for skins worn before</source>
         <translation>以前着たスキンをこのPCから探す</translation>
     </message>
@@ -60554,18 +60549,6 @@ Are you sure?</source>
     <message>
         <source>Clear the history</source>
         <translation>履歴を消去</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>この見た目を保存</translation>
-    </message>
-    <message>
-        <source>Name this outfit</source>
-        <translation>コーデの名前</translation>
-    </message>
-    <message>
-        <source>Save outfit</source>
-        <translation>コーデを保存</translation>
     </message>
     <message>
         <source>Filter skins</source>
@@ -60684,28 +60667,8 @@ Are you sure?</source>
         <translation>複製</translation>
     </message>
     <message>
-        <source>Save as an outfit</source>
-        <translation>コーデとして保存</translation>
-    </message>
-    <message>
         <source>Export PNG</source>
         <translation>PNGをエクスポート</translation>
-    </message>
-    <message>
-        <source>Wear when an instance launches</source>
-        <translation>起動構成の起動時に着る</translation>
-    </message>
-    <message>
-        <source>Rename outfit</source>
-        <translation>コーデの名前を変更</translation>
-    </message>
-    <message>
-        <source>Deleted the outfit %1</source>
-        <translation>コーデ「%1」を削除しました</translation>
-    </message>
-    <message>
-        <source>Its skin is still in your wardrobe.</source>
-        <translation>スキンはクローゼットに残っています。</translation>
     </message>
     <message>
         <source>Delete %1?</source>
@@ -60740,6 +60703,10 @@ Are you sure?</source>
         <translation>
             <numerusform>スキン%Ln個を削除しました</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>マント</translation>
     </message>
     <message>
         <source>Show favorites only</source>
@@ -60800,10 +60767,6 @@ Are you sure?</source>
         <translation>貼り付けるスキンがありません</translation>
     </message>
     <message>
-        <source>You can still preview the outfit.</source>
-        <translation>コーデは引き続きプレビューできます。</translation>
-    </message>
-    <message>
         <source>You can still preview the skin.</source>
         <translation>スキンは引き続きプレビューできます。</translation>
     </message>
@@ -60827,10 +60790,6 @@ Are you sure?</source>
         <source>Couldn&apos;t change to %1</source>
         <translation>%1に着替えられませんでした</translation>
     </message>
-    <message>
-        <source>Save this skin, arm style and cape as an outfit</source>
-        <translation>このスキン、腕のタイプ、マントをコーデとして保存</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln skins picked</source>
         <translation>
@@ -60840,12 +60799,6 @@ Are you sure?</source>
     <message>
         <source>Skins saved by other launchers</source>
         <translation>ほかのランチャーに保存されているスキン</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln outfits use this skin and are deleted with it.</source>
-        <translation>
-            <numerusform>%Ln個のコーデがこのスキンを使っていて、一緒に削除されます。</numerusform>
-        </translation>
     </message>
     <message>
         <source>You have unsaved changes to this skin. They&apos;re lost if you leave now.</source>

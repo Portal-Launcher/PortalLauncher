@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "SettingsLayout.js" as Layout
+import "SettingsSections.js" as SettingsSections
 
 // Settings. This file is only the frame: the title, and a place-holder that
 // stands in while the real page (SettingsBody) is built in the background. The
@@ -19,6 +20,15 @@ FocusScope {
     property string query: ""
     // One row of that section, by the name its pane knows it under: the page stops there.
     property string row: ""
+
+    // Somebody asks for a section, one row of it, or a search: each time anew, also when it is the same as last time.
+    function open(args) {
+        section = args.section || ""
+        query = args.query || ""
+        row = args.row || ""
+        if (body.item)
+            body.item.takeAsked()
+    }
 
     // Scripted lab runs poke backend state through this. The launcher never sets it.
     property var labCommand: null
@@ -72,6 +82,8 @@ FocusScope {
         id: body
         anchors.fill: parent
         asynchronous: true
+        // It is built piece by piece in here, and its first pieces would show between the blocks below.
+        opacity: page.ready ? 1 : 0
         onLoaded: {
             item.navigate.connect(page.navigate)
             item.backRequested.connect(page.backRequested)
@@ -97,14 +109,19 @@ FocusScope {
             radius: Theme.radius
             color: Theme.raised
         }
+        // In the groups the list has them in.
         Repeater {
-            model: 10
+            id: names
+            readonly property var sections: SettingsSections.all().filter(s => s.key !== "performance" || Runtime.available === true)
+            readonly property var starts: sections.map((s, i) => i).filter(i => i > 0 && sections[i].group !== sections[i - 1].group)
+            readonly property var rows: Layout.railRows(Layout.railRoom(page.height), sections.length, starts.length)
+            model: sections.length
 
             Rectangle {
                 required property int index
 
-                x: Layout.gutter + 18
-                y: 136 + index * 34 + 11
+                x: Layout.gutter + 35
+                y: 136 + index * names.rows.height + names.starts.filter(first => index >= first).length * names.rows.gap + (names.rows.height - height) / 2
                 width: 70 + (index * 29) % 60
                 height: 12
                 radius: Theme.radiusSm

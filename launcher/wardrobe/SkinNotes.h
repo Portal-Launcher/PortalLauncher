@@ -11,7 +11,7 @@
 
 // Small things the wardrobe remembers about each saved skin: whether it is a
 // favourite and when it was last put on the account. Kept in a file of its own
-// beside the outfits, written a moment after a change. A file that cannot be
+// beside the wardrobe's other one, written a moment after a change. A file that cannot be
 // read is ignored: these are conveniences, and losing them loses no skin.
 namespace Wardrobe {
 

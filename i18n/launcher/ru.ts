@@ -1697,6 +1697,17 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>CapeCard</name>
+    <message>
+        <source>%1, on your account</source>
+        <translation>%1, в вашей учётной записи</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>В вашей учётной записи</translation>
+    </message>
+</context>
+<context>
     <name>CapePicker</name>
     <message>
         <source>No cape</source>
@@ -1714,13 +1725,16 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <source>All %1 capes</source>
         <translation>Все плащи (%1)</translation>
     </message>
+</context>
+<context>
+    <name>CapeShelf</name>
     <message>
-        <source>All capes</source>
-        <translation>Все плащи</translation>
+        <source>No cape</source>
+        <translation>Без плаща</translation>
     </message>
     <message>
-        <source>Find among %1 capes</source>
-        <translation>Найти среди плащей (%1)</translation>
+        <source>Filter capes</source>
+        <translation>Фильтр плащей</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -1728,19 +1742,31 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>No cape is called &quot;%1&quot;</source>
-        <translation>Нет плаща «%1»</translation>
+        <translation>Нет плаща с названием «%1»</translation>
     </message>
     <message>
-        <source>On your account</source>
-        <translation>В вашей учётной записи</translation>
+        <source>Clear the filter</source>
+        <translation>Сбросить фильтр</translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln capes</source>
-        <translation>
-            <numerusform>%Ln плащ</numerusform>
-            <numerusform>%Ln плаща</numerusform>
-            <numerusform>%Ln плащей</numerusform>
-        </translation>
+    <message>
+        <source>No capes on this account</source>
+        <translation>В этой учётной записи нет плащей</translation>
+    </message>
+    <message>
+        <source>Sign in to see your capes</source>
+        <translation>Войдите, чтобы увидеть свои плащи</translation>
+    </message>
+    <message>
+        <source>Minecraft gives capes away at events and on special days. Once your account has one, you can put it on here.</source>
+        <translation>Minecraft дарит плащи на мероприятиях и в особые дни. Когда в вашей учётной записи появится плащ, его можно будет надеть здесь.</translation>
+    </message>
+    <message>
+        <source>Capes belong to your Minecraft account.</source>
+        <translation>Плащи привязаны к вашей учётной записи Minecraft.</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Войти</translation>
     </message>
 </context>
 <context>
@@ -14925,6 +14951,135 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 ГБ</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 МБ</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>После вашей последней игры от %1 пришли изменения (%2). «Играть» сначала скачает их — примерно %3.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln мод</numerusform>
+            <numerusform>%Ln мода</numerusform>
+            <numerusform>%Ln модов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>«Играть» сначала скачает около %1.</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>Сейчас играет</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Ещё не запускался</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>Играли %1</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %2, мир: %3</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 в игре</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>Сейчас играет %1</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>Сейчас играют %1 и %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>Сейчас играют %1 и ещё %2</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Присоединиться к %1</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>Продолжить в %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln в сети</numerusform>
+            <numerusform>%Ln в сети</numerusform>
+            <numerusform>%Ln в сети</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Не в сети</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>Последняя игра: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln обновление</numerusform>
+            <numerusform>%Ln обновления</numerusform>
+            <numerusform>%Ln обновлений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>Вы поделились</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>С вами поделились</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Открыть %1</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>Моды, миры, журналы и настройки</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>Открыть: моды, миры, журналы и настройки</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 в игре</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln новый скриншот</numerusform>
+            <numerusform>%Ln новых скриншота</numerusform>
+            <numerusform>%Ln новых скриншотов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>
@@ -15397,10 +15552,6 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>offline</source>
         <translation>не в сети</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -24172,6 +24323,10 @@ Reason:
         <translation>Нет экземпляров на %1</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>Последняя игра</translation>
     </message>
@@ -29562,142 +29717,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>OutfitCard</name>
-    <message>
-        <source>%1 and %2 more</source>
-        <translation>%1 и ещё %2</translation>
-    </message>
-    <message>
-        <source>Wear outfit %1</source>
-        <translation>Надеть образ «%1»</translation>
-    </message>
-    <message>
-        <source>Worn when you launch %1</source>
-        <translation>Надевается при запуске %1</translation>
-    </message>
-    <message>
-        <source>Skin was deleted</source>
-        <translation>Скин удалён</translation>
-    </message>
-    <message>
-        <source>Not tied to an instance</source>
-        <translation>Не привязан к экземпляру</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>Ещё</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitLaunchDialog</name>
-    <message>
-        <source>Wear %1 at launch</source>
-        <translation>Надевать «%1» при запуске</translation>
-    </message>
-    <message>
-        <source>%1 instances</source>
-        <translation>Экземпляров: %1</translation>
-    </message>
-    <message>
-        <source>Portal changes to this outfit when you launch one of these instances. You keep wearing it afterwards.</source>
-        <translation>Portal наденет этот образ, когда вы запустите один из этих экземпляров. После игры он останется на вас.</translation>
-    </message>
-    <message>
-        <source>%1 is worn when you launch %2</source>
-        <translation>«%1» надевается при запуске %2</translation>
-    </message>
-    <message>
-        <source>Portal changes your skin before the game starts.</source>
-        <translation>Portal меняет ваш скин перед запуском игры.</translation>
-    </message>
-    <message>
-        <source>%1 is no longer tied to an instance</source>
-        <translation>«%1» больше не привязан к экземпляру</translation>
-    </message>
-    <message>
-        <source>No instance chosen</source>
-        <translation>Экземпляр не выбран</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Сохранить</translation>
-    </message>
-    <message>
-        <source>Filter instances</source>
-        <translation>Фильтр экземпляров</translation>
-    </message>
-    <message>
-        <source>Now %1</source>
-        <translation>Сейчас: %1</translation>
-    </message>
-    <message>
-        <source>You have no instances yet. Create one in the Library first.</source>
-        <translation>У вас пока нет экземпляров. Сначала создайте его в Библиотеке.</translation>
-    </message>
-    <message>
-        <source>No instance matches that.</source>
-        <translation>Подходящих экземпляров нет.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances</source>
-        <translation>
-            <numerusform>%Ln экземпляр</numerusform>
-            <numerusform>%Ln экземпляра</numerusform>
-            <numerusform>%Ln экземпляров</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>OutfitShelf</name>
-    <message>
-        <source>Outfits</source>
-        <translation>Образы</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitSlot</name>
-    <message>
-        <source>No outfits yet</source>
-        <translation>Образов пока нет</translation>
-    </message>
-    <message>
-        <source>No skin chosen</source>
-        <translation>Скин не выбран</translation>
-    </message>
-    <message>
-        <source>Pick a skin first, then save it as an outfit.</source>
-        <translation>Сначала выберите скин, затем сохраните его как образ.</translation>
-    </message>
-    <message>
-        <source>Slim arms</source>
-        <translation>Тонкая</translation>
-    </message>
-    <message>
-        <source>Classic arms</source>
-        <translation>Классическая</translation>
-    </message>
-    <message>
-        <source>No cape</source>
-        <translation>Без плаща</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>Сохранить этот вид</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape. Wear it with one click, or automatically when you launch an instance.</source>
-        <translation>Образ сохраняет скин вместе с моделью рук и плащом. Надевайте его в один клик или автоматически при запуске экземпляра.</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape, so you can wear them all with one click.</source>
-        <translation>Образ сохраняет скин вместе с моделью рук и плащом, так что всё надевается в один клик.</translation>
-    </message>
-</context>
-<context>
     <name>PackChangeRow</name>
     <message>
         <source>Adds %1</source>
@@ -31558,8 +31577,40 @@ Are you sure?</source>
         <translation>%1: %2</translation>
     </message>
     <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
         <source>Show all %1</source>
         <translation>Показать все (%1)</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Не получилось</translation>
+    </message>
+    <message>
+        <source>Edit your review</source>
+        <translation>Изменить свой отзыв</translation>
+    </message>
+    <message>
+        <source>Remove your review</source>
+        <translation>Удалить ваш отзыв</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>Удалить ваш отзыв?</translation>
+    </message>
+    <message>
+        <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
+        <translation>Удалится и отзыв, который вы написали. Это нельзя отменить.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
     </message>
 </context>
 <context>
@@ -38672,18 +38723,6 @@ Are you sure?</source>
         <translation>Не удалось сохранить «%1»</translation>
     </message>
     <message>
-        <source>For %1.</source>
-        <translation>Для «%1».</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>Его скина больше нет в вашем Гардеробе.</translation>
-    </message>
-    <message>
-        <source>That cape is not on this account</source>
-        <translation>Этого плаща нет у этой учётной записи</translation>
-    </message>
-    <message>
         <source>Sign in with a Microsoft account first.</source>
         <translation>Сначала войдите с учётной записью Microsoft.</translation>
     </message>
@@ -38692,32 +38731,8 @@ Are you sure?</source>
         <translation>Не удалось прочитать файл скина.</translation>
     </message>
     <message>
-        <source>Couldn&apos;t change to %1</source>
-        <translation>Не удалось надеть «%1»</translation>
-    </message>
-    <message>
-        <source>Another skin was still being uploaded to your account.</source>
-        <translation>Другой скин ещё загружался в вашу учётную запись.</translation>
-    </message>
-    <message>
-        <source>%1 uses a different account than the Wardrobe.</source>
-        <translation>В «%1» используется не та учётная запись, что в Гардеробе.</translation>
-    </message>
-    <message>
-        <source>%1 will be used without it.</source>
-        <translation>«%1» будет надет без него.</translation>
-    </message>
-    <message>
         <source>Starting</source>
         <translation>Запуск</translation>
-    </message>
-    <message>
-        <source>%1 was not put on for %2</source>
-        <translation>Не удалось надеть «%1» для «%2»</translation>
-    </message>
-    <message>
-        <source>Wearing %1</source>
-        <translation>Надет «%1»</translation>
     </message>
     <message>
         <source>Its picture is missing from the history folder.</source>
@@ -41827,14 +41842,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Взято это имя: %1</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>Показать</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation>Скрыть</translation>
-    </message>
-    <message>
         <source>Show %1</source>
         <translation>Показать %1</translation>
     </message>
@@ -41939,10 +41946,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>Статистика</translation>
-    </message>
-    <message>
-        <source>Top statistics</source>
-        <translation>Главная статистика</translation>
     </message>
     <message>
         <source>Last updated %1</source>
@@ -42528,6 +42531,14 @@ HTTP Status: %2</source>
         <translation>Скин не изменён</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>Плащ</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>Элитры</translation>
+    </message>
+    <message>
         <source>Your current skin</source>
         <translation>Ваш текущий скин</translation>
     </message>
@@ -42562,6 +42573,10 @@ HTTP Status: %2</source>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>Сохраняет копию в ваш гардероб</translation>
+    </message>
+    <message>
+        <source>Open the wardrobe</source>
+        <translation>Открыть гардероб</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -55338,6 +55353,10 @@ Are you sure?</source>
         <translation>Статистика</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 в сети</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>Закреплено</translation>
     </message>
@@ -55732,10 +55751,6 @@ Are you sure?</source>
         <translation>Добавить в избранное</translation>
     </message>
     <message>
-        <source>Save this skin to pick its arms and a cape.</source>
-        <translation>Сохраните этот скин, чтобы выбрать модель рук и плащ.</translation>
-    </message>
-    <message>
         <source>Edit</source>
         <translation>Изменить</translation>
     </message>
@@ -55791,26 +55806,6 @@ Are you sure?</source>
     <message>
         <source>Sign in to pick a cape.</source>
         <translation>Войдите, чтобы выбрать плащ.</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation>Показать</translation>
-    </message>
-    <message>
-        <source>Hat</source>
-        <translation>Головной убор</translation>
-    </message>
-    <message>
-        <source>Jacket</source>
-        <translation>Куртка</translation>
-    </message>
-    <message>
-        <source>Sleeves</source>
-        <translation>Рукава</translation>
-    </message>
-    <message>
-        <source>Trousers</source>
-        <translation>Штаны</translation>
     </message>
     <message>
         <source>Another skin change has to finish first</source>
@@ -57387,6 +57382,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>Ваша лучшая серия</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Обзор</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>В игре</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>Миры и серверы</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -61218,10 +61225,6 @@ Are you sure?</source>
         <translation>Сначала скопируйте PNG 64 × 64, ссылку на него или ник игрока.</translation>
     </message>
     <message>
-        <source>Sign in to wear outfits</source>
-        <translation>Войдите, чтобы надевать образы</translation>
-    </message>
-    <message>
         <source>Its picture was deleted from this PC.</source>
         <translation>Его картинка удалена с этого ПК.</translation>
     </message>
@@ -61294,14 +61297,6 @@ Are you sure?</source>
         <translation>Экспортировано: %1</translation>
     </message>
     <message>
-        <source>The outfit could not be restored</source>
-        <translation>Не удалось восстановить образ</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>Его скина больше нет в вашем Гардеробе.</translation>
-    </message>
-    <message>
         <source>Photo copied</source>
         <translation>Снимок скопирован</translation>
     </message>
@@ -61328,10 +61323,6 @@ Are you sure?</source>
     <message>
         <source>Skins</source>
         <translation>Скины</translation>
-    </message>
-    <message>
-        <source>Outfits</source>
-        <translation>Образы</translation>
     </message>
     <message>
         <source>History</source>
@@ -61390,6 +61381,14 @@ Are you sure?</source>
         <translation>Сохранить скин, который сейчас на мне</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>Плащ</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>Элитры</translation>
+    </message>
+    <message>
         <source>Look on this PC for skins worn before</source>
         <translation>Поискать на этом ПК скины, которые вы носили раньше</translation>
     </message>
@@ -61404,18 +61403,6 @@ Are you sure?</source>
     <message>
         <source>Clear the history</source>
         <translation>Очистить историю</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>Сохранить этот вид</translation>
-    </message>
-    <message>
-        <source>Name this outfit</source>
-        <translation>Назовите образ</translation>
-    </message>
-    <message>
-        <source>Save outfit</source>
-        <translation>Сохранить образ</translation>
     </message>
     <message>
         <source>Filter skins</source>
@@ -61534,28 +61521,8 @@ Are you sure?</source>
         <translation>Дублировать</translation>
     </message>
     <message>
-        <source>Save as an outfit</source>
-        <translation>Сохранить как образ</translation>
-    </message>
-    <message>
         <source>Export PNG</source>
         <translation>Экспорт PNG</translation>
-    </message>
-    <message>
-        <source>Wear when an instance launches</source>
-        <translation>Надевать при запуске экземпляра</translation>
-    </message>
-    <message>
-        <source>Rename outfit</source>
-        <translation>Переименовать образ</translation>
-    </message>
-    <message>
-        <source>Deleted the outfit %1</source>
-        <translation>Образ %1 удалён</translation>
-    </message>
-    <message>
-        <source>Its skin is still in your wardrobe.</source>
-        <translation>Его скин по-прежнему в гардеробе.</translation>
     </message>
     <message>
         <source>Delete %1?</source>
@@ -61592,6 +61559,10 @@ Are you sure?</source>
             <numerusform>Удалено %Ln скина</numerusform>
             <numerusform>Удалено %Ln скинов</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>Плащи</translation>
     </message>
     <message>
         <source>Show favorites only</source>
@@ -61654,10 +61625,6 @@ Are you sure?</source>
         <translation>Нет скина для вставки</translation>
     </message>
     <message>
-        <source>You can still preview the outfit.</source>
-        <translation>Образ всё равно можно посмотреть.</translation>
-    </message>
-    <message>
         <source>You can still preview the skin.</source>
         <translation>Скин всё равно можно посмотреть.</translation>
     </message>
@@ -61681,10 +61648,6 @@ Are you sure?</source>
         <source>Couldn&apos;t change to %1</source>
         <translation>Не удалось надеть «%1»</translation>
     </message>
-    <message>
-        <source>Save this skin, arm style and cape as an outfit</source>
-        <translation>Сохранить этот скин, модель рук и плащ как образ</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln skins picked</source>
         <translation>
@@ -61696,14 +61659,6 @@ Are you sure?</source>
     <message>
         <source>Skins saved by other launchers</source>
         <translation>Скины, сохранённые другими лаунчерами</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln outfits use this skin and are deleted with it.</source>
-        <translation>
-            <numerusform>%Ln образ использует этот скин и удалится вместе с ним.</numerusform>
-            <numerusform>%Ln образа используют этот скин и удалятся вместе с ним.</numerusform>
-            <numerusform>%Ln образов используют этот скин и удалятся вместе с ним.</numerusform>
-        </translation>
     </message>
     <message>
         <source>You have unsaved changes to this skin. They&apos;re lost if you leave now.</source>

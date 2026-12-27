@@ -13,10 +13,9 @@ Item {
         id: heading
         width: parent.width
         text: skeleton.title
-        role: "hero"
-        font.pixelSize: 46
+        role: "display"
         fontSizeMode: Text.HorizontalFit
-        minimumPixelSize: 28
+        minimumPixelSize: 24
         color: Theme.textDisabled
     }
 

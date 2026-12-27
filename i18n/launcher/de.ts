@@ -1695,6 +1695,17 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     </message>
 </context>
 <context>
+    <name>CapeCard</name>
+    <message>
+        <source>%1, on your account</source>
+        <translation>%1, in deinem Konto</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>In deinem Konto</translation>
+    </message>
+</context>
+<context>
     <name>CapePicker</name>
     <message>
         <source>No cape</source>
@@ -1712,13 +1723,16 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <source>All %1 capes</source>
         <translation>Alle %1 Umhänge</translation>
     </message>
+</context>
+<context>
+    <name>CapeShelf</name>
     <message>
-        <source>All capes</source>
-        <translation>Alle Umhänge</translation>
+        <source>No cape</source>
+        <translation>Kein Umhang</translation>
     </message>
     <message>
-        <source>Find among %1 capes</source>
-        <translation>In %1 Umhängen suchen</translation>
+        <source>Filter capes</source>
+        <translation>Umhänge filtern</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -1729,15 +1743,28 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>Kein Umhang heißt „%1“</translation>
     </message>
     <message>
-        <source>On your account</source>
-        <translation>In deinem Konto</translation>
+        <source>Clear the filter</source>
+        <translation>Filter leeren</translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln capes</source>
-        <translation>
-            <numerusform>%Ln Umhang</numerusform>
-            <numerusform>%Ln Umhänge</numerusform>
-        </translation>
+    <message>
+        <source>No capes on this account</source>
+        <translation>Keine Umhänge in diesem Konto</translation>
+    </message>
+    <message>
+        <source>Sign in to see your capes</source>
+        <translation>Melde dich an, um deine Umhänge zu sehen</translation>
+    </message>
+    <message>
+        <source>Minecraft gives capes away at events and on special days. Once your account has one, you can put it on here.</source>
+        <translation>Minecraft verschenkt Umhänge bei Events und an besonderen Tagen. Sobald dein Konto einen hat, kannst du ihn hier anlegen.</translation>
+    </message>
+    <message>
+        <source>Capes belong to your Minecraft account.</source>
+        <translation>Umhänge gehören zu deinem Minecraft-Konto.</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Anmelden</translation>
     </message>
 </context>
 <context>
@@ -14851,6 +14878,131 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>%1 hat %2 geändert, seit du gespielt hast. Spielen lädt sie zuerst herunter, etwa %3.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln Mod</numerusform>
+            <numerusform>%Ln Mods</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>Spielen lädt zuerst etwa %1 herunter.</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>Spielt gerade</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Noch nicht gespielt</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>Gespielt %1</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %2 in %3</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 gespielt</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>%1 spielt das gerade</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>%1 und %2 spielen das gerade</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>%1 und %2 weitere spielen das gerade</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1 beitreten</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>Weiter in %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln online</numerusform>
+            <numerusform>%Ln online</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>Zuletzt gespielt: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln Update</numerusform>
+            <numerusform>%Ln Updates</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>Von dir geteilt</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>Mit dir geteilt</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1 öffnen</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>Mods, Welten, Logs und Einstellungen</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>Öffnen: Mods, Welten, Logs und Einstellungen</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 gespielt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln neuer Screenshot</numerusform>
+            <numerusform>%Ln neue Screenshots</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mehr</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>
@@ -15322,10 +15474,6 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
     <message>
         <source>offline</source>
         <translation>offline</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -24011,6 +24159,10 @@ Grund:
         <translation>Keine Instanz nutzt %1</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>Zuletzt gespielt</translation>
     </message>
@@ -29358,141 +29510,6 @@ Bist du sicher?</translation>
     </message>
 </context>
 <context>
-    <name>OutfitCard</name>
-    <message>
-        <source>%1 and %2 more</source>
-        <translation>%1 und %2 weitere</translation>
-    </message>
-    <message>
-        <source>Wear outfit %1</source>
-        <translation>Outfit %1 anziehen</translation>
-    </message>
-    <message>
-        <source>Worn when you launch %1</source>
-        <translation>Wird beim Start von %1 angezogen</translation>
-    </message>
-    <message>
-        <source>Skin was deleted</source>
-        <translation>Skin wurde gelöscht</translation>
-    </message>
-    <message>
-        <source>Not tied to an instance</source>
-        <translation>An keine Instanz gebunden</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>Mehr</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitLaunchDialog</name>
-    <message>
-        <source>Wear %1 at launch</source>
-        <translation>%1 beim Start anziehen</translation>
-    </message>
-    <message>
-        <source>%1 instances</source>
-        <translation>%1 Instanzen</translation>
-    </message>
-    <message>
-        <source>Portal changes to this outfit when you launch one of these instances. You keep wearing it afterwards.</source>
-        <translation>Portal wechselt zu diesem Outfit, wenn du eine dieser Instanzen startest. Du trägst es danach weiter.</translation>
-    </message>
-    <message>
-        <source>%1 is worn when you launch %2</source>
-        <translation>%1 wird getragen, wenn du %2 startest</translation>
-    </message>
-    <message>
-        <source>Portal changes your skin before the game starts.</source>
-        <translation>Portal ändert deinen Skin, bevor das Spiel startet.</translation>
-    </message>
-    <message>
-        <source>%1 is no longer tied to an instance</source>
-        <translation>%1 ist an keine Instanz mehr gebunden</translation>
-    </message>
-    <message>
-        <source>No instance chosen</source>
-        <translation>Keine Instanz gewählt</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>Speichern</translation>
-    </message>
-    <message>
-        <source>Filter instances</source>
-        <translation>Instanzen filtern</translation>
-    </message>
-    <message>
-        <source>Now %1</source>
-        <translation>Jetzt %1</translation>
-    </message>
-    <message>
-        <source>You have no instances yet. Create one in the Library first.</source>
-        <translation>Du hast noch keine Instanzen. Erstelle zuerst eine in der Bibliothek.</translation>
-    </message>
-    <message>
-        <source>No instance matches that.</source>
-        <translation>Keine Instanz passt dazu.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances</source>
-        <translation>
-            <numerusform>%Ln Instanz</numerusform>
-            <numerusform>%Ln Instanzen</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>OutfitShelf</name>
-    <message>
-        <source>Outfits</source>
-        <translation>Outfits</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitSlot</name>
-    <message>
-        <source>No outfits yet</source>
-        <translation>Noch keine Outfits</translation>
-    </message>
-    <message>
-        <source>No skin chosen</source>
-        <translation>Kein Skin gewählt</translation>
-    </message>
-    <message>
-        <source>Pick a skin first, then save it as an outfit.</source>
-        <translation>Wähle zuerst einen Skin und speichere ihn dann als Outfit.</translation>
-    </message>
-    <message>
-        <source>Slim arms</source>
-        <translation>Schlank</translation>
-    </message>
-    <message>
-        <source>Classic arms</source>
-        <translation>Klassisch</translation>
-    </message>
-    <message>
-        <source>No cape</source>
-        <translation>Kein Umhang</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>Diesen Look speichern</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape. Wear it with one click, or automatically when you launch an instance.</source>
-        <translation>Ein Outfit speichert einen Skin mit Armform und Umhang. Zieh es mit einem Klick an oder automatisch, wenn du eine Instanz startest.</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape, so you can wear them all with one click.</source>
-        <translation>Ein Outfit speichert einen Skin mit Armform und Umhang, sodass du alles mit einem Klick anziehen kannst.</translation>
-    </message>
-</context>
-<context>
     <name>PackChangeRow</name>
     <message>
         <source>Adds %1</source>
@@ -31343,8 +31360,40 @@ Bist du sicher?</translation>
         <translation>%1: %2</translation>
     </message>
     <message>
+        <source>More</source>
+        <translation>Mehr</translation>
+    </message>
+    <message>
         <source>Show all %1</source>
         <translation>Alle %1 anzeigen</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Das hat nicht geklappt</translation>
+    </message>
+    <message>
+        <source>Edit your review</source>
+        <translation>Deine Bewertung bearbeiten</translation>
+    </message>
+    <message>
+        <source>Remove your review</source>
+        <translation>Deine Bewertung entfernen</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>Deine Bewertung entfernen?</translation>
+    </message>
+    <message>
+        <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
+        <translation>Das löscht auch die Bewertung, die du geschrieben hast. Das lässt sich nicht rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
     </message>
 </context>
 <context>
@@ -38410,18 +38459,6 @@ Bist du sicher?</translation>
         <translation>%1 wurde nicht gespeichert</translation>
     </message>
     <message>
-        <source>For %1.</source>
-        <translation>Für %1.</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>Sein Skin ist nicht mehr in deiner Garderobe.</translation>
-    </message>
-    <message>
-        <source>That cape is not on this account</source>
-        <translation>Dieser Umhang ist nicht auf diesem Konto</translation>
-    </message>
-    <message>
         <source>Sign in with a Microsoft account first.</source>
         <translation>Melde dich zuerst mit einem Microsoft-Konto an.</translation>
     </message>
@@ -38430,32 +38467,8 @@ Bist du sicher?</translation>
         <translation>Diese Skin-Datei konnte nicht gelesen werden.</translation>
     </message>
     <message>
-        <source>Couldn&apos;t change to %1</source>
-        <translation>Wechsel zu %1 hat nicht geklappt</translation>
-    </message>
-    <message>
-        <source>Another skin was still being uploaded to your account.</source>
-        <translation>Ein anderer Skin wurde noch in dein Konto hochgeladen.</translation>
-    </message>
-    <message>
-        <source>%1 uses a different account than the Wardrobe.</source>
-        <translation>%1 nutzt ein anderes Konto als die Garderobe.</translation>
-    </message>
-    <message>
-        <source>%1 will be used without it.</source>
-        <translation>%1 wird ohne es verwendet.</translation>
-    </message>
-    <message>
         <source>Starting</source>
         <translation>Wird gestartet</translation>
-    </message>
-    <message>
-        <source>%1 was not put on for %2</source>
-        <translation>%1 wurde für %2 nicht angezogen</translation>
-    </message>
-    <message>
-        <source>Wearing %1</source>
-        <translation>Trägt %1</translation>
     </message>
     <message>
         <source>Its picture is missing from the history folder.</source>
@@ -41546,14 +41559,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Zu diesem Namen gewechselt: %1</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>Anzeigen</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation>Ausblenden</translation>
-    </message>
-    <message>
         <source>Show %1</source>
         <translation>%1 anzeigen</translation>
     </message>
@@ -41658,10 +41663,6 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Statistics</source>
         <translation>Statistiken</translation>
-    </message>
-    <message>
-        <source>Top statistics</source>
-        <translation>Top-Statistiken</translation>
     </message>
     <message>
         <source>Last updated %1</source>
@@ -42247,6 +42248,14 @@ HTTP-Status: %2</translation>
         <translation>Der Skin wurde nicht geändert</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>Umhang</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>Elytren</translation>
+    </message>
+    <message>
         <source>Your current skin</source>
         <translation>Dein aktueller Skin</translation>
     </message>
@@ -42280,6 +42289,10 @@ HTTP-Status: %2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>Speichert eine Kopie in deiner Garderobe</translation>
+    </message>
+    <message>
+        <source>Open the wardrobe</source>
+        <translation>Garderobe öffnen</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -54964,6 +54977,10 @@ Bist du sicher?</numerusform>
         <translation>Statistiken</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 online</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>Angeheftet</translation>
     </message>
@@ -55358,10 +55375,6 @@ Bist du sicher?</numerusform>
         <translation>Zu Favoriten hinzufügen</translation>
     </message>
     <message>
-        <source>Save this skin to pick its arms and a cape.</source>
-        <translation>Speichere diesen Skin, um seine Armform und einen Umhang zu wählen.</translation>
-    </message>
-    <message>
         <source>Edit</source>
         <translation>Bearbeiten</translation>
     </message>
@@ -55417,26 +55430,6 @@ Bist du sicher?</numerusform>
     <message>
         <source>Sign in to pick a cape.</source>
         <translation>Melde dich an, um einen Umhang auszuwählen.</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation>Anzeigen</translation>
-    </message>
-    <message>
-        <source>Hat</source>
-        <translation>Hut</translation>
-    </message>
-    <message>
-        <source>Jacket</source>
-        <translation>Jacke</translation>
-    </message>
-    <message>
-        <source>Sleeves</source>
-        <translation>Ärmel</translation>
-    </message>
-    <message>
-        <source>Trousers</source>
-        <translation>Hose</translation>
     </message>
     <message>
         <source>Another skin change has to finish first</source>
@@ -56992,6 +56985,18 @@ Bist du sicher?</translation>
     <message>
         <source>Your best streak</source>
         <translation>Deine längste Serie</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Übersicht</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>Im Spiel</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>Welten und Server</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -60793,10 +60798,6 @@ Bist du sicher?</translation>
         <translation>Kopiere zuerst ein 64×64-PNG, einen Link dazu oder einen Spielernamen.</translation>
     </message>
     <message>
-        <source>Sign in to wear outfits</source>
-        <translation>Melde dich an, um Outfits zu tragen</translation>
-    </message>
-    <message>
         <source>Its picture was deleted from this PC.</source>
         <translation>Sein Bild wurde von diesem PC gelöscht.</translation>
     </message>
@@ -60869,14 +60870,6 @@ Bist du sicher?</translation>
         <translation>%1 exportiert</translation>
     </message>
     <message>
-        <source>The outfit could not be restored</source>
-        <translation>Das Outfit konnte nicht wiederhergestellt werden</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>Sein Skin ist nicht mehr in deiner Garderobe.</translation>
-    </message>
-    <message>
         <source>Photo copied</source>
         <translation>Foto kopiert</translation>
     </message>
@@ -60903,10 +60896,6 @@ Bist du sicher?</translation>
     <message>
         <source>Skins</source>
         <translation>Skins</translation>
-    </message>
-    <message>
-        <source>Outfits</source>
-        <translation>Outfits</translation>
     </message>
     <message>
         <source>History</source>
@@ -60965,6 +60954,14 @@ Bist du sicher?</translation>
         <translation>Den Skin speichern, den ich trage</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>Umhang</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>Elytren</translation>
+    </message>
+    <message>
         <source>Look on this PC for skins worn before</source>
         <translation>Auf diesem PC nach früher getragenen Skins suchen</translation>
     </message>
@@ -60979,18 +60976,6 @@ Bist du sicher?</translation>
     <message>
         <source>Clear the history</source>
         <translation>Verlauf leeren</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>Diesen Look speichern</translation>
-    </message>
-    <message>
-        <source>Name this outfit</source>
-        <translation>Outfit benennen</translation>
-    </message>
-    <message>
-        <source>Save outfit</source>
-        <translation>Outfit speichern</translation>
     </message>
     <message>
         <source>Filter skins</source>
@@ -61109,28 +61094,8 @@ Bist du sicher?</translation>
         <translation>Duplizieren</translation>
     </message>
     <message>
-        <source>Save as an outfit</source>
-        <translation>Als Outfit speichern</translation>
-    </message>
-    <message>
         <source>Export PNG</source>
         <translation>PNG exportieren</translation>
-    </message>
-    <message>
-        <source>Wear when an instance launches</source>
-        <translation>Beim Start einer Instanz tragen</translation>
-    </message>
-    <message>
-        <source>Rename outfit</source>
-        <translation>Outfit umbenennen</translation>
-    </message>
-    <message>
-        <source>Deleted the outfit %1</source>
-        <translation>Outfit %1 gelöscht</translation>
-    </message>
-    <message>
-        <source>Its skin is still in your wardrobe.</source>
-        <translation>Sein Skin ist noch in deiner Garderobe.</translation>
     </message>
     <message>
         <source>Delete %1?</source>
@@ -61166,6 +61131,10 @@ Bist du sicher?</translation>
             <numerusform>%Ln Skin gelöscht</numerusform>
             <numerusform>%Ln Skins gelöscht</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>Umhänge</translation>
     </message>
     <message>
         <source>Show favorites only</source>
@@ -61227,10 +61196,6 @@ Bist du sicher?</translation>
         <translation>Kein Skin zum Einfügen</translation>
     </message>
     <message>
-        <source>You can still preview the outfit.</source>
-        <translation>Du kannst dir das Outfit trotzdem in der Vorschau ansehen.</translation>
-    </message>
-    <message>
         <source>You can still preview the skin.</source>
         <translation>Du kannst dir den Skin trotzdem in der Vorschau ansehen.</translation>
     </message>
@@ -61254,10 +61219,6 @@ Bist du sicher?</translation>
         <source>Couldn&apos;t change to %1</source>
         <translation>Wechsel zu %1 hat nicht geklappt</translation>
     </message>
-    <message>
-        <source>Save this skin, arm style and cape as an outfit</source>
-        <translation>Diesen Skin mit Armform und Umhang als Outfit speichern</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln skins picked</source>
         <translation>
@@ -61268,13 +61229,6 @@ Bist du sicher?</translation>
     <message>
         <source>Skins saved by other launchers</source>
         <translation>Von anderen Launchern gespeicherte Skins</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln outfits use this skin and are deleted with it.</source>
-        <translation>
-            <numerusform>%Ln Outfit verwendet diesen Skin und wird mit ihm gelöscht.</numerusform>
-            <numerusform>%Ln Outfits verwenden diesen Skin und werden mit ihm gelöscht.</numerusform>
-        </translation>
     </message>
     <message>
         <source>You have unsaved changes to this skin. They&apos;re lost if you leave now.</source>

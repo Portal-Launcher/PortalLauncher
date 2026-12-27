@@ -84,6 +84,8 @@ Item {
     readonly property int wantedColumns: Math.max(1, Math.floor((usable + gap) / (minCard + gap)))
     property int gridColumns: 4
     readonly property real cardWidth: Math.floor((usable - (gridColumns - 1) * gap) / gridColumns)
+    // What whole pixels leave over goes to the first cards, one each, so a row ends where the header does.
+    readonly property int spare: Math.max(0, Math.floor(usable - (gridColumns - 1) * gap - gridColumns * cardWidth))
     readonly property real cardHeight: shownView === "compact" ? 64 : Math.round(cardWidth * 9 / 16) + 56
     readonly property bool filtering: lib.search.length > 0 || lib.filters.length > 0
     // A selection is being made: clicks pick instead of opening.
@@ -134,9 +136,34 @@ Item {
             return qsTr("No instance runs %1").arg(filterLabel(key, ""))
         return qsTr("No instance is on %1").arg(filterLabel(key, ""))
     }
-    // The active filters as chips, as many as fit beside the search field; the rest are counted.
-    property int activeShown: lib.filters.length
-    readonly property real activeRoom: width - gutter * 2 - countLabel.width - filterButton.width - clearButton.width - rightTools.width - 64
+    // The parts of a library most people want at once stand as tabs: only the ones that have something in them. The
+    // panel has them too, with the loaders and versions, for more than one at a time.
+    readonly property var tabKeys: ["pinned", "updates", "attention", "shared", "modded", "vanilla", "never"]
+    readonly property var tabList: {
+        const out = [{ key: "all", label: qsTr("All"), count: Library.loaded ? Library.count : undefined }]
+        for (const key of tabKeys) {
+            const facet = lib.facets.find(f => f.key === key)
+            // One that holds the whole library says what All says. The open one stays, also once its last instance
+            // has left it: the page under it says so.
+            if (lib.filters.indexOf(key) >= 0 || facet && facet.count < Library.count)
+                out.push({ key: key, label: flagWords[key], count: facet ? facet.count : 0 })
+        }
+        return out
+    }
+    readonly property string tabKey: {
+        // Modded and vanilla together are everything there is: no tab says that, so both stand as chips.
+        const both = lib.filters.indexOf("modded") >= 0 && lib.filters.indexOf("vanilla") >= 0
+        return lib.filters.find(f => tabKeys.indexOf(f) >= 0 && !(both && (f === "modded" || f === "vanilla"))) || "all"
+    }
+    function openTab(key) {
+        const others = lib.filters.filter(f => tabKeys.indexOf(f) < 0)
+        lib.filters = key === "all" ? others : [key].concat(others)
+    }
+
+    // The filters that are on beside the open tab, as chips under the tabs: as many as fit, the rest are counted.
+    readonly property var chipKeys: lib.filters.filter(f => f !== tabKey)
+    property int activeShown: chipKeys.length
+    readonly property real activeRoom: width - gutter * 2 - clearButton.width - 24
 
     function fitActive() {
         let used = 0
@@ -817,7 +844,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: page.empty ? 92 : page.shownView === "list" && lib.rowTotal > 0 ? 166 : 138
+        height: page.empty ? 92 : tabs.y + tabs.height + (tools.visible ? tools.height + 12 : 0) + (page.shownView === "list" && lib.rowTotal > 0 ? tools.visible ? 42 : 34 : 0)
         z: 2
 
         Rectangle {
@@ -854,14 +881,28 @@ Item {
             text: qsTr("Library")
             role: "display"
         }
+        // Only while it says something the tabs do not.
+        Label {
+            id: countLabel
+            visible: !page.empty && (!Library.loaded || lib.search.length > 0 || page.chipKeys.length > 0)
+            anchors.baseline: title.baseline
+            x: title.x + title.width + 14
+            width: Math.min(implicitWidth, search.x - x - 16)
+            // The count only. Hours summed over every instance were a figure to look at, not to
+            // act on; playtime is read per instance and on Home's week.
+            text: !Library.loaded ? page.loadingText : qsTr("%1 of %2").arg(lib.matchCount).arg(qsTr("%Ln instances", "", Library.count))
+            role: "meta"
+            tabular: true
+            color: Theme.textDim
+        }
         SearchField {
             id: search
             objectName: "librarySearch"
             visible: !page.empty
-            large: true
-            x: title.x + title.width + 22
-            y: 22
-            width: createButton.x - x - 14
+            anchors.right: createButton.left
+            anchors.rightMargin: 10
+            y: 25
+            width: Math.max(150, Math.min(320, Math.round(page.width * 0.26)))
             placeholderText: qsTr("Filter instances")
             // With nothing to move to the arrow stays here, so Esc still clears the text.
             Keys.onDownPressed: event => {
@@ -880,8 +921,7 @@ Item {
             objectName: "newInstanceButton"
             anchors.right: parent.right
             anchors.rightMargin: page.gutter
-            y: 23
-            size: "lg"
+            y: 25
             variant: Library.count === 0 ? "secondary" : "primary"
             iconName: "plus"
             text: qsTr("New instance")
@@ -920,49 +960,40 @@ Item {
             }
         }
 
-        Row {
-            id: tools
+        Rectangle {
+            visible: tabs.visible
+            x: page.gutter
+            y: tabs.y + tabs.height - 1
+            width: page.usable
+            height: 1
+            color: Theme.line
+        }
+        Tabs {
+            id: tabs
+            objectName: "libraryTabs"
             visible: !page.empty
             x: page.gutter
-            y: 86
-            height: Theme.controlHeight
+            y: 74
+            width: rightTools.x - x - 16
+            fits: true
+            ruled: false
+            tabs: page.tabList
+            current: page.tabKey
+            onPicked: key => page.openTab(key)
+        }
+
+        // The filters that are on, each with its own way off.
+        Row {
+            id: tools
+            visible: !page.empty && page.chipKeys.length > 0
+            x: page.gutter
+            y: tabs.y + tabs.height + 12
+            height: Theme.controlHeightSm
             spacing: 8
-
-            Label {
-                id: countLabel
-                anchors.verticalCenter: parent.verticalCenter
-                rightPadding: 8
-                // The count only. Hours summed over every instance were a figure to look at, not to
-                // act on; playtime is read per instance and on Home's week.
-                text: !Library.loaded ? page.loadingText : page.filtering ? qsTr("%1 of %2").arg(lib.matchCount).arg(qsTr("%Ln instances", "", Library.count))
-                                                                          : qsTr("%Ln instances", "", Library.count)
-                tabular: true
-                color: Theme.textMuted
-            }
-
-            // Every filter lives in one panel; what is on shows beside it, each with its own way off.
-            Button {
-                id: filterButton
-                objectName: "filterMenuButton"
-                anchors.verticalCenter: parent.verticalCenter
-                size: "sm"
-                variant: lib.filters.length > 0 ? "secondary" : "ghost"
-                iconName: "list-filter"
-                text: lib.filters.length > 0 ? qsTr("Filters %1").arg(lib.filters.length) : qsTr("Filters")
-                tip: qsTr("Filter by loader, game version and more")
-                onClicked: filterPanel.opened ? filterPanel.close() : filterPanel.open()
-
-                LibraryFilterPanel {
-                    id: filterPanel
-                    y: filterButton.height + 6
-                    view: lib
-                    label: (key, text) => page.filterLabel(key, text)
-                }
-            }
 
             Repeater {
                 id: activeRepeater
-                model: lib.filters
+                model: page.chipKeys
                 onItemAdded: Qt.callLater(page.fitActive)
                 onItemRemoved: Qt.callLater(page.fitActive)
 
@@ -989,9 +1020,9 @@ Item {
                 }
             }
             Label {
-                visible: lib.filters.length > page.activeShown
+                visible: page.chipKeys.length > page.activeShown
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("+%1").arg(lib.filters.length - page.activeShown)
+                text: qsTr("+%1").arg(page.chipKeys.length - page.activeShown)
                 role: "small"
                 tabular: true
                 color: Theme.textMuted
@@ -999,7 +1030,6 @@ Item {
             Button {
                 id: clearButton
                 objectName: "clearFilters"
-                visible: page.filtering
                 anchors.verticalCenter: parent.verticalCenter
                 size: "sm"
                 variant: "ghost"
@@ -1019,8 +1049,28 @@ Item {
             visible: !page.empty
             anchors.right: parent.right
             anchors.rightMargin: page.gutter
-            anchors.verticalCenter: tools.verticalCenter
-            spacing: 8
+            anchors.verticalCenter: tabs.verticalCenter
+            anchors.verticalCenterOffset: -2
+            spacing: 6
+
+            // Every filter lives in one panel; what is on shows under the tabs.
+            Button {
+                id: filterButton
+                objectName: "filterMenuButton"
+                anchors.verticalCenter: parent.verticalCenter
+                variant: page.chipKeys.length > 0 ? "secondary" : "ghost"
+                iconName: "list-filter"
+                text: page.chipKeys.length > 0 ? qsTr("Filters %1").arg(page.chipKeys.length) : page.width < 1000 ? "" : qsTr("Filters")
+                tip: qsTr("Filter by loader, game version and more")
+                onClicked: filterPanel.opened ? filterPanel.close() : filterPanel.open()
+
+                LibraryFilterPanel {
+                    id: filterPanel
+                    y: filterButton.height + 6
+                    view: lib
+                    label: (key, text) => page.filterLabel(key, text)
+                }
+            }
 
             Button {
                 id: sortButton
@@ -1161,7 +1211,8 @@ Item {
                     InstanceCard {
                         id: cardView
                         required property int index
-                        width: page.cardWidth
+                        width: page.cardWidth + (index < page.spare ? 1 : 0)
+                        coverHeight: Math.round(page.cardWidth * 9 / 16)
                         // The token is what says this row now holds other cards.
                         instance: { cardItem.token; return lib.cardAt(cardItem.index, index) }
                         selected: instance !== null && page.selected === instance
@@ -1210,7 +1261,7 @@ Item {
                     InstanceTile {
                         id: tileView
                         required property int index
-                        width: page.cardWidth
+                        width: page.cardWidth + (index < page.spare ? 1 : 0)
                         instance: { tileItem.token; return lib.cardAt(tileItem.index, index) }
                         selected: instance !== null && page.selected === instance
                         picked: { lib.selectionRevision; return instance !== null && lib.isSelected(instance) }
@@ -1296,7 +1347,7 @@ Item {
             return out
         }
         if (page.columned) {
-            const step = page.cardWidth + page.gap
+            const step = (page.usable + page.gap) / page.gridColumns
             const local = x - page.gutter
             out.column = Math.max(0, Math.min(page.gridColumns - 1, Math.floor(local / step)))
             out.onCard = local >= 0 && local - out.column * step <= page.cardWidth
@@ -1534,7 +1585,7 @@ Item {
         // Room for the first row's ring. A header and not a margin: coming back to the top counts it in.
         header: Item {
             width: 1
-            height: 6
+            height: page.shownView === "list" ? 6 : 20
         }
         // Room under the last row for the bar a selection brings up.
         bottomMargin: 28 + (bulk.shown ? 70 : 0)
