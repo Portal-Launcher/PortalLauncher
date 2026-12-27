@@ -385,8 +385,8 @@ Item {
         width: SettingsLayout.railWidth(skeleton.width)
         height: Theme.controlHeight
     }
-    // Four groups of three or four, as the list has them.
-    readonly property var railRows: SettingsLayout.railRows(height - 136 - (height >= 640 ? 150 : 112), 13, 3)
+    // In the groups the list has them in.
+    readonly property var railRows: SettingsLayout.railRows(height - 136 - (height >= 640 ? 150 : 112), 13, 4)
     Repeater {
         model: skeleton.page === "settings" ? 13 : 0
 
@@ -394,7 +394,7 @@ Item {
             required property int index
 
             x: SettingsLayout.gutter + 35
-            y: 136 + index * skeleton.railRows.height + [4, 7, 10].filter(first => index >= first).length * skeleton.railRows.gap + (skeleton.railRows.height - height) / 2
+            y: 136 + index * skeleton.railRows.height + [4, 6, 9, 12].filter(first => index >= first).length * skeleton.railRows.gap + (skeleton.railRows.height - height) / 2
             width: 70 + (index * 29) % 60
             height: 12
             radius: Theme.radiusSm
