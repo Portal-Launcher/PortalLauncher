@@ -188,7 +188,11 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_INVOKABLE void mark(const QString& name);
     Q_INVOKABLE QVariantMap projectMarks() const { return m_marks; }
 
-    Q_INVOKABLE QVariantMap status(const QString& projectId, const QString& instanceId);
+    // A project can be a mod and a data pack at once. `as` is which of them is meant, for a card that knows; without it, it is
+    // what the project was last opened or installed as.
+    Q_INVOKABLE QVariantMap status(const QString& projectId, const QString& instanceId, const QString& as = {});
+    // The player picked it as what this row says: from here on that is what it is.
+    Q_INVOKABLE void takeAs(const QVariantMap& hit);
     Q_INVOKABLE QVariantList installedIn(const QString& projectId);
     // How many of these are in an instance, or are the pack of one.
     Q_INVOKABLE int held(const QStringList& keys);
@@ -215,9 +219,13 @@ class Discover : public QObject, public Discovery::Prompts {
 
     // `world` is the folder of the world a data pack goes into; the one played last without it.
     Q_INVOKABLE QObject* install(const QString& projectId, const QString& instanceId, const QString& versionId, const QString& from = {}, const QString& world = {});
-    // Where data packs can go in this instance: its worlds, the one played last first, as { folder, name, has }. With a
-    // folder for all worlds set up, that comes first, with an empty `folder`. `has` is whether this project is there.
-    Q_INVOKABLE QVariantList worldsOf(const QString& instanceId, const QString& projectId = {});
+    // Where data packs can go in this instance: its worlds, the one played last first, as { folder, name, has, installed,
+    // latest, same }. With a folder for all worlds set up, that comes first, with an empty `folder`. `has` is whether this
+    // project is there and `installed` its version; `latest` is the one it would get, the version asked for or the newest
+    // that fits. With `same` there is nothing to do.
+    Q_INVOKABLE QVariantList worldsOf(const QString& instanceId, const QString& projectId = {}, const QString& versionId = {});
+    // Whether the folders of an instance have been read, its worlds with them. They are, if not: `revision` says when.
+    Q_INVOKABLE bool contentReady(const QString& instanceId);
     Q_INVOKABLE void skipFile(QObject* job, const QString& fileId);
     Q_INVOKABLE void rescan(QObject* job);
     Q_INVOKABLE void cancel(QObject* job);
@@ -266,10 +274,10 @@ class Discover : public QObject, public Discovery::Prompts {
 
     // For Favorites (FavoritesDiscover.cpp): takes in what was saved of a project not seen this
     // session, without writing over what Discover knows; whether an instance has a mod that loads
-    // shader packs; whether its files have been read; and many projects into one instance as one job.
+    // shader packs; reading what every instance has a record of; and many projects into one instance as one job.
     void know(const QVariantMap& hit);
     bool loadsShaders(const QString& instanceId);
-    bool contentReady(const QString& instanceId);
+    void ensureAllContent();
     // For the front page (StorefrontBackend.cpp): the Modrinth mods an instance has, by ID.
     QStringList modsOf(const QString& instanceId) const;
     // For reviews (ReviewsBackend.cpp): a project's own ID, also when it was opened by the word in its address and its
@@ -280,7 +288,7 @@ class Discover : public QObject, public Discovery::Prompts {
     // How many of these projects an instance has.
     int heldIn(const QString& instanceId, const QStringList& keys);
     // Whether a project has something for an instance, as far as its row says.
-    bool fits(const QString& key, const InstanceItem* item) const { return fitFor(key, item).ok; }
+    bool fits(const QString& key, const InstanceItem* item, const QString& as = {}) const { return fitFor(key, item, as).ok; }
 
     // Answers for a modpack install that would otherwise open a window (Discovery::Prompts).
     bool updateExisting(const QString& versionText) override;
@@ -443,7 +451,7 @@ class Discover : public QObject, public Discovery::Prompts {
     void publishOpen(int what);
     void keptChanged();
     Discovery::ProjectCache keptProjects() const;
-    Discovery::VersionScope scopeFor(const QString& key, const InstanceItem* item) const;
+    Discovery::VersionScope scopeFor(const QString& key, const InstanceItem* item, const QString& as = {}) const;
     QStringList namesNeeded(const ProjectData& data) const;
     QString typeOf(const QString& key) const;
     QString titleOf(const QString& key) const;
@@ -457,7 +465,6 @@ class Discover : public QObject, public Discovery::Prompts {
     // Reads the instance's folders anew, then goes on with `done`.
     void whenRead(const QString& instanceId, std::function<void()> done);
     void contentRead(const QString& instanceId);
-    void ensureAllContent();
     void lookupUnknown(const QString& instanceId, const QList<Discovery::UnknownFile>& files);
     bool hides(const QVariantMap& row) const;
     void hideNowInstalled();
@@ -471,8 +478,8 @@ class Discover : public QObject, public Discovery::Prompts {
     QString worldFor(const InstanceItem* item, const QString& world);
     QString worldName(const QString& instanceId, const QString& world);
     InstanceItem* packInstance(const QString& key) const;
-    Discovery::Fit fitFor(const QString& key, const InstanceItem* item) const;
-    QPair<QString, QString> latestFor(const QString& key, const QString& instanceId, const InstanceItem* item) const;
+    Discovery::Fit fitFor(const QString& key, const InstanceItem* item, const QString& as = {}) const;
+    QPair<QString, QString> latestFor(const QString& key, const QString& instanceId, const InstanceItem* item, const QString& as = {}) const;
     void bump();
 
     // the queue

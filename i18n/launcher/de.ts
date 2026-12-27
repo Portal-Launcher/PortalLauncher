@@ -3701,6 +3701,10 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>Eine Minecraft-Kopie mit eigener Version, eigenen Mods und Welten.</translation>
     </message>
     <message>
+        <source>%1 goes into it as soon as it is made.</source>
+        <translation>„%1“ kommt hinein, sobald die Instanz erstellt ist.</translation>
+    </message>
+    <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>Gerade wird eine andere Instanz erstellt. Versuch es noch einmal, wenn sie fertig ist.</translation>
     </message>
@@ -5335,12 +5339,20 @@ Bist du sicher?</numerusform>
         <source>Doesn&apos;t work with any of your instances</source>
         <translation>Funktioniert mit keiner deiner Instanzen</translation>
     </message>
+    <message>
+        <source>Which world in %1?</source>
+        <translation>Welche Welt in %1?</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>Funktioniert mit %Ln Instanz</numerusform>
             <numerusform>Funktioniert mit %Ln Instanzen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
     </message>
     <message>
         <source>Not compatible</source>
@@ -5359,6 +5371,14 @@ Bist du sicher?</numerusform>
         <translation>Installieren</translation>
     </message>
     <message>
+        <source>Worlds</source>
+        <translation>Welten</translation>
+    </message>
+    <message>
+        <source>Already there</source>
+        <translation>Schon vorhanden</translation>
+    </message>
+    <message>
         <source>No instances yet</source>
         <translation>Noch keine Instanzen</translation>
     </message>
@@ -5369,6 +5389,10 @@ Bist du sicher?</numerusform>
     <message>
         <source>Create an instance first.</source>
         <translation>Erstelle zuerst eine Instanz.</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>Instanz erstellen</translation>
     </message>
 </context>
 <context>
@@ -6698,6 +6722,10 @@ Bist du sicher?</numerusform>
         <translation>Die Zielinstanz ist nicht mehr in der Bibliothek.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>Die Zielwelt gibt es nicht mehr.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>Der Ordner %1 konnte nicht erstellt werden.</translation>
     </message>
@@ -6813,6 +6841,10 @@ Bist du sicher?</numerusform>
         <translation>Mehr als 280 Mods mit neuen Bossen, Dungeons und Quests</translation>
     </message>
     <message>
+        <source>A longer early game with bronze and steel, and no villagers</source>
+        <translation>Ein längerer Spielbeginn mit Bronze und Stahl, ohne Dorfbewohner</translation>
+    </message>
+    <message>
         <source>Create modpacks</source>
         <translation>Create-Modpakete</translation>
     </message>
@@ -6905,14 +6937,6 @@ Bist du sicher?</numerusform>
         <translation>Du kannst es später entfernen und in deiner Welt weiterspielen</translation>
     </message>
     <message>
-        <source>A new take on survival, built with custom mods</source>
-        <translation>Überleben neu gedacht, mit eigens entwickelten Mods</translation>
-    </message>
-    <message>
-        <source>Hundreds of mods reworked to feel like one game</source>
-        <translation>Hunderte Mods, so angepasst, dass sie wie ein Spiel wirken</translation>
-    </message>
-    <message>
         <source>New Minecraft that looks like the old beta</source>
         <translation>Neues Minecraft, das wie die alte Beta aussieht</translation>
     </message>
@@ -7001,10 +7025,6 @@ Bist du sicher?</numerusform>
         <translation>Normales Minecraft, das schneller läuft.</translation>
     </message>
     <message>
-        <source>Fast, with better graphics and OptiFine-style features</source>
-        <translation>Schnell, mit besserer Grafik und Funktionen wie in OptiFine</translation>
-    </message>
-    <message>
         <source>More FPS and a few useful extras</source>
         <translation>Mehr FPS und ein paar nützliche Extras</translation>
     </message>
@@ -7015,10 +7035,6 @@ Bist du sicher?</numerusform>
     <message>
         <source>A replacement for OptiFine with shaders, zoom and capes</source>
         <translation>Ein Ersatz für OptiFine mit Shadern, Zoom und Umhängen</translation>
-    </message>
-    <message>
-        <source>Fast, with shaders, zoom and connected textures</source>
-        <translation>Schnell, mit Shadern, Zoom und verbundenen Texturen</translation>
     </message>
     <message>
         <source>Christmas modpacks</source>
@@ -7079,10 +7095,6 @@ Bist du sicher?</numerusform>
     <message>
         <source>Better world generation</source>
         <translation>Bessere Weltgenerierung</translation>
-    </message>
-    <message>
-        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
-        <translation>Neue Landschaften, Dörfer und Ruinen zum Erkunden. Für NeoForge 1.21.1.</translation>
     </message>
     <message>
         <source>Almost 100 new biomes made with vanilla blocks</source>
@@ -7525,10 +7537,6 @@ Bist du sicher?</numerusform>
         <translation>Nützliche Mods für jeden Tag</translation>
     </message>
     <message>
-        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
-        <translation>Karten, Rezepte und schnelleres Sortieren für jede Welt. Für NeoForge 1.21.1.</translation>
-    </message>
-    <message>
         <source>Look up the recipe for anything</source>
         <translation>Schlag das Rezept für alles nach</translation>
     </message>
@@ -7573,10 +7581,6 @@ Bist du sicher?</numerusform>
         <translation>Mods für mehr FPS</translation>
     </message>
     <message>
-        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
-        <translation>Damit läuft jede Instanz besser. Für NeoForge 1.21.1.</translation>
-    </message>
-    <message>
         <source>Draws the world much faster</source>
         <translation>Zeichnet die Welt viel schneller</translation>
     </message>
@@ -7607,10 +7611,6 @@ Bist du sicher?</numerusform>
     <message>
         <source>Many small speedups that add up</source>
         <translation>Viele kleine Beschleunigungen, die sich summieren</translation>
-    </message>
-    <message>
-        <source>Slows the game down while you&apos;re in another window</source>
-        <translation>Bremst das Spiel, während du in einem anderen Fenster bist</translation>
     </message>
     <message>
         <source>Joins XP orbs together so they don&apos;t cause lag</source>
@@ -7665,12 +7665,12 @@ Bist du sicher?</numerusform>
         <translation>Sieh beim Rudern, was du in der Hand hältst</translation>
     </message>
     <message>
-        <source>Hidden gems</source>
-        <translation>Geheimtipps</translation>
-    </message>
-    <message>
         <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
         <translation>Gute Mods, die noch kaum jemand kennt. Für NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Small mods worth trying</source>
+        <translation>Kleine Mods, die sich lohnen</translation>
     </message>
     <message>
         <source>Run your own cafe or restaurant</source>
@@ -7711,6 +7711,110 @@ Bist du sicher?</numerusform>
     <message>
         <source>High-five your friends. The strongest ones break blocks</source>
         <translation>Gib deinen Freunden High Fives. Die stärksten zerbrechen Blöcke</translation>
+    </message>
+    <message>
+        <source>Cobblemon and its add-ons</source>
+        <translation>Cobblemon und seine Add-ons</translation>
+    </message>
+    <message>
+        <source>Catch Pokémon, then add raids, breeding and more trainers. For Minecraft 1.21.1.</source>
+        <translation>Fang Pokémon, dazu kommen Raids, Zucht und mehr Trainer. Für Minecraft 1.21.1.</translation>
+    </message>
+    <message>
+        <source>The mod itself: over 800 Pokémon to catch and battle</source>
+        <translation>Der Mod selbst: über 800 Pokémon zum Fangen und Kämpfen</translation>
+    </message>
+    <message>
+        <source>Adds more than 90 Mega Evolutions, and Z-Moves</source>
+        <translation>Bringt mehr als 90 Mega-Entwicklungen und Z-Attacken</translation>
+    </message>
+    <message>
+        <source>Tells you which Pokémon can appear where you are</source>
+        <translation>Zeigt dir, welche Pokémon dort auftauchen können, wo du bist</translation>
+    </message>
+    <message>
+        <source>More than 1,500 trainers to battle around the world</source>
+        <translation>Mehr als 1.500 Trainer in der ganzen Welt zum Herausfordern</translation>
+    </message>
+    <message>
+        <source>Breed Pokémon in a pasture and wait for an egg</source>
+        <translation>Züchte Pokémon auf einer Weide und warte auf ein Ei</translation>
+    </message>
+    <message>
+        <source>Furniture for every room, with Pokémon chairs and statues</source>
+        <translation>Möbel für jedes Zimmer, mit Pokémon-Stühlen und -Statuen</translation>
+    </message>
+    <message>
+        <source>Look for legendary Pokémon instead of waiting for them</source>
+        <translation>Such nach legendären Pokémon, statt auf sie zu warten</translation>
+    </message>
+    <message>
+        <source>Fight strong raid Pokémon together with your friends</source>
+        <translation>Bekämpfe starke Raid-Pokémon zusammen mit deinen Freunden</translation>
+    </message>
+    <message>
+        <source>Wild Pokémon fight back or run, and yours defend you</source>
+        <translation>Wilde Pokémon wehren sich oder fliehen, und deine verteidigen dich</translation>
+    </message>
+    <message>
+        <source>Earn money in battles and spend it at merchants</source>
+        <translation>Verdiene in Kämpfen Geld und gib es bei Händlern aus</translation>
+    </message>
+    <message>
+        <source>Your team also gets XP when you catch a Pokémon</source>
+        <translation>Dein Team bekommt auch EP, wenn du ein Pokémon fängst</translation>
+    </message>
+    <message>
+        <source>Better animations and visuals</source>
+        <translation>Schönere Animationen und Effekte</translation>
+    </message>
+    <message>
+        <source>Better movement and small effects for players, mobs and blocks.</source>
+        <translation>Schönere Bewegungen und kleine Effekte für Spieler, Mobs und Blöcke.</translation>
+    </message>
+    <message>
+        <source>See players eat, drink and read their maps</source>
+        <translation>Sieh, wie Spieler essen, trinken und ihre Karten lesen</translation>
+    </message>
+    <message>
+        <source>Gives hats and jackets on player skins real depth</source>
+        <translation>Gibt Hüten und Jacken auf Skins echte Tiefe</translation>
+    </message>
+    <message>
+        <source>Blocks crumble into pieces, and mobs fall like ragdolls</source>
+        <translation>Blöcke zerfallen in Stücke, und Mobs fallen um wie Stoffpuppen</translation>
+    </message>
+    <message>
+        <source>See your own body when you look down</source>
+        <translation>Sieh deinen eigenen Körper, wenn du nach unten schaust</translation>
+    </message>
+    <message>
+        <source>A torch in your hand lights up the dark</source>
+        <translation>Eine Fackel in deiner Hand erhellt die Dunkelheit</translation>
+    </message>
+    <message>
+        <source>Capes that bend and sway as you move</source>
+        <translation>Umhänge, die wehen und schwingen, wenn du dich bewegst</translation>
+    </message>
+    <message>
+        <source>Doors, levers and lanterns move smoothly</source>
+        <translation>Türen, Hebel und Laternen bewegen sich flüssig</translation>
+    </message>
+    <message>
+        <source>Zombies and other mobs dig out of the ground</source>
+        <translation>Zombies und andere Mobs graben sich aus dem Boden</translation>
+    </message>
+    <message>
+        <source>The camera tilts as you run, turn and jump</source>
+        <translation>Die Kamera neigt sich, wenn du läufst, dich drehst und springst</translation>
+    </message>
+    <message>
+        <source>Shows what lies on a crafting table, and keeps it there</source>
+        <translation>Zeigt, was auf einer Werkbank liegt, und lässt es dort liegen</translation>
+    </message>
+    <message>
+        <source>Small particles around items in your inventory</source>
+        <translation>Kleine Partikel um Gegenstände in deinem Inventar</translation>
     </message>
     <message>
         <source>Christmas mods</source>
@@ -7975,6 +8079,158 @@ Bist du sicher?</numerusform>
     <message>
         <source>Old beta Minecraft, but eerie</source>
         <translation>Die alte Minecraft-Beta, nur unheimlich</translation>
+    </message>
+    <message>
+        <source>Shaders close to vanilla</source>
+        <translation>Shader nah an Vanilla</translation>
+    </message>
+    <message>
+        <source>Better light and shadows, and it still looks like Minecraft. Use one at a time.</source>
+        <translation>Schöneres Licht, schönere Schatten, und es sieht immer noch nach Minecraft aus. Nutze immer nur einen.</translation>
+    </message>
+    <message>
+        <source>Made to look like Vibrant Visuals from Bedrock</source>
+        <translation>Soll aussehen wie Vibrant Visuals aus Bedrock</translation>
+    </message>
+    <message>
+        <source>Very light, and made for newer graphics cards</source>
+        <translation>Sehr sparsam und für neuere Grafikkarten gemacht</translation>
+    </message>
+    <message>
+        <source>Colored shadows and waving leaves without much FPS loss</source>
+        <translation>Farbige Schatten und wehendes Laub, ohne viele FPS zu kosten</translation>
+    </message>
+    <message>
+        <source>Soft shadows and thick vanilla-style clouds, up to 1.21.4</source>
+        <translation>Weiche Schatten und dichte Wolken im Vanilla-Stil, bis 1.21.4</translation>
+    </message>
+    <message>
+        <source>Turn on shadows and colored light as you like, up to 1.21.4</source>
+        <translation>Schalte Schatten und farbiges Licht nach Belieben ein, bis 1.21.4</translation>
+    </message>
+    <message>
+        <source>Super Duper Vanilla with more settings</source>
+        <translation>Super Duper Vanilla mit mehr Einstellungen</translation>
+    </message>
+    <message>
+        <source>Colored light and patches of drifting fog</source>
+        <translation>Farbiges Licht und ziehende Nebelschwaden</translation>
+    </message>
+    <message>
+        <source>Shaders for Distant Horizons</source>
+        <translation>Shader für Distant Horizons</translation>
+    </message>
+    <message>
+        <source>These also work on the far land that Distant Horizons shows. Use one at a time.</source>
+        <translation>Sie wirken auch auf das ferne Land, das Distant Horizons zeigt. Nutze immer nur einen.</translation>
+    </message>
+    <message>
+        <source>Detailed clouds and a different sky every day</source>
+        <translation>Detaillierte Wolken und jeden Tag ein anderer Himmel</translation>
+    </message>
+    <message>
+        <source>Vanilla, cartoon or fantasy style, and fast on low settings</source>
+        <translation>Vanilla-, Cartoon- oder Fantasy-Stil, schnell auf niedrigen Einstellungen</translation>
+    </message>
+    <message>
+        <source>Close to vanilla, and you can turn each effect off</source>
+        <translation>Nah an Vanilla, und jeder Effekt lässt sich ausschalten</translation>
+    </message>
+    <message>
+        <source>Gives the far land shadows too</source>
+        <translation>Gibt auch dem fernen Land Schatten</translation>
+    </message>
+    <message>
+        <source>Can show ocean past the edge of your view</source>
+        <translation>Kann auch jenseits deiner Sichtweite Ozean zeigen</translation>
+    </message>
+    <message>
+        <source>Complementary with a bluer sky and brighter blocks</source>
+        <translation>Complementary mit blauerem Himmel und helleren Blöcken</translation>
+    </message>
+    <message>
+        <source>Runs well even on laptops more than five years old</source>
+        <translation>Läuft sogar auf Laptops gut, die älter als fünf Jahre sind</translation>
+    </message>
+    <message>
+        <source>The mod itself, which shows land from much farther away</source>
+        <translation>Der Mod selbst, der Land aus viel größerer Entfernung zeigt</translation>
+    </message>
+    <message>
+        <source>Fantasy shaders</source>
+        <translation>Fantasy-Shader</translation>
+    </message>
+    <message>
+        <source>Bright colors and dreamy skies. Use one at a time.</source>
+        <translation>Leuchtende Farben und ein verträumter Himmel. Nutze immer nur einen.</translation>
+    </message>
+    <message>
+        <source>Many effects to switch on, like shooting stars and planets</source>
+        <translation>Viele Effekte zum Einschalten, etwa Sternschnuppen und Planeten</translation>
+    </message>
+    <message>
+        <source>Falling leaves, birds and wind that moves the grass</source>
+        <translation>Fallende Blätter, Vögel und Wind, der das Gras bewegt</translation>
+    </message>
+    <message>
+        <source>Fresh, soft colors like a day in spring</source>
+        <translation>Frische, sanfte Farben wie an einem Frühlingstag</translation>
+    </message>
+    <message>
+        <source>Half natural and half fantasy, up to 1.21.7</source>
+        <translation>Halb natürlich, halb Fantasy, bis 1.21.7</translation>
+    </message>
+    <message>
+        <source>Fantasy mood with natural colors, based on BSL</source>
+        <translation>Fantasy-Stimmung mit natürlichen Farben, basiert auf BSL</translation>
+    </message>
+    <message>
+        <source>Soft light and warm sunsets, in four color schemes</source>
+        <translation>Weiches Licht und warme Sonnenuntergänge, in vier Farbvarianten</translation>
+    </message>
+    <message>
+        <source>Complementary in pink, from the clouds to the water</source>
+        <translation>Complementary in Rosa, von den Wolken bis zum Wasser</translation>
+    </message>
+    <message>
+        <source>A sky with nebulae and northern lights, up to 1.21.5</source>
+        <translation>Ein Himmel mit Sternennebeln und Polarlichtern, bis 1.21.5</translation>
+    </message>
+    <message>
+        <source>Motion blur and other single effects</source>
+        <translation>Bewegungsunschärfe und andere Einzeleffekte</translation>
+    </message>
+    <message>
+        <source>Each one adds a single effect and leaves the rest as it is. Use one at a time.</source>
+        <translation>Jeder bringt nur einen Effekt und lässt den Rest, wie er ist. Nutze immer nur einen.</translation>
+    </message>
+    <message>
+        <source>No darkness and no fog, for caves and nights</source>
+        <translation>Keine Dunkelheit und kein Nebel, für Höhlen und Nächte</translation>
+    </message>
+    <message>
+        <source>Smoother edges for only 3 to 6% less FPS</source>
+        <translation>Glattere Kanten für nur 3 bis 6&#xa0;% weniger FPS</translation>
+    </message>
+    <message>
+        <source>Motion blur that you set as strong as you like</source>
+        <translation>Bewegungsunschärfe, so stark, wie du willst</translation>
+    </message>
+    <message>
+        <source>A light motion blur when you move or turn</source>
+        <translation>Leichte Bewegungsunschärfe, wenn du dich bewegst oder drehst</translation>
+    </message>
+    <message>
+        <source>One slider that goes from gray to very colorful</source>
+        <translation>Ein einziger Regler, von Grau bis sehr bunt</translation>
+    </message>
+    <message>
+        <source>Smoother edges, with a fast mode and a more exact one</source>
+        <translation>Glattere Kanten, mit einem schnellen und einem genaueren Modus</translation>
+    </message>
+    <message>
+        <source>Film colors with a soft glow, up to 1.21.1</source>
+        <translation>Farben wie im Film mit sanftem Leuchten, bis 1.21.1</translation>
     </message>
     <message>
         <source>Winter shaders</source>
@@ -8245,6 +8501,118 @@ Bist du sicher?</numerusform>
         <translation>Menüs, überwuchert von Ranken und Blumen</translation>
     </message>
     <message>
+        <source>PvP texture packs</source>
+        <translation>PvP-Texturpakete</translation>
+    </message>
+    <message>
+        <source>Small packs that keep your screen clear in a fight. You can use them all together.</source>
+        <translation>Kleine Pakete, die dir im Kampf freie Sicht lassen. Du kannst alles zusammen nutzen.</translation>
+    </message>
+    <message>
+        <source>Fire on your screen is more than a third lower</source>
+        <translation>Das Feuer im Bild ist um mehr als ein Drittel niedriger</translation>
+    </message>
+    <message>
+        <source>Holds the shield lower, so you see more</source>
+        <translation>Hält den Schild tiefer, damit du mehr siehst</translation>
+    </message>
+    <message>
+        <source>See in the dark without torches. Doesn&apos;t work with shaders</source>
+        <translation>Sieh im Dunkeln ohne Fackeln. Geht nicht mit Shadern</translation>
+    </message>
+    <message>
+        <source>An outline around enchanted tools. Needs a mod before 1.21.4</source>
+        <translation>Ein Umriss um verzauberte Werkzeuge. Braucht vor 1.21.4 einen Mod</translation>
+    </message>
+    <message>
+        <source>A crosshair that many PvP players used years ago</source>
+        <translation>Ein Fadenkreuz, das vor Jahren viele PvP-Spieler nutzten</translation>
+    </message>
+    <message>
+        <source>Makes the totem animation smaller and lower</source>
+        <translation>Zeigt die Totem-Animation kleiner und weiter unten</translation>
+    </message>
+    <message>
+        <source>A smaller totem in your hand</source>
+        <translation>Ein kleineres Totem in deiner Hand</translation>
+    </message>
+    <message>
+        <source>The slot marker no longer covers your item</source>
+        <translation>Die Slot-Markierung verdeckt deinen Gegenstand nicht mehr</translation>
+    </message>
+    <message>
+        <source>See clearly under water and in lava</source>
+        <translation>Klare Sicht unter Wasser und in Lava</translation>
+    </message>
+    <message>
+        <source>An outline that makes cobwebs easy to spot</source>
+        <translation>Ein Umriss, durch den Spinnennetze sofort auffallen</translation>
+    </message>
+    <message>
+        <source>3D texture packs</source>
+        <translation>3D-Texturpakete</translation>
+    </message>
+    <message>
+        <source>Blocks and items with real depth instead of flat pictures. Use one at a time.</source>
+        <translation>Blöcke und Gegenstände mit echter Tiefe statt flacher Bilder. Nutze immer nur ein Paket.</translation>
+    </message>
+    <message>
+        <source>Tools in 3D in your hand, still flat in your inventory</source>
+        <translation>Werkzeuge in 3D in deiner Hand, im Inventar weiterhin flach</translation>
+    </message>
+    <message>
+        <source>3D doors, rails and other blocks in the vanilla style</source>
+        <translation>Türen, Schienen und andere Blöcke in 3D, im Vanilla-Stil</translation>
+    </message>
+    <message>
+        <source>Lightweight 3D models with a vanilla look</source>
+        <translation>Sparsame 3D-Modelle im Vanilla-Look</translation>
+    </message>
+    <message>
+        <source>Most items in 3D, inspired by Actions &amp; Stuff</source>
+        <translation>Die meisten Gegenstände in 3D, inspiriert von Actions &amp; Stuff</translation>
+    </message>
+    <message>
+        <source>Every item in the game as a 3D model</source>
+        <translation>Jeder Gegenstand im Spiel als 3D-Modell</translation>
+    </message>
+    <message>
+        <source>3D items that also work with Hold My Items and Punchy</source>
+        <translation>3D-Gegenstände, auch für Hold My Items und Punchy</translation>
+    </message>
+    <message>
+        <source>Old Minecraft textures</source>
+        <translation>Alte Minecraft-Texturen</translation>
+    </message>
+    <message>
+        <source>How Minecraft looked before version 1.14. Pick one of the first four, then add the small ones.</source>
+        <translation>So sah Minecraft vor Version 1.14 aus. Nimm eins der ersten vier und dann die kleinen dazu.</translation>
+    </message>
+    <message>
+        <source>Fills the gaps in Programmer Art. Turn that pack on too</source>
+        <translation>Füllt die Lücken im Paket „Programmiererkunst“. Schalte es auch ein</translation>
+    </message>
+    <message>
+        <source>Beta textures, light and sounds. Turn on Programmer Art too</source>
+        <translation>Texturen, Licht und Geräusche der Beta. Schalte auch „Programmiererkunst“ ein</translation>
+    </message>
+    <message>
+        <source>Newer blocks and items drawn in the style of 1.8 to 1.12</source>
+        <translation>Neuere Blöcke und Gegenstände, gezeichnet im Stil von 1.8 bis 1.12</translation>
+    </message>
+    <message>
+        <source>The old textures with twice the detail</source>
+        <translation>Die alten Texturen mit doppelt so vielen Details</translation>
+    </message>
+    <message>
+        <source>Grass colors from Alpha, on top of Golden Days</source>
+        <translation>Grasfarben aus der Alpha, als Ergänzung zu Golden Days</translation>
+    </message>
+    <message>
+        <source>The stronger enchantment glow from 1.19.3</source>
+        <translation>Der stärkere Verzauberungsschimmer aus 1.19.3</translation>
+    </message>
+    <message>
         <source>Christmas textures</source>
         <translation>Weihnachtstexturen</translation>
     </message>
@@ -8401,6 +8769,70 @@ Bist du sicher?</numerusform>
         <translation>Neues Aussehen für Zombies, Skelette und mehr</translation>
     </message>
     <message>
+        <source>Like Forge Labs&apos; 100 days in a zombie apocalypse</source>
+        <translation>Wie die 100 Tage in der Zombie-Apokalypse von Forge Labs</translation>
+    </message>
+    <message>
+        <source>The best known, and the one to start with</source>
+        <translation>Das bekannteste Paket und der beste Einstieg</translation>
+    </message>
+    <message>
+        <source>Only the OptiFine features most players use</source>
+        <translation>Nur die OptiFine-Funktionen, die die meisten Spieler nutzen</translation>
+    </message>
+    <message>
+        <source>Tech and magic modpacks</source>
+        <translation>Technik- und Magie-Modpakete</translation>
+    </message>
+    <message>
+        <source>Machines and spells, from light packs to very big ones.</source>
+        <translation>Maschinen und Zauber, von schlanken bis zu sehr großen Paketen.</translation>
+    </message>
+    <message>
+        <source>More than 270 mods, with quests, bosses and the Aether</source>
+        <translation>Mehr als 270 Mods, mit Quests, Bossen und dem Aether</translation>
+    </message>
+    <message>
+        <source>More than 330 mods, with jobs and nine new dimensions</source>
+        <translation>Mehr als 330 Mods, mit Berufen und neun neuen Dimensionen</translation>
+    </message>
+    <message>
+        <source>184 mods on Minecraft 1.7.10, and it runs on older PCs</source>
+        <translation>184 Mods für Minecraft 1.7.10, läuft auch auf älteren PCs</translation>
+    </message>
+    <message>
+        <source>Relaxed and light, with over 130 tech and magic mods</source>
+        <translation>Entspannt und schlank, mit über 130 Technik- und Magie-Mods</translation>
+    </message>
+    <message>
+        <source>More than 1,000 quests, and five planets to explore</source>
+        <translation>Mehr als 1.000 Quests und fünf Planeten zum Erkunden</translation>
+    </message>
+    <message>
+        <source>Build with Create, then go to space with Ad Astra</source>
+        <translation>Bau mit Create und flieg dann mit Ad Astra ins All</translation>
+    </message>
+    <message>
+        <source>A cozy pack about Spectrum and Create, with its own quests</source>
+        <translation>Ein gemütliches Paket rund um Spectrum und Create, mit eigenen Quests</translation>
+    </message>
+    <message>
+        <source>New land, villages and ruins to explore.</source>
+        <translation>Neues Land, Dörfer und Ruinen zum Erkunden.</translation>
+    </message>
+    <message>
+        <source>Maps, recipes and faster sorting for any world.</source>
+        <translation>Karten, Rezepte und schnelleres Sortieren für jede Welt.</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better.</source>
+        <translation>Für jede Instanz, die besser laufen soll.</translation>
+    </message>
+    <message>
+        <source>Saves power while you&apos;re in another window</source>
+        <translation>Spart Strom, während du in einem anderen Fenster bist</translation>
+    </message>
+    <message>
         <source>More than 30 underground dungeons</source>
         <translation>Mehr als 30 unterirdische Dungeons</translation>
     </message>
@@ -8459,6 +8891,226 @@ Bist du sicher?</numerusform>
     <message>
         <source>More than 100 new paintings</source>
         <translation>Mehr als 100 neue Gemälde</translation>
+    </message>
+    <message>
+        <source>More structures to explore</source>
+        <translation>Mehr Bauwerke zum Erkunden</translation>
+    </message>
+    <message>
+        <source>Hundreds of new places to find in your world.</source>
+        <translation>Hunderte neue Orte, die du in deiner Welt entdecken kannst.</translation>
+    </message>
+    <message>
+        <source>More than 150 structures, from camps to flying islands</source>
+        <translation>Mehr als 150 Bauwerke, von Lagern bis zu fliegenden Inseln</translation>
+    </message>
+    <message>
+        <source>Towers for many biomes, also in the Nether and the End</source>
+        <translation>Türme für viele Biome, auch im Nether und im Ende</translation>
+    </message>
+    <message>
+        <source>56 medieval and fantasy buildings, above and below ground</source>
+        <translation>56 Mittelalter- und Fantasy-Bauten, über und unter der Erde</translation>
+    </message>
+    <message>
+        <source>New kinds of mineshafts next to the normal ones</source>
+        <translation>Neue Arten von Minen neben den normalen</translation>
+    </message>
+    <message>
+        <source>Ruined portals with piglin ruins and better loot</source>
+        <translation>Portalruinen mit Piglin-Ruinen und besserer Beute</translation>
+    </message>
+    <message>
+        <source>A woodland mansion with 184 rooms and a basement</source>
+        <translation>Ein Waldanwesen mit 184 Räumen und einem Keller</translation>
+    </message>
+    <message>
+        <source>More than 30 structures, from villages to dungeons</source>
+        <translation>Mehr als 30 Bauwerke, von Dörfern bis zu Dungeons</translation>
+    </message>
+    <message>
+        <source>More than 80 structures, with villages in the jungle and the End</source>
+        <translation>Mehr als 80 Bauwerke, mit Dörfern im Dschungel und im Ende</translation>
+    </message>
+    <message>
+        <source>Villages for the Cherry Grove biome</source>
+        <translation>Dörfer für das Biom Kirschberghain</translation>
+    </message>
+    <message>
+        <source>Terrain and biome data packs</source>
+        <translation>Datenpakete für Gelände und Biome</translation>
+    </message>
+    <message>
+        <source>Each one changes how the whole Overworld looks. Pick one for a new world.</source>
+        <translation>Jedes verändert, wie die ganze Oberwelt aussieht. Nimm eins für eine neue Welt.</translation>
+    </message>
+    <message>
+        <source>Small changes to the normal biomes, like fallen trees</source>
+        <translation>Kleine Änderungen an den normalen Biomen, wie umgestürzte Bäume</translation>
+    </message>
+    <message>
+        <source>Continents with large oceans and small islands between them</source>
+        <translation>Kontinente, dazwischen große Ozeane und kleine Inseln</translation>
+    </message>
+    <message>
+        <source>Mountains up to 1,900 blocks tall, and deep oceans</source>
+        <translation>Bis zu 1.900 Blöcke hohe Berge und tiefe Ozeane</translation>
+    </message>
+    <message>
+        <source>Realistic mountains, coasts and rivers, up to 1.21.4</source>
+        <translation>Realistische Berge, Küsten und Flüsse, bis 1.21.4</translation>
+    </message>
+    <message>
+        <source>New biomes in the vanilla style, and wide beaches</source>
+        <translation>Neue Biome im Vanilla-Stil und breite Strände</translation>
+    </message>
+    <message>
+        <source>More detail in every biome, and seven new ones</source>
+        <translation>Mehr Details in jedem Biom und sieben neue</translation>
+    </message>
+    <message>
+        <source>Realistic biomes with their own sky and water colors</source>
+        <translation>Realistische Biome mit eigenen Himmels- und Wasserfarben</translation>
+    </message>
+    <message>
+        <source>Floating islands with rivers and mountains</source>
+        <translation>Schwebende Inseln mit Flüssen und Bergen</translation>
+    </message>
+    <message>
+        <source>Better trees, and ponds in most biomes</source>
+        <translation>Schönere Bäume, dazu Teiche in den meisten Biomen</translation>
+    </message>
+    <message>
+        <source>Skyblock, manhunt and other challenges</source>
+        <translation>Skyblock, Manhunt und andere Herausforderungen</translation>
+    </message>
+    <message>
+        <source>New rules for a new world, alone or with friends. Pick one for each world.</source>
+        <translation>Neue Regeln für eine neue Welt, allein oder mit Freunden. Nimm nur eins pro Welt.</translation>
+    </message>
+    <message>
+        <source>Classic skyblock, with a second island in the Nether</source>
+        <translation>Klassisches Skyblock mit einer zweiten Insel im Nether</translation>
+    </message>
+    <message>
+        <source>Skyblock with islands that fit the biome you are in</source>
+        <translation>Skyblock mit Inseln, passend zum jeweiligen Biom</translation>
+    </message>
+    <message>
+        <source>Start on one block that changes as you break it</source>
+        <translation>Beginne auf einem Block, der sich beim Abbauen verändert</translation>
+    </message>
+    <message>
+        <source>One small island in an endless ocean</source>
+        <translation>Eine kleine Insel in einem endlosen Ozean</translation>
+    </message>
+    <message>
+        <source>Random drops from blocks and mobs, and random recipes</source>
+        <translation>Zufällige Drops von Blöcken und Mobs, dazu zufällige Rezepte</translation>
+    </message>
+    <message>
+        <source>Hunters follow the runners with a tracking compass</source>
+        <translation>Jäger verfolgen die Läufer mit einem Kompass, der sie aufspürt</translation>
+    </message>
+    <message>
+        <source>Swap places every five minutes and trap the others</source>
+        <translation>Tausch alle fünf Minuten den Platz und stell den anderen Fallen</translation>
+    </message>
+    <message>
+        <source>Every chunk you step into becomes one random block</source>
+        <translation>Jeder Chunk, den du betrittst, wird komplett zu einem zufälligen Block</translation>
+    </message>
+    <message>
+        <source>Data packs for servers</source>
+        <translation>Datenpakete für Server</translation>
+    </message>
+    <message>
+        <source>Homes, graves and other things players ask for on a server.</source>
+        <translation>Homes, Gräber und anderes, was sich Spieler auf einem Server wünschen.</translation>
+    </message>
+    <message>
+        <source>One sleeping player is enough to skip the night</source>
+        <translation>Ein schlafender Spieler reicht, um die Nacht zu überspringen</translation>
+    </message>
+    <message>
+        <source>A grave keeps your things safe when you die</source>
+        <translation>Ein Grab bewahrt deine Sachen auf, wenn du stirbst</translation>
+    </message>
+    <message>
+        <source>Ask other players if you may teleport to them</source>
+        <translation>Frag andere Spieler, ob du dich zu ihnen teleportieren darfst</translation>
+    </message>
+    <message>
+        <source>Save your home and teleport back to it</source>
+        <translation>Speichere dein Zuhause und teleportiere dich dorthin zurück</translation>
+    </message>
+    <message>
+        <source>Endermen no longer pick up blocks</source>
+        <translation>Endermen heben keine Blöcke mehr auf</translation>
+    </message>
+    <message>
+        <source>Sit on stairs, slabs or any other block</source>
+        <translation>Setz dich auf Treppen, Stufen oder jeden anderen Block</translation>
+    </message>
+    <message>
+        <source>Shows the health of other players by their name</source>
+        <translation>Zeigt die Gesundheit anderer Spieler bei ihrem Namen</translation>
+    </message>
+    <message>
+        <source>Players drop their head when another player kills them</source>
+        <translation>Spieler lassen ihren Kopf fallen, wenn ein anderer Spieler sie tötet</translation>
+    </message>
+    <message>
+        <source>New crafting recipes</source>
+        <translation>Neue Herstellungsrezepte</translation>
+    </message>
+    <message>
+        <source>Craft things you normally have to find, or skip a few steps. You can use them all together.</source>
+        <translation>Stell her, was du sonst finden musst, oder spar dir ein paar Schritte. Du kannst alles zusammen nutzen.</translation>
+    </message>
+    <message>
+        <source>Craft bells and coral blocks, and dye terracotta again</source>
+        <translation>Stell Glocken und Korallenblöcke her und färbe Keramik um</translation>
+    </message>
+    <message>
+        <source>319 recipes, many of them quicker, like chests from logs</source>
+        <translation>319 Rezepte, viele davon kürzer, etwa Truhen direkt aus Stämmen</translation>
+    </message>
+    <message>
+        <source>Mix dyes, and turn slabs back into blocks</source>
+        <translation>Misch Farbstoffe und mach aus Stufen wieder Blöcke</translation>
+    </message>
+    <message>
+        <source>A recipe for the elytra</source>
+        <translation>Ein Rezept für Elytren</translation>
+    </message>
+    <message>
+        <source>Tridents from breeze rods and prismarine shards</source>
+        <translation>Dreizacke aus Böenruten und Prismarinscherben</translation>
+    </message>
+    <message>
+        <source>The old recipe for the enchanted golden apple</source>
+        <translation>Das alte Rezept für den verzauberten goldenen Apfel</translation>
+    </message>
+    <message>
+        <source>A recipe for the Totem of Undying</source>
+        <translation>Ein Rezept für das Totem der Unsterblichkeit</translation>
+    </message>
+    <message>
+        <source>Recipes for every kind of horse armor</source>
+        <translation>Rezepte für jede Art von Rossharnisch</translation>
+    </message>
+    <message>
+        <source>Drop concrete powder in a cauldron to make concrete</source>
+        <translation>Wirf Trockenbeton in einen Kessel, und er wird zu Beton</translation>
+    </message>
+    <message>
+        <source>Smelt sand and cobblestone in the faster blast furnace</source>
+        <translation>Schmilz Sand und Bruchstein im schnelleren Schmelzofen</translation>
+    </message>
+    <message>
+        <source>Unlocks every recipe in the recipe book</source>
+        <translation>Schaltet jedes Rezept im Rezeptbuch frei</translation>
     </message>
     <message>
         <source>Christmas without mods</source>
@@ -9987,10 +10639,6 @@ Willst du das wirklich tun?</translation>
         <translation>Favoriten zu einer Instanz hinzufügen</translation>
     </message>
     <message>
-        <source>Add %1 to an instance</source>
-        <translation>%1 zu einer Instanz hinzufügen</translation>
-    </message>
-    <message>
         <source>Instance</source>
         <translation>Instanz</translation>
     </message>
@@ -10009,10 +10657,6 @@ Willst du das wirklich tun?</translation>
     <message>
         <source>Nothing in Favorites yet.</source>
         <translation>Noch nichts in Favoriten.</translation>
-    </message>
-    <message>
-        <source>%1 of %2 fit.</source>
-        <translation>%1 von %2 passen.</translation>
     </message>
     <message>
         <source>Reading what %1 has</source>
@@ -10050,6 +10694,53 @@ Willst du das wirklich tun?</translation>
         <translation>%1. %2</translation>
     </message>
     <message>
+        <source>Add to an instance</source>
+        <translation>Zu einer Instanz hinzufügen</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>Instanz erstellen</translation>
+    </message>
+    <message>
+        <source>With all of these in it</source>
+        <translation>Mit all diesen Projekten darin</translation>
+    </message>
+    <message>
+        <source>Picked for %1 %2. What doesn&apos;t fit %3 is left out.</source>
+        <translation>Für %1 %2 ausgewählt. Was nicht zu %3 passt, wird weggelassen.</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>Welt</translation>
+    </message>
+    <message>
+        <source>You have no instances yet.</source>
+        <translation>Du hast noch keine Instanzen.</translation>
+    </message>
+    <message>
+        <source>All of them are already there.</source>
+        <translation>Alle sind schon da.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to add</source>
+        <translation>
+            <numerusform>%Ln wird hinzugefügt</numerusform>
+            <numerusform>%Ln werden hinzugefügt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One is enough. Tick more to try them.</source>
+        <translation>Eins reicht. Kreuze mehr an, um sie auszuprobieren.</translation>
+    </message>
+    <message>
+        <source>Iris, the mod that loads shaders</source>
+        <translation>Iris, der Mod, der Shader lädt</translation>
+    </message>
+    <message>
         <source>Left out</source>
         <translation>Ausgelassen</translation>
     </message>
@@ -10064,6 +10755,10 @@ Willst du das wirklich tun?</translation>
     <message>
         <source>Add %1</source>
         <translation>%1 hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
     </message>
     <message numerus="yes">
         <source>%Ln are already there</source>
@@ -14137,131 +14832,6 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
     <message>
         <source>Starts %1 and joins the server %2 is on</source>
         <translation>Startet %1 und tritt dem Server bei, auf dem %2 ist</translation>
-    </message>
-</context>
-<context>
-    <name>HomeHero</name>
-    <message>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
-        <translation>%1 hat %2 geändert, seit du gespielt hast. Spielen lädt sie zuerst herunter, etwa %3.</translation>
-    </message>
-    <message>
-        <source>Playing now</source>
-        <translation>Spielt gerade</translation>
-    </message>
-    <message>
-        <source>%1 is playing this now</source>
-        <translation>%1 spielt das gerade</translation>
-    </message>
-    <message>
-        <source>%1 and %2 are playing this now</source>
-        <translation>%1 und %2 spielen das gerade</translation>
-    </message>
-    <message>
-        <source>%1 and %2 others are playing this now</source>
-        <translation>%1 und %2 weitere spielen das gerade</translation>
-    </message>
-    <message>
-        <source>Join %1</source>
-        <translation>%1 beitreten</translation>
-    </message>
-    <message>
-        <source>Continue in %1</source>
-        <translation>Weiter in %1</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>Offline</translation>
-    </message>
-    <message>
-        <source>Last played: %1</source>
-        <translation>Zuletzt gespielt: %1</translation>
-    </message>
-    <message>
-        <source>Played %1</source>
-        <translation>Gespielt %1</translation>
-    </message>
-    <message>
-        <source>Play downloads about %1 first.</source>
-        <translation>Spielen lädt zuerst etwa %1 herunter.</translation>
-    </message>
-    <message>
-        <source>Not played yet</source>
-        <translation>Noch nicht gespielt</translation>
-    </message>
-    <message>
-        <source>%1, %2 in %3</source>
-        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
-        <translation>%1, %2 in %3</translation>
-    </message>
-    <message>
-        <source>%1, %2 played</source>
-        <comment>when and how long: Yesterday, 2 h played</comment>
-        <translation>%1, %2 gespielt</translation>
-    </message>
-    <message>
-        <source>Shared by you</source>
-        <translation>Von dir geteilt</translation>
-    </message>
-    <message>
-        <source>Shared with you</source>
-        <translation>Mit dir geteilt</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln new screenshots</source>
-        <translation>
-            <numerusform>%Ln neuer Screenshot</numerusform>
-            <numerusform>%Ln neue Screenshots</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Open %1</source>
-        <translation>%1 öffnen</translation>
-    </message>
-    <message>
-        <source>Mods, worlds, logs and settings</source>
-        <translation>Mods, Welten, Logs und Einstellungen</translation>
-    </message>
-    <message>
-        <source>Open: mods, worlds, logs and settings</source>
-        <translation>Öffnen: Mods, Welten, Logs und Einstellungen</translation>
-    </message>
-    <message>
-        <source>%1 played</source>
-        <translation>%1 gespielt</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>Mehr</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods</source>
-        <translation>
-            <numerusform>%Ln Mod</numerusform>
-            <numerusform>%Ln Mods</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln online</source>
-        <translation>
-            <numerusform>%Ln online</numerusform>
-            <numerusform>%Ln online</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln Update</numerusform>
-            <numerusform>%Ln Updates</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -31864,12 +32434,12 @@ Bist du sicher?</translation>
         <translation>Autor</translation>
     </message>
     <message>
-        <source>No shared data pack folder</source>
-        <translation>Kein gemeinsamer Datenpaketordner</translation>
+        <source>No world yet</source>
+        <translation>Noch keine Welt</translation>
     </message>
     <message>
-        <source>Turn on global data packs in the instance&apos;s settings</source>
-        <translation>Globale Datenpakete in den Einstellungen der Instanz einschalten</translation>
+        <source>Data packs go into a world. Make one in the game first.</source>
+        <translation>Datenpakete kommen in eine Welt. Erstelle zuerst eine im Spiel.</translation>
     </message>
     <message>
         <source>Not a Minecraft instance</source>
@@ -31964,6 +32534,18 @@ Bist du sicher?</translation>
         <translation>Zu %1 hinzugefügt, mit %2</translation>
     </message>
     <message>
+        <source>Added to the world %1 in %2</source>
+        <translation>Zur Welt „%1“ in %2 hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Added to the world %1 in %2, with %3</source>
+        <translation>Zur Welt „%1“ in %2 hinzugefügt, mit %3</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>Übersprungen, weil diese Instanz noch keine Welt hat: %1.</translation>
+    </message>
+    <message>
         <source>Switched on %1, which it needs.</source>
         <translation>Dafür eingeschaltet: %1.</translation>
     </message>
@@ -31982,6 +32564,21 @@ Bist du sicher?</translation>
     <message>
         <source>%1 favorites added to %2</source>
         <translation>%1 Favoriten zu %2 hinzugefügt</translation>
+    </message>
+    <message>
+        <source>%1 added to %2</source>
+        <translation>„%1“ zu %2 hinzugefügt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln are new.</source>
+        <translation>
+            <numerusform>%Ln ist neu.</numerusform>
+            <numerusform>%Ln sind neu.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The data packs are in the world %1.</source>
+        <translation>Die Datenpakete sind in der Welt „%1“.</translation>
     </message>
     <message>
         <source>Everything was there already.</source>
@@ -32022,6 +32619,10 @@ Bist du sicher?</translation>
     <message>
         <source>Resolving</source>
         <translation>Wird aufgelöst</translation>
+    </message>
+    <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>Die Zielwelt gibt es nicht mehr.</translation>
     </message>
     <message>
         <source>None of them can go into this instance: %1.</source>
@@ -32157,6 +32758,10 @@ Bist du sicher?</translation>
             <numerusform>Passt zu %Ln deiner Instanzen</numerusform>
             <numerusform>Passt zu %Ln deiner Instanzen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>All worlds</source>
+        <translation>Alle Welten</translation>
     </message>
 </context>
 <context>
@@ -36697,12 +37302,12 @@ Bist du sicher?</translation>
         <translation>Für die Version, die du am meisten spielst</translation>
     </message>
     <message>
-        <source>Fits 1 of your instances</source>
-        <translation>Passt zu 1 deiner Instanzen</translation>
-    </message>
-    <message>
         <source>Fits %1 of your instances</source>
         <translation>Passt zu %1 deiner Instanzen</translation>
+    </message>
+    <message>
+        <source>Fits %1</source>
+        <translation>Passt zu %1</translation>
     </message>
     <message>
         <source>Rising this week</source>
@@ -57186,6 +57791,17 @@ Bist du sicher?</translation>
 </context>
 <context>
     <name>StoreCollection</name>
+    <message>
+        <source>%1, you have %2</source>
+        <translation>%1, %2 davon hast du</translation>
+    </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>Ausgesucht von %1</translation>
+    </message>
+</context>
+<context>
+    <name>StoreCovers</name>
     <message numerus="yes">
         <source>%Ln modpacks</source>
         <translation>
@@ -57228,14 +57844,6 @@ Bist du sicher?</translation>
             <numerusform>%Ln Projekte</numerusform>
         </translation>
     </message>
-    <message>
-        <source>%1, you have %2</source>
-        <translation>%1, %2 davon hast du</translation>
-    </message>
-    <message>
-        <source>Picked by %1</source>
-        <translation>Ausgesucht von %1</translation>
-    </message>
 </context>
 <context>
     <name>StoreCreator</name>
@@ -57265,6 +57873,17 @@ Bist du sicher?</translation>
     <message>
         <source>Follow %1</source>
         <translation>%1 folgen</translation>
+    </message>
+</context>
+<context>
+    <name>StoreFound</name>
+    <message>
+        <source>Collection: %1</source>
+        <translation>Sammlung: %1</translation>
+    </message>
+    <message>
+        <source>Collection</source>
+        <translation>Sammlung</translation>
     </message>
 </context>
 <context>
@@ -57352,10 +57971,6 @@ Bist du sicher?</translation>
         <translation>Ersteller, denen du folgst</translation>
     </message>
     <message>
-        <source>From the last eight weeks</source>
-        <translation>Aus den letzten acht Wochen</translation>
-    </message>
-    <message>
         <source>1 project</source>
         <translation>1 Projekt</translation>
     </message>
@@ -57396,8 +58011,36 @@ Bist du sicher?</translation>
         <translation>Neue Veröffentlichungen erscheinen auf der Titelseite von „Entdecken“ und in deinen Benachrichtigungen. Nur du siehst, wem du folgst.</translation>
     </message>
     <message>
+        <source>Back to search</source>
+        <translation>Zurück zur Suche</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>All %1 are in %2</source>
+        <translation>Alle %1 sind in %2</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2, in %3</source>
+        <translation>Du hast %1 von %2, in %3</translation>
+    </message>
+    <message>
         <source>Modpacks install as their own instance</source>
         <translation>Modpakete werden als eigene Instanz installiert</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>Instanz erstellen</translation>
+    </message>
+    <message>
+        <source>With all of these in it</source>
+        <translation>Mit all diesen Projekten darin</translation>
+    </message>
+    <message>
+        <source>Open instance</source>
+        <translation>Instanz öffnen</translation>
     </message>
     <message>
         <source>In your favorites</source>
@@ -57410,6 +58053,10 @@ Bist du sicher?</translation>
     <message>
         <source>They become a list called %1</source>
         <translation>Daraus wird eine Liste namens „%1“</translation>
+    </message>
+    <message>
+        <source>Take them out again</source>
+        <translation>Wieder aus den Favoriten entfernen</translation>
     </message>
     <message>
         <source>More</source>
@@ -57430,10 +58077,6 @@ Bist du sicher?</translation>
     <message>
         <source>This week</source>
         <translation>Diese Woche</translation>
-    </message>
-    <message>
-        <source>Earlier weeks</source>
-        <translation>Frühere Wochen</translation>
     </message>
     <message>
         <source>Best known</source>
@@ -57486,10 +58129,6 @@ Bist du sicher?</translation>
     <message>
         <source>That did not work</source>
         <translation>Das hat nicht geklappt</translation>
-    </message>
-    <message>
-        <source>Nothing from earlier weeks yet</source>
-        <translation>Noch nichts aus früheren Wochen</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

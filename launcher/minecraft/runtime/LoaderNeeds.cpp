@@ -428,6 +428,30 @@ std::optional<LoaderNeeds> LoaderNeeds::fromJson(const QByteArray& json)
     return needs;
 }
 
+// Forge and NeoForge let a few versions pass for the one before, where nothing changed for mods: a mod that wants a range
+// this version is not in still loads when the older one is in it. From their VersionSupportMatrix, one for each loader.
+static QString passesFor(const QString& id, const LoaderFacts& facts)
+{
+    struct Pass {
+        Loader loader;
+        const char* game;
+        const char* minecraft;
+        const char* build;
+    };
+    static constexpr Pass passes[]{
+        { Loader::NeoForge, "1.21.8", "1.21.7", "21.7.26-beta" },
+        { Loader::NeoForge, "1.21.1", "1.21", "21.0.166" },
+        { Loader::Forge, "1.21.1", "1.21", "51.0.33" },
+        { Loader::Forge, "1.20.1", nullptr, "47.1.79" },
+        { Loader::Forge, "1.19.2", "1.19.1", "42.0.9" },
+    };
+    for (const Pass& pass : passes) {
+        if (pass.loader == facts.loader && facts.minecraftVersion == QLatin1String(pass.game))
+            return QString::fromLatin1(id == MinecraftId ? pass.minecraft : pass.build);
+    }
+    return QString();
+}
+
 std::optional<UnmetNeed> unmetNeed(const LoaderNeeds& needs, const LoaderFacts& facts)
 {
     // the file this loader reads, picked the way the loader picks it
@@ -475,8 +499,9 @@ std::optional<UnmetNeed> unmetNeed(const LoaderNeeds& needs, const LoaderFacts& 
         }
         if (unmet.have.isEmpty() || need.anyOf.isEmpty())
             continue;
+        const QString older = maven ? passesFor(need.id, facts) : QString();
         const bool allowed = std::any_of(need.anyOf.cbegin(), need.anyOf.cend(), [&](const QString& range) {
-            return maven ? mavenRangeAllows(range, unmet.have) : fabricRangeAllows(range, unmet.have);
+            return maven ? mavenRangeAllows(range, unmet.have) || (!older.isEmpty() && mavenRangeAllows(range, older)) : fabricRangeAllows(range, unmet.have);
         });
         if (!allowed) {
             unmet.wanted = rangeInWords(need.anyOf);

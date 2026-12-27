@@ -3707,6 +3707,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Отдельная копия Minecraft со своей версией, модами и мирами.</translation>
     </message>
     <message>
+        <source>%1 goes into it as soon as it is made.</source>
+        <translation>«%1» добавится сразу после создания экземпляра.</translation>
+    </message>
+    <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>Уже создаётся другой экземпляр. Повторите, когда он будет готов.</translation>
     </message>
@@ -5355,6 +5359,10 @@ Are you sure?</source>
         <source>Doesn&apos;t work with any of your instances</source>
         <translation>Не подходит ни к одному вашему экземпляру</translation>
     </message>
+    <message>
+        <source>Which world in %1?</source>
+        <translation>Какой мир в «%1»?</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
@@ -5362,6 +5370,10 @@ Are you sure?</source>
             <numerusform>Подходит к %Ln экземплярам</numerusform>
             <numerusform>Подходит к %Ln экземплярам</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
     </message>
     <message>
         <source>Not compatible</source>
@@ -5380,6 +5392,14 @@ Are you sure?</source>
         <translation>Установить</translation>
     </message>
     <message>
+        <source>Worlds</source>
+        <translation>Миры</translation>
+    </message>
+    <message>
+        <source>Already there</source>
+        <translation>Уже есть</translation>
+    </message>
+    <message>
         <source>No instances yet</source>
         <translation>Экземпляров пока нет</translation>
     </message>
@@ -5390,6 +5410,10 @@ Are you sure?</source>
     <message>
         <source>Create an instance first.</source>
         <translation>Сначала создайте экземпляр.</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>Создать экземпляр</translation>
     </message>
 </context>
 <context>
@@ -6727,6 +6751,10 @@ Are you sure?</source>
         <translation>Экземпляра, в который это устанавливалось, больше нет в библиотеке.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>Мира, в который это добавлялось, больше нет.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>Не удалось создать папку %1.</translation>
     </message>
@@ -6842,6 +6870,10 @@ Are you sure?</source>
         <translation>Больше 280 модов: новые боссы, подземелья и задания</translation>
     </message>
     <message>
+        <source>A longer early game with bronze and steel, and no villagers</source>
+        <translation>Долгое начало игры с бронзой и сталью, без крестьян</translation>
+    </message>
+    <message>
         <source>Create modpacks</source>
         <translation>Сборки с Create</translation>
     </message>
@@ -6934,14 +6966,6 @@ Are you sure?</source>
         <translation>Сборку можно потом убрать и играть в том же мире дальше</translation>
     </message>
     <message>
-        <source>A new take on survival, built with custom mods</source>
-        <translation>Новый взгляд на выживание с собственными модами</translation>
-    </message>
-    <message>
-        <source>Hundreds of mods reworked to feel like one game</source>
-        <translation>Сотни модов, переделанных в одну цельную игру</translation>
-    </message>
-    <message>
         <source>New Minecraft that looks like the old beta</source>
         <translation>Новый Minecraft, похожий на старую бету</translation>
     </message>
@@ -7030,10 +7054,6 @@ Are you sure?</source>
         <translation>Обычный Minecraft, только быстрее.</translation>
     </message>
     <message>
-        <source>Fast, with better graphics and OptiFine-style features</source>
-        <translation>Быстрая, с улучшенной графикой и функциями в духе OptiFine</translation>
-    </message>
-    <message>
         <source>More FPS and a few useful extras</source>
         <translation>Больше FPS и несколько полезных мелочей</translation>
     </message>
@@ -7044,10 +7064,6 @@ Are you sure?</source>
     <message>
         <source>A replacement for OptiFine with shaders, zoom and capes</source>
         <translation>Замена OptiFine с шейдерами, приближением и плащами</translation>
-    </message>
-    <message>
-        <source>Fast, with shaders, zoom and connected textures</source>
-        <translation>Быстрая, с шейдерами, приближением и соединёнными текстурами</translation>
     </message>
     <message>
         <source>Christmas modpacks</source>
@@ -7108,10 +7124,6 @@ Are you sure?</source>
     <message>
         <source>Better world generation</source>
         <translation>Улучшенная генерация мира</translation>
-    </message>
-    <message>
-        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
-        <translation>Новые земли, деревни и руины. Для NeoForge 1.21.1.</translation>
     </message>
     <message>
         <source>Almost 100 new biomes made with vanilla blocks</source>
@@ -7554,10 +7566,6 @@ Are you sure?</source>
         <translation>Полезные моды на каждый день</translation>
     </message>
     <message>
-        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
-        <translation>Карты, рецепты и быстрая сортировка для любого мира. Для NeoForge 1.21.1.</translation>
-    </message>
-    <message>
         <source>Look up the recipe for anything</source>
         <translation>Найдите рецепт любого предмета</translation>
     </message>
@@ -7602,10 +7610,6 @@ Are you sure?</source>
         <translation>Моды для высокого FPS</translation>
     </message>
     <message>
-        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
-        <translation>Добавьте их в любой экземпляр, чтобы игра шла лучше. Для NeoForge 1.21.1.</translation>
-    </message>
-    <message>
         <source>Draws the world much faster</source>
         <translation>Намного быстрее отрисовывает мир</translation>
     </message>
@@ -7636,10 +7640,6 @@ Are you sure?</source>
     <message>
         <source>Many small speedups that add up</source>
         <translation>Много мелких ускорений, вместе заметных</translation>
-    </message>
-    <message>
-        <source>Slows the game down while you&apos;re in another window</source>
-        <translation>Замедляет игру, пока вы в другом окне</translation>
     </message>
     <message>
         <source>Joins XP orbs together so they don&apos;t cause lag</source>
@@ -7694,12 +7694,12 @@ Are you sure?</source>
         <translation>Видно, что у вас в руках, пока вы гребёте</translation>
     </message>
     <message>
-        <source>Hidden gems</source>
-        <translation>Скрытые жемчужины</translation>
-    </message>
-    <message>
         <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
         <translation>Хорошие моды, о которых пока мало кто знает. Для NeoForge 1.21.1.</translation>
+    </message>
+    <message>
+        <source>Small mods worth trying</source>
+        <translation>Небольшие моды, которые стоит попробовать</translation>
     </message>
     <message>
         <source>Run your own cafe or restaurant</source>
@@ -7740,6 +7740,110 @@ Are you sure?</source>
     <message>
         <source>High-five your friends. The strongest ones break blocks</source>
         <translation>Давайте друзьям пять. Самые сильные хлопки ломают блоки</translation>
+    </message>
+    <message>
+        <source>Cobblemon and its add-ons</source>
+        <translation>Cobblemon и дополнения к нему</translation>
+    </message>
+    <message>
+        <source>Catch Pokémon, then add raids, breeding and more trainers. For Minecraft 1.21.1.</source>
+        <translation>Ловите покемонов и добавьте рейды, разведение и новых тренеров. Для Minecraft 1.21.1.</translation>
+    </message>
+    <message>
+        <source>The mod itself: over 800 Pokémon to catch and battle</source>
+        <translation>Сам мод: больше 800 покемонов для ловли и боёв</translation>
+    </message>
+    <message>
+        <source>Adds more than 90 Mega Evolutions, and Z-Moves</source>
+        <translation>Добавляет больше 90 мегаэволюций и Z-Moves</translation>
+    </message>
+    <message>
+        <source>Tells you which Pokémon can appear where you are</source>
+        <translation>Показывает, какие покемоны могут появиться рядом с вами</translation>
+    </message>
+    <message>
+        <source>More than 1,500 trainers to battle around the world</source>
+        <translation>Больше 1500 тренеров по всему миру, с которыми можно сразиться</translation>
+    </message>
+    <message>
+        <source>Breed Pokémon in a pasture and wait for an egg</source>
+        <translation>Разводите покемонов на пастбище и ждите яйцо</translation>
+    </message>
+    <message>
+        <source>Furniture for every room, with Pokémon chairs and statues</source>
+        <translation>Мебель для любой комнаты, есть стулья и статуи с покемонами</translation>
+    </message>
+    <message>
+        <source>Look for legendary Pokémon instead of waiting for them</source>
+        <translation>Ищите легендарных покемонов сами, а не ждите их появления</translation>
+    </message>
+    <message>
+        <source>Fight strong raid Pokémon together with your friends</source>
+        <translation>Сражайтесь с сильными рейдовыми покемонами вместе с друзьями</translation>
+    </message>
+    <message>
+        <source>Wild Pokémon fight back or run, and yours defend you</source>
+        <translation>Дикие покемоны дают сдачи или убегают, а ваши вас защищают</translation>
+    </message>
+    <message>
+        <source>Earn money in battles and spend it at merchants</source>
+        <translation>Зарабатывайте деньги в боях и тратьте их у торговцев</translation>
+    </message>
+    <message>
+        <source>Your team also gets XP when you catch a Pokémon</source>
+        <translation>Команда получает опыт и за пойманных покемонов</translation>
+    </message>
+    <message>
+        <source>Better animations and visuals</source>
+        <translation>Красивые анимации и эффекты</translation>
+    </message>
+    <message>
+        <source>Better movement and small effects for players, mobs and blocks.</source>
+        <translation>Более живые движения и мелкие эффекты для игроков, мобов и блоков.</translation>
+    </message>
+    <message>
+        <source>See players eat, drink and read their maps</source>
+        <translation>Видно, как игроки едят, пьют и смотрят на карту</translation>
+    </message>
+    <message>
+        <source>Gives hats and jackets on player skins real depth</source>
+        <translation>Шапки и куртки на скинах становятся объёмными</translation>
+    </message>
+    <message>
+        <source>Blocks crumble into pieces, and mobs fall like ragdolls</source>
+        <translation>Блоки рассыпаются на куски, а мобы падают как тряпичные куклы</translation>
+    </message>
+    <message>
+        <source>See your own body when you look down</source>
+        <translation>Посмотрите вниз и увидите своё тело</translation>
+    </message>
+    <message>
+        <source>A torch in your hand lights up the dark</source>
+        <translation>Факел в руке освещает темноту</translation>
+    </message>
+    <message>
+        <source>Capes that bend and sway as you move</source>
+        <translation>Плащи изгибаются и развеваются, когда вы двигаетесь</translation>
+    </message>
+    <message>
+        <source>Doors, levers and lanterns move smoothly</source>
+        <translation>Двери, рычаги и фонари двигаются плавно</translation>
+    </message>
+    <message>
+        <source>Zombies and other mobs dig out of the ground</source>
+        <translation>Зомби и другие мобы выбираются из-под земли</translation>
+    </message>
+    <message>
+        <source>The camera tilts as you run, turn and jump</source>
+        <translation>Камера наклоняется, когда вы бежите, поворачиваете и прыгаете</translation>
+    </message>
+    <message>
+        <source>Shows what lies on a crafting table, and keeps it there</source>
+        <translation>Предметы видны на верстаке и остаются на нём</translation>
+    </message>
+    <message>
+        <source>Small particles around items in your inventory</source>
+        <translation>Мелкие частицы вокруг предметов в инвентаре</translation>
     </message>
     <message>
         <source>Christmas mods</source>
@@ -8004,6 +8108,158 @@ Are you sure?</source>
     <message>
         <source>Old beta Minecraft, but eerie</source>
         <translation>Старая бета Minecraft, только жуткая</translation>
+    </message>
+    <message>
+        <source>Shaders close to vanilla</source>
+        <translation>Шейдеры, близкие к ванильному виду</translation>
+    </message>
+    <message>
+        <source>Better light and shadows, and it still looks like Minecraft. Use one at a time.</source>
+        <translation>Красивее свет и тени, но это всё тот же Minecraft. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>Made to look like Vibrant Visuals from Bedrock</source>
+        <translation>Сделан в духе Vibrant Visuals из Bedrock</translation>
+    </message>
+    <message>
+        <source>Very light, and made for newer graphics cards</source>
+        <translation>Очень лёгкий, сделан для новых видеокарт</translation>
+    </message>
+    <message>
+        <source>Colored shadows and waving leaves without much FPS loss</source>
+        <translation>Цветные тени и колышущаяся листва без большой потери FPS</translation>
+    </message>
+    <message>
+        <source>Soft shadows and thick vanilla-style clouds, up to 1.21.4</source>
+        <translation>Мягкие тени и пышные облака в ванильном стиле, до 1.21.4</translation>
+    </message>
+    <message>
+        <source>Turn on shadows and colored light as you like, up to 1.21.4</source>
+        <translation>Тени и цветной свет включаются по желанию, до 1.21.4</translation>
+    </message>
+    <message>
+        <source>Super Duper Vanilla with more settings</source>
+        <translation>Super Duper Vanilla, но настроек больше</translation>
+    </message>
+    <message>
+        <source>Colored light and patches of drifting fog</source>
+        <translation>Цветной свет и клочья плывущего тумана</translation>
+    </message>
+    <message>
+        <source>Shaders for Distant Horizons</source>
+        <translation>Шейдеры для Distant Horizons</translation>
+    </message>
+    <message>
+        <source>These also work on the far land that Distant Horizons shows. Use one at a time.</source>
+        <translation>Работают и на дальних землях, которые показывает Distant Horizons. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>Detailed clouds and a different sky every day</source>
+        <translation>Детальные облака и новое небо каждый день</translation>
+    </message>
+    <message>
+        <source>Vanilla, cartoon or fantasy style, and fast on low settings</source>
+        <translation>Ванильный, мультяшный или сказочный стиль, на низких настройках быстрый</translation>
+    </message>
+    <message>
+        <source>Close to vanilla, and you can turn each effect off</source>
+        <translation>Близок к ванильному виду, любой эффект можно отключить</translation>
+    </message>
+    <message>
+        <source>Gives the far land shadows too</source>
+        <translation>Тени есть и на дальних землях</translation>
+    </message>
+    <message>
+        <source>Can show ocean past the edge of your view</source>
+        <translation>Может показывать океан за границей прорисовки</translation>
+    </message>
+    <message>
+        <source>Complementary with a bluer sky and brighter blocks</source>
+        <translation>Complementary, но небо голубее, а блоки ярче</translation>
+    </message>
+    <message>
+        <source>Runs well even on laptops more than five years old</source>
+        <translation>Хорошо идёт даже на ноутбуках старше пяти лет</translation>
+    </message>
+    <message>
+        <source>The mod itself, which shows land from much farther away</source>
+        <translation>Сам мод: показывает земли гораздо дальше обычного</translation>
+    </message>
+    <message>
+        <source>Fantasy shaders</source>
+        <translation>Фэнтезийные шейдеры</translation>
+    </message>
+    <message>
+        <source>Bright colors and dreamy skies. Use one at a time.</source>
+        <translation>Яркие цвета и сказочное небо. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>Many effects to switch on, like shooting stars and planets</source>
+        <translation>Много эффектов на выбор: падающие звёзды, планеты и другие</translation>
+    </message>
+    <message>
+        <source>Falling leaves, birds and wind that moves the grass</source>
+        <translation>Падающие листья, птицы и ветер, колышущий траву</translation>
+    </message>
+    <message>
+        <source>Fresh, soft colors like a day in spring</source>
+        <translation>Свежие мягкие цвета, как в весенний день</translation>
+    </message>
+    <message>
+        <source>Half natural and half fantasy, up to 1.21.7</source>
+        <translation>Наполовину естественный, наполовину сказочный, до 1.21.7</translation>
+    </message>
+    <message>
+        <source>Fantasy mood with natural colors, based on BSL</source>
+        <translation>Сказочное настроение и естественные цвета, на основе BSL</translation>
+    </message>
+    <message>
+        <source>Soft light and warm sunsets, in four color schemes</source>
+        <translation>Мягкий свет и тёплые закаты, четыре цветовые схемы</translation>
+    </message>
+    <message>
+        <source>Complementary in pink, from the clouds to the water</source>
+        <translation>Complementary в розовом, от облаков до воды</translation>
+    </message>
+    <message>
+        <source>A sky with nebulae and northern lights, up to 1.21.5</source>
+        <translation>Небо с туманностями и северным сиянием, до 1.21.5</translation>
+    </message>
+    <message>
+        <source>Motion blur and other single effects</source>
+        <translation>Размытие в движении и другие отдельные эффекты</translation>
+    </message>
+    <message>
+        <source>Each one adds a single effect and leaves the rest as it is. Use one at a time.</source>
+        <translation>Каждый добавляет один эффект, а остальное не меняет. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>No darkness and no fog, for caves and nights</source>
+        <translation>Ни темноты, ни тумана: для пещер и ночей</translation>
+    </message>
+    <message>
+        <source>Smoother edges for only 3 to 6% less FPS</source>
+        <translation>Сглаживает края и снижает FPS всего на 3–6%</translation>
+    </message>
+    <message>
+        <source>Motion blur that you set as strong as you like</source>
+        <translation>Размытие в движении, силу которого задаёте вы</translation>
+    </message>
+    <message>
+        <source>A light motion blur when you move or turn</source>
+        <translation>Лёгкое размытие при движении и поворотах</translation>
+    </message>
+    <message>
+        <source>One slider that goes from gray to very colorful</source>
+        <translation>Один ползунок: от серого до очень яркого</translation>
+    </message>
+    <message>
+        <source>Smoother edges, with a fast mode and a more exact one</source>
+        <translation>Сглаживает края, есть быстрый режим и более точный</translation>
+    </message>
+    <message>
+        <source>Film colors with a soft glow, up to 1.21.1</source>
+        <translation>Цвета как в кино и мягкое свечение, до 1.21.1</translation>
     </message>
     <message>
         <source>Winter shaders</source>
@@ -8274,6 +8530,118 @@ Are you sure?</source>
         <translation>Меню, увитые лозами и цветами</translation>
     </message>
     <message>
+        <source>PvP texture packs</source>
+        <translation>Наборы текстур для PvP</translation>
+    </message>
+    <message>
+        <source>Small packs that keep your screen clear in a fight. You can use them all together.</source>
+        <translation>Небольшие наборы, с которыми в бою лучше видно. Можно включить все вместе.</translation>
+    </message>
+    <message>
+        <source>Fire on your screen is more than a third lower</source>
+        <translation>Огонь на экране ниже больше чем на треть</translation>
+    </message>
+    <message>
+        <source>Holds the shield lower, so you see more</source>
+        <translation>Щит опущен ниже, и обзор лучше</translation>
+    </message>
+    <message>
+        <source>See in the dark without torches. Doesn&apos;t work with shaders</source>
+        <translation>Видно в темноте без факелов. Не работает с шейдерами</translation>
+    </message>
+    <message>
+        <source>An outline around enchanted tools. Needs a mod before 1.21.4</source>
+        <translation>Контур вокруг зачарованных инструментов. До 1.21.4 нужен мод</translation>
+    </message>
+    <message>
+        <source>A crosshair that many PvP players used years ago</source>
+        <translation>Прицел, популярный у PvP-игроков много лет назад</translation>
+    </message>
+    <message>
+        <source>Makes the totem animation smaller and lower</source>
+        <translation>Анимация тотема меньше и ниже</translation>
+    </message>
+    <message>
+        <source>A smaller totem in your hand</source>
+        <translation>Тотем в руке меньше обычного</translation>
+    </message>
+    <message>
+        <source>The slot marker no longer covers your item</source>
+        <translation>Выделение ячейки больше не закрывает предмет</translation>
+    </message>
+    <message>
+        <source>See clearly under water and in lava</source>
+        <translation>Хорошо видно под водой и в лаве</translation>
+    </message>
+    <message>
+        <source>An outline that makes cobwebs easy to spot</source>
+        <translation>Контур, с которым паутину легко заметить</translation>
+    </message>
+    <message>
+        <source>3D texture packs</source>
+        <translation>Наборы 3D-текстур</translation>
+    </message>
+    <message>
+        <source>Blocks and items with real depth instead of flat pictures. Use one at a time.</source>
+        <translation>Объёмные блоки и предметы вместо плоских картинок. Включайте по одному.</translation>
+    </message>
+    <message>
+        <source>Tools in 3D in your hand, still flat in your inventory</source>
+        <translation>В руке инструменты в 3D, а в инвентаре плоские</translation>
+    </message>
+    <message>
+        <source>3D doors, rails and other blocks in the vanilla style</source>
+        <translation>Двери, рельсы и другие блоки в 3D, в ванильном стиле</translation>
+    </message>
+    <message>
+        <source>Lightweight 3D models with a vanilla look</source>
+        <translation>Лёгкие 3D-модели в ванильном стиле</translation>
+    </message>
+    <message>
+        <source>Most items in 3D, inspired by Actions &amp; Stuff</source>
+        <translation>Большинство предметов в 3D, в духе Actions &amp; Stuff</translation>
+    </message>
+    <message>
+        <source>Every item in the game as a 3D model</source>
+        <translation>Все предметы игры в виде 3D-моделей</translation>
+    </message>
+    <message>
+        <source>3D items that also work with Hold My Items and Punchy</source>
+        <translation>3D-предметы, работают и с Hold My Items и Punchy</translation>
+    </message>
+    <message>
+        <source>Old Minecraft textures</source>
+        <translation>Старые текстуры Minecraft</translation>
+    </message>
+    <message>
+        <source>How Minecraft looked before version 1.14. Pick one of the first four, then add the small ones.</source>
+        <translation>Minecraft, каким он был до версии 1.14. Выберите один из первых четырёх и добавьте маленькие.</translation>
+    </message>
+    <message>
+        <source>Fills the gaps in Programmer Art. Turn that pack on too</source>
+        <translation>Дополняет Programmer Art («Классический»). Включите и его</translation>
+    </message>
+    <message>
+        <source>Beta textures, light and sounds. Turn on Programmer Art too</source>
+        <translation>Текстуры, свет и звуки беты. Включите и Programmer Art («Классический»)</translation>
+    </message>
+    <message>
+        <source>Newer blocks and items drawn in the style of 1.8 to 1.12</source>
+        <translation>Новые блоки и предметы в стиле версий 1.8–1.12</translation>
+    </message>
+    <message>
+        <source>The old textures with twice the detail</source>
+        <translation>Старые текстуры с удвоенной детализацией</translation>
+    </message>
+    <message>
+        <source>Grass colors from Alpha, on top of Golden Days</source>
+        <translation>Цвета травы из альфы, поверх Golden Days</translation>
+    </message>
+    <message>
+        <source>The stronger enchantment glow from 1.19.3</source>
+        <translation>Более яркое сияние чар из 1.19.3</translation>
+    </message>
+    <message>
         <source>Christmas textures</source>
         <translation>Рождественские текстуры</translation>
     </message>
@@ -8430,6 +8798,70 @@ Are you sure?</source>
         <translation>Новый вид зомби, скелетов и других мобов</translation>
     </message>
     <message>
+        <source>Like Forge Labs&apos; 100 days in a zombie apocalypse</source>
+        <translation>В духе видео Forge Labs про 100 дней в зомби-апокалипсисе</translation>
+    </message>
+    <message>
+        <source>The best known, and the one to start with</source>
+        <translation>Самая известная, с неё и стоит начать</translation>
+    </message>
+    <message>
+        <source>Only the OptiFine features most players use</source>
+        <translation>Только те функции OptiFine, которыми пользуется большинство</translation>
+    </message>
+    <message>
+        <source>Tech and magic modpacks</source>
+        <translation>Сборки про технику и магию</translation>
+    </message>
+    <message>
+        <source>Machines and spells, from light packs to very big ones.</source>
+        <translation>Машины и заклинания: от лёгких сборок до очень больших.</translation>
+    </message>
+    <message>
+        <source>More than 270 mods, with quests, bosses and the Aether</source>
+        <translation>Больше 270 модов: задания, боссы и Aether</translation>
+    </message>
+    <message>
+        <source>More than 330 mods, with jobs and nine new dimensions</source>
+        <translation>Больше 330 модов: профессии и девять новых измерений</translation>
+    </message>
+    <message>
+        <source>184 mods on Minecraft 1.7.10, and it runs on older PCs</source>
+        <translation>184 мода на Minecraft 1.7.10, идёт и на старых ПК</translation>
+    </message>
+    <message>
+        <source>Relaxed and light, with over 130 tech and magic mods</source>
+        <translation>Спокойная и лёгкая, больше 130 модов про технику и магию</translation>
+    </message>
+    <message>
+        <source>More than 1,000 quests, and five planets to explore</source>
+        <translation>Больше 1000 заданий и пять планет для исследования</translation>
+    </message>
+    <message>
+        <source>Build with Create, then go to space with Ad Astra</source>
+        <translation>Стройте с Create, а потом летите в космос с Ad Astra</translation>
+    </message>
+    <message>
+        <source>A cozy pack about Spectrum and Create, with its own quests</source>
+        <translation>Уютная сборка про Spectrum и Create со своими заданиями</translation>
+    </message>
+    <message>
+        <source>New land, villages and ruins to explore.</source>
+        <translation>Новые земли, деревни и руины, которые можно исследовать.</translation>
+    </message>
+    <message>
+        <source>Maps, recipes and faster sorting for any world.</source>
+        <translation>Карты, рецепты и быстрая сортировка для любого мира.</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better.</source>
+        <translation>Добавьте их в любой экземпляр, и игра пойдёт лучше.</translation>
+    </message>
+    <message>
+        <source>Saves power while you&apos;re in another window</source>
+        <translation>Экономит энергию, пока вы в другом окне</translation>
+    </message>
+    <message>
         <source>More than 30 underground dungeons</source>
         <translation>Больше 30 подземелий</translation>
     </message>
@@ -8488,6 +8920,226 @@ Are you sure?</source>
     <message>
         <source>More than 100 new paintings</source>
         <translation>Больше 100 новых картин</translation>
+    </message>
+    <message>
+        <source>More structures to explore</source>
+        <translation>Новые постройки для исследования</translation>
+    </message>
+    <message>
+        <source>Hundreds of new places to find in your world.</source>
+        <translation>Сотни новых мест, которые можно найти в вашем мире.</translation>
+    </message>
+    <message>
+        <source>More than 150 structures, from camps to flying islands</source>
+        <translation>Больше 150 построек, от лагерей до летающих островов</translation>
+    </message>
+    <message>
+        <source>Towers for many biomes, also in the Nether and the End</source>
+        <translation>Башни для многих биомов, в том числе в Незере и Энде</translation>
+    </message>
+    <message>
+        <source>56 medieval and fantasy buildings, above and below ground</source>
+        <translation>56 средневековых и фэнтезийных построек на земле и под землёй</translation>
+    </message>
+    <message>
+        <source>New kinds of mineshafts next to the normal ones</source>
+        <translation>Новые виды заброшенных шахт рядом с обычными</translation>
+    </message>
+    <message>
+        <source>Ruined portals with piglin ruins and better loot</source>
+        <translation>Разрушенные порталы с руинами пиглинов и лучшей добычей</translation>
+    </message>
+    <message>
+        <source>A woodland mansion with 184 rooms and a basement</source>
+        <translation>Лесной особняк со 184 комнатами и подвалом</translation>
+    </message>
+    <message>
+        <source>More than 30 structures, from villages to dungeons</source>
+        <translation>Больше 30 построек, от деревень до подземелий</translation>
+    </message>
+    <message>
+        <source>More than 80 structures, with villages in the jungle and the End</source>
+        <translation>Больше 80 построек, есть деревни в джунглях и Энде</translation>
+    </message>
+    <message>
+        <source>Villages for the Cherry Grove biome</source>
+        <translation>Деревни для биома «Вишнёвая роща»</translation>
+    </message>
+    <message>
+        <source>Terrain and biome data packs</source>
+        <translation>Наборы данных для рельефа и биомов</translation>
+    </message>
+    <message>
+        <source>Each one changes how the whole Overworld looks. Pick one for a new world.</source>
+        <translation>Каждый меняет облик всего обычного мира. Выберите один для нового мира.</translation>
+    </message>
+    <message>
+        <source>Small changes to the normal biomes, like fallen trees</source>
+        <translation>Небольшие изменения обычных биомов, например упавшие деревья</translation>
+    </message>
+    <message>
+        <source>Continents with large oceans and small islands between them</source>
+        <translation>Континенты, а между ними большие океаны и островки</translation>
+    </message>
+    <message>
+        <source>Mountains up to 1,900 blocks tall, and deep oceans</source>
+        <translation>Горы высотой до 1900 блоков и глубокие океаны</translation>
+    </message>
+    <message>
+        <source>Realistic mountains, coasts and rivers, up to 1.21.4</source>
+        <translation>Реалистичные горы, берега и реки, до 1.21.4</translation>
+    </message>
+    <message>
+        <source>New biomes in the vanilla style, and wide beaches</source>
+        <translation>Новые биомы в ванильном стиле и широкие пляжи</translation>
+    </message>
+    <message>
+        <source>More detail in every biome, and seven new ones</source>
+        <translation>Больше деталей в каждом биоме и семь новых биомов</translation>
+    </message>
+    <message>
+        <source>Realistic biomes with their own sky and water colors</source>
+        <translation>Реалистичные биомы со своим цветом неба и воды</translation>
+    </message>
+    <message>
+        <source>Floating islands with rivers and mountains</source>
+        <translation>Парящие острова с реками и горами</translation>
+    </message>
+    <message>
+        <source>Better trees, and ponds in most biomes</source>
+        <translation>Деревья красивее, а в большинстве биомов есть пруды</translation>
+    </message>
+    <message>
+        <source>Skyblock, manhunt and other challenges</source>
+        <translation>Skyblock, Manhunt и другие испытания</translation>
+    </message>
+    <message>
+        <source>New rules for a new world, alone or with friends. Pick one for each world.</source>
+        <translation>Новые правила для нового мира, в одиночку или с друзьями. Выберите по одному на каждый мир.</translation>
+    </message>
+    <message>
+        <source>Classic skyblock, with a second island in the Nether</source>
+        <translation>Классический Skyblock со вторым островом в Незере</translation>
+    </message>
+    <message>
+        <source>Skyblock with islands that fit the biome you are in</source>
+        <translation>Skyblock с островами под биом, в котором вы находитесь</translation>
+    </message>
+    <message>
+        <source>Start on one block that changes as you break it</source>
+        <translation>Начните на одном блоке, который меняется, когда вы его ломаете</translation>
+    </message>
+    <message>
+        <source>One small island in an endless ocean</source>
+        <translation>Один маленький остров в бескрайнем океане</translation>
+    </message>
+    <message>
+        <source>Random drops from blocks and mobs, and random recipes</source>
+        <translation>Случайная добыча с блоков и мобов и случайные рецепты</translation>
+    </message>
+    <message>
+        <source>Hunters follow the runners with a tracking compass</source>
+        <translation>Охотники выслеживают беглецов с помощью компаса</translation>
+    </message>
+    <message>
+        <source>Swap places every five minutes and trap the others</source>
+        <translation>Меняйтесь местами каждые пять минут и устраивайте другим ловушки</translation>
+    </message>
+    <message>
+        <source>Every chunk you step into becomes one random block</source>
+        <translation>Каждый чанк, куда вы зашли, превращается в один случайный блок</translation>
+    </message>
+    <message>
+        <source>Data packs for servers</source>
+        <translation>Наборы данных для серверов</translation>
+    </message>
+    <message>
+        <source>Homes, graves and other things players ask for on a server.</source>
+        <translation>Точки дома, могилы и другое, о чём просят игроки на серверах.</translation>
+    </message>
+    <message>
+        <source>One sleeping player is enough to skip the night</source>
+        <translation>Чтобы пропустить ночь, достаточно одного спящего игрока</translation>
+    </message>
+    <message>
+        <source>A grave keeps your things safe when you die</source>
+        <translation>Если вы умрёте, ваши вещи сохранит могила</translation>
+    </message>
+    <message>
+        <source>Ask other players if you may teleport to them</source>
+        <translation>Просите у других игроков разрешения телепортироваться к ним</translation>
+    </message>
+    <message>
+        <source>Save your home and teleport back to it</source>
+        <translation>Сохраните точку дома и телепортируйтесь к ней</translation>
+    </message>
+    <message>
+        <source>Endermen no longer pick up blocks</source>
+        <translation>Эндермены больше не уносят блоки</translation>
+    </message>
+    <message>
+        <source>Sit on stairs, slabs or any other block</source>
+        <translation>Садитесь на ступеньки, плиты и любые другие блоки</translation>
+    </message>
+    <message>
+        <source>Shows the health of other players by their name</source>
+        <translation>Показывает здоровье других игроков рядом с именем</translation>
+    </message>
+    <message>
+        <source>Players drop their head when another player kills them</source>
+        <translation>Из игрока, убитого другим игроком, выпадает голова</translation>
+    </message>
+    <message>
+        <source>New crafting recipes</source>
+        <translation>Новые рецепты крафта</translation>
+    </message>
+    <message>
+        <source>Craft things you normally have to find, or skip a few steps. You can use them all together.</source>
+        <translation>Создавайте то, что обычно приходится искать, или пропускайте лишние шаги. Можно включить все вместе.</translation>
+    </message>
+    <message>
+        <source>Craft bells and coral blocks, and dye terracotta again</source>
+        <translation>Создавайте колокола и коралловые блоки и перекрашивайте терракоту</translation>
+    </message>
+    <message>
+        <source>319 recipes, many of them quicker, like chests from logs</source>
+        <translation>319 рецептов, многие из них быстрее, например сундуки из брёвен</translation>
+    </message>
+    <message>
+        <source>Mix dyes, and turn slabs back into blocks</source>
+        <translation>Смешивайте красители и превращайте плиты обратно в блоки</translation>
+    </message>
+    <message>
+        <source>A recipe for the elytra</source>
+        <translation>Рецепт элитр</translation>
+    </message>
+    <message>
+        <source>Tridents from breeze rods and prismarine shards</source>
+        <translation>Трезубец из вихревых стержней и осколков призмарина</translation>
+    </message>
+    <message>
+        <source>The old recipe for the enchanted golden apple</source>
+        <translation>Старый рецепт зачарованного золотого яблока</translation>
+    </message>
+    <message>
+        <source>A recipe for the Totem of Undying</source>
+        <translation>Рецепт тотема бессмертия</translation>
+    </message>
+    <message>
+        <source>Recipes for every kind of horse armor</source>
+        <translation>Рецепты для всех видов конской брони</translation>
+    </message>
+    <message>
+        <source>Drop concrete powder in a cauldron to make concrete</source>
+        <translation>Бросьте сухой бетон в котёл, чтобы получить обычный</translation>
+    </message>
+    <message>
+        <source>Smelt sand and cobblestone in the faster blast furnace</source>
+        <translation>Плавьте песок и булыжник в плавильной печи, она быстрее</translation>
+    </message>
+    <message>
+        <source>Unlocks every recipe in the recipe book</source>
+        <translation>Открывает все рецепты в книге рецептов</translation>
     </message>
     <message>
         <source>Christmas without mods</source>
@@ -10026,10 +10678,6 @@ Are you sure you want to do this?</source>
         <translation>Добавить избранное в экземпляр</translation>
     </message>
     <message>
-        <source>Add %1 to an instance</source>
-        <translation>Добавить %1 в экземпляр</translation>
-    </message>
-    <message>
         <source>Instance</source>
         <translation>Экземпляр</translation>
     </message>
@@ -10048,10 +10696,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Nothing in Favorites yet.</source>
         <translation>В избранном пока пусто.</translation>
-    </message>
-    <message>
-        <source>%1 of %2 fit.</source>
-        <translation>Подходит: %1 из %2.</translation>
     </message>
     <message>
         <source>Reading what %1 has</source>
@@ -10090,6 +10734,54 @@ Are you sure you want to do this?</source>
         <translation>%1. %2</translation>
     </message>
     <message>
+        <source>Add to an instance</source>
+        <translation>Добавить в экземпляр</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>Создать экземпляр</translation>
+    </message>
+    <message>
+        <source>With all of these in it</source>
+        <translation>Сразу со всем этим внутри</translation>
+    </message>
+    <message>
+        <source>Picked for %1 %2. What doesn&apos;t fit %3 is left out.</source>
+        <translation>Подобрано для %1 %2. Всё, что не подходит к «%3», не добавится.</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>Мир</translation>
+    </message>
+    <message>
+        <source>You have no instances yet.</source>
+        <translation>У вас пока нет экземпляров.</translation>
+    </message>
+    <message>
+        <source>All of them are already there.</source>
+        <translation>Всё это там уже есть.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to add</source>
+        <translation>
+            <numerusform>%Ln добавится</numerusform>
+            <numerusform>%Ln добавятся</numerusform>
+            <numerusform>%Ln добавятся</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One is enough. Tick more to try them.</source>
+        <translation>Достаточно одного. Отметьте ещё, если хотите их попробовать.</translation>
+    </message>
+    <message>
+        <source>Iris, the mod that loads shaders</source>
+        <translation>Iris — мод, который загружает шейдеры</translation>
+    </message>
+    <message>
         <source>Left out</source>
         <translation>Не включено</translation>
     </message>
@@ -10104,6 +10796,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add %1</source>
         <translation>Добавить: %1</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Добавить</translation>
     </message>
     <message numerus="yes">
         <source>%Ln are already there</source>
@@ -14210,135 +14906,6 @@ Modrinth не проверяет общие экземпляры — прини�
     <message>
         <source>Starts %1 and joins the server %2 is on</source>
         <translation>Запускает %1 и подключается к серверу, на котором играет %2</translation>
-    </message>
-</context>
-<context>
-    <name>HomeHero</name>
-    <message>
-        <source>%1 GB</source>
-        <translation>%1 ГБ</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 МБ</translation>
-    </message>
-    <message>
-        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
-        <translation>После вашей последней игры от %1 пришли изменения (%2). «Играть» сначала скачает их — примерно %3.</translation>
-    </message>
-    <message>
-        <source>Playing now</source>
-        <translation>Сейчас играет</translation>
-    </message>
-    <message>
-        <source>%1 is playing this now</source>
-        <translation>Сейчас играет %1</translation>
-    </message>
-    <message>
-        <source>%1 and %2 are playing this now</source>
-        <translation>Сейчас играют %1 и %2</translation>
-    </message>
-    <message>
-        <source>%1 and %2 others are playing this now</source>
-        <translation>Сейчас играют %1 и ещё %2</translation>
-    </message>
-    <message>
-        <source>Join %1</source>
-        <translation>Присоединиться к %1</translation>
-    </message>
-    <message>
-        <source>Continue in %1</source>
-        <translation>Продолжить в %1</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>Не в сети</translation>
-    </message>
-    <message>
-        <source>Last played: %1</source>
-        <translation>Последняя игра: %1</translation>
-    </message>
-    <message>
-        <source>Played %1</source>
-        <translation>Играли %1</translation>
-    </message>
-    <message>
-        <source>Play downloads about %1 first.</source>
-        <translation>«Играть» сначала скачает около %1.</translation>
-    </message>
-    <message>
-        <source>Not played yet</source>
-        <translation>Ещё не запускался</translation>
-    </message>
-    <message>
-        <source>%1, %2 in %3</source>
-        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
-        <translation>%1, %2, мир: %3</translation>
-    </message>
-    <message>
-        <source>%1, %2 played</source>
-        <comment>when and how long: Yesterday, 2 h played</comment>
-        <translation>%1, %2 в игре</translation>
-    </message>
-    <message>
-        <source>Shared by you</source>
-        <translation>Вы поделились</translation>
-    </message>
-    <message>
-        <source>Shared with you</source>
-        <translation>С вами поделились</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln new screenshots</source>
-        <translation>
-            <numerusform>%Ln новый скриншот</numerusform>
-            <numerusform>%Ln новых скриншота</numerusform>
-            <numerusform>%Ln новых скриншотов</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Open %1</source>
-        <translation>Открыть %1</translation>
-    </message>
-    <message>
-        <source>Mods, worlds, logs and settings</source>
-        <translation>Моды, миры, журналы и настройки</translation>
-    </message>
-    <message>
-        <source>Open: mods, worlds, logs and settings</source>
-        <translation>Открыть: моды, миры, журналы и настройки</translation>
-    </message>
-    <message>
-        <source>%1 played</source>
-        <translation>%1 в игре</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>Ещё</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods</source>
-        <translation>
-            <numerusform>%Ln мод</numerusform>
-            <numerusform>%Ln мода</numerusform>
-            <numerusform>%Ln модов</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln online</source>
-        <translation>
-            <numerusform>%Ln в сети</numerusform>
-            <numerusform>%Ln в сети</numerusform>
-            <numerusform>%Ln в сети</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln обновление</numerusform>
-            <numerusform>%Ln обновления</numerusform>
-            <numerusform>%Ln обновлений</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -32084,12 +32651,12 @@ Are you sure?</source>
         <translation>Автор</translation>
     </message>
     <message>
-        <source>No shared data pack folder</source>
-        <translation>Нет общей папки наборов данных</translation>
+        <source>No world yet</source>
+        <translation>Миров пока нет</translation>
     </message>
     <message>
-        <source>Turn on global data packs in the instance&apos;s settings</source>
-        <translation>Включите глобальные наборы данных в настройках экземпляра</translation>
+        <source>Data packs go into a world. Make one in the game first.</source>
+        <translation>Наборы данных добавляются в мир. Сначала создайте его в игре.</translation>
     </message>
     <message>
         <source>Not a Minecraft instance</source>
@@ -32184,6 +32751,18 @@ Are you sure?</source>
         <translation>Добавлено в «%1» вместе с %2</translation>
     </message>
     <message>
+        <source>Added to the world %1 in %2</source>
+        <translation>Добавлено в мир «%1» в экземпляре «%2»</translation>
+    </message>
+    <message>
+        <source>Added to the world %1 in %2, with %3</source>
+        <translation>Добавлено в мир «%1» в экземпляре «%2» вместе с %3</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>Пропущено, потому что в этом экземпляре пока нет миров: %1.</translation>
+    </message>
+    <message>
         <source>Switched on %1, which it needs.</source>
         <translation>Включено то, что ему нужно: %1.</translation>
     </message>
@@ -32202,6 +32781,22 @@ Are you sure?</source>
     <message>
         <source>%1 favorites added to %2</source>
         <translation>Добавлено из избранного в «%2»: %1</translation>
+    </message>
+    <message>
+        <source>%1 added to %2</source>
+        <translation>Подборка «%1» добавлена в «%2»</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln are new.</source>
+        <translation>
+            <numerusform>Из них новых: %Ln.</numerusform>
+            <numerusform>Из них новых: %Ln.</numerusform>
+            <numerusform>Из них новых: %Ln.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The data packs are in the world %1.</source>
+        <translation>Наборы данных добавлены в мир «%1».</translation>
     </message>
     <message>
         <source>Everything was there already.</source>
@@ -32242,6 +32837,10 @@ Are you sure?</source>
     <message>
         <source>Resolving</source>
         <translation>Подбор версии</translation>
+    </message>
+    <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>Мира, в который это добавлялось, больше нет.</translation>
     </message>
     <message>
         <source>None of them can go into this instance: %1.</source>
@@ -32378,6 +32977,10 @@ Are you sure?</source>
             <numerusform>Подходит для %Ln ваших экземпляров</numerusform>
             <numerusform>Подходит для %Ln ваших экземпляров</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>All worlds</source>
+        <translation>Все миры</translation>
     </message>
 </context>
 <context>
@@ -36955,12 +37558,12 @@ Are you sure?</source>
         <translation>Для версии, в которую вы играете чаще всего</translation>
     </message>
     <message>
-        <source>Fits 1 of your instances</source>
-        <translation>Подходит 1 вашему экземпляру</translation>
-    </message>
-    <message>
         <source>Fits %1 of your instances</source>
         <translation>Подходит вашим экземплярам: %1</translation>
+    </message>
+    <message>
+        <source>Fits %1</source>
+        <translation>Подходит к «%1»</translation>
     </message>
     <message>
         <source>Rising this week</source>
@@ -57596,6 +58199,17 @@ Are you sure?</source>
 </context>
 <context>
     <name>StoreCollection</name>
+    <message>
+        <source>%1, you have %2</source>
+        <translation>%1, у вас есть %2</translation>
+    </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>Выбор: %1</translation>
+    </message>
+</context>
+<context>
+    <name>StoreCovers</name>
     <message numerus="yes">
         <source>%Ln modpacks</source>
         <translation>
@@ -57644,14 +58258,6 @@ Are you sure?</source>
             <numerusform>%Ln проектов</numerusform>
         </translation>
     </message>
-    <message>
-        <source>%1, you have %2</source>
-        <translation>%1, у вас есть %2</translation>
-    </message>
-    <message>
-        <source>Picked by %1</source>
-        <translation>Выбор: %1</translation>
-    </message>
 </context>
 <context>
     <name>StoreCreator</name>
@@ -57681,6 +58287,17 @@ Are you sure?</source>
     <message>
         <source>Follow %1</source>
         <translation>Подписаться на %1</translation>
+    </message>
+</context>
+<context>
+    <name>StoreFound</name>
+    <message>
+        <source>Collection: %1</source>
+        <translation>Подборка: %1</translation>
+    </message>
+    <message>
+        <source>Collection</source>
+        <translation>Подборка</translation>
     </message>
 </context>
 <context>
@@ -57768,10 +58385,6 @@ Are you sure?</source>
         <translation>Авторы, на которых вы подписаны</translation>
     </message>
     <message>
-        <source>From the last eight weeks</source>
-        <translation>За последние восемь недель</translation>
-    </message>
-    <message>
         <source>1 project</source>
         <translation>1 проект</translation>
     </message>
@@ -57812,8 +58425,36 @@ Are you sure?</source>
         <translation>Новинки появляются на главной странице каталога и в уведомлениях. На кого вы подписаны, видите только вы.</translation>
     </message>
     <message>
+        <source>Back to search</source>
+        <translation>Назад к поиску</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>All %1 are in %2</source>
+        <translation>Все %1 уже есть в «%2»</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2, in %3</source>
+        <translation>У вас есть %1 из %2, в «%3»</translation>
+    </message>
+    <message>
         <source>Modpacks install as their own instance</source>
         <translation>Сборки устанавливаются отдельным экземпляром</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>Создать экземпляр</translation>
+    </message>
+    <message>
+        <source>With all of these in it</source>
+        <translation>Сразу со всем этим внутри</translation>
+    </message>
+    <message>
+        <source>Open instance</source>
+        <translation>Открыть экземпляр</translation>
     </message>
     <message>
         <source>In your favorites</source>
@@ -57826,6 +58467,10 @@ Are you sure?</source>
     <message>
         <source>They become a list called %1</source>
         <translation>Всё попадёт в список «%1»</translation>
+    </message>
+    <message>
+        <source>Take them out again</source>
+        <translation>Убрать их из избранного</translation>
     </message>
     <message>
         <source>More</source>
@@ -57846,10 +58491,6 @@ Are you sure?</source>
     <message>
         <source>This week</source>
         <translation>Эта неделя</translation>
-    </message>
-    <message>
-        <source>Earlier weeks</source>
-        <translation>Прошлые недели</translation>
     </message>
     <message>
         <source>Best known</source>
@@ -57902,10 +58543,6 @@ Are you sure?</source>
     <message>
         <source>That did not work</source>
         <translation>Не получилось</translation>
-    </message>
-    <message>
-        <source>Nothing from earlier weeks yet</source>
-        <translation>Пока ничего за прошлые недели</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

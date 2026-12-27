@@ -19,6 +19,8 @@ T.Popup {
     property var worlds: []
     // Opened for an instance that was chosen before: there is no list of them to go back to.
     property bool straight: false
+    // An instance that was picked before its folders were read: which worlds it has is not known yet.
+    property string held: ""
 
     signal picked(string instanceId, string version, string world)
     // There is none yet: one is made with this in it.
@@ -27,6 +29,7 @@ T.Popup {
     function openFor(target, anchor, version) {
         hit = target
         versionId = version || ""
+        held = ""
         inside = ""
         worlds = []
         straight = false
@@ -43,9 +46,9 @@ T.Popup {
         show(anchor)
     }
     function goInside(instanceId) {
-        worlds = Discover.worldsOf(instanceId, hit.id)
+        worlds = Discover.worldsOf(instanceId, hit.id, versionId)
         inside = instanceId
-        worldList.currentIndex = worlds.findIndex(w => !w.has)
+        worldList.currentIndex = worlds.findIndex(w => !w.same)
     }
     function show(anchor) {
         const host = picker.parent
@@ -76,28 +79,45 @@ T.Popup {
     function choose(index) {
         if (inside !== "") {
             const world = worlds[index]
-            if (!world || world.has)
+            if (!world || world.same)
                 return
             close()
             picked(inside, versionId, world.folder)
             return
         }
         const r = shown[index]
-        if (!usable(r))
-            return
-        if (hit.type === "datapack" && Discover.worldsOf(r.instance.instanceId, hit.id).length > 1) {
-            goInside(r.instance.instanceId)
-            worldList.forceActiveFocus(Qt.TabFocusReason)
-            return
+        if (usable(r))
+            take(r.instance.instanceId)
+    }
+    function take(instanceId) {
+        held = ""
+        if (hit.type === "datapack") {
+            if (!Discover.contentReady(instanceId)) {
+                held = instanceId
+                return
+            }
+            if (Discover.worldsOf(instanceId, hit.id).length > 1) {
+                goInside(instanceId)
+                worldList.forceActiveFocus(Qt.TabFocusReason)
+                return
+            }
         }
         close()
-        picked(r.instance.instanceId, versionId, "")
+        picked(instanceId, versionId, "")
+    }
+    Connections {
+        target: Discover
+        enabled: picker.visible && picker.held !== ""
+        function onRevisionChanged() {
+            if (Discover.contentReady(picker.held))
+                picker.take(picker.held)
+        }
     }
 
     // True when it moved.
     function move(delta) {
         const view = inside !== "" ? worldList : list
-        const free = i => inside !== "" ? !worlds[i].has : shown[i].compatible
+        const free = i => inside !== "" ? !worlds[i].same : shown[i].compatible
         for (let i = view.currentIndex + delta; i >= 0 && i < view.count; i += delta) {
             if (free(i)) {
                 view.currentIndex = i
@@ -426,14 +446,15 @@ T.Popup {
 
                 required property var modelData
                 required property int index
-                readonly property bool free: !modelData.has
+                readonly property bool free: !modelData.same
+                readonly property bool current: ListView.isCurrentItem
 
                 width: worldList.width
                 height: 40
 
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.name
-                Accessible.description: free ? "" : qsTr("Already there")
+                Accessible.description: !free ? qsTr("Already there") : modelData.has ? qsTr("Has %1").arg(modelData.installed) : ""
                 Accessible.onPressAction: picker.choose(place.index)
 
                 Rectangle {
@@ -469,9 +490,11 @@ T.Popup {
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        text: !place.free ? qsTr("Already there") : place.ListView.isCurrentItem ? qsTr("Install") : ""
-                        role: place.free ? "strong" : "small"
-                        color: place.free ? Theme.accentText : Theme.textDim
+                        text: !place.free ? qsTr("Already there")
+                            : place.modelData.has ? (place.current ? (picker.versionId !== "" ? qsTr("Change to %1") : qsTr("Update to %1")).arg(place.modelData.latest) : qsTr("Has %1").arg(place.modelData.installed))
+                            : place.current ? qsTr("Install") : ""
+                        role: place.free && place.current ? "strong" : "small"
+                        color: !place.free ? Theme.textDim : place.current ? Theme.accentText : Theme.textMuted
                     }
                 }
             }

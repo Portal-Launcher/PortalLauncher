@@ -1740,8 +1740,12 @@ void StorefrontBackend::askCollections(QHash<QString, Asked> StorefrontBackend::
                 }
             }
             // Those of earlier weeks are for whoever is signed in, as long as the service says so.
-            if (where == &StorefrontBackend::m_earlier && reply.status == 401)
+            if (where == &StorefrontBackend::m_earlier && reply.status == 401) {
+                // A sign-in that ran out is renewed within seconds.
+                if (PortalAccount::Service::get()->expected())
+                    asked.at -= fresh - 30 * 1000;
                 return settle(QStringLiteral("ready"), {});
+            }
             // Tried again soon. What was here is still worth reading.
             if (!gone)
                 asked.at -= fresh - 30 * 1000;
@@ -1829,7 +1833,7 @@ void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const
     QStringList modrinth;
     QJsonArray flame;
     for (const QString& key : keys) {
-        if (const auto seen = m_seen.constFind(key); seen != m_seen.constEnd())
+        if (const auto seen = m_seen.constFind(type + QLatin1Char('/') + key); seen != m_seen.constEnd())
             found->insert(key, seen.value());
         else if (Discovery::sourceOfKey(key) == QLatin1String("curseforge"))
             flame.append(Discovery::rawIdOfKey(key).toInt());
@@ -1844,7 +1848,7 @@ void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const
                 for (const QVariantMap& hit : modrinthRows(reply.body, type)) {
                     const QString key = hit.value(QStringLiteral("id")).toString();
                     found->insert(key, hit);
-                    m_seen.insert(key, hit);
+                    m_seen.insert(type + QLatin1Char('/') + key, hit);
                 }
             }
             settle();
@@ -1859,7 +1863,7 @@ void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const
                                      for (const QVariantMap& hit : flameRows(reply.body, type)) {
                                          const QString key = hit.value(QStringLiteral("id")).toString();
                                          found->insert(key, hit);
-                                         m_seen.insert(key, hit);
+                                         m_seen.insert(type + QLatin1Char('/') + key, hit);
                                      }
                                  }
                                  settle();

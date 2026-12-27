@@ -34,9 +34,10 @@ FocusScope {
     // Every other one of its kind, after this week's: Portal's own, then what curators had in the weeks before. A week
     // with a name keeps the page to itself.
     readonly property bool special: week !== null && week.special === true
-    readonly property bool lists: kind === "collections" && !special && Storefront.collected >= 0
-    readonly property var every: lists ? Storefront.everyCollection(type) : ({ state: "ready", items: [] })
-    readonly property var before: lists ? Storefront.earlierCollections(type) : ({ state: "ready", items: [] })
+    readonly property bool lists: kind === "collections" && !special
+    // `collected` is read in each of them: `lists` stays as it is when an answer comes, and would not have them ask again.
+    readonly property var every: lists && Storefront.collected >= 0 ? Storefront.everyCollection(type) : ({ state: "ready", items: [] })
+    readonly property var before: lists && Storefront.collected >= 0 ? Storefront.earlierCollections(type) : ({ state: "ready", items: [] })
     readonly property var asked: kind === "collection" && inWeek === null && Storefront.collected >= 0 ? Storefront.collection(place.id || "") : null
     readonly property var got: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
     // While it is asked for, the poster it was opened from says what is known already: all of the header.
@@ -96,6 +97,8 @@ FocusScope {
         }
         return out
     }
+    // Cards that stand in for the others until they are here: the row is filled, and one more.
+    readonly property int awaited: panels.length > 0 && every.state === "loading" ? columns + (columns - panels.length % columns) % columns : 0
     readonly property string title: kind === "collections" ? (special ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
     readonly property string about: kind === "collections" ? (special ? week.reason : qsTr("Small collections picked by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
         : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who you follow.")
@@ -205,7 +208,7 @@ FocusScope {
         bottomMargin: 48
         cellWidth: Math.floor((width - view.host.gutter + 18) / view.columns)
         cellHeight: view.kind === "creators" ? 84 : view.kind === "collections" ? 340 + 18 : Math.round((cellWidth - 18) * 9 / 16) + 14 + (view.ofCollection ? 78 + (view.noteLines - 2) * 18 : 96)
-        model: view.state_ !== "ready" ? 0 : view.kind === "creators" ? view.followed.length : view.kind === "collections" ? view.panels.length : view.items.length
+        model: view.state_ !== "ready" ? 0 : view.kind === "creators" ? view.followed.length : view.kind === "collections" ? view.panels.length + view.awaited : view.items.length
         currentIndex: -1
         highlightMoveDuration: Theme.fast
         keyNavigationEnabled: true
@@ -540,9 +543,9 @@ FocusScope {
             Loader {
                 id: built
                 width: parent.width - 18
-                height: parent.height - (cell.panel ? 18 : 14)
+                height: parent.height - (view.kind === "collections" ? 18 : 14)
                 focus: true
-                sourceComponent: cell.who ? person : cell.entry ? project : cell.panel ? collected : null
+                sourceComponent: cell.who ? person : cell.entry ? project : cell.panel ? collected : view.awaited > 0 ? standIn : null
             }
             Component {
                 id: project
@@ -569,6 +572,10 @@ FocusScope {
                     mark: !view.special && view.panels.length > view.collections.length && cell.index < view.collections.length ? qsTr("This week") : ""
                     onOpened: view.host.openPlace({ kind: "collection", id: entry.id, known: entry })
                 }
+            }
+            Component {
+                id: standIn
+                Skeleton { radius: Theme.radiusLg }
             }
             Component {
                 id: person

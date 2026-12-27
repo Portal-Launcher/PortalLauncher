@@ -135,6 +135,18 @@ bool versionFits(const QString& type, const QStringList& gameVersions, const QSt
     return false;
 }
 
+bool isOfKind(const QString& type, const QVariantMap& version)
+{
+    if ((type != QLatin1String("mod") && type != QLatin1String("datapack")) || !version.contains(QStringLiteral("kinds")))
+        return true;
+    return version.value(QStringLiteral("kinds")).toStringList().contains(type);
+}
+
+bool rowFits(const QString& type, const QVariantMap& version, const Target& target)
+{
+    return isOfKind(type, version) && versionFits(type, version.value(QStringLiteral("gameVersions")).toStringList(), version.value(QStringLiteral("loaders")).toStringList(), target);
+}
+
 Fit projectFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target)
 {
     Fit fit;
@@ -187,7 +199,7 @@ int pickVersion(const QVariantList& versions, const QString& type, const Target&
     int firstFit = -1;
     for (int i = 0; i < versions.size(); i++) {
         const QVariantMap version = versions.at(i).toMap();
-        if (!versionFits(type, version.value(QStringLiteral("gameVersions")).toStringList(), version.value(QStringLiteral("loaders")).toStringList(), target))
+        if (!rowFits(type, version, target))
             continue;
         if (version.value(QStringLiteral("channel")).toString() == QLatin1String("release"))
             return i;
@@ -205,7 +217,7 @@ int notOlder(const QVariantList& versions, const QString& installedId, int picke
         const QVariantMap version = versions.at(i).toMap();
         if (version.value(QStringLiteral("id")).toString() != installedId)
             continue;
-        return versionFits(type, version.value(QStringLiteral("gameVersions")).toStringList(), version.value(QStringLiteral("loaders")).toStringList(), target) ? i : picked;
+        return rowFits(type, version, target) ? i : picked;
     }
     return picked;
 }

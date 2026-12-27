@@ -44,6 +44,18 @@ QStringList loadersOf(const QJsonArray& array)
     return out;
 }
 
+// Nothing a mod loader runs: data packs, plain packs, shaders, and what is made for servers.
+bool forNoModLoader(const QString& tag)
+{
+    static const QSet<QString> others = { "datapack", "minecraft", "iris", "optifine", "canvas", "vanilla", "bukkit", "spigot", "paper", "purpur", "folia", "sponge", "bungeecord", "velocity", "waterfall", "geyser" };
+    return others.contains(tag);
+}
+
+bool isZip(const QString& fileName)
+{
+    return fileName.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive);
+}
+
 QString text(const QJsonObject& object, const char* key)
 {
     return object.value(QLatin1String(key)).toString();
@@ -525,6 +537,31 @@ ParsedVersion modrinthVersion(const QJsonObject& object)
         dependencies.append(QVariantMap{ { "projectId", project }, { "versionId", version }, { "title", QString() }, { "kind", text(dependency, "dependency_type") } });
     }
 
+    // The game reads a world's data packs from .zip files only. Most data packs are offered as a mod too, in builds of
+    // their own or as the main file with the data pack beside it.
+    QStringList kinds;
+    const QJsonArray tags = object.value(QStringLiteral("loaders")).toArray();
+    if (std::any_of(tags.cbegin(), tags.cend(), [](const QJsonValue& tag) { return !forNoModLoader(tag.toString()); }))
+        kinds.append(QStringLiteral("mod"));
+    if (tags.contains(QJsonValue(QStringLiteral("datapack")))) {
+        if (!isZip(parsed.indexed.fileName)) {
+            QJsonArray zips;
+            for (const QJsonValue& value : files) {
+                const QJsonObject file = value.toObject();
+                if (isZip(text(file, "filename")) && !text(file, "file_type").contains(QLatin1String("resource-pack")))
+                    zips.append(file);
+            }
+            QJsonObject other = object;
+            other.insert(QStringLiteral("files"), zips);
+            if (!zips.isEmpty()) {
+                if (auto packed = Modrinth::loadIndexedPackVersion(other); packed && !packed->downloadUrl.isEmpty())
+                    parsed.packed = *packed;
+            }
+        }
+        if (isZip(parsed.indexed.fileName) || !parsed.packed.downloadUrl.isEmpty())
+            kinds.append(QStringLiteral("datapack"));
+    }
+
     // A list asked for without changelogs has none to turn into a page, a thousand times over.
     static const QRegularExpression pictures(QStringLiteral("<img[^>]*>"));
     const QString changes = text(object, "changelog");
@@ -534,7 +571,8 @@ ParsedVersion modrinthVersion(const QJsonObject& object)
         { "name", text(object, "name") },
         { "channel", versionChannel(text(object, "version_type")) },
         { "gameVersions", games },
-        { "loaders", loadersOf(object.value(QStringLiteral("loaders")).toArray()) },
+        { "loaders", loadersOf(tags) },
+        { "kinds", kinds },
         { "published", isoMillis(text(object, "date_published")) },
         { "downloads", number(object, "downloads") },
         { "size", size },

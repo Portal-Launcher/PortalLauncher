@@ -36,6 +36,19 @@ void Discover::know(const QVariantMap& hit)
     }
 }
 
+void Discover::takeAs(const QVariantMap& hit)
+{
+    know(hit);
+    const QString type = hit.value(QStringLiteral("type")).toString();
+    const auto found = m_hits.find(hit.value(QStringLiteral("id")).toString());
+    if (found == m_hits.end() || type.isEmpty() || found->value(QStringLiteral("type")).toString() == type)
+        return;
+    found->insert(QStringLiteral("type"), type);
+    // A data pack's row names no loaders, a mod's does.
+    found->insert(QStringLiteral("loaders"), hit.value(QStringLiteral("loaders")).toStringList());
+    bump();
+}
+
 bool Discover::loadsShaders(const QString& instanceId)
 {
     InstanceItem* item = m_library->itemFor(instanceId);

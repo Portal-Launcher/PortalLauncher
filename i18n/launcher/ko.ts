@@ -3695,6 +3695,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>버전, 모드, 세계를 따로 가진 Minecraft 사본 하나예요.</translation>
     </message>
     <message>
+        <source>%1 goes into it as soon as it is made.</source>
+        <translation>인스턴스를 만들면 %1이(가) 바로 추가돼요.</translation>
+    </message>
+    <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>다른 인스턴스를 만드는 중이에요. 끝나면 다시 시도하세요.</translation>
     </message>
@@ -5315,11 +5319,19 @@ Are you sure?</source>
         <source>Doesn&apos;t work with any of your instances</source>
         <translation>호환되는 인스턴스가 없어요</translation>
     </message>
+    <message>
+        <source>Which world in %1?</source>
+        <translation>%1의 어느 세계에 추가할까요?</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>인스턴스 %Ln개와 호환돼요</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>뒤로</translation>
     </message>
     <message>
         <source>Not compatible</source>
@@ -5338,6 +5350,14 @@ Are you sure?</source>
         <translation>설치</translation>
     </message>
     <message>
+        <source>Worlds</source>
+        <translation>세계</translation>
+    </message>
+    <message>
+        <source>Already there</source>
+        <translation>이미 있음</translation>
+    </message>
+    <message>
         <source>No instances yet</source>
         <translation>아직 인스턴스 없음</translation>
     </message>
@@ -5348,6 +5368,10 @@ Are you sure?</source>
     <message>
         <source>Create an instance first.</source>
         <translation>먼저 인스턴스를 만드세요.</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>인스턴스 만들기</translation>
     </message>
 </context>
 <context>
@@ -6669,6 +6693,10 @@ Are you sure?</source>
         <translation>넣으려던 인스턴스가 이제 라이브러리에 없어요.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>추가하려던 세계가 더 이상 없어요.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>%1 폴더를 만들 수 없어요.</translation>
     </message>
@@ -6784,6 +6812,10 @@ Are you sure?</source>
         <translation>새로운 보스, 던전, 퀘스트를 담은 모드 280개 이상</translation>
     </message>
     <message>
+        <source>A longer early game with bronze and steel, and no villagers</source>
+        <translation>청동과 강철로 더 길어진 초반, 주민은 없어요</translation>
+    </message>
+    <message>
         <source>Create modpacks</source>
         <translation>Create 모드 팩</translation>
     </message>
@@ -6876,14 +6908,6 @@ Are you sure?</source>
         <translation>나중에 팩을 빼도 세계를 계속 플레이할 수 있어요</translation>
     </message>
     <message>
-        <source>A new take on survival, built with custom mods</source>
-        <translation>전용 모드로 새롭게 만든 서바이벌</translation>
-    </message>
-    <message>
-        <source>Hundreds of mods reworked to feel like one game</source>
-        <translation>모드 수백 개를 하나의 게임처럼 다듬었어요</translation>
-    </message>
-    <message>
         <source>New Minecraft that looks like the old beta</source>
         <translation>옛날 베타처럼 보이는 최신 Minecraft</translation>
     </message>
@@ -6972,10 +6996,6 @@ Are you sure?</source>
         <translation>더 빠르게 돌아가는 원래 그대로의 Minecraft예요.</translation>
     </message>
     <message>
-        <source>Fast, with better graphics and OptiFine-style features</source>
-        <translation>빠르고, 더 좋은 그래픽과 OptiFine 같은 기능이 있어요</translation>
-    </message>
-    <message>
         <source>More FPS and a few useful extras</source>
         <translation>더 높은 FPS와 몇 가지 유용한 기능</translation>
     </message>
@@ -6986,10 +7006,6 @@ Are you sure?</source>
     <message>
         <source>A replacement for OptiFine with shaders, zoom and capes</source>
         <translation>셰이더, 확대, 망토를 지원하는 OptiFine 대체 팩</translation>
-    </message>
-    <message>
-        <source>Fast, with shaders, zoom and connected textures</source>
-        <translation>빠르고, 셰이더, 확대, 연결된 텍스처를 지원해요</translation>
     </message>
     <message>
         <source>Christmas modpacks</source>
@@ -7050,10 +7066,6 @@ Are you sure?</source>
     <message>
         <source>Better world generation</source>
         <translation>더 멋진 세계 생성</translation>
-    </message>
-    <message>
-        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
-        <translation>새로운 땅과 마을, 폐허를 탐험해요. NeoForge 1.21.1용.</translation>
     </message>
     <message>
         <source>Almost 100 new biomes made with vanilla blocks</source>
@@ -7496,10 +7508,6 @@ Are you sure?</source>
         <translation>늘 유용한 모드</translation>
     </message>
     <message>
-        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
-        <translation>지도와 제작법, 빠른 정리로 어느 세계든 편해져요. NeoForge 1.21.1용.</translation>
-    </message>
-    <message>
         <source>Look up the recipe for anything</source>
         <translation>무엇이든 제작법을 찾아봐요</translation>
     </message>
@@ -7544,10 +7552,6 @@ Are you sure?</source>
         <translation>FPS를 높이는 모드</translation>
     </message>
     <message>
-        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
-        <translation>어떤 인스턴스든 넣으면 더 잘 돌아가요. NeoForge 1.21.1용.</translation>
-    </message>
-    <message>
         <source>Draws the world much faster</source>
         <translation>세계를 훨씬 빠르게 그려요</translation>
     </message>
@@ -7578,10 +7582,6 @@ Are you sure?</source>
     <message>
         <source>Many small speedups that add up</source>
         <translation>조금씩 모여 큰 차이를 만드는 여러 최적화</translation>
-    </message>
-    <message>
-        <source>Slows the game down while you&apos;re in another window</source>
-        <translation>다른 창을 보는 동안 게임 속도를 낮춰요</translation>
     </message>
     <message>
         <source>Joins XP orbs together so they don&apos;t cause lag</source>
@@ -7636,12 +7636,12 @@ Are you sure?</source>
         <translation>노를 저을 때도 손에 든 것이 보여요</translation>
     </message>
     <message>
-        <source>Hidden gems</source>
-        <translation>숨은 명작</translation>
-    </message>
-    <message>
         <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
         <translation>아직 아는 플레이어가 적은 좋은 모드예요. NeoForge 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>Small mods worth trying</source>
+        <translation>써 볼 만한 작은 모드</translation>
     </message>
     <message>
         <source>Run your own cafe or restaurant</source>
@@ -7682,6 +7682,110 @@ Are you sure?</source>
     <message>
         <source>High-five your friends. The strongest ones break blocks</source>
         <translation>친구와 하이파이브해요. 아주 세게 하면 블록도 부서져요</translation>
+    </message>
+    <message>
+        <source>Cobblemon and its add-ons</source>
+        <translation>Cobblemon과 애드온</translation>
+    </message>
+    <message>
+        <source>Catch Pokémon, then add raids, breeding and more trainers. For Minecraft 1.21.1.</source>
+        <translation>포켓몬을 잡고 레이드와 교배, 더 많은 트레이너도 즐겨요. Minecraft 1.21.1용.</translation>
+    </message>
+    <message>
+        <source>The mod itself: over 800 Pokémon to catch and battle</source>
+        <translation>본편 모드. 800종이 넘는 포켓몬을 잡고 배틀해요</translation>
+    </message>
+    <message>
+        <source>Adds more than 90 Mega Evolutions, and Z-Moves</source>
+        <translation>메가진화 90종 이상과 Z기술을 추가해요</translation>
+    </message>
+    <message>
+        <source>Tells you which Pokémon can appear where you are</source>
+        <translation>내가 있는 곳에 나올 수 있는 포켓몬을 알려 줘요</translation>
+    </message>
+    <message>
+        <source>More than 1,500 trainers to battle around the world</source>
+        <translation>세계 곳곳에서 배틀할 트레이너 1,500명 이상</translation>
+    </message>
+    <message>
+        <source>Breed Pokémon in a pasture and wait for an egg</source>
+        <translation>목장에서 포켓몬을 교배하고 알을 기다려요</translation>
+    </message>
+    <message>
+        <source>Furniture for every room, with Pokémon chairs and statues</source>
+        <translation>모든 방에 어울리는 가구, 포켓몬 의자와 조각상도 있어요</translation>
+    </message>
+    <message>
+        <source>Look for legendary Pokémon instead of waiting for them</source>
+        <translation>전설의 포켓몬을 기다리지 않고 직접 찾아 나서요</translation>
+    </message>
+    <message>
+        <source>Fight strong raid Pokémon together with your friends</source>
+        <translation>친구와 힘을 합쳐 강한 레이드 포켓몬과 싸워요</translation>
+    </message>
+    <message>
+        <source>Wild Pokémon fight back or run, and yours defend you</source>
+        <translation>야생 포켓몬은 맞서거나 도망치고, 내 포켓몬은 나를 지켜요</translation>
+    </message>
+    <message>
+        <source>Earn money in battles and spend it at merchants</source>
+        <translation>배틀로 돈을 벌고 상인에게 물건을 사요</translation>
+    </message>
+    <message>
+        <source>Your team also gets XP when you catch a Pokémon</source>
+        <translation>포켓몬을 잡아도 내 파티가 경험치를 얻어요</translation>
+    </message>
+    <message>
+        <source>Better animations and visuals</source>
+        <translation>더 나은 애니메이션과 시각 효과</translation>
+    </message>
+    <message>
+        <source>Better movement and small effects for players, mobs and blocks.</source>
+        <translation>플레이어, 몹, 블록의 움직임이 좋아지고 소소한 효과가 더해져요.</translation>
+    </message>
+    <message>
+        <source>See players eat, drink and read their maps</source>
+        <translation>플레이어가 먹고 마시고 지도를 보는 모습이 보여요</translation>
+    </message>
+    <message>
+        <source>Gives hats and jackets on player skins real depth</source>
+        <translation>플레이어 스킨의 모자와 재킷이 입체로 보여요</translation>
+    </message>
+    <message>
+        <source>Blocks crumble into pieces, and mobs fall like ragdolls</source>
+        <translation>블록은 산산조각 나고 몹은 래그돌처럼 쓰러져요</translation>
+    </message>
+    <message>
+        <source>See your own body when you look down</source>
+        <translation>아래를 보면 내 몸이 보여요</translation>
+    </message>
+    <message>
+        <source>A torch in your hand lights up the dark</source>
+        <translation>손에 든 횃불이 어둠을 밝혀요</translation>
+    </message>
+    <message>
+        <source>Capes that bend and sway as you move</source>
+        <translation>움직임에 따라 휘고 흔들리는 망토</translation>
+    </message>
+    <message>
+        <source>Doors, levers and lanterns move smoothly</source>
+        <translation>문, 레버, 랜턴이 부드럽게 움직여요</translation>
+    </message>
+    <message>
+        <source>Zombies and other mobs dig out of the ground</source>
+        <translation>좀비 같은 몹이 땅을 파고 나와요</translation>
+    </message>
+    <message>
+        <source>The camera tilts as you run, turn and jump</source>
+        <translation>달리고 돌고 뛸 때 카메라가 기울어져요</translation>
+    </message>
+    <message>
+        <source>Shows what lies on a crafting table, and keeps it there</source>
+        <translation>제작대에 올린 아이템이 보이고, 그대로 남아 있어요</translation>
+    </message>
+    <message>
+        <source>Small particles around items in your inventory</source>
+        <translation>보관함 속 아이템 주위에 뜨는 작은 입자</translation>
     </message>
     <message>
         <source>Christmas mods</source>
@@ -7946,6 +8050,158 @@ Are you sure?</source>
     <message>
         <source>Old beta Minecraft, but eerie</source>
         <translation>옛날 베타 Minecraft지만 섬뜩해요</translation>
+    </message>
+    <message>
+        <source>Shaders close to vanilla</source>
+        <translation>바닐라에 가까운 셰이더</translation>
+    </message>
+    <message>
+        <source>Better light and shadows, and it still looks like Minecraft. Use one at a time.</source>
+        <translation>빛과 그림자는 더 좋아지고, 여전히 Minecraft다워요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Made to look like Vibrant Visuals from Bedrock</source>
+        <translation>베드락 에디션의 Vibrant Visuals 같은 셰이더</translation>
+    </message>
+    <message>
+        <source>Very light, and made for newer graphics cards</source>
+        <translation>아주 가볍고, 최신 그래픽 카드에 맞춰 만들었어요</translation>
+    </message>
+    <message>
+        <source>Colored shadows and waving leaves without much FPS loss</source>
+        <translation>FPS를 크게 잃지 않는 색 그림자와 흔들리는 잎</translation>
+    </message>
+    <message>
+        <source>Soft shadows and thick vanilla-style clouds, up to 1.21.4</source>
+        <translation>부드러운 그림자와 두툼한 바닐라풍 구름, 1.21.4까지 지원</translation>
+    </message>
+    <message>
+        <source>Turn on shadows and colored light as you like, up to 1.21.4</source>
+        <translation>그림자와 색색의 빛을 원하는 대로 켜요, 1.21.4까지 지원</translation>
+    </message>
+    <message>
+        <source>Super Duper Vanilla with more settings</source>
+        <translation>설정이 더 많은 Super Duper Vanilla</translation>
+    </message>
+    <message>
+        <source>Colored light and patches of drifting fog</source>
+        <translation>색색의 빛과 군데군데 떠다니는 안개</translation>
+    </message>
+    <message>
+        <source>Shaders for Distant Horizons</source>
+        <translation>Distant Horizons용 셰이더</translation>
+    </message>
+    <message>
+        <source>These also work on the far land that Distant Horizons shows. Use one at a time.</source>
+        <translation>Distant Horizons로 보이는 먼 땅에도 적용돼요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Detailed clouds and a different sky every day</source>
+        <translation>세밀한 구름과 날마다 달라지는 하늘</translation>
+    </message>
+    <message>
+        <source>Vanilla, cartoon or fantasy style, and fast on low settings</source>
+        <translation>바닐라, 만화, 판타지 스타일. 낮은 설정에서는 빨라요</translation>
+    </message>
+    <message>
+        <source>Close to vanilla, and you can turn each effect off</source>
+        <translation>바닐라에 가깝고, 효과를 하나씩 끌 수 있어요</translation>
+    </message>
+    <message>
+        <source>Gives the far land shadows too</source>
+        <translation>먼 땅에도 그림자가 생겨요</translation>
+    </message>
+    <message>
+        <source>Can show ocean past the edge of your view</source>
+        <translation>시야가 끝나는 곳 너머로 바다를 보여 줄 수 있어요</translation>
+    </message>
+    <message>
+        <source>Complementary with a bluer sky and brighter blocks</source>
+        <translation>하늘은 더 파랗고 블록은 더 밝은 Complementary</translation>
+    </message>
+    <message>
+        <source>Runs well even on laptops more than five years old</source>
+        <translation>5년 넘은 노트북에서도 잘 돌아가요</translation>
+    </message>
+    <message>
+        <source>The mod itself, which shows land from much farther away</source>
+        <translation>본편 모드. 훨씬 먼 곳의 땅까지 보여 줘요</translation>
+    </message>
+    <message>
+        <source>Fantasy shaders</source>
+        <translation>판타지 셰이더</translation>
+    </message>
+    <message>
+        <source>Bright colors and dreamy skies. Use one at a time.</source>
+        <translation>밝은 색과 꿈같은 하늘을 더해요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Many effects to switch on, like shooting stars and planets</source>
+        <translation>별똥별, 행성 등 켤 수 있는 효과가 많아요</translation>
+    </message>
+    <message>
+        <source>Falling leaves, birds and wind that moves the grass</source>
+        <translation>떨어지는 나뭇잎, 새, 풀을 흔드는 바람</translation>
+    </message>
+    <message>
+        <source>Fresh, soft colors like a day in spring</source>
+        <translation>봄날처럼 산뜻하고 부드러운 색감</translation>
+    </message>
+    <message>
+        <source>Half natural and half fantasy, up to 1.21.7</source>
+        <translation>자연스러움 반, 판타지 반, 1.21.7까지 지원</translation>
+    </message>
+    <message>
+        <source>Fantasy mood with natural colors, based on BSL</source>
+        <translation>자연스러운 색감의 판타지 분위기, BSL 기반</translation>
+    </message>
+    <message>
+        <source>Soft light and warm sunsets, in four color schemes</source>
+        <translation>부드러운 빛과 따뜻한 노을, 네 가지 색 구성</translation>
+    </message>
+    <message>
+        <source>Complementary in pink, from the clouds to the water</source>
+        <translation>구름부터 물까지 분홍빛인 Complementary</translation>
+    </message>
+    <message>
+        <source>A sky with nebulae and northern lights, up to 1.21.5</source>
+        <translation>성운과 오로라가 뜨는 하늘, 1.21.5까지 지원</translation>
+    </message>
+    <message>
+        <source>Motion blur and other single effects</source>
+        <translation>모션 블러 등 단일 효과 셰이더</translation>
+    </message>
+    <message>
+        <source>Each one adds a single effect and leaves the rest as it is. Use one at a time.</source>
+        <translation>저마다 효과 하나만 더하고 나머지는 그대로 둬요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>No darkness and no fog, for caves and nights</source>
+        <translation>어둠도 안개도 없어 동굴과 밤에 좋아요</translation>
+    </message>
+    <message>
+        <source>Smoother edges for only 3 to 6% less FPS</source>
+        <translation>FPS는 3~6%만 줄고 가장자리가 매끄러워져요</translation>
+    </message>
+    <message>
+        <source>Motion blur that you set as strong as you like</source>
+        <translation>원하는 만큼 세기를 정하는 모션 블러</translation>
+    </message>
+    <message>
+        <source>A light motion blur when you move or turn</source>
+        <translation>움직이거나 돌 때 생기는 가벼운 모션 블러</translation>
+    </message>
+    <message>
+        <source>One slider that goes from gray to very colorful</source>
+        <translation>회색부터 아주 화려한 색까지 슬라이더 하나로</translation>
+    </message>
+    <message>
+        <source>Smoother edges, with a fast mode and a more exact one</source>
+        <translation>매끄러운 가장자리. 빠른 모드와 더 정확한 모드가 있어요</translation>
+    </message>
+    <message>
+        <source>Film colors with a soft glow, up to 1.21.1</source>
+        <translation>영화 같은 색감과 은은한 빛, 1.21.1까지 지원</translation>
     </message>
     <message>
         <source>Winter shaders</source>
@@ -8216,6 +8472,118 @@ Are you sure?</source>
         <translation>덩굴과 꽃으로 뒤덮인 메뉴</translation>
     </message>
     <message>
+        <source>PvP texture packs</source>
+        <translation>PvP 텍스처 팩</translation>
+    </message>
+    <message>
+        <source>Small packs that keep your screen clear in a fight. You can use them all together.</source>
+        <translation>싸울 때 화면을 가리지 않게 해 주는 작은 팩이에요. 모두 함께 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Fire on your screen is more than a third lower</source>
+        <translation>화면에 붙은 불이 3분의 1 넘게 낮아져요</translation>
+    </message>
+    <message>
+        <source>Holds the shield lower, so you see more</source>
+        <translation>방패를 더 낮게 들어 시야가 넓어져요</translation>
+    </message>
+    <message>
+        <source>See in the dark without torches. Doesn&apos;t work with shaders</source>
+        <translation>횃불 없이도 어두운 곳이 보여요. 셰이더와는 함께 쓸 수 없어요</translation>
+    </message>
+    <message>
+        <source>An outline around enchanted tools. Needs a mod before 1.21.4</source>
+        <translation>마법이 부여된 도구의 윤곽선. 1.21.4 전 버전은 모드가 필요해요</translation>
+    </message>
+    <message>
+        <source>A crosshair that many PvP players used years ago</source>
+        <translation>예전에 많은 PvP 플레이어가 쓰던 십자선</translation>
+    </message>
+    <message>
+        <source>Makes the totem animation smaller and lower</source>
+        <translation>토템 애니메이션이 더 작고 낮아져요</translation>
+    </message>
+    <message>
+        <source>A smaller totem in your hand</source>
+        <translation>손에 든 토템이 작아져요</translation>
+    </message>
+    <message>
+        <source>The slot marker no longer covers your item</source>
+        <translation>선택한 칸 표시가 더는 아이템을 가리지 않아요</translation>
+    </message>
+    <message>
+        <source>See clearly under water and in lava</source>
+        <translation>물속과 용암 속이 또렷하게 보여요</translation>
+    </message>
+    <message>
+        <source>An outline that makes cobwebs easy to spot</source>
+        <translation>거미줄을 눈에 잘 띄게 하는 윤곽선</translation>
+    </message>
+    <message>
+        <source>3D texture packs</source>
+        <translation>3D 텍스처 팩</translation>
+    </message>
+    <message>
+        <source>Blocks and items with real depth instead of flat pictures. Use one at a time.</source>
+        <translation>평면 그림 대신 입체감 있는 블록과 아이템이에요. 한 번에 하나씩 쓰세요.</translation>
+    </message>
+    <message>
+        <source>Tools in 3D in your hand, still flat in your inventory</source>
+        <translation>손에 들면 3D, 보관함에서는 그대로 평면인 도구</translation>
+    </message>
+    <message>
+        <source>3D doors, rails and other blocks in the vanilla style</source>
+        <translation>바닐라 스타일의 3D 문, 레일 등 여러 블록</translation>
+    </message>
+    <message>
+        <source>Lightweight 3D models with a vanilla look</source>
+        <translation>바닐라 느낌의 가벼운 3D 모델</translation>
+    </message>
+    <message>
+        <source>Most items in 3D, inspired by Actions &amp; Stuff</source>
+        <translation>Actions &amp; Stuff에서 영감을 받아 아이템 대부분이 3D예요</translation>
+    </message>
+    <message>
+        <source>Every item in the game as a 3D model</source>
+        <translation>3D 모델로 바뀐 게임의 모든 아이템</translation>
+    </message>
+    <message>
+        <source>3D items that also work with Hold My Items and Punchy</source>
+        <translation>Hold My Items, Punchy와도 함께 쓸 수 있는 3D 아이템</translation>
+    </message>
+    <message>
+        <source>Old Minecraft textures</source>
+        <translation>옛날 Minecraft 텍스처</translation>
+    </message>
+    <message>
+        <source>How Minecraft looked before version 1.14. Pick one of the first four, then add the small ones.</source>
+        <translation>1.14가 나오기 전의 Minecraft 모습이에요. 처음 네 개 중 하나를 고르고 작은 것들을 더하세요.</translation>
+    </message>
+    <message>
+        <source>Fills the gaps in Programmer Art. Turn that pack on too</source>
+        <translation>프로그래머 아트의 빈 곳을 채워요. 그 팩도 함께 켜세요</translation>
+    </message>
+    <message>
+        <source>Beta textures, light and sounds. Turn on Programmer Art too</source>
+        <translation>베타 시절의 텍스처, 빛, 소리. 프로그래머 아트도 함께 켜세요</translation>
+    </message>
+    <message>
+        <source>Newer blocks and items drawn in the style of 1.8 to 1.12</source>
+        <translation>1.8~1.12 스타일로 그린 최신 블록과 아이템</translation>
+    </message>
+    <message>
+        <source>The old textures with twice the detail</source>
+        <translation>두 배 더 세밀한 옛날 텍스처</translation>
+    </message>
+    <message>
+        <source>Grass colors from Alpha, on top of Golden Days</source>
+        <translation>Golden Days 위에 더하는 알파 시절 잔디 색</translation>
+    </message>
+    <message>
+        <source>The stronger enchantment glow from 1.19.3</source>
+        <translation>1.19.3의 더 강한 마법 부여 반짝임</translation>
+    </message>
+    <message>
         <source>Christmas textures</source>
         <translation>크리스마스 텍스처</translation>
     </message>
@@ -8372,6 +8740,70 @@ Are you sure?</source>
         <translation>좀비, 스켈레톤 등의 새로운 모습</translation>
     </message>
     <message>
+        <source>Like Forge Labs&apos; 100 days in a zombie apocalypse</source>
+        <translation>Forge Labs의 좀비 아포칼립스 100일 영상 같은 팩</translation>
+    </message>
+    <message>
+        <source>The best known, and the one to start with</source>
+        <translation>가장 유명하고, 처음 쓰기에도 좋은 팩</translation>
+    </message>
+    <message>
+        <source>Only the OptiFine features most players use</source>
+        <translation>플레이어 대부분이 쓰는 OptiFine 기능만 담았어요</translation>
+    </message>
+    <message>
+        <source>Tech and magic modpacks</source>
+        <translation>기술과 마법 모드 팩</translation>
+    </message>
+    <message>
+        <source>Machines and spells, from light packs to very big ones.</source>
+        <translation>기계와 주문을 다뤄요. 가벼운 팩부터 아주 큰 팩까지 있어요.</translation>
+    </message>
+    <message>
+        <source>More than 270 mods, with quests, bosses and the Aether</source>
+        <translation>퀘스트, 보스, Aether를 담은 모드 270개 이상</translation>
+    </message>
+    <message>
+        <source>More than 330 mods, with jobs and nine new dimensions</source>
+        <translation>직업과 새로운 차원 아홉 개를 더한 모드 330개 이상</translation>
+    </message>
+    <message>
+        <source>184 mods on Minecraft 1.7.10, and it runs on older PCs</source>
+        <translation>Minecraft 1.7.10용 모드 184개. 오래된 PC에서도 돌아가요</translation>
+    </message>
+    <message>
+        <source>Relaxed and light, with over 130 tech and magic mods</source>
+        <translation>느긋하고 가벼운 팩. 기술과 마법 모드 130개 이상</translation>
+    </message>
+    <message>
+        <source>More than 1,000 quests, and five planets to explore</source>
+        <translation>퀘스트 1,000개 이상과 탐험할 행성 다섯 개</translation>
+    </message>
+    <message>
+        <source>Build with Create, then go to space with Ad Astra</source>
+        <translation>Create로 만들고 Ad Astra로 우주에 가요</translation>
+    </message>
+    <message>
+        <source>A cozy pack about Spectrum and Create, with its own quests</source>
+        <translation>Spectrum과 Create 중심의 아늑한 팩, 고유한 퀘스트도 있어요</translation>
+    </message>
+    <message>
+        <source>New land, villages and ruins to explore.</source>
+        <translation>탐험할 새로운 땅과 마을, 폐허를 더해요.</translation>
+    </message>
+    <message>
+        <source>Maps, recipes and faster sorting for any world.</source>
+        <translation>지도와 제작법, 더 빠른 정리까지. 어느 세계에나 좋아요.</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better.</source>
+        <translation>어떤 인스턴스에든 넣으면 더 잘 돌아가요.</translation>
+    </message>
+    <message>
+        <source>Saves power while you&apos;re in another window</source>
+        <translation>다른 창을 쓰는 동안 전력을 아껴요</translation>
+    </message>
+    <message>
         <source>More than 30 underground dungeons</source>
         <translation>지하 던전 30개 이상</translation>
     </message>
@@ -8430,6 +8862,226 @@ Are you sure?</source>
     <message>
         <source>More than 100 new paintings</source>
         <translation>새로운 그림 100개 이상</translation>
+    </message>
+    <message>
+        <source>More structures to explore</source>
+        <translation>탐험할 새 구조물</translation>
+    </message>
+    <message>
+        <source>Hundreds of new places to find in your world.</source>
+        <translation>내 세계에서 새로운 장소 수백 곳을 찾아보세요.</translation>
+    </message>
+    <message>
+        <source>More than 150 structures, from camps to flying islands</source>
+        <translation>캠프부터 떠 있는 섬까지 구조물 150개 이상</translation>
+    </message>
+    <message>
+        <source>Towers for many biomes, also in the Nether and the End</source>
+        <translation>네더와 엔드를 비롯한 여러 생물 군계의 탑</translation>
+    </message>
+    <message>
+        <source>56 medieval and fantasy buildings, above and below ground</source>
+        <translation>땅 위와 땅속의 중세, 판타지 건물 56개</translation>
+    </message>
+    <message>
+        <source>New kinds of mineshafts next to the normal ones</source>
+        <translation>기존 폐광과 함께 나오는 새로운 폐광</translation>
+    </message>
+    <message>
+        <source>Ruined portals with piglin ruins and better loot</source>
+        <translation>피글린 유적과 더 좋은 전리품이 있는 폐허가 된 차원문</translation>
+    </message>
+    <message>
+        <source>A woodland mansion with 184 rooms and a basement</source>
+        <translation>방 184개와 지하실이 있는 삼림 대저택</translation>
+    </message>
+    <message>
+        <source>More than 30 structures, from villages to dungeons</source>
+        <translation>마을부터 던전까지 구조물 30개 이상</translation>
+    </message>
+    <message>
+        <source>More than 80 structures, with villages in the jungle and the End</source>
+        <translation>정글과 엔드의 마을 등 구조물 80개 이상</translation>
+    </message>
+    <message>
+        <source>Villages for the Cherry Grove biome</source>
+        <translation>벚나무 숲 생물 군계의 마을</translation>
+    </message>
+    <message>
+        <source>Terrain and biome data packs</source>
+        <translation>지형과 생물 군계 데이터 팩</translation>
+    </message>
+    <message>
+        <source>Each one changes how the whole Overworld looks. Pick one for a new world.</source>
+        <translation>저마다 오버월드 전체의 모습을 바꿔요. 새 세계에 쓸 하나를 고르세요.</translation>
+    </message>
+    <message>
+        <source>Small changes to the normal biomes, like fallen trees</source>
+        <translation>쓰러진 나무처럼 기존 생물 군계에 더하는 작은 변화</translation>
+    </message>
+    <message>
+        <source>Continents with large oceans and small islands between them</source>
+        <translation>넓은 바다와 작은 섬들을 사이에 둔 대륙</translation>
+    </message>
+    <message>
+        <source>Mountains up to 1,900 blocks tall, and deep oceans</source>
+        <translation>높이가 최대 1,900블록인 산과 깊은 바다</translation>
+    </message>
+    <message>
+        <source>Realistic mountains, coasts and rivers, up to 1.21.4</source>
+        <translation>사실적인 산, 해안, 강, 1.21.4까지 지원</translation>
+    </message>
+    <message>
+        <source>New biomes in the vanilla style, and wide beaches</source>
+        <translation>바닐라 스타일의 새로운 생물 군계와 넓은 해변</translation>
+    </message>
+    <message>
+        <source>More detail in every biome, and seven new ones</source>
+        <translation>모든 생물 군계가 더 세밀해지고 일곱 개가 새로 생겨요</translation>
+    </message>
+    <message>
+        <source>Realistic biomes with their own sky and water colors</source>
+        <translation>하늘과 물 색이 저마다 다른 사실적인 생물 군계</translation>
+    </message>
+    <message>
+        <source>Floating islands with rivers and mountains</source>
+        <translation>강과 산이 있는 떠 있는 섬</translation>
+    </message>
+    <message>
+        <source>Better trees, and ponds in most biomes</source>
+        <translation>더 멋진 나무와 생물 군계 대부분에 생기는 연못</translation>
+    </message>
+    <message>
+        <source>Skyblock, manhunt and other challenges</source>
+        <translation>스카이블록, 맨헌트 등 여러 도전</translation>
+    </message>
+    <message>
+        <source>New rules for a new world, alone or with friends. Pick one for each world.</source>
+        <translation>새 세계를 위한 새로운 규칙이에요. 혼자서도 친구와도 즐겨요. 세계마다 하나씩 고르세요.</translation>
+    </message>
+    <message>
+        <source>Classic skyblock, with a second island in the Nether</source>
+        <translation>네더에 두 번째 섬이 있는 정통 스카이블록</translation>
+    </message>
+    <message>
+        <source>Skyblock with islands that fit the biome you are in</source>
+        <translation>지금 있는 생물 군계에 맞는 섬이 나오는 스카이블록</translation>
+    </message>
+    <message>
+        <source>Start on one block that changes as you break it</source>
+        <translation>캘 때마다 바뀌는 블록 하나에서 시작해요</translation>
+    </message>
+    <message>
+        <source>One small island in an endless ocean</source>
+        <translation>끝없는 바다에 작은 섬 하나</translation>
+    </message>
+    <message>
+        <source>Random drops from blocks and mobs, and random recipes</source>
+        <translation>블록과 몹의 전리품도, 제작법도 무작위예요</translation>
+    </message>
+    <message>
+        <source>Hunters follow the runners with a tracking compass</source>
+        <translation>추격자가 추적 나침반으로 도망자를 뒤쫓아요</translation>
+    </message>
+    <message>
+        <source>Swap places every five minutes and trap the others</source>
+        <translation>5분마다 자리를 바꾸며 상대를 함정에 빠뜨려요</translation>
+    </message>
+    <message>
+        <source>Every chunk you step into becomes one random block</source>
+        <translation>들어가는 청크마다 무작위 블록 한 종류로 바뀌어요</translation>
+    </message>
+    <message>
+        <source>Data packs for servers</source>
+        <translation>서버용 데이터 팩</translation>
+    </message>
+    <message>
+        <source>Homes, graves and other things players ask for on a server.</source>
+        <translation>집과 무덤 등 플레이어가 서버에 바라는 기능이에요.</translation>
+    </message>
+    <message>
+        <source>One sleeping player is enough to skip the night</source>
+        <translation>한 명만 자도 밤이 지나가요</translation>
+    </message>
+    <message>
+        <source>A grave keeps your things safe when you die</source>
+        <translation>죽으면 무덤이 아이템을 지켜 줘요</translation>
+    </message>
+    <message>
+        <source>Ask other players if you may teleport to them</source>
+        <translation>다른 플레이어에게 순간이동해도 되는지 물어봐요</translation>
+    </message>
+    <message>
+        <source>Save your home and teleport back to it</source>
+        <translation>집을 저장하고 그곳으로 순간이동해요</translation>
+    </message>
+    <message>
+        <source>Endermen no longer pick up blocks</source>
+        <translation>엔더맨이 더는 블록을 집어 가지 않아요</translation>
+    </message>
+    <message>
+        <source>Sit on stairs, slabs or any other block</source>
+        <translation>계단, 반 블록 등 어떤 블록에든 앉아요</translation>
+    </message>
+    <message>
+        <source>Shows the health of other players by their name</source>
+        <translation>다른 플레이어의 이름 옆에 체력을 보여 줘요</translation>
+    </message>
+    <message>
+        <source>Players drop their head when another player kills them</source>
+        <translation>다른 플레이어에게 죽은 플레이어가 머리를 떨어뜨려요</translation>
+    </message>
+    <message>
+        <source>New crafting recipes</source>
+        <translation>새로운 제작법</translation>
+    </message>
+    <message>
+        <source>Craft things you normally have to find, or skip a few steps. You can use them all together.</source>
+        <translation>원래는 찾아야 하는 것을 만들거나 몇 단계를 건너뛰어요. 모두 함께 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Craft bells and coral blocks, and dye terracotta again</source>
+        <translation>종과 산호 블록을 만들고, 테라코타를 다시 염색해요</translation>
+    </message>
+    <message>
+        <source>319 recipes, many of them quicker, like chests from logs</source>
+        <translation>제작법 319개. 원목으로 상자를 만드는 등 더 빠른 것이 많아요</translation>
+    </message>
+    <message>
+        <source>Mix dyes, and turn slabs back into blocks</source>
+        <translation>염료를 섞고, 반 블록을 온전한 블록으로 되돌려요</translation>
+    </message>
+    <message>
+        <source>A recipe for the elytra</source>
+        <translation>겉날개 제작법</translation>
+    </message>
+    <message>
+        <source>Tridents from breeze rods and prismarine shards</source>
+        <translation>브리즈 막대기와 프리즈머린 조각으로 만드는 삼지창</translation>
+    </message>
+    <message>
+        <source>The old recipe for the enchanted golden apple</source>
+        <translation>마법이 부여된 황금 사과의 옛 제작법</translation>
+    </message>
+    <message>
+        <source>A recipe for the Totem of Undying</source>
+        <translation>불사의 토템 제작법</translation>
+    </message>
+    <message>
+        <source>Recipes for every kind of horse armor</source>
+        <translation>모든 종류의 말 갑옷 제작법</translation>
+    </message>
+    <message>
+        <source>Drop concrete powder in a cauldron to make concrete</source>
+        <translation>콘크리트 가루를 가마솥에 던지면 콘크리트가 돼요</translation>
+    </message>
+    <message>
+        <source>Smelt sand and cobblestone in the faster blast furnace</source>
+        <translation>모래와 조약돌을 더 빠른 용광로에서 구워요</translation>
+    </message>
+    <message>
+        <source>Unlocks every recipe in the recipe book</source>
+        <translation>제작법 책의 모든 제작법을 잠금 해제해요</translation>
     </message>
     <message>
         <source>Christmas without mods</source>
@@ -9948,10 +10600,6 @@ Are you sure you want to do this?</source>
         <translation>인스턴스에 즐겨찾기 추가</translation>
     </message>
     <message>
-        <source>Add %1 to an instance</source>
-        <translation>인스턴스에 %1 추가</translation>
-    </message>
-    <message>
         <source>Instance</source>
         <translation>인스턴스</translation>
     </message>
@@ -9970,10 +10618,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Nothing in Favorites yet.</source>
         <translation>아직 즐겨찾기에 아무것도 없어요.</translation>
-    </message>
-    <message>
-        <source>%1 of %2 fit.</source>
-        <translation>%2개 중 %1개가 맞아요.</translation>
     </message>
     <message>
         <source>Reading what %1 has</source>
@@ -10010,6 +10654,52 @@ Are you sure you want to do this?</source>
         <translation>%1. %2</translation>
     </message>
     <message>
+        <source>Add to an instance</source>
+        <translation>인스턴스에 추가</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>인스턴스 만들기</translation>
+    </message>
+    <message>
+        <source>With all of these in it</source>
+        <translation>이 항목이 모두 들어가요</translation>
+    </message>
+    <message>
+        <source>Picked for %1 %2. What doesn&apos;t fit %3 is left out.</source>
+        <translation>%1 %2에 맞춰 골랐어요. %3에 맞지 않는 것은 빠져요.</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>세계</translation>
+    </message>
+    <message>
+        <source>You have no instances yet.</source>
+        <translation>아직 인스턴스가 없어요.</translation>
+    </message>
+    <message>
+        <source>All of them are already there.</source>
+        <translation>모두 이미 있어요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to add</source>
+        <translation>
+            <numerusform>%Ln개를 추가해요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One is enough. Tick more to try them.</source>
+        <translation>하나면 충분해요. 더 써 보려면 추가로 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Iris, the mod that loads shaders</source>
+        <translation>셰이더를 불러오는 모드, Iris</translation>
+    </message>
+    <message>
         <source>Left out</source>
         <translation>제외됨</translation>
     </message>
@@ -10024,6 +10714,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add %1</source>
         <translation>%1개 추가</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>추가</translation>
     </message>
     <message numerus="yes">
         <source>%Ln are already there</source>
@@ -14064,127 +14758,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Starts %1 and joins the server %2 is on</source>
         <translation>%1을(를) 실행하고 %2 님이 있는 서버에 참가해요</translation>
-    </message>
-</context>
-<context>
-    <name>HomeHero</name>
-    <message>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
-        <translation>마지막 플레이 뒤로 %1 님이 %2을(를) 바꿨어요. 플레이하면 먼저 다운로드해요(약 %3).</translation>
-    </message>
-    <message>
-        <source>Playing now</source>
-        <translation>플레이 중</translation>
-    </message>
-    <message>
-        <source>%1 is playing this now</source>
-        <translation>%1 님이 지금 플레이 중이에요</translation>
-    </message>
-    <message>
-        <source>%1 and %2 are playing this now</source>
-        <translation>%1 님과 %2 님이 지금 플레이 중이에요</translation>
-    </message>
-    <message>
-        <source>%1 and %2 others are playing this now</source>
-        <translation>%1 님 외 %2명이 지금 플레이 중이에요</translation>
-    </message>
-    <message>
-        <source>Join %1</source>
-        <translation>%1 참가</translation>
-    </message>
-    <message>
-        <source>Continue in %1</source>
-        <translation>%1에서 계속하기</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>오프라인</translation>
-    </message>
-    <message>
-        <source>Last played: %1</source>
-        <translation>마지막 플레이: %1</translation>
-    </message>
-    <message>
-        <source>Played %1</source>
-        <translation>%1 플레이</translation>
-    </message>
-    <message>
-        <source>Play downloads about %1 first.</source>
-        <translation>플레이하면 먼저 약 %1을(를) 다운로드해요.</translation>
-    </message>
-    <message>
-        <source>Not played yet</source>
-        <translation>아직 플레이 안 함</translation>
-    </message>
-    <message>
-        <source>%1, %2 in %3</source>
-        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
-        <translation>%1, %3에서 %2</translation>
-    </message>
-    <message>
-        <source>%1, %2 played</source>
-        <comment>when and how long: Yesterday, 2 h played</comment>
-        <translation>%1, %2 플레이</translation>
-    </message>
-    <message>
-        <source>Shared by you</source>
-        <translation>내가 공유함</translation>
-    </message>
-    <message>
-        <source>Shared with you</source>
-        <translation>나에게 공유됨</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln new screenshots</source>
-        <translation>
-            <numerusform>새 스크린샷 %Ln장</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Open %1</source>
-        <translation>%1 열기</translation>
-    </message>
-    <message>
-        <source>Mods, worlds, logs and settings</source>
-        <translation>모드, 세계, 로그, 설정</translation>
-    </message>
-    <message>
-        <source>Open: mods, worlds, logs and settings</source>
-        <translation>열기: 모드, 세계, 로그, 설정</translation>
-    </message>
-    <message>
-        <source>%1 played</source>
-        <translation>%1 플레이</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>더 보기</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods</source>
-        <translation>
-            <numerusform>모드 %Ln개</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln online</source>
-        <translation>
-            <numerusform>%Ln명 온라인</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>업데이트 %Ln개</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -31644,12 +32217,12 @@ Are you sure?</source>
         <translation>제작자</translation>
     </message>
     <message>
-        <source>No shared data pack folder</source>
-        <translation>공유 데이터 팩 폴더 없음</translation>
+        <source>No world yet</source>
+        <translation>아직 세계 없음</translation>
     </message>
     <message>
-        <source>Turn on global data packs in the instance&apos;s settings</source>
-        <translation>인스턴스 설정에서 전역 데이터 팩을 켜세요</translation>
+        <source>Data packs go into a world. Make one in the game first.</source>
+        <translation>데이터 팩은 세계에 들어가요. 먼저 게임에서 세계를 만드세요.</translation>
     </message>
     <message>
         <source>Not a Minecraft instance</source>
@@ -31744,6 +32317,18 @@ Are you sure?</source>
         <translation>%1에 추가됨, %2 포함</translation>
     </message>
     <message>
+        <source>Added to the world %1 in %2</source>
+        <translation>%2의 &apos;%1&apos; 세계에 추가됨</translation>
+    </message>
+    <message>
+        <source>Added to the world %1 in %2, with %3</source>
+        <translation>%2의 &apos;%1&apos; 세계에 추가됨, %3 포함</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>이 인스턴스에 아직 세계가 없어서 건너뛰었어요: %1.</translation>
+    </message>
+    <message>
         <source>Switched on %1, which it needs.</source>
         <translation>필요한 %1을(를) 켰어요.</translation>
     </message>
@@ -31762,6 +32347,20 @@ Are you sure?</source>
     <message>
         <source>%1 favorites added to %2</source>
         <translation>즐겨찾기 %1개를 %2에 추가했어요</translation>
+    </message>
+    <message>
+        <source>%1 added to %2</source>
+        <translation>%1 모음을 %2에 추가했어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln are new.</source>
+        <translation>
+            <numerusform>새로 추가된 것은 %Ln개예요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The data packs are in the world %1.</source>
+        <translation>데이터 팩은 &apos;%1&apos; 세계에 있어요.</translation>
     </message>
     <message>
         <source>Everything was there already.</source>
@@ -31802,6 +32401,10 @@ Are you sure?</source>
     <message>
         <source>Resolving</source>
         <translation>확인 중</translation>
+    </message>
+    <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>추가하려던 세계가 더 이상 없어요.</translation>
     </message>
     <message>
         <source>None of them can go into this instance: %1.</source>
@@ -31936,6 +32539,10 @@ Are you sure?</source>
         <translation>
             <numerusform>내 인스턴스 %Ln개에 맞아요</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>All worlds</source>
+        <translation>모든 세계</translation>
     </message>
 </context>
 <context>
@@ -36439,12 +37046,12 @@ Are you sure?</source>
         <translation>가장 많이 플레이하는 버전용</translation>
     </message>
     <message>
-        <source>Fits 1 of your instances</source>
-        <translation>내 인스턴스 1개에 맞아요</translation>
-    </message>
-    <message>
         <source>Fits %1 of your instances</source>
         <translation>내 인스턴스 %1개에 맞아요</translation>
+    </message>
+    <message>
+        <source>Fits %1</source>
+        <translation>%1에 맞아요</translation>
     </message>
     <message>
         <source>Rising this week</source>
@@ -56776,6 +57383,17 @@ Are you sure?</source>
 </context>
 <context>
     <name>StoreCollection</name>
+    <message>
+        <source>%1, you have %2</source>
+        <translation>%1, %2개는 이미 있음</translation>
+    </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>%1 추천</translation>
+    </message>
+</context>
+<context>
+    <name>StoreCovers</name>
     <message numerus="yes">
         <source>%Ln modpacks</source>
         <translation>
@@ -56812,14 +57430,6 @@ Are you sure?</source>
             <numerusform>프로젝트 %Ln개</numerusform>
         </translation>
     </message>
-    <message>
-        <source>%1, you have %2</source>
-        <translation>%1, %2개는 이미 있음</translation>
-    </message>
-    <message>
-        <source>Picked by %1</source>
-        <translation>%1 추천</translation>
-    </message>
 </context>
 <context>
     <name>StoreCreator</name>
@@ -56849,6 +57459,17 @@ Are you sure?</source>
     <message>
         <source>Follow %1</source>
         <translation>%1 팔로우</translation>
+    </message>
+</context>
+<context>
+    <name>StoreFound</name>
+    <message>
+        <source>Collection: %1</source>
+        <translation>모음: %1</translation>
+    </message>
+    <message>
+        <source>Collection</source>
+        <translation>모음</translation>
     </message>
 </context>
 <context>
@@ -56936,10 +57557,6 @@ Are you sure?</source>
         <translation>팔로우하는 제작자</translation>
     </message>
     <message>
-        <source>From the last eight weeks</source>
-        <translation>최근 8주 동안의 모음</translation>
-    </message>
-    <message>
         <source>1 project</source>
         <translation>프로젝트 1개</translation>
     </message>
@@ -56980,8 +57597,36 @@ Are you sure?</source>
         <translation>새 출시 소식이 탐색의 첫 페이지와 알림에 표시돼요. 누구를 팔로우하는지는 나만 볼 수 있어요.</translation>
     </message>
     <message>
+        <source>Back to search</source>
+        <translation>검색으로 돌아가기</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>뒤로</translation>
+    </message>
+    <message>
+        <source>All %1 are in %2</source>
+        <translation>%1개 모두 %2에 있음</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2, in %3</source>
+        <translation>%2개 중 %1개가 %3에 있음</translation>
+    </message>
+    <message>
         <source>Modpacks install as their own instance</source>
         <translation>모드 팩은 별도의 인스턴스로 설치돼요</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>인스턴스 만들기</translation>
+    </message>
+    <message>
+        <source>With all of these in it</source>
+        <translation>이 항목이 모두 들어가요</translation>
+    </message>
+    <message>
+        <source>Open instance</source>
+        <translation>인스턴스 열기</translation>
     </message>
     <message>
         <source>In your favorites</source>
@@ -56994,6 +57639,10 @@ Are you sure?</source>
     <message>
         <source>They become a list called %1</source>
         <translation>%1 목록으로 만들어져요</translation>
+    </message>
+    <message>
+        <source>Take them out again</source>
+        <translation>즐겨찾기에서 다시 빼기</translation>
     </message>
     <message>
         <source>More</source>
@@ -57014,10 +57663,6 @@ Are you sure?</source>
     <message>
         <source>This week</source>
         <translation>이번 주</translation>
-    </message>
-    <message>
-        <source>Earlier weeks</source>
-        <translation>지난 주들</translation>
     </message>
     <message>
         <source>Best known</source>
@@ -57070,10 +57715,6 @@ Are you sure?</source>
     <message>
         <source>That did not work</source>
         <translation>잘 되지 않았어요</translation>
-    </message>
-    <message>
-        <source>Nothing from earlier weeks yet</source>
-        <translation>아직 지난 주의 모음이 없어요</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

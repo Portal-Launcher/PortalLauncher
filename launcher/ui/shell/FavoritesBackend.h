@@ -164,6 +164,9 @@ class FavoritesBackend : public QObject {
     // With `iris`, Iris goes in first.
     Q_INVOKABLE QVariantMap planOf(const QString& instanceId, const QVariantList& hits, const QString& world = {});
     Q_INVOKABLE QObject* addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title, const QString& world = {}, bool iris = false);
+    // All of them into an instance that was made for them a moment ago, once it is known what it runs. `single`: one of
+    // them is enough, such as with shaders, and the mods beside it go along. What doesn't fit is named at the end.
+    Q_INVOKABLE void fillNew(const QString& instanceId, const QVariantList& hits, const QString& title, bool single = false);
     // Instances to offer in the dialog, those played last first: [{ id, name, mcVersion, loader, icon, running }].
     Q_INVOKABLE QVariantList instances() const;
     // The same for these projects, made for this version and loader: the instances that are exactly that first, then those

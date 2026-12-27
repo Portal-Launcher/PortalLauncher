@@ -327,6 +327,13 @@ Are you sure?</numerusform>
 <context>
     <name>FavoritesAddDialog</name>
     <message numerus="yes">
+        <source>%Ln to add</source>
+        <translation>
+            <numerusform>%Ln to add</numerusform>
+            <numerusform>%Ln to add</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln are already there</source>
         <translation>
             <numerusform>%Ln is already there</numerusform>
@@ -599,41 +606,10 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
-    <name>HomeHero</name>
-    <message numerus="yes">
-        <source>%Ln mods</source>
-        <translation>
-            <numerusform>%Ln mod</numerusform>
-            <numerusform>%Ln mods</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln online</source>
-        <translation>
-            <numerusform>%Ln online</numerusform>
-            <numerusform>%Ln online</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>%Ln update</numerusform>
-            <numerusform>%Ln updates</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln new screenshots</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>HomeWorldCard</name>
     <message numerus="yes">
         <source>%Ln online</source>
-        <translation type="unfinished">
+        <translation>
             <numerusform>%Ln online</numerusform>
             <numerusform>%Ln online</numerusform>
         </translation>
@@ -1765,6 +1741,13 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>Fits %Ln of your instances</numerusform>
             <numerusform>Fits %Ln of your instances</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln are new.</source>
+        <translation>
+            <numerusform>%Ln is new.</numerusform>
+            <numerusform>%Ln are new.</numerusform>
         </translation>
     </message>
 </context>
@@ -3230,7 +3213,7 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
-    <name>StoreCollection</name>
+    <name>StoreCovers</name>
     <message numerus="yes">
         <source>%Ln modpacks</source>
         <translation>

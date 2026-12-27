@@ -727,6 +727,7 @@ FocusScope {
         const id = typeof hit === "string" ? hit : hit.id
         if (id === "" || id === projectId)
             return
+        takeAs(hit)
         const fromBrowse = projectId === ""
         // A field is left out: going back to it would only put the cursor there.
         const had = page.Window.activeFocusItem
@@ -782,11 +783,17 @@ FocusScope {
     function asHit(hit) {
         return typeof hit === "string" ? Discover.hit(hit) : hit
     }
+    // Many a data pack is there as a mod too: what is opened or put in is what its card said it is.
+    function takeAs(hit) {
+        if (hit && typeof hit !== "string")
+            Discover.takeAs(hit)
+    }
 
     // The main button of a result or project: installs straight away when it is
     // clear where to, asks otherwise, and picks up an install that is waiting.
     function install(hit, anchor) {
         hit = asHit(hit)
+        takeAs(hit)
         const target = hit.type === "modpack" ? "" : contextId
         const job = Discover.jobFor(hit.id, target)
         if (job && job.phase === "blocked") {
@@ -810,10 +817,25 @@ FocusScope {
 
     // A data pack goes into one world: with more than one there, that is asked first.
     function installInto(hit, instanceId, version, anchor) {
-        if (hit.type === "datapack" && Discover.worldsOf(instanceId, hit.id).length > 1)
+        held = null
+        // Which worlds there are is known once the folders have been read, a moment after the first look.
+        if (hit.type === "datapack" && !Discover.contentReady(instanceId))
+            held = { hit: hit, instanceId: instanceId, version: version, anchor: anchor }
+        else if (hit.type === "datapack" && Discover.worldsOf(instanceId, hit.id).length > 1)
             withPopup("picker", "DiscoverInstancePicker.qml", p => p.openWorlds(hit, anchor || page, version, instanceId))
         else
             Discover.install(hit.id, instanceId, version, cameFrom(hit.id))
+    }
+
+    property var held: null
+    Connections {
+        target: Discover
+        enabled: page.held !== null
+        function onRevisionChanged() {
+            const wish = page.held
+            if (Discover.contentReady(wish.instanceId))
+                page.installInto(wish.hit, wish.instanceId, wish.version, wish.anchor)
+        }
     }
 
     // All of a collection, or what of it is ticked, into an instance that is there.
@@ -832,6 +854,7 @@ FocusScope {
     // Installs one particular version of a project from its page.
     function installVersion(hit, versionId, anchor) {
         hit = asHit(hit)
+        takeAs(hit)
         if (hit.type === "modpack") {
             const made = Discover.status(hit.id, "")
             if (made.state === "update")

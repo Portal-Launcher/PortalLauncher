@@ -305,6 +305,11 @@ std::shared_ptr<ContentSwap> FilesTask::swapFor(const QString& root)
     return m_swaps.value(root);
 }
 
+bool FilesTask::worldsThere() const
+{
+    return std::all_of(m_steps.cbegin(), m_steps.cend(), [](const InstallStep& step) { return step.world.isEmpty() || QFileInfo::exists(QDir(step.world).filePath(QStringLiteral("level.dat"))); });
+}
+
 void FilesTask::gather()
 {
     if (m_over)
@@ -313,6 +318,10 @@ void FilesTask::gather()
     // Deleted meanwhile: its folder must not come back with one mod in it, or the bin could not give it back.
     if (!m_instanceRoot.isEmpty() && !QDir(m_instanceRoot).exists()) {
         failWith(tr("The instance this was going into is no longer in the library."));
+        return;
+    }
+    if (!worldsThere()) {
+        failWith(tr("The world this was going into is no longer there."));
         return;
     }
     for (int i = 0; i < m_steps.size(); i++) {
@@ -666,6 +675,11 @@ void FilesTask::change(const QStringList& indexDirs)
     if (!m_instanceRoot.isEmpty() && FolderSwap::beingRead(m_instanceRoot)) {
         setStatus(tr("Waiting for a copy of the instance to finish"));
         QTimer::singleShot(1000, this, [this, indexDirs] { change(indexDirs); });
+        return;
+    }
+    // A long download, or a file fetched by hand, leaves time to delete a world.
+    if (!worldsThere()) {
+        failWith(tr("The world this was going into is no longer there."));
         return;
     }
     for (const auto& swap : std::as_const(m_swaps)) {

@@ -16,7 +16,7 @@ Item {
     property var answer: ({ state: "", items: [] })
     readonly property bool there: answer.state === "ready"
     // Room for a heading and one row; no room at all when there is nothing to say.
-    implicitHeight: there ? 62 + Math.round(rail.cardWidth * 9 / 16) + 86 : 0
+    implicitHeight: there ? 62 + Math.round(rail.cardWidth * 9 / 16) + 94 : 0
     visible: there
 
     onAboutChanged: answer = { state: "", items: [] }
