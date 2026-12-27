@@ -79,7 +79,7 @@ Item {
         y: place.wide ? Math.max(0, Math.min(place.scrolled + Math.min(84, place.roomHigh - height - 24), lists.height - height)) : 0
         width: place.wide ? Math.round(Math.min(440, place.width * 0.38)) : place.width
         // All of it fits under the head and the tabs, buttons included.
-        height: place.wide ? Math.max(440, Math.min(600, place.roomHigh - 272)) : Math.max(280, Math.min(460, place.roomHigh - 272))
+        height: place.wide ? Math.max(440, Math.min(600, place.roomHigh - 286)) : Math.max(280, Math.min(460, place.roomHigh - 286))
 
         // Calm: their own picture, far out of focus and dark, so nothing competes with the clothes.
         Item {
@@ -131,9 +131,11 @@ Item {
         Stander {
             id: they
             objectName: "wardrobeFigure"
-            width: stage.width
+            // Above the words, or beside them on a stage that is wider than high.
+            x: place.wide ? 0 : Math.round(stage.width * 0.4)
+            width: stage.width - x
             // As high with a cape as with a skin, whose buttons go meanwhile: they do not grow when one is picked.
-            height: stage.height - Math.max(foot.height, 124) - 8
+            height: stage.height - (place.wide ? Math.max(foot.height, 124) + 8 : 0)
             source: place.look ? place.look.file : ""
             slim: place.look !== null && place.look.slim
             capeSource: People.revision < 0 ? "" : place.cape.length > 0 ? People.cape(place.cape) : place.look && place.look.now && place.player.cape.file ? place.player.cape.file : place.look && place.look.cape ? place.look.cape : ""
@@ -141,10 +143,25 @@ Item {
         Connections {
             target: place
             // A cape hangs on the back.
-            function onCapeChanged() { place.cape.length > 0 ? they.turnTo(156, 10) : they.resetView() }
+            function onCapeChanged() { place.cape.length > 0 || they.showElytra ? they.turnTo(156, 10) : they.resetView() }
+        }
+        // The same cape as wings.
+        Segmented {
+            objectName: "wardrobeCapeOrElytra"
+            visible: they.capeSource.toString().length > 0
+            x: place.wide ? parent.width - width - 12 : 20
+            y: place.wide ? 12 : 20
+            value: they.showElytra ? "elytra" : "cape"
+            options: [{ value: "cape", label: qsTr("Cape") }, { value: "elytra", label: qsTr("Elytra") }]
+            onVisibleChanged: if (!visible) they.showElytra = false
+            onPicked: way => {
+                they.showElytra = way === "elytra"
+                they.turnTo(156, 10)
+            }
         }
         // Dark under the words, whatever the clothes.
         Rectangle {
+            visible: place.wide
             anchors.bottom: parent.bottom
             width: parent.width
             height: foot.height + 70
@@ -158,7 +175,7 @@ Item {
         Column {
             id: foot
             x: 20
-            width: parent.width - 40
+            width: (place.wide ? parent.width : they.x) - 40
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 20
             spacing: 12
@@ -257,6 +274,9 @@ Item {
 
         ProfileSection {
             title: qsTr("Skins")
+            // Yours are kept, worn and edited in the Wardrobe.
+            action: place.mineToChange ? qsTr("Open the Wardrobe") : ""
+            onActed: place.page.navigate("wardrobe", {})
 
             Flow {
                 id: tiles

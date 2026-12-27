@@ -37,12 +37,12 @@ const counts = {
 const kClose = 1.03
 const firstKeys = ["world", "diamonds", "nether", "end", "dragon", "elytra", "wither", "beacon", "netherite"]
 
-// One player's counts as a profile writes them: [{ name, counts: [{ key, number, label, like }] }].
+// One player's counts as a profile writes them: [{ name, counts: [{ key, icon, number, label, like }] }].
 function countsOf(stats) {
     const used = {}
     return groups.map(group => ({ name: qsTr(group.name), counts: group.keys.map(key => {
         const one = PeopleWords.trait(key, stats[key] || 0, used)
-        return one ? { key: key, number: one.number, label: one.label, like: one.like } : null
+        return one ? { key: key, icon: one.icon, number: one.number, label: one.label, like: one.like } : null
     }).filter(one => one !== null) })).filter(group => group.counts.length > 0)
 }
 

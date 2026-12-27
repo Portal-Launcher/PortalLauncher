@@ -22,7 +22,7 @@ FocusScope {
     property string personId
     property string personName
 
-    // Which place of the profile is open: overview, wardrobe, played or reviews. The way back remembers it.
+    // Which place of the profile is open: overview, statistics, wardrobe, played or reviews. The way back remembers it.
     property string place: "overview"
     // Going there from a tab or a link; from something further down it begins at the top again.
     function openPlace(name) {
@@ -167,11 +167,15 @@ FocusScope {
     readonly property var earlier: looks.filter(l => !l.now && !l.hidden)
     readonly property var reviewed: Reviews.revision >= 0 && personId !== "" ? Reviews.person(personId).reviews : []
     readonly property var recommended: reviewed.filter(r => r.answer > 1)
+    // There is anything to count or to date.
+    readonly property bool measured: life !== null || firsts.length > 0 || counts.length > 0 || traits.length > 0
     readonly property var places: {
         const out = [{ key: "overview", label: qsTr("Overview") }]
+        if (measured)
+            out.push({ key: "statistics", label: qsTr("Statistics") })
         if (looks.length > 0 || capes.length > 0 || names.length > 0)
             out.push(looks.length > 1 ? { key: "wardrobe", label: qsTr("Wardrobe"), count: looks.length } : { key: "wardrobe", label: qsTr("Wardrobe") })
-        if (packs.length > 0 || traits.length > 0)
+        if (packs.length > 0)
             out.push({ key: "played", label: qsTr("Played") })
         if (reviewed.length > 0)
             out.push({ key: "reviews", label: qsTr("Reviews"), count: reviewed.length })
@@ -467,7 +471,8 @@ FocusScope {
             spacing: 0
             transform: Translate { y: Theme.reduceMotion ? 0 : (1 - page.reveal) * 14 }
 
-            Item { width: 1; height: bar.height - 14 }
+            // The picture may reach under the bar; the small head stands clear of it.
+            Item { width: 1; height: bar.height - (page.first ? 14 : 0) }
 
             ProfileBanner {
                 id: banner
@@ -532,7 +537,6 @@ FocusScope {
                 figure.fillLight: page.fillLight
                 figure.ownSkin: page.ownSkin
                 figure.capeFile: People.revision < 0 ? "" : page.pinnedCape.length > 0 ? People.cape(page.pinnedCape) : ""
-                figure.wings: lifeLine.held === "elytra"
 
                 actions: Flow {
                     id: actions
@@ -936,6 +940,7 @@ FocusScope {
                         height: item ? item.implicitHeight : 0
                         sourceComponent: PersonReviews {
                             personId: page.personId
+                            own: page.own && page.seenAs === "self"
                             most: 30
                             title: {
                                 const yes = page.recommended.length
@@ -943,6 +948,11 @@ FocusScope {
                                 return no === 0 ? qsTr("Recommends %1").arg(yes) : yes === 0 ? qsTr("Doesn't recommend %1").arg(no) : qsTr("Recommends %1, doesn't recommend %2").arg(yes).arg(no)
                             }
                             onOpened: hit => page.navigate("discover", { projectId: hit.id, type: hit.type })
+                            // It is written on the project's own page, which opens with the words in the field.
+                            onChangeRequested: review => {
+                                Reviews.setDraft(review.hit.id, { answer: review.answer, tags: review.tags || [], audience: review.audience || "friends", words: review.words || "", editing: true })
+                                page.navigate("discover", { projectId: review.hit.id, type: review.hit.type, projectTab: "reviews" })
+                            }
                         }
                     }
 
@@ -951,19 +961,19 @@ FocusScope {
                     ProfileSection {
                         visible: (page.place === "overview" || page.place === "played") && page.packs.length > 0
                         title: qsTr("Most played")
-                        action: page.place === "overview" && (page.packs.length > packGrid.columns || page.traits.length > 0) ? qsTr("Show all") : ""
+                        action: page.place === "overview" && page.packs.length > packGrid.columns ? qsTr("Show all") : ""
                         onActed: page.openPlace("played")
 
                         Grid {
                             id: packGrid
                             width: parent.width
-                            columns: width >= 900 ? 4 : width >= 620 ? 3 : 2
+                            columns: width >= 620 ? 3 : 2
                             columnSpacing: 18
                             rowSpacing: 22
 
                             Repeater {
-                                // Whole rows, unless there are fewer.
-                                model: page.place === "overview" ? page.packs.slice(0, packGrid.columns) : page.packs.slice(0, packGrid.columns === 3 ? 6 : page.packs.length >= 8 ? 8 : packGrid.columns === 4 && page.packs.length > 4 && page.packs.length < 7 ? 4 : 8)
+                                // One row of them.
+                                model: page.packs.slice(0, packGrid.columns)
 
                                 ProfilePackCard {
                                     required property var modelData
@@ -976,17 +986,46 @@ FocusScope {
                                 }
                             }
                         }
+                        Item { width: 1; height: 26; visible: packRows.visible }
+                        Grid {
+                            id: packRows
+                            readonly property real most: page.packs.reduce((most, pack) => Math.max(most, pack.seconds || 0), 0)
+                            visible: page.place === "played" && page.packs.length > packGrid.columns
+                            width: parent.width
+                            columns: width >= 860 ? 2 : 1
+                            columnSpacing: 12
+                            rowSpacing: 12
+
+                            Repeater {
+                                model: packRows.visible ? page.packs.slice(packGrid.columns) : []
+
+                                ProfilePackRow {
+                                    required property var modelData
+                                    required property int index
+                                    objectName: "personPack-" + (index + packGrid.columns)
+                                    width: Math.floor((packRows.width - (packRows.columns - 1) * packRows.columnSpacing) / packRows.columns)
+                                    pack: modelData
+                                    most: packRows.most
+                                    onOpened: page.openPack(modelData.key)
+                                }
+                            }
+                        }
                     }
 
-                    // ---- A life in Minecraft
+                    // ---- A life in Minecraft: the short of it at first, all of it in its own place
 
                     ProfileSection {
-                        visible: page.place === "overview" && (page.life !== null || page.firsts.length > 0 || page.counts.length > 0)
+                        id: measures
+                        readonly property bool brief: page.place === "overview"
+                        visible: brief ? page.life !== null || page.traits.length > 0 : page.place === "statistics" && page.measured
                         title: qsTr("Statistics")
+                        named: brief
+                        action: brief ? qsTr("Show all") : ""
+                        onActed: page.openPlace("statistics")
 
                         Row {
                             visible: page.life !== null
-                            height: 84
+                            height: measures.brief ? 62 : 84
                             spacing: 12
 
                             Label {
@@ -994,7 +1033,7 @@ FocusScope {
                                 anchors.bottom: parent.bottom
                                 text: page.life ? PeopleWords.hours(page.life.total) : ""
                                 role: "hero"
-                                font.pixelSize: 74
+                                font.pixelSize: measures.brief ? 54 : 74
                                 tabular: true
                             }
                             Label {
@@ -1013,14 +1052,57 @@ FocusScope {
                                  : qsTr("%1 with a date, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before))
                             color: Theme.textMuted
                         }
-                        Item { width: 1; height: 14; visible: lifeLine.visible }
+
+                        // What they did most of. In full it stands with everything else that is counted.
+                        Item { width: 1; height: 22; visible: traitGrid.visible && page.life !== null }
+                        Grid {
+                            id: traitGrid
+                            objectName: "personTraits"
+                            visible: page.traits.length > 0 && (measures.brief || page.counts.length === 0)
+                            width: parent.width
+                            columns: width >= 760 ? 4 : 2
+                            columnSpacing: 28
+                            rowSpacing: 22
+
+                            Repeater {
+                                model: page.traits
+
+                                Column {
+                                    id: trait
+                                    required property var modelData
+                                    width: Math.floor((traitGrid.width - (traitGrid.columns - 1) * 28) / traitGrid.columns)
+                                    spacing: 1
+
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: trait.modelData.number + " " + trait.modelData.label + ". " + trait.modelData.like
+
+                                    Label {
+                                        width: parent.width
+                                        text: trait.modelData.number
+                                        role: "hero"
+                                        font.capitalization: Font.MixedCase
+                                        font.pixelSize: 30
+                                        fontSizeMode: Text.HorizontalFit
+                                        minimumPixelSize: 18
+                                        tabular: true
+                                    }
+                                    Label {
+                                        width: parent.width
+                                        text: trait.modelData.label
+                                        color: Theme.textMuted
+                                    }
+                                }
+                            }
+                        }
+
+                        Item { width: 1; height: 20; visible: lifeLine.visible }
                         LifeLine {
                             id: lifeLine
                             objectName: "personLifeLine"
                             width: parent.width
-                            barsHeight: 150
+                            barsHeight: 170
                             barsWidth: parts.width >= 980 && page.firsts.length > 1 ? parts.width - 480 : 0
-                            visible: page.life !== null && page.life.years !== undefined || page.firsts.length > 0
+                            visible: !measures.brief && (page.life !== null && page.life.years !== undefined || page.firsts.length > 0)
                             years: page.life && page.life.years ? page.life.years : ({})
                             months: page.life && page.life.months ? page.life.months : ({})
                             since: page.life && page.life.since ? page.life.since : 0
@@ -1032,7 +1114,7 @@ FocusScope {
                             id: lifeCounts
                             objectName: "personCounts"
                             width: parent.width
-                            visible: page.counts.length > 0
+                            visible: !measures.brief && page.counts.length > 0
                             groups: page.counts
                         }
                     }
@@ -1047,60 +1129,6 @@ FocusScope {
                         action: page.reviewed.length > shown.length ? qsTr("All reviews") : ""
                         onActed: page.openPlace("reviews")
                         onOpened: hit => page.navigate("discover", { projectId: hit.id, type: hit.type })
-                    }
-
-                    // ---- What they are good at
-
-                    ProfileSection {
-                        visible: page.place === "played" && page.traits.length > 0
-                        title: qsTr("Top statistics")
-
-                        Grid {
-                            id: traitGrid
-                            width: parent.width
-                            columns: width >= 900 ? 4 : 2
-                            columnSpacing: 28
-                            rowSpacing: 22
-
-                            Repeater {
-                                model: page.traits
-
-                                Column {
-                                    id: trait
-                                    required property var modelData
-                                    width: Math.floor((traitGrid.width - (traitGrid.columns - 1) * 28) / traitGrid.columns)
-                                    spacing: 2
-
-                                    Accessible.role: Accessible.StaticText
-                                    Accessible.name: trait.modelData.number + " " + trait.modelData.label + ". " + trait.modelData.like
-
-                                    Label {
-                                        width: parent.width
-                                        text: trait.modelData.number
-                                        role: "hero"
-                                        font.capitalization: Font.MixedCase
-                                        font.pixelSize: 38
-                                        fontSizeMode: Text.HorizontalFit
-                                        minimumPixelSize: 20
-                                        tabular: true
-                                    }
-                                    Label {
-                                        width: parent.width
-                                        text: trait.modelData.label
-                                        role: "title"
-                                    }
-                                    Label {
-                                        width: parent.width
-                                        visible: text.length > 0
-                                        text: trait.modelData.like
-                                        color: Theme.textMuted
-                                        wrapMode: Text.WordWrap
-                                        maximumLineCount: 2
-                                        lineHeight: 1.2
-                                    }
-                                }
-                            }
-                        }
                     }
 
                     // ---- What they put together for Discover

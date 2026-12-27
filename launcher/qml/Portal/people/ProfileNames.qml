@@ -81,18 +81,16 @@ ProfileSection {
                 horizontalAlignment: Text.AlignRight
                 color: Theme.textMuted
             }
-            Button {
+            IconButton {
                 id: hide
                 objectName: "nameHide-" + row.index
                 visible: section.changing && !row.modelData.now
                 enabled: People.available
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                size: "sm"
-                variant: "ghost"
+                extent: 32
                 iconName: row.modelData.off ? "eye" : "eye-off"
-                text: row.modelData.off ? qsTr("Show") : qsTr("Hide")
-                Accessible.name: (row.modelData.off ? qsTr("Show %1") : qsTr("Hide %1")).arg(row.modelData.name)
+                tip: (row.modelData.off ? qsTr("Show %1") : qsTr("Hide %1")).arg(row.modelData.name)
                 onClicked: People.change(row.modelData.off ? { showName: row.modelData.name } : { hideName: row.modelData.name })
             }
             Rectangle {
