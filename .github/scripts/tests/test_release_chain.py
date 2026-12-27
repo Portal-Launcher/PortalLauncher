@@ -307,27 +307,27 @@ class Workflows(unittest.TestCase):
         self.assertEqual({n for n, job in given.items() if "id-token: write" in job}, {"windows"})
         self.assertNotIn("matrix", given["windows"])
 
-    def test_only_the_mac_tests_may_fail(self):
+    def test_a_mac_builds_a_release_and_nothing_else(self):
         def jobs(name):
             parts = re.split(r"(?m)^  (?=[a-z_]+:$)", self.text(f"workflows/{name}").split("\njobs:\n")[1])
             return {part.split(":", 1)[0]: part for part in parts if part.strip()}
 
         build = jobs("build.yml")
-        self.assertEqual({name for name, job in build.items() if "may-fail" in job}, {"test_macos"})
         self.assertIn("artifact-name: Linux", build["test"])
         self.assertIn("artifact-name: Windows-MSVC", build["test"])
-        for job in build.values():
-            self.assertNotIn("continue-on-error", job)
-        # What publishes waits for the whole build, with the Windows and Linux tests, and not for the Mac tests
+        # GitHub seldom has a Mac free: only a release, or who asks for one, waits for it, and no tests do
+        self.assertEqual({name for name, job in build.items() if "macos-26" in job}, {"macos"})
+        self.assertIn("github.ref_type == 'tag'", build["macos"])
+        self.assertIn("inputs.for-release != '' || inputs.with-mac", build["macos"])
+        # What publishes waits for the whole build, with the Windows and Linux tests, and none of them may fail
         for name, build_job, publish in (("release.yml", "build_release", "create_release"), ("add-to-release.yml", "build", "publish")):
             given = jobs(name)
-            self.assertIn("without-mac-tests: true", given[build_job])
+            self.assertNotIn("macos-26", self.text(f"workflows/{name}"))
+            self.assertIn("build.yml", given[build_job])
             self.assertRegex(given[publish], rf"(?m)^    needs: {build_job}$")
             self.assertNotRegex(given[publish], r"(?m)^    if:")
-            # Adding a download asks for one Mac only, the one that builds it
-            self.assertEqual({n for n, job in given.items() if "may-fail" in job}, {"test_macos"} if name == "release.yml" else set())
-            if name == "release.yml":
-                self.assertIn("artifact-name: macOS", given["test_macos"])
+        for name in ("build.yml", "test-one.yml", "release.yml", "add-to-release.yml"):
+            self.assertNotIn("continue-on-error", self.text(f"workflows/{name}"), name)
 
     def test_a_release_is_compiled_from_scratch(self):
         self.assertIn("from-scratch: ${{ github.ref_type == 'tag' || inputs.for-release != '' }}", self.text("workflows/build-one.yml"))

@@ -395,6 +395,15 @@ FocusScope {
                                 spacing: 10
 
                                 Button {
+                                    id: openIt
+                                    objectName: "collectionOpenInstance"
+                                    visible: view.complete
+                                    variant: "primary"
+                                    iconName: "arrow-right"
+                                    text: qsTr("Open instance")
+                                    onClicked: view.host.openInstance(Library.byId(view.fullest.id))
+                                }
+                                Button {
                                     id: addAll
                                     objectName: "collectionAdd"
                                     // Not with only the first of them.
@@ -416,15 +425,6 @@ FocusScope {
                                     text: qsTr("Make an instance")
                                     tip: qsTr("With all of these in it")
                                     onClicked: view.host.makeWith(view.addable, view.title, view.collection)
-                                }
-                                Button {
-                                    id: openIt
-                                    objectName: "collectionOpenInstance"
-                                    visible: view.complete
-                                    variant: "primary"
-                                    iconName: "arrow-right"
-                                    text: qsTr("Open instance")
-                                    onClicked: view.host.openInstance(Library.byId(view.fullest.id))
                                 }
                                 Button {
                                     id: starAll

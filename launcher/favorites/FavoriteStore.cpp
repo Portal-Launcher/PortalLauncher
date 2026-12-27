@@ -23,7 +23,7 @@ namespace {
 const QSet<QString>& entryKeys()
 {
     static const QSet<QString> keys = { "id",    "twin",    "title",       "author",   "summary",      "type",  "slug",    "icon",
-                                        "iconFile", "gameVersions", "loaders", "formerTitles", "lists", "added", "checked", "gone" };
+                                        "iconFile", "gameVersions", "loaders", "formerTitles", "lists", "added", "checked", "gone", "land" };
     return keys;
 }
 
@@ -202,6 +202,7 @@ bool Store::parse(const QByteArray& data)
             if (std::any_of(lists.cbegin(), lists.cend(), [&id](const List& l) { return l.id == id; }))
                 e.lists.append(id);
         }
+        e.land = o.value(QStringLiteral("land")).toBool();
         e.added = static_cast<qint64>(o.value(QStringLiteral("added")).toDouble());
         e.checked = static_cast<qint64>(o.value(QStringLiteral("checked")).toDouble());
         const QJsonObject gone = o.value(QStringLiteral("gone")).toObject();
@@ -255,6 +256,8 @@ QByteArray Store::serialize() const
             o.insert(QStringLiteral("formerTitles"), QJsonArray::fromStringList(e.formerTitles));
         if (!e.lists.isEmpty())
             o.insert(QStringLiteral("lists"), QJsonArray::fromStringList(e.lists));
+        if (e.land)
+            o.insert(QStringLiteral("land"), true);
         o.insert(QStringLiteral("added"), static_cast<double>(e.added));
         if (e.checked > 0)
             o.insert(QStringLiteral("checked"), static_cast<double>(e.checked));
@@ -508,6 +511,7 @@ QVariantMap asHit(const Entry& e)
         { "gameVersions", e.gameVersions },
         { "loaders", e.loaders },
         { "categories", QStringList() },
+        { "land", e.land },
         { "downloads", 0 },
         { "weekly", -1 },
         { "follows", -1 },
@@ -532,6 +536,7 @@ Entry fromHit(const QVariantMap& hit, qint64 now)
     e.icon = hit.value(QStringLiteral("icon")).toString();
     e.gameVersions = hit.value(QStringLiteral("gameVersions")).toStringList();
     e.loaders = hit.value(QStringLiteral("loaders")).toStringList();
+    e.land = hit.value(QStringLiteral("land")).toBool();
     e.added = now;
     return e;
 }
@@ -565,6 +570,8 @@ bool absorb(Entry& e, const QVariantMap& hit, qint64 now)
     const QStringList loaders = hit.value(QStringLiteral("loaders")).toStringList();
     if (!loaders.isEmpty() || !games.isEmpty())
         e.loaders = loaders;
+    if (hit.contains(QStringLiteral("land")))
+        e.land = hit.value(QStringLiteral("land")).toBool();
     e.gone.remove(siteOf(hit.value(QStringLiteral("id")).toString()));
     const bool shown = e.title != before.title || e.author != before.author || e.summary != before.summary || e.icon != before.icon ||
                        e.gameVersions != before.gameVersions || e.loaders != before.loaders || e.gone != before.gone || e.type != before.type;

@@ -224,6 +224,9 @@ class Discover : public QObject, public Discovery::Prompts {
     // project is there and `installed` its version; `latest` is the one it would get, the version asked for or the newest
     // that fits. With `same` there is nothing to do.
     Q_INVOKABLE QVariantList worldsOf(const QString& instanceId, const QString& projectId = {}, const QString& versionId = {});
+    // Whether this, as a data pack, changes the land of a world, which taking it out does not undo. The world is asked
+    // for even when there is only one, and backed up before the pack goes in.
+    Q_INVOKABLE bool changesLand(const QString& projectId) const;
     // Whether the folders of an instance have been read, its worlds with them. They are, if not: `revision` says when.
     Q_INVOKABLE bool contentReady(const QString& instanceId);
     Q_INVOKABLE void skipFile(QObject* job, const QString& fileId);
@@ -283,8 +286,9 @@ class Discover : public QObject, public Discovery::Prompts {
     // For reviews (ReviewsBackend.cpp): a project's own ID, also when it was opened by the word in its address and its
     // page has said which one that is.
     QString idOf(const QString& projectId) const;
-    // `from` is what they are: "favorites", or "collection" for one that goes in under its own name.
-    QObject* installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon, const QString& from = QStringLiteral("favorites"), const QString& world = {});
+    // `from` is what they are: "favorites", or "collection" for one that goes in under its own name. With `careful` the
+    // world is backed up before data packs go into it, whatever they are.
+    QObject* installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon, const QString& from = QStringLiteral("favorites"), const QString& world = {}, bool careful = false);
     // How many of these projects an instance has.
     int heldIn(const QString& instanceId, const QStringList& keys);
     // Whether a project has something for an instance, as far as its row says.
@@ -501,6 +505,7 @@ class Discover : public QObject, public Discovery::Prompts {
     // Looks up the projects of builds that were named without one, then goes on with resolveNeeds.
     void nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, const QStringList& versionIds);
     void resolveSettled(const std::shared_ptr<Run>& run);
+    bool backUpFirst(const std::shared_ptr<Run>& run);
     void startFiles(const std::shared_ptr<Run>& run);
     void placeFound(const std::shared_ptr<Run>& run);
     void runPackTask(const std::shared_ptr<Run>& run, const Resolved& resolved);

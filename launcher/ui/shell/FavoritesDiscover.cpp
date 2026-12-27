@@ -34,6 +34,13 @@ void Discover::know(const QVariantMap& hit)
         found->insert(QStringLiteral("gameVersions"), hit.value(QStringLiteral("gameVersions")));
         found->insert(QStringLiteral("loaders"), hit.value(QStringLiteral("loaders")));
     }
+    if (hit.value(QStringLiteral("land")).toBool())
+        found->insert(QStringLiteral("land"), true);
+}
+
+bool Discover::changesLand(const QString& projectId) const
+{
+    return m_hits.value(projectId).value(QStringLiteral("land")).toBool();
 }
 
 void Discover::takeAs(const QVariantMap& hit)

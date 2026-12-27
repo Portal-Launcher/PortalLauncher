@@ -39,6 +39,40 @@ QString ours(const QString& words)
     return words.isEmpty() ? words : QCoreApplication::translate("Discovery::Front", words.toUtf8().constData());
 }
 
+// One that is part of the launcher, for a holiday or not.
+Collection builtIn(const QString& id)
+{
+    for (const char* kind : { "modpack", "mod", "resourcepack", "shader", "datapack" }) {
+        for (Collection one : ownCollections(QLatin1String(kind))) {
+            if (one.id != id)
+                continue;
+            one.kind = QLatin1String(kind);
+            return one;
+        }
+    }
+    return {};
+}
+
+// The same for all of a collection. The service may have it from before or after this launcher, with a sentence that is
+// not translated here: then the launcher's own words for the same thing are.
+void inOurWords(Collection& one)
+{
+    const Collection mine = builtIn(one.id);
+    // Whether anything is translated at all: in English the service's words are the ones to show.
+    const QString test = QStringLiteral("Farming modpacks");
+    const bool foreign = !mine.id.isEmpty() && ours(test) != test;
+    const auto put = [foreign](QString& words, const QString& instead) {
+        const QString said = ours(words);
+        words = foreign && said == words && !instead.isEmpty() ? instead : said;
+    };
+    put(one.title, mine.title);
+    put(one.text, mine.text);
+    for (Pick& pick : one.items) {
+        const auto same = std::find_if(mine.items.cbegin(), mine.items.cend(), [&pick](const Pick& own) { return own.key == pick.key; });
+        put(pick.line, same == mine.items.cend() ? QString() : same->line);
+    }
+}
+
 // The week this day is in. The one after it comes along on its last day, for whoever's Monday begins sooner.
 QJsonObject weekOf(const QJsonObject& document, const QDate& day)
 {
@@ -244,20 +278,14 @@ Collection collectionFrom(const QJsonObject& object, const QString& service)
     one.cover = imageUrl(cover.startsWith(QLatin1Char('/')) ? (service.isEmpty() ? QString() : service + cover) : cover);
     if (one.byId.isEmpty())
         one.by = QStringLiteral("Portal");
-    // Those for Christmas and winter have a maker, and are part of the launcher too.
-    const bool own = one.byId.isEmpty() || isForHolidays(one.id);
-    if (own) {
-        one.title = ours(one.title);
-        one.text = ours(one.text);
-    }
     for (const QJsonValue& item : object.value(QStringLiteral("items")).toArray()) {
-        Pick pick = pickFrom(item.toObject());
-        if (pick.key.isEmpty())
-            continue;
-        if (own)
-            pick.line = ours(pick.line);
-        one.items.append(pick);
+        const Pick pick = pickFrom(item.toObject());
+        if (!pick.key.isEmpty())
+            one.items.append(pick);
     }
+    // Those for Christmas and winter have a maker, and are part of the launcher too.
+    if (one.byId.isEmpty() || isForHolidays(one.id))
+        inOurWords(one);
     return one;
 }
 
@@ -274,23 +302,37 @@ QList<Collection> standingCollections(const QString& type, const QJsonObject& do
 
 Collection ownCollection(const QString& id)
 {
-    for (const char* kind : { "modpack", "mod", "resourcepack", "shader", "datapack" }) {
-        for (Collection one : ownCollections(QLatin1String(kind))) {
-            if (one.id != id || isForHolidays(id))
-                continue;
-            one.kind = QLatin1String(kind);
-            return one;
+    return isForHolidays(id) ? Collection{} : builtIn(id);
+}
+
+bool names(const QJsonObject& document, const QString& id)
+{
+    const QJsonObject kinds = document.value(QStringLiteral("kinds")).toObject();
+    for (const QJsonValue& kind : kinds) {
+        for (const QJsonValue& one : kind.toObject().value(QStringLiteral("collections")).toArray()) {
+            if (one.toObject().value(QStringLiteral("id")).toString() == id)
+                return true;
         }
     }
-    return {};
+    return false;
+}
+
+QString pictureOf(const QString& key)
+{
+    static const QHash<QString, QString> better{ { QStringLiteral("6HvKwSky"), shot("6HvKwSky/images/7811b43e81618b05220b9194d4f9e2acea60bed7_350.webp") },
+                                                 { QStringLiteral("atxUWJdN"), shot("atxUWJdN/images/246aa4540e066ddd06add202a5db7a2fb59286cc_350.webp") } };
+    return better.value(key);
 }
 
 Facts factsOf(const Collection& one, const QList<QVariantMap>& hits)
 {
     // Those that say "one at a time" in their text. The cover of some would lose what it shows when it is cut narrow.
     static const QSet<QString> alone{ QStringLiteral("same-but-new"), QStringLiteral("fantasy"), QStringLiteral("for-shaders"), QStringLiteral("menus"),
-                                      QStringLiteral("in-3d"), QStringLiteral("old-look"), QStringLiteral("new-terrain"), QStringLiteral("challenges") };
-    static const QHash<QString, double> places{ { QStringLiteral("gears"), 0.3 } };
+                                      QStringLiteral("in-3d"), QStringLiteral("new-terrain"), QStringLiteral("challenges") };
+    // Of these one of the first few is, and what comes after them goes along.
+    static const QHash<QString, int> first{ { QStringLiteral("old-look"), 4 }, { QStringLiteral("xmas-textures"), 4 }, { QStringLiteral("winter-textures"), 3 } };
+    static const QSet<QString> fresh{ QStringLiteral("no-mods"), QStringLiteral("new-terrain"), QStringLiteral("challenges") };
+    static const QHash<QString, double> places{ { QStringLiteral("gears"), 0.78 } };
     const bool own = one.byId.isEmpty() || isForHolidays(one.id);
     int mods = 0, shaders = 0, others = 0;
     for (const QVariantMap& hit : hits) {
@@ -299,6 +341,16 @@ Facts factsOf(const Collection& one, const QList<QVariantMap>& hits)
     }
     Facts out;
     out.single = shaders > mods + others || (own && alone.contains(one.id));
+    if (out.single) {
+        out.oneOf = static_cast<int>(hits.size());
+    } else if (own) {
+        // Some of them may be gone from their site.
+        for (int i = 0; i < first.value(one.id) && i < one.items.size(); i++) {
+            const QString& key = one.items.at(i).key;
+            out.oneOf += std::any_of(hits.cbegin(), hits.cend(), [&key](const QVariantMap& hit) { return hit.value(QStringLiteral("id")).toString() == key; }) ? 1 : 0;
+        }
+    }
+    out.newWorld = own && fresh.contains(one.id);
     out.focus = own ? places.value(one.id, 0.5) : 0.5;
     if (own && mods > shaders + others) {
         out.game = QStringLiteral("1.21.1");

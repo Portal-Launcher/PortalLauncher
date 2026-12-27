@@ -5343,12 +5343,20 @@ Você tem certeza?</numerusform>
         <source>Which world in %1?</source>
         <translation>Qual mundo de %1?</translation>
     </message>
+    <message>
+        <source>Reading what %1 has</source>
+        <translation>Lendo o que %1 tem</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>Funciona com %Ln instância</numerusform>
             <numerusform>Funciona com %Ln instâncias</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Isso muda o mundo para sempre, então o melhor é usar um novo. O Portal faz um backup antes.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -10716,6 +10724,14 @@ Tem certeza de que quer fazer isso?</translation>
     <message>
         <source>World</source>
         <translation>Mundo</translation>
+    </message>
+    <message>
+        <source>Choose a world</source>
+        <translation>Escolher um mundo</translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Isso muda o mundo para sempre, então o melhor é usar um novo. O Portal faz um backup antes.</translation>
     </message>
     <message>
         <source>You have no instances yet.</source>
@@ -21147,6 +21163,10 @@ Atualização do pack disponível: %1</translation>
     <message>
         <source>Made by you</source>
         <translation>Criado por você</translation>
+    </message>
+    <message>
+        <source>Before adding data packs</source>
+        <translation>Antes de adicionar pacotes de dados</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -32665,6 +32685,14 @@ Tem certeza?</translation>
         <translation>Nada para instalar foi encontrado.</translation>
     </message>
     <message>
+        <source>Backing up the world</source>
+        <translation>Fazendo backup do mundo</translation>
+    </message>
+    <message>
+        <source>The world could not be backed up, so nothing was added: %1</source>
+        <translation>Não foi possível fazer backup do mundo, então nada foi adicionado: %1</translation>
+    </message>
+    <message>
         <source>Installed</source>
         <translation>Instalado</translation>
     </message>
@@ -41714,6 +41742,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
     <message>
         <source>Copied the link to this profile</source>
         <translation>Link deste perfil copiado</translation>
+    </message>
+    <message>
+        <source>Profile number %1</source>
+        <translation>Número de perfil %1</translation>
     </message>
     <message>
         <source>Friends since %1</source>

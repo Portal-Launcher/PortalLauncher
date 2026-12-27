@@ -31,14 +31,16 @@ function countOf(one) {
     return kinds.length === 2 && one.count === one.items.length ? kinds.map(k => amountOf(k, of[k])).join(", ") : amountOf("", one.count)
 }
 
-// Which of what could be added is ticked at first. Where they do the same thing in different ways, such as shaders,
-// one is: the first. Mods beside it are there to go with it.
-function wanted(rows, hits, single) {
-    if (!single)
+// Which of what could be added is ticked at first. Where the first `oneOf` do the same thing in different ways, such as
+// shaders, one of them is: the first that fits. Mods beside it are there to go with it.
+function wanted(rows, hits, oneOf) {
+    if (!(oneOf > 0))
         return rows.map(r => r.key)
     let had = false
     return rows.filter(r => {
-        const hit = hits.find(h => h.id === r.key)
+        const at = hits.findIndex(h => h.id === r.key), hit = hits[at]
+        if (at >= oneOf)
+            return true
         if (hit && hit.type === "mod" && hits.some(h => h.type !== "mod"))
             return true
         const first = !had

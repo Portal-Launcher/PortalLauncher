@@ -40,6 +40,10 @@ constexpr int KeepAll = -1;
  *  name from the start; a backup with a reason is never pruned and does not count. */
 bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error = nullptr, const QString& reason = {});
 
+/** The same under this reason, unless the newest one under it still has the world as it is: trying something twice
+ *  makes one backup. */
+bool backupOnce(const QString& instanceRoot, const QString& worldDir, const QString& reason, QString* error = nullptr);
+
 /** The world as an importable zip at a place of the player's choice. It only gets its name once it is complete.
  *  `last` is asked just before that; what it answers is why the zip is thrown away instead. */
 bool zipTo(const QString& worldDir, const QString& zipPath, QString* error = nullptr, const std::function<QString()>& last = {});

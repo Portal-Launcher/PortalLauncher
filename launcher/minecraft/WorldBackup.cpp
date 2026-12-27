@@ -190,6 +190,13 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
     return true;
 }
 
+bool backupOnce(const QString& instanceRoot, const QString& worldDir, const QString& reason, QString* error)
+{
+    QFileInfoList before = listBackups(instanceRoot, QFileInfo(worldDir).fileName());
+    before.removeIf([&reason](const QFileInfo& one) { return !one.fileName().endsWith('-' + reason + ".zip"); });
+    return isKept(before, worldDir) || backupOneWorld(instanceRoot, worldDir, KeepAll, error, reason);
+}
+
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep)
 {
     settle(worldsDir);

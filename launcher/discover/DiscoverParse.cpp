@@ -216,6 +216,9 @@ QVariantMap modrinthFields(const QJsonObject& object, const QString& type)
             keys.append(key);
     }
     hit.insert(QStringLiteral("categories"), keys);
+    // It changes the land of a world, whichever of its categories its maker puts first.
+    const QJsonValue land(QStringLiteral("worldgen"));
+    hit.insert(QStringLiteral("land"), object.value(QStringLiteral("categories")).toArray().contains(land) || object.value(QStringLiteral("additional_categories")).toArray().contains(land));
 
     // Loaders live among the categories in a search result and have a list of their own in a project.
     QStringList loaders = loadersOf(object.value(QStringLiteral("loaders")).toArray());
@@ -287,6 +290,7 @@ QVariantMap curseforgeFields(const QJsonObject& object, const QString& type)
             categories.append(key);
     }
     hit.insert(QStringLiteral("categories"), categories);
+    hit.insert(QStringLiteral("land"), categories.contains(QStringLiteral("worldgen")));
 
     QStringList loaders;
     QStringList versions;

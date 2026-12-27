@@ -5343,12 +5343,20 @@ Are you sure?</source>
         <source>Which world in %1?</source>
         <translation>Quel monde dans %1&#xa0;?</translation>
     </message>
+    <message>
+        <source>Reading what %1 has</source>
+        <translation>Lecture du contenu de %1</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>Fonctionne avec %Ln instance</numerusform>
             <numerusform>Fonctionne avec %Ln instances</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Cela change le monde pour de bon, mieux vaut donc un nouveau monde. Portal fait d’abord une sauvegarde.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -10716,6 +10724,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>World</source>
         <translation>Monde</translation>
+    </message>
+    <message>
+        <source>Choose a world</source>
+        <translation>Choisir un monde</translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Cela change le monde pour de bon, mieux vaut donc un nouveau monde. Portal fait d’abord une sauvegarde.</translation>
     </message>
     <message>
         <source>You have no instances yet.</source>
@@ -21147,6 +21163,10 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
     <message>
         <source>Made by you</source>
         <translation>Créée par vous</translation>
+    </message>
+    <message>
+        <source>Before adding data packs</source>
+        <translation>Avant l’ajout de packs de données</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -32665,6 +32685,14 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Rien à installer n’a été trouvé.</translation>
     </message>
     <message>
+        <source>Backing up the world</source>
+        <translation>Sauvegarde du monde</translation>
+    </message>
+    <message>
+        <source>The world could not be backed up, so nothing was added: %1</source>
+        <translation>Le monde n’a pas pu être sauvegardé, rien n’a donc été ajouté&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>Installed</source>
         <translation>Installé</translation>
     </message>
@@ -41714,6 +41742,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Copied the link to this profile</source>
         <translation>Lien vers ce profil copié</translation>
+    </message>
+    <message>
+        <source>Profile number %1</source>
+        <translation>Numéro de profil %1</translation>
     </message>
     <message>
         <source>Friends since %1</source>

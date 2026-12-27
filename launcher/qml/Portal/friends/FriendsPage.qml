@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "Social.js" as Social
+import "../people/PeopleLinks.js" as PeopleLinks
 import "../Format.js" as Format
 
 // Friends on the left: what waits for an answer, then who is playing, online and offline. The one who is picked fills
@@ -1573,7 +1574,7 @@ Item {
                 portal: page.portal
                 onAddRequested: addPopup.open()
                 onLinkRequested: {
-                    player.copy("https://portallauncher.com/player/" + People.myId)
+                    player.copy(PeopleLinks.profileAddress(People.myId, People.myName, People.myNumber))
                     App.toast("success", qsTr("Copied the link to your profile"), qsTr("People who open it have to sign in, and only see what your profile shows them."))
                 }
             }

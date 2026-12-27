@@ -114,6 +114,24 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(tree(into(9999)).size(), 4);
     }
 
+    // Before data packs go in: trying again makes no second one, and playing on does.
+    void oneBackupForOneState()
+    {
+        const auto count = [this] { return WorldBackup::listBackups(m_root, "Home!").size(); };
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error));
+        // One from before a launch may be thrown away for newer ones, so it does not count.
+        QTest::qWait(50);
+        QVERIFY2(WorldBackup::backupOnce(m_root, m_saves + "/Home!", "datapack", &error), qPrintable(error));
+        QCOMPARE(count(), 2);
+        QVERIFY(WorldBackup::backupOnce(m_root, m_saves + "/Home!", "datapack", &error));
+        QCOMPARE(count(), 2);
+        QTest::qWait(50);
+        put(m_saves + "/Home!/level.dat", "played on");
+        QVERIFY(WorldBackup::backupOnce(m_root, m_saves + "/Home!", "datapack", &error));
+        QCOMPARE(count(), 3);
+    }
+
     void aRestoreBringsBackEveryNameAndByte()
     {
         QString error;

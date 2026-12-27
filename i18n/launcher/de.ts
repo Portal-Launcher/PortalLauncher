@@ -5343,12 +5343,20 @@ Bist du sicher?</numerusform>
         <source>Which world in %1?</source>
         <translation>Welche Welt in %1?</translation>
     </message>
+    <message>
+        <source>Reading what %1 has</source>
+        <translation>Inhalt von %1 wird gelesen</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>Funktioniert mit %Ln Instanz</numerusform>
             <numerusform>Funktioniert mit %Ln Instanzen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Das verändert die Welt dauerhaft, am besten nimmst du eine neue. Portal macht vorher eine Sicherung.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -10716,6 +10724,14 @@ Willst du das wirklich tun?</translation>
     <message>
         <source>World</source>
         <translation>Welt</translation>
+    </message>
+    <message>
+        <source>Choose a world</source>
+        <translation>Welt wählen</translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Das verändert die Welt dauerhaft, am besten nimmst du eine neue. Portal macht vorher eine Sicherung.</translation>
     </message>
     <message>
         <source>You have no instances yet.</source>
@@ -21147,6 +21163,10 @@ Paket-Update verfügbar: %1</translation>
     <message>
         <source>Made by you</source>
         <translation>Von dir erstellt</translation>
+    </message>
+    <message>
+        <source>Before adding data packs</source>
+        <translation>Vor dem Hinzufügen von Datenpaketen</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -32665,6 +32685,14 @@ Bist du sicher?</translation>
         <translation>Es wurde nichts zum Installieren gefunden.</translation>
     </message>
     <message>
+        <source>Backing up the world</source>
+        <translation>Welt wird gesichert</translation>
+    </message>
+    <message>
+        <source>The world could not be backed up, so nothing was added: %1</source>
+        <translation>Die Welt konnte nicht gesichert werden, deshalb wurde nichts hinzugefügt: %1</translation>
+    </message>
+    <message>
         <source>Installed</source>
         <translation>Installiert</translation>
     </message>
@@ -41714,6 +41742,10 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Copied the link to this profile</source>
         <translation>Link zu diesem Profil kopiert</translation>
+    </message>
+    <message>
+        <source>Profile number %1</source>
+        <translation>Profilnummer %1</translation>
     </message>
     <message>
         <source>Friends since %1</source>

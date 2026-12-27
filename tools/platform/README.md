@@ -2,13 +2,13 @@
 
 The tests check the parts. This checks the whole: the file people download, opened as they open it, starting a real
 Minecraft. `.github/workflows/platform-check.yml` runs it on GitHub's Linux and macOS machines, for a release or for a
-finished Build run. It runs by itself once for each release, when that is published, and never on a push: it takes a Mac
-for most of an hour. **Before a release, start it by hand** with the number of the Build run whose files will go out. Its Windows part is the walk through
+finished Build run. It runs by itself once for each release, when that is published, and never on a push. It leaves the Macs
+out unless they are picked by hand: GitHub seldom has one free, and players report what is wrong there. **Before a release, start it by hand** with the number of the Build run whose files will go out. Its Windows part is the walk through
 the pages in every language and nothing else: the rest is checked there by the tests and by playing on it.
 
 Actions > Linux and macOS check > Run workflow, with a release (`2.2.0`) or the number of a Build run.
-Portal is one file for both kinds of Mac, so both are checked: Apple silicon and Intel. When GitHub has no Mac free it
-gives a job up after a while without having started it; run that job again.
+Portal is one file for both kinds of Mac, Apple silicon and Intel. When GitHub has no Mac free it gives a job up after a
+while without having started it.
 
 | Part | What it does |
 | --- | --- |

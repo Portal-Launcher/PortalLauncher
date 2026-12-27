@@ -158,15 +158,18 @@ class FavoritesBackend : public QObject {
     // Adding many at once: what would happen, then the one job that does it.
     // `world` is the folder of the world data packs go into, the one played last without it. The plan names it, with the
     // `worlds` there are, when there is a data pack among them; `iris` says that a shader there needs Iris first.
-    Q_INVOKABLE QVariantMap plan(const QString& instanceId, const QString& listId, const QString& world = {});
+    // `lasting`: some of it changes the land of a world for good. Then no world is taken by itself: `choose` is true until
+    // one was, which is what `chosen` says of `world`.
+    Q_INVOKABLE QVariantMap plan(const QString& instanceId, const QString& listId, const QString& world = {}, bool chosen = false);
     Q_INVOKABLE QObject* addToInstance(const QString& instanceId, const QStringList& keys, const QString& listId, const QString& world = {});
     // The same for projects that need not be favorites, like everything in one of Discover's collections.
-    // With `iris`, Iris goes in first.
-    Q_INVOKABLE QVariantMap planOf(const QString& instanceId, const QVariantList& hits, const QString& world = {});
-    Q_INVOKABLE QObject* addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title, const QString& world = {}, bool iris = false);
-    // All of them into an instance that was made for them a moment ago, once it is known what it runs. `single`: one of
-    // them is enough, such as with shaders, and the mods beside it go along. What doesn't fit is named at the end.
-    Q_INVOKABLE void fillNew(const QString& instanceId, const QVariantList& hits, const QString& title, bool single = false);
+    // With `iris`, Iris goes in first. `careful`: its data packs are meant for a new world, whatever they are.
+    Q_INVOKABLE QVariantMap planOf(const QString& instanceId, const QVariantList& hits, const QString& world = {}, bool chosen = false, bool careful = false);
+    Q_INVOKABLE QObject* addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title, const QString& world = {}, bool iris = false, bool careful = false);
+    // All of them into an instance that was made for them a moment ago, once it is known what it runs. `oneOf`: one
+    // of the first so many is enough, such as with shaders, and the mods beside it go along; 0 for all of them. What
+    // doesn't fit is named at the end.
+    Q_INVOKABLE void fillNew(const QString& instanceId, const QVariantList& hits, const QString& title, int oneOf = 0);
     // Instances to offer in the dialog, those played last first: [{ id, name, mcVersion, loader, icon, running }].
     Q_INVOKABLE QVariantList instances() const;
     // The same for these projects, made for this version and loader: the instances that are exactly that first, then those
@@ -207,7 +210,7 @@ class FavoritesBackend : public QObject {
     void touch();
     void save();
     void writeNow();
-    QVariantMap planFor(const QString& instanceId, const QList<Favorites::Entry>& entries, const QString& world);
+    QVariantMap planFor(const QString& instanceId, const QList<Favorites::Entry>& entries, const QString& world, bool chosen, bool careful);
     void tellDiscover(const Favorites::Entry& entry) const;
     void saveIcons();
     void askSites(const QStringList& keys);

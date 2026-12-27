@@ -1,13 +1,17 @@
 # Linux and macOS
 
-Every build makes Linux and macOS next to Windows: `.github/workflows/build.yml` has
-`ubuntu-24.04` and `macos-26` build next to `windows-2022`, and test (`test-one.yml`). A
-release (`release.yml`) publishes what they make with the Windows files.
+Every build makes Linux next to Windows, and tests both: `.github/workflows/build.yml`
+has `ubuntu-24.04` next to `windows-2022`, and `test-one.yml` runs the tests. A Windows or
+Linux test that fails stops a release.
 
-A Windows or Linux test that fails stops a release. A Mac test does not, nor does a Mac
-test job GitHub had no machine for: the run's summary names it. The Mac download is still
-needed. When GitHub had no Mac to build it, "Re-run failed jobs" on the release's run
-starts it again and keeps what the others made.
+**No tests run on a Mac, and no ordinary build asks GitHub for one.** GitHub seldom has a
+Mac free, and nobody here owns one. That is the owner's decision (2026-12-27): do not start
+Mac jobs, wait for them or look for Mac faults on your own. Players report what is wrong
+on a Mac, and that is then put right.
+
+Every release still has its Mac download, and `release.yml` builds it. When GitHub had no
+Mac for it, "Re-run failed jobs" on the release's run starts it again and keeps what the
+others made. `with-mac` on a Build run started by hand builds it outside a release.
 
 | | What people download | How it updates |
 |---|---|---|
@@ -17,14 +21,14 @@ starts it again and keeps what the others made.
 
 ## What CI checks
 
-- **Tests.** The same tests on all three, and on macOS they may fail (above). Time budgets (the cape, settings search and sync
+- **Tests.** The same tests on Windows and Linux, none on macOS (above). Time budgets (the cape, settings search and sync
   planning) are only checked in optimized builds: pull requests build Debug.
 - **The packaged app opens the new interface** (`.github/scripts/smoke-packaged-app.sh`).
   The AppImage is unpacked and run under Xvfb; the `.app` is copied out of the dmg and run.
   It must load the scene, draw a frame and show a page in WebEngine.
 - **Linux:** the AppImage's update information names the release's `.zsync`, the `.zsync`
   describes the file, and `appimageupdatetool.AppImage`, the updater and the menu entry are inside.
-- **macOS:** the bundle has the QML modules, `qt.conf`, the cocoa plugin and WebEngine's
+- **macOS, when its download is built:** the bundle has the QML modules, `qt.conf`, the cocoa plugin and WebEngine's
   helper, is universal, and loads nothing from outside itself. Only the SQLite Qt Sql driver
   is kept (the Modrinth App import), as on Windows.
 
