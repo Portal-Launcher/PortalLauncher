@@ -4,8 +4,9 @@
  *
  *  Zips worlds into <instance root>/backups/worlds/<world folder>/<timestamp>.zip.
  *  Each zip contains the world under its own folder name, so it is also a
- *  normal importable world zip. Backups are skipped when the world has not
- *  changed since its newest backup, and pruned to a per-world keep count.
+ *  normal importable world zip. contents.json beside the zips says what each
+ *  holds: the newest date, the number of files and their size. Backups are skipped
+ *  when the newest one holds the world as it is, and pruned to a per-world keep count.
  */
 #pragma once
 
@@ -48,12 +49,12 @@ bool backupOnce(const QString& instanceRoot, const QString& worldDir, const QStr
  *  `last` is asked just before that; what it answers is why the zip is thrown away instead. */
 bool zipTo(const QString& worldDir, const QString& zipPath, QString* error = nullptr, const std::function<QString()>& last = {});
 
-/** Zip every world under worldsDir that changed since its newest backup.
+/** Zip every world under worldsDir that is not in its newest backup as it is now.
  *  Runs fine off the GUI thread; touches only the paths given. */
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep);
 
 /** Restore a backup zip over the world it came from. The current state is
- *  zipped first (if it changed), so a restore is itself undoable. The backup is
+ *  zipped first (if no backup has it), so a restore is itself undoable. The backup is
  *  unpacked whole beside the world before the current one is touched, and the two
  *  change places by name: whatever goes wrong, the world is the old one or the new one. */
 bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const QString& worldFolderName, const QString& zipPath, QString* error = nullptr);

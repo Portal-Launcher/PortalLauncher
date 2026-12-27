@@ -166,6 +166,68 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 5).backedUp, 1);
     }
 
+    // Home was deleted and an older Home brought in, which keeps the dates it had. The backups of the first one are newer than
+    // all of it, and say nothing about it.
+    void aWorldInThePlaceOfAnotherIsKeptToo()
+    {
+        const QString world = m_saves + "/Home!";
+        const auto count = [this] { return WorldBackup::listBackups(m_root, "Home!").size(); };
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, world, WorldBackup::KeepAll, &error, "deleted"));
+        const QString first = onlyBackup();
+        const auto bringIn = [&world] {
+            if (!QDir(world).removeRecursively())
+                return false;
+            put(world + "/level.dat", noise(500, 9));
+            QFile level(world + "/level.dat");
+            return level.open(QIODevice::ReadWrite) && level.setFileTime(QDateTime::currentDateTime().addYears(-1), QFileDevice::FileModificationTime);
+        };
+        QVERIFY(bringIn());
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 5).backedUp, 1);
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 5).skipped, 1);
+        QCOMPARE(count(), 2);
+
+        // Without a start in between, the first one comes back over it: the one that was brought in is not gone.
+        QVERIFY(bringIn());
+        QVERIFY2(WorldBackup::restoreBackup(m_root, m_saves, "Home!", first, &error), qPrintable(error));
+        QCOMPARE(bytesOf(world + "/level.dat"), noise(500, 1));
+        QCOMPARE(count(), 3);
+    }
+
+    // Same dates, another size; one file more; and a zip that is not the one that was written down.
+    void onlyTheSameWorldCountsAsKept()
+    {
+        const QString world = m_saves + "/Home!";
+        const QString notes = WorldBackup::backupsRoot(m_root) + "/Home!/contents.json";
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, world, WorldBackup::KeepAll, &error));
+        const auto kept = [this] { return WorldBackup::backupChangedWorlds(m_root, m_saves, 9).skipped == 1; };
+        QVERIFY(kept());
+        // The last file keeps being the newest, so only the size or the number says it.
+        const auto putOld = [](const QString& path, const QByteArray& data) {
+            put(path, data);
+            QFile file(path);
+            return file.open(QIODevice::ReadWrite) && file.setFileTime(QDateTime::currentDateTime().addYears(-1), QFileDevice::FileModificationTime);
+        };
+        QVERIFY(putOld(world + "/region/r.0.0.mca", noise(9001, 2)));
+        QVERIFY(!kept());
+        QVERIFY(kept());
+        QVERIFY(putOld(world + "/empty", QByteArray()));
+        QVERIFY(!kept());
+        QVERIFY(kept());
+        // Without the notes, or with ones that are no use, one backup more is made and written down.
+        for (const char* broken : { "", "{", "[]" }) {
+            put(notes, broken);
+            QVERIFY(!kept());
+            QVERIFY(kept());
+        }
+        QVERIFY(QFile::remove(notes));
+        QVERIFY(!kept());
+        QVERIFY(kept());
+        put(onlyBackup(), "cut off");
+        QVERIFY(!kept());
+    }
+
     // Only a data pack changed: level.dat does not say so, and the promised copy was not made.
     void aChangeOutsideLevelDatIsKeptToo()
     {

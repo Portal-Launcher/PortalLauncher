@@ -6,11 +6,14 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include <algorithm>
 
 #include "FileSystem.h"
 #include "GZip.h"
+#include "KeptFile.h"
 #include "SafeNames.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
@@ -58,28 +61,85 @@ QList<WorldFile> filesOf(const QString& worldDir)
     return files;
 }
 
-/** The newest content change of a world. The game rewrites level.dat when it saves, but a
- *  data pack dropped into the world or an edited region file does not touch it, so every
- *  file is asked. */
-QDateTime worldChangedAt(const QString& worldDir)
+/** What a world is recognised by, without reading a file: another world, or the same one after a change, differs in one of
+ *  these. The game rewrites level.dat when it saves, but a data pack dropped into the world or an edited region file does not
+ *  touch it, so every file counts. */
+struct Contents {
+    qint64 newest = 0;  // the last change of any file, in milliseconds
+    qint64 files = 0;
+    qint64 bytes = 0;
+
+    bool operator==(const Contents&) const = default;
+};
+
+Contents contentsOf(const QList<WorldFile>& files)
 {
-    QDateTime newest;
-    for (const auto& [file, within] : filesOf(worldDir)) {
-        if (const QDateTime changed = file.lastModified(); !newest.isValid() || changed > newest)
-            newest = changed;
+    Contents out;
+    for (const auto& [file, within] : files) {
+        out.newest = std::max(out.newest, file.lastModified().toMSecsSinceEpoch());
+        out.files++;
+        out.bytes += file.size();
     }
-    return newest.isValid() ? newest : QFileInfo(worldDir).lastModified();
+    return out;
 }
 
-// Whether the newest backup has the world as it is now. A backup carries the time at which it was begun, so what changed
-// while it was being written counts as changed since.
+// What each backup of a world holds, by the name of its zip. The date of a zip cannot say: a world that was restored, or
+// brought in from elsewhere, has older dates than the backups of the one that was there before.
+QString contentsFile(const QString& worldBackupDir)
+{
+    return FS::PathCombine(worldBackupDir, "contents.json");
+}
+
+QJsonObject readContents(const QString& worldBackupDir)
+{
+    // What cannot be read is as good as nothing written down: one backup too many does no harm.
+    KeptFile::State state = KeptFile::State::NotRead;
+    const auto data = KeptFile::bytesOf(contentsFile(worldBackupDir), &state);
+    return data ? QJsonDocument::fromJson(*data).object() : QJsonObject();
+}
+
+void noteContents(const QFileInfo& zip, const Contents& contents)
+{
+    const QString folder = zip.absolutePath();
+    QJsonObject all;
+    const QJsonObject before = readContents(folder);
+    for (auto it = before.begin(); it != before.end(); ++it) {
+        if (QFile::exists(FS::PathCombine(folder, it.key())))
+            all.insert(it.key(), it.value());
+    }
+    all.insert(zip.fileName(), QJsonObject{ { "newest", contents.newest }, { "files", contents.files }, { "bytes", contents.bytes }, { "zip", zip.size() } });
+    if (const QString why = KeptFile::save(contentsFile(folder), QJsonDocument(all).toJson(QJsonDocument::Compact)); !why.isEmpty())
+        qWarning() << "What" << zip.fileName() << "holds was not written down:" << why;
+}
+
+// Whether one of these backups of a world has it as it is now. One without a note does not count.
+bool isIn(const QFileInfoList& backups, const QString& worldDir)
+{
+    if (backups.isEmpty())
+        return false;
+    const QJsonObject notes = readContents(backups.first().absolutePath());
+    if (notes.isEmpty())
+        return false;
+    const Contents now = contentsOf(filesOf(worldDir));
+    return now.files > 0 && std::any_of(backups.begin(), backups.end(), [&notes, &now](const QFileInfo& one) {
+        const QJsonObject note = notes.value(one.fileName()).toObject();
+        const Contents held{ .newest = note.value("newest").toInteger(-1), .files = note.value("files").toInteger(-1), .bytes = note.value("bytes").toInteger(-1) };
+        return held == now && note.value("zip").toInteger(-1) == one.size();
+    });
+}
+
+// Whether the newest one has it: that is the one somebody takes who wants the world back.
 bool isKept(const QFileInfoList& backups, const QString& worldDir)
 {
-    return !backups.isEmpty() && backups.first().lastModified() > worldChangedAt(worldDir);
+    return isIn(backups.mid(0, 1), worldDir);
 }
 
-bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, const std::function<QString()>& last = {})
+/** `contents` is what the world was when this began, so what changes while it is being written counts as changed since. */
+bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, const std::function<QString()>& last = {}, Contents* contents = nullptr)
 {
+    const QList<WorldFile> files = filesOf(worldDir);
+    if (contents)
+        *contents = contentsOf(files);
     const QString worldName = QFileInfo(worldDir).fileName();
     // Write under a temp name first so a half-written zip is never listed as
     // a valid backup.
@@ -98,7 +158,7 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, c
             QFile::remove(tempPath);
             return false;
         }
-        for (const auto& [file, within] : filesOf(worldDir)) {
+        for (const auto& [file, within] : files) {
             if (!writer.addFile(file.absoluteFilePath(), worldName + '/' + within)) {
                 if (error)
                     *error = QObject::tr("Could not add %1 to the backup").arg(within);
@@ -183,8 +243,10 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
     QString zipPath = FS::PathCombine(backupDir, stamp + tag + ".zip");
     for (int n = 2; QFile::exists(zipPath); n++)
         zipPath = FS::PathCombine(backupDir, QString("%1.%2%3.zip").arg(stamp).arg(n).arg(tag));
-    if (!zipWorld(worldDir, zipPath, error))
+    Contents contents;
+    if (!zipWorld(worldDir, zipPath, error, {}, &contents))
         return false;
+    noteContents(QFileInfo(zipPath), contents);
     if (keep != KeepAll && reason.isEmpty())
         pruneBackups(backupDir, qMax(1, keep));
     return true;
@@ -283,12 +345,18 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
     if (from.isEmpty() || unpacked->files.isEmpty())
         return failed(QObject::tr("There is no world in this backup, so nothing was changed. Try an older one."));
 
-    // The whole of the backup is there. Now the current state is zipped, so restoring is never a one-way door.
-    if (!filesOf(worldDir).isEmpty() && !isKept(listBackups(instanceRoot, worldFolderName), worldDir) &&
+    // The whole of the backup is there. Now the current state is zipped, so restoring is never a one-way door. Any backup that
+    // has it will do.
+    if (!filesOf(worldDir).isEmpty() && !isIn(listBackups(instanceRoot, worldFolderName), worldDir) &&
         !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
         return false;
+    const Contents contents = contentsOf(filesOf(FS::PathCombine(work.fresh(), from)));
     if (const auto swapped = work.swapFolder(from, place.exists() ? QFileInfo(place.canonicalFilePath()).fileName() : worldFolderName); !swapped)
         return failed(swapped.error());
+    // The world is what came out of this backup now, which is not to the millisecond what went in.
+    const QFileInfo own(FS::PathCombine(backupsRoot(instanceRoot), worldFolderName, QFileInfo(zipPath).fileName()));
+    if (own.exists() && own == QFileInfo(zipPath))
+        noteContents(own, contents);
     return true;
 }
 
