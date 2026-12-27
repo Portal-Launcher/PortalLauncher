@@ -17,7 +17,7 @@ HomeRow {
     readonly property bool readable: place.state === "ok"
     readonly property bool broken: place.state === "unreadable" || place.state === "tooBig"
     readonly property var inst: showInstance && place.instanceId ? Library.byId(place.instanceId) : null
-    readonly property bool roomy: width >= 620
+    readonly property bool roomy: width >= 680
 
     // The numbers above are this place's alone.
     property bool selected: false
@@ -142,7 +142,7 @@ HomeRow {
 
             Label {
                 required property var modelData
-                width: 96
+                width: 128
                 horizontalAlignment: Text.AlignRight
                 text: modelData
                 role: "small"

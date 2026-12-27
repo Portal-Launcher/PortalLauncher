@@ -12,7 +12,7 @@ Item {
     readonly property var inst: host.instance
     readonly property string instanceId: inst ? inst.instanceId : ""
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
-    readonly property int gap: 44
+    readonly property int gap: 18
 
     readonly property var play: {
         Stats.revision

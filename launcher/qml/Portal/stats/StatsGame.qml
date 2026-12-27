@@ -32,6 +32,10 @@ Column {
     // A world picked in the list changes every figure above it: the view that holds this goes up to them.
     signal revealRequested(Item item)
 
+    // Which part of it is shown where a page has a tab for each: "figures", "places", or both.
+    property string part: ""
+    readonly property bool severalPlaces: places.length > 1 || unreadable.length > 0
+
     property string scope: ""
     readonly property var counted: places.filter(p => p.state === "ok")
     readonly property var unreadable: places.filter(p => p.state === "unreadable" || p.state === "tooBig")
@@ -78,10 +82,14 @@ Column {
                                                    instance ? Stats.countsServers(String(instance.loader || ""), String(instance.mcVersion || "")) : true)
 
     InstancePanel {
+
         id: head
+        framed: true
         objectName: "statsGame"
         width: parent.width
+        visible: game.part !== "places"
         title: qsTr("In the game")
+        named: game.part.length === 0
         spacing: 16
 
         trailing: Select {
@@ -222,7 +230,9 @@ Column {
     }
 
     InstancePanel {
-        visible: game.hasNumbers && (game.all.ways || []).length > 0
+
+        framed: true
+        visible: game.part !== "places" && game.hasNumbers && (game.all.ways || []).length > 0
         objectName: "statsMoves"
         // One stop that reads every way of moving.
         activeFocusOnTab: visible
@@ -241,8 +251,10 @@ Column {
     }
 
     InstancePanel {
+
         id: mostPanel
-        visible: game.hasNumbers
+        framed: true
+        visible: game.part !== "places" && game.hasNumbers
         objectName: "statsMost"
         width: parent.width
         title: qsTr("Most of all")
@@ -351,7 +363,9 @@ Column {
     }
 
     InstancePanel {
-        visible: game.hasNumbers && (game.all.advancements || []).length > 0
+
+        framed: true
+        visible: game.part !== "places" && game.hasNumbers && (game.all.advancements || []).length > 0
         objectName: "statsAdvancements"
         // One stop that reads the count and the newest ones; the fold button opens the rest.
         activeFocusOnTab: visible
@@ -448,7 +462,9 @@ Column {
     // Each world and server on its own, the one played last first.
     InstancePanel {
         id: placesPanel
-        visible: game.places.length > 1 || game.unreadable.length > 0
+        framed: true
+        visible: game.part !== "figures" && game.severalPlaces
+        named: game.part.length === 0
         objectName: "statsPlaces"
         width: parent.width
         title: qsTr("Worlds and servers")
@@ -464,7 +480,7 @@ Column {
             visible: game.counted.length > 0
             width: placesPanel.width - placesPanel.pad * 2 + 16
             x: -8
-            roomy: width >= 620
+            roomy: width >= 680
         }
         Repeater {
             model: placesPanel.rows

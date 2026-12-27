@@ -21,7 +21,7 @@ Item {
 
             Label {
                 required property var modelData
-                width: 96
+                width: 128
                 horizontalAlignment: Text.AlignRight
                 text: modelData
                 role: "meta"
