@@ -5343,12 +5343,20 @@ Are you sure?</source>
         <source>Which world in %1?</source>
         <translation>¿Qué mundo de %1?</translation>
     </message>
+    <message>
+        <source>Reading what %1 has</source>
+        <translation>Leyendo lo que tiene %1</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>Funciona con %Ln instancia</numerusform>
             <numerusform>Funciona con %Ln instancias</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Esto cambia el mundo para siempre, así que es mejor usar uno nuevo. Portal hace antes una copia de seguridad.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -10716,6 +10724,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>World</source>
         <translation>Mundo</translation>
+    </message>
+    <message>
+        <source>Choose a world</source>
+        <translation>Elige un mundo</translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Esto cambia el mundo para siempre, así que es mejor usar uno nuevo. Portal hace antes una copia de seguridad.</translation>
     </message>
     <message>
         <source>You have no instances yet.</source>
@@ -21147,6 +21163,10 @@ Actualización del pack disponible: %1</translation>
     <message>
         <source>Made by you</source>
         <translation>Creada por ti</translation>
+    </message>
+    <message>
+        <source>Before adding data packs</source>
+        <translation>Antes de añadir paquetes de datos</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -32663,6 +32683,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Nothing to install was found.</source>
         <translation>No se encontró nada que instalar.</translation>
+    </message>
+    <message>
+        <source>Backing up the world</source>
+        <translation>Haciendo una copia de seguridad del mundo</translation>
+    </message>
+    <message>
+        <source>The world could not be backed up, so nothing was added: %1</source>
+        <translation>No se pudo hacer una copia de seguridad del mundo, así que no se añadió nada: %1</translation>
     </message>
     <message>
         <source>Installed</source>

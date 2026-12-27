@@ -5323,11 +5323,19 @@ Are you sure?</source>
         <source>Which world in %1?</source>
         <translation>%1のどのワールドに追加しますか？</translation>
     </message>
+    <message>
+        <source>Reading what %1 has</source>
+        <translation>%1の中身を確認中</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>%Ln個の起動構成に対応</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>ワールドが変わり、元には戻りません。新しいワールドがおすすめです。先にPortalがバックアップを作成します。</translation>
     </message>
     <message>
         <source>Back</source>
@@ -10676,6 +10684,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>World</source>
         <translation>ワールド</translation>
+    </message>
+    <message>
+        <source>Choose a world</source>
+        <translation>ワールドを選択</translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>ワールドが変わり、元には戻りません。新しいワールドがおすすめです。先にPortalがバックアップを作成します。</translation>
     </message>
     <message>
         <source>You have no instances yet.</source>
@@ -21002,6 +21018,10 @@ Pack update available: %1</source>
     <message>
         <source>Made by you</source>
         <translation>手動で作成</translation>
+    </message>
+    <message>
+        <source>Before adding data packs</source>
+        <translation>データパックの追加前</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -32445,6 +32465,14 @@ Are you sure?</source>
     <message>
         <source>Nothing to install was found.</source>
         <translation>インストールするものが見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>Backing up the world</source>
+        <translation>ワールドをバックアップ中</translation>
+    </message>
+    <message>
+        <source>The world could not be backed up, so nothing was added: %1</source>
+        <translation>ワールドをバックアップできなかったため、何も追加していません：%1</translation>
     </message>
     <message>
         <source>Installed</source>
