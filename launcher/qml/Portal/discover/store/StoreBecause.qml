@@ -13,6 +13,9 @@ Item {
 
     readonly property var instance: section.instanceId ? Library.byId(section.instanceId) : null
     readonly property var items: section.items
+    // The picture from the pack's own page often has its name across it, and a card this tall would cut that in half.
+    // A screenshot, or a picture somebody chose, fills it.
+    readonly property string poster: instance && String(instance.cover).startsWith("image://discover/") ? String(instance.cover) : ""
     readonly property bool wide: width >= 820
     readonly property real gap: 16
     readonly property real mineWidth: wide ? Math.round(Math.max(230, Math.min(300, width * 0.22))) : 0
@@ -41,15 +44,32 @@ Item {
         width: because.mineWidth
         height: parent.height - 40
 
-        InstanceArt {
+        Loader {
             anchors.fill: parent
-            instance: because.instance
-            decodeSize: Qt.size(640, 640)
-            scrim: 0.92
-            scrimFrom: 0.35
-            scrimTone: Theme.obsidian
+            active: because.wide
+            sourceComponent: because.poster !== "" ? whole : filling
+        }
+        Component {
+            id: filling
+            InstanceArt {
+                instance: because.instance
+                decodeSize: Qt.size(640, 640)
+                scrim: 0.92
+                scrimFrom: 0.35
+                scrimTone: Theme.obsidian
+            }
+        }
+        Component {
+            id: whole
+            StoreArt {
+                hit: ({ id: because.section.instanceId || "", title: "", cover: because.poster })
+                scrim: 0.92
+                scrimFrom: 0.35
+                wordsTop: words.y
+            }
         }
         Column {
+            id: words
             x: 16
             width: parent.width - 32
             anchors.bottom: parent.bottom
