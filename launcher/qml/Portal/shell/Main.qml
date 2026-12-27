@@ -375,6 +375,14 @@ Item {
         show(name, args)
     }
 
+    // Along the history, not to something new: a page that was left is found the way it was left.
+    property bool retracing: false
+    function retrace(to) {
+        retracing = true
+        show(to.page, to.args)
+        retracing = false
+    }
+
     function back() {
         if (person !== null) {
             // From the comparison to the profile it was opened on, and from there to the page.
@@ -388,7 +396,7 @@ Item {
         // Forward has the page that was left now, not a profile that was closed on it.
         personAhead = null
         trailIndex--
-        show(trail[trailIndex].page, trail[trailIndex].args)
+        retrace(trail[trailIndex])
         if (trail[trailIndex].person)
             person = trail[trailIndex].person
     }
@@ -406,7 +414,7 @@ Item {
         keepPerson()
         closePerson()
         trailIndex++
-        show(trail[trailIndex].page, trail[trailIndex].args)
+        retrace(trail[trailIndex])
     }
 
     function openInstance(instance) {
@@ -1056,6 +1064,8 @@ Item {
                     readonly property bool shown: current && ready
                     // The page that was open stays up, inert, while the one asked for is built.
                     readonly property bool held: pages.holding === name && ready
+                    // The place in Settings that was asked for last.
+                    property string settingsPlace: ""
 
                     // A page that is not on screen keeps the size it had, so the window being
                     // resized does not lay out every page that was built ahead. It takes the
@@ -1118,12 +1128,18 @@ Item {
                         } else if (it.args !== undefined) {
                             it.args = args
                         } else if (name === "settings") {
-                            if (args.section !== undefined || args.query !== undefined)
+                            // Back to the place that was asked for last: they may have gone on from it since, and a
+                            // search they cleared is not put back.
+                            const place = JSON.stringify(shell.placeOf(args))
+                            const kept = shell.retracing && place === slot.settingsPlace
+                            slot.settingsPlace = place
+                            if (!kept && (args.section !== undefined || args.query !== undefined))
                                 it.open(args)
                         }
                     }
 
                     onLoaded: {
+                        settingsPlace = ""
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)

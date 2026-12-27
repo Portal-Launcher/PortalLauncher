@@ -47,11 +47,34 @@ Item {
             return false
         const was = repeater.itemAt(currentIndex)
         const held = was !== null && was.activeFocus
+        const key = bar.tabs[to].key
         tab.clicked()
-        // The keyboard was on the tabs: it goes along to the new one.
-        if (held)
+        // The keyboard was on the tabs: it goes along to the new one, which may have been made anew by the press.
+        if (held && heldTab)
+            heldTab = { key: key, shown: true }
+        else if (held)
             tab.forceActiveFocus(Qt.TabFocusReason)
         return true
+    }
+
+    // A change of the list makes all of them anew. The keyboard was on one of them: it goes to the same one again, or
+    // to the open one if that is gone, unless something else has taken it by then.
+    property var heldTab: null
+    function giveBack() {
+        const was = heldTab
+        heldTab = null
+        if (!was)
+            return
+        const now = bar.Window.activeFocusItem
+        let above = bar.parent
+        while (above && above !== now)
+            above = above.parent
+        if (now && !above)
+            return
+        const at = bar.tabs.findIndex(t => t.key === was.key)
+        const tab = repeater.itemAt(at >= 0 ? at : currentIndex)
+        if (tab)
+            tab.forceActiveFocus(was.shown ? Qt.TabFocusReason : Qt.OtherFocusReason)
     }
 
     // The id of this item is also `tabs`, and an id wins over the property of the
@@ -102,7 +125,13 @@ Item {
             property int made: 0
             model: bar.tabs
             onItemAdded: made++
-            onItemRemoved: made++
+            onItemRemoved: (index, item) => {
+                made++
+                if (item && item.activeFocus) {
+                    bar.heldTab = { key: item.modelData.key, shown: item.visualFocus }
+                    Qt.callLater(bar.giveBack)
+                }
+            }
 
             T.AbstractButton {
                 id: tab

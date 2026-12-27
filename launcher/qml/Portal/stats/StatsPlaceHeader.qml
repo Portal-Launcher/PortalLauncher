@@ -24,7 +24,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         Repeater {
-            model: head.roomy ? [qsTranslate("ListHeader", "Played"), qsTr("Mined"), qsTr("Advancements")] : [qsTranslate("ListHeader", "Played")]
+            model: head.roomy ? [qsTranslate("StatsPlay", "Play time"), qsTr("Mined"), qsTr("Advancements")] : [qsTranslate("StatsPlay", "Play time")]
 
             Label {
                 required property var modelData

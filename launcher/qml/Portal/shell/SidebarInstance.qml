@@ -14,9 +14,13 @@ Item {
     // Starting or running: its button stays, to stop it with.
     readonly property bool busy: instance !== null && (instance.launching || instance.running)
 
-    // The button is there for the pointer and for the keyboard, on the row or on the button itself.
+    // The button is there for the pointer and for the keyboard, on the row or on the button itself. It is asked of the
+    // window, where the keyboard goes from one to the other in one step: the row alone lets go before the button has it.
+    readonly property Item focused: pin.Window.activeFocusItem
+    readonly property bool keyed: focused !== null && (focused === pin || focused.parent !== null && focused.parent.parent === pin)
+    // Also while another window is in front.
     property bool buttonFocused: false
-    readonly property bool held: hover.hovered || activeFocus || buttonFocused || busy
+    readonly property bool held: hover.hovered || keyed || buttonFocused || busy
 
     signal opened()
 
@@ -98,7 +102,17 @@ Item {
         sourceComponent: PlayButton {
             instance: pin.instance
             extent: 28
-            onActiveFocusChanged: pin.buttonFocused = activeFocus
+            focusPolicy: Qt.TabFocus
+            // Qt presses a button on Space alone, and the row would take Enter to open the instance.
+            Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+            Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
+            onFocusChanged: pin.buttonFocused = focus
+            Component.onDestruction: pin.buttonFocused = false
+
+            FocusRing {
+                visible: parent.visualFocus
+                ringRadius: parent.width / 2
+            }
         }
     }
     Tip {

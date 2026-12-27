@@ -204,7 +204,7 @@ Item {
                         role: "small"
                         tabular: true
                         font.weight: entry.isBest ? Font.DemiBold : Font.Normal
-                        color: entry.isBest ? Theme.accentText : Theme.textDim
+                        color: entry.isBest ? Theme.accentText : entry.selected ? Theme.textMuted : Theme.textDim
                     }
                     Label {
                         visible: !SettingsUi.filtering && entry.changedCount > 0
@@ -214,7 +214,7 @@ Item {
                         text: entry.changedCount
                         role: "small"
                         tabular: true
-                        color: Theme.textDim
+                        color: entry.selected ? Theme.textMuted : Theme.textDim
                     }
                 }
 
