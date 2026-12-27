@@ -6693,6 +6693,10 @@ Are you sure?</source>
         <translation>넣으려던 인스턴스가 이제 라이브러리에 없어요.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>추가하려던 세계가 더 이상 없어요.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>%1 폴더를 만들 수 없어요.</translation>
     </message>
@@ -32319,6 +32323,10 @@ Are you sure?</source>
     <message>
         <source>Added to the world %1 in %2, with %3</source>
         <translation>%2의 &apos;%1&apos; 세계에 추가됨, %3 포함</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>이 인스턴스에 아직 세계가 없어서 건너뛰었어요: %1.</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>

@@ -6722,6 +6722,10 @@ Você tem certeza?</numerusform>
         <translation>A instância para onde isto ia não está mais na biblioteca.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>O mundo para onde isto ia não está mais lá.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>Não foi possível criar a pasta %1.</translation>
     </message>
@@ -32536,6 +32540,10 @@ Tem certeza?</translation>
     <message>
         <source>Added to the world %1 in %2, with %3</source>
         <translation>Adicionado ao mundo %1 em %2, com %3</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>Pulados, porque esta instância ainda não tem nenhum mundo: %1.</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>

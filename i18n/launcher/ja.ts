@@ -6693,6 +6693,10 @@ Are you sure?</source>
         <translation>追加先の起動構成は、もうライブラリにありません。</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>追加先のワールドは、もうありません。</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>フォルダー%1を作成できませんでした。</translation>
     </message>
@@ -32319,6 +32323,10 @@ Are you sure?</source>
     <message>
         <source>Added to the world %1 in %2, with %3</source>
         <translation>%2のワールド「%1」に追加しました（%3も一緒に）</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>この起動構成にまだワールドがないためスキップ：%1。</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>

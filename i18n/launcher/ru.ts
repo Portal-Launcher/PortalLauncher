@@ -6751,6 +6751,10 @@ Are you sure?</source>
         <translation>Экземпляра, в который это устанавливалось, больше нет в библиотеке.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>Мира, в который это добавлялось, больше нет.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>Не удалось создать папку %1.</translation>
     </message>
@@ -32753,6 +32757,10 @@ Are you sure?</source>
     <message>
         <source>Added to the world %1 in %2, with %3</source>
         <translation>Добавлено в мир «%1» в экземпляре «%2» вместе с %3</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>Пропущено, потому что в этом экземпляре пока нет миров: %1.</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>

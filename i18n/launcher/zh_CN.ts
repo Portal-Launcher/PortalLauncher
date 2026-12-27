@@ -6693,6 +6693,10 @@ Are you sure?</source>
         <translation>要安装到的实例已不在游戏库中。</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>要安装到的世界已不存在。</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>无法创建文件夹 %1。</translation>
     </message>
@@ -32318,6 +32322,10 @@ Are you sure?</source>
     <message>
         <source>Added to the world %1 in %2, with %3</source>
         <translation>已添加到 %2 的世界“%1”，一并安装了 %3</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>已跳过，因为此实例还没有世界：%1。</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>

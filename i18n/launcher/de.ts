@@ -6722,6 +6722,10 @@ Bist du sicher?</numerusform>
         <translation>Die Zielinstanz ist nicht mehr in der Bibliothek.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>Die Zielwelt gibt es nicht mehr.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>Der Ordner %1 konnte nicht erstellt werden.</translation>
     </message>
@@ -32536,6 +32540,10 @@ Bist du sicher?</translation>
     <message>
         <source>Added to the world %1 in %2, with %3</source>
         <translation>Zur Welt „%1“ in %2 hinzugefügt, mit %3</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>Übersprungen, weil diese Instanz noch keine Welt hat: %1.</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>

@@ -6722,6 +6722,10 @@ Are you sure?</source>
         <translation>La instancia de destino ya no está en la biblioteca.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>El mundo al que iba esto ya no está.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>No se pudo crear la carpeta %1.</translation>
     </message>
@@ -32536,6 +32540,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Added to the world %1 in %2, with %3</source>
         <translation>Añadido al mundo %1 en %2, con %3</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>Se omitió porque esta instancia aún no tiene ningún mundo: %1.</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>

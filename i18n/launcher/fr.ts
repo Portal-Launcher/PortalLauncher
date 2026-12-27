@@ -6722,6 +6722,10 @@ Are you sure?</source>
         <translation>L’instance de destination n’est plus dans la bibliothèque.</translation>
     </message>
     <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>Le monde de destination n’existe plus.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>Impossible de créer le dossier %1.</translation>
     </message>
@@ -32536,6 +32540,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Added to the world %1 in %2, with %3</source>
         <translation>Ajouté au monde «&#xa0;%1&#xa0;» dans %2, avec %3</translation>
+    </message>
+    <message>
+        <source>Skipped, because this instance has no world yet: %1.</source>
+        <translation>Ignorés, car cette instance n’a pas encore de monde&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>
