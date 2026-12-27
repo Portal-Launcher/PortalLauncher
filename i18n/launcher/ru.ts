@@ -60398,6 +60398,17 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Updates::PackChangeTask</name>
+    <message>
+        <source>%1 was changed while the new version was being prepared, so nothing was changed. Try again.</source>
+        <translation>Файл %1 изменился, пока готовилась новая версия, поэтому ничего не изменено. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Undo the newer update first.</source>
+        <translation>Сначала отмените более новое обновление.</translation>
+    </message>
+</context>
+<context>
     <name>VanillaCreationTask</name>
     <message>
         <source>Creating instance from version %1</source>

@@ -83,4 +83,7 @@ std::optional<QJsonObject> after(const QString& live);
 // That has been taken care of: the old files go.
 void finish(const QString& live);
 
+// On to the disk, before an original goes: a file that is only copied may be empty after a power cut.
+bool flushToDisk(const QString& path);
+
 }  // namespace FolderSwap

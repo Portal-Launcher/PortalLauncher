@@ -22,6 +22,7 @@
 
 #include "FileSystem.h"
 #include "KeptFile.h"
+#include "store/StoreFiles.h"
 
 #ifdef Q_OS_WIN32
 #include <io.h>
@@ -82,7 +83,8 @@ QString lastError()
 }
 #endif
 
-// On to the disk before the original goes: a file that is only copied may be empty after a power cut.
+}  // namespace
+
 bool flushToDisk(const QString& path)
 {
     QFile file(path);
@@ -94,6 +96,8 @@ bool flushToDisk(const QString& path)
     return ::fsync(file.handle()) == 0;
 #endif
 }
+
+namespace {
 
 bool copyFile(const QString& from, const QString& to, QString* why)
 {
@@ -320,6 +324,14 @@ QString putBack(const QString& live, const Journal& journal, qint64 patience)
         if (path.endsWith(QLatin1String(".portal-part")))
             continue;
         const QString old = keptAt(live, path);
+        // Between two drives a move is a copy and a delete, and the PC can go off between them: then it is here and there,
+        // and nobody has changed anything.
+        if (StoreFiles::sameBytes(old, root.filePath(path))) {
+            if (!patiently([&] { return removeFile(old, &why); }))
+                problem = heldBack(path, why);
+            restored.insert(path);
+            continue;
+        }
         if (!clear(path, known.value(path)) || !patiently([&] { return moveFile(old, root.filePath(path), &why); }))
             problem = heldBack(path, why);
         restored.insert(path);

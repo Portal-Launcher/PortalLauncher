@@ -376,6 +376,9 @@ ecm_add_test(Killed_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}
 ecm_add_test(FolderSwap_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME FolderSwap)
 
+ecm_add_test(PackChange_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME PackChange)
+
 ecm_add_test(PlayersFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME PlayersFiles)
 

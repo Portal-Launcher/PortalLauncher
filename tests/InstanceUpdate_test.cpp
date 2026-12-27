@@ -26,6 +26,7 @@
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 #include "SetAside.h"
+#include "updates/PackChangeTask.h"
 
 namespace {
 
@@ -92,6 +93,23 @@ class InstanceUpdateTest : public QObject {
     QString root(const QString& id) const { return m_home + '/' + id; }
     QStringList folders() const { return QDir(m_home).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name); }
     QStringList staged() const { return QDir(m_home + "/.tmp").entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot); }
+
+    // Two mods and another Minecraft, as a change of the whole pack.
+    Updates::PackChange::Want change() const
+    {
+        const QString from = m_dir->filePath("coming");
+        put(from + "/new.jar", "new");
+        put(from + "/mmc-pack.json", R"({"components":[{"uid":"net.minecraft","version":"1.21.4"}],"formatVersion":1})");
+        Updates::PackChange::Want want;
+        want.title = "Two mods";
+        want.files.append({ "mods/new.jar", from + "/new.jar", QString(), std::nullopt });
+        want.files.append({ "mods/old.jar", QString(), QString(), std::nullopt });
+        want.files.append({ "mmc-pack.json", from + "/mmc-pack.json", QString(), std::nullopt });
+        want.after = QJsonObject{ { "packType", "modrinth" }, { "packId", "abc" }, { "packName", "Pack" }, { "versionId", "v2" }, { "versionName", "2" } };
+        want.before = QJsonObject{ { "packType", "modrinth" }, { "packId", "abc" }, { "packName", "Pack" }, { "versionId", "v1" }, { "versionName", "1" } };
+        return want;
+    }
+    MinecraftInstance* pack() const { return dynamic_cast<MinecraftInstance*>(m_list->getInstanceById("pack")); }
 
    private slots:
     void init()
@@ -243,6 +261,112 @@ class InstanceUpdateTest : public QObject {
         QCOMPARE(m_list->getInstanceById("pack")->name(), QStringLiteral("Pack 2"));
         QCOMPARE(m_list->getInstanceById("pack")->settings()->get("ManagedPackVersionID").toString(), QStringLiteral("v2"));
         QVERIFY(!FolderSwap::after(root("pack")).has_value());
+    }
+
+    // ---- a change of the whole pack (PackChangeTask)
+
+    void aChangeOfThePackGoesInAndBack()
+    {
+        const QString game = root("pack") + "/minecraft";
+        auto task = std::make_unique<Updates::PackChangeTask>(pack(), change());
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+        QCOMPARE(bytesOf(game + "/mods/new.jar"), QByteArray("new"));
+        QVERIFY(!QFileInfo::exists(game + "/mods/old.jar"));
+        QCOMPARE(bytesOf(game + "/saves/Home/level.dat"), QByteArray("my world"));
+        QCOMPARE(pack()->settings()->get("ManagedPackVersionID").toString(), QStringLiteral("v2"));
+        // The folder is free again, and nothing of the swap is left in it.
+        QVERIFY(!FolderSwap::underWay(root("pack")));
+        QVERIFY(!QFileInfo::exists(root("pack") + '/' + FolderSwap::Folder));
+        QCOMPARE(InstanceReady::whole(pack()), QString());
+
+        const QString id = task->changeId();
+        QVERIFY(Updates::PackChange::canUndo(Updates::PackChange::all(root("pack")), id));
+        auto undo = std::make_unique<Updates::PackChangeTask>(pack(), Updates::PackChangeTask::Do::Undo, id);
+        QSignalSpy undone(undo.get(), &Task::finished);
+        undo->start();
+        QTRY_COMPARE_WITH_TIMEOUT(undone.size(), 1, 20000);
+        QVERIFY2(undo->wasSuccessful(), qPrintable(undo->failReason()));
+        QVERIFY(!QFileInfo::exists(game + "/mods/new.jar"));
+        QCOMPARE(bytesOf(game + "/mods/old.jar"), QByteArray("old"));
+        QVERIFY(bytesOf(root("pack") + "/mmc-pack.json").contains("1.21.1"));
+        QCOMPARE(pack()->settings()->get("ManagedPackVersionID").toString(), QStringLiteral("v1"));
+        QVERIFY(undo->answer().kept.isEmpty());
+    }
+
+    void aChangeWaitsForTheGame()
+    {
+        const QString jar = root("pack") + "/minecraft/mods/new.jar";
+        pack()->setRunning(true);
+        auto task = std::make_unique<Updates::PackChangeTask>(pack(), change());
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTest::qWait(1500);
+        QCOMPARE(ended.size(), 0);
+        QVERIFY(!QFileInfo::exists(jar));
+        // Nobody is kept from the instance while it only waits.
+        QVERIFY(!FolderSwap::underWay(root("pack")));
+        pack()->setRunning(false);
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+        QVERIFY(QFileInfo::exists(jar));
+    }
+
+    void aChangeThatMayNotWaitStaysReady()
+    {
+        const QString jar = root("pack") + "/minecraft/mods/new.jar";
+        pack()->setRunning(true);
+        auto task = std::make_unique<Updates::PackChangeTask>(pack(), change());
+        task->dontWait();
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QCOMPARE(task->getState(), Task::State::AbortedByUser);
+        QVERIFY(!QFileInfo::exists(jar));
+        pack()->setRunning(false);
+
+        auto later = std::make_unique<Updates::PackChangeTask>(pack(), Updates::PackChangeTask::Do::PutIn, task->changeId());
+        QSignalSpy done(later.get(), &Task::finished);
+        later->start();
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 1, 20000);
+        QVERIFY2(later->wasSuccessful(), qPrintable(later->failReason()));
+        QVERIFY(QFileInfo::exists(jar));
+    }
+
+    void aChangeWaitingForACopyCanBeStopped()
+    {
+        auto reading = std::make_unique<FolderSwap::Reading>(root("pack"));
+        auto task = std::make_unique<Updates::PackChangeTask>(pack(), change());
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_VERIFY_WITH_TIMEOUT(!task->changeId().isEmpty(), 20000);
+        QVERIFY(task->abort());
+        QCOMPARE(ended.size(), 1);
+        reading.reset();
+        QTest::qWait(1200);
+        QVERIFY(!QFileInfo::exists(root("pack") + "/minecraft/mods/new.jar"));
+        QVERIFY(Updates::PackChange::all(root("pack")).isEmpty());
+    }
+
+    // The files are in, and Portal closed before the settings knew: the next start takes them and keeps the way back.
+    void aChangeCutOffBeforeItsSettingsIsFinishedByTheNextStart()
+    {
+        using Updates::PackChange;
+        const auto grounds = Updates::PackChangeTask::groundsOf(pack());
+        const auto want = change();
+        m_list.reset();
+        const auto ready = PackChange::prepare(grounds, want);
+        QVERIFY(ready.ok());
+        QVERIFY(PackChange::putIn(grounds, ready.id).ok());
+        QVERIFY(FolderSwap::after(root("pack")).has_value());
+
+        m_list = std::make_unique<InstanceList>(m_globals.get(), QStringList{ m_home });
+        m_list->loadList();
+        QCOMPARE(pack()->settings()->get("ManagedPackVersionID").toString(), QStringLiteral("v2"));
+        QVERIFY(!FolderSwap::after(root("pack")).has_value());
+        QVERIFY(PackChange::canUndo(PackChange::all(root("pack")), ready.id));
     }
 
     void anInstallArrives()

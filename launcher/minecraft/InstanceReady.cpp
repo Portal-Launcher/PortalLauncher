@@ -12,6 +12,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "settings/SettingsObject.h"
+#include "updates/PackChange.h"
 
 namespace InstanceReady {
 
@@ -69,8 +70,9 @@ bool takeUpdate(BaseInstance* instance)
         if (after->value(QLatin1String("dataPacks")).toBool())
             settings->set("GlobalDataPacksEnabled", true);
     }
+    // A change of the whole pack can be undone later: its old files move out of the swap's folder before that goes.
     if (settings->isSaved())
-        return true;
+        return Updates::PackChange::taken(instance->instanceRoot(), *after);
     qWarning() << "The new version of" << instance->name() << "is in place, but that could not be saved yet.";
     return false;
 }

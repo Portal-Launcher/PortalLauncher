@@ -59552,6 +59552,17 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Updates::PackChangeTask</name>
+    <message>
+        <source>%1 was changed while the new version was being prepared, so nothing was changed. Try again.</source>
+        <translation>새 버전을 준비하는 동안 %1 파일이 바뀌어서 아무것도 바꾸지 않았어요. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Undo the newer update first.</source>
+        <translation>먼저 더 최근 업데이트를 실행 취소하세요.</translation>
+    </message>
+</context>
+<context>
     <name>VanillaCreationTask</name>
     <message>
         <source>Creating instance from version %1</source>
