@@ -188,7 +188,11 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_INVOKABLE void mark(const QString& name);
     Q_INVOKABLE QVariantMap projectMarks() const { return m_marks; }
 
-    Q_INVOKABLE QVariantMap status(const QString& projectId, const QString& instanceId);
+    // A project can be a mod and a data pack at once. `as` is which of them is meant, for a card that knows; without it, it is
+    // what the project was last opened or installed as.
+    Q_INVOKABLE QVariantMap status(const QString& projectId, const QString& instanceId, const QString& as = {});
+    // The player picked it as what this row says: from here on that is what it is.
+    Q_INVOKABLE void takeAs(const QVariantMap& hit);
     Q_INVOKABLE QVariantList installedIn(const QString& projectId);
     // How many of these are in an instance, or are the pack of one.
     Q_INVOKABLE int held(const QStringList& keys);
@@ -284,7 +288,7 @@ class Discover : public QObject, public Discovery::Prompts {
     // How many of these projects an instance has.
     int heldIn(const QString& instanceId, const QStringList& keys);
     // Whether a project has something for an instance, as far as its row says.
-    bool fits(const QString& key, const InstanceItem* item) const { return fitFor(key, item).ok; }
+    bool fits(const QString& key, const InstanceItem* item, const QString& as = {}) const { return fitFor(key, item, as).ok; }
 
     // Answers for a modpack install that would otherwise open a window (Discovery::Prompts).
     bool updateExisting(const QString& versionText) override;
@@ -447,7 +451,7 @@ class Discover : public QObject, public Discovery::Prompts {
     void publishOpen(int what);
     void keptChanged();
     Discovery::ProjectCache keptProjects() const;
-    Discovery::VersionScope scopeFor(const QString& key, const InstanceItem* item) const;
+    Discovery::VersionScope scopeFor(const QString& key, const InstanceItem* item, const QString& as = {}) const;
     QStringList namesNeeded(const ProjectData& data) const;
     QString typeOf(const QString& key) const;
     QString titleOf(const QString& key) const;
@@ -474,8 +478,8 @@ class Discover : public QObject, public Discovery::Prompts {
     QString worldFor(const InstanceItem* item, const QString& world);
     QString worldName(const QString& instanceId, const QString& world);
     InstanceItem* packInstance(const QString& key) const;
-    Discovery::Fit fitFor(const QString& key, const InstanceItem* item) const;
-    QPair<QString, QString> latestFor(const QString& key, const QString& instanceId, const InstanceItem* item) const;
+    Discovery::Fit fitFor(const QString& key, const InstanceItem* item, const QString& as = {}) const;
+    QPair<QString, QString> latestFor(const QString& key, const QString& instanceId, const InstanceItem* item, const QString& as = {}) const;
     void bump();
 
     // the queue

@@ -133,6 +133,8 @@ struct Discover::Run {
     QString failure;
     QString why;   // the reason in one word, for PlayLedger::failed
     QString from;  // where in Discover it was asked for, one of a few fixed names
+    // What each of many was picked as, when it was asked for.
+    QHash<QString, QString> pickedAs;
     QString wished;  // the folder of the world that was chosen for its data packs, if one was
     QString world;   // the one they go into: that, or the one played last
     bool cancelled = false;
@@ -337,6 +339,8 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
     run->instanceId = instanceId;
     run->type = QStringLiteral("mod");
     run->many = keys;
+    for (const QString& key : keys)
+        run->pickedAs.insert(key, typeOf(key));
     run->from = from;
     run->wished = world;
     m_runs.insert(job, run);
@@ -747,7 +751,7 @@ void Discover::resolveAsked(const std::shared_ptr<Run>& run)
         for (const QString& key : std::as_const(run->many)) {
             if (installedOf(have, key, run->world))
                 continue;
-            const QString type = typeOf(key);
+            const QString type = run->pickedAs.value(key, typeOf(key));
             if (folderFor(item, type, run->world).isEmpty()) {
                 (type == QLatin1String("datapack") ? run->worldless : run->leftOut).append(titleOf(key).isEmpty() ? key : titleOf(key));
                 continue;

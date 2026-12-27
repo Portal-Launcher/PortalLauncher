@@ -206,12 +206,12 @@ void Discover::keptChanged()
     m_keptTrim.start();
 }
 
-Discovery::VersionScope Discover::scopeFor(const QString& key, const InstanceItem* item) const
+Discovery::VersionScope Discover::scopeFor(const QString& key, const InstanceItem* item, const QString& as) const
 {
     if (!item)
         return {};
     const Discovery::Target target = targetOf(item);
-    return Discovery::versionScope(typeOf(key), target.mcVersion, target.loader);
+    return Discovery::versionScope(as.isEmpty() ? typeOf(key) : as, target.mcVersion, target.loader);
 }
 
 // The projects the versions name as needed, which the page shows by name.
@@ -1276,10 +1276,10 @@ InstanceItem* Discover::packInstance(const QString& key) const
     return first;
 }
 
-Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item) const
+Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item, const QString& as) const
 {
     const QVariantMap hit = m_hits.value(key);
-    const QString type = hit.value(QStringLiteral("type")).toString();
+    const QString type = as.isEmpty() ? hit.value(QStringLiteral("type")).toString() : as;
     Discovery::Fit fit = Discovery::projectFits(type, hit.value(QStringLiteral("gameVersions")).toStringList(), hit.value(QStringLiteral("loaders")).toStringList(), targetOf(item));
     if (fit.ok && type == QLatin1String("datapack")) {
         // Data packs go into a world. Until the folders have been read it is not known whether there is one.
@@ -1296,8 +1296,9 @@ Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item) co
     return fit;
 }
 
-QPair<QString, QString> Discover::latestFor(const QString& key, const QString& instanceId, const InstanceItem* item) const
+QPair<QString, QString> Discover::latestFor(const QString& key, const QString& instanceId, const InstanceItem* item, const QString& as) const
 {
+    const QString type = as.isEmpty() ? typeOf(key) : as;
     const auto content = m_content.constFind(instanceId);
     if (content != m_content.constEnd()) {
         // What the updates backend found decides. A held or skipped update, or one the instance's pack
@@ -1312,30 +1313,33 @@ QPair<QString, QString> Discover::latestFor(const QString& key, const QString& i
             if (UpdatesBackend::active()->stateFor(instanceId).value(QStringLiteral("state")).toString() == QLatin1String("ready"))
                 return { have->versionId, have->versionNumber };
         }
+        // There as the other thing it can be: a build of this one is no update for that.
+        if (const Discovery::Installed* have = installedOf(content.value(), key); have && !have->type.isEmpty() && have->type != type)
+            return { have->versionId, have->versionNumber };
     }
     // Only a list that holds every build this instance could take says which is newest.
     const auto data = m_projects.constFind(key);
-    if (data == m_projects.constEnd() || !data.value().covers(scopeFor(key, item).key()))
+    if (data == m_projects.constEnd() || !data.value().covers(scopeFor(key, item, type).key()))
         return {};
     QVariantList rows;
     for (const Discovery::ParsedVersion& version : data.value().versions)
         rows.append(version.row);
-    int at = Discovery::pickVersion(rows, typeOf(key), targetOf(item));
+    int at = Discovery::pickVersion(rows, type, targetOf(item));
     if (at < 0)
         return {};
     if (const Discovery::Installed* have = content != m_content.constEnd() ? installedOf(content.value(), key) : nullptr)
-        at = Discovery::notOlder(rows, have->versionId, at, typeOf(key), targetOf(item));
+        at = Discovery::notOlder(rows, have->versionId, at, type, targetOf(item));
     const QVariantMap row = rows.at(at).toMap();
     return { row.value(QStringLiteral("id")).toString(), row.value(QStringLiteral("number")).toString() };
 }
 
-QVariantMap Discover::status(const QString& projectId, const QString& instanceId)
+QVariantMap Discover::status(const QString& projectId, const QString& instanceId, const QString& as)
 {
     QVariantMap out{ { "state", QStringLiteral("available") }, { "count", 0 } };
     const auto known = m_hits.constFind(projectId);
     if (known == m_hits.constEnd())
         return out;
-    const QString type = known.value().value(QStringLiteral("type")).toString();
+    const QString type = as.isEmpty() ? known.value().value(QStringLiteral("type")).toString() : as;
     if (type == QLatin1String("modpack")) {
         const InstanceItem* item = packInstance(projectId);
         if (!item)
@@ -1378,8 +1382,8 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
     }
     ensureContent(instanceId);
     const Content& content = contentFor(instanceId);
-    const QPair<QString, QString> latest = latestFor(projectId, instanceId, item);
-    const Discovery::Status status = Discovery::statusFor(installedOf(content, projectId), latest.first, latest.second, fitFor(projectId, item));
+    const QPair<QString, QString> latest = latestFor(projectId, instanceId, item, type);
+    const Discovery::Status status = Discovery::statusFor(installedOf(content, projectId), latest.first, latest.second, fitFor(projectId, item, type));
     out.insert(QStringLiteral("state"), status.state);
     out.insert(QStringLiteral("installed"), status.installed);
     out.insert(QStringLiteral("latest"), status.latest);
