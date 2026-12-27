@@ -167,8 +167,8 @@ FocusScope {
     readonly property var earlier: looks.filter(l => !l.now && !l.hidden)
     readonly property var reviewed: Reviews.revision >= 0 && personId !== "" ? Reviews.person(personId).reviews : []
     readonly property var recommended: reviewed.filter(r => r.answer > 1)
-    // The last one was removed: its place went with it.
-    onReviewedChanged: if (place === "reviews" && reviewed.length === 0) place = "overview"
+    // The last one was removed: its place went with it. While they are being asked for again nobody knows that yet.
+    onReviewedChanged: if (place === "reviews" && reviewed.length === 0 && Reviews.person(personId).state !== "loading") place = "overview"
     // There is anything to count or to date.
     readonly property bool measured: life !== null || firsts.length > 0 || counts.length > 0 || traits.length > 0
     readonly property var places: {
@@ -955,6 +955,7 @@ FocusScope {
                                 // What they had begun to change and not saved yet is still there.
                                 if (Reviews.draft(review.hit.id).editing !== true)
                                     Reviews.setDraft(review.hit.id, { answer: review.answer, tags: review.tags || [], audience: review.audience || "friends", words: review.words || "", editing: true })
+                                Reviews.editAsked(review.hit.id)
                                 page.navigate("discover", { projectId: review.hit.id, type: review.hit.type, projectTab: "reviews" })
                             }
                         }

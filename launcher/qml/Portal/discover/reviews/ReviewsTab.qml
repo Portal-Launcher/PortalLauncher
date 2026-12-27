@@ -62,6 +62,13 @@ Item {
         header: Item {
             width: list.width
             height: head.height + 16
+            // It grows upwards, over the first review: who was at its top stays there.
+            property real was: 0
+            onHeightChanged: {
+                if (list.contentY <= -was + 2)
+                    Qt.callLater(list.positionViewAtBeginning)
+                was = height
+            }
 
             Column {
                 id: head
@@ -80,6 +87,8 @@ Item {
                     height: visible ? implicitHeight : 0
                     hit: tab.hit
                     mine: tab.mine
+                    // From the top, with their answer first.
+                    onEditingChanged: if (editing) Qt.callLater(list.positionViewAtBeginning)
                 }
                 Segmented {
                     objectName: "reviewFilter"

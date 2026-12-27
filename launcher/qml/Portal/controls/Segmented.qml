@@ -28,7 +28,8 @@ Rectangle {
     implicitHeight: Theme.controlHeight
     implicitWidth: row.implicitWidth + 6
     radius: Theme.radius
-    color: onArt ? Theme.artPlate : Theme.raised
+    // Dense enough for its words over something white, such as a pair of shoes.
+    color: onArt ? Theme.artPlateHover : Theme.raised
     border.width: 1
     border.color: onArt ? Theme.onArtLine : Theme.line
 

@@ -633,7 +633,7 @@ void ReviewsBackend::sendSaid()
             if (!refused_.isEmpty())
                 emit refused(own ? QStringLiteral("own") : QStringLiteral("too_early"), own ? tr("You can't review your own project.") : tr("Play it for half an hour first."));
             service()->box().setNote(m_account, kWrote, true);
-            m_people.remove(m_account);
+            renewOwn();
             m_kept.clear();
             if (const QVariantMap now_ = mine(m_hit); !m_hit.isEmpty() && before.contains(str(m_page, "key"))) {
                 m_page.insert(QStringLiteral("mine"), now_);
@@ -748,13 +748,25 @@ void ReviewsBackend::write(const QVariantMap& hit, const QVariantMap& review)
         setMine(kept);
         PortalAccount::PlayLedger::count(QStringLiteral("review.write"));
         service()->box().setNote(m_account, kWrote, true);
-        m_people.remove(m_account);
+        renewOwn();
         m_kept.clear();
         if (str(m_page, "key") == keys.first())
             m_page.insert(QStringLiteral("mine"), kept);
         emit pageChanged();
         emit written(kept);
     });
+}
+
+void ReviewsBackend::renewOwn(const QVariantMap& gone)
+{
+    const auto own = m_people.find(m_account);
+    if (own == m_people.end())
+        return;
+    own->at = 0;
+    if (gone.isEmpty())
+        return;
+    const QVariant id = gone.value(QStringLiteral("id"));
+    own->reviews.removeIf([&id](const QVariant& one) { return one.toMap().value(QStringLiteral("id")) == id; });
 }
 
 void ReviewsBackend::remove(const QVariantMap& review)
@@ -765,13 +777,13 @@ void ReviewsBackend::remove(const QVariantMap& review)
             return;
         }
         m_mine.remove(project(review));
-        m_people.remove(m_account);
+        renewOwn(review);
         m_kept.clear();
         if (m_page.value(QStringLiteral("mine")).toMap().value(QStringLiteral("id")) == review.value(QStringLiteral("id")))
             m_page.insert(QStringLiteral("mine"), QVariantMap());
         bump();
         emit pageChanged();
-        emit removed();
+        emit removed(review);
     });
 }
 

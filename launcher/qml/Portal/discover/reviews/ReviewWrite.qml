@@ -43,13 +43,21 @@ Item {
     }
     function restart() {
         const draft = key !== "" ? Reviews.draft(key) : ({})
+        about = has ? mine.id : undefined
         editing = draft.editing === true && has
         begin(draft.answer ? draft : has ? mine : ({}))
     }
     onKeyChanged: restart()
-    onHasChanged: if (!open) restart()
+    // Their review can come in after this was made. What they are writing stays, and a change begun elsewhere opens.
+    onHasChanged: if (!open || has && asked()) restart()
     // "Edit your review" on their profile leads here, and this may have been made before that was pressed.
-    onVisibleChanged: if (visible && !editing && has && key !== "" && Reviews.draft(key).editing === true) restart()
+    onVisibleChanged: if (visible && !editing && has && asked()) restart()
+    function asked() {
+        return key !== "" && Reviews.draft(key).editing === true
+    }
+    // The review this form is about, also once it is gone.
+    property var about: undefined
+    onMineChanged: if (has) about = mine.id
     Component.onCompleted: restart()
 
     function choose(value) {
@@ -87,7 +95,15 @@ Item {
             write.editing = false
             write.begin(review)
         }
-        function onRemoved() {
+        function onEditAsked(key) {
+            if (key === write.key)
+                write.restart()
+        }
+        function onRemoved(review) {
+            // Another project's: nothing changes here.
+            if (review.id !== write.about)
+                return
+            write.about = undefined
             write.editing = false
             write.begin({})
         }
