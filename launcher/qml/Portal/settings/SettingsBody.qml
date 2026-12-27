@@ -6,16 +6,15 @@ import "SettingsLayout.js" as Layout
 import "SettingsSections.js" as SettingsSections
 import "SettingsText.js" as SettingsText
 
-// The settings page proper: a section list on the left, every section on one
-// long page on the right. Changes apply as they are made. The search field
-// filters rows across all sections.
+// The settings page proper: a section list on the left, the open section on the
+// right. Changes apply as they are made. The search field and the Changed filter
+// look through all sections and list what they find one section after another.
 //
-// Sections are built when they are first shown, nearest the view first: a
-// section that is not built yet holds its place with an estimated height and a
-// skeleton. Built sections stay built. Nothing is built in idle time, so a
-// page the shell warms costs only what is in view. A search reads what each
-// section holds from an index of their files (Settings.paneIndex) and builds
-// only the sections that have something it is looking for.
+// A section is built when it is first opened: until then it holds its place with
+// an estimated height and a skeleton. Built sections stay built. Nothing is built
+// in idle time, so a page the shell warms costs only what is in view. A search
+// reads what each section holds from an index of their files (Settings.paneIndex)
+// and builds only the sections that have something it is looking for.
 FocusScope {
     id: page
 
@@ -39,7 +38,7 @@ FocusScope {
     readonly property real columnX: Layout.columnX(width, rail.wanted)
     readonly property real columnWidth: Layout.columnWidth(width, rail.wanted)
     // The capitals of a section's name start level with those of the page's own.
-    readonly property int topPad: 16
+    readonly property int topPad: 20
 
     // estimate is the height of the section at the widest column, used until it is built.
     // Performance is all about the runtime boost, Sync about settings sync and Portal account about the account service. Each is left out
@@ -49,7 +48,10 @@ FocusScope {
 
     // One entry per section: the slot that holds it, built or not.
     property var panes: []
-    property int current: 0
+    // The open section, and while a filter is on, the one at the top of the results.
+    property int open: 0
+    property int seen: 0
+    readonly property int current: SettingsUi.filtering ? seen : open
     property int pinned: -1
     // Set by anything that needs every section: a search, a filter, a jump.
     property bool eager: false
@@ -103,21 +105,14 @@ FocusScope {
     }
     readonly property int totalShown: panes.reduce((sum, pane) => sum + (pane && pane.item ? pane.item.shownCount : 0), 0)
     readonly property int totalChanged: panes.reduce((sum, pane, i) => sum + (pane && pane.item ? pane.item.changedCount : changedIn(i)), 0)
-    readonly property real lastPaneHeight: {
-        for (let i = panes.length - 1; i >= 0; i--) {
-            if (panes[i] && panes[i].wanted)
-                return panes[i].height
-        }
-        return 0
-    }
 
     function focusSearch() {
         search.forceActiveFocus()
         search.selectAll()
     }
 
-    // LB and RB on a controller: the page goes to the section before or after the one in
-    // view, and the keyboard with it. On the section list it stays on the list; in the
+    // LB and RB on a controller: the page goes to the section before or after the open
+    // one, and the keyboard with it. On the section list it stays on the list; in the
     // column it lands on the first control of that section, once the section is built.
     property int padWants: -1
     property bool padJump: false
@@ -142,9 +137,9 @@ FocusScope {
         const at = order.indexOf(sectionOfFocus())
         let to = -1
         for (let i = at + step; i >= 0 && i < order.length; i += step) {
-            // A section not made yet (the page is still building) is there to go to unless a search hides it.
+            // Every section is there to go to unless a search hides it.
             const slot = panes[order[i]]
-            if (slot ? slot.wanted : !SettingsUi.filtering) {
+            if (!SettingsUi.filtering || (slot && slot.wanted)) {
                 to = order[i]
                 break
             }
@@ -195,8 +190,6 @@ FocusScope {
             padWants = index
             return
         }
-        // A section that has just come near the view is drawn from the next frame on.
-        cull()
         const first = firstStop(slot)
         if (first) {
             padWants = -1
@@ -344,12 +337,20 @@ FocusScope {
         wheel.glide.stop()
         padJump = false
         padWants = -1
-        for (let i = Math.max(0, index - 1); i <= Math.min(panes.length - 1, index + 1); i++) {
-            if (panes[i])
-                panes[i].load = true
+        pane.load = true
+        // One section at a time: the page turns to it, at its top.
+        if (!SettingsUi.filtering) {
+            const turns = open !== index
+            open = index
+            restoring = -1
+            pinned = -1
+            scroller.contentY = 0
+            if (turns && animated && !Theme.reduceMotion)
+                arrive.restart()
+            return
         }
         pinned = index
-        current = index
+        seen = index
         const target = jumpTarget()
         if (!animated || Theme.reduceMotion || Math.abs(target - scroller.contentY) < 2) {
             scroller.contentY = target
@@ -366,8 +367,8 @@ FocusScope {
             scroller.contentY = jumpFrom + (jumpTarget() - jumpFrom) * jumpT
     }
 
-    // Builds the next section that is wanted: the ones at or just below the
-    // view, nearest first, and while a filter is on, every section it wants.
+    // Builds the next section that is wanted: the open one, and while a filter is
+    // on, every section it wants, the ones in view first.
     // One at a time, so no frame has more than a slice of a section to build.
     function buildNext() {
         const top = scroller.contentY
@@ -397,22 +398,14 @@ FocusScope {
             buildIdle = true
     }
 
-    function cull() {
-        // Called whenever what is near the view can have changed: the builder looks again.
+    // Called whenever what is wanted or in view can have changed: the builder looks again.
+    function lookAgain() {
         buildIdle = false
-        const top = scroller.contentY
-        const h = scroller.height
-        for (const slot of panes) {
-            if (!slot)
-                continue
-            const gap = Math.max(top - (slot.y + slot.height), slot.y - (top + h))
-            if (slot.drawn ? gap > h * 2 : gap < h * 1.25)
-                slot.drawn = !slot.drawn
-        }
     }
+    onOpenChanged: lookAgain()
 
     function updateCurrent() {
-        if (pinned >= 0)
+        if (pinned >= 0 || !SettingsUi.filtering)
             return
         const line = scroller.contentY + 96
         let found = -1
@@ -424,7 +417,7 @@ FocusScope {
                 found = i
         }
         if (found >= 0)
-            current = found
+            seen = found
     }
 
     // A row that a search found while Advanced settings was off: switch it on,
@@ -434,6 +427,11 @@ FocusScope {
     function showRow(row) {
         rowToShow = row
         SettingsUi.setAdvanced(true)
+        for (let p = row.parent; p; p = p.parent) {
+            const at = panes.indexOf(p)
+            if (at >= 0)
+                open = at
+        }
         search.clear()
         SettingsUi.changedOnly = false
         showTimer.restart()
@@ -684,7 +682,7 @@ FocusScope {
     Connections {
         target: SettingsUi
         function onFilteringChanged() {
-            page.cull()
+            page.lookAgain()
         }
     }
 
@@ -703,8 +701,12 @@ FocusScope {
         }
         function onOpenSection(key) {
             const index = page.indexOfKey(key)
-            if (index >= 0)
-                page.jumpTo(index, true)
+            if (index < 0)
+                return
+            // From a row a filter found: the whole section, not what the filter left of it.
+            search.clear()
+            SettingsUi.changedOnly = false
+            page.jumpTo(index, true)
         }
     }
 
@@ -751,14 +753,14 @@ FocusScope {
         current: page.current
         best: SettingsUi.bestSection
         // Room is kept under the list for the Changed chip and the Advanced settings switch.
-        rowHeight: Math.max(24, Math.min(34, Math.floor((page.height - y - (advancedSwitch.explain ? 150 : 112)) / Math.max(1, page.sections.length))))
+        rowHeight: Math.max(24, Math.min(34, Math.floor((page.height - y - (advancedSwitch.explain ? 150 : 112) - rail.groups * rail.groupGap) / Math.max(1, page.sections.length))))
         changedIn: i => page.changedIn(i)
         onPicked: index => page.jumpTo(index, true)
     }
 
     Loader {
         id: changedChip
-        x: page.gutter + 8
+        x: page.gutter
         y: rail.y + rail.height + 14
         active: page.totalChanged > 0 || SettingsUi.changedOnly
         source: active ? "SettingsChangedChip.qml" : ""
@@ -775,9 +777,9 @@ FocusScope {
     // The one switch for the rows only a guide asks for. It keeps to the bottom of
     // the window, and gives way when the window is too short for the list above it.
     Rectangle {
-        x: page.gutter + 8
+        x: page.gutter
         y: advancedSwitch.y - 9
-        width: page.railWidth - 8
+        width: page.railWidth
         height: 1
         color: Theme.line
     }
@@ -785,9 +787,9 @@ FocusScope {
         id: advancedSwitch
         // A short window keeps the switch to one line, so the list above it still fits.
         explain: page.height >= 640
-        x: page.gutter + 8
+        x: page.gutter
         y: Math.max(rail.y + rail.height + (changedChip.active ? 56 : 18), page.height - height - (explain ? 18 : 10))
-        width: page.railWidth - 8
+        width: page.railWidth
     }
 
     Connections {
@@ -824,7 +826,7 @@ FocusScope {
         onTriggered: page.scrollToRow()
     }
 
-    // Right: every section, one after another
+    // Right: the open section, or what a filter found, section after section
     Flickable {
         id: scroller
         objectName: "settingsScroll"
@@ -833,14 +835,14 @@ FocusScope {
         height: page.height
         clip: true
         contentWidth: width
-        contentHeight: stack.y + stack.height + (SettingsUi.filtering ? 48 : Math.max(48, height - page.lastPaneHeight - page.topPad))
+        contentHeight: stack.y + stack.height + 48
         boundsBehavior: Flickable.StopAtBounds
         onContentYChanged: {
             page.lastScrollAt = Date.now()
             page.updateCurrent()
-            page.cull()
+            page.lookAgain()
         }
-        onHeightChanged: page.buildIdle = false
+        onHeightChanged: page.lookAgain()
         onContentHeightChanged: {
             if (page.restoring >= 0)
                 contentY = Math.max(0, Math.min(page.restoring, contentHeight - height))
@@ -898,12 +900,22 @@ FocusScope {
             }
         }
 
+        NumberAnimation {
+            id: arrive
+            target: stack
+            property: "opacity"
+            from: 0.2
+            to: 1
+            duration: Theme.normal
+            easing.type: Easing.OutCubic
+        }
+
         Column {
             id: stack
             x: 16
             y: page.topPad
             width: page.columnWidth
-            spacing: 72
+            spacing: 44
 
             // What the filter found, in place of a page header.
             Loader {
@@ -945,8 +957,6 @@ FocusScope {
                     readonly property alias item: pane.item
                     readonly property bool built: pane.status === Loader.Ready
                     readonly property bool loading: pane.status === Loader.Loading
-                    // Far from the view a built section draws nothing; its place is kept.
-                    property bool drawn: true
                     property real lastHeight: -1
                     readonly property bool near: y < scroller.contentY + scroller.height * 1.5 && y + height > scroller.contentY - scroller.height * 0.5
 
@@ -955,7 +965,7 @@ FocusScope {
                     // Whether the section has a place on the page. `visible` cannot be asked that:
                     // it is false for everything while the page itself is out of sight, and a
                     // jump that is asked for before the page is shown would land at the top.
-                    readonly property bool wanted: built ? pane.item.wanted : !SettingsUi.filtering || page.mayShow(index)
+                    readonly property bool wanted: !SettingsUi.filtering ? page.open === index : built ? pane.item.wanted : page.mayShow(index)
                     visible: wanted
 
                     onBuiltChanged: {
@@ -970,23 +980,15 @@ FocusScope {
                     }
                     onYChanged: {
                         page.updateCurrent()
-                        page.cull()
+                        page.lookAgain()
                     }
                     // A section above the view that changes height must not push what is in view.
                     onHeightChanged: {
                         const delta = lastHeight < 0 ? 0 : height - lastHeight
                         lastHeight = height
-                        if (delta !== 0 && !jumpAnim.running && y + height - delta <= scroller.contentY)
+                        if (delta !== 0 && wanted && SettingsUi.filtering && !jumpAnim.running && y + height - delta <= scroller.contentY)
                             scroller.contentY += delta
                         page.updateCurrent()
-                    }
-
-                    Rectangle {
-                        visible: page.order[0] !== slot.index && !SettingsUi.filtering
-                        y: -Math.round(stack.spacing / 2)
-                        width: parent.width
-                        height: 1
-                        color: Theme.line
                     }
 
                     Loader {
@@ -997,10 +999,7 @@ FocusScope {
                         source: slot.modelData.source
                         // Half built, its rows still lie anywhere: a press on the placeholder must not reach one.
                         enabled: status === Loader.Ready
-                        onLoaded: {
-                            item.visible = Qt.binding(() => slot.drawn || SettingsUi.filtering)
-                            page.cull()
-                        }
+                        onLoaded: page.lookAgain()
                     }
 
                     // Holds the place until the section is built.

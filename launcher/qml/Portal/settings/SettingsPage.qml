@@ -103,7 +103,7 @@ FocusScope {
             Rectangle {
                 required property int index
 
-                x: Layout.gutter + 18
+                x: Layout.gutter + 10
                 y: 136 + index * 34 + 11
                 width: 70 + (index * 29) % 60
                 height: 12
