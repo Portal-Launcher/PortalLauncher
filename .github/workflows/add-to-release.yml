@@ -63,8 +63,6 @@ jobs:
     with:
       build-type: Release
       for-release: ${{ inputs.tag }}
-      # GitHub often has no Mac at all, so the one it finds goes to the download
-      without-mac-tests: true
     secrets: inherit
 
   publish:

@@ -2,7 +2,7 @@ name: Linux and macOS check
 
 # The packages people download, opened and played on Linux and macOS (tools/platform/README.md): Portal starts, walks
 # through its pages, fetches Java, the game and a loader by itself, and real games reach their title screen and a world.
-# Not on every push: it takes a Mac for most of an hour. By itself it runs once for every release, when that is published;
+# Not on every push, and on a Mac only when somebody picks one. By itself it runs once for every release, when that is published;
 # before that it is started by hand with the id of the release's Build run.
 on:
   workflow_dispatch:
@@ -15,10 +15,10 @@ on:
         type: boolean
         default: true
       mac:
-        description: Which Macs. Portal is built for both kinds
+        description: Which Macs, only when the owner asks. GitHub seldom has one free, and players say what is wrong there
         type: choice
-        options: [both, apple, intel, none]
-        default: both
+        options: [none, both, apple, intel]
+        default: none
       windows:
         description: Every page in every language on Windows as well
         type: boolean
@@ -52,7 +52,7 @@ jobs:
         env:
           FROM: ${{ inputs.from || github.event.release.tag_name }}
           LINUX: ${{ github.event_name == 'release' || inputs.linux }}
-          MAC: ${{ inputs.mac || 'both' }}
+          MAC: ${{ inputs.mac || 'none' }}
           WINDOWS: ${{ github.event_name == 'release' || inputs.windows }}
           LANGUAGES: ${{ inputs.languages }}
         run: |
