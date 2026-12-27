@@ -70,8 +70,9 @@ ProfileSection {
             Label {
                 anchors.left: word.right
                 anchors.leftMargin: 12
-                anchors.right: hide.visible ? hide.left : parent.right
-                anchors.rightMargin: hide.visible ? 12 : 0
+                // One line of dates, whether the name can be hidden or not.
+                anchors.right: section.changing ? hide.left : parent.right
+                anchors.rightMargin: section.changing ? 12 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 // The day they changed to it. The first name of an account has none that anybody knows.
                 text: row.modelData.off ? qsTr("Hidden")
@@ -89,7 +90,8 @@ ProfileSection {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 extent: 32
-                iconName: row.modelData.off ? "eye" : "eye-off"
+                // What it is now; the tip says what a click does.
+                iconName: row.modelData.off ? "eye-off" : "eye"
                 tip: (row.modelData.off ? qsTr("Show %1") : qsTr("Hide %1")).arg(row.modelData.name)
                 onClicked: People.change(row.modelData.off ? { showName: row.modelData.name } : { hideName: row.modelData.name })
             }
