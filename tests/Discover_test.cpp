@@ -454,6 +454,50 @@ class DiscoverTest : public QObject {
         QCOMPARE(parsed.indexed.hashType, QString("sha512"));
     }
 
+    // Most data packs on Modrinth are there as a mod too, and the game reads only .zip files from a world's folder.
+    void aDataPackIsNeverTheModOfTheSameName()
+    {
+        const auto file = [](const QString& name, bool primary, const QString& kind = QString()) {
+            return QJsonObject{ { "url", "https://cdn.modrinth.com/data/x/" + name }, { "filename", name }, { "primary", primary }, { "size", 5 }, { "file_type", kind.isEmpty() ? QJsonValue() : QJsonValue(kind) },
+                                { "hashes", QJsonObject{ { "sha1", "aa" }, { "sha512", "bb" } } } };
+        };
+        const auto build = [](const QString& id, const QJsonArray& loaders, const QJsonArray& files) {
+            return modrinthVersion(QJsonObject{ { "id", id }, { "project_id", "vanilla" }, { "name", id }, { "version_number", "1.4.31" }, { "version_type", "release" }, { "game_versions", QJsonArray{ "1.21.1" } },
+                                                { "loaders", loaders }, { "date_published", "2026-08-01T10:00:00.000Z" }, { "dependencies", QJsonArray() }, { "files", files } });
+        };
+        const ParsedVersion mod = build("mod", { "fabric", "forge" }, { file("a.jar", true) });
+        const ParsedVersion plugin = build("plugin", { "paper", "spigot" }, { file("a-paper.jar", true) });
+        const ParsedVersion pack = build("pack", { "datapack" }, { file("a.zip", true) });
+        const ParsedVersion both = build("both", { "datapack", "fabric" }, { file("b.jar", true), file("b-data.zip", false), file("b-textures.zip", false, "required-resource-pack") });
+        const ParsedVersion jar = build("jar", { "datapack", "fabric" }, { file("c.jar", true) });
+        QVERIFY(mod.valid && plugin.valid && pack.valid && both.valid && jar.valid);
+
+        const Target fabric{ "1.21.1", "fabric" };
+        const auto rows = [](const QList<ParsedVersion>& versions) {
+            QVariantList out;
+            for (const ParsedVersion& version : versions)
+                out.append(version.row);
+            return out;
+        };
+        // Uploaded first, the mod is still not what a world gets, and the data pack not what the mods get.
+        QCOMPARE(pickVersion(rows({ mod, plugin, jar, pack }), "datapack", fabric), 3);
+        QCOMPARE(pickVersion(rows({ pack, plugin, mod }), "mod", fabric), 2);
+        QCOMPARE(pickVersion(rows({ mod, plugin, jar }), "datapack", fabric), -1);
+        QCOMPARE(pickVersion(rows({ pack }), "datapack", Target{ "1.21.1", "" }), 0);
+        // One version with both: the mod is its main file, and the data pack lies beside it.
+        QCOMPARE(pickVersion(rows({ both }), "datapack", fabric), 0);
+        QCOMPARE(pickVersion(rows({ both }), "mod", fabric), 0);
+        QCOMPARE(both.indexed.fileName, QString("b.jar"));
+        QCOMPARE(both.packed.fileName, QString("b-data.zip"));
+        QVERIFY(pack.packed.fileName.isEmpty());
+        // CurseForge says nothing about it, and keeps the two apart itself.
+        QCOMPARE(pickVersion({ version("cf", "release", { "1.21.1" }, {}) }, "datapack", fabric), 0);
+
+        const VersionScope scope = versionScope("datapack", "1.21.1", "fabric");
+        QCOMPARE(scope.loaders, QStringList({ "datapack" }));
+        QVERIFY(!QUrlQuery(curseforgeFilesUrl("https://api.curseforge.com/v1", "1", scope)).hasQueryItem("modLoaderType"));
+    }
+
     // A mod can name one build of what it needs, and some name only the build and not whose it is.
     void aNeedKeepsTheBuildItNames()
     {

@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
-import "../discover/store/StoreCovers.js" as Covers
 
 // New instance, the short way: a name, a game version, a loader. Everything
 // else has a sensible default and can be changed later. The advanced part
@@ -34,13 +33,6 @@ Dialog {
     property var adds: null
 
     signal created(var instance)
-
-    function fill(instance) {
-        const plan = Favorites.planOf(instance.instanceId, adds.hits)
-        const keys = Covers.wanted(plan.add || [], adds.hits, adds.single === true)
-        if (keys.length > 0)
-            Favorites.addHits(instance.instanceId, adds.hits, keys, adds.title || adds.hits[0].title, "", plan.iris === true)
-    }
 
     // Opens it. preset: {} or { from: "instance", sourceId } to start as a copy of an instance,
     // or { from: "file", file } to start from a pack file, an address or a CurseForge share code
@@ -255,7 +247,7 @@ Dialog {
             dialog.waiting = false
             dialog.close()
             if (dialog.adds)
-                dialog.fill(instance)
+                Favorites.fillNew(instance.instanceId, dialog.adds.hits, dialog.adds.title || dialog.adds.hits[0].title, dialog.adds.single === true)
             dialog.created(instance)
         }
         function onCreateFailed(reason) {

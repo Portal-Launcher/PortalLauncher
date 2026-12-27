@@ -57,11 +57,15 @@ QString projectDescriptionHtml(const QString& text, bool isMarkdown);
 struct ParsedVersion {
     QVariantMap row;
     ModPlatform::IndexedVersion indexed;
+    // The data pack's own file, when the version's main file is the mod it is as well.
+    ModPlatform::IndexedVersion packed;
     bool valid = false;
 };
 
 // One build of a project. Dependencies come back as { projectId (a key), kind } and
 // the caller names them. `compatible` is left for the caller, who knows the instance.
+// `kinds` says what a Modrinth build can be used as ("mod", "datapack"): one project can offer both, each as builds
+// of its own. CurseForge doesn't mix them, and its rows go without.
 ParsedVersion modrinthVersion(const QJsonObject& object);
 ParsedVersion curseforgeVersion(const QJsonObject& object);
 

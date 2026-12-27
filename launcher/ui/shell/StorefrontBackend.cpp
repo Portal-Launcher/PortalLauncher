@@ -1740,8 +1740,12 @@ void StorefrontBackend::askCollections(QHash<QString, Asked> StorefrontBackend::
                 }
             }
             // Those of earlier weeks are for whoever is signed in, as long as the service says so.
-            if (where == &StorefrontBackend::m_earlier && reply.status == 401)
+            if (where == &StorefrontBackend::m_earlier && reply.status == 401) {
+                // A sign-in that ran out is renewed within seconds.
+                if (PortalAccount::Service::get()->expected())
+                    asked.at -= fresh - 30 * 1000;
                 return settle(QStringLiteral("ready"), {});
+            }
             // Tried again soon. What was here is still worth reading.
             if (!gone)
                 asked.at -= fresh - 30 * 1000;

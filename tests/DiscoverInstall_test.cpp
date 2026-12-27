@@ -164,6 +164,31 @@ class DiscoverInstallTest : public QObject {
         }
     }
 
+    // A download can take long enough to delete the world meanwhile. Its folder must not come back without it.
+    void aWorldThatIsGoneTakesNothing()
+    {
+        const QString home = game() + "/saves/Home";
+        QVERIFY(QDir().mkpath(home));
+        QFile level(home + "/level.dat");
+        QVERIFY(level.open(QIODevice::WriteOnly) && level.write("x") == 1);
+        level.close();
+        InstallStep pack = step("terralith", "2");
+        pack.folder = Discovery::worldPacksDir(game() + "/saves", "Home");
+        pack.indexDir = pack.folder + "/.index";
+        pack.world = home;
+        QVERIFY(QDir(home).removeRecursively());
+        // What goes in with it stays out as well: all of it, or none.
+        QVERIFY(!install({ step("lantern", "1"), pack }).isEmpty());
+        QVERIFY(!QFile::exists(home));
+        QVERIFY(!QFile::exists(mods() + "/lantern-1.jar"));
+
+        QVERIFY(QDir().mkpath(home));
+        QVERIFY(level.open(QIODevice::WriteOnly) && level.write("x") == 1);
+        level.close();
+        QCOMPARE(install({ pack }), QString());
+        QVERIFY(QFile::exists(home + "/datapacks/terralith-2.jar"));
+    }
+
     void oneThatIsMissingStopsAllOfThem()
     {
         QCOMPARE(install({ step("lantern", "1") }), QString());

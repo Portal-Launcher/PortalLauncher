@@ -24,6 +24,8 @@ struct InstallStep {
     ModPlatform::IndexedVersion version;
     QString folder;
     QString indexDir;
+    // The world it goes into, when it goes into one: deleted meanwhile, its folder must not come back without it.
+    QString world;
     QString title;
     bool dependency = false;
     QString dependentOn;
@@ -88,6 +90,7 @@ class FilesTask : public Task {
         QString staged;
     };
     void gather();
+    bool worldsThere() const;
     // The files of these steps that have to come from the site, once the store has given what it has.
     void download(const QList<int>& steps);
     void finishFiles();

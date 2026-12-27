@@ -810,10 +810,25 @@ FocusScope {
 
     // A data pack goes into one world: with more than one there, that is asked first.
     function installInto(hit, instanceId, version, anchor) {
-        if (hit.type === "datapack" && Discover.worldsOf(instanceId, hit.id).length > 1)
+        held = null
+        // Which worlds there are is known once the folders have been read, a moment after the first look.
+        if (hit.type === "datapack" && !Discover.contentReady(instanceId))
+            held = { hit: hit, instanceId: instanceId, version: version, anchor: anchor }
+        else if (hit.type === "datapack" && Discover.worldsOf(instanceId, hit.id).length > 1)
             withPopup("picker", "DiscoverInstancePicker.qml", p => p.openWorlds(hit, anchor || page, version, instanceId))
         else
             Discover.install(hit.id, instanceId, version, cameFrom(hit.id))
+    }
+
+    property var held: null
+    Connections {
+        target: Discover
+        enabled: page.held !== null
+        function onRevisionChanged() {
+            const wish = page.held
+            if (Discover.contentReady(wish.instanceId))
+                page.installInto(wish.hit, wish.instanceId, wish.version, wish.anchor)
+        }
     }
 
     // All of a collection, or what of it is ticked, into an instance that is there.

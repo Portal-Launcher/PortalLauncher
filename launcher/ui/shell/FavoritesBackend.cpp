@@ -780,12 +780,13 @@ QVariantList FavoritesBackend::instancesFor(const QVariantList& hits, const QStr
         d->know(hit);
         keys.append(hit.value(QStringLiteral("id")).toString());
     }
+    // Every instance is asked about here, so only their own records are read: nothing is hashed or looked up.
+    d->ensureAllContent();
     QVariantList out = instances();
     for (QVariant& value : out) {
         QVariantMap one = value.toMap();
         const QString id = one.value(QStringLiteral("id")).toString();
         const InstanceItem* item = m_library->itemFor(id);
-        d->contentReady(id);
         one.insert(QStringLiteral("exact"), !game.isEmpty() && item->mcVersion() == game && (loader.isEmpty() || item->loader().compare(loader, Qt::CaseInsensitive) == 0));
         one.insert(QStringLiteral("fits"), static_cast<int>(std::count_if(keys.cbegin(), keys.cend(), [d, item](const QString& key) { return d->fits(key, item); })));
         one.insert(QStringLiteral("has"), d->heldIn(id, keys));
@@ -846,6 +847,40 @@ QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList
         live.prepend(kIris);
     }
     return d->installMany(live, instanceId, title, icon, QStringLiteral("collection"), world);
+}
+
+void FavoritesBackend::fillNew(const QString& instanceId, const QVariantList& hits, const QString& title, bool single)
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item || hits.isEmpty())
+        return;
+    if (!item->isRead()) {
+        // Without its version and loader nothing seems to fit.
+        auto* wait = new QObject(item);
+        connect(item, &InstanceItem::detailsChanged, wait, [this, wait, instanceId, hits, title, single] {
+            wait->deleteLater();
+            fillNew(instanceId, hits, title, single);
+        });
+        return;
+    }
+    const QVariantMap plan = planOf(instanceId, hits);
+    QStringList fitting;
+    for (const QVariant& step : plan.value(QStringLiteral("add")).toList())
+        fitting.append(step.toMap().value(QStringLiteral("key")).toString());
+    const auto isMod = [this](const QVariant& hit) { return hitOf(hit).value(QStringLiteral("type")).toString() == QLatin1String("mod"); };
+    const bool mixed = !std::all_of(hits.cbegin(), hits.cend(), isMod);
+    QStringList keys;
+    bool had = false;
+    for (const QVariant& hit : hits) {
+        const QString key = hitOf(hit).value(QStringLiteral("id")).toString();
+        if (single && !(mixed && isMod(hit))) {
+            if (had || (!fitting.isEmpty() && !fitting.contains(key)))
+                continue;
+            had = true;
+        }
+        keys.append(key);
+    }
+    addHits(instanceId, hits, keys, title, {}, plan.value(QStringLiteral("iris")).toBool());
 }
 
 QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Favorites::Entry>& entries, const QString& wanted)

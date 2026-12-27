@@ -133,7 +133,8 @@ struct Discover::Run {
     QString failure;
     QString why;   // the reason in one word, for PlayLedger::failed
     QString from;  // where in Discover it was asked for, one of a few fixed names
-    QString world; // the folder of the world its data packs go into
+    QString wished;  // the folder of the world that was chosen for its data packs, if one was
+    QString world;   // the one they go into: that, or the one played last
     bool cancelled = false;
     // It failed while a server was silent, and whether that is the connection is being found out.
     bool doubted = false;
@@ -173,6 +174,8 @@ struct Discover::Run {
     QList<Discovery::FilesTask::Wake> rest;
     QStringList leftOut;
     QStringList betas;
+    // Data packs, asked for or needed, that have no world to go into.
+    QStringList worldless;
     // Needed, there already and switched off.
     QList<Discovery::FilesTask::Wake> wake;
     // Something needed is a mod, and nothing here loads mods.
@@ -295,7 +298,7 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     for (DiscoverJob* job : std::as_const(m_queue)) {
         const bool sameTarget = type == QLatin1String("modpack") ? job->kind() == QLatin1String("install") : job->instanceId() == target;
         const auto going = runOf(job);
-        if (job->projectId() == projectId && sameTarget && (!going || going->world == world) && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+        if (job->projectId() == projectId && sameTarget && (!going || going->wished == world) && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
             return job;
     }
     DiscoverJob* job = makeJob(projectId, QStringLiteral("install"), target, hit.value(QStringLiteral("title")).toString(), type);
@@ -308,7 +311,7 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     run->versionId = versionId;
     run->type = type;
     run->from = from;
-    run->world = type == QLatin1String("datapack") ? world : QString();
+    run->wished = type == QLatin1String("datapack") ? world : QString();
     m_runs.insert(job, run);
     changed();
     pump();
@@ -322,7 +325,7 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
     // Pressed twice: the same ones into the same place are on their way already.
     for (DiscoverJob* job : std::as_const(m_queue)) {
         const auto going = runOf(job);
-        if (going && going->many == keys && going->instanceId == instanceId && going->world == world && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+        if (going && going->many == keys && going->instanceId == instanceId && going->wished == world && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
             return job;
     }
     const QString batch = QStringLiteral("many:%1:%2").arg(instanceId).arg(m_jobSerial + 1);
@@ -335,7 +338,7 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
     run->type = QStringLiteral("mod");
     run->many = keys;
     run->from = from;
-    run->world = world;
+    run->wished = world;
     m_runs.insert(job, run);
     changed();
     pump();
@@ -612,7 +615,8 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         detail = tr("Added to %1, with %2").arg(where, job->alsoInstalls().join(QStringLiteral(", ")));
     }
     const std::shared_ptr<Run> run = runOf(job);
-    const QString world = run && !run->world.isEmpty() && std::any_of(run->parts.cbegin(), run->parts.cend(), [&run](const Resolved& part) { return run->kinds.value(part.key) == QLatin1String("datapack"); })
+    // Said of data packs that were asked for. One that a mod brought along is only named.
+    const QString world = run && !run->world.isEmpty() && (!run->many.isEmpty() || run->type == QLatin1String("datapack")) && std::any_of(run->parts.cbegin(), run->parts.cend(), [&run](const Resolved& part) { return run->kinds.value(part.key) == QLatin1String("datapack"); })
                               ? worldName(run->instanceId, run->world)
                               : QString();
     if (!world.isEmpty() && job->kind() == QLatin1String("install"))
@@ -620,13 +624,16 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     const QString missing = job->missing().join(QStringLiteral(", "));
     const QString woken = run && run->files ? run->files->woken().join(QStringLiteral(", ")) : QString();
     const bool noLoader = run && run->noLoader;
-    if (job->kind() == QLatin1String("install") && (!missing.isEmpty() || !woken.isEmpty())) {
+    const QString worldless = run && !run->worldless.isEmpty() ? tr("Skipped, because this instance has no world yet: %1.").arg(run->worldless.join(QStringLiteral(", "))) : QString();
+    if (job->kind() == QLatin1String("install") && (!missing.isEmpty() || !woken.isEmpty() || !worldless.isEmpty())) {
         QStringList lines{ detail + QLatin1Char('.') };
         if (!woken.isEmpty())
             lines.append(tr("Switched on %1, which it needs.").arg(woken));
         if (!missing.isEmpty())
             lines.append(noLoader ? tr("It also needs %1, but this instance has no mod loader. Add one on the instance's page first.").arg(missing)
                                   : tr("It also needs %1, which has nothing that fits this instance.").arg(missing));
+        if (!worldless.isEmpty())
+            lines.append(worldless);
         detail = lines.join(QLatin1Char(' '));
     }
     if (run && !run->many.isEmpty()) {
@@ -643,13 +650,15 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         if (added > 0 && !world.isEmpty())
             lines.append(tr("The data packs are in the world %1.").arg(world));
         if (added == 0)
-            lines.append(run->leftOut.isEmpty() ? tr("Everything was there already.") : tr("The others were there already."));
+            lines.append(run->leftOut.isEmpty() && worldless.isEmpty() ? tr("Everything was there already.") : tr("The others were there already."));
         if (!job->alsoInstalls().isEmpty())
             lines.append(tr("With %1, which they need.").arg(job->alsoInstalls().join(QStringLiteral(", "))));
         if (!woken.isEmpty())
             lines.append(tr("Switched on %1, which they need.").arg(woken));
         if (!run->leftOut.isEmpty())
             lines.append(tr("Skipped, because there's no version for this instance: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
+        if (!worldless.isEmpty())
+            lines.append(worldless);
         if (!run->betas.isEmpty())
             lines.append(run->betas.size() == 1 ? tr("%1 is a beta, the only build there is.").arg(run->betas.constFirst())
                                                 : tr("%1 are betas, the only builds there are.").arg(run->betas.join(QStringLiteral(", "))));
@@ -657,7 +666,7 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
             lines.append(tr("Some of them also need %1, which has nothing that fits this instance.").arg(missing));
         detail = lines.join(QLatin1Char(' '));
     }
-    const QString tone = missing.isEmpty() ? QStringLiteral("success") : QStringLiteral("warning");
+    const QString tone = missing.isEmpty() && worldless.isEmpty() ? QStringLiteral("success") : QStringLiteral("warning");
     if (job->instanceId().isEmpty())
         m_app->toast(tone, title, detail);
     else
@@ -702,6 +711,7 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
     run->neededBy.clear();
     run->leftOut.clear();
     run->betas.clear();
+    run->worldless.clear();
     run->wake.clear();
     run->noLoader = false;
     job->setMissing({});
@@ -724,7 +734,7 @@ void Discover::resolveAsked(const std::shared_ptr<Run>& run)
         return;
     }
     const bool many = !run->many.isEmpty();
-    run->world = worldFor(item, run->world);
+    run->world = worldFor(item, run->wished);
     if (!many && run->type == QLatin1String("datapack") && folderFor(item, run->type, run->world).isEmpty()) {
         const QString why = fitFor(run->key, item).reason;
         failJob(job, run->world.isEmpty() && !why.isEmpty() ? why : tr("The world this was going into is no longer there."));
@@ -739,14 +749,18 @@ void Discover::resolveAsked(const std::shared_ptr<Run>& run)
                 continue;
             const QString type = typeOf(key);
             if (folderFor(item, type, run->world).isEmpty()) {
-                run->leftOut.append(titleOf(key).isEmpty() ? key : titleOf(key));
+                (type == QLatin1String("datapack") ? run->worldless : run->leftOut).append(titleOf(key).isEmpty() ? key : titleOf(key));
                 continue;
             }
             run->kinds.insert(key, type);
             roots.append({ key, QString() });
         }
-        if (run->leftOut.size() == run->many.size()) {
-            failJob(job, tr("None of them can go into this instance: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
+        if (run->worldless.size() == run->many.size()) {
+            failJob(job, tr("Data packs go into a world. Make one in the game first."));
+            return;
+        }
+        if (run->leftOut.size() + run->worldless.size() == run->many.size()) {
+            failJob(job, tr("None of them can go into this instance: %1.").arg((run->leftOut + run->worldless).join(QStringLiteral(", "))));
             return;
         }
         if (roots.isEmpty()) {
@@ -854,6 +868,8 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             return;
         }
         resolved.version = versions.at(at);
+        if (type == QLatin1String("datapack") && !resolved.version.packed.downloadUrl.isEmpty())
+            resolved.version.indexed = resolved.version.packed;
         withPack(resolved);
     };
 
@@ -926,6 +942,14 @@ void Discover::resolveNeed(const std::shared_ptr<Run>& run, const QString& key, 
             resolved.error = tr("This instance has no mod loader.");
             resolved.why = QStringLiteral("version");
             run->noLoader = true;
+            done(resolved);
+            return;
+        }
+        if (kind == QLatin1String("datapack") && folderFor(m_library->itemFor(run->instanceId), kind, run->world).isEmpty()) {
+            Resolved resolved;
+            resolved.key = key;
+            resolved.error = tr("Data packs go into a world. Make one in the game first.");
+            resolved.why = QStringLiteral("world");
             done(resolved);
             return;
         }
@@ -1038,6 +1062,8 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
                         run->failure = tr("%1 needs %2. %3").arg(asker, name, resolved.error);
                         run->why = resolved.why;
                     }
+                } else if (resolved.why == QLatin1String("world")) {
+                    run->worldless.append(name);
                 } else {
                     // There is no build of it to be had. The rest goes in, and the job says what it lacks.
                     qWarning() << "Discover: leaving out a dependency," << resolved.key << resolved.error;
@@ -1105,7 +1131,14 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
         step.pack = part.pack;
         step.version = part.version.indexed;
         step.folder = folderFor(target, run->kinds.value(part.key), run->world);
+        if (step.folder.isEmpty()) {
+            // Moved or deleted while the sites were asked.
+            failJob(job, tr("The world this was going into is no longer there."));
+            return;
+        }
         step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
+        if (run->kinds.value(part.key) == QLatin1String("datapack") && !run->world.isEmpty())
+            step.world = QFileInfo(step.folder).path();
         step.title = part.title;
         step.dependency = dependency;
         step.dependentOn = dependency ? Discovery::rawIdOfKey(run->neededBy.value(part.key)) : QString();

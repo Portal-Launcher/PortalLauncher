@@ -74,6 +74,11 @@ QString kindOfNeed(const QString& type, const QStringList& loaders, const QStrin
 // Whether a build made for these game versions and loaders runs on the target.
 bool versionFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target);
 
+// The same of a version row, which also knows whether it is a build of that kind at all: a project that is a mod and a
+// data pack at once has builds of both.
+bool isOfKind(const QString& type, const QVariantMap& version);
+bool rowFits(const QString& type, const QVariantMap& version, const Target& target);
+
 // Whether a project can go into the target at all, judged from what the project
 // lists as a whole (newest first). When it cannot, says why in a sentence.
 Fit projectFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target);

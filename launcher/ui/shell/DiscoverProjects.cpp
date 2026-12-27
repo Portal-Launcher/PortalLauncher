@@ -865,6 +865,9 @@ QVariantList Discover::versionRows(const QString& key, const InstanceItem* item)
     const Discovery::Target target = targetOf(item);
     for (const Discovery::ParsedVersion& version : found.value().versions) {
         QVariantMap row = version.row;
+        // On a data pack's page, its builds as a mod are not what anybody there would get.
+        if (type == QLatin1String("datapack") && !Discovery::isOfKind(type, row))
+            continue;
         QVariantList dependencies;
         for (const QVariant& entry : row.value(QStringLiteral("dependencies")).toList()) {
             QVariantMap dependency = entry.toMap();
@@ -879,7 +882,7 @@ QVariantList Discover::versionRows(const QString& key, const InstanceItem* item)
             dependencies.append(dependency);
         }
         row.insert(QStringLiteral("dependencies"), dependencies);
-        row.insert(QStringLiteral("compatible"), !item || Discovery::versionFits(type, row.value(QStringLiteral("gameVersions")).toStringList(), row.value(QStringLiteral("loaders")).toStringList(), target));
+        row.insert(QStringLiteral("compatible"), !item || Discovery::rowFits(type, row, target));
         rows.append(row);
     }
     return rows;
@@ -1441,8 +1444,7 @@ QVariantList Discover::targets(const QString& projectId, const QString& versionI
     QList<Row> rows;
     for (InstanceItem* item : m_library->instances()) {
         Discovery::Fit fit = fitFor(projectId, item);
-        if (fit.ok && !picked.isEmpty() &&
-            !Discovery::versionFits(typeOf(projectId), picked.value(QStringLiteral("gameVersions")).toStringList(), picked.value(QStringLiteral("loaders")).toStringList(), targetOf(item))) {
+        if (fit.ok && !picked.isEmpty() && !Discovery::rowFits(typeOf(projectId), picked, targetOf(item))) {
             fit.ok = false;
             fit.reason = tr("Doesn't fit this instance");
             fit.detail = tr("%1 is made for another Minecraft version or loader.").arg(picked.value(QStringLiteral("number")).toString());

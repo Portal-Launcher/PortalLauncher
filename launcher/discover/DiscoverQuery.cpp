@@ -279,6 +279,9 @@ VersionScope versionScope(const QString& type, const QString& mcVersion, const Q
         if (loader == QLatin1String("quilt"))
             scope.loaders.append(QStringLiteral("fabric"));
     }
+    // Most data packs are there as a mod as well, and Modrinth tells the two apart by this. CurseForge has no such loader.
+    if (type == QLatin1String("datapack"))
+        scope.loaders.append(QStringLiteral("datapack"));
     return scope;
 }
 

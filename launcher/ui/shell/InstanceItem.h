@@ -127,6 +127,8 @@ class InstanceItem : public QObject, public Listed {
     // The game version as shown; "Unknown version" when the version file could not be read.
     QString mcVersion() const override;
     bool versionKnown() const { return !m_ready || !m_details.unreadable; }
+    // Whether its version and loader have been read. Those of a new one are not at first.
+    bool isRead() const { return m_ready; }
     // The loader, "Vanilla" for none, and empty while it is not known (not read yet, or unreadable).
     QString loader() const override;
     QString loaderVersion() const { return m_details.loaderVersion; }
