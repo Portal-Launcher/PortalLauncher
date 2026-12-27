@@ -194,8 +194,9 @@ Item {
         showElytra: stage.showElytra
         elytraSpread: stage.spreadWings
         wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
-        // The ground is lit by the figure's own light and falls away into the well behind it.
-        floorColor: Theme.dark ? Theme.mix(Theme.hover, Theme.series[0], 0.1) : Theme.surface
+        // The ground is lit by the figure's own light and falls away into the well behind it. Only colours go into
+        // mix(): the ones in Theme.series are words, and with one of those there was no ground at all.
+        floorColor: Theme.dark ? Theme.mix(Theme.pressed, Theme.accent, 0.03) : Theme.surface
         shadowColor: Theme.alpha(Theme.obsidian, Theme.dark ? 0.72 : 0.34)
         rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
         glowColor: Theme.mix(Theme.onArt, Theme.accent, 0.35)
@@ -210,6 +211,20 @@ Item {
         HoverHandler {
             id: over
             cursorShape: figure.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        }
+    }
+
+    // The light stands on the figure: toward whoever looks, the ground goes dark, and the poses are read on it.
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 1
+        height: parent.height * 0.3
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(Theme.sunken, 0) }
+            GradientStop { position: 0.45; color: Theme.alpha(Theme.sunken, Theme.dark ? 0.3 : 0.1) }
+            GradientStop { position: 1; color: Theme.alpha(Theme.sunken, Theme.dark ? 0.82 : 0.4) }
         }
     }
 
@@ -343,7 +358,8 @@ Item {
             StageLayers {
                 id: layers
                 owner: stage
-                x: layersButton.width - width
+                // Against the edge of the stage, so it covers as little of the figure as it can.
+                x: toolRow.width - layersButton.x - width
                 y: layersButton.height + 6
             }
         }

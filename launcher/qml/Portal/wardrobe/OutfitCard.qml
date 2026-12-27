@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 
-// A saved combination of skin, arm style and cape. One click wears it.
+// A saved combination of skin, arm style and cape. A click shows it on the stage, as on every shelf here; its button wears it.
 Item {
     id: card
 
@@ -12,9 +12,11 @@ Item {
     property string capeName
     property var instanceNames: []   // instances that switch to this outfit at launch
     property bool wearing: false
+    property bool selected: false    // it is what the stage shows
     property bool applying: false
     property bool menuOpen: false
 
+    signal picked()
     signal wearRequested()
     signal menuRequested(real x, real y)
 
@@ -38,9 +40,9 @@ Item {
     Keys.onMenuPressed: card.menuRequested(card.width - 38, 42)
 
     Accessible.role: Accessible.Button
-    Accessible.name: outfit ? qsTr("Wear outfit %1").arg(outfit.name) : ""
+    Accessible.name: outfit ? outfit.name : ""
     Accessible.description: launchLine.length > 0 ? qsTr("Worn when you launch %1").arg(launchLine) : ""
-    Accessible.onPressAction: card.wearRequested()
+    Accessible.onPressAction: card.picked()
 
     Behavior on scale {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
@@ -52,7 +54,8 @@ Item {
     }
     TapHandler {
         id: tap
-        onTapped: card.wearRequested()
+        onTapped: card.picked()
+        onDoubleTapped: card.wearRequested()
     }
     TapHandler {
         acceptedButtons: Qt.RightButton
@@ -78,8 +81,8 @@ Item {
         anchors.fill: parent
         radius: Theme.radiusLg
         color: card.hot ? Theme.raised : Theme.surface
-        border.width: 1
-        border.color: card.wearing ? Theme.accentLine : card.hot ? Theme.lineStrong : Theme.line
+        border.width: card.selected ? 2 : 1
+        border.color: card.selected ? Theme.accent : card.hot ? Theme.lineStrong : Theme.line
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -98,7 +101,7 @@ Item {
         id: well
         x: 8
         y: 8
-        width: 64
+        width: 88
         height: parent.height - 16
         radius: Theme.radius
         color: Theme.sunken
@@ -137,25 +140,49 @@ Item {
             role: "small"
             color: Theme.textMuted
         }
-        Row {
+        Label {
             width: parent.width
-            topPadding: 2
-            spacing: 5
             // Tying an outfit to an instance is only offered where the backend does it at launch.
-            visible: Wardrobe.canTieOutfits !== false
+            visible: Wardrobe.canTieOutfits !== false && card.launchLine.length > 0
+            text: qsTr("Worn when you launch %1").arg(card.launchLine)
+            role: "meta"
+            color: Theme.textDim
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+        }
+        Item {
+            width: parent.width
+            height: 34
 
-            Icon {
-                visible: card.launchLine.length > 0
-                name: "play"
-                size: 11
-                color: Theme.accentText
-                anchors.verticalCenter: parent.verticalCenter
+            Button {
+                objectName: card.outfit ? "wearOutfit-" + card.outfit.outfitId : ""
+                y: 6
+                visible: !card.wearing
+                size: "sm"
+                iconName: "shirt"
+                text: qsTr("Wear")
+                enabled: Wardrobe.signedIn && !Wardrobe.applying && !Wardrobe.loading && card.skin !== null
+                busy: card.applying
+                onClicked: card.wearRequested()
             }
-            Label {
-                width: parent.width - (card.launchLine.length > 0 ? 16 : 0)
-                text: card.launchLine.length > 0 ? card.launchLine : qsTr("Not tied to an instance")
-                role: "meta"
-                color: card.launchLine.length > 0 ? Theme.textMuted : Theme.textDim
+            Row {
+                y: 6
+                height: 28
+                spacing: 6
+                visible: card.wearing
+
+                Icon {
+                    name: "check"
+                    size: 15
+                    color: Theme.positive
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    text: qsTr("Wearing")
+                    role: "small"
+                    color: Theme.textMuted
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
         }
     }
@@ -167,22 +194,9 @@ Item {
         width: 30
         height: 30
 
-        Spinner {
-            anchors.centerIn: parent
-            visible: card.applying
-            running: card.applying
-            size: 16
-        }
-        Icon {
-            anchors.centerIn: parent
-            visible: card.wearing && !card.applying && !card.hot
-            name: "check"
-            size: 16
-            color: Theme.accentText
-        }
         Loader {
             anchors.fill: parent
-            active: card.hot && !card.applying
+            active: card.hot
             sourceComponent: IconButton {
                 extent: 30
                 iconName: "ellipsis"

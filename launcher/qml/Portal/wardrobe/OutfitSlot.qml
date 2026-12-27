@@ -17,9 +17,9 @@ Item {
     signal saveRequested()
 
     readonly property int gap: 12
-    readonly property real cardWidth: width >= 520 ? Math.floor((width - gap) / 2) : width
+    readonly property real cardWidth: width >= 500 ? Math.floor((width - gap) / 2) : width
     // Narrow, the button goes under the words instead of squeezing them.
-    readonly property bool stacked: cardWidth - 92 - save.implicitWidth < 150
+    readonly property bool stacked: cardWidth - 116 - save.implicitWidth < 150
 
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("No outfits yet")
@@ -30,7 +30,7 @@ Item {
         objectName: "outfitSlot"
         y: 8
         width: slot.cardWidth
-        height: slot.stacked ? 92 + save.height + 12 : 92
+        height: slot.stacked ? 124 + save.height + 12 : 124
 
         // Dashed like every place that waits for its first item; drawn solid it would read as a card that failed.
         Shape {
@@ -59,8 +59,8 @@ Item {
             id: well
             x: 8
             y: 8
-            width: 64
-            height: 76
+            width: 88
+            height: 108
             radius: Theme.radius
             color: Theme.sunken
 
@@ -77,7 +77,7 @@ Item {
 
         Column {
             x: well.x + well.width + 14
-            y: 8 + Math.round((76 - height) / 2)
+            y: 8 + Math.round((108 - height) / 2)
             width: (slot.stacked ? card.width : save.x - 12) - x - 12
             spacing: 3
 
@@ -101,7 +101,7 @@ Item {
             id: save
             objectName: "saveFirstOutfit"
             x: slot.stacked ? well.x : card.width - width - 14
-            y: slot.stacked ? 92 : Math.round((92 - height) / 2)
+            y: slot.stacked ? 124 : Math.round((124 - height) / 2)
             width: Math.min(implicitWidth, card.width - 28)
             variant: "primary"
             size: "sm"

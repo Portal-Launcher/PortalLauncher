@@ -10,7 +10,7 @@ Item {
     id: page
 
     property string mode: "browse"       // browse, edit
-    property string tab: "skins"         // skins, outfits, history
+    property string tab: "skins"         // skins, capes, outfits, history
     property string historyKey: ""       // the history entry on the stage while the history tab is open
     property int lastHistoryUndo: 0
     property bool historyOpened: false
@@ -37,6 +37,8 @@ Item {
     property int lastOutfit: 0
     property bool keptOffered: false     // the message about changes that were not saved has been shown
     property string wearAsked: ""        // the skin this page last asked to wear, until it is on or refused
+    property bool keeping: false         // the account's own skin is being saved for a choice made about it
+    property bool fromBehind: false      // the figure was turned round to show a cape
     // For scripted runs that check the clocks: how far an ordinary animation and the figure's pose
     // have run since a moment that was also read off the wall clock.
     property real clockRun: 0
@@ -190,7 +192,7 @@ Item {
         stage.view.takePhoto(across, tall, how)
     }
 
-    // LB and RB: Skins, Outfits and History, as the switch above the shelf picks them. The keyboard
+    // LB and RB: Skins, Capes, Outfits and History, as the switch above the shelf picks them. The keyboard
     // goes with the shelf it was on, to the switch, since what it was on is gone.
     function padShoulder(step) {
         if (mode !== "browse" || wide)
@@ -226,6 +228,48 @@ Item {
         selectedId = skinId
     }
 
+    // The skin on the stage as one of the wardrobe's. Arms and a cape belong to a saved skin, so the
+    // account's own is saved the moment one of them is picked for it.
+    function keptSkin() {
+        if (skin || wearState !== "unsaved")
+            return skin
+        keeping = true
+        const kept = Wardrobe.addCurrent()
+        keeping = false
+        if (!kept)
+            return null
+        select(kept.skinId)
+        App.toast("success", qsTr("Saved to your skins as %1").arg(kept.name), "")
+        return Wardrobe.skinById(kept.skinId)
+    }
+
+    function pickArms(slim) {
+        const kept = keptSkin()
+        if (!kept)
+            return
+        lookSlim = slim
+        Wardrobe.setArmStyle(kept.skinId, slim)
+    }
+
+    function pickCape(capeId) {
+        const kept = keptSkin()
+        if (!kept)
+            return
+        lookCapeId = capeId
+        Wardrobe.setCape(kept.skinId, capeId)
+        showBack(capeId !== "" || tab === "capes")
+    }
+
+    // A cape hangs on the back, so that is where the figure turns while one is being picked.
+    function showBack(on) {
+        if (on && !fromBehind)
+            stage.view.turnTo(204, 10)
+        else if (!on && fromBehind)
+            stage.view.resetView()
+        fromBehind = on
+    }
+    onTabChanged: showBack(tab === "capes")
+
     // What the account wears if that is saved here, otherwise the newest skin.
     function selectDefault() {
         if (Wardrobe.loading) {
@@ -253,22 +297,27 @@ Item {
         Wardrobe.wear(skin.skinId, lookSlim, lookCapeId)
     }
 
-    function wearOutfit(outfit) {
-        if (Wardrobe.applying)
-            return
+    // Puts an outfit on the stage without wearing it.
+    function showOutfit(outfit) {
         const s = Wardrobe.skinById(outfit.skinId)
         if (!s)
-            return
+            return false
         selectedId = s.skinId
         lookSlim = outfit.slim
         lookCapeId = outfit.capeId
+        return true
+    }
+
+    function wearOutfit(outfit) {
+        if (Wardrobe.applying || !showOutfit(outfit))
+            return
         if (!Wardrobe.signedIn) {
             App.toast("info", qsTr("Sign in to wear outfits"), qsTr("You can still preview the outfit."))
             return
         }
         failedId = ""
         applyingOutfitId = outfit.outfitId
-        wearAsked = s.skinId
+        wearAsked = outfit.skinId
         Wardrobe.wearOutfit(outfit.outfitId)
     }
 
@@ -401,6 +450,12 @@ Item {
         shelf.focusQuietly()
     }
 
+    function saveLook() {
+        const kept = keptSkin()
+        if (kept)
+            askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), kept.name, kept)
+    }
+
     function askName(purpose, title, confirm, initial, subject) {
         nameDialog.purpose = purpose
         nameDialog.subject = subject || null
@@ -508,7 +563,7 @@ Item {
             const item = historyLoader.item.list.itemAtIndex(c.row || 0)
             return item ? item.objectName : ""
         }
-        case "capeTray": details.capes.openTray(); break
+        case "capeTray": tab = "capes"; break
         case "cape": lookCapeId = c.id; break
         case "sort": sortBy = c.by; break
         case "favorites": favoritesOnly = c.on !== false; break
@@ -606,6 +661,8 @@ Item {
                 App.toast("error", qsTr("Couldn't change to %1").arg(skin.name), reason)
         }
         function onSkinAdded(skin) {
+            if (page.keeping)
+                return
             page.tab = "skins"
             search.clear()
             page.select(skin.skinId)
@@ -757,7 +814,8 @@ Item {
             capeFile: page.historyPick ? (pickCape ? pickCape.file : "") : page.lookCape ? page.lookCape.file : ""
             slim: page.historyPick ? page.historyPick.slim : page.skin ? page.lookSlim : Wardrobe.current.slim
             title: page.historyPick ? page.historyPick.title : page.skin ? page.skin.name : ""
-            worn: page.historyPick ? page.historyPick.wearing : page.worn || (!page.skin && page.wearState === "unsaved")
+            // Beside the shelf the details say it already.
+            worn: page.historyPick ? page.historyPick.wearing : page.wide && (page.worn || (!page.skin && page.wearState === "unsaved"))
             busy: page.wearState === "loading" && !page.skin
             looking: gaze.near && !Theme.reduceMotion
             compact: page.tight
@@ -782,21 +840,15 @@ Item {
                 visible: !page.historyTab
                 width: parent.width
                 compact: page.tight
-                stage: stage
                 skin: page.skin
                 slim: page.skin ? page.lookSlim : Wardrobe.current.slim
-                capeId: page.lookCapeId
+                capeId: page.skin ? page.lookCapeId : Wardrobe.current.capeId
                 wearState: page.wearState
                 // The skin is already on the account and only its arms or cape were changed here.
                 wearLabel: page.sameSkinWorn ? qsTr("Apply this change") : qsTr("Wear this skin")
-                onArmStylePicked: slim => {
-                    page.lookSlim = slim
-                    Wardrobe.setArmStyle(page.selectedId, slim)
-                }
-                onCapePicked: capeId => {
-                    page.lookCapeId = capeId
-                    Wardrobe.setCape(page.selectedId, capeId)
-                }
+                onArmStylePicked: slim => page.pickArms(slim)
+                onCapePicked: capeId => page.pickCape(capeId)
+                onAllCapesRequested: page.tab = "capes"
                 onWearRequested: page.wear()
                 onEditRequested: page.edit(page.skin)
                 onMenuRequested: (item, x, y) => page.showSkinMenu(page.skin, item, x, y)
@@ -818,7 +870,14 @@ Item {
                 readonly property real addNeeds: addWidth.implicitWidth + 60
                 readonly property bool addWord: page.sideFull >= 360 && tabs.width + 10 + addNeeds <= width
                 readonly property bool oneRow: page.sideFull >= 430 && tabs.width + 10 + 110 + 10 + 2 * Theme.controlHeight + 8 + addNeeds <= width
-                height: oneRow || page.tab !== "skins" || Wardrobe.skins.length === 0 ? Theme.controlHeight : Theme.controlHeight * 2 + 8
+                readonly property bool finding: page.tab === "skins" && Wardrobe.skins.length > 0
+                // Four tabs fill a narrow line by themselves; what stands beside them goes under them then.
+                readonly property real toolNeeds: page.tab === "capes" ? (Wardrobe.capes.length > 0 ? backSwitch.implicitWidth : 0)
+                                                : page.tab === "outfits" ? (Wardrobe.outfits.length > 0 ? addNeeds : 0)
+                                                : page.historyTab ? 2 * Theme.controlHeight + 4 : Theme.controlHeight
+                readonly property bool toolsBeside: tabs.width + 10 + toolNeeds <= width
+                readonly property real under: Theme.controlHeight + 8
+                height: oneRow || !finding && toolsBeside ? Theme.controlHeight : Theme.controlHeight * 2 + 8
 
                 Label {
                     id: addWidth
@@ -826,18 +885,29 @@ Item {
                     role: "strong"
                     text: page.tab === "outfits" ? newOutfitButton.word : addButton.word
                 }
+                readonly property var places: {
+                    const out = [
+                        { value: "skins", label: qsTr("Skins"), count: Wardrobe.skins.length },
+                        { value: "capes", label: qsTr("Capes"), count: Wardrobe.capes.length },
+                        { value: "outfits", label: qsTr("Outfits"), count: Wardrobe.outfits.length }
+                    ]
+                    if (page.history !== null)
+                        out.push({ value: "history", label: qsTr("History"), count: page.history.count })
+                    return out
+                }
+                // As wide as the tabs are with their counts, which they lose where that is too much.
+                Segmented {
+                    id: gauge
+                    visible: false
+                    options: shelfBar.places
+                }
                 Segmented {
                     id: tabs
                     objectName: "wardrobeTabs"
                     value: page.tab
                     options: {
-                        const out = [
-                            { value: "skins", label: qsTr("Skins"), count: Wardrobe.skins.length },
-                            { value: "outfits", label: qsTr("Outfits"), count: Wardrobe.outfits.length }
-                        ]
-                        if (page.history !== null)
-                            out.push({ value: "history", label: qsTr("History"), count: page.history.count })
-                        return out
+                        const counted = gauge.implicitWidth <= shelfBar.width
+                        return shelfBar.places.map(p => counted ? p : { value: p.value, label: p.label })
                     }
                     onPicked: v => {
                         page.tab = v
@@ -849,7 +919,7 @@ Item {
                 // Beside Add where the line has room for all of it, else beside the filter below.
                 Row {
                     id: finders
-                    x: (shelfBar.oneRow ? shelfTools.x - 4 : parent.width) - width
+                    x: (shelfBar.oneRow || !shelfBar.toolsBeside ? shelfTools.x - 4 : parent.width) - width
                     y: shelfBar.oneRow ? 0 : Theme.controlHeight + 8
                     height: Theme.controlHeight
                     spacing: 4
@@ -896,7 +966,9 @@ Item {
                 }
                 Row {
                     id: shelfTools
-                    anchors.right: parent.right
+                    // On a line of their own they begin where the tabs do.
+                    x: shelfBar.oneRow || shelfBar.toolsBeside || shelfBar.finding ? parent.width - width : 0
+                    y: shelfBar.oneRow || shelfBar.toolsBeside ? 0 : shelfBar.under
                     height: Theme.controlHeight
                     spacing: 4
 
@@ -960,6 +1032,22 @@ Item {
                             }
                         }
                     }
+                    // The same cape as it looks on an elytra. The Layers menu on the stage has it too.
+                    Segmented {
+                        id: backSwitch
+                        objectName: "capeOrElytra"
+                        visible: page.tab === "capes" && Wardrobe.capes.length > 0
+                        value: stage.showElytra
+                        options: [
+                            { value: false, label: qsTr("Cape") },
+                            { value: true, label: qsTr("Elytra") }
+                        ]
+                        onPicked: v => {
+                            stage.showElytra = v
+                            stage.showCape = true
+                            value = Qt.binding(() => stage.showElytra)
+                        }
+                    }
                     IconButton {
                         objectName: "historyLook"
                         visible: page.historyTab && page.history.state === "ready"
@@ -999,11 +1087,11 @@ Item {
                         readonly property string word: qsTr("Save this look")
                         // With no outfits the place of the first one has this button in it; once is enough.
                         visible: page.tab === "outfits" && Wardrobe.outfits.length > 0
-                        enabled: page.skin !== null
+                        enabled: page.skin !== null || page.wearState === "unsaved"
                         iconName: "bookmark-plus"
-                        text: shelfBar.addWord ? word : ""
-                        tip: page.skin ? qsTr("Save this skin, arm style and cape as an outfit") : shelfBar.addWord ? "" : word
-                        onClicked: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), page.skin.name, page.skin)
+                        text: word
+                        tip: enabled ? qsTr("Save this skin, arm style and cape as an outfit") : ""
+                        onClicked: page.saveLook()
                     }
                 }
 
@@ -1263,6 +1351,21 @@ Item {
                     }
                 }
 
+                CapeShelf {
+                    id: capeShelf
+                    anchors.fill: parent
+                    visible: page.tab === "capes"
+                    capes: visible || seen ? Wardrobe.capes : []
+                    // Its pictures are only drawn once somebody has been here.
+                    property bool seen: false
+                    onVisibleChanged: if (visible) seen = true
+                    capeId: details.capeId
+                    skinFile: page.skin ? page.skin.file : Wardrobe.current.file
+                    slim: details.slim
+                    onPicked: capeId => page.pickCape(capeId)
+                    onSignInRequested: Wardrobe.signIn()
+                }
+
                 OutfitShelf {
                     id: outfitShelf
                     anchors.fill: parent
@@ -1270,6 +1373,10 @@ Item {
                     outfits: Wardrobe.outfits
                     applyingId: page.applyingOutfitId
                     menuOutfitId: outfitMenu.opened && outfitMenu.outfit ? outfitMenu.outfit.outfitId : ""
+                    skinId: page.selectedId
+                    slim: page.lookSlim
+                    capeId: page.lookCapeId
+                    onPicked: outfit => page.showOutfit(outfit)
                     onWearRequested: outfit => page.wearOutfit(outfit)
                     onMenuRequested: (outfit, item, x, y) => {
                         outfitMenu.outfit = outfit
@@ -1288,7 +1395,7 @@ Item {
                     capeFile: page.lookCape ? page.lookCape.file : ""
                     capeName: page.lookCape ? page.lookCape.name : ""
                     canTie: Wardrobe.canTieOutfits !== false
-                    onSaveRequested: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), page.skin.name, page.skin)
+                    onSaveRequested: page.saveLook()
                 }
 
                 Loader {

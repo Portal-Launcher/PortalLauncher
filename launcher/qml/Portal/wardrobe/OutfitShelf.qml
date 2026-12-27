@@ -9,13 +9,19 @@ Item {
     property var outfits: []
     property string applyingId: ""   // the outfit a wear request is for
     property string menuOutfitId: ""
+    // What the stage shows: the outfit that is exactly this is the picked one.
+    property string skinId: ""
+    property bool slim: false
+    property string capeId: ""
 
+    signal picked(var outfit)
     signal wearRequested(var outfit)
     signal menuRequested(var outfit, Item item, real x, real y)
 
     readonly property int bleed: 16
     readonly property int gap: 12
-    readonly property int columns: width >= 520 ? 2 : 1
+    readonly property int columns: width >= 500 ? 2 : 1
+    readonly property int cardHeight: 124
     readonly property real cardWidth: Math.floor((width - (columns - 1) * gap) / columns)
     readonly property var rows: {
         const out = []
@@ -64,7 +70,7 @@ Item {
             required property var modelData
 
             width: list.width
-            height: 92 + shelf.gap
+            height: shelf.cardHeight + shelf.gap
 
             Row {
                 x: shelf.bleed
@@ -81,7 +87,7 @@ Item {
 
                         objectName: outfit ? "outfit-" + outfit.outfitId : ""
                         width: shelf.cardWidth
-                        height: 92
+                        height: shelf.cardHeight
                         outfit: rowItem.modelData[index] ?? null
                         skin: outfit ? Wardrobe.skinById(outfit.skinId) : null
                         capeFile: cape ? cape.file : ""
@@ -90,6 +96,8 @@ Item {
                         wearing: outfit !== null && !Wardrobe.loading && Wardrobe.currentOutfitId === outfit.outfitId
                         applying: outfit !== null && Wardrobe.applying && shelf.applyingId === outfit.outfitId
                         menuOpen: outfit !== null && shelf.menuOutfitId === outfit.outfitId
+                        selected: outfit !== null && shelf.skinId === outfit.skinId && shelf.slim === outfit.slim && shelf.capeId === outfit.capeId
+                        onPicked: shelf.picked(outfit)
                         onWearRequested: shelf.wearRequested(outfit)
                         onMenuRequested: (x, y) => shelf.menuRequested(outfit, cardItem, x, y)
                     }

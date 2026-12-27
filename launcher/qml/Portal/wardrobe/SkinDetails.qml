@@ -3,9 +3,10 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 
-// Everything about the skin on the stage: its name, arm style, cape, which
-// layers show, and the button that puts it on the account. It stands on the page
-// itself: the stage beside it is the one framed thing.
+// Everything about the skin on the stage: its name, arm style, cape, and the
+// buttons that put it on the account and open it for painting. It stands on the page
+// itself: the stage beside it is the one framed thing. It is kept short, because the
+// shelf under it is what people come for.
 Item {
     id: details
 
@@ -16,10 +17,10 @@ Item {
     property string wearState: "idle"
     property bool compact: false
     property string wearLabel: qsTr("Wear this skin")
-    property Item stage: null          // the SkinStage whose layers these switches turn on and off
 
     signal armStylePicked(bool slim)
     signal capePicked(string capeId)
+    signal allCapesRequested()
     signal wearRequested()
     signal editRequested()
     signal menuRequested(Item item, real x, real y)
@@ -30,7 +31,11 @@ Item {
     readonly property bool loading: wearState === "loading"
     // Nothing on the stage that arms, a cape or layers could apply to.
     readonly property bool bare: skin === null && !loading && wearState !== "unsaved"
-    readonly property int labelWidth: Math.max(62, Math.ceil(Math.max(armsLabel.implicitWidth, capeLabel.implicitWidth, showLabel.implicitWidth)) + 14)
+    readonly property int labelWidth: Math.max(62, Math.ceil(Math.max(armsLabel.implicitWidth, capeLabel.implicitWidth)) + 14)
+    // Arms and cape share a line where it has room for the arms and four capes; the words are longer in some languages.
+    readonly property real armsWidth: armsLabel.implicitWidth + 14 + arms.implicitWidth
+    readonly property real capeX: armsWidth + 28
+    readonly property bool oneLine: !compact && capeX + capeLabel.implicitWidth + 14 + 4 * 50 <= width
     readonly property string heading: {
         if (skin)
             return skin.name
@@ -64,8 +69,9 @@ Item {
         // The list beside the stage already says how one comes in.
         return ""
     }
-    readonly property bool canPickCape: !loading && Wardrobe.signedIn && skin !== null && Wardrobe.capes.length > 0
-    readonly property alias capes: capeList
+    // The account's own skin counts: picking something for it saves it first.
+    readonly property bool pickable: skin !== null || wearState === "unsaved"
+    readonly property bool canPickCape: !loading && Wardrobe.signedIn && pickable && Wardrobe.capes.length > 0
 
     implicitHeight: column.implicitHeight
 
@@ -120,13 +126,6 @@ Item {
                     tip: active ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                     onClicked: details.favoriteToggled()
                 }
-                Button {
-                    objectName: "detailsEdit"
-                    iconName: "pencil"
-                    text: qsTr("Edit")
-                    tip: qsTr("Paint on this skin")
-                    onClicked: details.editRequested()
-                }
                 IconButton {
                     id: more
                     objectName: "detailsMore"
@@ -155,30 +154,35 @@ Item {
             height: 10
         }
 
-        // Air between what it is and what can be changed about it.
         Item {
             width: 1
-            height: 4
-            visible: !details.bare && !details.compact
+            height: 2
+            visible: choices.visible && !details.compact
         }
 
+        // What can be changed about it: the arms and the cape, side by side where there is room.
         Item {
+            id: choices
             width: parent.width
             visible: !details.bare
-            height: Theme.controlHeight
+            readonly property real capeHeight: details.canPickCape ? capeList.height : Theme.controlHeight
+            readonly property real armsTop: details.oneLine ? Math.round((capeHeight - Theme.controlHeight) / 2) : 0
+            readonly property real capeTop: details.oneLine ? 0 : Theme.controlHeight + (details.compact ? 8 : 12)
+            readonly property real capeLeft: details.oneLine ? details.capeX + capeLabel.implicitWidth + 14 : details.labelWidth
+            height: capeTop + capeHeight + (details.compact ? 0 : 6)
 
             Label {
                 id: armsLabel
-                anchors.verticalCenter: parent.verticalCenter
+                y: choices.armsTop + Math.round((Theme.controlHeight - height) / 2)
                 text: qsTr("Arms")
                 color: Theme.textMuted
             }
             Segmented {
                 id: arms
                 objectName: "armStyle"
-                x: details.labelWidth
-                visible: details.skin !== null || details.loading
-                enabled: details.skin !== null
+                x: details.oneLine ? armsLabel.implicitWidth + 14 : details.labelWidth
+                y: choices.armsTop
+                enabled: details.pickable
                 opacity: enabled ? 1 : 0.5
                 value: details.slim
                 options: [
@@ -190,101 +194,36 @@ Item {
                     value = Qt.binding(() => details.slim)
                 }
             }
-            // What a skin that is not saved has is said, not offered.
-            Label {
-                x: details.labelWidth
-                width: parent.width - x
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !arms.visible
-                text: details.slim ? qsTr("Slim") : qsTr("Classic")
-            }
-        }
-
-        Item {
-            width: parent.width
-            visible: !details.bare
-            height: details.canPickCape ? capeList.height : Theme.controlHeight
 
             Label {
                 id: capeLabel
-                y: details.canPickCape ? 18 : 8
+                x: details.oneLine ? details.capeX : 0
+                y: choices.capeTop + Math.round((choices.capeHeight - height) / 2)
                 text: qsTr("Cape")
                 color: Theme.textMuted
             }
             CapePicker {
                 id: capeList
-                x: details.labelWidth
+                x: choices.capeLeft
+                y: choices.capeTop
                 width: parent.width - x
                 visible: details.canPickCape
                 capes: Wardrobe.capes
                 capeId: details.capeId
                 onPicked: capeId => details.capePicked(capeId)
+                onAllRequested: details.allCapesRequested()
             }
             Label {
-                x: details.labelWidth
+                x: choices.capeLeft
+                y: choices.capeTop + Math.round((choices.capeHeight - height) / 2)
                 width: parent.width - x
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !details.loading && Wardrobe.signedIn && details.skin !== null && Wardrobe.capes.length === 0
-                text: qsTr("This account has no capes.")
-                role: "small"
-                color: Theme.textDim
-            }
-            Label {
-                x: details.labelWidth
-                width: parent.width - x
-                anchors.verticalCenter: parent.verticalCenter
-                // An account with no capes has its own line above, so this one keeps quiet for it.
-                visible: !details.loading && (!Wardrobe.signedIn || details.skin === null)
-                text: !Wardrobe.signedIn ? qsTr("Sign in to pick a cape.") : qsTr("Save this skin to pick its arms and a cape.")
+                visible: !details.loading && !details.canPickCape
+                text: Wardrobe.signedIn ? qsTr("This account has no capes.") : qsTr("Sign in to pick a cape.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
+                maximumLineCount: 2
             }
-        }
-
-        // Which parts of the outer layer the stage draws. Looking only: the skin itself is not changed.
-        Item {
-            width: parent.width
-            height: Theme.controlHeightSm
-            visible: details.stage !== null && !details.compact && !details.bare
-
-            Label {
-                id: showLabel
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Show")
-                color: Theme.textMuted
-            }
-            Row {
-                x: details.labelWidth
-                spacing: 6
-
-                Repeater {
-                    model: [
-                        { key: "showHat", label: qsTr("Hat") },
-                        { key: "showJacket", label: qsTr("Jacket") },
-                        { key: "showSleeves", label: qsTr("Sleeves") },
-                        { key: "showPants", label: qsTr("Trousers") }
-                    ]
-
-                    Chip {
-                        required property var modelData
-                        objectName: "show-" + modelData.key
-                        quiet: true
-                        text: modelData.label
-                        checked: details.stage ? details.stage[modelData.key] : true
-                        onClicked: {
-                            details.stage[modelData.key] = !details.stage[modelData.key]
-                            checked = Qt.binding(() => details.stage ? details.stage[modelData.key] : true)
-                        }
-                    }
-                }
-            }
-        }
-
-        Item {
-            width: 1
-            height: 2
-            visible: slot.visible && !details.compact
         }
 
         // One slot, always the same height, so nothing under it jumps.
@@ -295,9 +234,27 @@ Item {
             visible: details.wearState !== "none"
             height: 44
 
+            // Painting is the second thing to do with a skin, so it stands beside the first.
+            Button {
+                id: editButton
+                objectName: "detailsEdit"
+                anchors.right: parent.right
+                height: parent.height
+                visible: details.skin !== null
+                iconName: "pencil"
+                text: qsTr("Edit")
+                tip: qsTr("Paint on this skin")
+                onClicked: details.editRequested()
+            }
+            Item {
+                id: main
+                width: parent.width - (editButton.visible ? editButton.width + 8 : 0)
+                height: parent.height
+            }
+
             Button {
                 objectName: "wearButton"
-                anchors.fill: parent
+                anchors.fill: main
                 visible: details.wearState === "idle" || details.wearState === "blocked"
                 enabled: details.wearState === "idle"
                 variant: "primary"
@@ -310,7 +267,7 @@ Item {
 
             Rectangle {
                 objectName: "wearProgress"
-                anchors.fill: parent
+                anchors.fill: main
                 visible: details.wearState === "busy"
                 radius: Theme.radius
                 color: Theme.raised
@@ -345,14 +302,15 @@ Item {
                 }
             }
 
+            // Nothing to press here, so it does not look like a button: a line, and a tick.
             Rectangle {
                 objectName: "wearDone"
-                anchors.fill: parent
+                anchors.fill: main
                 visible: details.wearState === "done"
                 radius: Theme.radius
-                color: Theme.alpha(Theme.positive, Theme.dark ? 0.1 : 0.12)
+                color: "transparent"
                 border.width: 1
-                border.color: Theme.alpha(Theme.positive, 0.35)
+                border.color: Theme.line
 
                 Row {
                     anchors.centerIn: parent
@@ -360,13 +318,13 @@ Item {
 
                     Icon {
                         name: "check"
-                        size: 18
+                        size: 17
                         color: Theme.positive
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Label {
                         text: qsTr("You are wearing this")
-                        role: "title"
+                        role: "strong"
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
@@ -374,7 +332,7 @@ Item {
 
             Rectangle {
                 objectName: "wearFailed"
-                anchors.fill: parent
+                anchors.fill: main
                 visible: details.wearState === "failed"
                 radius: Theme.radius
                 color: Theme.alpha(Theme.danger, Theme.dark ? 0.1 : 0.08)
@@ -416,7 +374,7 @@ Item {
 
             Button {
                 objectName: "wearSignIn"
-                anchors.fill: parent
+                anchors.fill: main
                 visible: details.wearState === "signedOut"
                 size: "lg"
                 iconName: "log-in"
@@ -426,7 +384,7 @@ Item {
 
             Button {
                 objectName: "saveCurrentButton"
-                anchors.fill: parent
+                anchors.fill: main
                 visible: details.wearState === "unsaved"
                 variant: "primary"
                 size: "lg"
@@ -436,7 +394,7 @@ Item {
             }
 
             Skeleton {
-                anchors.fill: parent
+                anchors.fill: main
                 visible: details.wearState === "loading"
                 radius: Theme.radius
             }
