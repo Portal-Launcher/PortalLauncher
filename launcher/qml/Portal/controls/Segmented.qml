@@ -75,6 +75,7 @@ Rectangle {
 
                 required property var modelData
                 required property int index
+                objectName: seg.objectName.length > 0 ? seg.objectName + "-" + modelData.value : ""
 
                 extent: seg.height - 6
                 width: modelData.label ? labelText.implicitWidth + (modelData.icon ? 40 : 22) + (countText.visible ? countText.implicitWidth + 6 : 0) : extent
