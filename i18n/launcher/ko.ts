@@ -5323,11 +5323,19 @@ Are you sure?</source>
         <source>Which world in %1?</source>
         <translation>%1의 어느 세계에 추가할까요?</translation>
     </message>
+    <message>
+        <source>Reading what %1 has</source>
+        <translation>%1에 있는 항목 읽는 중</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>인스턴스 %Ln개와 호환돼요</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>세계가 영구적으로 바뀌니 새 세계에서 쓰는 게 좋아요. Portal이 먼저 백업을 만들어요.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -10676,6 +10684,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>World</source>
         <translation>세계</translation>
+    </message>
+    <message>
+        <source>Choose a world</source>
+        <translation>세계 선택</translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>세계가 영구적으로 바뀌니 새 세계에서 쓰는 게 좋아요. Portal이 먼저 백업을 만들어요.</translation>
     </message>
     <message>
         <source>You have no instances yet.</source>
@@ -21002,6 +21018,10 @@ Pack update available: %1</source>
     <message>
         <source>Made by you</source>
         <translation>직접 만든 백업</translation>
+    </message>
+    <message>
+        <source>Before adding data packs</source>
+        <translation>데이터 팩을 추가하기 전</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -32445,6 +32465,14 @@ Are you sure?</source>
     <message>
         <source>Nothing to install was found.</source>
         <translation>설치할 항목을 찾지 못했어요.</translation>
+    </message>
+    <message>
+        <source>Backing up the world</source>
+        <translation>세계 백업 중</translation>
+    </message>
+    <message>
+        <source>The world could not be backed up, so nothing was added: %1</source>
+        <translation>세계를 백업하지 못해서 아무것도 추가하지 않았어요: %1</translation>
     </message>
     <message>
         <source>Installed</source>

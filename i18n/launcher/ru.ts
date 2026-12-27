@@ -5363,6 +5363,10 @@ Are you sure?</source>
         <source>Which world in %1?</source>
         <translation>Какой мир в «%1»?</translation>
     </message>
+    <message>
+        <source>Reading what %1 has</source>
+        <translation>Смотрим, что есть в %1</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
@@ -5370,6 +5374,10 @@ Are you sure?</source>
             <numerusform>Подходит к %Ln экземплярам</numerusform>
             <numerusform>Подходит к %Ln экземплярам</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Это изменит мир навсегда, поэтому лучше взять новый. Сначала Portal создаст резервную копию.</translation>
     </message>
     <message>
         <source>Back</source>
@@ -10756,6 +10764,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>World</source>
         <translation>Мир</translation>
+    </message>
+    <message>
+        <source>Choose a world</source>
+        <translation>Выберите мир</translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>Это изменит мир навсегда, поэтому лучше взять новый. Сначала Portal создаст резервную копию.</translation>
     </message>
     <message>
         <source>You have no instances yet.</source>
@@ -21292,6 +21308,10 @@ Pack update available: %1</source>
     <message>
         <source>Made by you</source>
         <translation>Создана вами</translation>
+    </message>
+    <message>
+        <source>Before adding data packs</source>
+        <translation>Перед добавлением наборов данных</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -32881,6 +32901,14 @@ Are you sure?</source>
     <message>
         <source>Nothing to install was found.</source>
         <translation>Нечего устанавливать.</translation>
+    </message>
+    <message>
+        <source>Backing up the world</source>
+        <translation>Создание резервной копии мира</translation>
+    </message>
+    <message>
+        <source>The world could not be backed up, so nothing was added: %1</source>
+        <translation>Не удалось создать резервную копию мира, поэтому ничего не добавлено: %1</translation>
     </message>
     <message>
         <source>Installed</source>

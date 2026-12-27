@@ -5323,11 +5323,19 @@ Are you sure?</source>
         <source>Which world in %1?</source>
         <translation>添加到 %1 的哪个世界？</translation>
     </message>
+    <message>
+        <source>Reading what %1 has</source>
+        <translation>正在读取 %1 已有的内容</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>与 %Ln 个实例兼容</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>这会永久改变世界，最好用于新世界。Portal 会先创建备份。</translation>
     </message>
     <message>
         <source>Back</source>
@@ -10676,6 +10684,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>World</source>
         <translation>世界</translation>
+    </message>
+    <message>
+        <source>Choose a world</source>
+        <translation>选择世界</translation>
+    </message>
+    <message>
+        <source>This changes the world for good, so a new world is best. Portal makes a backup first.</source>
+        <translation>这会永久改变世界，最好用于新世界。Portal 会先创建备份。</translation>
     </message>
     <message>
         <source>You have no instances yet.</source>
@@ -21002,6 +21018,10 @@ Pack update available: %1</source>
     <message>
         <source>Made by you</source>
         <translation>由你创建</translation>
+    </message>
+    <message>
+        <source>Before adding data packs</source>
+        <translation>添加数据包之前</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -32444,6 +32464,14 @@ Are you sure?</source>
     <message>
         <source>Nothing to install was found.</source>
         <translation>没有找到可安装的内容。</translation>
+    </message>
+    <message>
+        <source>Backing up the world</source>
+        <translation>正在备份世界</translation>
+    </message>
+    <message>
+        <source>The world could not be backed up, so nothing was added: %1</source>
+        <translation>无法备份世界，因此没有添加任何内容：%1</translation>
     </message>
     <message>
         <source>Installed</source>
