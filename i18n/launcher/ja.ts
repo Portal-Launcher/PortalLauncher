@@ -9385,6 +9385,10 @@ Are you sure?</source>
 <context>
     <name>EndedWorldRow</name>
     <message>
+        <source>A complete copy of this world is still on this PC.</source>
+        <translation>このワールドの完全なコピーがまだこのPCにあります。</translation>
+    </message>
+    <message>
         <source>Getting it back. %1 left.</source>
         <translation>取り戻しています。残り%1。</translation>
     </message>
@@ -9409,12 +9413,40 @@ Are you sure?</source>
         <translation>取り戻すまでGoogle Driveに残ります。</translation>
     </message>
     <message>
+        <source>Google Drive also has the save from %1.</source>
+        <translation>Google Driveには%1のセーブデータもあります。</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save.</source>
+        <translation>Google Driveには以前のセーブデータもあります。</translation>
+    </message>
+    <message>
+        <source>You have the save from %1.</source>
+        <translation>%1のセーブデータがあります。</translation>
+    </message>
+    <message>
+        <source>You have an older save of it.</source>
+        <translation>以前のセーブデータがあります。</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>1つ前のセーブデータを取り戻す</translation>
+    </message>
+    <message>
+        <source>Get the save of %1 from before the newest one</source>
+        <translation>%1の最新の1つ前のセーブデータを取り戻す</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
         <source>Get it back</source>
         <translation>取り戻す</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>この一覧から削除</translation>
     </message>
     <message>
         <source>Stop getting %1 back</source>
@@ -9425,12 +9457,20 @@ Are you sure?</source>
         <translation>%1を取り戻す</translation>
     </message>
     <message>
+        <source>Remove %1 from this list</source>
+        <translation>%1をこの一覧から削除</translation>
+    </message>
+    <message>
         <source>Delete now</source>
         <translation>今すぐ削除</translation>
     </message>
     <message>
         <source>Delete %1 from Google Drive now</source>
         <translation>%1を今すぐGoogle Driveから削除</translation>
+    </message>
+    <message>
+        <source>Delete %1 now</source>
+        <translation>%1を今すぐ削除</translation>
     </message>
 </context>
 <context>
@@ -36767,6 +36807,14 @@ Are you sure?</source>
         <translation>それより新しいセーブデータはGoogle Driveに残っていません。</translation>
     </message>
     <message>
+        <source>It&apos;s the save from %1. The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>%1のセーブデータです。最新のものは読み取れませんでした。Portalは引き続き試します。</translation>
+    </message>
+    <message>
+        <source>The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>最新のセーブデータは読み取れませんでした。Portalは引き続き試します。</translation>
+    </message>
+    <message>
         <source>You have everything from %1&apos;s session.</source>
         <translation>%1のセッションの内容がすべて届いています。</translation>
     </message>
@@ -39354,6 +39402,10 @@ Are you sure?</source>
     <message>
         <source>Another Portal on this PC is already getting this world.</source>
         <translation>このPCの別のPortalが、すでにこのワールドを取り戻しています。</translation>
+    </message>
+    <message>
+        <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>最新のセーブデータを読み取れませんでした。Portalは引き続き試します。</translation>
     </message>
     <message>
         <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
@@ -54773,6 +54825,34 @@ Are you sure?</source>
     <message>
         <source>Connect</source>
         <translation>連携</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>停止して削除</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>%1の取り戻しを停止しますか？</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.</source>
+        <translation>Google Driveには%1のセーブデータもあります。どちらも%2までGoogle Driveに残り、それまでは取り戻せます。</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both saves stay there until %1, and you can get them back until then.</source>
+        <translation>Google Driveには以前のセーブデータもあります。どちらも%1までGoogle Driveに残り、それまでは取り戻せます。</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>唯一のコピーを削除しますか？</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>これは%1の唯一の完全なコピーで、このPCにあります。削除すると、Portalはワールドを取り戻せなくなります。</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>

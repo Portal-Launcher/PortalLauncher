@@ -9447,6 +9447,10 @@ Are you sure?</source>
 <context>
     <name>EndedWorldRow</name>
     <message>
+        <source>A complete copy of this world is still on this PC.</source>
+        <translation>Полная копия этого мира всё ещё есть на этом ПК.</translation>
+    </message>
+    <message>
         <source>Getting it back. %1 left.</source>
         <translation>Возвращаем. Осталось: %1.</translation>
     </message>
@@ -9471,12 +9475,40 @@ Are you sure?</source>
         <translation>Он останется на Google Drive, пока вы его не вернёте.</translation>
     </message>
     <message>
+        <source>Google Drive also has the save from %1.</source>
+        <translation>На Google Drive есть и сохранение за %1.</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save.</source>
+        <translation>На Google Drive есть и более старое сохранение.</translation>
+    </message>
+    <message>
+        <source>You have the save from %1.</source>
+        <translation>У вас есть сохранение за %1.</translation>
+    </message>
+    <message>
+        <source>You have an older save of it.</source>
+        <translation>У вас есть более старое сохранение.</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>Вернуть предыдущее сохранение</translation>
+    </message>
+    <message>
+        <source>Get the save of %1 from before the newest one</source>
+        <translation>Вернуть предпоследнее сохранение мира «%1»</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Остановить</translation>
     </message>
     <message>
         <source>Get it back</source>
         <translation>Вернуть</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>Убрать из этого списка</translation>
     </message>
     <message>
         <source>Stop getting %1 back</source>
@@ -9487,12 +9519,20 @@ Are you sure?</source>
         <translation>Вернуть «%1»</translation>
     </message>
     <message>
+        <source>Remove %1 from this list</source>
+        <translation>Убрать «%1» из этого списка</translation>
+    </message>
+    <message>
         <source>Delete now</source>
         <translation>Удалить сейчас</translation>
     </message>
     <message>
         <source>Delete %1 from Google Drive now</source>
         <translation>Удалить «%1» с Google Drive сейчас</translation>
+    </message>
+    <message>
+        <source>Delete %1 now</source>
+        <translation>Удалить «%1» сейчас</translation>
     </message>
 </context>
 <context>
@@ -37285,6 +37325,14 @@ Are you sure?</source>
         <translation>Более новых сохранений на Google Drive больше нет.</translation>
     </message>
     <message>
+        <source>It&apos;s the save from %1. The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>Это сохранение за %1. Самое новое прочитать не удалось, Portal продолжает попытки.</translation>
+    </message>
+    <message>
+        <source>The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>Самое новое сохранение прочитать не удалось, Portal продолжает попытки.</translation>
+    </message>
+    <message>
         <source>You have everything from %1&apos;s session.</source>
         <translation>У вас есть всё из сеанса %1.</translation>
     </message>
@@ -39918,6 +39966,10 @@ Are you sure?</source>
     <message>
         <source>Another Portal on this PC is already getting this world.</source>
         <translation>Другой Portal на этом ПК уже возвращает этот мир.</translation>
+    </message>
+    <message>
+        <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>Не удалось прочитать самое новое сохранение. Portal продолжает попытки.</translation>
     </message>
     <message>
         <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
@@ -55529,6 +55581,34 @@ Are you sure?</source>
     <message>
         <source>Connect</source>
         <translation>Подключить</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>Остановить и удалить</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>Прекратить возврат «%1»?</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.</source>
+        <translation>На Google Drive есть и сохранение за %1. Оба останутся там до %2, и до этого дня их можно вернуть.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both saves stay there until %1, and you can get them back until then.</source>
+        <translation>На Google Drive есть и более старое сохранение. Оба останутся там до %1, и до этого дня их можно вернуть.</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>Удалить единственную копию?</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>Это единственная полная копия мира «%1», и она на этом ПК. Если её удалить, Portal не сможет вернуть мир.</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>

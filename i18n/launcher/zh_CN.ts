@@ -9385,6 +9385,10 @@ Are you sure?</source>
 <context>
     <name>EndedWorldRow</name>
     <message>
+        <source>A complete copy of this world is still on this PC.</source>
+        <translation>这台电脑上仍有这个世界的完整副本。</translation>
+    </message>
+    <message>
         <source>Getting it back. %1 left.</source>
         <translation>正在取回。剩余 %1。</translation>
     </message>
@@ -9409,12 +9413,40 @@ Are you sure?</source>
         <translation>在你取回之前，它会一直保留在 Google Drive 中。</translation>
     </message>
     <message>
+        <source>Google Drive also has the save from %1.</source>
+        <translation>Google Drive 中还有 %1 的存档。</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save.</source>
+        <translation>Google Drive 中还有一个较早的存档。</translation>
+    </message>
+    <message>
+        <source>You have the save from %1.</source>
+        <translation>你有 %1 的存档。</translation>
+    </message>
+    <message>
+        <source>You have an older save of it.</source>
+        <translation>你有一个较早的存档。</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>取回前一个存档</translation>
+    </message>
+    <message>
+        <source>Get the save of %1 from before the newest one</source>
+        <translation>取回“%1”最新存档之前的一个存档</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
         <source>Get it back</source>
         <translation>取回</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>从此列表中移除</translation>
     </message>
     <message>
         <source>Stop getting %1 back</source>
@@ -9425,12 +9457,20 @@ Are you sure?</source>
         <translation>取回“%1”</translation>
     </message>
     <message>
+        <source>Remove %1 from this list</source>
+        <translation>从此列表中移除“%1”</translation>
+    </message>
+    <message>
         <source>Delete now</source>
         <translation>立即删除</translation>
     </message>
     <message>
         <source>Delete %1 from Google Drive now</source>
         <translation>立即从 Google Drive 删除“%1”</translation>
+    </message>
+    <message>
+        <source>Delete %1 now</source>
+        <translation>立即删除“%1”</translation>
     </message>
 </context>
 <context>
@@ -36766,6 +36806,14 @@ Are you sure?</source>
         <translation>Google Drive 中已没有更新的存档。</translation>
     </message>
     <message>
+        <source>It&apos;s the save from %1. The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>这是 %1 的存档。最新的存档无法读取，Portal 会继续尝试。</translation>
+    </message>
+    <message>
+        <source>The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>最新的存档无法读取，Portal 会继续尝试。</translation>
+    </message>
+    <message>
         <source>You have everything from %1&apos;s session.</source>
         <translation>你已获得 %1 那次游玩的全部内容。</translation>
     </message>
@@ -39353,6 +39401,10 @@ Are you sure?</source>
     <message>
         <source>Another Portal on this PC is already getting this world.</source>
         <translation>这台电脑上的另一个 Portal 已在取回这个世界。</translation>
+    </message>
+    <message>
+        <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>无法读取最新的存档。Portal 会继续尝试。</translation>
     </message>
     <message>
         <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
@@ -54772,6 +54824,34 @@ Are you sure?</source>
     <message>
         <source>Connect</source>
         <translation>连接</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>停止并删除</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>要停止取回“%1”吗？</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.</source>
+        <translation>Google Drive 中还有 %1 的存档。两个存档都会保留到 %2，在此之前你可以取回它们。</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both saves stay there until %1, and you can get them back until then.</source>
+        <translation>Google Drive 中还有一个较早的存档。两个存档都会保留到 %1，在此之前你可以取回它们。</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>要删除唯一的副本吗？</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>这是“%1”唯一的完整副本，就在这台电脑上。删除后，Portal 将无法取回这个世界。</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>

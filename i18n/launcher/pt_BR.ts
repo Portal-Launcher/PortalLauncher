@@ -9416,6 +9416,10 @@ Você tem certeza?</numerusform>
 <context>
     <name>EndedWorldRow</name>
     <message>
+        <source>A complete copy of this world is still on this PC.</source>
+        <translation>Ainda há uma cópia completa deste mundo neste PC.</translation>
+    </message>
+    <message>
         <source>Getting it back. %1 left.</source>
         <translation>Recuperando. Faltam %1.</translation>
     </message>
@@ -9440,12 +9444,40 @@ Você tem certeza?</numerusform>
         <translation>Ele fica no Google Drive até você tê-lo de volta.</translation>
     </message>
     <message>
+        <source>Google Drive also has the save from %1.</source>
+        <translation>O Google Drive também tem o save de %1.</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save.</source>
+        <translation>O Google Drive também tem um save mais antigo.</translation>
+    </message>
+    <message>
+        <source>You have the save from %1.</source>
+        <translation>Você tem o save de %1.</translation>
+    </message>
+    <message>
+        <source>You have an older save of it.</source>
+        <translation>Você tem um save mais antigo dele.</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>Recuperar o save anterior</translation>
+    </message>
+    <message>
+        <source>Get the save of %1 from before the newest one</source>
+        <translation>Recuperar o save de %1 anterior ao mais recente</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Parar</translation>
     </message>
     <message>
         <source>Get it back</source>
         <translation>Recuperar</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>Remover desta lista</translation>
     </message>
     <message>
         <source>Stop getting %1 back</source>
@@ -9456,12 +9488,20 @@ Você tem certeza?</numerusform>
         <translation>Recuperar %1</translation>
     </message>
     <message>
+        <source>Remove %1 from this list</source>
+        <translation>Remover %1 desta lista</translation>
+    </message>
+    <message>
         <source>Delete now</source>
         <translation>Excluir agora</translation>
     </message>
     <message>
         <source>Delete %1 from Google Drive now</source>
         <translation>Excluir %1 do Google Drive agora</translation>
+    </message>
+    <message>
+        <source>Delete %1 now</source>
+        <translation>Excluir %1 agora</translation>
     </message>
 </context>
 <context>
@@ -37026,6 +37066,14 @@ Tem certeza?</translation>
         <translation>O Google Drive não tem mais os saves mais recentes.</translation>
     </message>
     <message>
+        <source>It&apos;s the save from %1. The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>É o save de %1. Não foi possível ler o mais recente, e o Portal continua tentando.</translation>
+    </message>
+    <message>
+        <source>The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>Não foi possível ler o save mais recente, e o Portal continua tentando.</translation>
+    </message>
+    <message>
         <source>You have everything from %1&apos;s session.</source>
         <translation>Você tem tudo da sessão de %1.</translation>
     </message>
@@ -39636,6 +39684,10 @@ Tem certeza?</translation>
     <message>
         <source>Another Portal on this PC is already getting this world.</source>
         <translation>Outro Portal neste PC já está recuperando este mundo.</translation>
+    </message>
+    <message>
+        <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>Não foi possível ler o save mais recente. O Portal continua tentando.</translation>
     </message>
     <message>
         <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
@@ -55151,6 +55203,34 @@ Tem certeza?</numerusform>
     <message>
         <source>Connect</source>
         <translation>Conectar</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>Parar e excluir</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>Parar de recuperar %1?</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.</source>
+        <translation>O Google Drive também tem o save de %1. Os dois ficam lá até %2, e até então você pode recuperá-los.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both saves stay there until %1, and you can get them back until then.</source>
+        <translation>O Google Drive também tem um save mais antigo. Os dois ficam lá até %1, e até então você pode recuperá-los.</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>Excluir a única cópia?</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>Esta é a única cópia completa de %1, e está neste PC. Depois de excluída, o Portal não consegue mais recuperar o mundo.</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>

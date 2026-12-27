@@ -9385,6 +9385,10 @@ Are you sure?</source>
 <context>
     <name>EndedWorldRow</name>
     <message>
+        <source>A complete copy of this world is still on this PC.</source>
+        <translation>이 세계의 온전한 사본이 아직 이 PC에 있어요.</translation>
+    </message>
+    <message>
         <source>Getting it back. %1 left.</source>
         <translation>되찾는 중이에요. %1 남았어요.</translation>
     </message>
@@ -9409,12 +9413,40 @@ Are you sure?</source>
         <translation>되찾을 때까지 Google Drive에 남아 있어요.</translation>
     </message>
     <message>
+        <source>Google Drive also has the save from %1.</source>
+        <translation>Google Drive에 %1의 저장본도 있어요.</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save.</source>
+        <translation>Google Drive에 이전 저장본도 있어요.</translation>
+    </message>
+    <message>
+        <source>You have the save from %1.</source>
+        <translation>%1의 저장본이 있어요.</translation>
+    </message>
+    <message>
+        <source>You have an older save of it.</source>
+        <translation>이전 저장본이 있어요.</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>그 전 저장본 되찾기</translation>
+    </message>
+    <message>
+        <source>Get the save of %1 from before the newest one</source>
+        <translation>%1의 최신 바로 전 저장본 되찾기</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>중지</translation>
     </message>
     <message>
         <source>Get it back</source>
         <translation>되찾기</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>이 목록에서 제거</translation>
     </message>
     <message>
         <source>Stop getting %1 back</source>
@@ -9425,12 +9457,20 @@ Are you sure?</source>
         <translation>%1 되찾기</translation>
     </message>
     <message>
+        <source>Remove %1 from this list</source>
+        <translation>이 목록에서 %1 제거</translation>
+    </message>
+    <message>
         <source>Delete now</source>
         <translation>지금 삭제</translation>
     </message>
     <message>
         <source>Delete %1 from Google Drive now</source>
         <translation>%1을(를) 지금 Google Drive에서 삭제</translation>
+    </message>
+    <message>
+        <source>Delete %1 now</source>
+        <translation>%1 지금 삭제</translation>
     </message>
 </context>
 <context>
@@ -36767,6 +36807,14 @@ Are you sure?</source>
         <translation>더 새로운 저장본은 이제 Google Drive에 없어요.</translation>
     </message>
     <message>
+        <source>It&apos;s the save from %1. The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>%1의 저장본이에요. 최신 저장본은 읽지 못했고, Portal이 계속 시도해요.</translation>
+    </message>
+    <message>
+        <source>The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>최신 저장본은 읽지 못했고, Portal이 계속 시도해요.</translation>
+    </message>
+    <message>
         <source>You have everything from %1&apos;s session.</source>
         <translation>%1 님의 세션 내용을 모두 받았어요.</translation>
     </message>
@@ -39354,6 +39402,10 @@ Are you sure?</source>
     <message>
         <source>Another Portal on this PC is already getting this world.</source>
         <translation>이 PC의 다른 Portal이 이미 이 세계를 되찾고 있어요.</translation>
+    </message>
+    <message>
+        <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>최신 저장본을 읽지 못했어요. Portal이 계속 시도해요.</translation>
     </message>
     <message>
         <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
@@ -54773,6 +54825,34 @@ Are you sure?</source>
     <message>
         <source>Connect</source>
         <translation>연결</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>중지하고 삭제</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>%1 되찾기를 중지할까요?</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.</source>
+        <translation>Google Drive에 %1의 저장본도 있어요. 두 저장본 모두 %2까지 남아 있고, 그때까지 되찾을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both saves stay there until %1, and you can get them back until then.</source>
+        <translation>Google Drive에 이전 저장본도 있어요. 두 저장본 모두 %1까지 남아 있고, 그때까지 되찾을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>하나뿐인 사본을 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>%1의 온전한 사본은 이것뿐이고, 이 PC에 있어요. 삭제하면 Portal이 이 세계를 되찾을 수 없어요.</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>
