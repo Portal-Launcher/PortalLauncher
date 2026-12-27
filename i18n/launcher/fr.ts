@@ -60095,6 +60095,17 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Updates::PackChangeTask</name>
+    <message>
+        <source>%1 was changed while the new version was being prepared, so nothing was changed. Try again.</source>
+        <translation>%1 a changé pendant la préparation de la nouvelle version, rien n’a donc été modifié. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Undo the newer update first.</source>
+        <translation>Annulez d’abord la mise à jour la plus récente.</translation>
+    </message>
+</context>
+<context>
     <name>VanillaCreationTask</name>
     <message>
         <source>Creating instance from version %1</source>
