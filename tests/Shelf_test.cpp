@@ -692,7 +692,7 @@ class ShelfTest : public QObject {
         QTest::qWait(1000);
         QCOMPARE(google.of("ann", "pack").size(), 1);
         QCOMPARE(ann.shelf->wanted().size(), 1);
-        QCOMPARE(ann.shelf->wanted().constFirst().wish, wish);
+        QVERIFY(ann.shelf->wanted().constFirst().wish == wish);
         QCOMPARE(ann.shelf->lying().constFirst().saves.constFirst().mark, save.mark);
         // Stopped after its day it doesn't go at once.
         ann.shelf->want(kWorld, {}, kDay);
@@ -760,24 +760,24 @@ class ShelfTest : public QObject {
         const QStringList places{ lying.saves.constFirst().place };
         // Google is down.
         google.down = true;
-        QCOMPARE(ann.misses(second, places, true), std::optional(Shelf::Miss::Later));
+        QVERIFY(ann.misses(second, places, true) == Shelf::Miss::Later);
         google.down = false;
         // It came, and it isn't what was put there.
         bend(google, "ann");
-        QCOMPARE(ann.misses(second, places, true), std::optional(Shelf::Miss::Broken));
+        QVERIFY(ann.misses(second, places, true) == Shelf::Miss::Broken);
         bend(google, "ann");
         QCOMPARE(ann.shelf->lying().constFirst().saves.size(), 2);
         // Its link was switched off. The account it lies in still opens it, and without that nobody can say that it is gone.
         for (auto& [id, file] : google.files)
             file.shared = false;
-        QCOMPARE(ann.misses(second, places, false), std::optional(Shelf::Miss::Shut));
+        QVERIFY(ann.misses(second, places, false) == Shelf::Miss::Shut);
         QCOMPARE(ann.shelf->lying().constFirst().saves.size(), 2);
-        QCOMPARE(ann.misses(second, places, true), std::nullopt);
+        QVERIFY(!ann.misses(second, places, true));
         // Now it is gone, and it is known that there was a newer one.
         auto covers = google.of("ann", "cover");
         QCOMPARE(covers.size(), 2);
         google.files.erase(covers.at(covers.at(0).order > covers.at(1).order ? 0 : 1).id);
-        QCOMPARE(ann.misses(second, places, true), std::optional(Shelf::Miss::Gone));
+        QVERIFY(ann.misses(second, places, true) == Shelf::Miss::Gone);
         lying = ann.shelf->lying().constFirst();
         QCOMPARE(lying.saves.size(), 1);
         QCOMPARE(lying.saves.constFirst().mark, first.mark);
