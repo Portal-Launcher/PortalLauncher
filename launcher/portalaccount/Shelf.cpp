@@ -336,13 +336,18 @@ void Shelf::write(const QString& world)
     write(world, m_drive->accountId());
 }
 
+// The account is part of the name, and says nothing about it.
+QString Shelf::noteOf(const QString& world, const QString& account) const
+{
+    return m_notes + QLatin1Char('/') + world + QLatin1Char('.') + hex(QCryptographicHash::hash(account.toUtf8(), QCryptographicHash::Sha256).first(6)) + QStringLiteral(".shelf");
+}
+
 void Shelf::write(const QString& world, const QString& account)
 {
     const Book now = of(world).books.value(account);
     if (now.account.isEmpty())
         return;
-    // The account is part of the name, and says nothing about it.
-    const QString path = m_notes + QLatin1Char('/') + world + QLatin1Char('.') + hex(QCryptographicHash::hash(now.account.toUtf8(), QCryptographicHash::Sha256).first(6)) + QStringLiteral(".shelf");
+    const QString path = noteOf(world, now.account);
     if (now.empty())
         of(world).books.remove(now.account);
     m_pool.start([path, now] {
@@ -1378,9 +1383,37 @@ void Shelf::settleDay(const QString& world, qint64 said)
     // On its way to this PC right now, it isn't pulled away underneath.
     if (getting(world))
         return finish(Is::Nothing, kHour / 6);
-    throwAway(now);
-    write(world);
-    sweep(world);
+    // Another Portal on this PC may have been asked for it since this one read the note. Behind whatever is still being
+    // written of it.
+    struct Out {
+        bool held = false;
+        Wish wish;
+    };
+    work(
+        m_run->ctx,
+        [path = noteOf(world, now.account)] {
+            Out out;
+            KeptFile::State state = KeptFile::State::NotRead;
+            if (const auto bytes = KeptFile::bytesOf(path, &state))
+                out.wish = Book::read(QJsonDocument::fromJson(*bytes).object()).wish;
+            out.held = state == KeptFile::State::Unreadable;
+            return out;
+        },
+        [this, world](const Out& out) {
+            const Book* there = bookNow(world);
+            if (!there || there->ends == 0 || !there->wish.isEmpty())
+                return finish(Is::Nothing, 0);
+            if (out.held || getting(world))
+                return finish(Is::Nothing, kHour / 6);
+            Book& now = book(world);
+            if (!out.wish.isEmpty()) {
+                now.wish = out.wish;
+                return finish(Is::Nothing, 0);
+            }
+            throwAway(now);
+            write(world);
+            sweep(world);
+        });
 }
 
 void Shelf::sweep(const QString& world)

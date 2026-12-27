@@ -339,6 +339,7 @@ class Shelf : public QObject {
     Lying lie(const QString& id, const World& world) const;
     void askDay(const QString& world);
     void settleDay(const QString& world, qint64 said);
+    QString noteOf(const QString& world, const QString& account) const;
     // Which of these Google really has no more. Each is its ID and what else its link takes.
     void whichAreGone(QList<std::pair<QString, QString>> files, QStringList gone, const std::function<void(const QStringList&)>& then);
     void noteGone(const QString& world, const std::function<bool(const Covered&)>& which);

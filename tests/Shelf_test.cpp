@@ -703,6 +703,26 @@ class ShelfTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(google.of("ann", "pack").isEmpty() && ann.shelf->lying().isEmpty(), kWait);
     }
 
+    // Another Portal with the same notes was asked for it, and this one hears of it before it deletes anything.
+    void anotherLauncherWantsIt()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        Kept save;
+        ended(ann, save, nowMs() + 5000);
+        QVERIFY(!QTest::currentTestFailed());
+        // Its day is written down by now.
+        QTest::qWait(1000);
+        Shelf other(ann.drive.get());
+        other.open(ann.dir.path() + "/notes", "ann1");
+        QTRY_COMPARE_WITH_TIMEOUT(other.lying().size(), 1, kWait);
+        other.want(kWorld, { "pack", "once" });
+        QTest::qWait(7000);
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        QCOMPARE(ann.shelf->wanted().size(), 1);
+        other.stop();
+    }
+
     // They have it, and its day is over.
     void itGoesOnceTheyHaveIt()
     {
