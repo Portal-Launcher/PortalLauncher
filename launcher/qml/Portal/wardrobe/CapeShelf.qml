@@ -44,7 +44,7 @@ Item {
         y: 8
         width: parent.width
         visible: shelf.many
-        placeholderText: qsTr("Find among %1 capes").arg(shelf.capes.length)
+        placeholderText: qsTr("Filter capes")
         onTextChanged: grid.currentIndex = 0
         Keys.onDownPressed: grid.forceActiveFocus()
         Keys.onReturnPressed: {

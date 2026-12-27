@@ -275,7 +275,7 @@ Item {
         ProfileSection {
             title: qsTr("Skins")
             // Yours are kept, worn and edited in the Wardrobe.
-            action: place.mineToChange ? qsTr("Open the Wardrobe") : ""
+            action: place.mineToChange ? qsTr("Open the wardrobe") : ""
             onActed: place.page.navigate("wardrobe", {})
 
             Flow {
