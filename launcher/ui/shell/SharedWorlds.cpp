@@ -11,6 +11,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
+#include "DateText.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "JoinMods.h"
@@ -154,6 +155,10 @@ SharedWorlds::SharedWorlds(Window* window, Library* library, App* app) : QObject
         emit differs(world, rulesOnly);
     });
     connect(keeper, &Keeper::news, this, &SharedWorlds::news);
+    connect(this, &SharedWorlds::told, this, [this](const QString& id) {
+        if (m_making && id == m_asking)
+            askNext();
+    });
     if (keeper->drive())
         connect(keeper->drive(), &PortalAccount::GoogleDrive::changed, this, &SharedWorlds::followDrive);
     if (NoticeCentre* centre = NoticeCentre::get()) {
@@ -166,6 +171,14 @@ SharedWorlds::SharedWorlds(Window* window, Library* library, App* app) : QObject
                 this->play(action.mid(play.size()));
             else if (action.startsWith(show))
                 emit showWanted(action.mid(show.size()));
+        });
+    }
+    if (const Activity* activity = window->activity()) {
+        connect(activity, &Activity::stoppingChanged, this, [this, activity] {
+            if (!activity->stopping())
+                return;
+            m_quitting = true;
+            follow();
         });
     }
     follow();
@@ -188,6 +201,11 @@ bool SharedWorlds::driveOffered()
         return false;
     const PortalAccount::GoogleDrive* drive = Keeper::get()->drive();
     return drive && (Keeper::get()->available() || drive->state() != PortalAccount::GoogleDrive::State::None);
+}
+
+bool SharedWorlds::anyEnded()
+{
+    return Service::available() && !Keeper::get()->resting().isEmpty();
 }
 
 bool SharedWorlds::isOut(const QString& instanceId, const QString& folder)
@@ -215,7 +233,8 @@ void SharedWorlds::followDrive()
 {
     if (!m_lab.isEmpty())
         return;
-    QVariantMap now{ { str("offered"), false }, { str("state"), str("none") }, { str("address"), QString() }, { str("problem"), QString() }, { str("worlds"), 0 }, { str("bytes"), 0.0 }, { str("leaving"), false } };
+    QVariantMap now{ { str("offered"), false }, { str("state"), str("none") }, { str("address"), QString() }, { str("problem"), QString() }, { str("worlds"), 0 }, { str("bytes"), 0.0 }, { str("leaving"), false },
+                     { str("resting"), QVariantList() }, { str("only"), QVariantList() }, { str("uploading"), QStringList() } };
     if (const PortalAccount::GoogleDrive* drive = Keeper::get()->drive()) {
         using State = PortalAccount::GoogleDrive::State;
         const State state = drive->state();
@@ -227,6 +246,40 @@ void SharedWorlds::followDrive()
         now.insert(str("worlds"), shelved.worlds);
         now.insert(str("bytes"), static_cast<double>(shelved.bytes));
         now.insert(str("leaving"), m_leavingDrive);
+        QStringList uploading;
+        for (const Keeper::Shown& one : Keeper::get()->worlds()) {
+            if (one.shelf.is == PortalAccount::Shelf::Is::Going)
+                uploading.append(one.world.name);
+        }
+        now.insert(str("uploading"), uploading);
+        QVariantList resting;
+        for (const Keeper::Rest& one : Keeper::get()->resting()) {
+            QVariantMap game = one.game.toVariantMap();
+            game.insert(str("loaderName"), PortalAccount::loaderTitle(PortalAccount::Game::read(one.game).loader));
+            resting.append(QVariantMap{ { str("id"), one.id },
+                                        { str("name"), one.name },
+                                        { str("game"), game },
+                                        { str("until"), static_cast<double>(one.until) },
+                                        { str("bytes"), static_cast<double>(one.bytes) },
+                                        { str("address"), one.address },
+                                        { str("connected"), one.connected },
+                                        { str("getting"), one.getting },
+                                        { str("wanted"), one.wanted },
+                                        { str("older"), static_cast<double>(one.olderAt) },
+                                        { str("before"), static_cast<double>(one.before) },
+                                        { str("offered"), one.offered },
+                                        { str("have"), static_cast<double>(one.have) },
+                                        { str("empty"), one.empty },
+                                        { str("here"), one.here },
+                                        { str("progress"), one.progress },
+                                        { str("left"), timeLeft(one.secondsLeft) },
+                                        { str("problem"), one.problem } });
+        }
+        now.insert(str("resting"), resting);
+        QVariantList only;
+        for (const Keeper::OnlyThere& one : Keeper::get()->onlyInDrive())
+            only.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.name }, { str("bytes"), static_cast<double>(one.bytes) } });
+        now.insert(str("only"), only);
     }
     if (now == m_drive)
         return;
@@ -257,6 +310,95 @@ void SharedWorlds::leaveDrive(bool files)
         self->followDrive();
         emit self->driveLeft(gone);
     });
+}
+
+std::optional<Keeper::Rest> SharedWorlds::restOf(const QString& id) const
+{
+    if (!Service::available())
+        return std::nullopt;
+    const auto all = Keeper::get()->resting();
+    const auto it = std::find_if(all.cbegin(), all.cend(), [&](const Keeper::Rest& one) { return one.id == id; });
+    return it == all.cend() ? std::nullopt : std::optional(*it);
+}
+
+void SharedWorlds::getFirst()
+{
+    const auto only = Keeper::get()->onlyInDrive();
+    Keeper::get()->forgetOnlyInDrive();
+    m_toAsk.clear();
+    m_asking.clear();
+    for (const Keeper::OnlyThere& one : only) {
+        const auto world = Keeper::get()->world(one.id);
+        const auto rest = restOf(one.id);
+        const bool asks = rest ? rest->instanceId.isEmpty() : world && world->card.is == WorldCard::Is::NoPlace;
+        if (asks)
+            m_toAsk.append(one.id);
+        else if (rest)
+            getBack(one.id);
+        else
+            Keeper::get()->getWhole(one.id);
+    }
+    followDrive();
+    askNext();
+}
+
+// One question after the other.
+void SharedWorlds::askNext()
+{
+    m_making = false;
+    m_asking.clear();
+    while (!m_toAsk.isEmpty()) {
+        const QString id = m_toAsk.takeFirst();
+        const auto rest = restOf(id);
+        const auto world = Keeper::get()->world(id);
+        if (!rest && !world)
+            continue;
+        m_asking = id;
+        return askPlace(id, rest ? rest->game.toVariantMap() : world->world.game.json().toVariantMap());
+    }
+}
+
+std::function<void()> SharedWorlds::passer(const QString& id)
+{
+    return [self = QPointer<SharedWorlds>(this), id] {
+        if (self && self->m_making && id == self->m_asking)
+            self->askNext();
+    };
+}
+
+void SharedWorlds::placeAnswered(const QString& id, bool making)
+{
+    if (id != m_asking || m_asking.isEmpty())
+        return;
+    if (making)
+        m_making = true;
+    else if (!m_making)
+        askNext();
+}
+
+void SharedWorlds::getBack(const QString& id)
+{
+    const auto rest = restOf(id);
+    if (!rest)
+        return;
+    if (rest->instanceId.isEmpty())
+        return askPlace(id, rest->game.toVariantMap());
+    Keeper::get()->getBack(id, rest->instanceId, teller(id, str("back")));
+}
+
+void SharedWorlds::getBefore(const QString& id)
+{
+    Keeper::get()->getBefore(id);
+}
+
+void SharedWorlds::stopBack(const QString& id)
+{
+    Keeper::get()->stopBack(id);
+}
+
+void SharedWorlds::dropRest(const QString& id)
+{
+    Keeper::get()->dropRest(id);
 }
 
 void SharedWorlds::follow()
@@ -331,15 +473,38 @@ void SharedWorlds::followWork(const QList<Keeper::Shown>& all)
             hooks.cancel = [id = one.world.id] { Keeper::get()->stopGiving(id); };
             row("give", one, tr("Sending %1 to %2").arg(one.world.name, listOf(one.givingTo)), timeLeft(one.givingLeft), one.givingProgress, std::move(hooks));
         }
-        // Going on by itself the next time Portal is open, so it can be cut off without losing anything.
-        if (one.shelf.is == PortalAccount::Shelf::Is::Going)
+        // Going on by itself the next time Portal is open, so nobody who quits has to wait for it.
+        if (!m_quitting && one.shelf.is == PortalAccount::Shelf::Is::Going)
             row("shelf", one, tr("Uploading %1 to your Google Drive").arg(one.world.name), timeLeft(one.shelf.secondsLeft), one.shelf.progress, {});
+    }
+    const auto resting = Keeper::get()->resting();
+    for (const Keeper::Rest& one : resting) {
+        // Like an upload it goes on by itself the next time. Stopped with everything else, it wouldn't.
+        if (!one.getting || m_quitting)
+            continue;
+        const QString key = str("back") + one.id;
+        QString at = m_rows.take(key).at;
+        if (at.isEmpty()) {
+            Activity::Hooks hooks;
+            hooks.cancel = [this, id = one.id] {
+                const auto rest = restOf(id);
+                if (rest && (rest->before != 0 || rest->here))
+                    emit restStopWanted(id);
+                else
+                    Keeper::get()->stopBack(id);
+            };
+            at = activity->add(str("world"), tr("Getting %1 back from Google Drive").arg(one.name), one.instanceId, std::move(hooks));
+        }
+        rows.insert(key, { at, one.progress, one.id });
+        activity->setDetail(at, one.problem.isEmpty() ? timeLeft(one.secondsLeft) : one.problem);
+        activity->setProgress(at, one.progress);
     }
     // What is left of the old ones is over. It only gets a tick when it got there: a friend can also have gone offline in
     // the middle of it.
     for (auto it = m_rows.cbegin(); it != m_rows.cend(); ++it) {
         const auto now = Keeper::get()->world(it->world);
         const bool there = it.key().startsWith(QLatin1String("give"))    ? it->progress > 0.999
+                           : it.key().startsWith(QLatin1String("back"))  ? m_cameBack.contains(it->world)
                            : it.key().startsWith(QLatin1String("shelf")) ? now && now->shelf.is == PortalAccount::Shelf::Is::Nothing && it->progress > 0.9
                                                                          : now && now->problem.isEmpty();
         if (there)
@@ -348,6 +513,7 @@ void SharedWorlds::followWork(const QList<Keeper::Shown>& all)
             activity->drop(it->at);
     }
     m_rows = rows;
+    m_cameBack.clear();
 }
 
 QString SharedWorlds::nameOf(const QString& id) const
@@ -417,6 +583,7 @@ QVariantMap SharedWorlds::mapOf(const Keeper::Shown& one) const
                                                                                 : "") },
         { str("shelfLeft"), timeLeft(one.shelf.secondsLeft) },
         { str("shelved"), one.shelved },
+        { str("inMyDrive"), one.inDrive },
         { str("shelfless"), one.shelfless },
         { str("aside"), aside },
         { str("progress"), one.progress },
@@ -565,13 +732,26 @@ void SharedWorlds::play(const QString& id)
         return;
     }
     if (one->card.is == WorldCard::Is::NoPlace) {
-        QVariantMap game = one->world.game.json().toVariantMap();
-        QVariantList places = Together::of(m_window)->choices(game);
-        places.removeIf([](const QVariant& one) { return isTest(one.toMap().value(str("instanceId")).toString()); });
-        emit placeWanted(id, places);
+        askPlace(id, one->world.game.json().toVariantMap());
         return;
     }
     Keeper::get()->play(id);
+}
+
+void SharedWorlds::askPlace(const QString& id, const QVariantMap& game)
+{
+    QVariantList places;
+    if (!game.value(str("minecraft")).toString().isEmpty()) {
+        places = Together::of(m_window)->choices(game);
+    } else {
+        // Nobody remembers what it ran, so any of them can be the right one.
+        for (const auto& one : Keeper::get()->instances()) {
+            if (const InstanceItem* item = m_library->itemFor(one))
+                places.append(QVariantMap{ { str("instanceId"), one }, { str("name"), item->name() }, { str("loader"), item->loader() }, { str("fit"), QString() } });
+        }
+    }
+    places.removeIf([](const QVariant& one) { return isTest(one.toMap().value(str("instanceId")).toString()); });
+    emit placeWanted(id, places);
 }
 
 void SharedWorlds::playUnseen(const QString& id)
@@ -597,6 +777,9 @@ void SharedWorlds::setPlace(const QString& id, const QString& instanceId)
         emit told(id, str("place"), tr("This instance is a test version of a pack. Worlds you share with friends belong in the pack itself."));
         return;
     }
+    // One that ended has no place of its own any more: it goes among the player's own worlds there.
+    if (!Keeper::get()->world(id) && restOf(id))
+        return Keeper::get()->getBack(id, instanceId, teller(id, str("back")));
     Keeper::get()->setPlace(id, instanceId, teller(id, str("place")));
 }
 
@@ -609,6 +792,25 @@ void SharedWorlds::getMods(const QString& id)
 void SharedWorlds::makePlace(const QString& id)
 {
     const auto one = Keeper::get()->world(id);
+    if (const auto rest = restOf(id); !one && rest) {
+        JoinMods* mods = JoinMods::of(m_window);
+        const PortalAccount::Game game = PortalAccount::Game::read(rest->game);
+        if (!mods || game.minecraft.isEmpty())
+            return passer(id)();
+        WorldNeeds needs;
+        needs.mods.minecraft = game.minecraft;
+        needs.mods.loader = game.loader;
+        needs.mods.loaderVersion = game.loaderVersion;
+        JoinMods::Way way;
+        way.friendId = str("world:") + id;
+        way.worldName = rest->name;
+        way.go = [this, id](const QString& instanceId) { Keeper::get()->getBack(id, instanceId, teller(id, str("back"))); };
+        way.back = passer(id);
+        // It was said already that one is made, so it isn't asked a second time.
+        way.asks = [mods](bool) { QMetaObject::invokeMethod(mods, &JoinMods::get, Qt::QueuedConnection); };
+        mods->look(way, needs.mods);
+        return;
+    }
     if (!one)
         return;
     // Which mods it has comes with the world itself. Until that is here only the game is known, and the rest is asked
@@ -655,6 +857,7 @@ void SharedWorlds::lookFor(const QString& id, const WorldNeeds& needs, bool make
     if (world.mine() && !make)
         way.anyway = [this, id](const QString&) { playAsIs(id); };
     if (make) {
+        way.back = passer(id);
         // It was said already that one is made, so it isn't asked a second time.
         way.asks = [mods](bool) { QMetaObject::invokeMethod(mods, &JoinMods::get, Qt::QueuedConnection); };
     }
@@ -780,6 +983,20 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
     if (kind == QLatin1String("own")) {
         say("own", detail, Act::See, Weight::Now, tr("Your session in %1 was saved as a separate world").arg(name),
             tr("Your friends had already continued from another session, so yours couldn't be added. It's called \"%1\".").arg(detail), tr("Show me"), str("keep.show:"));
+    } else if (kind == QLatin1String("kept")) {
+        say("kept", now, Act::See, Weight::Quiet, tr("%1 is one of your own worlds now").arg(detail), tr("It's in Singleplayer now."), {}, {});
+    } else if (kind == QLatin1String("back")) {
+        m_cameBack.insert(world);
+        say("back", now, Act::See, Weight::Now, tr("%1 is back on this PC").arg(detail), tr("It's in Singleplayer now."), {}, {});
+    } else if (kind == QLatin1String("older")) {
+        m_cameBack.insert(world);
+        const qint64 at = Keeper::get()->olderFrom(world);
+        say("back", now, Act::See, Weight::Now, tr("An older save of %1 is back on this PC").arg(detail),
+            at > 0 ? tr("It's the save from %1. Google Drive doesn't have the newer ones any more.").arg(DateText::say(QDateTime::fromMSecsSinceEpoch(at), DateText::Style::DayYear)) : tr("Google Drive doesn't have the newer ones any more."), {}, {});
+    } else if (kind == QLatin1String("before")) {
+        const qint64 at = Keeper::get()->olderFrom(world);
+        say("back", now, Act::See, Weight::Now, tr("An older save of %1 is back on this PC").arg(detail),
+            at > 0 ? tr("It's the save from %1. The newest one couldn't be read, and Portal keeps trying.").arg(DateText::say(QDateTime::fromMSecsSinceEpoch(at), DateText::Style::DayYear)) : tr("The newest one couldn't be read, and Portal keeps trying."), {}, {});
     } else if (kind == QLatin1String("arrived")) {
         say("arrived", now, Act::See, Weight::Quiet, tr("%1 is up to date").arg(name), detail.isEmpty() ? QString() : tr("You have everything from %1's session.").arg(detail), {}, {});
     } else if (kind == QLatin1String("handOn")) {
@@ -811,7 +1028,7 @@ void SharedWorlds::lab(const QVariantMap& command)
                              { str("game"), QVariantMap() }, { str("instanceId"), QString() }, { str("instanceName"), QString() }, { str("placeGone"), false }, { str("who"), QString() }, { str("whoId"), QString() },
                              { str("whoUuid"), QString() }, { str("whoIsFriend"), true }, { str("without"), false }, { str("withoutFrom"), 0.0 }, { str("alone"), false }, { str("progress"), -1.0 },
                              { str("left"), QString() }, { str("givingTo"), QString() }, { str("givingProgress"), -1.0 }, { str("givingLeft"), QString() }, { str("problem"), QString() }, { str("gone"), false },
-                             { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
+                             { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("inMyDrive"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
                              { str("damage"), QStringList() }, { str("number"), 1 }, { str("here"), 1 }, { str("lastBy"), QString() }, { str("lastMine"), false }, { str("lastAt"), 0.0 },
                              { str("bytes"), 0.0 }, { str("onlyHere"), false }, { str("picture"), QUrl() }, { str("folder"), QString() }, { str("people"), QVariantList() } };
     for (const QVariant& value : command.value(str("worlds")).toList()) {
@@ -831,7 +1048,8 @@ void SharedWorlds::lab(const QVariantMap& command)
             m_lab.insert(str(list), command.value(str(list)));
     }
     if (command.contains(str("drive"))) {
-        QVariantMap drive{ { str("offered"), true }, { str("state"), str("none") }, { str("address"), QString() }, { str("problem"), QString() }, { str("worlds"), 0 }, { str("bytes"), 0.0 }, { str("leaving"), false } };
+        QVariantMap drive{ { str("offered"), true }, { str("state"), str("none") }, { str("address"), QString() }, { str("problem"), QString() }, { str("worlds"), 0 }, { str("bytes"), 0.0 }, { str("leaving"), false },
+                           { str("resting"), QVariantList() }, { str("only"), QVariantList() }, { str("uploading"), QStringList() } };
         const QVariantMap given = command.value(str("drive")).toMap();
         for (auto it = given.cbegin(); it != given.cend(); ++it)
             drive.insert(it.key(), it.value());

@@ -740,6 +740,12 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <source>Portal closes when these have stopped. Anything unfinished is removed.</source>
         <translation>これらが止まるとPortalは終了します。途中のものは削除されます。</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln worlds are still being saved to Google Drive. If you close now, the rest follows the next time you open Portal.</source>
+        <translation>
+            <numerusform>%Ln個のワールドをまだGoogle Driveに保存しています。今閉じると、残りは次にPortalを開いたときに保存されます。</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Closing now will stop this:</source>
         <translation>今閉じると、次の処理が中断されます：</translation>
@@ -759,6 +765,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     <message>
         <source>Stop them and quit</source>
         <translation>停止して終了</translation>
+    </message>
+    <message>
+        <source>Close anyway</source>
+        <translation>このまま閉じる</translation>
     </message>
 </context>
 <context>
@@ -9294,17 +9304,43 @@ Are you sure?</source>
         <source>Disconnect Google Drive?</source>
         <translation>Google Driveとの連携を解除しますか？</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln worlds aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>%Ln個のワールドがこのPCに揃っていません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal hasn&apos;t deleted anything in Google Drive. Get these worlds first, or leave them there.</source>
+        <translation>PortalはGoogle Driveのものを何も削除していません。先にこれらのワールドを取得するか、そのまま残してください。</translation>
+    </message>
+    <message>
+        <source>You can leave the copies in Google Drive so friends can still get the latest save, or delete them. Portal checks first that every world is on this PC.</source>
+        <translation>Google Driveのコピーは、フレンドが最新のセーブデータを取得できるように残すことも、削除することもできます。削除する前に、すべてのワールドがこのPCにあるかをPortalが確認します。</translation>
+    </message>
     <message>
         <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
         <translation>ワールドはこのPCに残ります。フレンドが受け取れるのは、このPCがオンの間だけです。</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
     </message>
     <message>
         <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
         <translation>Googleが応答しなかったため、まだすべては削除されていません。少し待ってから、もう一度お試しください。</translation>
     </message>
     <message>
-        <source>Your worlds stay on this PC. You can leave the copies in Google Drive so friends can still get the latest save, or delete them.</source>
-        <translation>ワールドはこのPCに残ります。Google Driveのコピーは、フレンドが最新のセーブデータを取得できるように残すことも、削除することもできます。</translation>
+        <source>Checking your worlds, then deleting the copies. This can take a few minutes.</source>
+        <translation>ワールドを確認してから、コピーを削除します。数分かかることがあります。</translation>
+    </message>
+    <message>
+        <source>Leave them there and disconnect</source>
+        <translation>残して連携解除</translation>
+    </message>
+    <message>
+        <source>Get them first</source>
+        <translation>先に取得</translation>
     </message>
     <message>
         <source>Another PC of yours stays connected. To disconnect all of them, remove Portal&apos;s access in your Google account.</source>
@@ -9344,6 +9380,97 @@ Are you sure?</source>
     <message>
         <source>Fit the whole sheet</source>
         <translation>シート全体を表示</translation>
+    </message>
+</context>
+<context>
+    <name>EndedWorldRow</name>
+    <message>
+        <source>A complete copy of this world is still on this PC.</source>
+        <translation>このワールドの完全なコピーがまだこのPCにあります。</translation>
+    </message>
+    <message>
+        <source>Getting it back. %1 left.</source>
+        <translation>取り戻しています。残り%1。</translation>
+    </message>
+    <message>
+        <source>Getting it back</source>
+        <translation>取り戻しています</translation>
+    </message>
+    <message>
+        <source>Still in Google Drive. It&apos;s deleted when %1 is connected again.</source>
+        <translation>まだGoogle Driveにあります。%1を再び連携すると削除されます。</translation>
+    </message>
+    <message>
+        <source>You have the save from %1. The newer ones are gone. In Google Drive until %2, %3</source>
+        <translation>%1のセーブデータがあります。それより新しいものはなくなりました。Google Driveに%2まで、%3</translation>
+    </message>
+    <message>
+        <source>In Google Drive until %1, %2</source>
+        <translation>%1までGoogle Driveにあります（%2）</translation>
+    </message>
+    <message>
+        <source>It stays in Google Drive until you have it back.</source>
+        <translation>取り戻すまでGoogle Driveに残ります。</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1.</source>
+        <translation>Google Driveには%1のセーブデータもあります。</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save.</source>
+        <translation>Google Driveには以前のセーブデータもあります。</translation>
+    </message>
+    <message>
+        <source>You have the save from %1.</source>
+        <translation>%1のセーブデータがあります。</translation>
+    </message>
+    <message>
+        <source>You have an older save of it.</source>
+        <translation>以前のセーブデータがあります。</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>1つ前のセーブデータを取り戻す</translation>
+    </message>
+    <message>
+        <source>Get the save of %1 from before the newest one</source>
+        <translation>%1の最新の1つ前のセーブデータを取り戻す</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Get it back</source>
+        <translation>取り戻す</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>この一覧から削除</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back</source>
+        <translation>%1の取り戻しを停止</translation>
+    </message>
+    <message>
+        <source>Get %1 back</source>
+        <translation>%1を取り戻す</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this list</source>
+        <translation>%1をこの一覧から削除</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>今すぐ削除</translation>
+    </message>
+    <message>
+        <source>Delete %1 from Google Drive now</source>
+        <translation>%1を今すぐGoogle Driveから削除</translation>
+    </message>
+    <message>
+        <source>Delete %1 now</source>
+        <translation>%1を今すぐ削除</translation>
     </message>
 </context>
 <context>
@@ -13053,6 +13180,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>People who open it have to sign in, and only see what your profile shows them.</source>
         <translation>開いた人はサインインが必要で、あなたのプロフィールで見せている内容だけを見られます。</translation>
+    </message>
+    <message>
+        <source>No longer shared</source>
+        <translation>共有を終了したワールド</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -36620,6 +36751,10 @@ Are you sure?</source>
         <translation>%1をGoogle Driveにアップロード中</translation>
     </message>
     <message>
+        <source>Getting %1 back from Google Drive</source>
+        <translation>%1をGoogle Driveから取り戻しています</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. Share a world from the pack itself.</source>
         <translation>この起動構成はパックのテスト版です。ワールドは、パック本体から共有してください。</translation>
     </message>
@@ -36650,6 +36785,34 @@ Are you sure?</source>
     <message>
         <source>Your session in %1 was saved as a separate world</source>
         <translation>%1のセッションを別のワールドとして保存しました</translation>
+    </message>
+    <message>
+        <source>%1 is one of your own worlds now</source>
+        <translation>%1は自分のワールドになりました</translation>
+    </message>
+    <message>
+        <source>%1 is back on this PC</source>
+        <translation>%1がこのPCに戻りました</translation>
+    </message>
+    <message>
+        <source>An older save of %1 is back on this PC</source>
+        <translation>%1の以前のセーブデータがこのPCに戻りました</translation>
+    </message>
+    <message>
+        <source>It&apos;s the save from %1. Google Drive doesn&apos;t have the newer ones any more.</source>
+        <translation>%1のセーブデータです。それより新しいものはGoogle Driveに残っていません。</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t have the newer ones any more.</source>
+        <translation>それより新しいセーブデータはGoogle Driveに残っていません。</translation>
+    </message>
+    <message>
+        <source>It&apos;s the save from %1. The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>%1のセーブデータです。最新のものは読み取れませんでした。Portalは引き続き試します。</translation>
+    </message>
+    <message>
+        <source>The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>最新のセーブデータは読み取れませんでした。Portalは引き続き試します。</translation>
     </message>
     <message>
         <source>You have everything from %1&apos;s session.</source>
@@ -36903,6 +37066,19 @@ Are you sure?</source>
     <message>
         <source>Could not stop sharing %1</source>
         <translation>「%1」の共有を停止できませんでした</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ShutdownWait</name>
+    <message>
+        <source>Saving your world to Google Drive</source>
+        <translation>ワールドをGoogle Driveに保存中</translation>
+    </message>
+    <message numerus="yes">
+        <source>Saving %n worlds to Google Drive</source>
+        <translation>
+            <numerusform>%n個のワールドをGoogle Driveに保存中</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -39214,6 +39390,34 @@ Are you sure?</source>
     <message>
         <source>The latest save of this world couldn&apos;t be written to the drive.</source>
         <translation>このワールドの最新のセーブデータをドライブに書き込めませんでした。</translation>
+    </message>
+    <message>
+        <source>This world isn&apos;t in Google Drive any more.</source>
+        <translation>このワールドはもうGoogle Driveにありません。</translation>
+    </message>
+    <message>
+        <source>The world couldn&apos;t be written to the drive.</source>
+        <translation>ワールドをドライブに書き込めませんでした。</translation>
+    </message>
+    <message>
+        <source>Another Portal on this PC is already getting this world.</source>
+        <translation>このPCの別のPortalが、すでにこのワールドを取り戻しています。</translation>
+    </message>
+    <message>
+        <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>最新のセーブデータを読み取れませんでした。Portalは引き続き試します。</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
+        <translation>Google Driveのリンクからこのワールドを取得できなくなりました。%1を接続すると、Portalがそこで探せます。</translation>
+    </message>
+    <message>
+        <source>The copy in Google Drive couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>Google Driveのコピーを読み取れませんでした。Portalは引き続き試します。</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t enough space on this drive for it. Free up %1 more.</source>
+        <translation>このドライブに十分な空き容量がありません。あと%1空けてください。</translation>
     </message>
     <message>
         <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
@@ -46825,6 +47029,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>SettingsEndedWorldsRow</name>
+    <message>
+        <source>When a shared world ends, your copy stays in Google Drive for 30 days.</source>
+        <translation>ワールドの共有が終わっても、コピーは30日間Google Driveに残ります。</translation>
+    </message>
+</context>
+<context>
     <name>SettingsFilterHeader</name>
     <message numerus="yes">
         <source>%Ln settings match &quot;%1&quot;</source>
@@ -50128,6 +50339,14 @@ Are you sure?</source>
     <message>
         <source>play while the host is offline; disconnect google drive; where are shared worlds kept</source>
         <translation>ホストがオフラインのときにプレイ; Google Driveの連携解除; 共有ワールドの保存先</translation>
+    </message>
+    <message>
+        <source>Worlds you can get back</source>
+        <translation>取り戻せるワールド</translation>
+    </message>
+    <message>
+        <source>get a shared world back; delete a world from google drive</source>
+        <translation>共有ワールドを取り戻す; google driveからワールドを削除</translation>
     </message>
     <message>
         <source>%1 added as an offline account</source>
@@ -54232,6 +54451,10 @@ Are you sure?</source>
         <translation>自分だけのワールドとしてこのPCに残ります。ホストできるフレンドの手元にはコピーが残り、Portalから削除することはできません。</translation>
     </message>
     <message>
+        <source>Your copy in Google Drive stays for 30 days.</source>
+        <translation>Google Driveのコピーは30日間残ります。</translation>
+    </message>
+    <message>
         <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
         <translation>退出しても、ほかの人はそのままプレイを続けられます。手元のコピーは、自分だけのワールドとして残すか、削除できます。</translation>
     </message>
@@ -54513,6 +54736,18 @@ Are you sure?</source>
         <translation>%1で使う起動構成を選択</translation>
     </message>
     <message>
+        <source>You don&apos;t have an instance yet. Create one, then get this world back.</source>
+        <translation>起動構成がまだありません。作成してから、このワールドを取り戻してください。</translation>
+    </message>
+    <message>
+        <source>It ran %1. It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
+        <translation>このワールドは%1を使っていました。選んだ場所の自分のワールドに追加され、すでにあるものは置き換えられません。</translation>
+    </message>
+    <message>
+        <source>It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
+        <translation>選んだ場所の自分のワールドに追加され、すでにあるものは置き換えられません。</translation>
+    </message>
+    <message>
         <source>It runs %1. The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
         <translation>このワールドは%1を使っています。選んだ起動構成に追加されます。Modが一致しない場合は、必要なModを入れた別の起動構成をPortalが用意します。</translation>
     </message>
@@ -54537,8 +54772,16 @@ Are you sure?</source>
         <translation>ここでプレイ</translation>
     </message>
     <message>
+        <source>Put it here</source>
+        <translation>ここに入れる</translation>
+    </message>
+    <message>
         <source>Play it in %1</source>
         <translation>%1でプレイ</translation>
+    </message>
+    <message>
+        <source>Put it in %1</source>
+        <translation>%1に入れる</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -54551,6 +54794,90 @@ Are you sure?</source>
 </context>
 <context>
     <name>SharedWorldSheets</name>
+    <message>
+        <source>Delete the last copy in Google Drive?</source>
+        <translation>Google Driveの最後のコピーを削除しますか？</translation>
+    </message>
+    <message>
+        <source>The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC, and Portal can&apos;t get it back again.</source>
+        <translation>%1の最新のセーブデータはすでになくなっています。これも削除すると、%2のセーブデータはこのPCにしか残らず、Portalで再び取り戻すことはできません。</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>今すぐ削除</translation>
+    </message>
+    <message>
+        <source>Delete the copy in Google Drive for good?</source>
+        <translation>Google Driveのコピーを完全に削除しますか？</translation>
+    </message>
+    <message>
+        <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
+        <translation>削除すると、Portalは%1を取り戻せなくなります。このPCのワールドはそのまま残ります。</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive first</source>
+        <translation>先にGoogle Driveを連携してください</translation>
+    </message>
+    <message>
+        <source>%1 is stored in the Google Drive of %2. Portal can only delete it while that account is connected.</source>
+        <translation>%1は%2のGoogle Driveにあります。Portalが削除できるのは、このアカウントを連携している間だけです。</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>連携</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>停止して削除</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>%1の取り戻しを停止しますか？</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.</source>
+        <translation>Google Driveには%1のセーブデータもあります。どちらも%2までGoogle Driveに残り、それまでは取り戻せます。</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both saves stay there until %1, and you can get them back until then.</source>
+        <translation>Google Driveには以前のセーブデータもあります。どちらも%1までGoogle Driveに残り、それまでは取り戻せます。</translation>
+    </message>
+    <message>
+        <source>Delete the newest save?</source>
+        <translation>最新のセーブデータを削除しますか？</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>%1の最新のセーブデータはこのPCにしかなく、削除するとPortalは取り戻せなくなります。%2のセーブデータは%3までGoogle Driveに残り、それまでは取り戻せます。</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>%1の最新のセーブデータはこのPCにしかなく、削除するとPortalは取り戻せなくなります。以前のセーブデータは%2までGoogle Driveに残り、それまでは取り戻せます。</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>%1のセーブデータをすべて削除しますか？</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>%1の最新のセーブデータはこのPCにしかありません。Google Driveにある%2のセーブデータと一緒に削除され、Portalはワールドを取り戻せなくなります。</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>%1の最新のセーブデータはこのPCにしかありません。Google Driveにある以前のセーブデータと一緒に削除され、Portalはワールドを取り戻せなくなります。</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>唯一のコピーを削除しますか？</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>これは%1の唯一の完全なコピーで、このPCにあります。削除すると、Portalはワールドを取り戻せなくなります。</translation>
+    </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>うまくいきませんでした</translation>
@@ -56688,10 +57015,6 @@ Are you sure?</source>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
-    <message>
-        <source>In the game</source>
-        <translation>ゲーム内</translation>
-    </message>
     <message>
         <source>Mined</source>
         <translation>採掘</translation>

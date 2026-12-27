@@ -5,12 +5,14 @@
 #include <QDesktopServices>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLocale>
 #include <QLoggingCategory>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRandomGenerator>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimeZone>
 #include <QTimer>
 #include <QUrlQuery>
 
@@ -292,6 +294,9 @@ GoogleDrive::Answer GoogleDrive::read(QNetworkReply* reply)
     out.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     out.retryAfter = std::clamp(reply->rawHeader("Retry-After").toInt(), 0, 3600);
     out.location = QString::fromLatin1(reply->rawHeader("Location"));
+    // "Sun, 27 Dec 2026 10:00:00 GMT", in English wherever this PC is.
+    if (const QDateTime said = QLocale::c().toDateTime(QString::fromLatin1(reply->rawHeader("Date")), QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'")); said.isValid())
+        out.at = QDateTime(said.date(), said.time(), QTimeZone::utc()).toMSecsSinceEpoch();
     out.bytes = reply->readAll();
     if (reply->rawHeader("Content-Type").startsWith("application/json") || out.status >= 400)
         out.json = QJsonDocument::fromJson(out.bytes).object();
@@ -477,12 +482,20 @@ void GoogleDrive::shareByLink(QObject* ctx, const QString& id, const Then& then)
         });
 }
 
-void GoogleDrive::readOwn(QObject* ctx, const QString& id, qint64 most, const Then& then)
+void GoogleDrive::look(QObject* ctx, const QString& id, const Then& then)
 {
-    withToken(ctx, [this, ctx, id, most, then](const Answer& answer, const QByteArray& token) {
+    ask(ctx, [this, id](const QByteArray& token) { return m_network->get(request(at(QStringLiteral("/drive/v3/files/") + id, { { QStringLiteral("fields"), kFileFields } }), token)); }, then);
+}
+
+void GoogleDrive::readOwn(QObject* ctx, const QString& id, qint64 from, qint64 length, qint64 most, const Then& then)
+{
+    withToken(ctx, [this, ctx, id, from, length, most, then](const Answer& answer, const QByteArray& token) {
         if (!answer.ok())
             return then(answer);
-        hear(ctx, m_network->get(request(at(QStringLiteral("/drive/v3/files/") + id, { { QStringLiteral("alt"), QStringLiteral("media") } }), token)), then, most);
+        QNetworkRequest what = request(at(QStringLiteral("/drive/v3/files/") + id, { { QStringLiteral("alt"), QStringLiteral("media") } }), token);
+        if (length > 0)
+            what.setRawHeader("Range", "bytes=" + QByteArray::number(from) + '-' + QByteArray::number(from + length - 1));
+        hear(ctx, m_network->get(what), then, most);
     });
 }
 

@@ -1628,6 +1628,41 @@ Item {
                     }
                 }
 
+                // Those that ended, for as long as they can still be had back.
+                Item {
+                    visible: ended.count > 0
+                    width: parent.width
+                    height: (y > 16 ? 22 : 0) + 28
+
+                    SectionHeading {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        title: qsTr("No longer shared")
+                        count: ended.count
+                    }
+                }
+                Column {
+                    objectName: "endedWorlds"
+                    visible: ended.count > 0
+                    width: parent.width
+
+                    Repeater {
+                        id: ended
+                        readonly property var all: SharedWorlds.drive.resting || []
+                        // By number, so a row stays the same one while its progress moves.
+                        model: all.length
+
+                        EndedWorldRow {
+                            required property int index
+                            width: parent.width
+                            last: index === ended.count - 1
+                            world: ended.all[index] || ({})
+                            onDeleteAsked: ShareFlow.actOnWorld(world.id, "restDelete")
+                            onStopAsked: ShareFlow.actOnWorld(world.id, "restStop")
+                        }
+                    }
+                }
+
                 Item {
                     width: parent.width
                     height: (y > 16 ? 22 : 0) + 28

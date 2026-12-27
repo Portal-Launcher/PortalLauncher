@@ -2,10 +2,12 @@
 #pragma once
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -29,6 +31,7 @@ class FakeGoogle : public QObject {
         bool folder = false;
         bool shared = false;
         int order = 0;
+        qint64 made = 0;
     };
     struct Session {
         QString owner, name;
@@ -46,6 +49,10 @@ class FakeGoogle : public QObject {
     bool noLinks = false;
     bool revoked = false;
     qint64 room = -1;      // -1: no end
+    qint64 now = 0;        // the time at Google, in ms. 0: the real one
+    bool timeless = false; // it doesn't say what time it is
+    bool noBytes = false;  // it answers, only what is in the files doesn't come
+    bool closed = false;   // it doesn't hand them out, to nobody
     int partsLeft = -1;    // after so many parts nothing answers any more
 
     FakeGoogle()
@@ -100,7 +107,9 @@ class FakeGoogle : public QObject {
     static QJsonObject error(const char* reason) { return { { "error", QJsonObject{ { "errors", QJsonArray{ QJsonObject{ { "reason", reason } } } } } } }; }
     void say(QTcpSocket* to, int status, const QByteArray& body, const QByteArray& more = {}, const QByteArray& type = "application/json; charset=UTF-8")
     {
-        to->write("HTTP/1.1 " + QByteArray::number(status) + " x\r\nContent-Type: " + type + "\r\n" + more + "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+        const QDateTime at = now > 0 ? QDateTime::fromMSecsSinceEpoch(now).toUTC() : QDateTime::currentDateTimeUtc();
+        const QByteArray date = timeless ? QByteArray() : QLocale::c().toString(at, QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'")).toLatin1();
+        to->write("HTTP/1.1 " + QByteArray::number(status) + " x\r\nContent-Type: " + type + "\r\n" + more + (date.isEmpty() ? QByteArray() : "Date: " + date + "\r\n") + "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
     }
     void say(QTcpSocket* to, int status, const QJsonObject& body, const QByteArray& more = {}) { say(to, status, QJsonDocument(body).toJson(), more); }
 
@@ -129,7 +138,7 @@ class FakeGoogle : public QObject {
 
     static QJsonObject shown(const File& one)
     {
-        return { { "id", one.id }, { "size", QString::number(one.bytes.size()) }, { "createdTime", QStringLiteral("2026-01-01T00:00:%1Z").arg(one.order, 6, 10, QLatin1Char('0')) }, { "appProperties", one.properties },
+        return { { "id", one.id }, { "size", QString::number(one.bytes.size()) }, { "createdTime", one.made > 0 ? QDateTime::fromMSecsSinceEpoch(one.made).toUTC().toString(Qt::ISODateWithMs) : QStringLiteral("2026-01-01T00:00:%1Z").arg(one.order, 6, 10, QLatin1Char('0')) }, { "appProperties", one.properties },
                  { "md5Checksum", QString::fromLatin1(QCryptographicHash::hash(one.bytes, QCryptographicHash::Md5).toHex()) } };
     }
     QString nextId() { return QStringLiteral("file_%1-abcdefgh").arg(++m_count); }
@@ -186,7 +195,7 @@ class FakeGoogle : public QObject {
         }
         if (path == "/drive/v3/files" && in.method == "POST") {
             const QJsonObject body = QJsonDocument::fromJson(in.body).object();
-            File made{ nextId(), me, body["name"].toString(), body["appProperties"].toObject(), {}, true, false, m_count };
+            File made{ nextId(), me, body["name"].toString(), body["appProperties"].toObject(), {}, true, false, m_count, now };
             files[made.id] = made;
             return say(to, 200, QJsonObject{ { "id", made.id } });
         }
@@ -219,6 +228,10 @@ class FakeGoogle : public QObject {
 
     void give(QTcpSocket* to, const Asked& in, const File& file)
     {
+        if (noBytes)
+            return say(to, 503, QJsonObject());
+        if (closed)
+            return say(to, 403, error("cannotDownloadFile"));
         static const QRegularExpression range("bytes=(\\d+)-(\\d+)");
         const auto match = range.match(QString::fromLatin1(in.head.value("range")));
         if (!match.hasMatch())
@@ -247,7 +260,7 @@ class FakeGoogle : public QObject {
         }
         if (session.bytes.size() < session.size)
             return say(to, 308, QByteArray(), session.bytes.isEmpty() ? QByteArray() : "Range: bytes=0-" + QByteArray::number(session.bytes.size() - 1) + "\r\n");
-        File made{ nextId(), session.owner, session.name, session.properties, session.bytes, false, false, m_count };
+        File made{ nextId(), session.owner, session.name, session.properties, session.bytes, false, false, m_count, now };
         files[made.id] = made;
         sessions.erase(at);
         say(to, 200, shown(made));

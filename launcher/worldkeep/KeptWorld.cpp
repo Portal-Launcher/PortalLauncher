@@ -435,7 +435,7 @@ QString KeptWorld::letOut(const QString& folder, const QString& name)
     return {};
 }
 
-std::expected<QString, QString> KeptWorld::asOwnWorld(const Kept& save, const QString& name, const Watch& watch)
+std::expected<QString, QString> KeptWorld::asOwnWorld(const Kept& save, const QString& name, const Watch& watch, const QString& asked)
 {
     const QString work = home(QStringLiteral("own"));
     if (!removeFolder(work))
@@ -446,7 +446,8 @@ std::expected<QString, QString> KeptWorld::asOwnWorld(const Kept& save, const QS
     }
     nameWorld(work, name);
     const QString to = m_worlds + QLatin1Char('/') + freeName(name);
-    if (!QDir().mkpath(m_worlds) || !moveFolder(work, to)) {
+    // Before the folder is among the worlds: from then on it can be told apart, whatever the power does.
+    if (!writeOwnNote(work, save, asked) || !QDir().mkpath(m_worlds) || !moveFolder(work, to)) {
         removeFolder(work);
         return std::unexpected(tr("The world can't be put into Minecraft's list."));
     }

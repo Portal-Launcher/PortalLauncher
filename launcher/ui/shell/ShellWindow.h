@@ -31,6 +31,7 @@ class Store;
 class UiDriver;
 class WardrobeBackend;
 class WindowFrame;
+class ShutdownWait;
 
 // The main window of the new interface: a Qt Quick scene plus the objects
 // that feed it. Created by Application; the older widget main window only
@@ -84,6 +85,7 @@ class Window : public QObject {
     void failed(const QString& reason);
 
    private:
+    void waitForUploads();
     void restoreGeometry();
     void saveGeometry();
     void handleSceneError(const QString& reason);
@@ -110,6 +112,7 @@ class Window : public QObject {
     LibraryJobs* m_jobs = nullptr;
     WayIn* m_wayIn = nullptr;
     WindowFrame* m_frame = nullptr;
+    ShutdownWait* m_shutdown = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };
     // The engine owns it.

@@ -54,7 +54,7 @@ class KeptWorld {
     QString worlds() const { return m_worlds; }
     QString saves() const { return m_home + QStringLiteral("/saves"); }
     QString incoming() const { return m_home + QStringLiteral("/incoming"); }
-    QList<Kept> all() const { return savesIn(saves()); }
+    QList<Kept> all(QList<int>* closed = nullptr) const { return savesIn(saves(), closed); }
     std::optional<Kept> save(const QByteArray& mark) const;
     // Made during this taking and not in the line yet, the last one last.
     const QList<QByteArray>& waiting() const { return m_waiting; }
@@ -110,8 +110,8 @@ class KeptWorld {
     GivenUp giveUp(const QString& name);
 
     // Makes a world of the player's own from a save. It is somebody's evening that is not in the line, or the last copy
-    // when the sharing ends. Says the folder it is in.
-    std::expected<QString, QString> asOwnWorld(const Kept& save, const QString& name, const Watch& watch = {});
+    // when the sharing ends. Says the folder it is in. `asked` goes into the note that lies in it.
+    std::expected<QString, QString> asOwnWorld(const Kept& save, const QString& name, const Watch& watch = {}, const QString& asked = {});
 
     // Removes what is not needed any more. Only a save the service says is in the line goes, when a later one of the line
     // is complete here; three always stay. What is not in the line is named and stays.
