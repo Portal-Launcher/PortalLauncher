@@ -1647,8 +1647,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/skin/SkinView.h
     ui/shell/WardrobeBackend.cpp
     ui/shell/WardrobeBackend.h
-    wardrobe/OutfitStore.cpp
-    wardrobe/OutfitStore.h
+    wardrobe/WardrobeFile.cpp
+    wardrobe/WardrobeFile.h
     wardrobe/SkinFiles.cpp
     wardrobe/SkinFiles.h
     wardrobe/WearPlan.cpp
@@ -1663,8 +1663,6 @@ SET(LAUNCHER_SOURCES
     wardrobe/SkinNotes.h
     wardrobe/SkinDrafts.cpp
     wardrobe/SkinDrafts.h
-    wardrobe/LaunchOutfit.cpp
-    wardrobe/LaunchOutfit.h
     ui/shell/skin/SkinBrush.cpp
     ui/shell/skin/SkinBrush.h
     ui/shell/skin/SkinCape.cpp

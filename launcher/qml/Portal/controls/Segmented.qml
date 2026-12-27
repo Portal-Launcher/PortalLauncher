@@ -10,6 +10,8 @@ Rectangle {
     // What is in force, and only the caller changes it: a press asks for another one through
     // `picked`. So the thumb can never stand on a choice nobody took over.
     property var value
+    // It stands on a picture, which is as dark in the light look as in the dark one.
+    property bool onArt: false
     signal picked(var value)
 
     readonly property int currentIndex: {
@@ -20,12 +22,16 @@ Rectangle {
         return 0
     }
 
+    readonly property color ink: onArt ? Theme.onArt : Theme.text
+    readonly property color inkDim: onArt ? Theme.onArtMuted : Theme.textDim
+
     implicitHeight: Theme.controlHeight
     implicitWidth: row.implicitWidth + 6
     radius: Theme.radius
-    color: Theme.raised
+    // Dense enough for its words over something white, such as a pair of shoes.
+    color: onArt ? Theme.artPlateHover : Theme.raised
     border.width: 1
-    border.color: Theme.line
+    border.color: onArt ? Theme.onArtLine : Theme.line
 
     Rectangle {
         id: thumb
@@ -40,7 +46,7 @@ Rectangle {
         width: target ? target.width : 0
         height: seg.height - 6
         radius: Theme.radius - 2
-        color: Theme.pressed
+        color: seg.onArt ? Theme.onArtWashHover : Theme.pressed
 
         Behavior on x {
             enabled: thumb.settled
@@ -69,19 +75,20 @@ Rectangle {
 
                 required property var modelData
                 required property int index
+                objectName: seg.objectName.length > 0 ? seg.objectName + "-" + modelData.value : ""
 
                 extent: seg.height - 6
                 width: modelData.label ? labelText.implicitWidth + (modelData.icon ? 40 : 22) + (countText.visible ? countText.implicitWidth + 6 : 0) : extent
                 iconName: modelData.icon || ""
                 iconSize: 15
                 tip: modelData.tip || ""
-                iconColor: seg.currentIndex === index ? Theme.text : hovered ? Theme.text : Theme.textDim
+                iconColor: seg.currentIndex === index || hovered ? seg.ink : seg.inkDim
                 background: Item {
                     // Under the thumb nothing shows; any other segment steps up like a button.
                     Rectangle {
                         anchors.fill: parent
                         radius: Theme.radius - 2
-                        color: seg.currentIndex === segment.index ? "transparent" : segment.down ? Theme.pressed : segment.hovered ? Theme.hover : "transparent"
+                        color: seg.currentIndex === segment.index ? "transparent" : segment.down ? (seg.onArt ? Theme.onArtWashDown : Theme.pressed) : segment.hovered ? (seg.onArt ? Theme.onArtWash : Theme.hover) : "transparent"
 
                         Behavior on color {
                             ColorAnimation { duration: Theme.fast }
@@ -100,7 +107,7 @@ Rectangle {
                             visible: !!modelData.icon
                             name: modelData.icon || ""
                             size: 15
-                            color: seg.currentIndex === index || segment.hovered ? Theme.text : Theme.textDim
+                            color: seg.currentIndex === index || segment.hovered ? seg.ink : seg.inkDim
                             anchors.verticalCenter: parent.verticalCenter
 
                             Behavior on color {
@@ -113,7 +120,7 @@ Rectangle {
                             text: modelData.label || ""
                             role: "small"
                             font.weight: Font.Medium
-                            color: seg.currentIndex === index || segment.hovered ? Theme.text : Theme.textMuted
+                            color: seg.currentIndex === index || segment.hovered ? seg.ink : seg.onArt ? Theme.onArtMuted : Theme.textMuted
 
                             Behavior on color {
                                 ColorAnimation { duration: Theme.fast }
@@ -127,7 +134,7 @@ Rectangle {
                             text: visible ? Number(modelData.count).toLocaleString(Qt.locale(), "f", 0) : ""
                             role: "small"
                             tabular: true
-                            color: Theme.textDim
+                            color: seg.inkDim
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }

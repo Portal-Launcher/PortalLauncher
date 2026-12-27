@@ -1693,6 +1693,17 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>CapeCard</name>
+    <message>
+        <source>%1, on your account</source>
+        <translation>%1, 내 계정에 있음</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>내 계정에 있음</translation>
+    </message>
+</context>
+<context>
     <name>CapePicker</name>
     <message>
         <source>No cape</source>
@@ -1710,13 +1721,16 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <source>All %1 capes</source>
         <translation>망토 %1개 전체</translation>
     </message>
+</context>
+<context>
+    <name>CapeShelf</name>
     <message>
-        <source>All capes</source>
-        <translation>모든 망토</translation>
+        <source>No cape</source>
+        <translation>망토 없음</translation>
     </message>
     <message>
-        <source>Find among %1 capes</source>
-        <translation>망토 %1개에서 찾기</translation>
+        <source>Filter capes</source>
+        <translation>망토 필터</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -1727,14 +1741,28 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>&quot;%1&quot;(이)라는 망토가 없어요</translation>
     </message>
     <message>
-        <source>On your account</source>
-        <translation>내 계정에 있음</translation>
+        <source>Clear the filter</source>
+        <translation>필터 지우기</translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln capes</source>
-        <translation>
-            <numerusform>망토 %Ln개</numerusform>
-        </translation>
+    <message>
+        <source>No capes on this account</source>
+        <translation>이 계정에는 망토가 없어요</translation>
+    </message>
+    <message>
+        <source>Sign in to see your capes</source>
+        <translation>망토를 보려면 로그인하세요</translation>
+    </message>
+    <message>
+        <source>Minecraft gives capes away at events and on special days. Once your account has one, you can put it on here.</source>
+        <translation>Minecraft는 이벤트나 특별한 날에 망토를 나눠 줘요. 계정에 망토가 생기면 여기에서 착용할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Capes belong to your Minecraft account.</source>
+        <translation>망토는 Minecraft 계정에 딸려 있어요.</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>로그인</translation>
     </message>
 </context>
 <context>
@@ -14777,6 +14805,127 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>마지막 플레이 뒤로 %1 님이 %2을(를) 바꿨어요. 플레이하면 먼저 다운로드해요(약 %3).</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>모드 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>플레이하면 먼저 약 %1을(를) 다운로드해요.</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>플레이 중</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>아직 플레이 안 함</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>%1 플레이</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %3에서 %2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 플레이</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>%1 님이 지금 플레이 중이에요</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>%1 님과 %2 님이 지금 플레이 중이에요</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>%1 님 외 %2명이 지금 플레이 중이에요</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1 참가</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>%1에서 계속하기</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln명 온라인</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>오프라인</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>마지막 플레이: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>업데이트 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>내가 공유함</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>나에게 공유됨</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1 열기</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>모드, 세계, 로그, 설정</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>열기: 모드, 세계, 로그, 설정</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 플레이</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>새 스크린샷 %Ln장</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>더 보기</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>
@@ -15247,10 +15396,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>offline</source>
         <translation>오프라인</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -23850,6 +23995,10 @@ Reason:
         <translation>%1 버전 인스턴스가 없어요</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>전체</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>마지막 플레이</translation>
     </message>
@@ -29154,140 +29303,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>OutfitCard</name>
-    <message>
-        <source>%1 and %2 more</source>
-        <translation>%1 외 %2개</translation>
-    </message>
-    <message>
-        <source>Wear outfit %1</source>
-        <translation>%1 의상 입기</translation>
-    </message>
-    <message>
-        <source>Worn when you launch %1</source>
-        <translation>%1을(를) 실행할 때 입어요</translation>
-    </message>
-    <message>
-        <source>Skin was deleted</source>
-        <translation>스킨이 삭제됐어요</translation>
-    </message>
-    <message>
-        <source>Not tied to an instance</source>
-        <translation>인스턴스와 연결되지 않음</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>더 보기</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitLaunchDialog</name>
-    <message>
-        <source>Wear %1 at launch</source>
-        <translation>실행할 때 %1 입기</translation>
-    </message>
-    <message>
-        <source>%1 instances</source>
-        <translation>인스턴스 %1개</translation>
-    </message>
-    <message>
-        <source>Portal changes to this outfit when you launch one of these instances. You keep wearing it afterwards.</source>
-        <translation>이 인스턴스 중 하나를 실행하면 Portal이 이 의상으로 바꿔요. 그 뒤에도 계속 착용해요.</translation>
-    </message>
-    <message>
-        <source>%1 is worn when you launch %2</source>
-        <translation>%2을(를) 실행하면 %1을(를) 착용해요</translation>
-    </message>
-    <message>
-        <source>Portal changes your skin before the game starts.</source>
-        <translation>게임이 시작되기 전에 Portal이 스킨을 바꿔요.</translation>
-    </message>
-    <message>
-        <source>%1 is no longer tied to an instance</source>
-        <translation>%1은(는) 더 이상 인스턴스와 연결되지 않아요</translation>
-    </message>
-    <message>
-        <source>No instance chosen</source>
-        <translation>선택한 인스턴스 없음</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>저장</translation>
-    </message>
-    <message>
-        <source>Filter instances</source>
-        <translation>인스턴스 필터</translation>
-    </message>
-    <message>
-        <source>Now %1</source>
-        <translation>현재 %1</translation>
-    </message>
-    <message>
-        <source>You have no instances yet. Create one in the Library first.</source>
-        <translation>아직 인스턴스가 없어요. 먼저 라이브러리에서 만드세요.</translation>
-    </message>
-    <message>
-        <source>No instance matches that.</source>
-        <translation>일치하는 인스턴스가 없어요.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances</source>
-        <translation>
-            <numerusform>인스턴스 %Ln개</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>OutfitShelf</name>
-    <message>
-        <source>Outfits</source>
-        <translation>의상</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitSlot</name>
-    <message>
-        <source>No outfits yet</source>
-        <translation>아직 의상이 없어요</translation>
-    </message>
-    <message>
-        <source>No skin chosen</source>
-        <translation>선택한 스킨 없음</translation>
-    </message>
-    <message>
-        <source>Pick a skin first, then save it as an outfit.</source>
-        <translation>먼저 스킨을 고른 다음 의상으로 저장하세요.</translation>
-    </message>
-    <message>
-        <source>Slim arms</source>
-        <translation>슬림</translation>
-    </message>
-    <message>
-        <source>Classic arms</source>
-        <translation>클래식</translation>
-    </message>
-    <message>
-        <source>No cape</source>
-        <translation>망토 없음</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>이 모습 저장</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape. Wear it with one click, or automatically when you launch an instance.</source>
-        <translation>의상은 스킨과 팔 모양, 망토를 함께 저장해요. 클릭 한 번으로 착용하거나, 인스턴스를 실행할 때 자동으로 착용할 수 있어요.</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape, so you can wear them all with one click.</source>
-        <translation>의상은 스킨과 팔 모양, 망토를 함께 저장해서 클릭 한 번으로 모두 착용할 수 있어요.</translation>
-    </message>
-</context>
-<context>
     <name>PackChangeRow</name>
     <message>
         <source>Adds %1</source>
@@ -31128,8 +31143,40 @@ Are you sure?</source>
         <translation>%1: %2</translation>
     </message>
     <message>
+        <source>More</source>
+        <translation>더 보기</translation>
+    </message>
+    <message>
         <source>Show all %1</source>
         <translation>%1개 모두 보기</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>잘되지 않았어요</translation>
+    </message>
+    <message>
+        <source>Edit your review</source>
+        <translation>리뷰 수정</translation>
+    </message>
+    <message>
+        <source>Remove your review</source>
+        <translation>리뷰 제거</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>리뷰를 제거할까요?</translation>
+    </message>
+    <message>
+        <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
+        <translation>작성한 리뷰도 함께 삭제돼요. 되돌릴 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>제거</translation>
     </message>
 </context>
 <context>
@@ -38148,18 +38195,6 @@ Are you sure?</source>
         <translation>%1을(를) 저장하지 못했어요</translation>
     </message>
     <message>
-        <source>For %1.</source>
-        <translation>%1용이에요.</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>스킨이 더 이상 옷장에 없어요.</translation>
-    </message>
-    <message>
-        <source>That cape is not on this account</source>
-        <translation>이 계정에는 그 망토가 없어요</translation>
-    </message>
-    <message>
         <source>Sign in with a Microsoft account first.</source>
         <translation>먼저 Microsoft 계정으로 로그인하세요.</translation>
     </message>
@@ -38168,32 +38203,8 @@ Are you sure?</source>
         <translation>그 스킨 파일을 읽지 못했어요.</translation>
     </message>
     <message>
-        <source>Couldn&apos;t change to %1</source>
-        <translation>%1(으)로 바꾸지 못했어요</translation>
-    </message>
-    <message>
-        <source>Another skin was still being uploaded to your account.</source>
-        <translation>다른 스킨을 아직 계정에 업로드하는 중이었어요.</translation>
-    </message>
-    <message>
-        <source>%1 uses a different account than the Wardrobe.</source>
-        <translation>%1은(는) 옷장과 다른 계정을 사용해요.</translation>
-    </message>
-    <message>
-        <source>%1 will be used without it.</source>
-        <translation>%1은(는) 망토 없이 사용돼요.</translation>
-    </message>
-    <message>
         <source>Starting</source>
         <translation>시작하는 중</translation>
-    </message>
-    <message>
-        <source>%1 was not put on for %2</source>
-        <translation>%2에 %1을(를) 적용하지 못했어요</translation>
-    </message>
-    <message>
-        <source>Wearing %1</source>
-        <translation>%1 착용 중</translation>
     </message>
     <message>
         <source>Its picture is missing from the history folder.</source>
@@ -41265,14 +41276,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>이 이름으로 바꾼 날: %1</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>표시</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation>숨기기</translation>
-    </message>
-    <message>
         <source>Show %1</source>
         <translation>%1 표시</translation>
     </message>
@@ -41377,10 +41380,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>통계</translation>
-    </message>
-    <message>
-        <source>Top statistics</source>
-        <translation>주요 통계</translation>
     </message>
     <message>
         <source>Last updated %1</source>
@@ -41966,6 +41965,14 @@ HTTP 상태: %2</translation>
         <translation>스킨이 바뀌지 않았어요</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>망토</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>겉날개</translation>
+    </message>
+    <message>
         <source>Your current skin</source>
         <translation>내 현재 스킨</translation>
     </message>
@@ -41998,6 +42005,10 @@ HTTP 상태: %2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>옷장에 사본을 저장해요</translation>
+    </message>
+    <message>
+        <source>Open the wardrobe</source>
+        <translation>옷장 열기</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -54590,6 +54601,10 @@ Are you sure?</source>
         <translation>통계</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1명 온라인</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>고정됨</translation>
     </message>
@@ -54984,10 +54999,6 @@ Are you sure?</source>
         <translation>즐겨찾기에 추가</translation>
     </message>
     <message>
-        <source>Save this skin to pick its arms and a cape.</source>
-        <translation>이 스킨을 저장하면 팔 모양과 망토를 고를 수 있어요.</translation>
-    </message>
-    <message>
         <source>Edit</source>
         <translation>편집</translation>
     </message>
@@ -55043,26 +55054,6 @@ Are you sure?</source>
     <message>
         <source>Sign in to pick a cape.</source>
         <translation>망토를 고르려면 로그인하세요.</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation>표시</translation>
-    </message>
-    <message>
-        <source>Hat</source>
-        <translation>모자</translation>
-    </message>
-    <message>
-        <source>Jacket</source>
-        <translation>재킷</translation>
-    </message>
-    <message>
-        <source>Sleeves</source>
-        <translation>소매</translation>
-    </message>
-    <message>
-        <source>Trousers</source>
-        <translation>바지</translation>
     </message>
     <message>
         <source>Another skin change has to finish first</source>
@@ -56597,6 +56588,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>최고 연속 기록</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>개요</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>게임 내</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>세계와 서버</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -60368,10 +60371,6 @@ Are you sure?</source>
         <translation>먼저 64×64 PNG, 그 링크, 또는 플레이어 이름을 복사하세요.</translation>
     </message>
     <message>
-        <source>Sign in to wear outfits</source>
-        <translation>의상을 착용하려면 로그인하세요</translation>
-    </message>
-    <message>
         <source>Its picture was deleted from this PC.</source>
         <translation>그림은 이 PC에서 삭제됐어요.</translation>
     </message>
@@ -60444,14 +60443,6 @@ Are you sure?</source>
         <translation>%1 내보냄</translation>
     </message>
     <message>
-        <source>The outfit could not be restored</source>
-        <translation>의상을 복원할 수 없어요</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>스킨이 더 이상 옷장에 없어요.</translation>
-    </message>
-    <message>
         <source>Photo copied</source>
         <translation>사진 복사됨</translation>
     </message>
@@ -60478,10 +60469,6 @@ Are you sure?</source>
     <message>
         <source>Skins</source>
         <translation>스킨</translation>
-    </message>
-    <message>
-        <source>Outfits</source>
-        <translation>의상</translation>
     </message>
     <message>
         <source>History</source>
@@ -60540,6 +60527,14 @@ Are you sure?</source>
         <translation>지금 착용한 스킨 저장</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>망토</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>겉날개</translation>
+    </message>
+    <message>
         <source>Look on this PC for skins worn before</source>
         <translation>이 PC에서 예전에 착용한 스킨 찾기</translation>
     </message>
@@ -60554,18 +60549,6 @@ Are you sure?</source>
     <message>
         <source>Clear the history</source>
         <translation>기록 지우기</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>이 모습 저장</translation>
-    </message>
-    <message>
-        <source>Name this outfit</source>
-        <translation>의상 이름 정하기</translation>
-    </message>
-    <message>
-        <source>Save outfit</source>
-        <translation>의상 저장</translation>
     </message>
     <message>
         <source>Filter skins</source>
@@ -60684,28 +60667,8 @@ Are you sure?</source>
         <translation>복제</translation>
     </message>
     <message>
-        <source>Save as an outfit</source>
-        <translation>의상으로 저장</translation>
-    </message>
-    <message>
         <source>Export PNG</source>
         <translation>PNG 내보내기</translation>
-    </message>
-    <message>
-        <source>Wear when an instance launches</source>
-        <translation>인스턴스를 실행할 때 착용</translation>
-    </message>
-    <message>
-        <source>Rename outfit</source>
-        <translation>의상 이름 바꾸기</translation>
-    </message>
-    <message>
-        <source>Deleted the outfit %1</source>
-        <translation>의상 %1 삭제함</translation>
-    </message>
-    <message>
-        <source>Its skin is still in your wardrobe.</source>
-        <translation>스킨은 아직 옷장에 있어요.</translation>
     </message>
     <message>
         <source>Delete %1?</source>
@@ -60740,6 +60703,10 @@ Are you sure?</source>
         <translation>
             <numerusform>스킨 %Ln개 삭제함</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>망토</translation>
     </message>
     <message>
         <source>Show favorites only</source>
@@ -60800,10 +60767,6 @@ Are you sure?</source>
         <translation>붙여 넣을 스킨이 없어요</translation>
     </message>
     <message>
-        <source>You can still preview the outfit.</source>
-        <translation>의상은 계속 미리 볼 수 있어요.</translation>
-    </message>
-    <message>
         <source>You can still preview the skin.</source>
         <translation>스킨은 계속 미리 볼 수 있어요.</translation>
     </message>
@@ -60827,10 +60790,6 @@ Are you sure?</source>
         <source>Couldn&apos;t change to %1</source>
         <translation>%1(으)로 바꾸지 못했어요</translation>
     </message>
-    <message>
-        <source>Save this skin, arm style and cape as an outfit</source>
-        <translation>이 스킨, 팔 모양, 망토를 의상으로 저장</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln skins picked</source>
         <translation>
@@ -60840,12 +60799,6 @@ Are you sure?</source>
     <message>
         <source>Skins saved by other launchers</source>
         <translation>다른 런처에 저장된 스킨</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln outfits use this skin and are deleted with it.</source>
-        <translation>
-            <numerusform>의상 %Ln개가 이 스킨을 쓰고 있어서 스킨과 함께 삭제돼요.</numerusform>
-        </translation>
     </message>
     <message>
         <source>You have unsaved changes to this skin. They&apos;re lost if you leave now.</source>

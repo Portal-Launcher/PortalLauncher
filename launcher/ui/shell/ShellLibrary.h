@@ -226,8 +226,8 @@ class Library : public ItemSource {
     void looksChanged();
     void trashWorksChanged();
     void sizesChanged();
-    // An instance is about to start; the wardrobe puts on the outfit tied to it.
-    void launchStarting(const QString& instanceId, const QString& accountId, bool offline);
+    // An instance is about to start.
+    void launchStarting();
     void playBlockChanged();
     // A start has something to ask or say: { id, what, title, detail, items, choices, blocked,
     // instanceId, instanceName, accountId }. The window answers with answerLaunch.

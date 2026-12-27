@@ -134,7 +134,7 @@ if ($Runs -contains 'leak') {
         foreach ($page in 'library', 'discover', 'wardrobe', 'friends', 'settings', 'instance', 'home') {
             $steps.Add((Go $page)); $steps.Add(@{ do = 'wait'; ms = 1200 })
         }
-        # A Discover project and back, a wardrobe outfit list, the instance's mods tab.
+        # A Discover project and back, the instance's mods tab.
         $steps.Add(@{ do = 'call'; cmd = 'go'; page = 'discover'; args = @{ projectId = 'sodium'; type = 'mod' } }); $steps.Add(@{ do = 'wait'; ms = 2500 })
         $steps.Add(@{ do = 'call'; cmd = 'go'; page = 'instance'; args = @{ id = $fullest.Name; tab = 'content' } }); $steps.Add(@{ do = 'wait'; ms = 2000 })
         $steps.Add((Go 'home')); $steps.Add(@{ do = 'wait'; ms = 1500 })

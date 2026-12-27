@@ -35,8 +35,17 @@ Item {
 
     Connections {
         target: Reviews
+        enabled: tab.visible
         function onRefused(code, message) { App.toast("error", qsTr("That did not work"), message) }
         function onReported() { App.toast("success", qsTr("Thanks. Portal staff will check it"), "") }
+    }
+    Connections {
+        target: Reviews
+        // Also when the form is open already and scrolled away.
+        function onEditAsked(key) {
+            if (tab.hit && key === tab.hit.id)
+                Qt.callLater(list.positionViewAtBeginning)
+        }
     }
 
     ListView {
@@ -61,6 +70,13 @@ Item {
         header: Item {
             width: list.width
             height: head.height + 16
+            // It grows upwards, over the first review: who was at its top stays there.
+            property real was: 0
+            onHeightChanged: {
+                if (list.contentY <= -was + 2)
+                    Qt.callLater(list.positionViewAtBeginning)
+                was = height
+            }
 
             Column {
                 id: head
@@ -79,6 +95,8 @@ Item {
                     height: visible ? implicitHeight : 0
                     hit: tab.hit
                     mine: tab.mine
+                    // From the top, with their answer first.
+                    onEditingChanged: if (editing) Qt.callLater(list.positionViewAtBeginning)
                 }
                 Segmented {
                     objectName: "reviewFilter"

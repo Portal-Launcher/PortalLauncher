@@ -1,12 +1,12 @@
 import QtQuick
 import QtQuick.Templates as T
 import Portal
+import "SettingsLayout.js" as SettingsLayout
 
-// The section list beside the settings. It follows the page as it scrolls:
-// the marker sits on the section at the top of the view. The section in view
-// has a solid bar on the rail and a tinted fill; the one the keyboard is on has
-// an outline instead, so the two read apart. A number says how many values in
-// that section are not the default.
+// The section list beside the settings, in groups set a little apart. The open section
+// has a tinted fill; the one the keyboard is on has an outline instead, so the two read
+// apart. While a search is on, the fill follows the results as they scroll. A number says
+// how many values in that section are not the default.
 Item {
     id: rail
 
@@ -20,8 +20,10 @@ Item {
 
     signal picked(int index)
 
-    // Shorter in a short window, so every section and the switches under the list still fit.
-    property int rowHeight: 34
+    // Room for the list. In a short window its lines are lower, so every section and the switches under it still fit.
+    property real room: 1000
+    readonly property var rows: SettingsLayout.railRows(room, sections.length, groups)
+    readonly property int rowHeight: rows.height
 
     // Puts the keyboard on the section list, on the section in view.
     function focusCurrent() {
@@ -51,7 +53,19 @@ Item {
         return false
     }
 
-    implicitHeight: sections.length * rowHeight
+    // The room before each group after the first; a short window has less.
+    readonly property int groupGap: rows.gap
+    readonly property int groups: sections.reduce((n, section, i) => n + (i > 0 && section.group !== sections[i - 1].group ? 1 : 0), 0)
+    function topOf(index) {
+        let gaps = 0
+        for (let i = 1; i <= index && i < sections.length; i++) {
+            if (sections[i].group !== sections[i - 1].group)
+                gaps++
+        }
+        return index * rowHeight + gaps * groupGap
+    }
+
+    implicitHeight: sections.length * rowHeight + groups * groupGap
 
     // What the longest name needs beside its picture and the number that can follow it, measured at the weight
     // of the chosen one, so the list never changes its width as you walk it.
@@ -59,7 +73,7 @@ Item {
         let widest = 0
         for (const section of sections)
             widest = Math.max(widest, lengthOf(section.title))
-        return Math.ceil(widest) + 8 + 35 + 34
+        return Math.ceil(widest) + 35 + 34
     }
     function lengthOf(text) {
         return metrics.advanceWidth(text)
@@ -78,31 +92,8 @@ Item {
     Accessible.role: Accessible.PageTabList
     Accessible.name: qsTr("Settings sections")
 
-    Rectangle {
-        x: 0
-        width: 1
-        height: parent.height
-        color: Theme.line
-    }
-    Rectangle {
-        x: 0
-        y: rail.current * rail.rowHeight + 6
-        width: 3
-        height: rail.rowHeight - 12
-        radius: 1.5
-        color: Theme.accent
-
-        // Not while the page is out of sight: built ahead, the rail finds its section after
-        // the panes are laid out, and the slide kept the window drawing for nobody.
-        Behavior on y {
-            enabled: rail.visible
-            NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-        }
-    }
-
-    Column {
-        x: 8
-        width: parent.width - 8
+    Item {
+        anchors.fill: parent
 
         Repeater {
             id: entries
@@ -126,7 +117,8 @@ Item {
                 readonly property bool pointedAt: hovered || (Pad.active && activeFocus)
 
                 objectName: "settingsNav-" + modelData.key
-                width: parent.width
+                y: rail.topOf(index)
+                width: rail.width
                 height: rail.rowHeight
                 enabled: reachable
                 hoverEnabled: true
@@ -212,7 +204,7 @@ Item {
                         role: "small"
                         tabular: true
                         font.weight: entry.isBest ? Font.DemiBold : Font.Normal
-                        color: entry.isBest ? Theme.accentText : Theme.textDim
+                        color: entry.isBest ? Theme.accentText : entry.selected ? Theme.textMuted : Theme.textDim
                     }
                     Label {
                         visible: !SettingsUi.filtering && entry.changedCount > 0
@@ -222,7 +214,7 @@ Item {
                         text: entry.changedCount
                         role: "small"
                         tabular: true
-                        color: Theme.textDim
+                        color: entry.selected ? Theme.textMuted : Theme.textDim
                     }
                 }
 

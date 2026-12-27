@@ -31,8 +31,8 @@
 #include "settings/Setting.h"
 #include "ui/shell/InstancePins.h"
 #include "ui/shell/ShellStore.h"
-#include "wardrobe/OutfitStore.h"
 #include "wardrobe/SkinNotes.h"
+#include "wardrobe/WardrobeFile.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -519,21 +519,21 @@ class KeptFileTest : public QObject {
     void theWardrobe()
     {
         QTemporaryDir dir;
-        const QString outfits = dir.filePath("outfits.json");
+        const QString wardrobe = dir.filePath("wardrobe.json");
         const QString notes = dir.filePath("notes.json");
-        put(outfits, R"({"version":1,"outfits":[{"id":"outfit-1","name":"Knight","skin":"knight.png"}],"origins":{}})");
+        put(wardrobe, R"({"version":1,"origins":{"knight.png":"player"}})");
         put(notes, R"({"version":1,"skins":{"knight.png":{"favourite":true}}})");
-        HOLD(heldOutfits, outfits);
+        HOLD(heldWardrobe, wardrobe);
         HOLD(heldNotes, notes);
-        Wardrobe::OutfitStore o(outfits);
+        Wardrobe::WardrobeFile w(wardrobe);
         Wardrobe::SkinNotes n(notes);
-        QSignalSpy outfitsBack(&o, &Wardrobe::OutfitStore::changed);
+        QSignalSpy readLate(&w, &Wardrobe::WardrobeFile::readLate);
         n.markWorn("other.png", 5);
         QVERIFY(!n.flush());
-        heldOutfits.release();
+        heldWardrobe.release();
         heldNotes.release();
-        QTRY_VERIFY_WITH_TIMEOUT(o.find("outfit-1") != nullptr, 15000);
-        QVERIFY(!outfitsBack.isEmpty());
+        QTRY_COMPARE_WITH_TIMEOUT(w.origin("knight.png"), QStringLiteral("player"), 15000);
+        QVERIFY(!readLate.isEmpty());
         QVERIFY(n.flush());
         QVERIFY(bytesOf(notes).contains("favourite"));
         QVERIFY(bytesOf(notes).contains("other.png"));

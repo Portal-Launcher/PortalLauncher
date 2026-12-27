@@ -26,6 +26,7 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QLineF>
 #include <QMouseEvent>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -165,7 +166,10 @@ SkinView::SkinView(QQuickItem* parent) : QQuickRhiItem(parent)
     // A brush outline or a color moves nothing: one more picture is all it needs, not the clock.
     connect(this, &SkinView::appearanceChanged, this, &SkinView::redraw);
     connect(this, &SkinView::homeChanged, this, &SkinView::redraw);
-    connect(this, &SkinView::framingChanged, this, &SkinView::redraw);
+    connect(this, &SkinView::framingChanged, this, [this] {
+        redraw();
+        noteStanding();
+    });
     connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow* window) {
         if (!window)
             return;
@@ -223,6 +227,21 @@ void SkinView::refresh()
 {
     m_stale = true;
     wake();
+}
+
+// Told once for a picture and not for every step of the motion.
+void SkinView::noteStanding()
+{
+    if (width() <= 0 || height() <= 0)
+        return;
+    const QPointF at = project(QVector3D(0, SkinKit::FloorY, 0));
+    const qreal perPixel = unitsPerPixel(m_zoom);
+    const qreal unit = perPixel > 0 ? 1 / perPixel : 0;
+    if (QLineF(at, m_standing).length() < 0.05 && std::abs(unit - m_unit) < 0.002)
+        return;
+    m_standing = at;
+    m_unit = unit;
+    emit standingChanged();
 }
 
 void SkinView::redraw()
@@ -938,6 +957,7 @@ void SkinView::advance(float seconds)
     }
     if (!stepped)
         return;
+    noteStanding();
     update();
     if (!busy) {
         m_owed = 0;
@@ -1433,8 +1453,10 @@ void SkinView::wheelEvent(QWheelEvent* event)
 void SkinView::geometryChange(const QRectF& newGeometry, const QRectF& oldGeometry)
 {
     QQuickRhiItem::geometryChange(newGeometry, oldGeometry);
-    if (newGeometry.size() != oldGeometry.size())
+    if (newGeometry.size() != oldGeometry.size()) {
         refresh();
+        noteStanding();
+    }
 }
 
 void SkinView::itemChange(ItemChange change, const ItemChangeData& value)

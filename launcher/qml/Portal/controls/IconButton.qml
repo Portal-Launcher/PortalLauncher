@@ -17,7 +17,7 @@ T.Button {
     property bool quiet: false
     // Off while something the button opened is covering the place the tip would go.
     property bool showTip: true
-    property color iconColor: onImage ? Theme.onArt : active ? (quiet ? Theme.text : Theme.accentText) : hovered || down ? Theme.text : Theme.textMuted
+    property color iconColor: onImage ? (active ? Theme.buttonInk : Theme.onArt) : active ? (quiet ? Theme.text : Theme.accentText) : hovered || down ? Theme.text : Theme.textMuted
     property bool onImage: false
     // A press puts the tip away: what it opened (a menu, an editor) belongs where the tip
     // would come back. It is back once the pointer has left the button and come back to it,
@@ -100,6 +100,9 @@ T.Button {
     background: Rectangle {
         radius: Theme.radius
         color: {
+            // What is on stands on the picture in the colour of a button.
+            if (control.onImage && control.active)
+                return control.down ? Theme.buttonPressed : control.hovered ? Theme.buttonHover : Theme.button
             if (control.onImage)
                 return control.down ? Theme.artPlateDown : control.hovered ? Theme.artPlateHover : Theme.artPlate
             if (control.active)

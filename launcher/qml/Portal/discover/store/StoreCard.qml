@@ -112,7 +112,7 @@ StoreItem {
             role: "small"
             color: card.written ? Theme.text : Theme.textMuted
             wrapMode: Text.WordWrap
-            maximumLineCount: card.written ? card.lines : 2
+            maximumLineCount: card.written ? card.lines : Math.min(2, card.lines)
             lineHeight: 1.15
         }
         Row {

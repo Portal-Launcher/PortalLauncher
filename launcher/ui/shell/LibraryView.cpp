@@ -161,6 +161,8 @@ void LibraryView::run()
         return;
     if (level == Everything)
         collect();
+    else if (level == Counts && m_source)
+        countFacets(m_source->items());
     layout();
 }
 
@@ -343,7 +345,8 @@ void LibraryView::addItem(Listed* item)
         const auto at = std::upper_bound(m_sorted.begin(), m_sorted.end(), key, [this](const Key& a, const Key& b) { return before(a, b); });
         m_sorted.insert(at, key);
     }
-    schedule(Layout);
+    // What there is to filter by has changed with it.
+    schedule(Counts);
 }
 
 // Said while the instance still exists: it is let go of at once, so nothing
@@ -359,7 +362,7 @@ void LibraryView::removeItem(Listed* item)
         m_added.remove(id);
         m_sorted.erase(at);
     }
-    schedule(Layout);
+    schedule(Counts);
 }
 
 // Cuts the sorted list into rows and hands the difference to the list.

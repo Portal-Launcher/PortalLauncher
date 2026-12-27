@@ -12,14 +12,12 @@
 #include <QTest>
 
 #include "minecraft/skins/SkinList.h"
-#include "wardrobe/LaunchOutfit.h"
-#include "wardrobe/OutfitStore.h"
 #include "wardrobe/SkinFiles.h"
+#include "wardrobe/WardrobeFile.h"
 #include "wardrobe/WearPlan.h"
 #include "wardrobe/WearTransport.h"
 
-using Wardrobe::Outfit;
-using Wardrobe::OutfitStore;
+using Wardrobe::WardrobeFile;
 
 namespace {
 
@@ -84,123 +82,55 @@ class WardrobeTest : public QObject {
     Q_OBJECT
 
    private slots:
-    // ---- outfits
+    // ---- the wardrobe's file
 
-    void outfitsRoundTrip()
+    void whereASkinCameFromIsKept()
     {
         QTemporaryDir dir;
         const QString path = dir.filePath("portal-wardrobe.json");
-        QString first;
         {
-            OutfitStore store(path);
-            first = store.add("Everyday", "Fox onesie", true, "vortex").id;
-            const QString second = store.add("Server night", "Ember knight", false, QString()).id;
-            QVERIFY(store.assign(second, { "inst-1", "inst-0" }));
-            store.setOrigin("Fox onesie", "player");
-            QVERIFY(store.flush());
-            QVERIFY(!store.isDirty());
+            WardrobeFile file(path);
+            file.setOrigin("Fox onesie", "player");
+            QVERIFY(file.isDirty());
+            QVERIFY(file.flush());
+            QVERIFY(!file.isDirty());
         }
-        OutfitStore again(path);
-        QCOMPARE(again.outfits().size(), 2);
-        // Newest first
-        QCOMPARE(again.outfits().at(0).name, QString("Server night"));
-        QCOMPARE(again.outfits().at(0).instances, QStringList({ "inst-1", "inst-0" }));
-        const Outfit* everyday = again.find(first);
-        QVERIFY(everyday);
-        QCOMPARE(everyday->skin, QString("Fox onesie"));
-        QVERIFY(everyday->slim);
-        QCOMPARE(everyday->capeId, QString("vortex"));
+        WardrobeFile again(path);
         QCOMPARE(again.origin("Fox onesie"), QString("player"));
         QCOMPARE(again.origin("nothing"), QString());
     }
 
-    void idsAreDistinct()
+    void whatIsKnownFollowsTheSkin()
     {
         QTemporaryDir dir;
-        OutfitStore store(dir.filePath("w.json"));
-        QSet<QString> seen;
-        for (int i = 0; i < 50; i++)
-            seen.insert(store.add("Outfit", "Skin", false, QString()).id);
-        QCOMPARE(seen.size(), 50);
-        // Short and readable, counting up
-        QCOMPARE(store.outfits().last().id, QString("outfit-1"));
-        QCOMPARE(store.outfits().first().id, QString("outfit-50"));
-        // Deleting the newest and adding again never reuses a number that is still in use
-        const QString newest = store.outfits().first().id;
-        store.remove(store.outfits().at(10).id);
-        QVERIFY(store.add("Again", "Skin", false, QString()).id != newest);
+        WardrobeFile file(dir.filePath("w.json"));
+        file.setOrigin("Old name", "file");
+        file.wore("Old name", "own");
+        file.skinRenamed("Old name", "New name");
+        QCOMPARE(file.origin("New name"), QString("file"));
+        QCOMPARE(file.origin("Old name"), QString());
+        QCOMPARE(file.wayBack().skin, QString("New name"));
+        file.skinRemoved("New name");
+        QCOMPARE(file.origin("New name"), QString());
     }
 
-    void aSkinIsTiedToOneOutfitPerInstance()
+    // The wardrobe has no outfits any more. The ones people saved stay in the file for an older Portal.
+    void savedOutfitsStayInTheFile()
     {
         QTemporaryDir dir;
-        OutfitStore store(dir.filePath("w.json"));
-        const QString a = store.add("A", "Skin", false, QString()).id;
-        const QString b = store.add("B", "Skin", false, QString()).id;
-        QVERIFY(store.assign(a, { "one", "two", "two" }));
-        QCOMPARE(store.find(a)->instances, QStringList({ "one", "two" }));
-        // Giving "two" to the other outfit takes it away from the first
-        QVERIFY(store.assign(b, { "two", "three" }));
-        QCOMPARE(store.find(a)->instances, QStringList({ "one" }));
-        QCOMPARE(store.find(b)->instances, QStringList({ "two", "three" }));
-        QCOMPARE(store.forInstance("two")->id, b);
-        QCOMPARE(store.forInstance("one")->id, a);
-        QVERIFY(!store.forInstance("four"));
-        QVERIFY(!store.forInstance(QString()));
-        QVERIFY(!store.assign("outfit-nope", { "x" }));
-    }
-
-    void renameAndRemove()
-    {
-        QTemporaryDir dir;
-        OutfitStore store(dir.filePath("w.json"));
-        QSignalSpy changed(&store, &OutfitStore::changed);
-        const QString id = store.add("  Cozy  ", "Skin", false, QString()).id;
-        QCOMPARE(store.find(id)->name, QString("Cozy"));
-        QVERIFY(!store.rename(id, "   "));
-        QVERIFY(store.rename(id, "Cosy"));
-        QCOMPARE(store.find(id)->name, QString("Cosy"));
-        QVERIFY(!store.rename("outfit-nope", "x"));
-        QVERIFY(store.remove(id));
-        QVERIFY(!store.remove(id));
-        QVERIFY(store.outfits().isEmpty());
-        QVERIFY(changed.size() >= 3);
-    }
-
-    void outfitsFollowTheirSkin()
-    {
-        QTemporaryDir dir;
-        OutfitStore store(dir.filePath("w.json"));
-        const QString keep = store.add("Keep", "Other", false, QString()).id;
-        const QString moved = store.add("Moved", "Old name", true, "tide").id;
-        const QString gone = store.add("Gone", "Old name", false, QString()).id;
-        store.setOrigin("Old name", "file");
-
-        store.skinRenamed("Old name", "New name");
-        QCOMPARE(store.find(moved)->skin, QString("New name"));
-        QCOMPARE(store.find(gone)->skin, QString("New name"));
-        QCOMPARE(store.find(keep)->skin, QString("Other"));
-        QCOMPARE(store.origin("New name"), QString("file"));
-        QCOMPARE(store.origin("Old name"), QString());
-
-        // Deleting the skin deletes its outfits and says which
-        const QStringList dropped = store.skinRemoved("New name");
-        QCOMPARE(dropped.size(), 2);
-        QVERIFY(dropped.contains(moved));
-        QVERIFY(dropped.contains(gone));
-        QCOMPARE(store.outfits().size(), 1);
-        QCOMPARE(store.origin("New name"), QString());
-        QVERIFY(store.skinRemoved("nothing").isEmpty());
-    }
-
-    void changingANoteIsNotAnOutfitChange()
-    {
-        QTemporaryDir dir;
-        OutfitStore store(dir.filePath("w.json"));
-        QSignalSpy changed(&store, &OutfitStore::changed);
-        store.setOrigin("Skin", "url");
-        QCOMPARE(changed.size(), 0);
-        QVERIFY(store.isDirty());
+        const QString path = dir.filePath("w.json");
+        const QByteArray outfits = R"([{"cape":"vortex","id":"outfit-1","instances":["one"],"name":"Knight","skin":"S1","slim":true}])";
+        write(path, "{ \"version\": 1, \"outfits\": " + outfits + ", \"origins\": {} }");
+        {
+            WardrobeFile file(path);
+            file.setOrigin("S1", "url");
+            file.skinRemoved("S1");
+            file.setOrigin("S2", "url");
+            QVERIFY(file.flush());
+        }
+        const QJsonObject root = QJsonDocument::fromJson(readAll(path)).object();
+        QCOMPARE(QJsonDocument(root["outfits"].toArray()).toJson(QJsonDocument::Compact), outfits);
+        QCOMPARE(root["origins"]["S2"].toString(), QString("url"));
     }
 
     void damagedFileIsSetAside()
@@ -209,16 +139,15 @@ class WardrobeTest : public QObject {
         const QString path = dir.filePath("w.json");
         write(path, "{ this is not json");
         {
-            OutfitStore store(path);
-            QVERIFY(store.outfits().isEmpty());
-            QVERIFY(!store.setAsidePath().isEmpty());
-            QCOMPARE(readAll(store.setAsidePath()), QByteArray("{ this is not json"));
-            store.add("Fresh", "Skin", false, QString());
-            QVERIFY(store.flush());
+            WardrobeFile file(path);
+            QVERIFY(!file.setAsidePath().isEmpty());
+            QCOMPARE(readAll(file.setAsidePath()), QByteArray("{ this is not json"));
+            file.setOrigin("Skin", "file");
+            QVERIFY(file.flush());
         }
         // The new file is good and the old one is still there
-        OutfitStore again(path);
-        QCOMPARE(again.outfits().size(), 1);
+        WardrobeFile again(path);
+        QCOMPARE(again.origin("Skin"), QString("file"));
         QVERIFY(again.setAsidePath().isEmpty());
         QVERIFY(QFileInfo::exists(path + ".bad"));
     }
@@ -227,53 +156,36 @@ class WardrobeTest : public QObject {
     {
         QTemporaryDir dir;
         const QString path = dir.filePath("w.json");
-        const QByteArray json = R"({
-            "version": 1,
-            "outfits": [
-                { "id": "a", "name": "Good", "skin": "S1", "instances": ["x", "x", "y"] },
-                { "id": "a", "name": "Same id", "skin": "S1" },
-                { "id": "b", "name": "", "skin": "S1" },
-                { "id": "c", "name": "No skin" },
-                { "name": "No id", "skin": "S1" },
-                { "id": "d", "name": "Takes x too", "skin": "S2", "instances": ["x", "z"] },
-                7,
-                "text"
-            ],
-            "origins": { "S1": "file", "S2": "", "S3": 5 }
-        })";
-        write(path, json);
-        OutfitStore store(path);
-        QCOMPARE(store.outfits().size(), 2);
-        QCOMPARE(store.find("a")->instances, QStringList({ "x", "y" }));
-        // An instance has one outfit; the first one in the file keeps it
-        QCOMPARE(store.find("d")->instances, QStringList({ "z" }));
-        QCOMPARE(store.origin("S1"), QString("file"));
-        QCOMPARE(store.origin("S2"), QString());
-        QVERIFY(store.setAsidePath().isEmpty());
+        write(path, R"({ "version": 1, "outfits": "text", "origins": { "S1": "file", "S2": "", "S3": 5 } })");
+        WardrobeFile file(path);
+        QCOMPARE(file.origin("S1"), QString("file"));
+        QCOMPARE(file.origin("S2"), QString());
+        QCOMPARE(file.origin("S3"), QString());
+        QVERIFY(file.setAsidePath().isEmpty());
     }
 
     void aNewerFileIsKeptAsACopy()
     {
         QTemporaryDir dir;
         const QString path = dir.filePath("w.json");
-        write(path, R"({ "version": 99, "outfits": [ { "id": "a", "name": "Future", "skin": "S" } ], "extra": true })");
-        OutfitStore store(path);
+        write(path, R"({ "version": 99, "origins": { "S": "file" }, "extra": true })");
+        WardrobeFile file(path);
         // What is understood is used, and the original is not lost to the next save
-        QCOMPARE(store.outfits().size(), 1);
-        QVERIFY(!store.setAsidePath().isEmpty());
-        QVERIFY(readAll(store.setAsidePath()).contains("\"extra\""));
+        QCOMPARE(file.origin("S"), QString("file"));
+        QVERIFY(!file.setAsidePath().isEmpty());
+        QVERIFY(readAll(file.setAsidePath()).contains("\"extra\""));
     }
 
     void savingNeverLeavesAHalfFile()
     {
         QTemporaryDir dir;
         const QString path = dir.filePath("sub/folder/w.json");
-        OutfitStore store(path);
-        store.add("One", "Skin", false, QString());
-        QVERIFY(store.flush());
+        WardrobeFile file(path);
+        file.setOrigin("Skin", "file");
+        QVERIFY(file.flush());
         const QJsonObject root = QJsonDocument::fromJson(readAll(path)).object();
-        QCOMPARE(root["version"].toInt(), OutfitStore::FormatVersion);
-        QCOMPARE(root["outfits"].toArray().size(), 1);
+        QCOMPARE(root["version"].toInt(), WardrobeFile::FormatVersion);
+        QCOMPARE(root["origins"].toObject().size(), 1);
         // Nothing but the file itself is left beside it
         QCOMPARE(QDir(QFileInfo(path).absolutePath()).entryList(QDir::Files).size(), 1);
     }
@@ -818,42 +730,12 @@ class WardrobeTest : public QObject {
         QVERIFY(!Wardrobe::bodyProblem(empty).contains("cape"));
     }
 
-    void anOutfitGoesOnOnlyForALaunchThatPlaysAsTheDressedAccount()
-    {
-        using Wardrobe::LaunchWear;
-        Wardrobe::LaunchFacts ready;
-        ready.hasOutfit = true;
-        ready.skinSaved = true;
-        ready.signedIn = true;
-        ready.launchProfile = "abc";
-        ready.wardrobeProfile = "abc";
-        QCOMPARE(Wardrobe::decideLaunchWear(ready), LaunchWear::Wear);
-
-        auto with = [&ready](auto change) {
-            Wardrobe::LaunchFacts facts = ready;
-            change(facts);
-            return Wardrobe::decideLaunchWear(facts);
-        };
-        QCOMPARE(with([](auto& f) { f.hasOutfit = false; }), LaunchWear::NoOutfit);
-        QCOMPARE(with([](auto& f) { f.offline = true; }), LaunchWear::Offline);
-        QCOMPARE(with([](auto& f) { f.signedIn = false; }), LaunchWear::SignedOut);
-        QCOMPARE(with([](auto& f) { f.wardrobeProfile.clear(); }), LaunchWear::SignedOut);
-        QCOMPARE(with([](auto& f) { f.launchProfile = "other"; }), LaunchWear::OtherAccount);
-        // A launch that will ask which account is not assumed to be this one.
-        QCOMPARE(with([](auto& f) { f.launchProfile.clear(); }), LaunchWear::OtherAccount);
-        QCOMPARE(with([](auto& f) { f.reading = true; f.skinSaved = false; }), LaunchWear::Wait);
-        QCOMPARE(with([](auto& f) { f.skinSaved = false; }), LaunchWear::SkinGone);
-        QCOMPARE(with([](auto& f) { f.busy = true; }), LaunchWear::Busy);
-        // Offline wins over everything else: nothing is said for a launch whose skin nobody sees.
-        QCOMPARE(with([](auto& f) { f.offline = true; f.launchProfile = "other"; f.busy = true; }), LaunchWear::Offline);
-    }
-
     void theWayBackLastsUntilAnotherSkinOfTheirOwn()
     {
         QTemporaryDir dir;
-        const QString file = dir.filePath("outfits.json");
+        const QString file = dir.filePath("wardrobe.json");
         {
-            OutfitStore store(file);
+            WardrobeFile store(file);
             store.wore("From Juniper", "own");
             store.wore("From Juniper 2", "own");
             // Another cape on the same skin: nothing came from a profile, and the skin stayed.
@@ -863,24 +745,14 @@ class WardrobeTest : public QObject {
             QVERIFY(store.flush());
         }
         {
-            OutfitStore store(file);
+            WardrobeFile store(file);
             QCOMPARE(store.wayBack().before, QString("own"));
             store.wore("Mine", QString());
             QVERIFY(store.wayBack().before.isEmpty());
             QVERIFY(store.flush());
         }
-        OutfitStore store(file);
+        WardrobeFile store(file);
         QVERIFY(store.wayBack().skin.isEmpty());
-    }
-
-    void aLaunchPlaysAsTheAccountTheLauncherWouldPick()
-    {
-        QCOMPARE(Wardrobe::launchProfile("named", "own", true, "default"), QString("named"));
-        QCOMPARE(Wardrobe::launchProfile("", "own", true, "default"), QString("own"));
-        // The instance's own account was signed out, so the default plays.
-        QCOMPARE(Wardrobe::launchProfile("", "own", false, "default"), QString("default"));
-        QCOMPARE(Wardrobe::launchProfile("", "", false, "default"), QString("default"));
-        QCOMPARE(Wardrobe::launchProfile("", "", false, ""), QString());
     }
 };
 

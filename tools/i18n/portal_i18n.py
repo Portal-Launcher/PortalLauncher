@@ -189,6 +189,18 @@ def fill_english() -> None:
         print(f"en_US: [{m.context}] {m.source!r} needs its English singular in i18n/launcher/en_US.ts")
 
 
+def lupdate(*args: str) -> None:
+    """Runs Qt's lupdate and stops when it could not read a file. It only mentions that and carries on, without a
+    single text of that file: they would be gone from every language, and nothing else would tell."""
+    done = subprocess.run([tool("lupdate"), "-silent", "-no-obsolete", "-locations", "none", *args],
+                          check=True, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+    sys.stderr.write(done.stderr)
+    unread = [line for line in done.stderr.splitlines() if re.search(r"\.(qml|js|mjs):\d+(:\d+)?: error:", line)]
+    if unread:
+        sys.exit("lupdate could not read these, so their texts would be lost. A name such as `long` or `int` for a "
+                 "variable is enough to do it:\n" + "\n".join(unread))
+
+
 def cmd_extract(args) -> None:
     files = [str(ts_path(l["code"])) for l in languages("own")]
     for l in languages("own"):
@@ -196,12 +208,10 @@ def cmd_extract(args) -> None:
             ts_path(l["code"]).write_text(
                 f'<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n<TS version="2.1" language="{l["code"]}"></TS>\n',
                 encoding="utf-8")
-    subprocess.run([tool("lupdate"), "-silent", "-no-obsolete", "-locations", "none",
-                    *[str(ROOT / s) for s in SOURCES], "-ts", *files], check=True)
+    lupdate(*[str(ROOT / s) for s in SOURCES], "-ts", *files)
     # English needs a file of its own only for its plurals ("1 mod", "%n mods").
     english = LAUNCHER_TS / "en_US.ts"
-    subprocess.run([tool("lupdate"), "-silent", "-no-obsolete", "-locations", "none", "-pluralonly",
-                    "-target-language", "en_US", *[str(ROOT / s) for s in SOURCES], "-ts", str(english)], check=True)
+    lupdate("-pluralonly", "-target-language", "en_US", *[str(ROOT / s) for s in SOURCES], "-ts", str(english))
     fill_english()
     cmd_status(args)
 
@@ -295,8 +305,10 @@ def cmd_status(args) -> None:
         if total and c.get("from") == "prism":
             c["total"] = total
         c["percent"] = round(100 * c["translated"] / c["total"], 1) if c["total"] else 0.0
-    STATUS.write_text(json.dumps({"file_type": "PORTAL-TRANSLATION-STATUS", "version": 1, "languages": status},
-                                 ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    # The same bytes on every system: written on Windows it would get other line endings.
+    with open(STATUS, "w", encoding="utf-8", newline="\n") as out:
+        out.write(json.dumps({"file_type": "PORTAL-TRANSLATION-STATUS", "version": 1, "languages": status},
+                             ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     if not getattr(args, "quiet", False):
         for code, c in sorted(status.items(), key=lambda kv: -kv[1]["percent"]):
             print(f"{code:12} {c['percent']:5.1f}%  {c['translated']}/{c['total']}" + ("  (Prism's file)" if c.get("from") else ""))
@@ -349,6 +361,12 @@ def cmd_check(args) -> None:
                 for p in problems(m, v, l["code"]):
                     print(f"{l['code']}: [{m.context}] {m.source[:70]!r}: {p}")
                     failed += 1
+    # English has only its plurals in a file, and an unfinished one is left out of the build: "1 mods" on screen.
+    if (LAUNCHER_TS / "en_US.ts").exists():
+        for m in read_ts(LAUNCHER_TS / "en_US.ts")[1]:
+            if m.numerus and not m.done():
+                print(f"en_US: [{m.context}] {m.source!r} needs its English singular and plural, marked as finished")
+                failed += 1
     # The status file is built into Portal, so it has to say what the .ts files say.
     before = STATUS.read_text(encoding="utf-8") if STATUS.exists() else ""
     cmd_status(argparse.Namespace(quiet=True))
