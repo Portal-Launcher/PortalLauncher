@@ -1165,6 +1165,33 @@ class KeeperTest : public QObject {
         QCOMPARE(worldsWith(ann, "a mill"), 1);
     }
 
+    // It lies in Google Drive and nowhere else that can be reached, and this PC could not get the key yet.
+    void theOwnerDoesNotEndItFromAnEmptyPc()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        ann.cut();
+        google.down = true;
+        Pc other(&service, kAnn, &google, true);
+        QDir().mkpath(other.worlds());
+        QTRY_COMPARE_WITH_TIMEOUT(other.is(id), Is::NoPlace, kWait);
+        QString said;
+        other.keeper->end(id, [&](const QString& problem) { said = problem; });
+        QTRY_VERIFY_WITH_TIMEOUT(!said.isEmpty(), kWait);
+        other.keeper->setPlace(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+        QTRY_COMPARE_WITH_TIMEOUT(other.is(id), Is::Missing, kWait);
+        QVERIFY(other.card(id).card.sealed);
+        said.clear();
+        other.keeper->end(id, [&](const QString& problem) { said = problem; });
+        QTRY_VERIFY_WITH_TIMEOUT(!said.isEmpty(), kWait);
+        QVERIFY(service.worlds.contains(id));
+    }
+
     void backToBefore()
     {
         FakeService service;
