@@ -719,8 +719,132 @@ class ShelfTest : public QObject {
         other.want(kWorld, { "pack", "once" });
         QTest::qWait(7000);
         QCOMPARE(google.of("ann", "pack").size(), 1);
-        QCOMPARE(ann.shelf->wanted().size(), 1);
+        // It is the other one's to get, and to take back.
+        QVERIFY(ann.shelf->wanted().isEmpty());
+        other.want(kWorld, {});
         other.stop();
+        ann.shelf->again();
+        QTRY_VERIFY_WITH_TIMEOUT(google.of("ann", "pack").isEmpty(), kWait);
+    }
+
+    // This one writes its note while another Portal wants the world: that stays in it, whatever this one wanted itself.
+    void theOthersWishStaysInTheNote()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        Kept save;
+        ended(ann, save, nowMs() + 30 * kDay);
+        QVERIFY(!QTest::currentTestFailed());
+        QTest::qWait(500);
+        const auto wantedOnTheDrive = [&] {
+            Shelf third(ann.drive.get());
+            third.open(ann.dir.path() + "/notes", "ann1");
+            if (!QTest::qWaitFor([&] { return third.ready(); }, kWait))
+                return qsizetype(-1);
+            return third.wanted().size();
+        };
+        Shelf other(ann.drive.get());
+        other.open(ann.dir.path() + "/notes", "ann1");
+        QTRY_COMPARE_WITH_TIMEOUT(other.lying().size(), 1, kWait);
+        other.want(kWorld, { "pack", "theirs" });
+        QTest::qWait(500);
+        ann.shelf->isOwn(kWorld, "/own", save.list.number, save.mark, 1);
+        QTest::qWait(500);
+        QCOMPARE(wantedOnTheDrive(), 1);
+        ann.shelf->want(kWorld, { "pack", "ours" });
+        QTest::qWait(500);
+        ann.shelf->want(kWorld, {}, kDay);
+        QTest::qWait(500);
+        QCOMPARE(wantedOnTheDrive(), 1);
+        other.want(kWorld, {});
+        QTest::qWait(500);
+        QCOMPARE(wantedOnTheDrive(), 0);
+        other.stop();
+    }
+
+    // Stopped on a PC whose clock is twenty days ahead of Google's: the fifteen days it had left are still fifteen.
+    void stoppedWithAClockThatIsAhead()
+    {
+        FakeGoogle google;
+        google.now = nowMs() - 20 * kDay;
+        Pc ann(&google, "ann", "ann1");
+        Kept save;
+        ended(ann, save, nowMs() + 15 * kDay);
+        QVERIFY(!QTest::currentTestFailed());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->lying().constFirst().until < nowMs(), kWait);
+        const qint64 until = ann.shelf->lying().constFirst().until;
+        ann.shelf->want(kWorld, { "pack", "once" });
+        ann.shelf->want(kWorld, {}, kDay);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.shelf->lying().constFirst().until, until, kWait);
+        google.now += 14 * kDay;
+        ann.shelf->again();
+        QTest::qWait(1500);
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        google.now += 2 * kDay;
+        ann.shelf->again();
+        QTRY_VERIFY_WITH_TIMEOUT(google.of("ann", "pack").isEmpty(), kWait);
+    }
+
+    // And on one whose clock is behind: its day is over at Google, and it still stays the day that was promised.
+    void stoppedWithAClockThatIsBehind()
+    {
+        FakeGoogle google;
+        google.now = nowMs() + 20 * kDay;
+        Pc ann(&google, "ann", "ann1");
+        Kept save;
+        ended(ann, save, nowMs() + 60'000);
+        QVERIFY(!QTest::currentTestFailed());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->lying().constFirst().until > nowMs() + 19 * kDay, kWait);
+        ann.shelf->want(kWorld, { "pack", "once" });
+        google.now += 2 * 60 * 60 * 1000;
+        ann.shelf->want(kWorld, {}, kDay);
+        const auto until = [&] {
+            const auto lying = ann.shelf->lying();
+            return lying.isEmpty() ? 0 : lying.constFirst().until;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(until() > google.now + kDay - 60'000, kWait);
+        QTest::qWait(1000);
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        // Portal closed in between, it is a day all the same.
+        ann.cut();
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(until() > google.now + kDay - 60'000, kWait);
+        google.now += 2 * kDay;
+        ann.shelf->again();
+        QTRY_VERIFY_WITH_TIMEOUT(google.of("ann", "pack").isEmpty(), kWait);
+    }
+
+    // It lies in two accounts and is wanted back. Emptying the one that is connected takes nothing away in the other, and
+    // it is still wanted from there.
+    void oneOfTwoAccountsIsEmptied()
+    {
+        FakeGoogle google;
+        Pc ann(&google, "ann", "ann1");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->ready(), kWait);
+        ann.shelf->setKey(kWorld, freshKey());
+        const Kept save = ann.evening({ { "region/r.0.0.mca", noise(12, 600'000) } });
+        QVERIFY(ann.puts(save, kBoth));
+        ann.kept = FakeGoogle::connectedAs("work");
+        ann.drive->reload();
+        QVERIFY(ann.puts(save, kBoth));
+        ann.shelf->leave(kWorld, nowMs() + 30 * kDay, { "Skyhold", {}, "pack" });
+        const Shelf::Wish wish{ "pack", "once" };
+        ann.shelf->want(kWorld, wish);
+        QVERIFY(ann.shelf->wantedElsewhere(kWorld));
+        std::optional<bool> gone;
+        ann.shelf->clear([&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(true), kWait);
+        QVERIFY(google.of("work", "pack").isEmpty() && google.of("work", "cover").isEmpty());
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        QCOMPARE(ann.shelf->wanted().size(), 1);
+        QVERIFY(ann.shelf->wanted().constFirst().wish == wish);
+        // And one that lies only in the other isn't touched at all.
+        gone.reset();
+        ann.shelf->clear([&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(true), kWait);
+        QCOMPARE(ann.shelf->wanted().size(), 1);
+        QCOMPARE(ann.shelf->lying().size(), 1);
+        QVERIFY(!ann.shelf->key(kWorld).isEmpty());
     }
 
     // They have it, and its day is over.
@@ -776,12 +900,17 @@ class ShelfTest : public QObject {
         Shelf::Lying lying = ann.shelf->lying().constFirst();
         QCOMPARE(lying.saves.size(), 2);
         QCOMPARE(lying.saves.constFirst().mark, second.mark);
+        QCOMPARE(lying.saves.constFirst().at, playedAt(second));
         QVERIFY(lying.saves.constFirst().connected);
         const QStringList places{ lying.saves.constFirst().place };
         // Google is down.
         google.down = true;
         QVERIFY(ann.misses(second, places, true) == Shelf::Miss::Later);
         google.down = false;
+        // Google answers and says no. That isn't the line.
+        google.closed = true;
+        QVERIFY(ann.misses(second, places, true) == Shelf::Miss::Refused);
+        google.closed = false;
         // It came, and it isn't what was put there.
         bend(google, "ann");
         QVERIFY(ann.misses(second, places, true) == Shelf::Miss::Broken);
@@ -804,8 +933,10 @@ class ShelfTest : public QObject {
         QCOMPARE(lying.newest, second.list.number);
         // That one is a world of theirs now, and the row can say from when.
         ann.shelf->isOwn(kWorld, "/own", first.list.number, first.mark, 1234567);
-        QCOMPARE(ann.shelf->lying().constFirst().olderAt, qint64(1234567));
-        QCOMPARE(ann.shelf->lying().constFirst().olderOwn, QStringLiteral("/own"));
+        lying = ann.shelf->lying().constFirst();
+        QCOMPARE(lying.ownNumber, first.list.number);
+        QCOMPARE(lying.ownAt, qint64(1234567));
+        QCOMPARE(lying.own, QStringLiteral("/own"));
     }
 
     void itGoesOnAfterAll()

@@ -31,6 +31,7 @@ SettingRow {
                 last: index === row.worlds.length - 1
                 world: row.worlds[index] || ({})
                 onDeleteAsked: ShareFlow.actOnWorld(world.id, "restDelete")
+                onStopAsked: ShareFlow.actOnWorld(world.id, "restStop")
             }
         }
     }

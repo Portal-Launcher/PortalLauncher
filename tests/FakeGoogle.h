@@ -52,6 +52,7 @@ class FakeGoogle : public QObject {
     qint64 now = 0;        // the time at Google, in ms. 0: the real one
     bool timeless = false; // it doesn't say what time it is
     bool noBytes = false;  // it answers, only what is in the files doesn't come
+    bool closed = false;   // it doesn't hand them out, to nobody
     int partsLeft = -1;    // after so many parts nothing answers any more
 
     FakeGoogle()
@@ -229,6 +230,8 @@ class FakeGoogle : public QObject {
     {
         if (noBytes)
             return say(to, 503, QJsonObject());
+        if (closed)
+            return say(to, 403, error("cannotDownloadFile"));
         static const QRegularExpression range("bytes=(\\d+)-(\\d+)");
         const auto match = range.match(QString::fromLatin1(in.head.value("range")));
         if (!match.hasMatch())

@@ -266,6 +266,11 @@ void SharedWorlds::followDrive()
                                         { str("getting"), one.getting },
                                         { str("wanted"), one.wanted },
                                         { str("older"), static_cast<double>(one.olderAt) },
+                                        { str("before"), static_cast<double>(one.before) },
+                                        { str("offered"), one.offered },
+                                        { str("have"), static_cast<double>(one.have) },
+                                        { str("empty"), one.empty },
+                                        { str("here"), one.here },
                                         { str("progress"), one.progress },
                                         { str("left"), timeLeft(one.secondsLeft) },
                                         { str("problem"), one.problem } });
@@ -353,6 +358,14 @@ void SharedWorlds::askNext()
     }
 }
 
+std::function<void()> SharedWorlds::passer(const QString& id)
+{
+    return [self = QPointer<SharedWorlds>(this), id] {
+        if (self && self->m_making && id == self->m_asking)
+            self->askNext();
+    };
+}
+
 void SharedWorlds::placeAnswered(const QString& id, bool making)
 {
     if (id != m_asking || m_asking.isEmpty())
@@ -371,6 +384,11 @@ void SharedWorlds::getBack(const QString& id)
     if (rest->instanceId.isEmpty())
         return askPlace(id, rest->game.toVariantMap());
     Keeper::get()->getBack(id, rest->instanceId, teller(id, str("back")));
+}
+
+void SharedWorlds::getBefore(const QString& id)
+{
+    Keeper::get()->getBefore(id);
 }
 
 void SharedWorlds::stopBack(const QString& id)
@@ -461,13 +479,20 @@ void SharedWorlds::followWork(const QList<Keeper::Shown>& all)
     }
     const auto resting = Keeper::get()->resting();
     for (const Keeper::Rest& one : resting) {
-        if (!one.getting)
+        // Like an upload it goes on by itself the next time. Stopped with everything else, it wouldn't.
+        if (!one.getting || m_quitting)
             continue;
         const QString key = str("back") + one.id;
         QString at = m_rows.take(key).at;
         if (at.isEmpty()) {
             Activity::Hooks hooks;
-            hooks.cancel = [id = one.id] { Keeper::get()->stopBack(id); };
+            hooks.cancel = [this, id = one.id] {
+                const auto rest = restOf(id);
+                if (rest && (rest->before != 0 || rest->here))
+                    emit restStopWanted(id);
+                else
+                    Keeper::get()->stopBack(id);
+            };
             at = activity->add(str("world"), tr("Getting %1 back from Google Drive").arg(one.name), one.instanceId, std::move(hooks));
         }
         rows.insert(key, { at, one.progress, one.id });
@@ -771,7 +796,7 @@ void SharedWorlds::makePlace(const QString& id)
         JoinMods* mods = JoinMods::of(m_window);
         const PortalAccount::Game game = PortalAccount::Game::read(rest->game);
         if (!mods || game.minecraft.isEmpty())
-            return;
+            return passer(id)();
         WorldNeeds needs;
         needs.mods.minecraft = game.minecraft;
         needs.mods.loader = game.loader;
@@ -780,6 +805,7 @@ void SharedWorlds::makePlace(const QString& id)
         way.friendId = str("world:") + id;
         way.worldName = rest->name;
         way.go = [this, id](const QString& instanceId) { Keeper::get()->getBack(id, instanceId, teller(id, str("back"))); };
+        way.back = passer(id);
         // It was said already that one is made, so it isn't asked a second time.
         way.asks = [mods](bool) { QMetaObject::invokeMethod(mods, &JoinMods::get, Qt::QueuedConnection); };
         mods->look(way, needs.mods);
@@ -831,6 +857,7 @@ void SharedWorlds::lookFor(const QString& id, const WorldNeeds& needs, bool make
     if (world.mine() && !make)
         way.anyway = [this, id](const QString&) { playAsIs(id); };
     if (make) {
+        way.back = passer(id);
         // It was said already that one is made, so it isn't asked a second time.
         way.asks = [mods](bool) { QMetaObject::invokeMethod(mods, &JoinMods::get, Qt::QueuedConnection); };
     }
@@ -966,6 +993,10 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
         const qint64 at = Keeper::get()->olderFrom(world);
         say("back", now, Act::See, Weight::Now, tr("An older save of %1 is back on this PC").arg(detail),
             at > 0 ? tr("It's the save from %1. Google Drive doesn't have the newer ones any more.").arg(DateText::say(QDateTime::fromMSecsSinceEpoch(at), DateText::Style::DayYear)) : tr("Google Drive doesn't have the newer ones any more."), {}, {});
+    } else if (kind == QLatin1String("before")) {
+        const qint64 at = Keeper::get()->olderFrom(world);
+        say("back", now, Act::See, Weight::Now, tr("An older save of %1 is back on this PC").arg(detail),
+            at > 0 ? tr("It's the save from %1. The newest one couldn't be read, and Portal keeps trying.").arg(DateText::say(QDateTime::fromMSecsSinceEpoch(at), DateText::Style::DayYear)) : tr("The newest one couldn't be read, and Portal keeps trying."), {}, {});
     } else if (kind == QLatin1String("arrived")) {
         say("arrived", now, Act::See, Weight::Quiet, tr("%1 is up to date").arg(name), detail.isEmpty() ? QString() : tr("You have everything from %1's session.").arg(detail), {}, {});
     } else if (kind == QLatin1String("handOn")) {

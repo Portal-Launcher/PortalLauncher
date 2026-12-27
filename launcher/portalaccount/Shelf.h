@@ -98,8 +98,13 @@ class Shelf : public QObject {
         bool operator==(const Wish& other) const = default;
     };
     // Written down until it is taken back with an empty one, and until then nothing of the world goes because of its day.
-    // Taken back after its day, it stays `atLeast` so long, so that they can think again.
+    // Taken back, it stays `atLeast` so long, so that they can think again. By Google's clock, like its day.
     void want(const QString& world, const Wish& wish, qint64 atLeast = 0);
+    // It is wanted back, and lies in the Google Drive of an account that isn't connected as well.
+    bool wantedElsewhere(const QString& world) const;
+    // For a worker: whether any note of a world on the drive says that it is wanted. Another Portal can have written that
+    // down since this one read them. One that can't be read may say so.
+    std::function<bool(const QString& world)> askNotes() const;
     // What still lies in a Google Drive of a world that ended, with what it takes to get it back.
     struct Lying {
         struct Save {
@@ -107,6 +112,7 @@ class Shelf : public QObject {
             QByteArray mark;
             QString place;
             bool connected = false;  // it lies in the account that is connected
+            qint64 at = 0;           // when it was played last, 0 when nobody wrote that down
             bool operator==(const Save& other) const = default;
         };
         QString world;
@@ -118,9 +124,10 @@ class Shelf : public QObject {
         QList<Save> saves;       // the newest first
         Wish wish;
         int newest = 0;          // the number of the newest there ever was, also when that one is gone
-        // The player has a world of their own from an older one, as the newer ones are gone. When that was played last.
-        QString olderOwn;
-        qint64 olderAt = 0;
+        // The world of the player's own that was made of it last: from which save, and when that was played last.
+        QString own;
+        int ownNumber = 0;
+        qint64 ownAt = 0;
     };
     QList<Lying> lying() const;
     // Of one, also when it is shared again but still wanted back. Nothing in it when there is none.
@@ -188,6 +195,7 @@ class Shelf : public QObject {
         Gone,
         Shut,    // not by its link, and the account isn't connected: it can be there all the same
         Broken,  // what came isn't what was put there
+        Refused,  // Google answers, and doesn't hand it out
     };
 
     // Somebody plays on this PC: the game comes first.
@@ -220,6 +228,7 @@ class Shelf : public QObject {
         QStringList people;
         bool told = false;
         bool gone = false;  // of a world that ended: Google says that it, or something it needs, isn't there any more
+        qint64 at = 0;      // when it was played last
     };
     struct Trash {
         QString id;
@@ -235,12 +244,17 @@ class Shelf : public QObject {
         qint64 since = 0;
         qint64 ends = 0;
         bool sure = false;
+        // It was wanted back until just now: so long it stays at least, counted from when Google is asked for the time next.
+        qint64 atLeast = 0;
         // The world of the player's own that was made from this save.
         QString own;
         int ownNumber = 0;
         QByteArray ownMark;
         qint64 ownAt = 0;
         Wish wish;
+        // Every wish this Portal had to do with. One it finds in the note beside these is another Portal's, and stays there.
+        QStringList known;
+        QList<Wish> others;
         QList<WorldKeep::Pack> packs;  // the newest first
         QList<Going> going;
         QList<Covered> covers;         // the newest first
@@ -318,6 +332,7 @@ class Shelf : public QObject {
         bool bySignIn = false;  // this place is being read with the player's own sign-in
         bool later = false;
         bool broken = false;
+        bool refused = false;
         bool onlyGone = true;   // nothing else was ever said
         std::shared_ptr<const WorldKeep::Cover> cover;
         QList<WorldKeep::Stretch> ahead;
@@ -362,8 +377,8 @@ class Shelf : public QObject {
     QJsonObject properties(const QString& kind) const;
     std::shared_ptr<Get> current(const QString& world, int round) const;
     void nextPlace(const QString& world);
-    // For now, gone, or here and of no use.
-    enum class Fail { Later, Gone, Broken };
+    // For now, gone, here and of no use, or not handed out.
+    enum class Fail { Later, Gone, Broken, Refused };
     void placeFailed(const QString& world, Fail why);
     void readFrom(const std::shared_ptr<Get>& get, const QString& id, const QString& resource, qint64 from, qint64 length, qint64 most, const GoogleDrive::Then& then);
     void fetchMore(const QString& world);

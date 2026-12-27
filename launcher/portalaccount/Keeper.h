@@ -208,6 +208,14 @@ class Keeper : public QObject {
         bool connected = false;  // that one is connected, so it can be deleted now
         bool getting = false;    // on its way back to this PC
         bool wanted = false;     // the player asked for it and doesn't have it yet, so it isn't deleted on its day
+        // The newest one doesn't come, and there is one from before that can be had instead: when that was played last. -1
+        // when nobody wrote that down, 0 when there is none to offer.
+        qint64 before = 0;
+        bool offered = false;    // getBefore() gets that one. Otherwise it is on its way already.
+        // They have a world of their own from an older save, while the newest still lies there. The same.
+        qint64 have = 0;
+        bool empty = false;      // nothing of it is left in Google Drive, it only still stands in the list
+        bool here = false;       // a complete save lies on this PC in Portal's own folder, and nowhere else
         qint64 olderAt = 0;      // what they have back is an older save, last played then. The newer ones are gone.
         double progress = -1;
         qint64 secondsLeft = -1;
@@ -219,9 +227,13 @@ class Keeper : public QObject {
     // `then` hears whether it began; news("back") comes when it is there, or news("older") when the newest was gone from
     // Google Drive and it is one from before.
     void getBack(const QString& world, const QString& instanceId, const Told& then);
-    // When the save that news("older") was about was played last.
+    // The save before the one that doesn't come, as a world of their own. It is asked for the newest as before, and nothing
+    // in Google Drive goes. news("before") comes when it is there.
+    void getBefore(const QString& world);
+    // When the save that news("older") or news("before") was about was played last.
     qint64 olderFrom(const QString& world) const { return m_olderFrom.value(world); }
-    // What lies in Google Drive stays there another day when its own is over.
+    // What lies in Google Drive stays there another day when its own is over. Also takes one off the list of which nothing is
+    // left, and removes one that is only `here`.
     void stopBack(const QString& world);
     // Deletes what lies in the connected Google Drive of it.
     void dropRest(const QString& world);
@@ -269,7 +281,7 @@ class Keeper : public QObject {
     // What the world runs isn't what is in this instance. `owner` may go on all the same.
     void differs(const QString& world, const PortalAccount::WorldNeeds& needs, bool rulesOnly);
     // Something for the player to know. `kind`: "own" (an evening became a world of their own, `detail` is its name),
-    // "kept" (one that ended is a world of their own now, `detail` is its name), "back" (one that had ended is on this PC again, `detail` is its name), "older" (the same, from an older save), "arrived", "handOn" (`detail` is who had to go), "gone", "ended", "taken" (somebody was faster), "problem".
+    // "kept" (one that ended is a world of their own now, `detail` is its name), "back" (one that had ended is on this PC again, `detail` is its name), "older" (the same, from an older save), "before" (an older save of it is, and the newest is still tried), "arrived", "handOn" (`detail` is who had to go), "gone", "ended", "taken" (somebody was faster), "problem".
     void news(const QString& kind, const QString& world, const QString& detail);
 
    private:
@@ -403,6 +415,19 @@ class Keeper : public QObject {
         QString problem;
         int failures = 0;
         qint64 notBefore = 0;
+        int number = 0;     // of the save that is being fetched
+        int only = 0;       // the player asked for this one, as the newest doesn't come. 0: the newest
+        int have = 0;       // from that one they have a world already
+        int bad = 0;        // so often it came to nothing, and not because of the line or the drive
+        QSet<int> poor;     // those that came to nothing as well when the player asked for them
+        bool shut = false;  // its link is closed, and the account isn't connected
+        QString why;        // what was wrong with the newest, while an older one is fetched
+        int spoilt = 0;     // so often what lies here could not be read
+        QByteArray unwhole; // of a shared world: the save here that isn't complete
+        bool nothing = false;
+        bool here = false;  // a complete save lies in `home`, or in that of another instance, and not in Google Drive
+        bool kept = false;  // nobody asked for it: it was left over, and is the only one there is
+        qint64 bytes = 0;   // of that
     };
     using BackPtr = std::shared_ptr<Back>;
     using Callback = Account::Callback;
@@ -446,6 +471,12 @@ class Keeper : public QObject {
     BackPtr back(const QString& world) const { return m_backs.value(world); }
     // What was wanted back when Portal closed.
     void adoptBacks();
+    // Folders of those that nobody wants any more, after a power cut say.
+    void sweepHomes();
+    // What came was of no use. After a few times, or `atOnce`, the save before it is offered.
+    void badBack(const BackPtr& back, bool atOnce = false);
+    std::optional<Shelf::Lying::Save> beforeOf(const Back& back, const Shelf::Lying& there) const;
+    void gotBefore(const BackPtr& back, const QString& folder, const QString& title, int number, const QByteArray& mark, qint64 at);
     void settleBack(const BackPtr& back);
     void putBack(const BackPtr& back, const QString& home, const QByteArray& list);
     void missedBack(const BackPtr& back, Shelf::Miss why, qint64 roomMissing);

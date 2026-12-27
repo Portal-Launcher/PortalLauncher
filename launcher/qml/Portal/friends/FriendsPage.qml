@@ -1658,6 +1658,7 @@ Item {
                             last: index === ended.count - 1
                             world: ended.all[index] || ({})
                             onDeleteAsked: ShareFlow.actOnWorld(world.id, "restDelete")
+                            onStopAsked: ShareFlow.actOnWorld(world.id, "restStop")
                         }
                     }
                 }

@@ -2,6 +2,7 @@
 #include "Keeper.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -47,6 +48,11 @@ constexpr qint64 kWishHolds = 10 * 1000;
 constexpr int kMostGiving = 4;
 // Whoever stops getting a world back after its thirty days still has it in Google Drive for so long.
 constexpr qint64 kThinkAgain = 24 * 60 * 60 * 1000;
+// So often the newest save may come to nothing before the one from before it is offered.
+constexpr int kBadEnough = 3;
+// What is here and can't be read may only be held by a virus scanner. It is laid aside when it is the same this often.
+constexpr int kSpoiltEnough = 2;
+const QString kBackHome = QStringLiteral("back-");
 // Whoever played along is asked to open it again for this long after the host had to go.
 constexpr qint64 kHandOnFor = 20 * 60 * 1000;
 // A friend's PC is nearer than Google. This long it has to answer first.
@@ -166,6 +172,19 @@ std::shared_ptr<QLockFile> holdHome(const QString& home, bool* taken = nullptr)
         *taken = out->error() == QLockFile::LockFailedError;
     return nullptr;
 }
+// Whose notes they belong to. Two Portals can share an instance.
+QString tagOf(const QString& notes)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(notes.toUtf8(), QCryptographicHash::Sha256).first(8).toHex());
+}
+// The saves in it that pieces can be taken from. With `careful`, only those of which nothing is damaged.
+QList<WorldKeep::Kept> usable(const KeptWorld& kept, bool careful, const WorldKeep::Watch& look)
+{
+    auto out = kept.all();
+    if (careful)
+        out.removeIf([&look](const WorldKeep::Kept& one) { return !WorldKeep::verify(one, look).isEmpty(); });
+    return out;
+}
 // Runs on a worker. `held` is the lock of one of them, when there is one.
 void removeHomes(const QStringList& homes, const QString& mine, const std::shared_ptr<QLockFile>& held)
 {
@@ -219,8 +238,13 @@ Keeper::Keeper(KeeperHost* host, QObject* parent) : QObject(parent), m_host(host
                 one->placeFrom = one->fetchFrom = 0;
             }
             // The sign-in may open what the link didn't.
-            for (const BackPtr& one : std::as_const(m_backs))
+            for (const BackPtr& one : std::as_const(m_backs)) {
                 one->notBefore = 0;
+                if (m_drive->connected() && std::exchange(one->shut, false)) {
+                    one->bad = 0;
+                    one->poor.clear();
+                }
+            }
             m_restKnown = false;
             touched();
             settleSoon();
@@ -1686,6 +1710,7 @@ void Keeper::missed(const RoomPtr& room, const QByteArray& mark, Shelf::Miss why
         case Shelf::Miss::Gone:
         case Shelf::Miss::Shut:
         case Shelf::Miss::Broken:
+        case Shelf::Miss::Refused:
             // Also a friend's PC can have it, so that is still waited for.
             room->lost = mark;
             room->problem = tr("The latest save isn't in Google Drive any more. Portal gets it as soon as someone who has it is online.");
@@ -1747,7 +1772,8 @@ void Keeper::leaveDrive(bool files, const std::function<void(bool)>& then)
         for (const QString& one : all) {
             if (const RoomPtr room = this->room(one); room && !room->over)
                 say({ { QStringLiteral("t"), QStringLiteral("keep.put") }, { QStringLiteral("world"), one } });
-            else
+            // It goes on from the other account it lies in.
+            else if (!m_shelf->wantedElsewhere(one))
                 stopBack(one);
         }
         m_shelf->clear([this, leave, then](bool gone) {
@@ -1843,7 +1869,7 @@ void Keeper::compare(const QList<Shelf::Held>& held, const std::function<void(co
         QList<OnlyThere> out;
         for (const Look& one : all) {
             const WorldKeep::Watch watch{ stop.get(), {} };
-            const auto whole = [&one, &watch](const KeptWorld& kept, const QByteArray& mark) {
+            const auto whole = [&watch](const KeptWorld& kept, const QByteArray& mark) {
                 const auto save = kept.save(mark);
                 return save && WorldKeep::verify(*save, watch).isEmpty();
             };
@@ -1921,13 +1947,28 @@ QList<Keeper::Rest> Keeper::resting() const
         rest.connected = one.connected;
         rest.wanted = !one.wish.isEmpty();
         // One they have deleted since is no longer what they have.
-        if (one.olderAt > 0 && QFileInfo::exists(one.olderOwn))
-            rest.olderAt = one.olderAt;
+        if (one.ownNumber > 0 && one.ownNumber < one.newest && QFileInfo::exists(one.own)) {
+            if (one.saves.isEmpty() || one.saves.constFirst().number <= one.ownNumber)
+                rest.olderAt = one.ownAt;
+            else
+                rest.have = one.ownAt > 0 ? one.ownAt : -1;
+        }
         if (std::any_of(instances.cbegin(), instances.cend(), [&](const KeeperHost::Instance& it) { return it.id == one.about.instance; }))
             rest.instanceId = one.about.instance;
         if (const BackPtr back = this->back(one.world)) {
             rest.getting = !back->over;
-            rest.wanted = true;
+            rest.wanted = !back->kept;
+            rest.empty = back->nothing && one.saves.isEmpty();
+            rest.here = back->here;
+            if (rest.here && rest.bytes == 0)
+                rest.bytes = back->bytes;
+            const auto offered = beforeOf(*back, one);
+            const auto coming = std::find_if(one.saves.cbegin(), one.saves.cend(), [&](const Shelf::Lying::Save& it) { return back->only > 0 && it.number == back->only; });
+            rest.offered = offered && !back->over;
+            if (rest.offered)
+                rest.before = offered->at > 0 ? offered->at : -1;
+            else if (coming != one.saves.cend())
+                rest.before = coming->at > 0 ? coming->at : -1;
             rest.progress = back->progress;
             rest.problem = back->problem;
             if (back->progress > 0.01 && back->since.isValid() && back->since.elapsed() > 2000)
@@ -1944,7 +1985,7 @@ QStringList Keeper::backHomes(const QString& id) const
     const auto all = m_host->instances();
     // Beside the folder a shared world has, never in it.
     for (const KeeperHost::Instance& one : all)
-        out.append(one.root + QStringLiteral("/shared-worlds/back-") + id);
+        out.append(homeIn(one.root, kBackHome + id));
     return out;
 }
 
@@ -1975,6 +2016,13 @@ void Keeper::getBack(const QString& world, const QString& instanceId, const Told
         made->newest = std::max(made->newest, was->newest);
         made->lock = std::exchange(was->lock, nullptr);
         made->home = was->home;
+        made->number = was->number;
+        made->have = was->have;
+        made->bad = was->bad;
+        made->poor = was->poor;
+        made->shut = was->shut;
+        made->here = was->here;
+        made->bytes = was->bytes;
         if (made->name.isEmpty()) {
             made->name = was->name;
             made->game = was->game;
@@ -2006,6 +2054,154 @@ void Keeper::adoptBacks()
         m_backs.insert(made->id, made);
         touched();
     }
+    sweepHomes();
+}
+
+// What was stopped or finished may not have been removed any more. It goes when every world in it is somewhere else, too.
+// One that is only there is put into the list, and one that can't be read stays where it is: next time it may be.
+void Keeper::sweepHomes()
+{
+    struct Left {
+        QString id;
+        QString home;
+        QString instanceId;
+        QString name;
+        QJsonObject game;
+        int number = 0;
+        qint64 bytes = 0;
+    };
+    QSet<QString> busy;
+    for (auto it = m_backs.cbegin(); it != m_backs.cend(); ++it)
+        busy.insert(it.key());
+    for (auto it = m_dropped.cbegin(); it != m_dropped.cend(); ++it)
+        busy.insert(it.key());
+    // The newest save of each that lies in a Google Drive.
+    QHash<QString, int> shelved;
+    const auto lying = m_shelf->lying();
+    for (const Shelf::Lying& one : lying)
+        shelved.insert(one.world, one.saves.constFirst().number);
+    for (const RoomPtr& one : std::as_const(m_rooms)) {
+        if (one->seen && one->seen->save && m_shelf->covers(one->id, one->seen->save->mark))
+            shelved.insert(one->id, std::max(shelved.value(one->id), one->seen->save->number));
+    }
+    auto* watcher = new QFutureWatcher<QList<Left>>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, account = m_account] {
+        watcher->deleteLater();
+        if (m_stop->load() || account != m_account || !watcher->future().isValid() || watcher->future().resultCount() == 0)
+            return;
+        const auto all = watcher->future().takeResult();
+        for (const Left& one : all) {
+            if (m_backs.contains(one.id) || m_dropped.contains(one.id))
+                continue;
+            const auto made = std::make_shared<Back>();
+            made->id = one.id;
+            made->instanceId = one.instanceId;
+            made->asked = word(freshRandom());
+            made->name = one.name;
+            made->game = one.game;
+            made->newest = one.number;
+            made->home = one.home;
+            made->bytes = one.bytes;
+            made->here = made->kept = made->over = true;
+            m_backs.insert(made->id, made);
+        }
+        if (!all.isEmpty())
+            touched();
+    });
+    watcher->setFuture(QtConcurrent::run(&m_pool, [all = m_host->instances(), busy, shelved, tag = tagOf(m_host->notes()), wanted = m_shelf->askNotes(), stop = m_stop] {
+        QList<Left> out;
+        const WorldKeep::Watch watch{ stop.get(), {} };
+        // This save or a later one is complete somewhere else on this PC.
+        const auto elsewhere = [&all, &watch](const QString& id, int number) {
+            for (const KeeperHost::Instance& one : all) {
+                const auto shared = WorldKeep::savesIn(homeIn(one.root, id) + QStringLiteral("/saves"));
+                if (std::any_of(shared.cbegin(), shared.cend(), [&](const WorldKeep::Kept& it) { return it.list.number >= number && WorldKeep::verify(it, watch).isEmpty(); }))
+                    return true;
+                const QString worlds = one.game + QStringLiteral("/saves/");
+                const auto names = QDir(worlds).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+                for (const QString& name : names) {
+                    const auto note = WorldKeep::readOwnNote(worlds + name);
+                    if (note && note->world == id && note->number >= number && WorldKeep::isWholeOwn(worlds + name, id, note->mark, watch))
+                        return true;
+                }
+            }
+            return false;
+        };
+        for (const KeeperHost::Instance& one : all) {
+            const QString root = one.root + QStringLiteral("/shared-worlds/");
+            const auto names = QDir(root).entryList({ kBackHome + QLatin1Char('*') }, QDir::Dirs | QDir::NoDotAndDotDot);
+            for (const QString& name : names) {
+                const QString id = name.mid(kBackHome.size());
+                const QString home = root + name;
+                KeptFile::State state = KeptFile::State::NotRead;
+                const auto bytes = KeptFile::bytesOf(home + QStringLiteral("/for"), &state);
+                const QJsonObject label = bytes ? QJsonDocument::fromJson(*bytes).object() : QJsonObject();
+                if (!isWorldId(id) || busy.contains(id) || label.value(QStringLiteral("for")).toString() != tag)
+                    continue;
+                const auto lock = holdHome(home);
+                if (!lock || wanted(id))
+                    continue;
+                bool keep = false;
+                bool unread = false;
+                const auto saves = WorldKeep::savesIn(home + QStringLiteral("/saves"));
+                for (const WorldKeep::Kept& save : saves) {
+                    if (shelved.value(id) >= save.list.number || elsewhere(id, save.list.number))
+                        break;
+                    if (WorldKeep::verify(save, watch).isEmpty()) {
+                        out.append(Left{ id, home, one.id, label.value(QStringLiteral("name")).toString(), label.value(QStringLiteral("game")).toObject(), save.list.number, save.list.bytes() });
+                        keep = true;
+                        break;
+                    }
+                    unread = true;
+                }
+                if (watch.stopped())
+                    return out;
+                if (!keep && !unread)
+                    removeHomes({ home }, home, lock);
+            }
+        }
+        return out;
+    }));
+}
+
+std::optional<Shelf::Lying::Save> Keeper::beforeOf(const Back& back, const Shelf::Lying& there) const
+{
+    if (back.bad < kBadEnough || back.only > 0)
+        return std::nullopt;
+    for (const Shelf::Lying::Save& one : there.saves) {
+        if (one.number < back.number && one.number > back.have && !back.poor.contains(one.number))
+            return one;
+    }
+    return std::nullopt;
+}
+
+void Keeper::getBefore(const QString& world)
+{
+    const BackPtr one = back(world);
+    if (!one || one->over || !m_shelf)
+        return;
+    const auto before = beforeOf(*one, m_shelf->lyingOf(world));
+    if (!before)
+        return;
+    if (std::exchange(one->fetching, false))
+        m_shelf->stopGetting(world);
+    one->why = one->shut ? one->problem : QString();
+    one->only = before->number;
+    one->bad = one->failures = 0;
+    one->notBefore = 0;
+    one->progress = -1;
+    one->problem.clear();
+    touched();
+    settleSoon();
+}
+
+void Keeper::badBack(const BackPtr& back, bool atOnce)
+{
+    back->bad = atOnce ? std::max(kBadEnough, back->bad + 1) : back->bad + 1;
+    if (back->only == 0 || back->number != back->only || back->bad < kBadEnough)
+        return;
+    // That one is no better. The newest is tried again, and if there is one from before this one, it is offered.
+    back->poor.insert(std::exchange(back->only, 0));
 }
 
 void Keeper::stopBack(const QString& world)
@@ -2114,13 +2310,23 @@ void Keeper::settleBack(const BackPtr& back)
     back->newest = std::max(back->newest, there.newest);
     // It is shared again, and that save or a later one of it is here.
     if (const RoomPtr room = this->room(back->id); room && room->fresh && !room->over && !room->looking && room->drive && room->drive->newest
-                                                  && room->drive->newest->list.number >= back->newest)
-        return dropBack(back);
+                                                  && room->drive->newest->list.number >= back->newest && room->drive->newest->mark != back->unwhole) {
+        // Its number alone doesn't say that nothing of it is missing.
+        return workBack(
+            back, [save = *room->drive->newest, look = watch(back)] { return WorldKeep::verify(save, look).isEmpty(); },
+            [this, back, mark = room->drive->newest->mark](bool whole) {
+                if (m_backs.value(back->id) != back)
+                    return;
+                if (whole)
+                    return dropBack(back);
+                back->unwhole = mark;
+            });
+    }
     const auto all = m_host->instances();
     const auto to = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == back->instanceId; });
     if (to == all.cend())
         return failBack(back, tr("The instance isn't there any more."));
-    const QString home = to->root + QStringLiteral("/shared-worlds/back-") + back->id;
+    const QString home = homeIn(to->root, kBackHome + back->id);
     if (!back->lock || back->home != home) {
         bool taken = false;
         back->lock.reset();
@@ -2134,53 +2340,87 @@ void Keeper::settleBack(const BackPtr& back)
         // It got there, and the power went before that was written down.
         QString there;
         std::optional<WorldKeep::OwnNote> note;
+        bool newer = false;  // than that one there is another, here or in the Drive
         QString whole;  // where a complete save lies already
         QByteArray mark;
+        int number = 0;
+        qint64 bytes = 0;
         std::optional<Shelf::Fetch> fetch;
     };
     workBack(
         back,
-        [home, homes = backHomes(back->id), worlds = to->game + QStringLiteral("/saves"), saves = there.saves, id = back->id, asked = back->asked] {
+        [home, homes = backHomes(back->id), worlds = to->game + QStringLiteral("/saves"), saves = there.saves, id = back->id, asked = back->asked, only = back->only, careful = back->bad > 0 || back->only > 0, look = watch(back),
+         label = QJsonObject{ { QStringLiteral("for"), tagOf(m_host->notes()) }, { QStringLiteral("name"), back->name }, { QStringLiteral("game"), back->game } }] {
             Out out;
             const auto names = QDir(worlds).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
             for (const QString& name : names) {
                 const auto note = WorldKeep::readOwnNote(worlds + QLatin1Char('/') + name);
-                if (note && note->world == id && note->asked == asked && !asked.isEmpty()) {
+                if (note && note->world == id && note->asked == asked && !asked.isEmpty() && (!out.note || note->number > out.note->number)) {
                     out.there = worlds + QLatin1Char('/') + name;
                     out.note = note;
-                    return out;
                 }
             }
+            const int mine = out.note ? out.note->number : 0;
+            const auto fits = [only, mine](int number) { return only > 0 ? number == only : number > mine; };
             // What is complete here comes first: it may be the last there is.
-            int number = 0;
+            int newest = saves.isEmpty() ? 0 : saves.constFirst().number;
             for (const QString& one : homes) {
                 const auto kept = WorldKeep::savesIn(one + QStringLiteral("/saves"));
-                if (!kept.isEmpty() && kept.constFirst().list.number > number) {
-                    number = kept.constFirst().list.number;
+                for (const WorldKeep::Kept& save : kept) {
+                    newest = std::max(newest, save.list.number);
+                    if (!fits(save.list.number) || save.list.number <= out.number)
+                        continue;
+                    out.number = save.list.number;
                     out.whole = one;
-                    out.mark = kept.constFirst().mark;
+                    out.mark = save.mark;
+                    out.bytes = save.list.bytes();
                 }
             }
-            if (saves.isEmpty() || (number > 0 && number >= saves.constFirst().number))
+            out.newer = newest > mine;
+            if (out.note && !out.newer)
+                return out;
+            const auto from = std::find_if(saves.cbegin(), saves.cend(), [&fits](const Shelf::Lying::Save& one) { return fits(one.number); });
+            if (from == saves.cend() || (out.number > 0 && out.number >= from->number))
                 return out;
             out.whole.clear();
-            out.mark = saves.constFirst().mark;
+            out.number = from->number;
+            out.mark = from->mark;
             out.room = QDir().mkpath(home);
+            // So that it is known whose it is, should nobody want it any more when Portal starts.
+            if (out.room && !QFileInfo::exists(home + QStringLiteral("/for")))
+                KeptFile::save(home + QStringLiteral("/for"), QJsonDocument(label).toJson(QJsonDocument::Compact));
             const KeptWorld kept(home + QStringLiteral("/note"), home, QString());
-            Shelf::Fetch fetch{ id, saves.constFirst().number, saves.constFirst().mark, { saves.constFirst().place }, kept.all(), kept.incoming(), true, saves.constFirst().connected };
-            out.fetch = fetch;
+            out.fetch = Shelf::Fetch{ id, from->number, from->mark, { from->place }, usable(kept, careful, look), kept.incoming(), true, from->connected };
             return out;
         },
-        [this, back](const Out& out) {
-            if (m_backs.value(back->id) != back)
+        [this, back, only = back->only](const Out& out) {
+            // Something else was asked for since this was looked at.
+            if (m_backs.value(back->id) != back || back->only != only)
                 return;
-            if (out.note)
+            if (out.note && !out.newer)
                 return isBack(back, out.there, QFileInfo(out.there).fileName(), out.note->number, out.note->mark, out.note->at);
+            const Shelf::Lying there = m_shelf->lyingOf(back->id);
+            if (out.note && back->have < out.note->number) {
+                back->have = out.note->number;
+                // The power went before that was written down.
+                if (there.own != out.there && (there.ownNumber < out.note->number || !QFileInfo::exists(there.own)))
+                    return gotBefore(back, out.there, QFileInfo(out.there).fileName(), out.note->number, out.note->mark, out.note->at);
+            }
+            if (only > 0 && out.whole.isEmpty() && !out.fetch) {
+                // Gone meanwhile.
+                back->only = 0;
+                return;
+            }
             back->mark = out.mark;
+            back->number = out.number;
+            back->here = !out.whole.isEmpty() && std::none_of(there.saves.cbegin(), there.saves.cend(), [&](const Shelf::Lying::Save& one) { return one.number >= out.number; });
+            back->bytes = out.bytes;
             if (!out.whole.isEmpty())
                 return putBack(back, out.whole, {});
-            if (!out.fetch)
+            if (!out.fetch) {
+                back->nothing = true;
                 return failBack(back, tr("This world isn't in Google Drive any more."));
+            }
             if (!out.room)
                 return laterBack(back, tr("Portal can't write into this instance's folder."), 60);
             // As a shared world, since this was looked at.
@@ -2199,20 +2439,31 @@ void Keeper::settleBack(const BackPtr& back)
 void Keeper::missedBack(const BackPtr& back, Shelf::Miss why, qint64 roomMissing)
 {
     back->fetching = false;
+    // Said of the newest, once there is another one to offer.
+    const auto unread = [this, back] {
+        return beforeOf(*back, m_shelf->lyingOf(back->id)) ? tr("The newest save couldn't be read. Portal keeps trying.") : tr("The copy in Google Drive couldn't be read. Portal keeps trying.");
+    };
     switch (why) {
         case Shelf::Miss::Later:
             return laterBack(back, tr("Google Drive doesn't answer right now. Portal keeps trying."));
         case Shelf::Miss::Gone:
             // The Shelf has written that down, so the save before it is next, or nothing is left.
             back->progress = -1;
+            back->spoilt = 0;
+            back->bad = back->only > 0 ? kBadEnough : 0;
+            back->only = 0;
             return settleSoon();
         case Shelf::Miss::Shut: {
+            back->shut = true;
+            badBack(back, true);
             const QString address = m_shelf->lyingOf(back->id).address;
             return laterBack(back, tr("Google Drive doesn't give this world out by its link any more. Connect %1 so that Portal can look for it there.").arg(address), 60);
         }
         case Shelf::Miss::Lost:
         case Shelf::Miss::Broken:
-            return laterBack(back, tr("The copy in Google Drive couldn't be read. Portal keeps trying."), 60);
+        case Shelf::Miss::Refused:
+            badBack(back);
+            return laterBack(back, unread(), 60);
         case Shelf::Miss::NoRoom:
             return laterBack(back, tr("There isn't enough space on this drive for it. Free up %1 more.").arg(QLocale().formattedDataSize(roomMissing)), 60);
         case Shelf::Miss::NotKept:
@@ -2223,6 +2474,7 @@ void Keeper::missedBack(const BackPtr& back, Shelf::Miss why, qint64 roomMissing
 // Everything of it is in `home`. Without a list it was put together before, and only its place is missing.
 void Keeper::putBack(const BackPtr& back, const QString& home, const QByteArray& list)
 {
+    const int only = back->only;
     back->fetching = false;
     back->progress = -1;
     const auto all = m_host->instances();
@@ -2237,15 +2489,33 @@ void Keeper::putBack(const BackPtr& back, const QString& home, const QByteArray&
         QString title;
         int number = 0;
         qint64 at = 0;
+        bool spoilt = false;
     };
+    QList<QByteArray> again;
+    for (const Shelf::Lying::Save& one : there.saves)
+        again.append(one.mark);
     workBack(
         back,
-        [list, home, name, mark = back->mark, worlds = to->game + QStringLiteral("/saves"), asked = back->asked, again = !there.saves.isEmpty(), look = watch(back)] {
+        [list, home, name, mark = back->mark, worlds = to->game + QStringLiteral("/saves"), asked = back->asked, again, enough = back->spoilt + 1 >= kSpoiltEnough, careful = back->bad > 0 || only > 0, look = watch(back)] {
             Out out;
             KeptWorld kept(home + QStringLiteral("/note"), home, worlds);
+            // What can't be read more than once and lies in the Drive exactly like this is laid aside, so that it is fetched
+            // anew. It goes when the world is back.
+            const auto lookAt = [&](const WorldKeep::Kept& save) {
+                if (look.stopped() || WorldKeep::verify(save, look).isEmpty() || look.stopped())
+                    return;
+                out.spoilt = true;
+                const QString aside = home + QStringLiteral("/damaged");
+                if (enough && again.contains(save.mark) && (!QDir().mkpath(aside) || !QDir().rename(save.folder, aside + QLatin1Char('/') + QFileInfo(save.folder).fileName() + QLatin1Char('-') + QString::number(nowMs()))))
+                    qCWarning(keeperLog) << "A damaged save can't be laid aside";
+            };
             if (!list.isEmpty()) {
-                if (const auto made = WorldKeep::putTogether(list, kept.all(), kept.incoming(), kept.saves(), look); !made) {
+                const auto have = usable(kept, careful, look);
+                if (const auto made = WorldKeep::putTogether(list, have, kept.incoming(), kept.saves(), look); !made) {
                     out.problem = made.error();
+                    // It was made from what is here as well.
+                    for (const WorldKeep::Kept& one : have)
+                        lookAt(one);
                     return out;
                 }
             }
@@ -2262,21 +2532,40 @@ void Keeper::putBack(const BackPtr& back, const QString& home, const QByteArray&
             const auto made = kept.asOwnWorld(*save, out.title, look, asked);
             if (!made) {
                 out.problem = made.error();
-                // Damaged since it was put together. It is fetched anew, while it can be.
-                if (again && !look.stopped() && !WorldKeep::verify(*save, look).isEmpty() && !look.stopped())
-                    kept.drop(*save);
+                lookAt(*save);
                 return out;
             }
             out.folder = *made;
             out.number = save->list.number;
             return out;
         },
-        [this, back](const Out& out) {
+        [this, back, only](const Out& out) {
             if (!out.folder.isEmpty())
-                isBack(back, out.folder, out.title, out.number, back->mark, out.at);
-            else if (m_backs.value(back->id) == back)
-                laterBack(back, out.problem, 30);
+                return only > 0 ? gotBefore(back, out.folder, out.title, out.number, back->mark, out.at) : isBack(back, out.folder, out.title, out.number, back->mark, out.at);
+            if (m_backs.value(back->id) != back)
+                return;
+            back->spoilt = out.spoilt ? (back->spoilt + 1) % kSpoiltEnough : 0;
+            if (out.spoilt)
+                badBack(back);
+            laterBack(back, out.spoilt && beforeOf(*back, m_shelf->lyingOf(back->id)) ? tr("The newest save couldn't be read. Portal keeps trying.") : out.problem, 30);
         });
+}
+
+// They have the one from before now. The newest is still wanted, so nothing in Google Drive goes and what came of it stays.
+void Keeper::gotBefore(const BackPtr& back, const QString& folder, const QString& title, int number, const QByteArray& mark, qint64 at)
+{
+    if (m_shelf)
+        m_shelf->isOwn(back->id, folder, number, mark, at);
+    // Stopped in the last moment, it is there all the same.
+    if (const BackPtr now = this->back(back->id)) {
+        now->have = std::max(now->have, number);
+        now->only = 0;
+        now->bad = kBadEnough;
+        now->spoilt = 0;
+        laterBack(now, now->why.isEmpty() ? tr("The newest save couldn't be read. Portal keeps trying.") : now->why, 600);
+    }
+    m_olderFrom.insert(back->id, at);
+    emit news(QStringLiteral("before"), back->id, title);
 }
 
 void Keeper::isBack(const BackPtr& back, const QString& folder, const QString& title, int number, const QByteArray& mark, qint64 at)

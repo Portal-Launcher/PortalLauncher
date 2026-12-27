@@ -34,9 +34,12 @@ class SharedWorlds : public QObject {
     // This player's own Google Drive: { offered, state: none|connecting|connected|lost, address, problem, worlds, bytes,
     // leaving, resting, only, uploading }. worlds, bytes and leaving are about what this PC put there.
     // resting: worlds that ended and still lie in a Google Drive, also after it was disconnected: [{ id, name, game,
-    // until, bytes, address, connected, getting, wanted, older, progress, left, problem }], the one that goes first first.
-    // wanted: asked for and not here yet, so it isn't deleted on its day. older: when the save they have back is from, when
-    // the newer ones are gone; else 0.
+    // until, bytes, address, connected, getting, wanted, older, before, offered, have, empty, here, progress, left,
+    // problem }], the one that goes first first. wanted: asked for and not here yet, so it isn't deleted on its day. older:
+    // when the save they have back is from, when the newer ones are gone; else 0. before: from when the save is that can be
+    // had while the newest doesn't come, -1 when that isn't known, else 0; offered: getBefore() gets it. have: the same of
+    // the older save they have already, while the newest is still there. empty: nothing of it is left. here: a complete copy
+    // is in Portal's own folder on this PC, and nowhere else.
     // only: what was in the way of deleting it all, as its newest save isn't on this PC: [{ id, name, bytes }].
     // uploading: the names of the worlds that go up right now.
     Q_PROPERTY(QVariantMap drive READ drive NOTIFY driveChanged)
@@ -97,6 +100,8 @@ class SharedWorlds : public QObject {
     Q_INVOKABLE void placeAnswered(const QString& id, bool making);
     // Of drive.resting. Asks with placeWanted when its instance isn't there any more.
     Q_INVOKABLE void getBack(const QString& id);
+    // The save before the newest, when that one doesn't come.
+    Q_INVOKABLE void getBefore(const QString& id);
     Q_INVOKABLE void stopBack(const QString& id);
     Q_INVOKABLE void dropRest(const QString& id);
     Q_INVOKABLE void useEvening(const QString& id);
@@ -126,6 +131,8 @@ class SharedWorlds : public QObject {
     void placeWanted(const QString& id, const QVariantList& options);
     // What the world runs is not what the instance has. `scriptsOnly`: the mods are the same.
     void differs(const QString& id, bool scriptsOnly);
+    // To stop getting it back was pressed somewhere else than on its row, and there is something to say first.
+    void restStopWanted(const QString& id);
     // It was pressed on a notice.
     void showWanted(const QString& id);
 
@@ -144,6 +151,8 @@ class SharedWorlds : public QObject {
     std::optional<PortalAccount::Keeper::Rest> restOf(const QString& id) const;
     void askPlace(const QString& id, const QVariantMap& game);
     void askNext();
+    // No instance was made for the one that was asked for, so the next one is.
+    std::function<void()> passer(const QString& id);
 
     QPointer<Window> m_window;
     Library* m_library;
