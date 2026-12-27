@@ -402,6 +402,8 @@ FocusScope {
                     if (!inst)
                         return ""
                     const parts = [inst.mcVersion]
+                    if (String(inst.loader || "").length > 0)
+                        parts.push(inst.loader)
                     // Less than an hour says nothing yet.
                     if (inst.playtime >= 3600)
                         parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))

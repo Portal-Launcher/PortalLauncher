@@ -28,6 +28,16 @@ HomeQuickRow {
 
     plain: true
 
+    // The picture above this one is of the same pack. Without one from the game this world then has a view of its own,
+    // so that two worlds do not look like one.
+    property bool twin: false
+    readonly property string ownView: {
+        if (!twin || !entry || instance === null || shots.loading || String(taken).length > 0)
+            return ""
+        const scene = Scenes.suited(entry.entryId, entry.name)
+        return Scenes.picture(pack.scene === scene ? (scene + 5) % Scenes.count : scene)
+    }
+
     InstanceArt {
         id: pack
         anchors.fill: parent
@@ -41,7 +51,7 @@ HomeQuickRow {
         id: view
         anchors.fill: parent
         visible: ready
-        source: card.taken
+        source: String(card.taken).length > 0 ? card.taken : card.ownView
         scrim: 0
         side: 0
         focusY: 0.38
@@ -74,7 +84,7 @@ HomeQuickRow {
         x: 14
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 11
-        width: parent.width - 28 - (card.marked ? 44 : 0)
+        width: parent.width - 28 - 40
         spacing: 2
 
         Label {

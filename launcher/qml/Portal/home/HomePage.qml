@@ -965,6 +965,7 @@ FocusScope {
                                         width: page.spread ? (worldList.width - worldList.spacing) / 2 : worldList.width
                                         height: page.spread ? worldList.height : worldList.each
                                         entry: modelData
+                                        twin: index > 0 && modelData !== null && worldList.rows[0].instanceId === modelData.instanceId
                                         known: page.heroInstance !== null && modelData !== null && modelData.instanceId === page.heroInstance.instanceId ? page.taken : null
                                         current: worldList.activeFocus && ListView.isCurrentItem
                                         onActivated: page.playEntry(modelData)

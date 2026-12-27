@@ -161,21 +161,27 @@ HomeRow {
     // or running it becomes the real control, so the game can be stopped here.
     Rectangle {
         z: 1
-        visible: (row.hot || row.current) && !row.busy && row.goes
+        // On a picture it is always there, quiet until it is pointed at: a click on the picture starts the game.
+        readonly property bool lit: row.hot || row.current
+        visible: (lit || row.plain) && !row.busy && row.goes
         anchors.right: parent.right
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: row.plain ? 12 : 10
+        y: row.plain ? parent.height - height - 12 : Math.round((parent.height - height) / 2)
         width: 32
         height: 32
         radius: 16
-        color: Theme.text
+        color: lit ? (row.down ? Theme.buttonPressed : Theme.button) : Theme.artPlate
+
+        Behavior on color {
+            ColorAnimation { duration: Theme.fast }
+        }
 
         Icon {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: row.joins ? 0 : 1
             name: row.joins ? "door-open" : "play"
             size: 14
-            color: Theme.window
+            color: parent.lit ? Theme.buttonInk : Theme.onArt
         }
     }
     Loader {
@@ -184,11 +190,12 @@ HomeRow {
         active: row.busy
         visible: active
         anchors.right: parent.right
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: row.plain ? 12 : 10
+        y: row.plain ? parent.height - height - 12 : Math.round((parent.height - height) / 2)
         sourceComponent: PlayButton {
             instance: row.instance
             extent: 32
+            onArt: row.plain
         }
     }
 
