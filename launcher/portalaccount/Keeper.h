@@ -211,7 +211,7 @@ class Keeper : public QObject {
         // The newest one doesn't come, and there is one from before that can be had instead: when that was played last. -1
         // when nobody wrote that down, 0 when there is none to offer.
         qint64 before = 0;
-        bool offered = false;    // getBefore() gets that one. Otherwise it is on its way already.
+        bool offered = false;    // getBefore() gets that one. Otherwise it is on its way already, or the newest may still come.
         // They have a world of their own from an older save, while the newest still lies there. The same.
         qint64 have = 0;
         bool empty = false;      // nothing of it is left in Google Drive, it only still stands in the list

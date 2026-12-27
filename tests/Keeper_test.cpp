@@ -1508,7 +1508,7 @@ class KeeperTest : public QObject {
         bend(google.files[newest].bytes);
         const size_t files = google.files.size();
         for (int i = 0; i < 3; i++) {
-            QVERIFY(ann.keeper->resting().constFirst().before == 0);
+            QVERIFY(!ann.keeper->resting().constFirst().offered);
             tries(ann, id);
             QVERIFY(!QTest::currentTestFailed());
         }

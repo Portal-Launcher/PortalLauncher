@@ -1963,12 +1963,13 @@ QList<Keeper::Rest> Keeper::resting() const
             if (rest.here && rest.bytes == 0)
                 rest.bytes = back->bytes;
             const auto offered = beforeOf(*back, one);
-            const auto coming = std::find_if(one.saves.cbegin(), one.saves.cend(), [&](const Shelf::Lying::Save& it) { return back->only > 0 && it.number == back->only; });
             rest.offered = offered && !back->over;
-            if (rest.offered)
-                rest.before = offered->at > 0 ? offered->at : -1;
-            else if (coming != one.saves.cend())
-                rest.before = coming->at > 0 ? coming->at : -1;
+            // Also while it is on its way, and once the newest failed: whoever stops then should know of it.
+            const auto older = std::find_if(one.saves.cbegin(), one.saves.cend(), [&](const Shelf::Lying::Save& it) {
+                return rest.offered ? it.number == offered->number : back->only > 0 ? it.number == back->only : back->bad > 0 && it.number < back->number && it.number > back->have;
+            });
+            if (older != one.saves.cend())
+                rest.before = older->at > 0 ? older->at : -1;
             rest.progress = back->progress;
             rest.problem = back->problem;
             if (back->progress > 0.01 && back->since.isValid() && back->since.elapsed() > 2000)
