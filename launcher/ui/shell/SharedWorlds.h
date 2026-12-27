@@ -4,11 +4,13 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
 
 #include <functional>
+#include <optional>
 
 #include "portalaccount/Keeper.h"
 
@@ -30,7 +32,11 @@ class SharedWorlds : public QObject {
     // Read it before world(): what that returns is new each time this is.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     // This player's own Google Drive: { offered, state: none|connecting|connected|lost, address, problem, worlds, bytes,
-    // leaving }. The last three are about what this PC put there.
+    // leaving, resting, only, uploading }. worlds, bytes and leaving are about what this PC put there.
+    // resting: worlds that ended and still lie in a Google Drive, also after it was disconnected: [{ id, name, game,
+    // until, bytes, address, connected, getting, progress, left, problem }], the one that goes first first.
+    // only: what was in the way of deleting it all, as its newest save isn't on this PC: [{ id, name, bytes }].
+    // uploading: the names of the worlds that go up right now.
     Q_PROPERTY(QVariantMap drive READ drive NOTIFY driveChanged)
 
    public:
@@ -78,8 +84,15 @@ class SharedWorlds : public QObject {
     // Opens the browser.
     Q_INVOKABLE void connectDrive();
     Q_INVOKABLE void stopConnectingDrive();
-    // With `files`, what this PC put there is deleted first. Answers with driveLeft.
+    // With `files`, what this PC put there is deleted first, unless something of it is nowhere else: then drive.only says
+    // what. Answers with driveLeft.
     Q_INVOKABLE void leaveDrive(bool files);
+    // Fetches what drive.only names.
+    Q_INVOKABLE void getFirst();
+    // Of drive.resting. Asks with placeWanted when its instance isn't there any more.
+    Q_INVOKABLE void getBack(const QString& id);
+    Q_INVOKABLE void stopBack(const QString& id);
+    Q_INVOKABLE void dropRest(const QString& id);
     Q_INVOKABLE void useEvening(const QString& id);
     Q_INVOKABLE void leaveEvening(const QString& id);
     Q_INVOKABLE void again(const QString& id);
@@ -122,6 +135,8 @@ class SharedWorlds : public QObject {
     std::function<void(const QString&)> teller(const QString& id, const QString& what);
     QString nameOf(const QString& id) const;
     QVariantMap mapOf(const PortalAccount::Keeper::Shown& one) const;
+    std::optional<PortalAccount::Keeper::Rest> restOf(const QString& id) const;
+    void askPlace(const QString& id, const QVariantMap& game);
 
     QPointer<Window> m_window;
     Library* m_library;
@@ -139,6 +154,8 @@ class SharedWorlds : public QObject {
         QString world;
     };
     QHash<QString, Row> m_rows;
+    // Those that are on this PC again since the list of running work was last looked through.
+    QSet<QString> m_cameBack;
     QPointer<InstanceItem> m_started;
     QMetaObject::Connection m_startWatch;
     QVariantMap m_lab;

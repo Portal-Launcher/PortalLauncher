@@ -9,10 +9,14 @@ Dialog {
     property string worldId: ""
     property var world: ({})
     property var options: []
+    // It isn't shared any more and comes back out of Google Drive as a world of the player's own.
+    property bool ended: false
 
     function ask(id, options) {
         worldId = id
-        world = SharedWorlds.world(id)
+        const now = SharedWorlds.world(id)
+        ended = now.id === undefined
+        world = ended ? (SharedWorlds.drive.resting || []).find(one => one.id === id) || ({}) : now
         dialog.options = options
         open()
     }
@@ -33,7 +37,10 @@ Dialog {
 
     objectName: "sharedWorldPlace"
     title: qsTr("Choose an instance for %1").arg(world.name || "")
-    subtitle: options.length > 0 ? qsTr("It runs %1. The world is added to the instance you choose. If the mods don't match, Portal sets up a separate instance with the right ones.").arg(game)
+    subtitle: ended && options.length === 0 && game.length === 0 ? qsTr("You don't have an instance yet. Create one, then get this world back.")
+            : ended && options.length > 0 ? (game.length > 0 ? qsTr("It ran %1. It's added to your own worlds there, and nothing that's there is replaced.").arg(game)
+                                                            : qsTr("It's added to your own worlds there, and nothing that's there is replaced."))
+            : options.length > 0 ? qsTr("It runs %1. The world is added to the instance you choose. If the mods don't match, Portal sets up a separate instance with the right ones.").arg(game)
                                  : qsTr("It runs %1, and none of your instances has that version. Portal can make one for it.").arg(game)
 
     Column {
@@ -84,6 +91,7 @@ Dialog {
                     Label {
                         width: parent.width
                         role: "small"
+                        visible: option.modelData.fit.length > 0
                         color: option.modelData.fit === "version" ? Theme.warning : Theme.textMuted
                         text: option.modelData.fit === "pack" ? qsTr("The same pack") : option.modelData.fit === "loader" ? qsTr("Same version and mod loader") : qsTr("Same version, another mod loader")
                     }
@@ -96,8 +104,8 @@ Dialog {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     variant: option.index === 0 && option.modelData.fit === "pack" ? "primary" : "secondary"
-                    text: qsTr("Play it here")
-                    Accessible.name: qsTr("Play it in %1").arg(option.modelData.name)
+                    text: dialog.ended ? qsTr("Put it here") : qsTr("Play it here")
+                    Accessible.name: dialog.ended ? qsTr("Put it in %1").arg(option.modelData.name) : qsTr("Play it in %1").arg(option.modelData.name)
                     onClicked: dialog.choose(option.modelData.instanceId)
                 }
             }
@@ -111,6 +119,7 @@ Dialog {
         },
         Button {
             objectName: "sharedWorldMakePlace"
+            visible: !dialog.ended || dialog.game.length > 0
             variant: dialog.options.length === 0 || dialog.options[0].fit !== "pack" ? "primary" : "secondary"
             iconName: "plus"
             text: qsTr("Create an instance")

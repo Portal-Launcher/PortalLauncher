@@ -7,8 +7,11 @@ Dialog {
 
     property string actionLabel
     property var action: null
+    property string look: "danger"
 
-    function ask(title, detail, label, run) {
+    // `look`: of the button, when what it does throws nothing away.
+    function ask(title, detail, label, run, look) {
+        dialog.look = look || "danger"
         dialog.title = title
         dialog.subtitle = detail
         dialog.actionLabel = label
@@ -27,7 +30,7 @@ Dialog {
         },
         Button {
             objectName: "confirmAction"
-            variant: "danger"
+            variant: dialog.look
             text: dialog.actionLabel
             onClicked: {
                 dialog.close()

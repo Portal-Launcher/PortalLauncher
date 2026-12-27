@@ -83,6 +83,7 @@ Dialog {
             return {
                 title: qsTr("Stop sharing %1?").arg(name),
                 text: world.here > 0 ? qsTr("It stays on your PC as your own world. Friends who can host keep their copy, and Portal can't delete it from their PCs.")
+                                       + (world.shelved && SharedWorlds.drive.state === "connected" ? " " + qsTr("Your copy in Google Drive stays for 30 days.") : "")
                                      : qsTr("There is no copy of it on this PC."),
                 stay: qsTr("Cancel"), go: qsTr("Stop sharing"), look: "danger"
             }

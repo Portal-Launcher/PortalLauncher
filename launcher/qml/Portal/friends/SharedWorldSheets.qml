@@ -28,6 +28,7 @@ Item {
         switch (key) {
         case "drive": sheet(drive).show(id); break
         case "driveLeave": sheet(driveLeave).open(); break
+        case "restDelete": deleteRest(id); break
         case "show": show(id); break
         case "play": SharedWorlds.play(id); break
         case "join": SharedWorlds.join(id); break
@@ -40,6 +41,19 @@ Item {
         }
         default: sheet(ask).ask(id, key, null)
         }
+    }
+
+    // What lies in Google Drive of a world that ended. Only the account it lies in can delete it.
+    function deleteRest(id) {
+        const world = (SharedWorlds.drive.resting || []).find(one => one.id === id)
+        if (!world)
+            return
+        if (world.connected)
+            sheet(rest).ask(qsTr("Delete the copy in Google Drive for good?"), qsTr("After that, Portal can't get %1 back. Worlds on this PC stay as they are.").arg(world.name),
+                            qsTr("Delete now"), () => SharedWorlds.dropRest(id))
+        else
+            sheet(rest).ask(qsTr("Connect Google Drive first"), qsTr("%1 is stored in the Google Drive of %2. Portal can only delete it while that account is connected.").arg(world.name).arg(world.address),
+                            qsTr("Connect"), () => sheets.act("", "drive"), "primary")
     }
 
     Connections {
@@ -117,6 +131,13 @@ Item {
         active: false
         sourceComponent: InstanceConfirm {
             objectName: "worldsAtStake"
+        }
+    }
+    Loader {
+        id: rest
+        active: false
+        sourceComponent: InstanceConfirm {
+            objectName: "endedWorldAsk"
         }
     }
     Loader {
