@@ -15276,10 +15276,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <source>offline</source>
         <translation>オフライン</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1、%2</translation>
-    </message>
 </context>
 <context>
     <name>INISettingsObject</name>
@@ -23878,6 +23874,10 @@ Reason:
         <translation>%1の起動構成はありません</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>すべて</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>最終プレイ</translation>
     </message>
@@ -31028,6 +31028,10 @@ Are you sure?</source>
     <message>
         <source>Show all %1</source>
         <translation>%1件をすべて表示</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>うまくいきませんでした</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -54476,6 +54480,10 @@ Are you sure?</source>
         <translation>統計</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1人がオンライン</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>ピン留め済み</translation>
     </message>
@@ -56459,6 +56467,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>最長の連続記録</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>概要</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>ゲーム内</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>ワールドとサーバー</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>

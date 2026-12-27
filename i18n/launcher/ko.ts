@@ -15276,10 +15276,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <source>offline</source>
         <translation>오프라인</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>INISettingsObject</name>
@@ -23878,6 +23874,10 @@ Reason:
         <translation>%1 버전 인스턴스가 없어요</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>전체</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>마지막 플레이</translation>
     </message>
@@ -31028,6 +31028,10 @@ Are you sure?</source>
     <message>
         <source>Show all %1</source>
         <translation>%1개 모두 보기</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>잘되지 않았어요</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -54476,6 +54480,10 @@ Are you sure?</source>
         <translation>통계</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1명 온라인</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>고정됨</translation>
     </message>
@@ -56459,6 +56467,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>최고 연속 기록</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>개요</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>게임 내</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>세계와 서버</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>

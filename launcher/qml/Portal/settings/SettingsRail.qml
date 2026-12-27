@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import Portal
+import "SettingsLayout.js" as SettingsLayout
 
 // The section list beside the settings, in groups set a little apart. The open section
 // has a tinted fill; the one the keyboard is on has an outline instead, so the two read
@@ -19,8 +20,10 @@ Item {
 
     signal picked(int index)
 
-    // Shorter in a short window, so every section and the switches under the list still fit.
-    property int rowHeight: 34
+    // Room for the list. In a short window its lines are lower, so every section and the switches under it still fit.
+    property real room: 1000
+    readonly property var rows: SettingsLayout.railRows(room, sections.length, groups)
+    readonly property int rowHeight: rows.height
 
     // Puts the keyboard on the section list, on the section in view.
     function focusCurrent() {
@@ -51,7 +54,7 @@ Item {
     }
 
     // The room before each group after the first; a short window has less.
-    readonly property int groupGap: rowHeight >= 34 ? 14 : rowHeight >= 28 ? 8 : 4
+    readonly property int groupGap: rows.gap
     readonly property int groups: sections.reduce((n, section, i) => n + (i > 0 && section.group !== sections[i - 1].group ? 1 : 0), 0)
     function topOf(index) {
         let gaps = 0

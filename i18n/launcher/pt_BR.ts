@@ -15350,10 +15350,6 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <source>offline</source>
         <translation>offline</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>INISettingsObject</name>
@@ -24038,6 +24034,10 @@ Motivo:
         <translation>Nenhuma instância está na %1</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Todas</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>Jogado pela última vez</translation>
     </message>
@@ -31241,6 +31241,10 @@ Tem certeza?</translation>
     <message>
         <source>Show all %1</source>
         <translation>Mostrar todas (%1)</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Não deu certo</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -54848,6 +54852,10 @@ Tem certeza?</numerusform>
         <translation>Estatísticas</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 online</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>Fixadas</translation>
     </message>
@@ -56852,6 +56860,18 @@ Tem certeza?</translation>
     <message>
         <source>Your best streak</source>
         <translation>Sua melhor sequência</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Visão geral</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>No jogo</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>Mundos e servidores</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>

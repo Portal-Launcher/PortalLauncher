@@ -15424,10 +15424,6 @@ Modrinth не проверяет общие экземпляры — прини�
         <source>offline</source>
         <translation>не в сети</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>INISettingsObject</name>
@@ -24198,6 +24194,10 @@ Reason:
         <translation>Нет экземпляров на %1</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>Последняя игра</translation>
     </message>
@@ -31454,6 +31454,10 @@ Are you sure?</source>
     <message>
         <source>Show all %1</source>
         <translation>Показать все (%1)</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Не получилось</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -55220,6 +55224,10 @@ Are you sure?</source>
         <translation>Статистика</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 в сети</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>Закреплено</translation>
     </message>
@@ -57245,6 +57253,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>Ваша лучшая серия</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Обзор</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>В игре</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>Миры и серверы</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>

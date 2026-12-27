@@ -15350,10 +15350,6 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <source>offline</source>
         <translation>sin conexión</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>INISettingsObject</name>
@@ -24038,6 +24034,10 @@ Motivo:
         <translation>Ninguna instancia usa %1</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Todas</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>Jugado por última vez</translation>
     </message>
@@ -31241,6 +31241,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Show all %1</source>
         <translation>Mostrar las %1</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Eso no funcionó</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -54848,6 +54852,10 @@ Are you sure?</source>
         <translation>Estadísticas</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 en línea</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>Fijado</translation>
     </message>
@@ -56852,6 +56860,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>Tu mejor racha</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Resumen</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>En el juego</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>Mundos y servidores</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>

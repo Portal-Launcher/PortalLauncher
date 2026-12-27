@@ -21,6 +21,19 @@ function railGap(width) {
     return narrow(width) ? 28 : 44
 }
 
+// The section list: how high its lines are and how far apart its groups, so that every section fits in `room`.
+function railRows(room, count, groups) {
+    var lines = Math.max(1, count)
+    var row = 0
+    if (Math.floor((room - groups * 14) / lines) >= 34)
+        return { height: 34, gap: 14 }
+    row = Math.min(33, Math.floor((room - groups * 8) / lines))
+    if (row >= 28)
+        return { height: row, gap: 8 }
+    row = Math.min(27, Math.floor((room - groups * 4) / lines))
+    return { height: Math.max(24, row), gap: 4 }
+}
+
 function columnX(width, wanted) {
     return gutter + railWidth(width, wanted) + railGap(width)
 }

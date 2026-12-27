@@ -15350,10 +15350,6 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
         <source>offline</source>
         <translation>hors ligne</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>INISettingsObject</name>
@@ -24038,6 +24034,10 @@ Raison&#xa0;:
         <translation>Aucune instance en %1</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Toutes</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>Dernière partie</translation>
     </message>
@@ -31241,6 +31241,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Show all %1</source>
         <translation>Afficher les %1</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Ça n’a pas marché</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -54848,6 +54852,10 @@ Are you sure?</source>
         <translation>Statistiques</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 en ligne</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>Épinglées</translation>
     </message>
@@ -56852,6 +56860,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>Votre meilleure série</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Aperçu</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>En jeu</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>Mondes et serveurs</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>

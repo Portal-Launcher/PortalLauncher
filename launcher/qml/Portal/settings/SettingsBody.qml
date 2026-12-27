@@ -753,7 +753,7 @@ FocusScope {
         current: page.current
         best: SettingsUi.bestSection
         // Room is kept under the list for the Changed chip and the Advanced settings switch.
-        rowHeight: Math.max(24, Math.min(34, Math.floor((page.height - y - (advancedSwitch.explain ? 150 : 112) - rail.groups * rail.groupGap) / Math.max(1, page.sections.length))))
+        room: page.height - y - (page.height >= 640 ? 150 : 112)
         changedIn: i => page.changedIn(i)
         onPicked: index => page.jumpTo(index, true)
     }

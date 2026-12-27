@@ -792,7 +792,13 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: bar.visible ? 124 : 78
+        height: page.tabs.length > 1 ? 124 : 78
+        // Something of the page has gone under it. Not read while the page finds its first place.
+        property bool under: false
+        Connections {
+            target: flick
+            function onContentYChanged() { header.under = flick.contentY > flick.originY - flick.topMargin + 2 }
+        }
         z: 2
 
         Rectangle {
@@ -806,7 +812,7 @@ Item {
             color: Theme.line
             // The tabs have a line of their own.
             visible: page.tabs.length < 2
-            opacity: flick.contentY > flick.originY - flick.topMargin + 2 ? 1 : 0
+            opacity: header.under ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation { duration: Theme.fast }

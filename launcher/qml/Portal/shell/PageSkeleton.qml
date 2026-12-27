@@ -65,56 +65,69 @@ Item {
     Block {
         visible: skeleton.page !== "instance" && skeleton.page !== "home" && skeleton.page !== "wardrobe"
         x: skeleton.gutter
-        y: skeleton.page === "library" || skeleton.page === "stats" ? 29 : 34
+        y: 29
         width: skeleton.page === "library" ? 98 : 124
         height: 30
         radius: Theme.radiusSm
+    }
+
+    // The tabs under the title, on their line.
+    Repeater {
+        model: skeleton.page === "library" ? 4 : skeleton.page === "stats" ? 3 : 0
+
+        Block {
+            required property int index
+            x: skeleton.gutter + index * (skeleton.page === "stats" ? 108 : 92)
+            y: skeleton.page === "stats" ? 97 : 87
+            width: skeleton.page === "stats" ? 76 : 60
+            height: 13
+            radius: Theme.radiusSm
+        }
+    }
+    Rectangle {
+        visible: skeleton.page === "library" || skeleton.page === "stats"
+        x: skeleton.gutter
+        y: skeleton.page === "stats" ? 123 : 113
+        width: skeleton.width - skeleton.gutter * 2
+        height: 1
+        color: Theme.line
     }
 
     // Statistics: the picture it opens on, and the three figures under it.
     Panel {
         visible: skeleton.page === "stats"
         x: skeleton.gutter
-        y: 86
+        y: 146
         width: skeleton.width - skeleton.gutter * 2
-        height: width >= 720 ? 260 : 220
+        height: width >= 720 ? 280 : 220
     }
     Repeater {
         model: skeleton.page === "stats" && skeleton.width >= 616 ? 3 : 0
 
-        Block {
+        Panel {
             required property int index
-            x: skeleton.gutter + index * ((skeleton.width - skeleton.gutter * 2 - 64) / 3 + 32)
-            y: 86 + (skeleton.width - skeleton.gutter * 2 >= 720 ? 260 : 220) + 44 + 20
-            width: 120
-            height: 26
-            radius: Theme.radiusSm
+            readonly property real cell: (skeleton.width - skeleton.gutter * 2 - 36) / 3
+            x: skeleton.gutter + index * (cell + 18)
+            y: 146 + (skeleton.width - skeleton.gutter * 2 >= 720 ? 280 : 220) + 18
+            width: cell
+            height: 132
         }
     }
 
-    // Library: the search field beside the title, the count and tools under them, and cards.
+    // Library: the field and the button beside the title, and cards under the tabs.
     Block {
         visible: skeleton.page === "library"
-        x: skeleton.gutter + 120
-        y: 22
-        width: Math.max(120, skeleton.width - x - skeleton.gutter - 174)
-        height: 44
-        radius: 10
+        x: skeleton.width - skeleton.gutter - 160 - 10 - width
+        y: 25
+        width: Math.max(150, Math.min(320, Math.round(skeleton.width * 0.26)))
+        height: Theme.controlHeight
     }
     Block {
         visible: skeleton.page === "library"
         x: skeleton.width - skeleton.gutter - 160
-        y: 23
+        y: 25
         width: 160
-        height: 42
-    }
-    Block {
-        visible: skeleton.page === "library"
-        x: skeleton.gutter
-        y: 95
-        width: 88
-        height: 14
-        radius: Theme.radiusSm
+        height: Theme.controlHeight
     }
     Repeater {
         model: skeleton.page === "library" ? skeleton.columns * 3 : 0
@@ -124,7 +137,7 @@ Item {
 
             nth: index
             x: skeleton.gutter + (index % skeleton.columns) * (skeleton.cardWidth + skeleton.gap)
-            y: 144 + Math.floor(index / skeleton.columns) * (skeleton.cardHeight + 22)
+            y: 134 + Math.floor(index / skeleton.columns) * (skeleton.cardHeight + 22)
             width: skeleton.cardWidth
             height: skeleton.cardHeight
             visible: y < skeleton.height
@@ -372,14 +385,16 @@ Item {
         width: SettingsLayout.railWidth(skeleton.width)
         height: Theme.controlHeight
     }
+    // Four groups of three or four, as the list has them.
+    readonly property var railRows: SettingsLayout.railRows(height - 136 - (height >= 640 ? 150 : 112), 13, 3)
     Repeater {
-        model: skeleton.page === "settings" ? 10 : 0
+        model: skeleton.page === "settings" ? 13 : 0
 
         Block {
             required property int index
 
-            x: SettingsLayout.gutter + 18
-            y: 147 + index * 34
+            x: SettingsLayout.gutter + 35
+            y: 136 + index * skeleton.railRows.height + [4, 7, 10].filter(first => index >= first).length * skeleton.railRows.gap + (skeleton.railRows.height - height) / 2
             width: 70 + (index * 29) % 60
             height: 12
             radius: Theme.radiusSm

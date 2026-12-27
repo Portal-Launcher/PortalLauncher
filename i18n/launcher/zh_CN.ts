@@ -15276,10 +15276,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <source>offline</source>
         <translation>离线</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1，%2</translation>
-    </message>
 </context>
 <context>
     <name>INISettingsObject</name>
@@ -23878,6 +23874,10 @@ Reason:
         <translation>没有版本为 %1 的实例</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>上次游玩</translation>
     </message>
@@ -31027,6 +31027,10 @@ Are you sure?</source>
     <message>
         <source>Show all %1</source>
         <translation>显示全部 %1 项</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>出了点问题</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -54475,6 +54479,10 @@ Are you sure?</source>
         <translation>统计</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 人在线</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>已固定</translation>
     </message>
@@ -56458,6 +56466,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>你的最长连续纪录</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>概览</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>游戏内</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>世界和服务器</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>

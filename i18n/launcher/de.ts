@@ -15350,10 +15350,6 @@ Geteilte Instanzen werden nicht von Modrinth geprüft - nimm nur Einladungen von
         <source>offline</source>
         <translation>offline</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>INISettingsObject</name>
@@ -24038,6 +24034,10 @@ Grund:
         <translation>Keine Instanz nutzt %1</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>Zuletzt gespielt</translation>
     </message>
@@ -31241,6 +31241,10 @@ Bist du sicher?</translation>
     <message>
         <source>Show all %1</source>
         <translation>Alle %1 anzeigen</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>Das hat nicht geklappt</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -54848,6 +54852,10 @@ Bist du sicher?</numerusform>
         <translation>Statistiken</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 online</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>Angeheftet</translation>
     </message>
@@ -56852,6 +56860,18 @@ Bist du sicher?</translation>
     <message>
         <source>Your best streak</source>
         <translation>Deine längste Serie</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Übersicht</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>Im Spiel</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>Welten und Server</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
