@@ -1471,6 +1471,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/ShellStore.h
     ui/shell/ShellWindow.cpp
     ui/shell/ShellWindow.h
+    ui/shell/ShutdownWait.cpp
+    ui/shell/ShutdownWait.h
     ui/shell/WindowFrame.cpp
     ui/shell/WindowFrame.h
     ui/shell/Gamepad.cpp
