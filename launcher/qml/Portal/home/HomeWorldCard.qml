@@ -96,7 +96,7 @@ HomeQuickRow {
         }
         Row {
             width: parent.width
-            spacing: 6
+            spacing: 12
 
             Label {
                 id: hard
@@ -107,7 +107,7 @@ HomeQuickRow {
             }
             // The pack it starts, and when it was played or who is there.
             Label {
-                width: Math.min(implicitWidth, parent.width - (hard.visible ? hard.width + 6 : 0) - (more.visible ? more.width + 6 : 0))
+                width: Math.min(implicitWidth, parent.width - (hard.visible ? hard.width + 12 : 0) - (more.visible ? more.width + 12 : 0))
                 // Who is in a shared one matters, and there is no room for the pack beside that.
                 visible: more.text.length === 0 || !card.shared
                 text: card.instance ? card.instance.name : ""
@@ -118,7 +118,7 @@ HomeQuickRow {
             Label {
                 id: more
                 visible: text.length > 0
-                width: Math.min(implicitWidth, card.shared ? parent.width - (hard.visible ? hard.width + 6 : 0) : parent.width * 0.6)
+                width: Math.min(implicitWidth, card.shared ? parent.width - (hard.visible ? hard.width + 12 : 0) : parent.width * 0.6)
                 text: !card.entry || !card.instance ? "" : card.shared ? card.sharedLine : !card.isServer ? Format.ago(card.entry.lastPlayed)
                     : card.online ? qsTr("%Ln online", "", card.entry.players) : card.entry.status === "pinging" ? "" : qsTr("offline")
                 role: "small"

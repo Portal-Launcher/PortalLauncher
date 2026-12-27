@@ -955,6 +955,14 @@ Item {
             }
         }
 
+        Rectangle {
+            visible: tabs.visible
+            x: page.gutter
+            y: tabs.y + tabs.height - 1
+            width: page.usable
+            height: 1
+            color: Theme.line
+        }
         Tabs {
             id: tabs
             objectName: "libraryTabs"
@@ -967,15 +975,6 @@ Item {
             tabs: page.tabList
             current: page.tabKey
             onPicked: key => page.openTab(key)
-        }
-        Rectangle {
-            visible: tabs.visible
-            x: page.gutter
-            y: tabs.y + tabs.height - 1
-            z: -1
-            width: page.usable
-            height: 1
-            color: Theme.line
         }
 
         // The filters that are on, each with its own way off.
