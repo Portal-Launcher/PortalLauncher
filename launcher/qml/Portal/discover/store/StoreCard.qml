@@ -17,8 +17,12 @@ StoreItem {
     readonly property var kinds: ({ modpack: qsTr("Modpack"), mod: qsTr("Mod"), shader: qsTr("Shader"), resourcepack: qsTr("Resource pack"), datapack: qsTr("Data pack") })
     readonly property var people: entry && entry.people ? entry.people : []
     readonly property real artHeight: Math.round(width * 9 / 16)
+    // What it is, in the site's words, and under it the reason it stands here. A curator's note says both.
+    readonly property bool written: noted && why !== ""
+    readonly property string about: written ? why : hit ? hit.summary : ""
+    readonly property string reason: noted || about === "" && why === "" ? "" : why
     // Also asked before any card exists, so the row knows its height from the start.
-    implicitHeight: artHeight + 78 + (lines - 2) * 18
+    implicitHeight: artHeight + (noted ? 78 + (lines - 2) * 18 : 96)
 
     // On a scene of ours nothing says whose it is, so the icon stands beside the name.
     readonly property bool marked: picture.own && hit !== null && (hit.icon || "") !== ""
@@ -26,6 +30,10 @@ StoreItem {
 
     actionItem: action
     flightTitle: title
+    scale: down ? Theme.pressScaleLarge : 1
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
 
     StoreArt {
         id: picture
@@ -91,38 +99,54 @@ StoreItem {
         role: "small"
         color: Theme.textMuted
     }
-    // Who loved it or plays it, when it is here because of them.
-    Row {
-        id: faces
+    Column {
         x: card.inset
         y: card.artHeight + 33
-        spacing: -7
+        width: parent.width - x
+        spacing: 3
 
-        Repeater {
-            model: card.people.slice(0, 3)
+        Label {
+            visible: text !== ""
+            width: parent.width
+            text: card.about
+            role: "small"
+            color: card.written ? Theme.text : Theme.textMuted
+            wrapMode: Text.WordWrap
+            maximumLineCount: card.written ? card.lines : 2
+            lineHeight: 1.15
+        }
+        Row {
+            visible: card.reason !== ""
+            width: parent.width
+            spacing: 8
 
-            FriendAvatar {
-                required property var modelData
+            // Who loved it or plays it, when it is here because of them.
+            Row {
+                id: faces
+                visible: card.people.length > 0
+                spacing: -7
 
-                size: 22
-                name: modelData.name
-                minecraftUuid: modelData.id
-                bust: true
+                Repeater {
+                    model: card.people.slice(0, 3)
+
+                    FriendAvatar {
+                        required property var modelData
+
+                        size: 20
+                        name: modelData.name
+                        minecraftUuid: modelData.id
+                        bust: true
+                    }
+                }
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - (faces.visible ? faces.width + 8 : 0)
+                text: card.reason
+                role: "small"
+                color: Theme.text
             }
         }
-    }
-    Label {
-        readonly property real beside: card.people.length > 0 ? faces.width + 8 : 0
-
-        x: card.inset + beside
-        y: card.artHeight + 33 + (beside > 0 && lineCount < 2 ? 2 : 0)
-        width: parent.width - x
-        text: card.why !== "" ? card.why : card.hit ? card.hit.summary : ""
-        role: "small"
-        color: card.noted && card.why !== "" ? Theme.text : Theme.textMuted
-        wrapMode: Text.WordWrap
-        maximumLineCount: card.noted && card.why !== "" ? card.lines : Math.min(2, card.lines)
-        lineHeight: 1.15
     }
     FocusRing {
         visible: card.activeFocus

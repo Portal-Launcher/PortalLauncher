@@ -14,6 +14,10 @@ StoreItem {
 
     actionItem: action
     flightTitle: title
+    scale: down ? Theme.pressScaleLarge : 1
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
 
     StoreArt {
         id: picture
@@ -54,8 +58,8 @@ StoreItem {
 
         x: side + (tile.marked ? (tile.large ? 62 : 42) : 0)
         width: parent.width - x - side
-        anchors.bottom: tile.large ? words.top : foot.top
-        anchors.bottomMargin: tile.large ? 8 : 6
+        anchors.bottom: words.top
+        anchors.bottomMargin: tile.large ? 8 : 4
         text: tile.hit ? tile.hit.title : ""
         role: "display"
         font.pixelSize: tile.large ? 38 : 22
@@ -67,15 +71,15 @@ StoreItem {
     }
     Label {
         id: words
-        visible: tile.large
-        x: 22
-        width: Math.min(560, parent.width - 44)
+        x: tile.large ? 22 : 16
+        width: Math.min(560, parent.width - x * 2)
         anchors.bottom: foot.top
-        anchors.bottomMargin: 14
+        anchors.bottomMargin: tile.large ? 14 : 6
         text: tile.hit ? tile.hit.summary : ""
+        role: tile.large ? "body" : "small"
         color: Theme.onArtMuted
         wrapMode: Text.WordWrap
-        maximumLineCount: 2
+        maximumLineCount: tile.large ? 2 : 1
         lineHeight: 1.25
     }
     Item {

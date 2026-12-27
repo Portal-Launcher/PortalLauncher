@@ -3,7 +3,7 @@ import Portal
 import Portal.Backend
 import "../../friends"
 
-// Who made a collection. A curator's name and face open their profile; Portal's own is only said.
+// Who made a collection. A curator's name and face open their profile. Portal's own says nothing.
 Row {
     id: maker
 
@@ -18,7 +18,7 @@ Row {
     // What the sentence says before and after the name differs from one language to another.
     readonly property var parts: qsTr("Picked by %1").split("%1")
 
-    visible: by !== ""
+    visible: by !== "" && (collection.byId || "") !== ""
 
     // The face, the words and the name are one thing to press.
     HoverHandler {

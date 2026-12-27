@@ -46,6 +46,7 @@ Item {
             anchors.fill: parent
             sideScrim: true
             wordsTo: words.reach
+            footRoom: 76
             decodeSize: Qt.size(1920, 1080)
             full: true
         }
@@ -56,6 +57,7 @@ Item {
             hot: stage.hovered
             sideScrim: true
             wordsTo: words.reach
+            footRoom: 76
             decodeSize: Qt.size(1920, 1080)
             full: true
 
@@ -96,7 +98,8 @@ Item {
             x: 32
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 30
-            width: Math.min(560, parent.width - 64)
+            // They end before a picture that is shown whole on the right.
+            width: Math.max(260, Math.min(560, parent.width - 64, over.framedFrom - 32 - 24))
             spacing: 0
 
             Row {
@@ -114,6 +117,7 @@ Item {
                     anchors.verticalCenterOffset: -4
                 }
                 Label {
+                    width: Math.min(implicitWidth, words.width - (days.visible ? days.width + 10 : 0))
                     text: stage.why
                     role: "strong"
                     font.pixelSize: 14
@@ -189,11 +193,13 @@ Item {
                         const said = []
                         // Found for the version somebody plays: that is the one to say, not its newest.
                         const found = lead.entry || {}
-                        const version = found.version || h.gameVersions[0], loader = found.loader || h.loaders[0]
+                        const version = found.version || h.gameVersions[0]
                         if (version)
                             said.push(version)
-                        if (loader)
-                            said.push(Discover.loaderLabel(loader))
+                        // The one it was found for comes first; three are enough to know.
+                        const loaders = (found.loader ? [found.loader] : []).concat(h.loaders.filter(l => l !== found.loader))
+                        if (loaders.length > 0)
+                            said.push(loaders.slice(0, 3).map(l => Discover.loaderLabel(l)).join(", "))
                         said.push(qsTr("by %1").arg(h.author))
                         return said.join("   ")
                     }

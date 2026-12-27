@@ -11,7 +11,8 @@ import "StoreCovers.js" as Covers
 // creators somebody follows. All are a heading and a grid; what differs is who says what is in it.
 //
 // `place` is { kind: "creator", creator: { key, name, face } }, { kind: "collection", id }, { kind: "section", key } or
-// { kind: "collections", earlier } or { kind: "creators" }. It holds names, and for a collection what its poster knew (`known`), so the back button can bring it up again.
+// { kind: "collections" } or { kind: "creators" }. It holds names, and for a collection what its poster knew (`known`),
+// so the back button can bring it up again. `from` says where it was opened, for the words on that button.
 FocusScope {
     id: view
 
@@ -30,9 +31,12 @@ FocusScope {
     }
     // One that has its week is on the front page already. Any other is asked for by its ID.
     readonly property var inWeek: kind === "collection" ? collections.find(one => one.id === place.id) || null : null
-    // Those of the weeks before, one after the other.
-    readonly property bool earlier: kind === "collections" && place.earlier === true
-    readonly property var before: earlier && Storefront.collected >= 0 ? Storefront.earlierCollections(type) : ({ state: "loading", items: [] })
+    // Every other one of its kind, after this week's: Portal's own, then what curators had in the weeks before. A week
+    // with a name keeps the page to itself.
+    readonly property bool special: week !== null && week.special === true
+    readonly property bool lists: kind === "collections" && !special && Storefront.collected >= 0
+    readonly property var every: lists ? Storefront.everyCollection(type) : ({ state: "ready", items: [] })
+    readonly property var before: lists ? Storefront.earlierCollections(type) : ({ state: "ready", items: [] })
     readonly property var asked: kind === "collection" && inWeek === null && Storefront.collected >= 0 ? Storefront.collection(place.id || "") : null
     readonly property var got: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
     // While it is asked for, the poster it was opened from says what is known already: all of the header.
@@ -52,6 +56,12 @@ FocusScope {
     readonly property bool addsSome: addable.length > 0 && addable.length < hits.length
     // Whether a modpack is among those that are not here yet is not known.
     readonly property bool addsUnsure: comes && ofCollection && (rest.length > 0 || addsSome)
+    // The instances they could go into, the most suitable first, each with how many of them it has.
+    readonly property var places: addable.length > 0 && !comes && Discover.revision >= 0 && Library.revision >= 0 ? Favorites.instancesFor(addable, collection.game || "", collection.loader || "") : []
+    readonly property var fullest: places.reduce((best, one) => one.has > (best ? best.has : 0) ? one : best, null)
+    readonly property bool complete: fullest !== null && fullest.has >= addable.length
+    // Nothing they could go into. A data pack goes into a world, which a new instance does not have yet.
+    readonly property bool homeless: addable.length > 0 && !comes && !places.some(p => p.fits > 0) && !addable.every(h => h.type === "datapack")
     readonly property bool coverLost: ofCollection && collection.cover ? Storefront.looks >= 0 && Storefront.look(collection.cover).w < 0 : false
     readonly property var whole: kind === "section" && Storefront.revision >= 0 ? Storefront.whole(type, place.key) : ({})
     readonly property var followed: kind === "creators" ? Creators.list : []
@@ -76,9 +86,18 @@ FocusScope {
     }
     readonly property var hits: items.map(e => e.hit)
     // Each of these is a page of its own, not of projects.
-    readonly property var panels: earlier ? before.items : kind === "collections" ? collections : []
-    readonly property string title: kind === "collections" ? (week && !earlier ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
-    readonly property string about: earlier ? qsTr("From the last eight weeks") : kind === "collections" ? (week ? week.reason : qsTr("Small collections picked by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
+    readonly property var panels: {
+        if (kind !== "collections")
+            return []
+        const out = collections.slice()
+        for (const one of every.items.concat(before.items)) {
+            if (!out.some(o => o.id === one.id))
+                out.push(one)
+        }
+        return out
+    }
+    readonly property string title: kind === "collections" ? (special ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
+    readonly property string about: kind === "collections" ? (special ? week.reason : qsTr("Small collections picked by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
         : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who you follow.")
     readonly property string state_: {
         if (comes)
@@ -87,8 +106,8 @@ FocusScope {
             return maker.state || "loading"
         if (kind === "creators")
             return followed.length > 0 ? "ready" : "none"
-        if (earlier)
-            return before.state === "gone" ? "ready" : before.state
+        if (kind === "collections" && panels.length === 0)
+            return Storefront.state === "loading" ? "loading" : every.state
         // The page it stood on is still being put together, or no longer has it.
         return all.length > 0 || panels.length > 0 ? "ready" : Storefront.state === "loading" ? "loading" : asked ? asked.state : "gone"
     }
@@ -111,19 +130,44 @@ FocusScope {
         role: "small"
     }
 
-    readonly property int columns: Math.max(1, Math.floor((width - host.gutter + 18) / (kind === "creators" ? 340 : kind === "collections" ? 380 : 288)))
+    readonly property int columns: Math.max(1, Math.floor((width - host.gutter + 18) / (kind === "creators" || kind === "collections" ? 340 : 264)))
 
     // All of a collection is starred as a list of its name, so it can be found, shared and added again as one.
     // Two curators may use the same name for different things.
     readonly property string listName: !ofCollection ? "" : (collection.byId || "") !== "" ? collection.title + " (" + collection.by + ")" : collection.title
-    readonly property bool starred: ofCollection && Favorites.count >= 0 && Favorites.lists.length >= 0 && hits.every(h => Favorites.has(h))
+    readonly property var starList: ofCollection && Favorites.count >= 0 ? Favorites.lists.find(l => l.name === listName) || null : null
+    readonly property bool starred: starList !== null && hits.every(h => Favorites.listsOf(Favorites.keyOf(h)).indexOf(starList.id) >= 0)
+    // Pressed again it takes back what it did, and only that: a star that was there before stays.
     function star() {
-        const there = Favorites.lists.find(l => l.name === listName)
-        const list = there ? there.id : Favorites.addList(listName)
+        if (starred) {
+            Favorites.removeList(starList.id, host.starredBy[listName] || [])
+            delete host.starredBy[listName]
+            return
+        }
+        const list = starList ? starList.id : Favorites.addList(listName)
         if (list === "")
             return
+        host.starredBy[listName] = hits.filter(h => !Favorites.has(h)).map(h => h.id)
         for (const hit of hits)
             Favorites.setInList(hit, list, true)
+    }
+
+    function askAgain() {
+        Storefront.retryEvery(type)
+        Storefront.retryEarlier(type)
+    }
+
+    // Where the way back goes, by name.
+    readonly property string backTo: {
+        switch (place.from) {
+        case "favorites": return qsTr("Favorites")
+        case "collections": return qsTr("Collections")
+        case "creators": return qsTr("Creators you follow")
+        case "search": return qsTr("Back to search")
+        case "person":
+        case "page": return qsTr("Back")
+        }
+        return qsTr("Front page")
     }
 
     function load() {
@@ -142,7 +186,7 @@ FocusScope {
 
     function focusFirst() {
         if (grid.count === 0) {
-            (grid.headerItem.backButton.visible ? grid.headerItem.backButton : leave).forceActiveFocus(Qt.TabFocusReason)
+            (grid.headerItem.firstButton || leave).forceActiveFocus(Qt.TabFocusReason)
             return true
         }
         grid.currentIndex = Math.max(0, grid.currentIndex)
@@ -160,7 +204,7 @@ FocusScope {
         cacheBuffer: 600
         bottomMargin: 48
         cellWidth: Math.floor((width - view.host.gutter + 18) / view.columns)
-        cellHeight: view.kind === "creators" ? 84 : view.kind === "collections" ? 340 + 18 : Math.round((cellWidth - 18) * 9 / 16) + 78 + 14 + (view.noteLines - 2) * 18
+        cellHeight: view.kind === "creators" ? 84 : view.kind === "collections" ? 340 + 18 : Math.round((cellWidth - 18) * 9 / 16) + 14 + (view.ofCollection ? 78 + (view.noteLines - 2) * 18 : 96)
         model: view.state_ !== "ready" ? 0 : view.kind === "creators" ? view.followed.length : view.kind === "collections" ? view.panels.length : view.items.length
         currentIndex: -1
         highlightMoveDuration: Theme.fast
@@ -172,7 +216,7 @@ FocusScope {
         }
         Keys.onUpPressed: event => {
             if (currentIndex < view.columns)
-                headerItem.backButton.forceActiveFocus(Qt.BacktabFocusReason)
+                (headerItem.firstButton || headerItem.backButton).forceActiveFocus(Qt.BacktabFocusReason)
             else
                 event.accepted = false
         }
@@ -180,7 +224,18 @@ FocusScope {
         header: Item {
             width: grid.width
             height: head.y + head.height + 24
-            readonly property alias backButton: back
+            readonly property Item backButton: back.visible ? back : home
+            // What the page is for comes first, the way out last.
+            readonly property Item firstButton: beside(null, 1)
+            function beside(from, by) {
+                const all = [addAll, make, openIt, starAll, more, home, back].filter(b => b.visible && b.enabled)
+                return all[all.indexOf(from) + by] || null
+            }
+            function walk(from, by) {
+                const next = beside(from, by)
+                if (next)
+                    next.forceActiveFocus(Qt.TabFocusReason)
+            }
 
             // It grows as more is known. Whoever is still at the top stays at the top.
             property real was: 0
@@ -200,10 +255,10 @@ FocusScope {
                     width: parent.width
                     // Its room is kept while it is asked for, so nothing jumps when it is here.
                     readonly property bool pictured: view.ofCollection || view.comes
-                    height: pictured ? Math.max(340, crown.height + 64) : crown.height
+                    height: pictured ? Math.max(260, crown.height + 64) : crown.height
 
                     // A picture shown whole stands on the right, and the words end before it.
-                    readonly property real wordsEnd: coverArt.item && coverArt.item.framed ? Math.max(280, width * 0.56 - 32 - 24) : width
+                    readonly property real wordsEnd: coverArt.item && coverArt.item.framed ? Math.max(280, coverArt.item.framedFrom - 24) : width
 
                     Skeleton {
                         visible: view.comes && !view.ofCollection
@@ -294,15 +349,37 @@ FocusScope {
                                 maximumLineCount: view.ofCollection ? 1000 : 4
                                 lineHeight: 1.3
                             }
-                            StoreMaker {
-                                collection: view.collection
-                                role: "body"
-                                face: true
-                            }
-                            Label {
-                                visible: view.have > 0
-                                text: qsTr("You have %1 of %2").arg(view.have).arg(view.hits.length + view.rest.length)
-                                color: Theme.onArtMuted
+                            // Who picked it, how much there is, and how much of it is here already.
+                            Flow {
+                                visible: view.ofCollection
+                                width: Math.min(parent.width, crown.parent.wordsEnd - crown.x)
+                                spacing: 18
+                                readonly property real line: made.visible ? made.height : count.implicitHeight
+
+                                StoreMaker {
+                                    id: made
+                                    collection: view.collection
+                                    role: "body"
+                                    face: true
+                                }
+                                Label {
+                                    id: count
+                                    objectName: "collectionCount"
+                                    height: parent.line
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: view.addsUnsure ? "" : Covers.countOf(view.collection)
+                                    color: Theme.onArtMuted
+                                }
+                                Label {
+                                    objectName: "collectionHave"
+                                    visible: view.have > 0
+                                    height: parent.line
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: view.complete ? qsTr("All %1 are in %2").arg(view.addable.length).arg(view.fullest.name)
+                                        : view.fullest !== null && view.fullest.has === view.have ? qsTr("You have %1 of %2, in %3").arg(view.have).arg(view.hits.length + view.rest.length).arg(view.fullest.name)
+                                        : qsTr("You have %1 of %2").arg(view.have).arg(view.hits.length + view.rest.length)
+                                    color: Theme.onArt
+                                }
                             }
                             Item {
                                 visible: view.ofCollection
@@ -319,51 +396,83 @@ FocusScope {
                                     objectName: "collectionAdd"
                                     // Not with only the first of them.
                                     enabled: !view.comes
-                                    visible: view.addable.length > 0
-                                    variant: view.addsSome || view.addsUnsure ? "secondary" : "primary"
+                                    visible: view.addable.length > 0 && !view.homeless
+                                    onArt: true
+                                    variant: view.addsSome || view.addsUnsure || view.complete ? "secondary" : "primary"
                                     iconName: "plus"
                                     text: view.addsSome && !view.addsUnsure ? qsTr("Add %1 of %2 to an instance").arg(view.addable.length).arg(view.hits.length) : qsTr("Add to an instance")
                                     tip: view.addsSome ? qsTr("Modpacks install as their own instance") : ""
-                                    onClicked: view.host.withPopup("favoritesAdd", "FavoritesAddDialog.qml", d => d.openWith(view.addable, view.title, view.host.contextId))
-                                    Keys.onDownPressed: view.focusFirst()
-                                    Keys.onRightPressed: (starAll.enabled ? starAll : back).forceActiveFocus(Qt.TabFocusReason)
+                                    onClicked: view.host.addTogether(view.addable, view.title, view.collection)
+                                }
+                                Button {
+                                    id: make
+                                    objectName: "collectionMake"
+                                    visible: view.homeless
+                                    variant: "primary"
+                                    iconName: "plus"
+                                    text: qsTr("Make an instance")
+                                    tip: qsTr("With all of these in it")
+                                    onClicked: view.host.makeWith(view.addable, view.title, view.collection)
+                                }
+                                Button {
+                                    id: openIt
+                                    objectName: "collectionOpenInstance"
+                                    visible: view.complete
+                                    variant: "primary"
+                                    iconName: "arrow-right"
+                                    text: qsTr("Open instance")
+                                    onClicked: view.host.openInstance(Library.byId(view.fullest.id))
                                 }
                                 Button {
                                     id: starAll
                                     objectName: "collectionStar"
-                                    enabled: !view.starred && !view.comes
+                                    enabled: !view.comes
+                                    onArt: true
                                     iconName: view.starred ? "check" : "star"
                                     text: view.starred ? qsTr("In your favorites") : qsTr("Add all to favorites")
-                                    tip: view.starred ? "" : qsTr("They become a list called %1").arg(view.listName)
-                                    onClicked: {
-                                        // It is done with after this, and the keyboard needs somewhere to be.
-                                        if (activeFocus)
-                                            back.forceActiveFocus(Qt.TabFocusReason)
-                                        view.star()
-                                    }
-                                    Keys.onDownPressed: view.focusFirst()
-                                    Keys.onRightPressed: (more.visible ? more : back).forceActiveFocus(Qt.TabFocusReason)
-                                    Keys.onLeftPressed: if (addAll.visible) addAll.forceActiveFocus(Qt.TabFocusReason)
+                                    tip: view.starred ? qsTr("Take them out again") : qsTr("They become a list called %1").arg(view.listName)
+                                    onClicked: view.star()
                                 }
                                 // Somebody wrote its words and chose its cover.
                                 Button {
                                     id: more
                                     objectName: "collectionMore"
                                     visible: view.ofCollection && (view.collection.byId || "") !== "" && view.collection.byId !== People.myId && view.collection.byStaff !== true && People.available
+                                    onArt: true
                                     iconName: "ellipsis"
                                     tip: qsTr("More")
                                     Accessible.name: qsTr("More")
-                                    Keys.onDownPressed: view.focusFirst()
-                                    Keys.onRightPressed: back.forceActiveFocus(Qt.TabFocusReason)
-                                    Keys.onLeftPressed: if (starAll.enabled || addAll.visible) (starAll.enabled ? starAll : addAll).forceActiveFocus(Qt.TabFocusReason)
                                     onClicked: menu.popup(more, 0, more.height + 4)
+                                }
+                                Button {
+                                    id: home
+                                    objectName: "collectionBack"
+                                    visible: view.ofCollection
+                                    onArt: true
+                                    iconName: "arrow-left"
+                                    text: view.backTo
+                                    onClicked: view.host.leavePlace()
+                                }
+                                // The arrows walk along them, and Down goes to what is in it.
+                                Keys.onPressed: event => {
+                                    const from = [addAll, make, openIt, starAll, more, home].find(b => b.activeFocus)
+                                    if (!from || event.modifiers !== Qt.NoModifier && event.modifiers !== Qt.KeypadModifier)
+                                        return
+                                    if (event.key === Qt.Key_Down)
+                                        view.focusFirst()
+                                    else if (event.key === Qt.Key_Right)
+                                        grid.headerItem.walk(from, 1)
+                                    else if (event.key === Qt.Key_Left && grid.headerItem.beside(from, 0) !== grid.headerItem.firstButton)
+                                        grid.headerItem.walk(from, -1)
+                                    else
+                                        return
+                                    event.accepted = true
                                 }
                             }
                         }
                         Row {
                             id: tools
-                            // On a picture it stands on one line with the other buttons.
-                            y: Math.round((parent.height - height) / (view.ofCollection ? 1 : 2))
+                            y: Math.round((parent.height - height) / 2)
                             spacing: 8
 
                             StoreFollow {
@@ -379,25 +488,17 @@ FocusScope {
                             Button {
                                 id: back
                                 objectName: "storePlaceBack"
-                                // Where a collection is gone, the way back stands below the words that say so.
-                                visible: !(view.kind === "collection" && view.state_ === "gone")
+                                // A collection has it beside its other buttons; where one is gone it stands below the words that say so.
+                                visible: !view.ofCollection && !(view.kind === "collection" && view.state_ === "gone")
                                 iconName: "arrow-left"
-                                text: view.place.from === "favorites" ? qsTr("Favorites") : qsTr("Front page")
+                                text: view.backTo
                                 Keys.onDownPressed: if (grid.count > 0) view.focusFirst()
-                                Keys.onLeftPressed: if (view.ofCollection && (more.visible || starAll.enabled || addAll.visible)) (more.visible ? more : starAll.enabled ? starAll : addAll).forceActiveFocus(Qt.TabFocusReason)
                                 onClicked: view.host.leavePlace()
                             }
                         }
                     }
                 }
 
-                Segmented {
-                    objectName: "collectionWeeks"
-                    visible: view.kind === "collections" && (view.earlier || view.week !== null && People.available)
-                    value: view.earlier ? "earlier" : "now"
-                    options: [{ value: "now", label: qsTr("This week") }, { value: "earlier", label: qsTr("Earlier weeks") }]
-                    onPicked: v => view.host.openPlace(v === "earlier" ? { kind: "collections", earlier: true } : { kind: "collections" })
-                }
                 Row {
                     visible: view.ofCreator && view.state_ === "ready" && view.all.length > 1
                     spacing: 12
@@ -448,10 +549,10 @@ FocusScope {
                 StoreCard {
                     id: card
                     entry: cell.entry
-                    // More than one kind of thing in it: each says what it is.
+                    // A mod among shaders says so; what the page is about does not.
                     noted: view.ofCollection
                     lines: view.noteLines
-                    kind: view.ofCollection && view.collection.type === "" && hit ? hit.type : ""
+                    kind: view.ofCollection && hit && hit.type !== (view.collection.kind || view.type) ? hit.type : ""
                     focus: true
                     onOpened: view.host.showProject(hit, card)
                     onInstallRequested: anchor => view.host.install(hit, anchor)
@@ -463,6 +564,9 @@ FocusScope {
                 StoreCollection {
                     entry: cell.panel
                     focus: true
+                    named: !view.special
+                    // Said while there are others to tell it from.
+                    mark: !view.special && view.panels.length > view.collections.length && cell.index < view.collections.length ? qsTr("This week") : ""
                     onOpened: view.host.openPlace({ kind: "collection", id: entry.id, known: entry })
                 }
             }
@@ -526,13 +630,12 @@ FocusScope {
     }
 
     EmptyState {
-        visible: view.state_ !== "ready" && view.state_ !== "loading" || view.state_ === "ready" && view.items.length === 0 && view.kind !== "creators" && (view.kind !== "collections" || view.earlier && view.panels.length === 0)
+        visible: view.state_ !== "ready" && view.state_ !== "loading" || view.state_ === "ready" && view.items.length === 0 && view.kind !== "creators" && view.kind !== "collections"
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(150, (parent.height - height) / 2)
         iconName: view.state_ === "none" ? "users" : view.state_ === "gone" || view.state_ === "ready" ? "search-x" : "wifi-off"
         quiet: view.state_ === "ready"
         title: view.state_ === "none" ? qsTr("You don't follow anyone yet")
-            : view.earlier && view.state_ === "ready" ? qsTr("Nothing from earlier weeks yet")
             : view.state_ === "ready" ? qsTr("Nothing published yet")
             : view.state_ === "gone" ? (view.ofCreator ? qsTr("This creator is no longer there") : view.kind === "collection" ? qsTr("This collection is no longer there") : qsTr("This is not on the page any more"))
             : view.state_ === "offline" ? qsTr("No connection") : qsTr("Can't load this page")
@@ -546,12 +649,12 @@ FocusScope {
             variant: "primary"
             iconName: "refresh-cw"
             text: qsTr("Try again")
-            onClicked: view.earlier ? Storefront.retryEarlier(view.type) : view.kind === "collection" ? Storefront.retryCollection(view.place.id || "") : Creators.retry()
+            onClicked: view.kind === "collections" ? view.askAgain() : view.kind === "collection" ? Storefront.retryCollection(view.place.id || "") : Creators.retry()
         }
         Button {
             id: leave
             visible: view.state_ === "gone" || view.state_ === "none"
-            text: qsTr("Front page")
+            text: view.backTo
             onClicked: view.host.leavePlace()
         }
     }

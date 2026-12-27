@@ -4,7 +4,8 @@ import Portal
 import Portal.Backend
 
 // Asks which instance a mod, resource pack, shader or data pack should go
-// into. Instances that can take it come first; the rest say why they cannot.
+// into. Instances that can take it come first; the rest say why they cannot. A data
+// pack goes into one world, which is asked next where there is more than one.
 T.Popup {
     id: picker
 
@@ -13,15 +14,40 @@ T.Popup {
     property var rows: []
     property var shown: []
     property int firstBlocked: -1
+    // The instance whose worlds are listed, or "" while the instances are.
+    property string inside: ""
+    property var worlds: []
+    // Opened for an instance that was chosen before: there is no list of them to go back to.
+    property bool straight: false
 
-    signal picked(string instanceId, string version)
+    signal picked(string instanceId, string version, string world)
+    // There is none yet: one is made with this in it.
+    signal makeRequested()
 
     function openFor(target, anchor, version) {
         hit = target
         versionId = version || ""
+        inside = ""
+        worlds = []
+        straight = false
         rows = Discover.targets(target.id, versionId)
         filter.clear()
         refresh()
+        show(anchor)
+    }
+    function openWorlds(target, anchor, version, instanceId) {
+        hit = target
+        versionId = version || ""
+        straight = true
+        goInside(instanceId)
+        show(anchor)
+    }
+    function goInside(instanceId) {
+        worlds = Discover.worldsOf(instanceId, hit.id)
+        inside = instanceId
+        worldList.currentIndex = worlds.findIndex(w => !w.has)
+    }
+    function show(anchor) {
         const host = picker.parent
         const at = anchor.mapToItem(host, 0, 0)
         const h = implicitHeight
@@ -48,23 +74,34 @@ T.Popup {
     }
 
     function choose(index) {
+        if (inside !== "") {
+            const world = worlds[index]
+            if (!world || world.has)
+                return
+            close()
+            picked(inside, versionId, world.folder)
+            return
+        }
         const r = shown[index]
         if (!usable(r))
             return
+        if (hit.type === "datapack" && Discover.worldsOf(r.instance.instanceId, hit.id).length > 1) {
+            goInside(r.instance.instanceId)
+            worldList.forceActiveFocus(Qt.TabFocusReason)
+            return
+        }
         close()
-        picked(r.instance.instanceId, versionId)
+        picked(r.instance.instanceId, versionId, "")
     }
 
     // True when it moved.
     function move(delta) {
-        let i = list.currentIndex
-        for (let n = 0; n < shown.length; n++) {
-            i += delta
-            if (i < 0 || i >= shown.length)
-                return false
-            if (shown[i].compatible) {
-                list.currentIndex = i
-                list.positionViewAtIndex(i, ListView.Contain)
+        const view = inside !== "" ? worldList : list
+        const free = i => inside !== "" ? !worlds[i].has : shown[i].compatible
+        for (let i = view.currentIndex + delta; i >= 0 && i < view.count; i += delta) {
+            if (free(i)) {
+                view.currentIndex = i
+                view.positionViewAtIndex(i, ListView.Contain)
                 return true
             }
         }
@@ -72,14 +109,17 @@ T.Popup {
     }
 
     width: 400
-    implicitHeight: 118 + (shown.length === 0 ? 170 : Math.min(shown.length * 48 + (firstBlocked >= 0 ? 28 : 0), 300))
+    implicitHeight: inside !== "" ? 74 + Math.min(worlds.length * 40, 320)
+        : 118 + (rows.length === 0 ? 250 : shown.length === 0 ? 170 : Math.min(shown.length * 48 + (firstBlocked >= 0 ? 28 : 0), 300))
     padding: 0
     focus: true
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
     // A controller starts on the list, where A picks; typing a filter is a step it takes only if it wants.
     onOpened: {
-        if (Pad.active && list.currentIndex >= 0)
+        if (inside !== "")
+            worldList.forceActiveFocus(Qt.TabFocusReason)
+        else if (Pad.active && list.currentIndex >= 0)
             list.forceActiveFocus(Qt.TabFocusReason)
         else
             filter.forceActiveFocus()
@@ -127,8 +167,10 @@ T.Popup {
         Label {
             x: 64
             y: 36
-            width: parent.width - x - 16
+            width: parent.width - x - 16 - (backward.visible ? backward.width + 6 : 0)
             text: {
+                if (picker.inside !== "")
+                    return qsTr("Which world in %1?").arg((Library.byId(picker.inside) || { name: "" }).name)
                 const n = picker.rows.filter(r => r.compatible).length
                 return n === 0 ? qsTr("Doesn't work with any of your instances") : qsTr("Works with %Ln instances", "", n)
             }
@@ -136,8 +178,26 @@ T.Popup {
             color: Theme.textDim
         }
 
+        IconButton {
+            id: backward
+            objectName: "pickerBack"
+            visible: picker.inside !== "" && !picker.straight
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            y: 18
+            extent: 32
+            iconName: "arrow-left"
+            tip: qsTr("Back")
+            onClicked: {
+                picker.inside = ""
+                picker.refresh()
+                list.forceActiveFocus(Qt.TabFocusReason)
+            }
+        }
+
         SearchField {
             id: filter
+            visible: picker.inside === ""
             x: 12
             y: 68
             width: parent.width - 24
@@ -157,6 +217,7 @@ T.Popup {
 
         ListView {
             id: list
+            visible: picker.inside === ""
             x: 6
             y: 112
             width: parent.width - 12
@@ -326,15 +387,118 @@ T.Popup {
             }
         }
 
+        // The worlds of the one that was picked, the last played first.
+        ListView {
+            id: worldList
+            objectName: "pickerWorlds"
+            visible: picker.inside !== ""
+            x: 6
+            y: 68
+            width: parent.width - 12
+            height: parent.height - y - 6
+            clip: true
+            model: picker.worlds
+            boundsBehavior: Flickable.StopAtBounds
+            highlightMoveDuration: 0
+            activeFocusOnTab: true
+            keyNavigationEnabled: false
+
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Worlds")
+
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Up || event.key === Qt.Key_Down)
+                    picker.move(event.key === Qt.Key_Up ? -1 : 1)
+                else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) && !event.isAutoRepeat)
+                    picker.choose(currentIndex)
+                else
+                    return
+                event.accepted = true
+            }
+
+            SmoothWheel {
+                flickable: worldList
+            }
+            ScrollBar.vertical: ScrollBar {}
+
+            delegate: Item {
+                id: place
+
+                required property var modelData
+                required property int index
+                readonly property bool free: !modelData.has
+
+                width: worldList.width
+                height: 40
+
+                Accessible.role: Accessible.ListItem
+                Accessible.name: modelData.name
+                Accessible.description: free ? "" : qsTr("Already there")
+                Accessible.onPressAction: picker.choose(place.index)
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radius
+                    color: place.free && (place.ListView.isCurrentItem || over.hovered) ? Theme.hover : "transparent"
+
+                    HoverHandler {
+                        id: over
+                        cursorShape: place.free ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onHoveredChanged: if (hovered && place.free) worldList.currentIndex = place.index
+                    }
+                    TapHandler {
+                        onTapped: picker.choose(place.index)
+                    }
+                    FocusRing {
+                        visible: place.ListView.isCurrentItem && place.free && worldList.activeFocus
+                        anchors.margins: 0
+                        ringRadius: Theme.radius - 3
+                    }
+                    Label {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 12
+                        anchors.right: state_.left
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: place.modelData.name
+                        role: "strong"
+                        color: place.free ? Theme.text : Theme.textDim
+                    }
+                    Label {
+                        id: state_
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: !place.free ? qsTr("Already there") : place.ListView.isCurrentItem ? qsTr("Install") : ""
+                        role: place.free ? "strong" : "small"
+                        color: place.free ? Theme.accentText : Theme.textDim
+                    }
+                }
+            }
+        }
+
         EmptyState {
-            visible: picker.shown.length === 0
+            visible: picker.inside === "" && picker.shown.length === 0
             y: 112
             width: parent.width
-            height: 150
+            height: parent.height - y - 14
             iconName: picker.rows.length === 0 ? "box" : "search-x"
             quiet: picker.rows.length > 0
             title: picker.rows.length === 0 ? qsTr("No instances yet") : qsTr("No instance matches")
-            detail: picker.rows.length === 0 ? qsTr("Create an instance first.") : ""
+            detail: picker.rows.length === 0 && picker.hit && picker.hit.type === "datapack" ? qsTr("Create an instance first.") : ""
+
+            Button {
+                objectName: "pickerMake"
+                // A data pack goes into a world, and a new instance has none yet.
+                visible: picker.rows.length === 0 && picker.hit !== null && picker.hit.type !== "datapack"
+                variant: "primary"
+                iconName: "plus"
+                text: qsTr("Make an instance")
+                onClicked: {
+                    picker.close()
+                    picker.makeRequested()
+                }
+            }
         }
     }
 }

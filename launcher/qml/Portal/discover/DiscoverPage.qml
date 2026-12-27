@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Dates.js" as Dates
+import "store/StoreCovers.js" as Covers
 
 // Discover: find modpacks, mods, resource packs, shaders and data packs on
 // Modrinth and CurseForge and install them without leaving the window.
@@ -28,6 +29,8 @@ FocusScope {
     signal replaceRequested(string page, var args)
     signal backRequested()
     signal openInstance(var instance)
+    // A new instance to be made, with what goes into it afterwards.
+    signal createRequested(var preset)
 
     // What is being browsed
     property string type: "modpack"
@@ -641,6 +644,7 @@ FocusScope {
         if (a.addFavorites === true && next === "")
             pendingFavorites = true
         pendingOpen = next === "" ? null : a.update === true ? { update: true, thenPlay: a.thenPlay || "", playTarget: a.playTarget || ({}) } : a.pick === true && (linked === "" || ctx === "") ? { pick: true, version: a.pickVersion || "" } : null
+        returnToSearch()
         schedule()
         Qt.callLater(openPending)
     }
@@ -798,11 +802,32 @@ FocusScope {
         } else if (contextId !== "") {
             const here = Discover.status(hit.id, contextId)
             if (here.state === "available" || here.state === "update")
-                Discover.install(hit.id, contextId, "", cameFrom(hit.id))
+                installInto(hit, contextId, "", anchor)
         } else {
             withPopup("picker", "DiscoverInstancePicker.qml", p => p.openFor(hit, anchor, ""))
         }
     }
+
+    // A data pack goes into one world: with more than one there, that is asked first.
+    function installInto(hit, instanceId, version, anchor) {
+        if (hit.type === "datapack" && Discover.worldsOf(instanceId, hit.id).length > 1)
+            withPopup("picker", "DiscoverInstancePicker.qml", p => p.openWorlds(hit, anchor || page, version, instanceId))
+        else
+            Discover.install(hit.id, instanceId, version, cameFrom(hit.id))
+    }
+
+    // All of a collection, or what of it is ticked, into an instance that is there.
+    function addTogether(hits, title, collection) {
+        withPopup("favoritesAdd", "FavoritesAddDialog.qml", d => d.openWith(hits, title, contextId, collection))
+    }
+    // The same into one that is made for it: its name, version and loader are filled in and can be changed.
+    function makeWith(hits, title, collection) {
+        const about = collection || {}
+        const ground = Covers.groundOf(hits, about.game || "", about.loader || "")
+        createRequested({ from: "game", minecraft: ground.minecraft, loader: ground.loader, name: title, adds: { hits: hits, title: title, single: about.single === true } })
+    }
+    // Lists made from collections, by name: what was starred only for them, so it can be taken back.
+    readonly property var starredBy: ({})
 
     // Installs one particular version of a project from its page.
     function installVersion(hit, versionId, anchor) {
@@ -814,7 +839,7 @@ FocusScope {
             else if (made.state !== "installed")
                 Discover.install(hit.id, "", versionId, cameFrom(hit.id))
         } else if (contextId !== "") {
-            Discover.install(hit.id, contextId, versionId, cameFrom(hit.id))
+            installInto(hit, contextId, versionId, anchor)
         } else {
             withPopup("picker", "DiscoverInstancePicker.qml", p => p.openFor(hit, anchor, versionId))
         }
@@ -864,10 +889,14 @@ FocusScope {
                     return
                 }
                 const made = component.createObject(page, name === "filters" ? { host: page } : {})
-                if (name === "picker")
-                    made.picked.connect((instanceId, version) => Discover.install(made.hit.id, instanceId, version, page.cameFrom(made.hit.id)))
-                else if (name === "update")
+                if (name === "picker") {
+                    made.picked.connect((instanceId, version, world) => Discover.install(made.hit.id, instanceId, version, page.cameFrom(made.hit.id), world))
+                    made.makeRequested.connect(() => page.makeWith([made.hit], "", null))
+                } else if (name === "favoritesAdd") {
+                    made.makeRequested.connect(() => page.makeWith(made.hits, made.named, made.about))
+                } else if (name === "update") {
                     made.openInstanceRequested.connect(id => page.openInstance(Library.byId(id)))
+                }
                 popups[name] = made
             }
             then(popups[name])
@@ -879,7 +908,8 @@ FocusScope {
     }
 
     function warmUp() {
-        const files = ["DiscoverInstancePicker.qml", "DiscoverUpdateDialog.qml", "DiscoverBlockedDialog.qml", "DiscoverFilterPanel.qml", "DiscoverQueueTray.qml"]
+        const files = ["DiscoverInstancePicker.qml", "DiscoverUpdateDialog.qml", "DiscoverBlockedDialog.qml", "DiscoverFilterPanel.qml", "DiscoverQueueTray.qml",
+                       "store/StorePlace.qml", "FavoritesAddDialog.qml"]
         warm = files.map(f => Qt.createComponent(f, Component.Asynchronous))
         // The sheet and the browser inside it are made now, behind the results, so the
         // first project opened does not wait for either.
@@ -889,15 +919,48 @@ FocusScope {
     function openPlace(place) {
         if (place.kind === "collection")
             Together.used("collection.open")
+        // A page behind another one goes back there, and its button says so.
+        const next = Object.assign({}, place)
+        if (!next.from && (placeOn || projectId !== ""))
+            next.from = projectId === "" && (page.place.kind === "collections" || page.place.kind === "creators") ? page.place.kind : "page"
         // Favorites is a kind of its own here, and has no front page to stand behind.
-        navigate("discover", { type: favorites ? "modpack" : type, place: place })
+        navigate("discover", { type: favorites ? "modpack" : type, place: next })
+    }
+    // A collection that goes by the words that were searched for. It has no place among projects, so it stands above them.
+    readonly property var found: showFront || favorites || address || context !== null || filterCount > 0 || source !== "all" || appliedQuery.trim() === "" || Storefront.revision < 0 ? ({})
+        : Storefront.collectionFor(type, appliedQuery.trim())
+    // The search is put away for it, and comes back with the way back.
+    property var searchBefore: null
+    function openFound(one) {
+        searchBefore = { words: searchText, type: type }
+        setSearch("")
+        appliedQuery = ""
+        openPlace({ kind: "collection", id: one.id, from: "search" })
+    }
+    function returnToSearch() {
+        const was = searchBefore
+        if (was === null || args && args.place)
+            return
+        searchBefore = null
+        if (was.type === type && searchText === "") {
+            setSearch(was.words)
+            appliedQuery = typed
+        }
     }
     // By name only: the page can be gone back to long after what it was opened from.
     function openCreator(creator) {
         openPlace({ kind: "creator", creator: { key: creator.key, name: creator.name, face: creator.face || "" } })
     }
     function leavePlace() {
-        navigate("discover", { type: place && place.from ? place.from : type })
+        const was = place
+        if (was === null)
+            return
+        backRequested()
+        // Nothing to go back to (a link opened it first): the front page takes its place.
+        Qt.callLater(() => {
+            if (page.enabled && page.place === was)
+                page.navigate("discover", { type: was.from === "favorites" ? "favorites" : page.type })
+        })
     }
     // A section that is a search: the results themselves, with everything that can be done to results.
     function browseAs(section) {
@@ -1202,10 +1265,25 @@ FocusScope {
             visible: !page.showFront && !page.favorites
         }
 
+        // Made the first time a search finds one, then kept.
+        Loader {
+            id: foundLoader
+            readonly property bool wanted: resultsLoader.visible && (page.found.id || "") !== ""
+            property bool had: false
+            onWantedChanged: if (wanted) had = true
+            x: page.areaX
+            y: page.bodyTop + page.toolbarHeight + 12
+            width: page.areaWidth
+            height: 84
+            active: had
+            visible: wanted
+            onActiveChanged: if (active) setSource("store/StoreFound.qml", { host: page })
+        }
+
         Loader {
             id: resultsLoader
             x: page.areaX
-            y: page.bodyTop + page.toolbarHeight + 12
+            y: page.bodyTop + page.toolbarHeight + 12 + (foundLoader.wanted ? foundLoader.height + 14 : 0)
             width: page.width - x
             height: page.bodyHeight - y
             active: toolbarLoader.active
@@ -1260,7 +1338,7 @@ FocusScope {
         Row {
             id: savedLine
             objectName: "discoverSaved"
-            visible: page.showFront && !page.placeOn && Storefront.saved && Storefront.state === "ready"
+            visible: page.showFront && (!page.placeOn || ["collection", "collections", "section"].indexOf(page.place.kind) >= 0) && Storefront.saved && Storefront.state === "ready"
             x: page.areaX
             y: page.bodyTop
             height: 28
@@ -1300,7 +1378,7 @@ FocusScope {
         Loader {
             id: placeLoader
             x: page.areaX
-            y: page.bodyTop - 24
+            y: page.bodyTop + (savedLine.visible ? 16 : -24)
             width: page.width - x
             height: page.bodyHeight - y
             active: page.placeWanted
