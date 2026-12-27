@@ -126,7 +126,6 @@ struct Discover::Run {
     QString versionId;
     QString type;
     Discovery::Target target;
-    QString folder;
 
     QList<Resolved> parts;
     QSet<QString> named;
@@ -134,6 +133,7 @@ struct Discover::Run {
     QString failure;
     QString why;   // the reason in one word, for PlayLedger::failed
     QString from;  // where in Discover it was asked for, one of a few fixed names
+    QString world; // the folder of the world its data packs go into
     bool cancelled = false;
     // It failed while a server was silent, and whether that is the connection is being found out.
     bool doubted = false;
@@ -274,7 +274,7 @@ DiscoverJob* Discover::makeJob(const QString& projectId, const QString& kind, co
     return job;
 }
 
-QObject* Discover::install(const QString& projectId, const QString& instanceId, const QString& versionId, const QString& from)
+QObject* Discover::install(const QString& projectId, const QString& instanceId, const QString& versionId, const QString& from, const QString& world)
 {
     const QVariantMap hit = m_hits.value(projectId);
     if (hit.isEmpty())
@@ -294,7 +294,8 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     }
     for (DiscoverJob* job : std::as_const(m_queue)) {
         const bool sameTarget = type == QLatin1String("modpack") ? job->kind() == QLatin1String("install") : job->instanceId() == target;
-        if (job->projectId() == projectId && sameTarget && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+        const auto going = runOf(job);
+        if (job->projectId() == projectId && sameTarget && (!going || going->world == world) && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
             return job;
     }
     DiscoverJob* job = makeJob(projectId, QStringLiteral("install"), target, hit.value(QStringLiteral("title")).toString(), type);
@@ -307,16 +308,23 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     run->versionId = versionId;
     run->type = type;
     run->from = from;
+    run->world = type == QLatin1String("datapack") ? world : QString();
     m_runs.insert(job, run);
     changed();
     pump();
     return job;
 }
 
-QObject* Discover::installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon)
+QObject* Discover::installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon, const QString& from, const QString& world)
 {
     if (keys.isEmpty() || !m_library->itemFor(instanceId))
         return nullptr;
+    // Pressed twice: the same ones into the same place are on their way already.
+    for (DiscoverJob* job : std::as_const(m_queue)) {
+        const auto going = runOf(job);
+        if (going && going->many == keys && going->instanceId == instanceId && going->world == world && job->phase() != QLatin1String("done") && job->phase() != QLatin1String("failed"))
+            return job;
+    }
     const QString batch = QStringLiteral("many:%1:%2").arg(instanceId).arg(m_jobSerial + 1);
     DiscoverJob* job = makeJob(batch, QStringLiteral("install"), instanceId, title, QStringLiteral("mod"));
     job->setIdentity(job->jobId(), batch, title, icon.isEmpty() ? job->icon() : icon, QStringLiteral("mod"), QStringLiteral("install"), Discovery::sourceOfKey(keys.constFirst()));
@@ -326,7 +334,8 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
     run->instanceId = instanceId;
     run->type = QStringLiteral("mod");
     run->many = keys;
-    run->from = QStringLiteral("favorites");
+    run->from = from;
+    run->world = world;
     m_runs.insert(job, run);
     changed();
     pump();
@@ -603,6 +612,11 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         detail = tr("Added to %1, with %2").arg(where, job->alsoInstalls().join(QStringLiteral(", ")));
     }
     const std::shared_ptr<Run> run = runOf(job);
+    const QString world = run && !run->world.isEmpty() && std::any_of(run->parts.cbegin(), run->parts.cend(), [&run](const Resolved& part) { return run->kinds.value(part.key) == QLatin1String("datapack"); })
+                              ? worldName(run->instanceId, run->world)
+                              : QString();
+    if (!world.isEmpty() && job->kind() == QLatin1String("install"))
+        detail = job->alsoInstalls().isEmpty() ? tr("Added to the world %1 in %2").arg(world, where) : tr("Added to the world %1 in %2, with %3").arg(world, where, job->alsoInstalls().join(QStringLiteral(", ")));
     const QString missing = job->missing().join(QStringLiteral(", "));
     const QString woken = run && run->files ? run->files->woken().join(QStringLiteral(", ")) : QString();
     const bool noLoader = run && run->noLoader;
@@ -616,12 +630,18 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         detail = lines.join(QLatin1Char(' '));
     }
     if (run && !run->many.isEmpty()) {
-        // Favorites in one go: what went in, what came with them, and what did not, in one message.
+        // Many in one go: what went in, what came with them, and what did not, in one message.
         int added = 0;
         for (const Resolved& part : std::as_const(run->parts))
             added += run->many.contains(part.key) ? 1 : 0;
-        title = added == 0 ? tr("Nothing new for %1").arg(where) : added == 1 ? tr("1 favorite added to %1").arg(where) : tr("%1 favorites added to %2").arg(added).arg(where);
+        // A collection has a name of its own.
+        const bool named = run->from == QLatin1String("collection");
+        title = added == 0 ? tr("Nothing new for %1").arg(where) : named ? tr("%1 added to %2").arg(job->title(), where) : added == 1 ? tr("1 favorite added to %1").arg(where) : tr("%1 favorites added to %2").arg(added).arg(where);
         QStringList lines;
+        if (named && added > 0)
+            lines.append(tr("%Ln are new.", "", added));
+        if (added > 0 && !world.isEmpty())
+            lines.append(tr("The data packs are in the world %1.").arg(world));
         if (added == 0)
             lines.append(run->leftOut.isEmpty() ? tr("Everything was there already.") : tr("The others were there already."));
         if (!job->alsoInstalls().isEmpty())
@@ -667,9 +687,9 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
             blockJob(run);
         return;
     }
-    run->folder = folderFor(item, run->type);
     const bool many = !run->many.isEmpty();
-    if (run->folder.isEmpty() && !many) {
+    // Which worlds there are is known once the folders have been read.
+    if (!many && run->type != QLatin1String("datapack") && folderFor(item, run->type).isEmpty()) {
         failJob(job, fitFor(run->key, item).reason);
         return;
     }
@@ -704,15 +724,21 @@ void Discover::resolveAsked(const std::shared_ptr<Run>& run)
         return;
     }
     const bool many = !run->many.isEmpty();
+    run->world = worldFor(item, run->world);
+    if (!many && run->type == QLatin1String("datapack") && folderFor(item, run->type, run->world).isEmpty()) {
+        const QString why = fitFor(run->key, item).reason;
+        failJob(job, run->world.isEmpty() && !why.isEmpty() ? why : tr("The world this was going into is no longer there."));
+        return;
+    }
     QList<QPair<QString, QString>> roots;
     if (many) {
         // Looked at now rather than when the plan was made: a second copy of a mod is what a player least wants.
         const Content& have = contentFor(run->instanceId);
         for (const QString& key : std::as_const(run->many)) {
-            if (installedOf(have, key))
+            if (installedOf(have, key, run->world))
                 continue;
             const QString type = typeOf(key);
-            if (folderFor(item, type).isEmpty()) {
+            if (folderFor(item, type, run->world).isEmpty()) {
                 run->leftOut.append(titleOf(key).isEmpty() ? key : titleOf(key));
                 continue;
             }
@@ -985,12 +1011,12 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
         }
         if (key.isEmpty() || run->named.contains(key))
             continue;
-        if (const Discovery::Installed* have = installedOf(content, key)) {
+        if (const Discovery::Installed* have = installedOf(content, key, run->world)) {
             // There, but switched off: the game would stop at that just as if it were not.
             if (have->off) {
                 run->named.insert(key);
                 const QString name = titleOf(key);
-                run->wake.append({ folderFor(m_library->itemFor(run->instanceId), have->type), have->fileName, name.isEmpty() ? QFileInfo(have->fileName).completeBaseName() : name });
+                run->wake.append({ folderFor(m_library->itemFor(run->instanceId), have->type, run->world), have->fileName, name.isEmpty() ? QFileInfo(have->fileName).completeBaseName() : name });
             }
             continue;
         }
@@ -1078,13 +1104,13 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
         Discovery::InstallStep step;
         step.pack = part.pack;
         step.version = part.version.indexed;
-        step.folder = folderFor(target, run->kinds.value(part.key));
+        step.folder = folderFor(target, run->kinds.value(part.key), run->world);
         step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
         step.title = part.title;
         step.dependency = dependency;
         step.dependentOn = dependency ? Discovery::rawIdOfKey(run->neededBy.value(part.key)) : QString();
         // Also by its number on the other site: the search shows the two as one project.
-        if (const auto* have = installedOf(contentFor(run->instanceId), part.key)) {
+        if (const auto* have = installedOf(contentFor(run->instanceId), part.key, run->world)) {
             step.previousFile = have->fileName;
             step.userUpdated = have->versionId != step.version.fileId.toString();
             const auto* item = m_library->itemFor(run->instanceId);

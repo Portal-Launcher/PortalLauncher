@@ -3,7 +3,9 @@
 
 #include <QCoreApplication>
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <QSet>
+#include <QVersionNumber>
 
 #include <algorithm>
 
@@ -105,6 +107,45 @@ bool isOut(const QJsonObject& object, const QDate& day)
     return (!from.isValid() || day >= from) && (!to.isValid() || day <= to);
 }
 
+// The collections the document has for one kind that are out on this day. `named` gets the IDs of all of them: one that is
+// not out hides the launcher's own of the same name too, which is how one is taken down.
+QList<Collection> written(const QJsonObject& kind, const QDate& day, QStringList* named)
+{
+    QList<Collection> out;
+    for (const QJsonValue& value : kind.value(QStringLiteral("collections")).toArray()) {
+        const QJsonObject object = value.toObject();
+        Collection one{ object.value(QStringLiteral("id")).toString(), object.value(QStringLiteral("title")).toString().left(80), object.value(QStringLiteral("text")).toString().left(400),
+                        object.value(QStringLiteral("by")).toString().left(40), {}, {}, imageUrl(object.value(QStringLiteral("cover")).toString()), {} };
+        if (one.id.isEmpty() || one.title.isEmpty())
+            continue;
+        named->append(one.id);
+        if (!isOut(object, day))
+            continue;
+        for (const QJsonValue& item : object.value(QStringLiteral("items")).toArray()) {
+            const Pick pick = pickFrom(item.toObject());
+            if (!pick.key.isEmpty())
+                one.items.append(pick);
+        }
+        out.append(one);
+    }
+    return out;
+}
+
+QStringList wordsOf(const QString& text)
+{
+    static const QRegularExpression between(QStringLiteral("[^\\p{L}\\p{N}]+"), QRegularExpression::UseUnicodePropertiesOption);
+    return text.toLower().split(between, Qt::SkipEmptyParts);
+}
+
+// Whether something in `text` begins with this word. Chinese and Japanese have no spaces, so there it only has to be in it.
+bool begins(const QString& text, const QString& word)
+{
+    if (word.at(0).unicode() >= 0x2e80)
+        return text.toLower().contains(word);
+    const QStringList words = wordsOf(text);
+    return std::any_of(words.cbegin(), words.cend(), [&word](const QString& one) { return one.startsWith(word); });
+}
+
 }  // namespace
 
 QHash<QString, QStringList> Picks::keys(const QString& type) const
@@ -153,23 +194,8 @@ Picks picksFor(const QString& type, const QJsonObject& document, const QDate& da
         out.weekText = ours(week.value(QStringLiteral("text")).toString().left(400));
     }
     QStringList named;
-    for (const QJsonValue& value : out.weekly ? QJsonArray() : kind.value(QStringLiteral("collections")).toArray()) {
-        const QJsonObject object = value.toObject();
-        Collection one{ object.value(QStringLiteral("id")).toString(), object.value(QStringLiteral("title")).toString().left(80), object.value(QStringLiteral("text")).toString().left(400),
-                        object.value(QStringLiteral("by")).toString().left(40), {}, {}, imageUrl(object.value(QStringLiteral("cover")).toString()), {} };
-        if (one.id.isEmpty() || one.title.isEmpty())
-            continue;
-        // One that is not out hides the launcher's own of the same name too: that is how one is taken down.
-        named.append(one.id);
-        if (!isOut(object, day))
-            continue;
-        for (const QJsonValue& item : object.value(QStringLiteral("items")).toArray()) {
-            const Pick pick = pickFrom(item.toObject());
-            if (!pick.key.isEmpty())
-                one.items.append(pick);
-        }
-        out.collections.append(one);
-    }
+    if (!out.weekly)
+        out.collections = written(kind, day, &named);
     // The page has room for three. Another one leads each day, so all of them have their turn.
     QList<Collection> own = out.weekly ? QList<Collection>() : ownCollections(type);
     if (const QString holiday = holidayStar(day); !own.isEmpty() && !holiday.isEmpty()) {
@@ -233,6 +259,93 @@ Collection collectionFrom(const QJsonObject& object, const QString& service)
         one.items.append(pick);
     }
     return one;
+}
+
+QList<Collection> standingCollections(const QString& type, const QJsonObject& document, const QDate& day)
+{
+    QStringList named;
+    QList<Collection> out = written(document.value(QStringLiteral("kinds")).toObject().value(type).toObject(), day, &named);
+    for (const Collection& one : ownCollections(type)) {
+        if (!isForHolidays(one.id) && !named.contains(one.id))
+            out.append(one);
+    }
+    return out;
+}
+
+Collection ownCollection(const QString& id)
+{
+    for (const char* kind : { "modpack", "mod", "resourcepack", "shader", "datapack" }) {
+        for (Collection one : ownCollections(QLatin1String(kind))) {
+            if (one.id != id || isForHolidays(id))
+                continue;
+            one.kind = QLatin1String(kind);
+            return one;
+        }
+    }
+    return {};
+}
+
+Facts factsOf(const Collection& one, const QList<QVariantMap>& hits)
+{
+    // Those that say "one at a time" in their text. The cover of some would lose what it shows when it is cut narrow.
+    static const QSet<QString> alone{ QStringLiteral("same-but-new"), QStringLiteral("fantasy"), QStringLiteral("for-shaders"), QStringLiteral("menus") };
+    static const QHash<QString, double> places{ { QStringLiteral("gears"), 0.3 } };
+    const bool own = one.byId.isEmpty() || isForHolidays(one.id);
+    int mods = 0, shaders = 0, others = 0;
+    for (const QVariantMap& hit : hits) {
+        const QString type = hit.value(QStringLiteral("type")).toString();
+        (type == QLatin1String("mod") ? mods : type == QLatin1String("shader") ? shaders : others)++;
+    }
+    Facts out;
+    out.single = shaders > mods + others || (own && alone.contains(one.id));
+    out.focus = own ? places.value(one.id, 0.5) : 0.5;
+    if (own && mods > shaders + others) {
+        out.game = QStringLiteral("1.21.1");
+        out.loader = QStringLiteral("neoforge");
+        return out;
+    }
+    // The newest release most of them are there for, with one loader where one of them needs any.
+    static const QRegularExpression release(QStringLiteral("^\\d+(\\.\\d+)+$"));
+    const QStringList loaders = mods > 0 ? QStringList{ QStringLiteral("fabric"), QStringLiteral("neoforge"), QStringLiteral("forge"), QStringLiteral("quilt") } : QStringList{ QString() };
+    int best = 0;
+    for (const QString& loader : loaders) {
+        QHash<QString, int> fits;
+        for (const QVariantMap& hit : hits) {
+            const QString type = hit.value(QStringLiteral("type")).toString();
+            if (type == QLatin1String("modpack") || (type == QLatin1String("mod") && !hit.value(QStringLiteral("loaders")).toStringList().contains(loader)))
+                continue;
+            for (const QString& version : hit.value(QStringLiteral("gameVersions")).toStringList()) {
+                if (release.match(version).hasMatch())
+                    fits[version]++;
+            }
+        }
+        for (auto it = fits.cbegin(); it != fits.cend(); ++it) {
+            if (it.value() < best || (it.value() == best && QVersionNumber::fromString(it.key()) <= QVersionNumber::fromString(out.game)))
+                continue;
+            best = it.value();
+            out.game = it.key();
+            out.loader = loader;
+        }
+    }
+    // A shader needs Iris, and Iris needs a loader.
+    if (out.loader.isEmpty() && shaders > 0 && !out.game.isEmpty())
+        out.loader = QStringLiteral("fabric");
+    return out;
+}
+
+bool answers(const Collection& one, const QString& typed)
+{
+    const QStringList words = wordsOf(typed);
+    if (words.isEmpty() || std::all_of(words.cbegin(), words.cend(), [](const QString& word) { return word.size() < (word.at(0).unicode() >= 0x2e80 ? 2 : 3); }))
+        return false;
+    bool named = false;
+    for (const QString& word : words) {
+        const bool here = begins(one.title, word);
+        if (!here && !begins(one.text, word))
+            return false;
+        named = named || here;
+    }
+    return named;
 }
 
 QList<Collection> ownCollections(const QString& type)

@@ -44,6 +44,9 @@ namespace {
 // What the sites said is good for a while; the list is opened far more often than projects change.
 constexpr qint64 kFreshFor = 6LL * 60 * 60 * 1000;
 
+// Iris on Modrinth, which is what shaders need to show.
+const QString kIris = QStringLiteral("YL57xq9U");
+
 bool scripted()
 {
 #ifdef LAUNCHER_UI_DRIVER
@@ -755,27 +758,57 @@ QVariantList FavoritesBackend::instances() const
     return out;
 }
 
-QVariantMap FavoritesBackend::plan(const QString& instanceId, const QString& listId)
+QVariantList FavoritesBackend::instancesFor(const QVariantList& hits, const QString& game, const QString& loader)
+{
+    Discover* d = discover();
+    QStringList keys;
+    for (const QVariant& value : hits) {
+        const QVariantMap hit = hitOf(value);
+        d->know(hit);
+        keys.append(hit.value(QStringLiteral("id")).toString());
+    }
+    QVariantList out = instances();
+    for (QVariant& value : out) {
+        QVariantMap one = value.toMap();
+        const QString id = one.value(QStringLiteral("id")).toString();
+        const InstanceItem* item = m_library->itemFor(id);
+        d->contentReady(id);
+        one.insert(QStringLiteral("exact"), !game.isEmpty() && item->mcVersion() == game && (loader.isEmpty() || item->loader().compare(loader, Qt::CaseInsensitive) == 0));
+        one.insert(QStringLiteral("fits"), static_cast<int>(std::count_if(keys.cbegin(), keys.cend(), [d, item](const QString& key) { return d->fits(key, item); })));
+        one.insert(QStringLiteral("has"), d->heldIn(id, keys));
+        value = one;
+    }
+    // Those played last come first already.
+    std::stable_sort(out.begin(), out.end(), [](const QVariant& a, const QVariant& b) {
+        const QVariantMap one = a.toMap(), other = b.toMap();
+        if (one.value(QStringLiteral("exact")).toBool() != other.value(QStringLiteral("exact")).toBool())
+            return one.value(QStringLiteral("exact")).toBool();
+        return one.value(QStringLiteral("fits")).toInt() > other.value(QStringLiteral("fits")).toInt();
+    });
+    return out;
+}
+
+QVariantMap FavoritesBackend::plan(const QString& instanceId, const QString& listId, const QString& world)
 {
     QList<Favorites::Entry> entries;
     for (const Favorites::Entry& e : m_store.entries()) {
         if (listId.isEmpty() || e.lists.contains(listId))
             entries.append(e);
     }
-    QVariantMap out = planFor(instanceId, entries);
+    QVariantMap out = planFor(instanceId, entries, world);
     out.insert(QStringLiteral("listName"), listName(listId));
     return out;
 }
 
-QVariantMap FavoritesBackend::planOf(const QString& instanceId, const QVariantList& hits)
+QVariantMap FavoritesBackend::planOf(const QString& instanceId, const QVariantList& hits, const QString& world)
 {
     QList<Favorites::Entry> entries;
     for (const QVariant& hit : hits)
         entries.append(Favorites::fromHit(hitOf(hit), now()));
-    return planFor(instanceId, entries);
+    return planFor(instanceId, entries, world);
 }
 
-QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title)
+QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title, const QString& world, bool iris)
 {
     if (!m_library->itemFor(instanceId))
         return nullptr;
@@ -792,16 +825,31 @@ QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList
         if (icon.isEmpty())
             icon = QUrl(hit.value(QStringLiteral("icon")).toString());
     }
-    return live.isEmpty() ? nullptr : d->installMany(live, instanceId, title, icon);
+    if (live.isEmpty())
+        return nullptr;
+    if (iris) {
+        // What is needed to look it up; everything else about it comes with the build that fits.
+        d->know({ { "id", kIris }, { "source", QStringLiteral("modrinth") }, { "slug", QStringLiteral("iris") }, { "title", QStringLiteral("Iris Shaders") }, { "type", QStringLiteral("mod") } });
+        live.prepend(kIris);
+    }
+    return d->installMany(live, instanceId, title, icon, QStringLiteral("collection"), world);
 }
 
-QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Favorites::Entry>& entries)
+QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Favorites::Entry>& entries, const QString& wanted)
 {
     const InstanceItem* item = m_library->itemFor(instanceId);
     if (!item)
         return { { "ready", false } };
     Discover* d = discover();
     const bool shaders = d->loadsShaders(instanceId);
+    // The world that was chosen, as long as it is there, else the first: that is the one played last.
+    const QVariantList worlds = d->worldsOf(instanceId);
+    QString world = worlds.isEmpty() ? QString() : worlds.constFirst().toMap().value(QStringLiteral("folder")).toString();
+    for (const QVariant& one : worlds) {
+        if (!wanted.isEmpty() && one.toMap().value(QStringLiteral("folder")).toString() == wanted)
+            world = wanted;
+    }
+    bool packs = false;
     QList<Favorites::Fact> facts;
     for (const Favorites::Entry& e : entries) {
         Favorites::Fact f;
@@ -818,12 +866,29 @@ QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Fav
             f.state = status.value(QStringLiteral("state")).toString();
             f.reason = status.value(QStringLiteral("reason")).toString();
             f.detail = status.value(QStringLiteral("detail")).toString();
+            if (e.type == QLatin1String("datapack") && !worlds.isEmpty()) {
+                packs = true;
+                for (const QVariant& one : d->worldsOf(instanceId, f.key)) {
+                    const QVariantMap place = one.toMap();
+                    if (place.value(QStringLiteral("folder")).toString() == world && f.state != QLatin1String("incompatible"))
+                        f.state = place.value(QStringLiteral("has")).toBool() ? QStringLiteral("installed") : QStringLiteral("available");
+                }
+            }
         }
         f.shaderLoader = shaders;
         facts.append(f);
     }
-    QVariantMap out = Favorites::toVariant(Favorites::plan(facts));
+    const Favorites::Plan plan = Favorites::plan(facts);
+    QVariantMap out = Favorites::toVariant(plan);
     out.insert(QStringLiteral("ready"), d->contentReady(instanceId));
+    if (packs) {
+        out.insert(QStringLiteral("world"), world);
+        out.insert(QStringLiteral("worlds"), worlds);
+    }
+    // Iris runs on these loaders. Forge has its own, Oculus, and without a loader neither can go in.
+    static const QStringList runs{ QStringLiteral("fabric"), QStringLiteral("quilt"), QStringLiteral("neoforge") };
+    out.insert(QStringLiteral("iris"), !shaders && runs.contains(item->loader().toLower()) && d->heldIn(instanceId, { kIris }) == 0 &&
+                                           std::any_of(plan.add.cbegin(), plan.add.cend(), [](const Favorites::Step& step) { return step.type == QLatin1String("shader"); }));
     out.insert(QStringLiteral("instanceId"), instanceId);
     out.insert(QStringLiteral("instanceName"), item->name());
     out.insert(QStringLiteral("running"), item->running() || item->launching());
@@ -832,7 +897,7 @@ QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Fav
     return out;
 }
 
-QObject* FavoritesBackend::addToInstance(const QString& instanceId, const QStringList& keys, const QString& listId)
+QObject* FavoritesBackend::addToInstance(const QString& instanceId, const QStringList& keys, const QString& listId, const QString& world)
 {
     if (keys.isEmpty() || !m_library->itemFor(instanceId))
         return nullptr;
@@ -852,7 +917,7 @@ QObject* FavoritesBackend::addToInstance(const QString& instanceId, const QStrin
         return nullptr;
     const QString name = listName(listId);
     const QString title = name.isEmpty() ? (tr("%Ln favorites", "", live.size())) : name;
-    return d->installMany(live, instanceId, title, icon);
+    return d->installMany(live, instanceId, title, icon, QStringLiteral("favorites"), world);
 }
 
 // ---- asking the sites ----

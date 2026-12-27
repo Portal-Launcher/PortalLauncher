@@ -2,6 +2,7 @@
 #include "DiscoverContent.h"
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -9,6 +10,9 @@
 #include <QJsonObject>
 #include <QSet>
 
+#include <algorithm>
+
+#include "minecraft/World.h"
 #include "modplatform/packwiz/Packwiz.h"
 
 namespace Discovery {
@@ -132,6 +136,35 @@ void hashUnknown(Scan& scan, HashMemo& memo)
     for (UnknownFile& file : scan.unknown)
         file.sha1 = memo.sha1(file.path);
     memo.save();
+}
+
+QList<WorldPacks> readWorlds(const QString& saves)
+{
+    QList<QPair<QDateTime, WorldPacks>> found;
+    for (const QFileInfo& entry : QDir(saves).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        World world(entry);
+        if (entry.fileName().startsWith(QLatin1Char('.')) || !world.isValid())
+            continue;
+        world.loadMetadata();
+        WorldPacks one;
+        one.folder = entry.fileName();
+        one.name = world.name().isEmpty() ? one.folder : world.name();
+        one.set = scanFolders({ { QStringLiteral("datapack"), QDir(entry.absoluteFilePath()).filePath(QStringLiteral("datapacks")) } }).set;
+        found.append({ world.lastPlayed().isValid() ? world.lastPlayed() : entry.lastModified(), one });
+    }
+    std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    QList<WorldPacks> out;
+    for (const auto& one : std::as_const(found))
+        out.append(one.second);
+    return out;
+}
+
+QString worldPacksDir(const QString& saves, const QString& world)
+{
+    if (saves.isEmpty() || world.isEmpty() || world.startsWith(QLatin1Char('.')) || QFileInfo(world).fileName() != world)
+        return {};
+    const QDir folder(QDir(saves).filePath(world));
+    return folder.exists(QStringLiteral("level.dat")) ? folder.filePath(QStringLiteral("datapacks")) : QString();
 }
 
 }  // namespace Discovery

@@ -302,6 +302,85 @@ class DiscoverFrontTest : public QObject {
         }
     }
 
+    void everyCollectionCanBeFound()
+    {
+        const QDate day(2026, 6, 22);
+        for (const char* type : { "modpack", "mod", "shader", "resourcepack", "datapack" }) {
+            const QList<Collection> all = standingCollections(type, {}, day);
+            // Three new ones a week for three weeks before one comes back.
+            QVERIFY2(all.size() >= 9, type);
+            for (const Collection& one : all) {
+                QVERIFY2(!one.id.startsWith("xmas-") && !one.id.startsWith("winter-"), qPrintable(one.id));
+                const Collection again = ownCollection(one.id);
+                QCOMPARE(again.title, one.title);
+                QCOMPARE(again.kind, QString(type));
+                // Its own title finds it.
+                QVERIFY2(answers(one, one.title), qPrintable(one.title));
+            }
+        }
+        QVERIFY(ownCollection("nobody").id.isEmpty());
+        QVERIFY(ownCollection("xmas-mods").id.isEmpty());
+
+        // The document's own come first, and one that is not out hides the launcher's of the same name.
+        const QString id = ownCollections("shader").at(0).id;
+        const QJsonObject ours{ { "id", "ours" }, { "title", "Ours" }, { "items", QJsonArray{ QJsonObject{ { "site", "modrinth" }, { "id", "BBBBBBBB" } } } } };
+        const QJsonObject away{ { "id", id }, { "title", "Away" }, { "to", "2026-01-01" } };
+        const QJsonObject document{ { "kinds", QJsonObject{ { "shader", QJsonObject{ { "collections", QJsonArray{ ours, away } } } } } } };
+        const QList<Collection> all = standingCollections("shader", document, day);
+        QCOMPARE(all.at(0).id, QString("ours"));
+        QVERIFY(std::none_of(all.cbegin(), all.cend(), [&id](const Collection& one) { return one.id == id; }));
+    }
+
+    void searchKnowsCollections()
+    {
+        Collection one;
+        one.title = "Mods for more FPS";
+        one.text = "Put these in any instance to make it run better.";
+        QVERIFY(answers(one, "fps"));
+        QVERIFY(answers(one, "FPS mods"));
+        QVERIFY(answers(one, "more fps"));
+        // The text helps, and on its own is not enough.
+        QVERIFY(answers(one, "fps better"));
+        QVERIFY(!answers(one, "better"));
+        QVERIFY(!answers(one, "fps shaders"));
+        // Two letters are the start of too much.
+        QVERIFY(!answers(one, "mo"));
+        QVERIFY(!answers(one, " "));
+        one.title = QString::fromUtf8("\xe6\x9b\xb4\xe5\xa4\x9a\xe5\xb8\xa7\xe6\x95\xb0\xe7\x9a\x84\xe6\xa8\xa1\xe7\xbb\x84");
+        QVERIFY(answers(one, QString::fromUtf8("\xe5\xb8\xa7\xe6\x95\xb0")));
+    }
+
+    void whatACollectionRunsOn()
+    {
+        const auto hit = [](const QString& type, const QStringList& versions, const QStringList& loaders) {
+            return QVariantMap{ { "type", type }, { "gameVersions", versions }, { "loaders", loaders } };
+        };
+        Collection one;
+        one.id = "handy";
+        // Portal's own mods were tried on one version, whatever else they are there for.
+        const QVariantMap mod = hit("mod", { "1.21.1", "1.21.8" }, { "fabric", "neoforge" });
+        const Facts own = factsOf(one, { mod, mod, mod });
+        QCOMPARE(own.game, QString("1.21.1"));
+        QCOMPARE(own.loader, QString("neoforge"));
+        QVERIFY(!own.single);
+
+        // Somebody else's: what most of them are there for, and the newest release of those.
+        one.byId = "someone";
+        const Facts theirs = factsOf(one, { mod, hit("mod", { "1.21.8", "25w31a" }, { "fabric" }), hit("mod", { "1.20.1", "1.21.8" }, { "fabric" }) });
+        QCOMPARE(theirs.game, QString("1.21.8"));
+        QCOMPARE(theirs.loader, QString("fabric"));
+
+        const QVariantMap shader = hit("shader", { "1.21.10", "1.21.9" }, {});
+        const Facts shaders = factsOf(one, { shader, shader, shader });
+        QVERIFY(shaders.single);
+        QCOMPARE(shaders.game, QString("1.21.10"));
+        QCOMPARE(shaders.loader, QString("fabric"));
+        const Facts packs = factsOf(one, { hit("datapack", { "1.21.1" }, {}), hit("datapack", { "1.21.1", "1.21" }, {}) });
+        QVERIFY(!packs.single && packs.loader.isEmpty());
+        QCOMPARE(packs.game, QString("1.21.1"));
+        QVERIFY(factsOf(one, { hit("modpack", { "1.21.1" }, { "fabric" }) }).game.isEmpty());
+    }
+
     void christmasComesAndGoes()
     {
         const QStringList christmas{ "xmas-data", "xmas-mods", "xmas-packs", "xmas-textures" };

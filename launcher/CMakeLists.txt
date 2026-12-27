@@ -1726,6 +1726,7 @@ SET(LAUNCHER_SOURCES
     ui/shell/DiscoverList.h
     ui/shell/DiscoverProjects.cpp
     ui/shell/DiscoverMissing.cpp
+    ui/shell/DiscoverWorlds.cpp
     ui/shell/DiscoverQueue.cpp
     onboarding/FirstRun.cpp
     onboarding/FirstRun.h

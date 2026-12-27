@@ -58,4 +58,29 @@ Collection collectionFrom(const QJsonObject& object, const QString& service);
 // The collections that are part of the launcher.
 QList<Collection> ownCollections(const QString& type);
 
+// Every collection of this kind that is out in any week, whether or not it has this one: the document's own, then the
+// launcher's that it does not replace. None of those for a holiday.
+QList<Collection> standingCollections(const QString& type, const QJsonObject& document, const QDate& day);
+
+// One of the launcher's own by its ID, with its kind; without an ID when there is none.
+Collection ownCollection(const QString& id);
+
+// What is known of a collection beside its words.
+struct Facts {
+    // The Minecraft version and loader ("neoforge") an instance for all of it is made with. No loader when none of it needs one.
+    QString game;
+    QString loader;
+    // One of these is used at a time, as with shaders.
+    bool single = false;
+    // Where in its cover the subject stands, 0 at the left edge and 1 at the right.
+    double focus = 0.5;
+};
+// `hits` are the projects in it as Discover knows them. Portal's own mods were tried with one version; for anybody else's
+// it is the version and loader most of them are there for.
+Facts factsOf(const Collection& one, const QList<QVariantMap>& hits);
+
+// Whether somebody who types this looks for this collection: each word begins a word of its title or its text, and at
+// least one of them a word of its title.
+bool answers(const Collection& one, const QString& typed);
+
 }  // namespace Discovery::Front
