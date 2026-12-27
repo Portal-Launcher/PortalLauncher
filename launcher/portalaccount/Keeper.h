@@ -208,8 +208,8 @@ class Keeper : public QObject {
         bool connected = false;  // that one is connected, so it can be deleted now
         bool getting = false;    // on its way back to this PC
         bool wanted = false;     // the player asked for it and doesn't have it yet, so it isn't deleted on its day
-        // The newest one doesn't come, and there is one from before that can be had instead: when that was played last. -1
-        // when nobody wrote that down, 0 when there is none to offer.
+        // The newest one doesn't come, or is only `here`, and there is one from before in the Drive: when that was played last.
+        // -1 when nobody wrote that down, 0 when there is none to offer.
         qint64 before = 0;
         bool offered = false;    // getBefore() gets that one. Otherwise it is on its way already, or the newest may still come.
         // They have a world of their own from an older save, while the newest still lies there. The same.
@@ -303,6 +303,7 @@ class Keeper : public QObject {
         std::shared_ptr<const WorldKeep::Kept> newest;
         std::shared_ptr<const WorldKeep::Kept> evening;
         QHash<QByteArray, int> numbers;
+        int closed = 0;           // the highest number of those whose list can't be read right now
     };
     struct Giving {
         QPointer<KeepLink> link;

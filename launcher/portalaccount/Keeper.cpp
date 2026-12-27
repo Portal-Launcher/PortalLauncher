@@ -841,7 +841,11 @@ void Keeper::look(const RoomPtr& room)
             if (out.taken)
                 out.untouched = kept->untouched();
             out.lost = kept->lost();
-            for (const WorldKeep::Kept& one : kept->all()) {
+            QList<int> closed;
+            const auto saves = kept->all(&closed);
+            for (const int one : std::as_const(closed))
+                out.closed = std::max(out.closed, one);
+            for (const WorldKeep::Kept& one : saves) {
                 out.marks.append(one.mark);
                 out.numbers.insert(one.mark, one.list.number);
                 if (sharing ? !out.evening : !out.waiting.isEmpty() && one.mark == out.waiting.constLast())
@@ -1772,6 +1776,9 @@ void Keeper::leaveDrive(bool files, const std::function<void(bool)>& then)
         for (const QString& one : all) {
             if (const RoomPtr room = this->room(one); room && !room->over)
                 say({ { QStringLiteral("t"), QStringLiteral("keep.put") }, { QStringLiteral("world"), one } });
+            // What is only in Portal's folder on this PC stays, also when nobody has looked there yet.
+            else if (const BackPtr back = this->back(one); back && (back->here || (back->number == 0 && !back->over)))
+                continue;
             // It goes on from the other account it lies in.
             else if (!m_shelf->wantedElsewhere(one))
                 stopBack(one);
@@ -1970,6 +1977,8 @@ QList<Keeper::Rest> Keeper::resting() const
             });
             if (older != one.saves.cend())
                 rest.before = older->at > 0 ? older->at : -1;
+            else if (rest.here && !one.saves.isEmpty())
+                rest.before = one.saves.constFirst().at > 0 ? one.saves.constFirst().at : -1;
             rest.progress = back->progress;
             rest.problem = back->problem;
             if (back->progress > 0.01 && back->since.isValid() && back->since.elapsed() > 2000)
@@ -2143,8 +2152,9 @@ void Keeper::sweepHomes()
                 if (!lock || wanted(id))
                     continue;
                 bool keep = false;
-                bool unread = false;
-                const auto saves = WorldKeep::savesIn(home + QStringLiteral("/saves"));
+                QList<int> closed;
+                const auto saves = WorldKeep::savesIn(home + QStringLiteral("/saves"), &closed);
+                bool unread = !closed.isEmpty();
                 for (const WorldKeep::Kept& save : saves) {
                     if (shelved.value(id) >= save.list.number || elsewhere(id, save.list.number))
                         break;
@@ -2346,6 +2356,7 @@ void Keeper::settleBack(const BackPtr& back)
         QByteArray mark;
         int number = 0;
         qint64 bytes = 0;
+        int closed = 0;  // a later one than all that can be had is here, and its list can't be read right now
         std::optional<Shelf::Fetch> fetch;
     };
     workBack(
@@ -2365,8 +2376,9 @@ void Keeper::settleBack(const BackPtr& back)
             const auto fits = [only, mine](int number) { return only > 0 ? number == only : number > mine; };
             // What is complete here comes first: it may be the last there is.
             int newest = saves.isEmpty() ? 0 : saves.constFirst().number;
+            QList<int> closed;
             for (const QString& one : homes) {
-                const auto kept = WorldKeep::savesIn(one + QStringLiteral("/saves"));
+                const auto kept = WorldKeep::savesIn(one + QStringLiteral("/saves"), &closed);
                 for (const WorldKeep::Kept& save : kept) {
                     newest = std::max(newest, save.list.number);
                     if (!fits(save.list.number) || save.list.number <= out.number)
@@ -2377,10 +2389,17 @@ void Keeper::settleBack(const BackPtr& back)
                     out.bytes = save.list.bytes();
                 }
             }
+            const int shut = closed.isEmpty() ? 0 : *std::max_element(closed.cbegin(), closed.cend());
+            newest = std::max(newest, shut);
             out.newer = newest > mine;
             if (out.note && !out.newer)
                 return out;
             const auto from = std::find_if(saves.cbegin(), saves.cend(), [&fits](const Shelf::Lying::Save& one) { return fits(one.number); });
+            // An older one isn't taken for it. When the player asked for that one, everything stays anyway.
+            if (only == 0 && shut > std::max({ mine, out.number, from == saves.cend() ? 0 : from->number })) {
+                out.closed = shut;
+                return out;
+            }
             if (from == saves.cend() || (out.number > 0 && out.number >= from->number))
                 return out;
             out.whole.clear();
@@ -2411,6 +2430,13 @@ void Keeper::settleBack(const BackPtr& back)
                 // Gone meanwhile.
                 back->only = 0;
                 return;
+            }
+            if (out.closed > 0) {
+                back->newest = std::max(back->newest, out.closed);
+                back->number = out.closed;
+                back->here = std::none_of(there.saves.cbegin(), there.saves.cend(), [&](const Shelf::Lying::Save& one) { return one.number >= out.closed; });
+                badBack(back);
+                return laterBack(back, tr("The newest save couldn't be read. Portal keeps trying."));
             }
             back->mark = out.mark;
             back->number = out.number;
@@ -3472,6 +3498,12 @@ void Keeper::keepAsOwn(const QString& world)
         // What is under way is finished first; then this is asked again.
         QTimer::singleShot(one->open ? 5000 : 400, this, [this, world] { keepAsOwn(world); });
         settleSoon();
+        return;
+    }
+    // Without the newest one nothing is made of it and nothing goes: it may only be held for a moment.
+    if (one->drive->closed > (one->drive->newest ? one->drive->newest->list.number : 0)) {
+        later(one, tr("The newest save couldn't be read. Portal keeps trying."));
+        QTimer::singleShot(static_cast<int>(std::max<qint64>(0, one->notBefore - nowMs())) + 400, this, [this, world] { keepAsOwn(world); });
         return;
     }
     if (!one->drive->newest)

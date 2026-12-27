@@ -54,7 +54,7 @@ class KeptWorld {
     QString worlds() const { return m_worlds; }
     QString saves() const { return m_home + QStringLiteral("/saves"); }
     QString incoming() const { return m_home + QStringLiteral("/incoming"); }
-    QList<Kept> all() const { return savesIn(saves()); }
+    QList<Kept> all(QList<int>* closed = nullptr) const { return savesIn(saves(), closed); }
     std::optional<Kept> save(const QByteArray& mark) const;
     // Made during this taking and not in the line yet, the last one last.
     const QList<QByteArray>& waiting() const { return m_waiting; }

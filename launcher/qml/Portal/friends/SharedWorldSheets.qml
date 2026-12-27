@@ -51,7 +51,7 @@ Item {
         if (!world)
             return
         if (world.here)
-            askOnly(world, qsTr("Delete now"), () => SharedWorlds.dropRest(id))
+            askOnly(world, qsTr("Delete now"), !world.connected, () => SharedWorlds.dropRest(id))
         else if (world.connected && world.older > 0)
             sheet(rest).ask(qsTr("Delete the last copy in Google Drive?"), qsTr("The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC, and Portal can't get it back again.").arg(world.name).arg(Social.day(world.older)),
                             qsTr("Delete now"), () => SharedWorlds.dropRest(id))
@@ -70,7 +70,7 @@ Item {
             return
         const until = Social.day(Math.max(world.until, Date.now() + 86400000))
         if (world.here)
-            askOnly(world, qsTr("Stop and delete"), () => SharedWorlds.stopBack(id))
+            askOnly(world, qsTr("Stop and delete"), true, () => SharedWorlds.stopBack(id))
         else if (world.before > 0)
             sheet(rest).ask(qsTr("Stop getting %1 back?").arg(world.name), qsTr("Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.").arg(Social.day(world.before)).arg(until),
                             qsTr("Stop"), () => SharedWorlds.stopBack(id), "primary")
@@ -80,8 +80,16 @@ Item {
         else
             SharedWorlds.stopBack(id)
     }
-    // It lies on this PC in Portal's own folder, and nowhere else.
-    function askOnly(world, label, run) {
+    // The newest lies on this PC in Portal's own folder, and nowhere else. An older one in Google Drive stays or goes with it.
+    function askOnly(world, label, stays, run) {
+        const until = Social.day(Math.max(world.until, Date.now() + 86400000))
+        const day = world.before > 0 ? Social.day(world.before) : ""
+        if (world.before && stays)
+            return sheet(rest).ask(qsTr("Delete the newest save?"), day ? qsTr("The newest save of %1 is only on this PC, and Portal can't get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.").arg(world.name).arg(day).arg(until)
+                                   : qsTr("The newest save of %1 is only on this PC, and Portal can't get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.").arg(world.name).arg(until), label, run)
+        if (world.before)
+            return sheet(rest).ask(qsTr("Delete all saves of %1?").arg(world.name), day ? qsTr("The newest save of %1 is only on this PC. It's deleted together with the save from %2 in Google Drive, and Portal can't get the world back after this.").arg(world.name).arg(day)
+                                   : qsTr("The newest save of %1 is only on this PC. It's deleted together with the older save in Google Drive, and Portal can't get the world back after this.").arg(world.name), label, run)
         sheet(rest).ask(qsTr("Delete the only copy?"), qsTr("This is the only complete copy of %1, and it's on this PC. Once it's deleted, Portal can't get the world back.").arg(world.name), label, run)
     }
 

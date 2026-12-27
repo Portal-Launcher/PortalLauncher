@@ -84,7 +84,9 @@ struct Kept {
 // Reads the list of a save; its files are looked at by verify().
 std::expected<Kept, QString> openSave(const QString& folder);
 // All of them in this folder, newest first. What was never finished is not one.
-QList<Kept> savesIn(const QString& saves);
+// `closed` gets the numbers of those whose list can't be read right now, by their names. A virus scanner can hold it for a
+// moment, so whoever removes something or takes an older one has to look at that.
+QList<Kept> savesIn(const QString& saves, QList<int>* closed = nullptr);
 // Reads every piece back from the drive. Empty when it is all there, else what is wrong.
 QString verify(const Kept& save, const Watch& watch = {});
 

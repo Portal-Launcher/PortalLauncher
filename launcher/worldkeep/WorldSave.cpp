@@ -470,7 +470,7 @@ std::expected<Kept, QString> openSave(const QString& folder)
     return out;
 }
 
-QList<Kept> savesIn(const QString& saves)
+QList<Kept> savesIn(const QString& saves, QList<int>* closed)
 {
     QList<Kept> out;
     const auto names = QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::Reversed);
@@ -479,8 +479,11 @@ QList<Kept> savesIn(const QString& saves)
             continue;
         if (auto save = openSave(saves + QLatin1Char('/') + name))
             out.append(std::move(*save));
-        else
+        else {
             qWarning() << "A save of a shared world can't be used:" << name << save.error();
+            if (closed)
+                closed->append(name.section(QLatin1Char('-'), 0, 0).toInt());
+        }
     }
     std::stable_sort(out.begin(), out.end(), [](const Kept& a, const Kept& b) { return a.list.number > b.list.number; });
     return out;
