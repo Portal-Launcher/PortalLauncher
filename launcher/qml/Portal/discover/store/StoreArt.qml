@@ -39,8 +39,9 @@ Item {
     readonly property bool known: source === "" || fact.w !== 0
     readonly property real shape: fact.h > 0 ? fact.w / fact.h : 0
     // How much of it the frame would leave: many have a name written across them, and half of that is no name.
+    // In a very small frame nobody reads one, and a wide picture shown whole would be no more than a strip.
     function staysOf(shape) {
-        return shape > 0 && width > 0 && height > 0 ? Math.min(shape * height / width, width / height / shape) : 1
+        return shape > 0 && width >= 200 && height > 0 ? Math.min(shape * height / width, width / height / shape) : 1
     }
     // Filling the frame may enlarge a picture a little and may cut a little off it; more than
     // that and it reads as a mistake.
@@ -180,7 +181,7 @@ Item {
         width: Math.round(art.fact.w * fit)
         height: Math.round(art.fact.h * fit)
         x: Math.round(art.sideScrim ? art.width - width - 32 : (art.width - width) / 2)
-        y: Math.round(art.wordsBelow ? 18 : (art.height - art.footRoom - height) / 2)
+        y: Math.round(art.wordsBelow ? Math.max(18, (art.wordsTop - height) / 2) : (art.height - art.footRoom - height) / 2)
         sourceComponent: Cover {
             source: art.source
             radius: Theme.radius
