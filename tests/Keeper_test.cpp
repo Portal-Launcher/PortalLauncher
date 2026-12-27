@@ -1461,6 +1461,16 @@ class KeeperTest : public QObject {
         const auto it = std::max_element(covers.cbegin(), covers.cend(), [](const FakeGoogle::File& a, const FakeGoogle::File& b) { return a.order < b.order; });
         return it == covers.cend() ? QString() : it->id;
     }
+    // Portal noticed that these are gone: each was asked for with the sign-in and by its link.
+    static void noticed(const FakeGoogle& google, const QStringList& ids)
+    {
+        QVERIFY(!ids.isEmpty());
+        for (const QString& id : ids) {
+            const QString line = "GET /drive/v3/files/" + id;
+            QTRY_VERIFY_WITH_TIMEOUT(google.asked.count(line) >= 2, kWait);
+        }
+        QTest::qWait(500);
+    }
     static void bend(QByteArray& bytes) { bytes[bytes.size() / 2] = static_cast<char>(bytes.at(bytes.size() / 2) ^ 1); }
     // Asks for it once more and waits for how that goes.
     static void tries(Pc& ann, const QString& id)
@@ -1628,11 +1638,13 @@ class KeeperTest : public QObject {
         const QString home = homeOf(ann, id);
         damage(home);
         QVERIFY(!QTest::currentTestFailed());
-        google.files.erase(newestCover(google));
+        const QString newest = newestCover(google);
+        google.files.erase(newest);
         google.asked.clear();
         ann.start();
         // Google was asked what is still there, so it is known.
-        QTRY_VERIFY_WITH_TIMEOUT(google.asked.contains("GET /drive/v3/files"), kWait);
+        noticed(google, { newest });
+        QVERIFY(!QTest::currentTestFailed());
         QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->resting().size() == 1 && !ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
         QTest::qWait(1000);
         for (int i = 0; i < 4; i++) {
@@ -1783,11 +1795,15 @@ class KeeperTest : public QObject {
         QVERIFY(!id.isEmpty());
         const QString home = homeOf(ann, id);
         put(ann.worlds(), "no folder");
+        QStringList were;
+        const auto files = google.of("Ann", "cover") + google.of("Ann", "pack");
+        for (const FakeGoogle::File& one : files)
+            were.append(one.id);
         google.files.clear();
         google.asked.clear();
         ann.start();
-        QTRY_VERIFY_WITH_TIMEOUT(google.asked.contains("GET /drive/v3/files"), kWait);
-        QTest::qWait(1000);
+        noticed(google, were);
+        QVERIFY(!QTest::currentTestFailed());
         tries(ann, id);
         QVERIFY(!QTest::currentTestFailed());
         QVERIFY(ann.keeper->resting().constFirst().here);

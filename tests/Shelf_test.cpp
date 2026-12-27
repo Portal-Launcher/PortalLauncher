@@ -793,8 +793,14 @@ class ShelfTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->lying().constFirst().until < nowMs(), kWait);
         const qint64 until = ann.shelf->lying().constFirst().until;
         ann.shelf->want(kWorld, { "pack", "once" });
+        QTest::qWait(500);
+        google.asked.clear();
         ann.shelf->want(kWorld, {}, kDay);
-        QTRY_COMPARE_WITH_TIMEOUT(ann.shelf->lying().constFirst().until, until, kWait);
+        // At no moment by this PC's clock, and Google is asked at once.
+        QCOMPARE(ann.shelf->lying().constFirst().until, until);
+        QTRY_VERIFY_WITH_TIMEOUT(google.asked.contains("GET /drive/v3/files"), kWait);
+        QTest::qWait(1000);
+        QCOMPARE(ann.shelf->lying().constFirst().until, until);
         google.now += 14 * kDay;
         ann.shelf->again();
         QTest::qWait(1500);

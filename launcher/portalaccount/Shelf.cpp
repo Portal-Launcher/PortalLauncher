@@ -615,8 +615,12 @@ void Shelf::want(const QString& world, const Wish& wish, qint64 atLeast)
         write(world, account);
     }
     // While it was wanted nothing was looked at, and perhaps nothing of it is left there.
-    if (wish.isEmpty())
+    if (wish.isEmpty()) {
         it->looked = false;
+        // Nor does it wait for hours because its day was still to come: the day may be another one now.
+        if (!it->job)
+            it->notBefore = 0;
+    }
     soon();
 }
 
@@ -683,7 +687,7 @@ Shelf::Lying Shelf::lie(const QString& id, const World& world) const
             own = &book;
         // Until Google was asked for the time, its days have not begun.
         if (book.ends > 0)
-            one.until = std::max({ one.until, book.sure || book.ends > now ? book.ends : now + std::max<qint64>(0, book.ends - book.since), book.atLeast > 0 ? now + book.atLeast : 0 });
+            one.until = std::max(one.until, book.sure || book.ends > now ? book.ends : now + std::max<qint64>(0, book.ends - book.since));
         one.bytes = std::max(one.bytes, sumOf(book.packs));
         const bool connected = m_drive->connected() && book.account == m_drive->accountId();
         one.connected = one.connected || connected;

@@ -2029,6 +2029,7 @@ void Keeper::getBack(const QString& world, const QString& instanceId, const Told
         made->number = was->number;
         made->have = was->have;
         made->bad = was->bad;
+        made->spoilt = was->spoilt;
         made->poor = was->poor;
         made->shut = was->shut;
         made->here = was->here;
