@@ -96,6 +96,8 @@ FocusScope {
         }
         return out
     }
+    // Cards that stand in for the others until they are here: the row is filled, and one more.
+    readonly property int awaited: panels.length > 0 && every.state === "loading" ? columns + (columns - panels.length % columns) % columns : 0
     readonly property string title: kind === "collections" ? (special ? week.title : qsTr("Collections")) : ofCreator ? maker.name || "" : kind === "collection" ? (collection ? collection.title : "") : kind === "section" ? whole.title || "" : qsTr("Creators you follow")
     readonly property string about: kind === "collections" ? (special ? week.reason : qsTr("Small collections picked by hand.")) : ofCreator ? maker.about || "" : kind === "collection" ? (collection ? collection.text : "") : kind === "section" ? whole.text || ""
         : qsTr("New releases show up on Discover's front page and in your notifications. Only you can see who you follow.")
@@ -205,7 +207,7 @@ FocusScope {
         bottomMargin: 48
         cellWidth: Math.floor((width - view.host.gutter + 18) / view.columns)
         cellHeight: view.kind === "creators" ? 84 : view.kind === "collections" ? 340 + 18 : Math.round((cellWidth - 18) * 9 / 16) + 14 + (view.ofCollection ? 78 + (view.noteLines - 2) * 18 : 96)
-        model: view.state_ !== "ready" ? 0 : view.kind === "creators" ? view.followed.length : view.kind === "collections" ? view.panels.length : view.items.length
+        model: view.state_ !== "ready" ? 0 : view.kind === "creators" ? view.followed.length : view.kind === "collections" ? view.panels.length + view.awaited : view.items.length
         currentIndex: -1
         highlightMoveDuration: Theme.fast
         keyNavigationEnabled: true
@@ -540,9 +542,9 @@ FocusScope {
             Loader {
                 id: built
                 width: parent.width - 18
-                height: parent.height - (cell.panel ? 18 : 14)
+                height: parent.height - (view.kind === "collections" ? 18 : 14)
                 focus: true
-                sourceComponent: cell.who ? person : cell.entry ? project : cell.panel ? collected : null
+                sourceComponent: cell.who ? person : cell.entry ? project : cell.panel ? collected : view.awaited > 0 ? standIn : null
             }
             Component {
                 id: project
@@ -569,6 +571,10 @@ FocusScope {
                     mark: !view.special && view.panels.length > view.collections.length && cell.index < view.collections.length ? qsTr("This week") : ""
                     onOpened: view.host.openPlace({ kind: "collection", id: entry.id, known: entry })
                 }
+            }
+            Component {
+                id: standIn
+                Skeleton { radius: Theme.radiusLg }
             }
             Component {
                 id: person
