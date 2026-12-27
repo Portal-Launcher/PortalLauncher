@@ -43,6 +43,8 @@ class SharedWorlds : public QObject {
     static SharedWorlds* of(Window* window);
     // Whether there is a Google Drive to connect: this build can, and the service has shared worlds.
     static bool driveOffered();
+    // Whether a world that ended can still be had back.
+    static bool anyEnded();
     // Whether this folder among an instance's worlds is a shared one that is out to this PC.
     static bool isOut(const QString& instanceId, const QString& folder);
     // Shared worlds in this instance whose newest evening is nowhere else, by name: deleting it would lose that.

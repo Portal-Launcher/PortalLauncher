@@ -94,6 +94,8 @@ Dialog {
 
     actions: [
         Button {
+            // Two answers are enough there, and closing it is the third.
+            visible: dialog.found !== "only"
             text: qsTr("Cancel")
             enabled: !dialog.leaving
             onClicked: dialog.close()

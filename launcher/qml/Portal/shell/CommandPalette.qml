@@ -121,9 +121,12 @@ T.Popup {
     readonly property var settingsFallback: PaletteData.settingsEntries().map(e => ({ title: e.title, hint: e.hint, section: e.section, query: "", hay: e.title.toLowerCase(), more: e.text.toLowerCase() }))
     // Every row of every settings section, read from the section files once, so a row is found before the page was ever opened.
     property var settingsIndex: []
-    // One of the rows comes and goes with it.
+    // Two of the rows come and go with it.
     readonly property bool driveOffered: SharedWorlds.drive.offered === true
-    onDriveOfferedChanged: {
+    readonly property bool worldsEnded: (SharedWorlds.drive.resting || []).length > 0
+    onDriveOfferedChanged: readSettingsAgain()
+    onWorldsEndedChanged: readSettingsAgain()
+    function readSettingsAgain() {
         if (settingsIndex.length > 0) {
             settingsIndex = []
             readSettingsIndex()

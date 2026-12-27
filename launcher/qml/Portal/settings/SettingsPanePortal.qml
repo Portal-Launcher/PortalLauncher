@@ -20,7 +20,7 @@ SettingsSection {
 
     // The rows other pages lead to, by name.
     function rowOf(name) {
-        return name === "profile" ? whoRow : null
+        return name === "profile" ? whoRow : name === "ended" ? endedWorldsRow : null
     }
     // Portal's account is in use here, also while it is still signing in or Portal is down: what it is for stays true.
     readonly property bool uses: Together.available && Together.enabled
@@ -539,6 +539,14 @@ SettingsSection {
             searchNeeds: "drive"
             keywords: "google drive connect cloud storage shared world offline host friends disconnect delete"
             answers: qsTr("play while the host is offline; disconnect google drive; where are shared worlds kept")
+        }
+
+        SettingsEndedWorldsRow {
+            id: endedWorldsRow
+            label: qsTr("Worlds you can get back")
+            searchNeeds: "ended"
+            keywords: "google drive ended deleted shared world restore recover 30 days"
+            answers: qsTr("get a shared world back; delete a world from google drive")
         }
 
         SettingRow {

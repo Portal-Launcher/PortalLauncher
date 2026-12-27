@@ -1655,6 +1655,7 @@ Item {
                         EndedWorldRow {
                             required property int index
                             width: parent.width
+                            last: index === ended.count - 1
                             world: ended.all[index] || ({})
                             onDeleteAsked: ShareFlow.actOnWorld(world.id, "restDelete")
                         }

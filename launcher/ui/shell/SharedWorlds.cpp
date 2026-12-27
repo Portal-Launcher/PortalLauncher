@@ -192,6 +192,11 @@ bool SharedWorlds::driveOffered()
     return drive && (Keeper::get()->available() || drive->state() != PortalAccount::GoogleDrive::State::None);
 }
 
+bool SharedWorlds::anyEnded()
+{
+    return Service::available() && !Keeper::get()->resting().isEmpty();
+}
+
 bool SharedWorlds::isOut(const QString& instanceId, const QString& folder)
 {
     if (!Service::available())

@@ -10,6 +10,8 @@ Item {
 
     // As SharedWorlds.drive.resting has it; empty while the list gets shorter.
     property var world: ({})
+    // Nothing comes below it, so it has no line there.
+    property bool last: false
     signal deleteAsked()
 
     readonly property bool there: world.id !== undefined
@@ -36,7 +38,7 @@ Item {
         readonly property real wanted: 300
         y: row.roomy ? Math.round((row.height - height) / 2) : 12
         width: row.roomy ? row.width - buttons.width - 24 : row.width
-        spacing: 3
+        spacing: row.getting ? 6 : 3
 
         Label {
             width: parent.width
@@ -88,6 +90,7 @@ Item {
         }
     }
     Rectangle {
+        visible: !row.last
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
