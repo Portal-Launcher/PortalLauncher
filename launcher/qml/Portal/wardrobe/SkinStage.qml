@@ -125,38 +125,13 @@ Item {
     // The wave belongs to the skin that was just put on, not to whatever is picked next.
     onSkinFileChanged: greeting.stop()
 
-    Rectangle {
-        id: well
-        anchors.fill: parent
-        radius: Theme.radiusLg
-        color: Theme.sunken
-    }
-
-    // The place the figure stands in, far enough behind it to be out of focus: a small picture drawn
-    // large. It sinks into the well before the ground begins, so the light on the figure stays its own.
-    Image {
-        id: place
+    StagePlace {
         anchors.fill: parent
         anchors.margins: 1
-        source: Scenes.picture(Scenes.names.indexOf("amethyst-cave"))
-        sourceSize: Qt.size(320, 180)
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        smooth: true
-        opacity: status === Image.Ready ? (Theme.dark ? 0.55 : 0.4) : 0
-
-        Behavior on opacity {
-            NumberAnimation { duration: Theme.slow }
-        }
-    }
-    Rectangle {
-        anchors.fill: place
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.sunken, 0.7) }
-            GradientStop { position: 0.22; color: Theme.alpha(Theme.sunken, 0.15) }
-            GradientStop { position: 0.45; color: Theme.alpha(Theme.sunken, 0.3) }
-            GradientStop { position: 0.68; color: Theme.sunken }
-        }
+        // Where the figure is framed: its middle between what sits at the top and at the bottom, and its feet.
+        middle: figure.insetTop + (height - figure.insetTop - figure.insetBottom) / 2
+        feet: figure.insetTop + (height - figure.insetTop - figure.insetBottom) * 0.89
+        closer: figure.zoom
     }
 
     SkinView {
@@ -176,7 +151,7 @@ Item {
         attended: (over.hovered || Pad.within(stage)) && stage.awake
         interactive: true
         stage: true
-        // The cave is lit from the right, so the figure is too.
+        // The crystals are on the right, so the light is too.
         keyRight: true
         // The bar at the bottom and the tools at the top sit on the picture; the figure is framed between them.
         insetTop: stage.compact ? 30 : 46
@@ -194,16 +169,14 @@ Item {
         showElytra: stage.showElytra
         elytraSpread: stage.spreadWings
         wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
-        // The ground is lit by the figure's own light and falls away into the well behind it. Only colours go into
-        // mix(): the ones in Theme.series are words, and with one of those there was no ground at all.
-        floorColor: Theme.dark ? Theme.mix(Theme.pressed, Theme.accent, 0.03) : Theme.surface
-        shadowColor: Theme.alpha(Theme.obsidian, Theme.dark ? 0.72 : 0.34)
-        rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
+        // The picture brings its own ground; only the shadow is laid on it.
+        floorColor: "transparent"
+        shadowColor: Theme.alpha(Theme.obsidian, 0.78)
+        rimColor: Theme.mix(Theme.onArt, Theme.accent, 0.35)
         glowColor: Theme.mix(Theme.onArt, Theme.accent, 0.35)
         // Pale enough for the stage lights to catch, so the stand-in reads as a figure and not a hole,
         // and cut from the accent so an empty stage is still Portal's and not a grey dummy.
-        placeholderColor: Theme.dark ? Theme.mix(Theme.mix(Theme.raised, Theme.text, 0.22), Theme.accent, 0.34)
-                                     : Theme.mix(Theme.mix(Theme.pressed, Theme.textDim, 0.25), Theme.accent, 0.3)
+        placeholderColor: Theme.mix(Theme.mix(Theme.accentInk, Theme.onArt, 0.25), Theme.accent, 0.3)
         fadeDuration: Theme.reduceMotion ? 0 : 440
         lookEnabled: stage.looking
         onDraggingChanged: if (dragging) stage.hinted = true
@@ -211,20 +184,6 @@ Item {
         HoverHandler {
             id: over
             cursorShape: figure.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        }
-    }
-
-    // The light stands on the figure: toward whoever looks, the ground goes dark, and the poses are read on it.
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: 1
-        height: parent.height * 0.3
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.sunken, 0) }
-            GradientStop { position: 0.45; color: Theme.alpha(Theme.sunken, Theme.dark ? 0.3 : 0.1) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.sunken, Theme.dark ? 0.82 : 0.4) }
         }
     }
 
@@ -276,7 +235,7 @@ Item {
             Label {
                 text: qsTr("Getting your skin from Minecraft")
                 role: "small"
-                color: Theme.textMuted
+                color: Theme.onArtMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -288,13 +247,13 @@ Item {
             Icon {
                 name: "circle-alert"
                 size: 14
-                color: Theme.danger
+                color: Theme.onArtWarning
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
                 text: qsTr("This skin's file could not be read")
                 role: "small"
-                color: Theme.textMuted
+                color: Theme.onArtMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -305,11 +264,12 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 10
         y: 10
-        spacing: 2
+        spacing: 4
 
         IconButton {
             id: photoButton
             objectName: "stagePhotoButton"
+            onImage: true
             iconName: "camera"
             tip: qsTr("Take a photo")
             onClicked: photoMenu.popup(photoButton, photoButton.width - 240, photoButton.height + 6)
@@ -350,6 +310,7 @@ Item {
         IconButton {
             id: layersButton
             objectName: "stageLayersButton"
+            onImage: true
             iconName: "layers"
             active: layers.opened || stage.hiddenLayers > 0 || stage.showElytra
             tip: qsTr("Layers")
@@ -365,12 +326,14 @@ Item {
         }
         IconButton {
             objectName: "stageResetButton"
+            onImage: true
             iconName: "rotate-ccw"
             tip: qsTr("Reset the view")
             onClicked: figure.resetView()
         }
         IconButton {
             objectName: "stageWideButton"
+            onImage: true
             iconName: stage.wide ? "minimize-2" : "maximize-2"
             active: stage.wide
             tip: stage.wide ? qsTr("Back to the wardrobe") : qsTr("Show on the full page")
@@ -385,7 +348,7 @@ Item {
         anchors.bottomMargin: 10
         text: qsTr("Drag to turn. Scroll to zoom.")
         role: "small"
-        color: Theme.textDim
+        color: Theme.onArtMuted
         // Words about a mouse say nothing to somebody holding a controller.
         opacity: stage.hinted || stage.busy || stage.compact || Pad.active ? 0 : 1
         visible: opacity > 0
@@ -418,7 +381,7 @@ Item {
             id: moreButton
             objectName: "stageMorePoses"
             visible: !stage.roomy
-            variant: "ghost"
+            onArt: true
             iconName: "chevron-up"
             text: stage.width >= 470 || !stage.extraPose ? qsTr("More") : ""
             tip: qsTr("More poses")
@@ -463,6 +426,7 @@ Item {
         }
         IconButton {
             objectName: "stageTurntable"
+            onImage: true
             iconName: "rotate-3d"
             active: stage.turntable
             tip: stage.turntable ? qsTr("Stop turning") : qsTr("Turn slowly")

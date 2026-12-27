@@ -374,7 +374,7 @@ class Hub : public QObject {
     }
 
    private:
-    // A wardrobe page of outfits is a few megabytes of pictures; more than that was memory the
+    // A wardrobe page of skins is a few megabytes of pictures; more than that was memory the
     // process kept for good, since what it once holds is not given back to the system.
     Hub() : m_done(16 * 1024 * 1024), m_files(64) {}
 

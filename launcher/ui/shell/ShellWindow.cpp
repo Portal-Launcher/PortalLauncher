@@ -267,11 +267,8 @@ bool Window::load()
     // A friend who asks to compare is on the bell, whether or not a page about people was opened.
     PeopleBackend::of(this);
     ReviewsBackend::startFor(this);
-    // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
-    connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
-        if (WardrobeBackend* wardrobe = this->wardrobe())
-            wardrobe->wearForLaunch(instanceId, accountId, offline);
-    });
+    // The skin somebody plays in belongs in their history, whether or not the wardrobe was opened: making the backend looks at it.
+    connect(m_library, &Library::launchStarting, this, [this] { wardrobe(); });
     s_active = this;
 #ifdef Q_OS_WIN
     m_app->setCustomChrome(APPLICATION->settings()->get("ShellCustomTitleBar").toBool());

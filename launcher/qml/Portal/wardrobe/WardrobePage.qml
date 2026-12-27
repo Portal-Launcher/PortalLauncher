@@ -4,13 +4,13 @@ import Portal.Backend
 import Portal.Skin
 import "../Format.js" as Format
 
-// Skins: the figure on its stage, the saved skins and outfits beside it, and
+// Skins: the figure on its stage, the saved skins and capes beside it, and
 // the editor that takes the page over while a skin is being painted.
 Item {
     id: page
 
     property string mode: "browse"       // browse, edit
-    property string tab: "skins"         // skins, capes, outfits, history
+    property string tab: "skins"         // skins, capes, history
     property string historyKey: ""       // the history entry on the stage while the history tab is open
     property int lastHistoryUndo: 0
     property bool historyOpened: false
@@ -23,7 +23,6 @@ Item {
     property bool lookSlim: false        // arm style and cape the stage shows for it
     property string lookCapeId: ""
     property string failedId: ""         // the skin whose last wear request failed
-    property string applyingOutfitId: ""
     property var problems: []            // [{ name, reason }] files that were refused
     property bool dropPreview: false     // lab: shows the drop target without a real drag
 
@@ -33,8 +32,6 @@ Item {
     property var marked: ({})            // skinId: true for cards picked for a shared action
     property string markAnchor: ""
     property int lastRemoved: 0          // what Undo brings back
-    property var goneOutfits: ({})       // deleted outfits by the number in their message's Undo
-    property int lastOutfit: 0
     property bool keptOffered: false     // the message about changes that were not saved has been shown
     property string wearAsked: ""        // the skin this page last asked to wear, until it is on or refused
     property bool keeping: false         // the account's own skin is being saved for a choice made about it
@@ -122,7 +119,7 @@ Item {
         return list
     }
     readonly property bool dialogOpen: nameDialog.opened || deleteDialog.opened || unsavedDialog.opened || playerDialog.opened
-                                       || linkDialog.opened || launchDialog.opened || importDialog.opened || fillDialog.opened
+                                       || linkDialog.opened || importDialog.opened || fillDialog.opened
                                        || clearHistoryDialog.opened
 
     // A click on a card: picks it, or with Ctrl or Shift (or while others are marked) marks it for a shared action.
@@ -192,7 +189,7 @@ Item {
         stage.view.takePhoto(across, tall, how)
     }
 
-    // LB and RB: Skins, Capes, Outfits and History, as the switch above the shelf picks them. The keyboard
+    // LB and RB: Skins, Capes and History, as the switch above the shelf picks them. The keyboard
     // goes with the shelf it was on, to the switch, since what it was on is gone.
     function padShoulder(step) {
         if (mode !== "browse" || wide)
@@ -292,33 +289,8 @@ Item {
         if (!skin || Wardrobe.applying || !Wardrobe.signedIn)
             return
         failedId = ""
-        applyingOutfitId = ""
         wearAsked = skin.skinId
         Wardrobe.wear(skin.skinId, lookSlim, lookCapeId)
-    }
-
-    // Puts an outfit on the stage without wearing it.
-    function showOutfit(outfit) {
-        const s = Wardrobe.skinById(outfit.skinId)
-        if (!s)
-            return false
-        selectedId = s.skinId
-        lookSlim = outfit.slim
-        lookCapeId = outfit.capeId
-        return true
-    }
-
-    function wearOutfit(outfit) {
-        if (Wardrobe.applying || !showOutfit(outfit))
-            return
-        if (!Wardrobe.signedIn) {
-            App.toast("info", qsTr("Sign in to wear outfits"), qsTr("You can still preview the outfit."))
-            return
-        }
-        failedId = ""
-        applyingOutfitId = outfit.outfitId
-        wearAsked = outfit.skinId
-        Wardrobe.wearOutfit(outfit.outfitId)
     }
 
     function addFile(file) {
@@ -450,12 +422,6 @@ Item {
         shelf.focusQuietly()
     }
 
-    function saveLook() {
-        const kept = keptSkin()
-        if (kept)
-            askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), kept.name, kept)
-    }
-
     function askName(purpose, title, confirm, initial, subject) {
         nameDialog.purpose = purpose
         nameDialog.subject = subject || null
@@ -500,7 +466,6 @@ Item {
             current: Wardrobe.current.skinId,
             applying: Wardrobe.applying,
             applyError: Wardrobe.applyError,
-            outfits: Wardrobe.outfits.length,
             capes: Wardrobe.capes.length,
             history: history && typeof Wardrobe.lab === "function" ? Wardrobe.lab({ op: "history" }) : null,
             historyKey: historyKey,
@@ -575,7 +540,6 @@ Item {
         case "mark": cardClicked(Wardrobe.skinById(c.skinId), Qt.ControlModifier); break
         case "deleteMarked": deleteMarked(); break
         case "undoLast": Wardrobe.undoRemove(lastRemoved); break
-        case "undoOutfit": App.toastActionTriggered("wardrobe.outfitBack:" + lastOutfit); break
         case "turntable": stage.turntable = c.on !== false; break
         case "layer": stage[c.name] = c.on !== false; break
         case "view": c.reset ? stage.view.resetView() : stage.view.turnTo(c.yaw || 0, c.pitch || 0); break
@@ -601,8 +565,6 @@ Item {
                 playerDialog.open()
             else if (c.name === "link")
                 linkDialog.open()
-            else if (c.name === "launch")
-                launchDialog.show(Wardrobe.outfitById(c.outfitId))
             else if (c.name === "delete")
                 deleteDialog.show(Wardrobe.skinById(c.skinId || selectedId))
             break
@@ -735,14 +697,6 @@ Item {
             } else if (actionKey.indexOf("wardrobe.keptEdit:") === 0) {
                 if (page.mode === "browse")
                     page.edit(Wardrobe.skinById(actionKey.substring(18)))
-            } else if (actionKey.indexOf("wardrobe.outfitBack:") === 0) {
-                const token = actionKey.substring(20)
-                const gone = page.goneOutfits[token]
-                if (!gone)
-                    return
-                delete page.goneOutfits[token]
-                if (!Wardrobe.restoreOutfit(gone))
-                    App.toast("error", qsTr("The outfit could not be restored"), qsTr("Its skin is no longer in your wardrobe."))
             }
         }
     }
@@ -871,9 +825,8 @@ Item {
                 readonly property bool addWord: page.sideFull >= 360 && tabs.width + 10 + addNeeds <= width
                 readonly property bool oneRow: page.sideFull >= 430 && tabs.width + 10 + 110 + 10 + 2 * Theme.controlHeight + 8 + addNeeds <= width
                 readonly property bool finding: page.tab === "skins" && Wardrobe.skins.length > 0
-                // Four tabs fill a narrow line by themselves; what stands beside them goes under them then.
+                // The tabs fill a narrow line by themselves; what stands beside them goes under them then.
                 readonly property real toolNeeds: page.tab === "capes" ? (Wardrobe.capes.length > 0 ? backSwitch.implicitWidth : 0)
-                                                : page.tab === "outfits" ? (Wardrobe.outfits.length > 0 ? addNeeds : 0)
                                                 : page.historyTab ? 2 * Theme.controlHeight + 4 : Theme.controlHeight
                 readonly property bool toolsBeside: tabs.width + 10 + toolNeeds <= width
                 readonly property real under: Theme.controlHeight + 8
@@ -883,13 +836,12 @@ Item {
                     id: addWidth
                     visible: false
                     role: "strong"
-                    text: page.tab === "outfits" ? newOutfitButton.word : addButton.word
+                    text: addButton.word
                 }
                 readonly property var places: {
                     const out = [
                         { value: "skins", label: qsTr("Skins"), count: Wardrobe.skins.length },
-                        { value: "capes", label: qsTr("Capes"), count: Wardrobe.capes.length },
-                        { value: "outfits", label: qsTr("Outfits"), count: Wardrobe.outfits.length }
+                        { value: "capes", label: qsTr("Capes"), count: Wardrobe.capes.length }
                     ]
                     if (page.history !== null)
                         out.push({ value: "history", label: qsTr("History"), count: page.history.count })
@@ -1080,18 +1032,6 @@ Item {
                                 onTriggered: clearHistoryDialog.open()
                             }
                         }
-                    }
-                    Button {
-                        id: newOutfitButton
-                        objectName: "newOutfitButton"
-                        readonly property string word: qsTr("Save this look")
-                        // With no outfits the place of the first one has this button in it; once is enough.
-                        visible: page.tab === "outfits" && Wardrobe.outfits.length > 0
-                        enabled: page.skin !== null || page.wearState === "unsaved"
-                        iconName: "bookmark-plus"
-                        text: word
-                        tip: enabled ? qsTr("Save this skin, arm style and cape as an outfit") : ""
-                        onClicked: page.saveLook()
                     }
                 }
 
@@ -1366,38 +1306,6 @@ Item {
                     onSignInRequested: Wardrobe.signIn()
                 }
 
-                OutfitShelf {
-                    id: outfitShelf
-                    anchors.fill: parent
-                    visible: page.tab === "outfits" && Wardrobe.outfits.length > 0
-                    outfits: Wardrobe.outfits
-                    applyingId: page.applyingOutfitId
-                    menuOutfitId: outfitMenu.opened && outfitMenu.outfit ? outfitMenu.outfit.outfitId : ""
-                    skinId: page.selectedId
-                    slim: page.lookSlim
-                    capeId: page.lookCapeId
-                    onPicked: outfit => page.showOutfit(outfit)
-                    onWearRequested: outfit => page.wearOutfit(outfit)
-                    onMenuRequested: (outfit, item, x, y) => {
-                        outfitMenu.outfit = outfit
-                        outfitMenu.popup(item, x, y)
-                    }
-                }
-
-                // Where the first outfit will stand, holding the look on the stage.
-                OutfitSlot {
-                    objectName: "noOutfits"
-                    width: parent.width
-                    height: parent.height - 28
-                    visible: page.tab === "outfits" && Wardrobe.outfits.length === 0
-                    skin: page.skin
-                    slim: page.lookSlim
-                    capeFile: page.lookCape ? page.lookCape.file : ""
-                    capeName: page.lookCape ? page.lookCape.name : ""
-                    canTie: Wardrobe.canTieOutfits !== false
-                    onSaveRequested: page.saveLook()
-                }
-
                 Loader {
                     id: historyLoader
                     anchors.fill: parent
@@ -1491,11 +1399,6 @@ Item {
             onTriggered: Wardrobe.duplicate(skinMenu.skin.skinId)
         }
         MenuItem {
-            text: qsTr("Save as an outfit")
-            iconName: "bookmark-plus"
-            onTriggered: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), skinMenu.skin.name, skinMenu.skin)
-        }
-        MenuItem {
             objectName: "skinMenuExport"
             text: qsTr("Export PNG")
             iconName: "download"
@@ -1523,45 +1426,6 @@ Item {
         }
     }
 
-    Menu {
-        id: outfitMenu
-
-        property var outfit: null
-
-        MenuItem {
-            text: qsTr("Wear")
-            iconName: "shirt"
-            enabled: Wardrobe.signedIn && !Wardrobe.applying && !Wardrobe.loading
-            onTriggered: page.wearOutfit(outfitMenu.outfit)
-        }
-        MenuItem {
-            objectName: "outfitMenuLaunch"
-            visible: Wardrobe.canTieOutfits !== false
-            text: qsTr("Wear when an instance launches")
-            iconName: "play"
-            onTriggered: launchDialog.show(outfitMenu.outfit)
-        }
-        MenuItem {
-            text: qsTr("Rename")
-            iconName: "pen-line"
-            onTriggered: page.askName("renameOutfit", qsTr("Rename outfit"), qsTr("Rename"), outfitMenu.outfit.name, outfitMenu.outfit)
-        }
-        MenuSeparator {}
-        MenuItem {
-            objectName: "outfitMenuDelete"
-            text: qsTr("Delete")
-            iconName: "trash-2"
-            destructive: true
-            onTriggered: {
-                const gone = outfitMenu.outfit
-                page.lastOutfit++
-                page.goneOutfits[page.lastOutfit] = gone
-                Wardrobe.removeOutfit(gone.outfitId)
-                App.toastAction("info", qsTr("Deleted the outfit %1").arg(gone.name), qsTr("Its skin is still in your wardrobe."), qsTr("Undo"), "wardrobe.outfitBack:" + page.lastOutfit)
-            }
-        }
-    }
-
     NameDialog {
         id: nameDialog
 
@@ -1576,12 +1440,6 @@ Item {
                 // The list changed under the stage while renaming, so what was on it has to be put back.
                 if (renamed && onStage)
                     page.select(renamed.skinId)
-            } else if (purpose === "renameOutfit") {
-                Wardrobe.renameOutfit(subject.outfitId, name)
-            } else if (purpose === "outfit") {
-                const own = subject.skinId === page.selectedId
-                Wardrobe.saveOutfit(name, subject.skinId, own ? page.lookSlim : subject.slim, own ? page.lookCapeId : subject.capeId)
-                page.tab = "outfits"
             } else if (purpose === "saveAs") {
                 const made = Wardrobe.saveAsNew(editor.document, name)
                 if (!made) {
@@ -1597,7 +1455,6 @@ Item {
         id: deleteDialog
 
         property var skin: null
-        readonly property int outfitCount: skin ? Wardrobe.outfits.filter(o => o.skinId === skin.skinId).length : 0
         readonly property bool isWorn: skin !== null && Wardrobe.current.skinId === skin.skinId && Wardrobe.accountSkinStays === true
 
         function show(target) {
@@ -1614,8 +1471,6 @@ Item {
                 return qsTr("This skin is on your account right now. Wear another skin first, then delete this one.")
             if (skin && Wardrobe.current.skinId === skin.skinId)
                 lines.push(qsTr("Your account keeps wearing it until you wear something else."))
-            if (outfitCount > 0)
-                lines.push(qsTr("%Ln outfits use this skin and are deleted with it.", "", outfitCount))
             lines.push(qsTr("The skin file is removed from this PC. You can undo it right after."))
             return lines.join(" ")
         }
@@ -1748,10 +1603,6 @@ Item {
 
     AddLinkDialog {
         id: linkDialog
-    }
-
-    OutfitLaunchDialog {
-        id: launchDialog
     }
 
     LauncherSkinsDialog {

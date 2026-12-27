@@ -19,10 +19,10 @@
 
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/skins/SkinList.h"
-#include "wardrobe/OutfitStore.h"
 #include "wardrobe/SkinDrafts.h"
 #include "wardrobe/SkinImports.h"
 #include "wardrobe/SkinNotes.h"
+#include "wardrobe/WardrobeFile.h"
 #include "wardrobe/WearTransport.h"
 
 class SkinDocument;
@@ -35,9 +35,9 @@ class App;
 class WardrobeHistory;
 
 // The skins page: the skins saved on this PC, the capes the default account
-// owns, what that account is wearing, and outfits. Wraps SkinList (the skins
-// folder and its index) and the account's profile; outfits and where each skin
-// came from live in a small file of their own (Wardrobe::OutfitStore).
+// owns, and what that account is wearing. Wraps SkinList (the skins folder and
+// its index) and the account's profile; where each skin came from lives in a
+// small file of its own (Wardrobe::WardrobeFile).
 //
 // A skin's id is its name, the file name in the skins folder, so it is the same
 // in every run. Putting a skin on the account goes through a WearTransport:
@@ -48,10 +48,8 @@ class WardrobeBackend : public QObject {
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(QVariantList skins READ skins NOTIFY skinsChanged)
     Q_PROPERTY(QVariantList capes READ capes NOTIFY capesChanged)
-    Q_PROPERTY(QVariantList outfits READ outfits NOTIFY outfitsChanged)
     Q_PROPERTY(QVariantMap current READ current NOTIFY currentChanged)
     Q_PROPERTY(QVariant editing READ editing NOTIFY editingChanged)
-    Q_PROPERTY(QString currentOutfitId READ currentOutfitId NOTIFY currentChanged)
     // The history's key of what was on before a skin was put on from a profile; empty when that skin is not on any more.
     Q_PROPERTY(QString wayBack READ wayBack NOTIFY wayBackChanged)
     Q_PROPERTY(bool applying READ applying NOTIFY applyingChanged)
@@ -63,8 +61,6 @@ class WardrobeBackend : public QObject {
     Q_PROPERTY(bool fetching READ fetching NOTIFY fetchingChanged)
     Q_PROPERTY(bool hasUnsavedEdits READ hasUnsavedEdits NOTIFY editingChanged)
     Q_PROPERTY(QString unsavedSkinName READ unsavedSkinName NOTIFY editingChanged)
-    // An outfit tied to instances goes on when one of them launches (see wearForLaunch).
-    Q_PROPERTY(bool canTieOutfits READ canTieOutfits CONSTANT)
     // The skin the account wears is always among the saved ones (the skins list brings it back
     // if it is removed), so the page does not offer to delete it.
     Q_PROPERTY(bool accountSkinStays READ accountSkinStays CONSTANT)
@@ -82,10 +78,8 @@ class WardrobeBackend : public QObject {
     bool loading() const;
     QVariantList skins() const { return m_skins; }
     QVariantList capes() const { return m_capes; }
-    QVariantList outfits() const { return m_outfits; }
     QVariantMap current() const { return m_current; }
     QVariant editing() const;
-    QString currentOutfitId() const { return m_currentOutfitId; }
     bool applying() const { return m_applying; }
     QString applyingSkinId() const { return m_applyingSkin; }
     double applyProgress() const { return m_applyProgress; }
@@ -95,7 +89,6 @@ class WardrobeBackend : public QObject {
     bool fetching() const { return m_fetching; }
     bool hasUnsavedEdits() const;
     QString unsavedSkinName() const { return m_editName; }
-    bool canTieOutfits() const { return true; }
     bool accountSkinStays() const { return true; }
     QVariantList found() const { return m_found; }
     bool scanning() const { return m_scanning; }
@@ -117,8 +110,6 @@ class WardrobeBackend : public QObject {
     // The cape picker's arithmetic and search (wardrobe/CapeTray.h).
     Q_INVOKABLE int capeTilesInRow(int width, int tile, int gap, int count) const;
     Q_INVOKABLE bool capeMatches(const QString& name, const QString& words) const;
-    Q_INVOKABLE QVariant outfitById(const QString& id) const;
-    Q_INVOKABLE QVariant outfitForInstance(const QString& instanceId) const;
 
     // Unsaved edits. While a skin is open in the editor, the editor hands its document over, and what is
     // painted is kept beside the skin until it is saved or thrown away (Wardrobe::SkinDrafts), so no way of
@@ -139,7 +130,6 @@ class WardrobeBackend : public QObject {
 
     // Putting things on the account. Progress is in applying, applyProgress and applyStage.
     Q_INVOKABLE void wear(const QString& skinId, bool slim, const QString& capeId);
-    Q_INVOKABLE void wearOutfit(const QString& outfitId);
 
     // Adding skins. Each ends in skinAdded, or addFailed with a reason to show.
     Q_INVOKABLE void chooseFile(const QString& purpose);
@@ -184,23 +174,11 @@ class WardrobeBackend : public QObject {
     Q_INVOKABLE QString savePhoto(const QImage& image, const QString& skinName, const QString& pose);
     Q_INVOKABLE bool copyPhoto(const QImage& image);
 
-    Q_INVOKABLE QVariant saveOutfit(const QString& name, const QString& skinId, bool slim, const QString& capeId);
-    Q_INVOKABLE void renameOutfit(const QString& outfitId, const QString& name);
-    Q_INVOKABLE void removeOutfit(const QString& outfitId);
-    Q_INVOKABLE void assignOutfit(const QString& outfitId, const QStringList& instanceIds);
-
     Q_INVOKABLE void signIn();
-
-    // For the launch path: puts on the outfit that `instanceId` is tied to, if there is one and
-    // the game plays as the account the wardrobe dresses. True when a request was started.
-    // `accountId` is the account named for this launch, if any; `offline` an offline launch.
-    bool wearForLaunch(const QString& instanceId, const QString& accountId = QString(), bool offline = false);
-    // Puts an outfit back after it was deleted: the fields outfits gives, instanceIds included.
-    Q_INVOKABLE QVariant restoreOutfit(const QVariantMap& outfit);
 
 #ifdef LAUNCHER_UI_DRIVER
     // Scripted runs reach the test doubles through this: signedIn, loading, failNext,
-    // slowUpload, nextFile, exportTo, addFile, wear, wearOutfit, lastWear, assignOutfit, wearForLaunch, state and lookup.
+    // slowUpload, nextFile, exportTo, addFile, wear, lastWear, state and lookup.
     Q_INVOKABLE QVariant lab(const QVariantMap& command);
 #endif
 
@@ -209,7 +187,6 @@ class WardrobeBackend : public QObject {
     void loadingChanged();
     void skinsChanged();
     void capesChanged();
-    void outfitsChanged();
     void currentChanged();
     void wayBackChanged();
     void editingChanged();
@@ -235,9 +212,7 @@ class WardrobeBackend : public QObject {
         QString skinId;
         bool slim = false;
         QString capeId;
-        QString outfitId;
-        QString forInstance;  // the instance whose launch asked for it, if one did
-        QString before;       // put on from a profile: what was on until then, in the history
+        QString before;  // put on from a profile: what was on until then, in the history
         Wardrobe::WearPlan plan;
         QByteArray png;               // the skin's file as it was sent
         MinecraftAccountPtr account;  // who gets it: another one can be picked while it is on its way
@@ -251,7 +226,6 @@ class WardrobeBackend : public QObject {
     void refreshSkins();
     void refreshCapes();
     void refreshCurrent();
-    void refreshOutfits();
     void refreshLoading();
     void importAccountSkin();
     void fetchCape(const QString& id, const QUrl& url);
@@ -259,7 +233,6 @@ class WardrobeBackend : public QObject {
     QString skinsDir() const;
     QString capesDir() const;
     QVariantMap skinMap(const SkinModel& model) const;
-    QVariantMap outfitMap(const Wardrobe::Outfit& outfit) const;
     QString accountSkinUrl() const;
     bool capeOwned(const QString& capeId) const;
 
@@ -270,12 +243,10 @@ class WardrobeBackend : public QObject {
     void fail(const QString& what, const QString& reason);
     void note(const QString& kind, const QString& title, const QString& detail = QString());
 
-    void startWear(const QString& skinId, bool slim, const QString& capeId, const QString& outfitId, const QString& forInstance = QString());
+    void startWear(const QString& skinId, bool slim, const QString& capeId);
     // The account's own picture as a file, for showing it while it is not among the saved skins.
     QUrl accountPicture();
     QString digestOf(const QString& path) const;
-    QString launchProfileFor(const QString& instanceId, const QString& accountId) const;
-    QString instanceName(const QString& instanceId) const;
     void wearEnded(const WearJob& job, bool ok, const QString& reason, const Wardrobe::WearOutcome& outcome = {});
     // Whether a saved skin still has the picture that is on the account. One that was painted on since has not.
     bool showsWorn(const SkinModel& model);
@@ -300,7 +271,6 @@ class WardrobeBackend : public QObject {
         QString origin;
         Wardrobe::SkinNotes::Note note;
         Wardrobe::SkinDrafts::Draft draft;
-        QList<Wardrobe::Outfit> outfits;
     };
     QString takeText(const QString& text);
     void foundRead(int serial, const QList<Wardrobe::FoundSkin>& skins, const QSet<QString>& have);
@@ -315,7 +285,7 @@ class WardrobeBackend : public QObject {
     bool m_keepQuiet = false;  // a skin kept on the way to something else does not take the page to the shelf
 
     App* m_app;
-    Wardrobe::OutfitStore* m_store;
+    Wardrobe::WardrobeFile* m_store;
     Wardrobe::SkinNotes* m_notes;
     Wardrobe::SkinDrafts* m_drafts;
     QHash<int, QList<Removed>> m_removed;
@@ -337,9 +307,7 @@ class WardrobeBackend : public QObject {
     QHash<QString, int> m_skinAt;
     QString m_accountSkin;  // the saved skin the account wears, by its address; empty when there is none
     QVariantList m_capes;
-    QVariantList m_outfits;
     QVariantMap m_current;
-    QString m_currentOutfitId;
     QSet<QString> m_capeFetches;
     QTimer m_refreshTimer;
     bool m_pendingAccountUpdate = false;
@@ -378,9 +346,6 @@ class WardrobeBackend : public QObject {
     QImage m_wornPicture;
     QHash<QString, QPair<qint64, bool>> m_showsWorn;
     QString m_accountFile;
-    // A launch that came while the skins folder was being read: instance, account, offline.
-    QString m_waitingInstance;
-    QString m_waitingAccount;
 #ifdef LAUNCHER_UI_DRIVER
     int m_forceSignedIn = -1;  // -1 as it is, 0 signed out, 1 signed in
     int m_forceLoading = -1;
@@ -390,7 +355,6 @@ class WardrobeBackend : public QObject {
     bool m_failNext = false;
     Wardrobe::RecordingWear* m_double = nullptr;
     QVariantMap m_lastWear;
-    QVariantMap m_lastLaunch;
     QString m_importRoot;      // stands in for %APPDATA% when looking for other launchers
     QVariantMap m_clipboard;   // stands in for the clipboard: { image } or { text }
     QVariantMap m_lastCopy;

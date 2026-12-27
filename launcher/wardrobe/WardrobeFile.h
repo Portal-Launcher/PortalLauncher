@@ -2,56 +2,36 @@
 #pragma once
 
 #include <QHash>
-#include <QList>
+#include <QJsonArray>
 #include <QObject>
 #include <QString>
-#include <QStringList>
 #include <QTimer>
 
 #include "KeptFile.h"
 
-// What the wardrobe remembers that the skins folder has no place for: outfits
-// (a skin with an arm style and a cape, optionally tied to instances) and where
-// each skin came from. One small JSON file in the data folder, written a moment
-// after a change. A file that cannot be read is set aside as a .bad copy and
-// the store starts empty, so a damaged file never takes the wardrobe down.
+// What the wardrobe remembers that the skins folder has no place for: where each
+// skin came from, and the way back from a skin put on from somebody's profile.
+// One small JSON file in the data folder, written a moment after a change. A file
+// that cannot be read is set aside as a .bad copy and this starts empty, so a
+// damaged file never takes the wardrobe down.
+//
+// The wardrobe once had outfits, and they were in this file too. The ones people
+// saved then stay in it as they are, so an older Portal still finds them.
 namespace Wardrobe {
 
-struct Outfit {
-    QString id;
-    QString name;
-    QString skin;  // the saved skin's name
-    bool slim = false;
-    QString capeId;
-    QStringList instances;  // instance ids that put this outfit on at launch
-};
-
-class OutfitStore : public QObject {
+class WardrobeFile : public QObject {
     Q_OBJECT
 
    public:
     // Bumped when the file's shape changes in a way an older launcher would misread.
     static constexpr int FormatVersion = 1;
 
-    explicit OutfitStore(const QString& path, QObject* parent = nullptr);
-    ~OutfitStore() override;
+    explicit WardrobeFile(const QString& path, QObject* parent = nullptr);
+    ~WardrobeFile() override;
 
-    const QList<Outfit>& outfits() const { return m_outfits; }
-    const Outfit* find(const QString& id) const;
-
-    Outfit add(const QString& name, const QString& skin, bool slim, const QString& capeId);
-    bool rename(const QString& id, const QString& name);
-    bool remove(const QString& id);
-
-    // An instance wears one outfit at most, so the instances given here leave any other outfit.
-    bool assign(const QString& id, const QStringList& instances);
-    // The outfit an instance switches to at launch, or null.
-    const Outfit* forInstance(const QString& instanceId) const;
-
-    // A skin changed its name: outfits and notes follow it.
+    // A skin changed its name: what is known about it follows.
     void skinRenamed(const QString& from, const QString& to);
-    // A skin is gone, and so are the outfits made of it. Returns their ids.
-    QStringList skinRemoved(const QString& name);
+    void skinRemoved(const QString& name);
 
     // "file", "player", "url", "account", "copy" or "editor"; empty when not known.
     QString origin(const QString& skin) const { return m_origins.value(skin); }
@@ -77,8 +57,8 @@ class OutfitStore : public QObject {
     QString setAsidePath() const { return m_setAside; }
 
    signals:
-    // Outfits changed (notes about skins do not count).
-    void changed();
+    // The file could not be read at first, and now it could: it knows more than it did.
+    void readLate();
 
    private:
     void load();
@@ -86,13 +66,11 @@ class OutfitStore : public QObject {
     bool takeIn(const QByteArray& data);
     void damaged();
     QByteArray serialize() const;
-    void touch(bool notify = true);
-    int indexOf(const QString& id) const;
-    QString freshId() const;
+    void touch();
 
     QString m_path;
     KeptFile m_file;
-    QList<Outfit> m_outfits;
+    QJsonArray m_outfits;
     QHash<QString, QString> m_origins;
     WayBack m_wayBack;
     bool m_wayBackSaid = false;  // here, so the file does not say otherwise
