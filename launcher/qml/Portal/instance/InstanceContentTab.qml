@@ -1009,9 +1009,9 @@ FocusScope {
             ruled: false
             accent: tab.host.tint
             objectName: "contentKinds"
-            x: tab.host.gutter - 12
+            x: tab.host.gutter
             y: 6
-            width: parent.width - x - tab.host.gutter + 12
+            width: parent.width - 2 * tab.host.gutter
             current: view.kind
             tabs: [
                 { key: "mod", label: qsTr("Mods"), icon: "puzzle", count: InstanceWords.count(tab.content.counts.mod) },

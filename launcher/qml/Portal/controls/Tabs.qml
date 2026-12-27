@@ -27,7 +27,9 @@ Item {
         const words = all.reduce((sum, tab) => sum + tab.wordWidth, 0) + Math.max(0, all.length - 1) * row.spacing
         const counts = all.reduce((sum, tab) => sum + tab.countWidth, 0)
         const icons = all.reduce((sum, tab) => sum + tab.iconWidth, 0)
-        return words + counts + icons + all.length * 24 <= width ? 0 : words + counts + all.length * 24 <= width ? 1 : words + all.length * 24 <= width ? 2 : 3
+        // The first and the last tab reach over the ends with the room around their words.
+        const room = width + 24
+        return words + counts + icons + all.length * 24 <= room ? 0 : words + counts + all.length * 24 <= room ? 1 : words + all.length * 24 <= room ? 2 : 3
     }
     readonly property int pad: less > 2 ? 6 : 12
     property string current: tabs.length > 0 ? tabs[0].key : ""
@@ -63,9 +65,10 @@ Item {
         return 0
     }
 
-    clip: fits && row.width > width
+    readonly property bool tooLong: fits && row.width - 2 * pad > width
+    clip: tooLong
     implicitHeight: 40
-    implicitWidth: row.implicitWidth
+    implicitWidth: row.implicitWidth - 2 * pad
 
     Accessible.role: Accessible.PageTabList
 
@@ -80,7 +83,8 @@ Item {
     Row {
         id: row
         readonly property Item open: repeater.made >= 0 && repeater.count > 0 ? repeater.itemAt(bar.currentIndex) : null
-        x: !bar.fits || width <= bar.width || !open ? 0 : Math.max(bar.width - width, Math.min(0, Math.round((bar.width - open.width) / 2 - open.x)))
+        // The first word begins where the bar does, under the title and over what follows; the plate behind it reaches out.
+        x: !bar.tooLong || !open ? -bar.pad : Math.max(bar.width - width + bar.pad, Math.min(-bar.pad, Math.round((bar.width - open.width) / 2 - open.x)))
         height: parent.height
         spacing: 4
         // Made one by one while the page loads, and not in order: they are shown once all of them are there.

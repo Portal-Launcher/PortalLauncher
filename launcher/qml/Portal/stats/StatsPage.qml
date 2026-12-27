@@ -833,9 +833,9 @@ Item {
             id: bar
             objectName: "statsTabs"
             visible: page.tabs.length > 1
-            x: page.gutter - 12
+            x: page.gutter
             anchors.bottom: parent.bottom
-            width: parent.width - x - page.gutter
+            width: parent.width - 2 * page.gutter
             fits: true
             tabs: page.tabs
             current: page.place

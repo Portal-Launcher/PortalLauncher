@@ -959,7 +959,7 @@ Item {
             id: tabs
             objectName: "libraryTabs"
             visible: !page.empty
-            x: page.gutter - 12
+            x: page.gutter
             y: 74
             width: rightTools.x - x - 16
             fits: true

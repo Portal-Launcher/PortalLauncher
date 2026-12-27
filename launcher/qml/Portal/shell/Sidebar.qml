@@ -37,6 +37,18 @@ Item {
         return -1
     }
 
+    // Where you play is one group of pages, who you are to others the next: a little room between them.
+    readonly property int groupAt: destinations.findIndex(d => d.page === "wardrobe" || d.page === "profile")
+    readonly property int groupGap: 12
+    function placeOf(index) {
+        return index * 40 + (groupAt >= 0 && index >= groupAt ? groupGap : 0)
+    }
+
+    // The instances played last that are not pinned already.
+    readonly property int recentTop: pinnedList.count > 0 ? pinnedList.y + pinnedList.height : nav.y + nav.height
+    readonly property int recentRoom: Math.max(0, Math.floor((footer.y - 16 - recentTop - (compact ? 26 : 48)) / 42))
+    readonly property var recents: Feed.recent.filter(i => i && !i.pinned).slice(0, Math.min(5, recentRoom))
+
     // The width it is sliding to. What sits beside the column lays out for this
     // at once, and only the column itself slides.
     readonly property real targetWidth: compact ? 68 : 236
@@ -111,16 +123,16 @@ Item {
         y: 66
         x: 10
         width: parent.width - 20
-        height: navColumn.height
+        height: sidebar.placeOf(sidebar.destinations.length - 1) + 38
 
         // The marker slides to whichever page is open.
         Rectangle {
             visible: sidebar.currentIndex >= 0
-            y: sidebar.currentIndex * 40
+            y: sidebar.placeOf(sidebar.currentIndex)
             width: parent.width
             height: 38
             radius: Theme.radius
-            color: Theme.hover
+            color: Theme.alpha(Theme.accent, Theme.dark ? 0.2 : 0.18)
 
             Behavior on y {
                 NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
@@ -136,10 +148,10 @@ Item {
             }
         }
 
-        Column {
+        Item {
             id: navColumn
             width: parent.width
-            spacing: 2
+            height: parent.height
 
             Repeater {
                 model: sidebar.destinations
@@ -148,13 +160,15 @@ Item {
                     required property var modelData
                     required property int index
                     objectName: "nav-" + modelData.page
+                    y: sidebar.placeOf(index)
                     width: navColumn.width
                     text: modelData.label
                     iconName: modelData.icon
                     shortcut: modelData.shortcut
                     compact: sidebar.compact
                     current: sidebar.currentIndex === index
-                    badge: modelData.page === "library" && Library.count > 0 ? String(Library.count) : ""
+                    badge: modelData.page === "library" && Library.count > 0 ? String(Library.count)
+                         : modelData.page === "friends" && Friends.signedIn && Friends.online.length > 0 ? qsTr("%1 online").arg(Friends.online.length) : ""
                     onClicked: modelData.page === "profile" ? sidebar.openProfile() : sidebar.navigate(modelData.page)
                 }
             }
@@ -193,93 +207,53 @@ Item {
 
         ScrollBar.vertical: ScrollBar {}
 
-        delegate: Item {
-            id: pin
-
+        delegate: SidebarInstance {
             required property var modelData
             required property int index
-
             width: pinnedList.width
-            height: 40
-            activeFocusOnTab: true
-
-            Accessible.role: Accessible.Button
-            Accessible.name: modelData.name
-            Accessible.description: qsTr("Pinned instance. Enter opens it.")
-            Accessible.onPressAction: sidebar.openInstance(pin.modelData)
-
-            Keys.onReturnPressed: sidebar.openInstance(pin.modelData)
-            Keys.onEnterPressed: sidebar.openInstance(pin.modelData)
-            Keys.onSpacePressed: sidebar.openInstance(pin.modelData)
+            instance: modelData
+            pinned: true
+            compact: sidebar.compact
+            onOpened: sidebar.openInstance(modelData)
             onActiveFocusChanged: if (activeFocus) pinnedList.positionViewAtIndex(index, ListView.Contain)
+        }
+    }
 
-            HoverHandler {
-                id: pinHover
-                cursorShape: Qt.PointingHandCursor
-            }
-            TapHandler {
-                onTapped: sidebar.openInstance(pin.modelData)
-            }
-            FocusRing {
-                visible: pin.activeFocus
-                ringRadius: Theme.radius
-            }
+    // What was played last, as many as there is room for: from every page one press opens it, one more plays it.
+    Label {
+        id: recentTitle
+        visible: !sidebar.compact && sidebar.recents.length > 0
+        x: 22
+        y: sidebar.recentTop + 26
+        text: qsTranslate("CommandPalette", "Recent")
+        role: "group"
+        color: Theme.textMuted
+    }
+    Rectangle {
+        visible: sidebar.compact && sidebar.recents.length > 0
+        x: 20
+        y: sidebar.recentTop + 14
+        width: parent.width - 40
+        height: 1
+        color: Theme.line
+    }
+    Column {
+        id: recentList
+        objectName: "sidebarRecent"
+        x: 10
+        y: sidebar.recentTop + (sidebar.compact ? 26 : 48)
+        width: parent.width - 20
+        spacing: 2
 
-            Rectangle {
-                anchors.fill: parent
-                radius: Theme.radius
-                color: pinHover.hovered ? Theme.raised : "transparent"
-            }
-            Rectangle {
-                x: sidebar.compact ? Math.round((parent.width - width) / 2) : 8
-                anchors.verticalCenter: parent.verticalCenter
-                width: 28
-                height: 28
-                radius: 7
-                // A hint of the cover behind the icon, so a pinned instance reads like its card.
-                color: pin.modelData.coverColor.a > 0 ? Theme.mix(Theme.surface, pin.modelData.coverColor, 0.3) : Theme.surface
+        Repeater {
+            model: sidebar.recents
 
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    source: pin.modelData.icon
-                    sourceSize: Qt.size(48, 48)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                }
-                // The lit line, as under a cover.
-                LaunchLine {
-                    y: parent.height + 1
-                    width: parent.width
-                    height: 2
-                    instance: pin.modelData
-                    stays: true
-                }
-            }
-            Label {
-                visible: !sidebar.compact
-                x: 46
-                width: parent.width - x - (pinHover.hovered || pin.modelData.launching || pin.modelData.running ? 40 : 8)
-                anchors.verticalCenter: parent.verticalCenter
-                text: pin.modelData.name
-                role: "small"
-                font.weight: Font.Medium
-                color: pinHover.hovered ? Theme.text : Theme.textMuted
-            }
-            Loader {
-                active: !sidebar.compact && (pinHover.hovered || pin.modelData.launching || pin.modelData.running)
-                anchors.right: parent.right
-                anchors.rightMargin: 5
-                anchors.verticalCenter: parent.verticalCenter
-                sourceComponent: PlayButton {
-                    instance: pin.modelData
-                    extent: 28
-                }
-            }
-            Tip {
-                text: sidebar.compact ? pin.modelData.name : ""
-                shown: pinHover.hovered && sidebar.compact
-                side: "right"
+            SidebarInstance {
+                required property var modelData
+                width: recentList.width
+                instance: modelData
+                compact: sidebar.compact
+                onOpened: sidebar.openInstance(modelData)
             }
         }
     }
@@ -303,7 +277,7 @@ Item {
             current: sidebar.current === "settings"
             background: Rectangle {
                 radius: Theme.radius
-                color: parent.current ? Theme.hover : parent.hovered ? Theme.raised : "transparent"
+                color: parent.current ? Theme.alpha(Theme.accent, Theme.dark ? 0.2 : 0.18) : parent.hovered ? Theme.raised : "transparent"
             }
             onClicked: sidebar.navigate("settings")
         }

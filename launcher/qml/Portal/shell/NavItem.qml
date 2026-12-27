@@ -46,7 +46,7 @@ T.AbstractButton {
             anchors.verticalCenter: parent.verticalCenter
             name: item.iconName
             size: 18
-            color: item.current ? Theme.text : item.hovered ? Theme.text : Theme.textMuted
+            color: item.current ? Theme.accentText : item.hovered ? Theme.text : Theme.textMuted
 
             Behavior on color {
                 ColorAnimation { duration: Theme.fast }
