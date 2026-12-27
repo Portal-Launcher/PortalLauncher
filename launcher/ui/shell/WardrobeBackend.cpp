@@ -39,8 +39,6 @@
 #include <QCryptographicHash>
 #include <QGuiApplication>
 #include <QMimeData>
-#include "BaseInstance.h"
-#include "InstanceList.h"
 #include "wardrobe/CapeTray.h"
 #include "wardrobe/SkinFiles.h"
 #include "wardrobe/WearPlan.h"
