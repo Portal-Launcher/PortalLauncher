@@ -550,7 +550,7 @@ void Shelf::leave(const QString& world, qint64 when, const About& about)
     if (!m_worlds.contains(world))
         return;
     World& one = of(world);
-    const bool now = when <= nowMs();
+    const bool now = when <= 0;
     // Said again, the day it goes stays the one it was. It may be on its way back here.
     if (std::exchange(one.left, true) && !now)
         return;

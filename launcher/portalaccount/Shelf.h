@@ -86,7 +86,8 @@ class Shelf : public QObject {
         QString instance;
     };
     // This player isn't in the world any more, or it ended: what lies there goes at that time. Until then it stays whole.
-    // With a time that has passed it goes now, from the account that is connected.
+    // 0 is the player saying now, and it goes at once from the account that is connected. Any other time is a day, and that
+    // it has come is only believed when Google says so, also when it is over already on this PC's clock.
     void leave(const QString& world, qint64 when, const About& about = {});
     // They are in it after all, so none of it goes.
     void stay(const QString& world);

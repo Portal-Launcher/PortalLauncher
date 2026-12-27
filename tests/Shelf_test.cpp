@@ -547,7 +547,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 30 * kDay);
+        ended(ann, save, 30 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         QTest::qWait(500);
         QCOMPARE(google.of("ann", "pack").size(), 1);
@@ -581,7 +581,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 4000);
+        ended(ann, save, 4000);
         QVERIFY(!QTest::currentTestFailed());
         QTest::qWait(1000);
         QCOMPARE(google.of("ann", "cover").size(), 1);
@@ -601,7 +601,7 @@ class ShelfTest : public QObject {
         google.now = nowMs() - 5 * kDay;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 30 * kDay);
+        ended(ann, save, 30 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->lying().constFirst().until < nowMs() + 26 * kDay, kWait);
         const qint64 until = ann.shelf->lying().constFirst().until;
@@ -621,7 +621,7 @@ class ShelfTest : public QObject {
         google.now = nowMs() - 10 * kDay;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 2000);
+        ended(ann, save, 2000);
         QVERIFY(!QTest::currentTestFailed());
         QTest::qWait(4000);
         QCOMPARE(google.of("ann", "pack").size(), 1);
@@ -648,7 +648,7 @@ class ShelfTest : public QObject {
         google.now = nowMs() + 5 * kDay;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 30 * kDay);
+        ended(ann, save, 30 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->lying().constFirst().until > nowMs() + 34 * kDay, kWait);
         QCOMPARE(google.of("ann", "pack").size(), 1);
@@ -661,12 +661,31 @@ class ShelfTest : public QObject {
         google.timeless = true;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 1000);
+        ended(ann, save, 1000);
         QVERIFY(!QTest::currentTestFailed());
         QTest::qWait(3000);
         QCOMPARE(google.of("ann", "pack").size(), 1);
         QCOMPARE(ann.shelf->lying().size(), 1);
         QVERIFY(ann.shelf->lying().constFirst().until > nowMs() - 100);
+        google.timeless = false;
+        ann.shelf->again();
+        QTRY_VERIFY_WITH_TIMEOUT(google.of("ann", "pack").isEmpty(), kWait);
+    }
+
+    // Its day is over already when it is written down: a clock that jumped, or a PC that slept. That isn't the player saying
+    // now, so it takes Google's time as well.
+    void aDayThatIsOverAlready()
+    {
+        FakeGoogle google;
+        google.timeless = true;
+        Pc ann(&google, "ann", "ann1");
+        Kept save;
+        ended(ann, save, -5000);
+        QVERIFY(!QTest::currentTestFailed());
+        QTest::qWait(2000);
+        QCOMPARE(google.of("ann", "pack").size(), 1);
+        QCOMPARE(google.of("ann", "cover").size(), 1);
+        QCOMPARE(ann.shelf->lying().size(), 1);
         google.timeless = false;
         ann.shelf->again();
         QTRY_VERIFY_WITH_TIMEOUT(google.of("ann", "pack").isEmpty(), kWait);
@@ -678,7 +697,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 2000);
+        ended(ann, save, 2000);
         QVERIFY(!QTest::currentTestFailed());
         const Shelf::Wish wish{ "pack", "once" };
         ann.shelf->want(kWorld, wish);
@@ -709,7 +728,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 5000);
+        ended(ann, save, 5000);
         QVERIFY(!QTest::currentTestFailed());
         // Its day is written down by now.
         QTest::qWait(1000);
@@ -733,7 +752,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 30 * kDay);
+        ended(ann, save, 30 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         QTest::qWait(500);
         const auto wantedOnTheDrive = [&] {
@@ -769,7 +788,7 @@ class ShelfTest : public QObject {
         google.now = nowMs() - 20 * kDay;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 15 * kDay);
+        ended(ann, save, 15 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->lying().constFirst().until < nowMs(), kWait);
         const qint64 until = ann.shelf->lying().constFirst().until;
@@ -792,7 +811,7 @@ class ShelfTest : public QObject {
         google.now = nowMs() + 20 * kDay;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 60'000);
+        ended(ann, save, 60'000);
         QVERIFY(!QTest::currentTestFailed());
         QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->lying().constFirst().until > nowMs() + 19 * kDay, kWait);
         ann.shelf->want(kWorld, { "pack", "once" });
@@ -853,7 +872,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 2000);
+        ended(ann, save, 2000);
         QVERIFY(!QTest::currentTestFailed());
         ann.shelf->want(kWorld, { "pack", "once" });
         QTest::qWait(4000);
@@ -869,7 +888,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 30 * kDay);
+        ended(ann, save, 30 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         QTest::qWait(500);
         // Down isn't gone.
@@ -944,7 +963,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 3000);
+        ended(ann, save, 3000);
         QVERIFY(!QTest::currentTestFailed());
         ann.shelf->stay(kWorld);
         QVERIFY(ann.shelf->lying().isEmpty());
@@ -968,7 +987,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 30 * kDay);
+        ended(ann, save, 30 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         google.down = true;
         ann.shelf->leave(kWorld, 0);
@@ -1010,7 +1029,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 30 * kDay);
+        ended(ann, save, 30 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         ann.cut();
         const QStringList notes = QDir(ann.dir.path() + "/notes").entryList({ "*.shelf" }, QDir::Files);
@@ -1032,7 +1051,7 @@ class ShelfTest : public QObject {
         FakeGoogle google;
         Pc ann(&google, "ann", "ann1");
         Kept save;
-        ended(ann, save, nowMs() + 30 * kDay);
+        ended(ann, save, 30 * kDay);
         QVERIFY(!QTest::currentTestFailed());
         QCOMPARE(ann.shelf->held().size(), 1);
         QVERIFY(ann.shelf->held().constFirst().ended);
@@ -1056,14 +1075,14 @@ class ShelfTest : public QObject {
     }
 
    private:
-    // An evening that went up, and then the world ended.
-    static void ended(Pc& pc, Kept& save, qint64 until)
+    // An evening that went up, and then the world ended. Its day comes so long after that, however slow the upload was.
+    static void ended(Pc& pc, Kept& save, qint64 in)
     {
         QTRY_VERIFY_WITH_TIMEOUT(pc.shelf->ready(), kWait);
         pc.shelf->setKey(kWorld, freshKey());
         save = pc.evening({ { "region/r.0.0.mca", noise(9, 600'000) } });
         QVERIFY(pc.puts(save, kBoth));
-        pc.shelf->leave(kWorld, until, { "Skyhold", QJsonObject{ { "minecraft", "1.21.1" } }, "pack" });
+        pc.shelf->leave(kWorld, nowMs() + in, { "Skyhold", QJsonObject{ { "minecraft", "1.21.1" } }, "pack" });
         QCOMPARE(pc.shelf->lying().size(), 1);
     }
     // Every pack of theirs, so whichever is read first is bent.

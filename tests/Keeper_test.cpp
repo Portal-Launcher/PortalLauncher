@@ -1162,7 +1162,8 @@ class KeeperTest : public QObject {
         if (!QTest::qWaitFor([&] { return !ann.keeper->working(); }, kWait))
             return {};
         ann.keeper->end(id, {});
-        if (!QTest::qWaitFor([&] { return !ann.keeper->world(id) && ann.keeper->resting().size() == 1; }, kWait))
+        // Once it is a world of her own. Taken away before that, it would only appear afterwards.
+        if (!QTest::qWaitFor([&] { return ann.told("kept") && !ann.keeper->world(id) && ann.keeper->resting().size() == 1; }, kWait))
             return {};
         return id;
     }
@@ -1890,17 +1891,19 @@ class KeeperTest : public QObject {
         QCOMPARE(ann.keeper->drive()->accountId(), QStringLiteral("other"));
     }
 
-    // It lies in Ann's Google Drive. Mia has it as well, and nothing of hers lies anywhere.
+    // It lies in Ann's Google Drive. Mia has one too, as carrying on takes that, and nothing of this world lies in hers.
     void whoseDriveItLiesIn()
     {
         FakeService service;
         FakeGoogle google;
         Pc ann(&service, kAnn, &google, true);
-        Pc mia(&service, kMia, &google);
+        Pc mia(&service, kMia, &google, true);
         const QString id = shared(service, ann, { &mia });
         QVERIFY(!id.isEmpty());
         QTRY_VERIFY_WITH_TIMEOUT(ann.card(id).shelved && ann.card(id).inDrive, kWait);
         QTRY_VERIFY_WITH_TIMEOUT(mia.card(id).shelved, kWait);
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        QVERIFY(google.of("Mia", "cover").isEmpty());
         QVERIFY(!mia.card(id).inDrive);
     }
 
