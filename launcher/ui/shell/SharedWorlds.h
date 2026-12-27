@@ -34,7 +34,9 @@ class SharedWorlds : public QObject {
     // This player's own Google Drive: { offered, state: none|connecting|connected|lost, address, problem, worlds, bytes,
     // leaving, resting, only, uploading }. worlds, bytes and leaving are about what this PC put there.
     // resting: worlds that ended and still lie in a Google Drive, also after it was disconnected: [{ id, name, game,
-    // until, bytes, address, connected, getting, progress, left, problem }], the one that goes first first.
+    // until, bytes, address, connected, getting, wanted, older, progress, left, problem }], the one that goes first first.
+    // wanted: asked for and not here yet, so it isn't deleted on its day. older: when the save they have back is from, when
+    // the newer ones are gone; else 0.
     // only: what was in the way of deleting it all, as its newest save isn't on this PC: [{ id, name, bytes }].
     // uploading: the names of the worlds that go up right now.
     Q_PROPERTY(QVariantMap drive READ drive NOTIFY driveChanged)
@@ -91,6 +93,8 @@ class SharedWorlds : public QObject {
     Q_INVOKABLE void leaveDrive(bool files);
     // Fetches what drive.only names.
     Q_INVOKABLE void getFirst();
+    // The question of placeWanted was closed. `making`: an instance is being made for it, and told() says when it is there.
+    Q_INVOKABLE void placeAnswered(const QString& id, bool making);
     // Of drive.resting. Asks with placeWanted when its instance isn't there any more.
     Q_INVOKABLE void getBack(const QString& id);
     Q_INVOKABLE void stopBack(const QString& id);
@@ -139,6 +143,7 @@ class SharedWorlds : public QObject {
     QVariantMap mapOf(const PortalAccount::Keeper::Shown& one) const;
     std::optional<PortalAccount::Keeper::Rest> restOf(const QString& id) const;
     void askPlace(const QString& id, const QVariantMap& game);
+    void askNext();
 
     QPointer<Window> m_window;
     Library* m_library;
@@ -147,6 +152,10 @@ class SharedWorlds : public QObject {
     int m_revision = 0;
     QVariantMap m_drive;
     bool m_leavingDrive = false;
+    // Worlds that getFirst() still has to ask a place for, the one it asks for now, and whether an instance is made for it.
+    QStringList m_toAsk;
+    QString m_asking;
+    bool m_making = false;
     // What each world runs, from the last time it was not what is here.
     QHash<QString, PortalAccount::WorldNeeds> m_needs;
     // Rows on the list of running work, by world: "keep" while an evening is put away, "give" while it travels.

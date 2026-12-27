@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../instance"
+import "Social.js" as Social
 
 // The windows of worlds friends keep going together, over any page. Each is made the first time it is needed. Cards
 // and notices ask for them through ShareFlow.
@@ -48,7 +49,10 @@ Item {
         const world = (SharedWorlds.drive.resting || []).find(one => one.id === id)
         if (!world)
             return
-        if (world.connected)
+        if (world.connected && world.older > 0)
+            sheet(rest).ask(qsTr("Delete the last copy in Google Drive?"), qsTr("The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC, and Portal can't get it back again.").arg(world.name).arg(Social.day(world.older)),
+                            qsTr("Delete now"), () => SharedWorlds.dropRest(id))
+        else if (world.connected)
             sheet(rest).ask(qsTr("Delete the copy in Google Drive for good?"), qsTr("After that, Portal can't get %1 back. Worlds on this PC stay as they are.").arg(world.name),
                             qsTr("Delete now"), () => SharedWorlds.dropRest(id))
         else

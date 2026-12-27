@@ -108,8 +108,10 @@ class GoogleDrive : public QObject {
     void remove(QObject* ctx, const QString& id, const Then& then);
     // Anybody who knows its ID may read it from now on. The answer has what else they need: "resourceKey".
     void shareByLink(QObject* ctx, const QString& id, const Then& then);
-    // One of ours.
-    void readOwn(QObject* ctx, const QString& id, qint64 most, const Then& then);
+    // Whether one of ours is still there. One in Google's own bin is.
+    void look(QObject* ctx, const QString& id, const Then& then);
+    // One of ours, with this player's sign-in. `from` and `length` for a part of it, 0 and 0 for all.
+    void readOwn(QObject* ctx, const QString& id, qint64 from, qint64 length, qint64 most, const Then& then);
     // Like a friend does, without this player's account. `from` and `length` for a part of it.
     void readByLink(QObject* ctx, const QString& id, const QString& resource, qint64 from, qint64 length, qint64 most, const Then& then);
 

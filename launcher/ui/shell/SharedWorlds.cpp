@@ -11,6 +11,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
+#include "DateText.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "JoinMods.h"
@@ -154,6 +155,10 @@ SharedWorlds::SharedWorlds(Window* window, Library* library, App* app) : QObject
         emit differs(world, rulesOnly);
     });
     connect(keeper, &Keeper::news, this, &SharedWorlds::news);
+    connect(this, &SharedWorlds::told, this, [this](const QString& id) {
+        if (m_making && id == m_asking)
+            askNext();
+    });
     if (keeper->drive())
         connect(keeper->drive(), &PortalAccount::GoogleDrive::changed, this, &SharedWorlds::followDrive);
     if (NoticeCentre* centre = NoticeCentre::get()) {
@@ -259,6 +264,8 @@ void SharedWorlds::followDrive()
                                         { str("address"), one.address },
                                         { str("connected"), one.connected },
                                         { str("getting"), one.getting },
+                                        { str("wanted"), one.wanted },
+                                        { str("older"), static_cast<double>(one.olderAt) },
                                         { str("progress"), one.progress },
                                         { str("left"), timeLeft(one.secondsLeft) },
                                         { str("problem"), one.problem } });
@@ -313,26 +320,47 @@ void SharedWorlds::getFirst()
 {
     const auto only = Keeper::get()->onlyInDrive();
     Keeper::get()->forgetOnlyInDrive();
-    // Where something has to be asked first, one question after the other.
-    QString ask;
+    m_toAsk.clear();
+    m_asking.clear();
     for (const Keeper::OnlyThere& one : only) {
         const auto world = Keeper::get()->world(one.id);
         const auto rest = restOf(one.id);
         const bool asks = rest ? rest->instanceId.isEmpty() : world && world->card.is == WorldCard::Is::NoPlace;
-        if (asks && ask.isEmpty())
-            ask = one.id;
-        else if (rest && !asks)
+        if (asks)
+            m_toAsk.append(one.id);
+        else if (rest)
             getBack(one.id);
-        else if (!rest && !asks)
+        else
             Keeper::get()->getWhole(one.id);
     }
     followDrive();
-    if (ask.isEmpty())
+    askNext();
+}
+
+// One question after the other.
+void SharedWorlds::askNext()
+{
+    m_making = false;
+    m_asking.clear();
+    while (!m_toAsk.isEmpty()) {
+        const QString id = m_toAsk.takeFirst();
+        const auto rest = restOf(id);
+        const auto world = Keeper::get()->world(id);
+        if (!rest && !world)
+            continue;
+        m_asking = id;
+        return askPlace(id, rest ? rest->game.toVariantMap() : world->world.game.json().toVariantMap());
+    }
+}
+
+void SharedWorlds::placeAnswered(const QString& id, bool making)
+{
+    if (id != m_asking || m_asking.isEmpty())
         return;
-    if (restOf(ask))
-        getBack(ask);
-    else
-        play(ask);
+    if (making)
+        m_making = true;
+    else if (!m_making)
+        askNext();
 }
 
 void SharedWorlds::getBack(const QString& id)
@@ -530,6 +558,7 @@ QVariantMap SharedWorlds::mapOf(const Keeper::Shown& one) const
                                                                                 : "") },
         { str("shelfLeft"), timeLeft(one.shelf.secondsLeft) },
         { str("shelved"), one.shelved },
+        { str("inMyDrive"), one.inDrive },
         { str("shelfless"), one.shelfless },
         { str("aside"), aside },
         { str("progress"), one.progress },
@@ -932,6 +961,11 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
     } else if (kind == QLatin1String("back")) {
         m_cameBack.insert(world);
         say("back", now, Act::See, Weight::Now, tr("%1 is back on this PC").arg(detail), tr("It's in Singleplayer now."), {}, {});
+    } else if (kind == QLatin1String("older")) {
+        m_cameBack.insert(world);
+        const qint64 at = Keeper::get()->olderFrom(world);
+        say("back", now, Act::See, Weight::Now, tr("An older save of %1 is back on this PC").arg(detail),
+            at > 0 ? tr("It's the save from %1. Google Drive doesn't have the newer ones any more.").arg(DateText::say(QDateTime::fromMSecsSinceEpoch(at), DateText::Style::DayYear)) : tr("Google Drive doesn't have the newer ones any more."), {}, {});
     } else if (kind == QLatin1String("arrived")) {
         say("arrived", now, Act::See, Weight::Quiet, tr("%1 is up to date").arg(name), detail.isEmpty() ? QString() : tr("You have everything from %1's session.").arg(detail), {}, {});
     } else if (kind == QLatin1String("handOn")) {
@@ -963,7 +997,7 @@ void SharedWorlds::lab(const QVariantMap& command)
                              { str("game"), QVariantMap() }, { str("instanceId"), QString() }, { str("instanceName"), QString() }, { str("placeGone"), false }, { str("who"), QString() }, { str("whoId"), QString() },
                              { str("whoUuid"), QString() }, { str("whoIsFriend"), true }, { str("without"), false }, { str("withoutFrom"), 0.0 }, { str("alone"), false }, { str("progress"), -1.0 },
                              { str("left"), QString() }, { str("givingTo"), QString() }, { str("givingProgress"), -1.0 }, { str("givingLeft"), QString() }, { str("problem"), QString() }, { str("gone"), false },
-                             { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
+                             { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("inMyDrive"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
                              { str("damage"), QStringList() }, { str("number"), 1 }, { str("here"), 1 }, { str("lastBy"), QString() }, { str("lastMine"), false }, { str("lastAt"), 0.0 },
                              { str("bytes"), 0.0 }, { str("onlyHere"), false }, { str("picture"), QUrl() }, { str("folder"), QString() }, { str("people"), QVariantList() } };
     for (const QVariant& value : command.value(str("worlds")).toList()) {

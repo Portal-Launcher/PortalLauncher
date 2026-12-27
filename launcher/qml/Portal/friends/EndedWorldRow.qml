@@ -17,20 +17,27 @@ Item {
     readonly property bool there: world.id !== undefined
     readonly property bool getting: there && world.getting === true
     readonly property string problem: there ? world.problem || "" : ""
+    // Asked for and not here yet: until then it isn't deleted, whatever its day was.
+    readonly property bool wanted: there && world.wanted === true
     // Its day has come, and nobody could delete it: that takes the account it lies in.
-    readonly property bool late: there && world.until < Date.now()
+    readonly property bool late: there && world.until > 0 && world.until < Date.now()
+    readonly property bool stays: wanted && late && world.bytes > 0
     readonly property bool roomy: width >= words.wanted + buttons.width + 24
     readonly property string line: !there ? ""
         : problem.length > 0 ? problem
         : getting ? (world.left ? qsTr("Getting it back. %1 left.").arg(world.left) : qsTr("Getting it back"))
+        : stays ? staysLine
         : late ? qsTr("Still in Google Drive. It's deleted when %1 is connected again.").arg(world.address)
+        : world.older > 0 ? qsTr("You have the save from %1. The newer ones are gone. In Google Drive until %2, %3").arg(Social.day(world.older)).arg(Social.day(world.until)).arg(Social.bytes(world.bytes))
         : qsTr("In Google Drive until %1, %2").arg(Social.day(world.until)).arg(Social.bytes(world.bytes))
+
+    readonly property string staysLine: qsTr("It stays in Google Drive until you have it back.")
 
     implicitHeight: (roomy ? Math.max(words.height, buttons.height) : words.height + 10 + buttons.height) + 24
 
     Accessible.role: Accessible.Grouping
     Accessible.name: there ? world.name : ""
-    Accessible.description: line
+    Accessible.description: also.visible ? [line, staysLine].join("\n") : line
 
     Column {
         id: words
@@ -50,6 +57,16 @@ Item {
             text: row.line
             role: "small"
             color: row.problem.length > 0 ? Theme.warning : Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        Label {
+            id: also
+            visible: row.stays && row.line !== row.staysLine
+            width: parent.width
+            text: row.staysLine
+            role: "small"
+            color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
         }

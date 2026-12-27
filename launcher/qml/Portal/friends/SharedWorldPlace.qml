@@ -11,6 +11,7 @@ Dialog {
     property var options: []
     // It isn't shared any more and comes back out of Google Drive as a world of the player's own.
     property bool ended: false
+    property bool making: false
 
     function ask(id, options) {
         worldId = id
@@ -18,6 +19,7 @@ Dialog {
         ended = now.id === undefined
         world = ended ? (SharedWorlds.drive.resting || []).find(one => one.id === id) || ({}) : now
         dialog.options = options
+        making = false
         open()
     }
     function choose(instanceId) {
@@ -34,6 +36,9 @@ Dialog {
             parts.push(g.loaderName)
         return parts.join(", ")
     }
+
+    // Another world may wait for the same question.
+    onClosed: Qt.callLater(SharedWorlds.placeAnswered, worldId, making)
 
     objectName: "sharedWorldPlace"
     title: qsTr("Choose an instance for %1").arg(world.name || "")
@@ -124,6 +129,8 @@ Dialog {
             iconName: "plus"
             text: qsTr("Create an instance")
             onClicked: {
+                dialog.making = true
+                SharedWorlds.placeAnswered(dialog.worldId, true)
                 dialog.close()
                 SharedWorlds.makePlace(dialog.worldId)
             }

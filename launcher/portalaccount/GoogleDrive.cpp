@@ -482,12 +482,20 @@ void GoogleDrive::shareByLink(QObject* ctx, const QString& id, const Then& then)
         });
 }
 
-void GoogleDrive::readOwn(QObject* ctx, const QString& id, qint64 most, const Then& then)
+void GoogleDrive::look(QObject* ctx, const QString& id, const Then& then)
 {
-    withToken(ctx, [this, ctx, id, most, then](const Answer& answer, const QByteArray& token) {
+    ask(ctx, [this, id](const QByteArray& token) { return m_network->get(request(at(QStringLiteral("/drive/v3/files/") + id, { { QStringLiteral("fields"), kFileFields } }), token)); }, then);
+}
+
+void GoogleDrive::readOwn(QObject* ctx, const QString& id, qint64 from, qint64 length, qint64 most, const Then& then)
+{
+    withToken(ctx, [this, ctx, id, from, length, most, then](const Answer& answer, const QByteArray& token) {
         if (!answer.ok())
             return then(answer);
-        hear(ctx, m_network->get(request(at(QStringLiteral("/drive/v3/files/") + id, { { QStringLiteral("alt"), QStringLiteral("media") } }), token)), then, most);
+        QNetworkRequest what = request(at(QStringLiteral("/drive/v3/files/") + id, { { QStringLiteral("alt"), QStringLiteral("media") } }), token);
+        if (length > 0)
+            what.setRawHeader("Range", "bytes=" + QByteArray::number(from) + '-' + QByteArray::number(from + length - 1));
+        hear(ctx, m_network->get(what), then, most);
     });
 }
 

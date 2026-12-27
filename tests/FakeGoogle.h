@@ -49,7 +49,9 @@ class FakeGoogle : public QObject {
     bool noLinks = false;
     bool revoked = false;
     qint64 room = -1;      // -1: no end
-    qint64 now = 0;        // the time at Google, in ms. 0: it doesn't say
+    qint64 now = 0;        // the time at Google, in ms. 0: the real one
+    bool timeless = false; // it doesn't say what time it is
+    bool noBytes = false;  // it answers, only what is in the files doesn't come
     int partsLeft = -1;    // after so many parts nothing answers any more
 
     FakeGoogle()
@@ -104,7 +106,8 @@ class FakeGoogle : public QObject {
     static QJsonObject error(const char* reason) { return { { "error", QJsonObject{ { "errors", QJsonArray{ QJsonObject{ { "reason", reason } } } } } } }; }
     void say(QTcpSocket* to, int status, const QByteArray& body, const QByteArray& more = {}, const QByteArray& type = "application/json; charset=UTF-8")
     {
-        const QByteArray date = now > 0 ? QLocale::c().toString(QDateTime::fromMSecsSinceEpoch(now).toUTC(), QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'")).toLatin1() : QByteArray();
+        const QDateTime at = now > 0 ? QDateTime::fromMSecsSinceEpoch(now).toUTC() : QDateTime::currentDateTimeUtc();
+        const QByteArray date = timeless ? QByteArray() : QLocale::c().toString(at, QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'")).toLatin1();
         to->write("HTTP/1.1 " + QByteArray::number(status) + " x\r\nContent-Type: " + type + "\r\n" + more + (date.isEmpty() ? QByteArray() : "Date: " + date + "\r\n") + "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
     }
     void say(QTcpSocket* to, int status, const QJsonObject& body, const QByteArray& more = {}) { say(to, status, QJsonDocument(body).toJson(), more); }
@@ -224,6 +227,8 @@ class FakeGoogle : public QObject {
 
     void give(QTcpSocket* to, const Asked& in, const File& file)
     {
+        if (noBytes)
+            return say(to, 503, QJsonObject());
         static const QRegularExpression range("bytes=(\\d+)-(\\d+)");
         const auto match = range.match(QString::fromLatin1(in.head.value("range")));
         if (!match.hasMatch())
