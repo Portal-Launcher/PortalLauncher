@@ -2341,10 +2341,10 @@ void Keeper::rename(const QString& world, const QString& name, const Told& then)
 
 void Keeper::end(const QString& world, const Told& then)
 {
-    // It becomes the owner's own world from what is on this PC, so the newest save has to be here first. Only when nobody can
-    // be reached who has it and this PC has none of it at all, waiting would be for nothing.
+    // It becomes the owner's own world from what is on this PC, so the newest save has to be here first. Only when it lies in
+    // no Google Drive, nobody can be reached who has it and this PC has none of it at all, waiting would be for nothing.
     if (const auto now = this->world(world); now && now->world.save && now->here.mark != now->world.save->mark
-                                             && (now->card.is != WorldCard::Is::Missing || now->here.number > 0))
+                                             && (now->card.is != WorldCard::Is::Missing || now->card.sealed || now->here.number > 0))
         return then(tr("The latest save of this world isn't on this PC yet."));
     say({ { QStringLiteral("t"), QStringLiteral("keep.end") }, { QStringLiteral("world"), world } }, [this, world, then](const Reply& reply) {
         plainly(then)(reply);
