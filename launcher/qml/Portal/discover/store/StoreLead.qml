@@ -45,6 +45,8 @@ Item {
             id: under
             anchors.fill: parent
             sideScrim: true
+            scrim: 0.9
+            scrimFrom: 0.72
             wordsTo: words.reach
             footRoom: 76
             decodeSize: Qt.size(1920, 1080)
@@ -56,6 +58,8 @@ Item {
             hit: stage.hit
             hot: stage.hovered
             sideScrim: true
+            scrim: 0.9
+            scrimFrom: 0.72
             wordsTo: words.reach
             footRoom: 76
             decodeSize: Qt.size(1920, 1080)

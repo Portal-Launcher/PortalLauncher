@@ -213,7 +213,7 @@ void WorldEntry::setBackups(const QVariantList& backups)
 
 QString InstanceWorlds::reasonOf(const QString& fileName)
 {
-    for (const QString& reason : { QStringLiteral("manual"), QStringLiteral("deleted"), QStringLiteral("restore"), QStringLiteral("update") }) {
+    for (const QString& reason : { QStringLiteral("manual"), QStringLiteral("deleted"), QStringLiteral("restore"), QStringLiteral("update"), QStringLiteral("datapack") }) {
         if (fileName.endsWith(QLatin1Char('-') + reason + QLatin1String(".zip")))
             return reason;
     }

@@ -15,14 +15,16 @@ Dialog {
     // Projects that need not be favorites, and what they are called together: a collection from Discover's front page.
     property var hits: null
     property string named: ""
-    // What a collection says about itself: { game, loader, single }.
+    // What a collection says about itself: { game, loader, oneOf, newWorld }.
     property var about: ({})
     property var plan: ({})
     // Rows the player unticked, by key, and whether it was the player: until then they are what suits the plan.
     property var unticked: ({})
     property bool touched: false
-    // Data packs go into one world, by its folder. "" is the one played last.
+    // Data packs go into one world, by its folder. "" is the one played last, until one was chosen. What changes the
+    // land for good goes into none that was not (`plan.choose`).
     property string world: ""
+    property bool worldChosen: false
     property bool withIris: true
     readonly property bool iris: hits !== null && plan.iris === true && withIris
 
@@ -71,6 +73,7 @@ Dialog {
         instanceId = id !== "" ? id : (instances[0] || { id: "" }).id
         listId = list || ""
         world = ""
+        worldChosen = false
         withIris = true
         begin()
         open()
@@ -81,10 +84,10 @@ Dialog {
         refresh()
     }
     function refresh() {
-        plan = instanceId === "" ? ({}) : hits ? Favorites.planOf(instanceId, hits, world) : Favorites.plan(instanceId, listId, world)
+        plan = instanceId === "" ? ({}) : hits ? Favorites.planOf(instanceId, hits, world, worldChosen, about.newWorld === true) : Favorites.plan(instanceId, listId, world, worldChosen)
         if (touched)
             return
-        const keep = Covers.wanted(plan.add || [], hits || [], about.single === true)
+        const keep = Covers.wanted(plan.add || [], hits || [], about.oneOf || 0)
         const out = {}
         for (const row of plan.add || []) {
             if (keep.indexOf(row.key) < 0)
@@ -118,16 +121,16 @@ Dialog {
 
     function go() {
         const keys = adding.map(r => r.key)
-        if (keys.length === 0)
+        if (keys.length === 0 || plan.choose === true)
             return
         if (hits)
-            Favorites.addHits(instanceId, hits, keys, named, plan.world || "", iris)
+            Favorites.addHits(instanceId, hits, keys, named, plan.world || "", iris, about.newWorld === true)
         else
             Favorites.addToInstance(instanceId, keys, listId, plan.world || "")
         close()
     }
 
-    onInstanceIdChanged: if (visible) { world = ""; begin() }
+    onInstanceIdChanged: if (visible) { world = ""; worldChosen = false; begin() }
     onListIdChanged: if (visible) begin()
 
     // What the instance has arrives a moment after the dialog opens the first time.
@@ -219,13 +222,25 @@ Dialog {
             width: parent.width - worldSaid.width - 12
             searchable: count > 8
             model: (dialog.plan.worlds || []).map(w => w.name)
-            currentIndex: (dialog.plan.worlds || []).findIndex(w => w.folder === dialog.plan.world)
+            currentIndex: dialog.plan.choose === true ? -1 : (dialog.plan.worlds || []).findIndex(w => w.folder === dialog.plan.world)
+            displayText: currentIndex < 0 ? qsTr("Choose a world") : currentText
             onActivated: index => {
                 dialog.world = dialog.plan.worlds[index].folder
+                dialog.worldChosen = true
                 dialog.begin()
             }
             Accessible.name: qsTr("World")
         }
+    }
+
+    Label {
+        objectName: "favoritesAddLasting"
+        visible: dialog.plan.lasting === true
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: qsTr("This changes the world for good, so a new world is best. Portal makes a backup first.")
+        role: "small"
+        color: Theme.warning
     }
 
     // The whole of it in one sentence, before any list.
@@ -426,7 +441,7 @@ Dialog {
             objectName: "favoritesAddGo"
             variant: "primary"
             iconName: "plus"
-            enabled: dialog.adding.length > 0
+            enabled: dialog.adding.length > 0 && dialog.plan.choose !== true
             width: Math.min(implicitWidth, 320)
             text: dialog.adding.length > 0 ? qsTr("Add %1").arg(dialog.adding.length + (dialog.iris ? 1 : 0)) : qsTr("Add")
             onClicked: dialog.go()

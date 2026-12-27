@@ -65,6 +65,13 @@ QList<Collection> standingCollections(const QString& type, const QJsonObject& do
 // One of the launcher's own by its ID, with its kind; without an ID when there is none.
 Collection ownCollection(const QString& id);
 
+// Whether the document says anything of its own about this one, which is how one of the launcher's is changed or taken down.
+bool names(const QJsonObject& document, const QString& id);
+
+// Another picture of this project to stand for it in a collection, where the one its maker put forward is of a menu or of
+// a page of text. Empty for nearly all of them.
+QString pictureOf(const QString& key);
+
 // What is known of a collection beside its words.
 struct Facts {
     // The Minecraft version and loader ("neoforge") an instance for all of it is made with. No loader when none of it needs one.
@@ -72,6 +79,10 @@ struct Facts {
     QString loader;
     // One of these is used at a time, as with shaders.
     bool single = false;
+    // So many of the first are different ways to do the same thing, and one of them is enough: all of them with `single`.
+    int oneOf = 0;
+    // Data packs that are meant for a new world.
+    bool newWorld = false;
     // Where in its cover the subject stands, 0 at the left edge and 1 at the right.
     double focus = 0.5;
 };

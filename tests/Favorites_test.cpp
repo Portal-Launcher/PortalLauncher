@@ -52,14 +52,18 @@ class FavoritesTest : public QObject {
         sodium.gone.insert("curseforge", 5000);
         QVERIFY(store.add(sodium));
         QVERIFY(store.add(fromHit(hit("cf:238222", "Just Enough Items (JEI)", "mezz", "jei"), 2000)));
+        QVariantMap terrain = hit("8oi3bsk5", "Terralith", "Starmute", "terralith", "datapack");
+        terrain.insert("land", true);
+        QVERIFY(store.add(fromHit(terrain, 2500)));
         const QString list = store.addList("Every instance", 3000);
         QVERIFY(store.setInList("AANobbMI", list, true));
         QVERIFY(Store::write(path, store.serialize()));
 
         Store again(path);
         QCOMPARE(again.load(), Loaded::Ok);
-        QCOMPARE(again.count(), 2);
+        QCOMPARE(again.count(), 3);
         QCOMPARE(again.entries(), store.entries());
+        QVERIFY(asHit(*again.find("8oi3bsk5")).value("land").toBool() && !asHit(*again.find("AANobbMI")).value("land").toBool());
         QCOMPARE(again.lists(), store.lists());
         // Found by either site's id.
         QVERIFY(again.find("cf:394468"));

@@ -815,13 +815,14 @@ FocusScope {
         }
     }
 
-    // A data pack goes into one world: with more than one there, that is asked first.
+    // A data pack goes into one world: with more than one there, that is asked first. One that changes the land for good
+    // asks in any case.
     function installInto(hit, instanceId, version, anchor) {
         held = null
         // Which worlds there are is known once the folders have been read, a moment after the first look.
         if (hit.type === "datapack" && !Discover.contentReady(instanceId))
             held = { hit: hit, instanceId: instanceId, version: version, anchor: anchor }
-        else if (hit.type === "datapack" && Discover.worldsOf(instanceId, hit.id).length > 1)
+        else if (hit.type === "datapack" && Discover.worldsOf(instanceId, hit.id).length > (Discover.changesLand(hit.id) ? 0 : 1))
             withPopup("picker", "DiscoverInstancePicker.qml", p => p.openWorlds(hit, anchor || page, version, instanceId))
         else
             Discover.install(hit.id, instanceId, version, cameFrom(hit.id))
@@ -846,7 +847,7 @@ FocusScope {
     function makeWith(hits, title, collection) {
         const about = collection || {}
         const ground = Covers.groundOf(hits, about.game || "", about.loader || "")
-        createRequested({ from: "game", minecraft: ground.minecraft, loader: ground.loader, name: title, adds: { hits: hits, title: title, single: about.single === true } })
+        createRequested({ from: "game", minecraft: ground.minecraft, loader: ground.loader, name: title, adds: { hits: hits, title: title, oneOf: about.oneOf || 0 } })
     }
     // Lists made from collections, by name: what was starred only for them, so it can be taken back.
     readonly property var starredBy: ({})
@@ -1009,6 +1010,21 @@ FocusScope {
             return placeView ? placeView.focusFirst() : false
         if (showFront)
             return frontView ? frontView.focusFirst() : false
+        if (foundLoader.wanted && foundLoader.item) {
+            foundLoader.item.forceActiveFocus(Qt.TabFocusReason)
+            return true
+        }
+        return focusList()
+    }
+    // Up from the first of them.
+    function leaveList() {
+        if (foundLoader.wanted && foundLoader.item)
+            foundLoader.item.forceActiveFocus(Qt.BacktabFocusReason)
+        else
+            focusSearch()
+    }
+    // The projects themselves, below a collection that was found.
+    function focusList() {
         if (Discover.results.count === 0 || !resultList)
             return false
         resultList.forceActiveFocus()

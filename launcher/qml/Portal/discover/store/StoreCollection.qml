@@ -36,7 +36,12 @@ Item {
     readonly property string inside: have > 0 ? qsTr("%1, you have %2").arg(amount).arg(have) : amount
 
     // Their pictures say more than their icons, as long as there are enough of them for a row.
-    readonly property var shots: entry && Storefront.looks >= 0 ? entry.items.map(i => i.hit).filter(h => (h.cover || "") !== "" && worth(Storefront.look(h.cover))) : []
+    readonly property var shots: {
+        const all = entry && Storefront.looks >= 0 ? entry.items.map(i => i.hit).filter(h => (h.cover || "") !== "" && worth(Storefront.look(h.cover))) : []
+        // A dim one says little this small: those go last.
+        const dim = h => Storefront.look(h.cover).l < 0.22
+        return all.filter(h => !dim(h)).concat(all.filter(dim))
+    }
     // At this size a black screenshot, a banner or a tall picture shows nothing. One that is not known yet counts.
     function worth(fact) {
         return fact.w === 0 || fact.w > 0 && fact.w >= fact.h * 1.2 && fact.w <= fact.h * 2.6 && !(fact.l < 0.13)

@@ -48,6 +48,9 @@ QtObject {
     readonly property color artPlateHover: Qt.rgba(0.03, 0.02, 0.06, 0.66)
     readonly property color artPlateDown: Qt.rgba(0.03, 0.02, 0.06, 0.76)
     readonly property color artTag: Qt.rgba(0.03, 0.02, 0.06, 0.8)
+    // Said on such a plate, which is dark in both themes.
+    readonly property color onArtPositive: "#2fe07a"
+    readonly property color onArtWarning: "#ffb84d"
     // Behind a picture shown on its own (the screenshot viewer).
     readonly property color viewer: Qt.rgba(0.01, 0.008, 0.02, 0.94)
     // Words on a red button (dangerButton).

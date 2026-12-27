@@ -36,6 +36,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/InstanceReady.h"
+#include "minecraft/WorldBackup.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/Online.h"
@@ -137,6 +138,9 @@ struct Discover::Run {
     QHash<QString, QString> pickedAs;
     QString wished;  // the folder of the world that was chosen for its data packs, if one was
     QString world;   // the one they go into: that, or the one played last
+    // Its data packs change the land of a world, or are meant for a new one: the world is backed up before they go in.
+    bool careful = false;
+    bool backedUp = false;
     bool cancelled = false;
     // It failed while a server was silent, and whether that is the connection is being found out.
     bool doubted = false;
@@ -322,7 +326,7 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     return job;
 }
 
-QObject* Discover::installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon, const QString& from, const QString& world)
+QObject* Discover::installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon, const QString& from, const QString& world, bool careful)
 {
     if (keys.isEmpty() || !m_library->itemFor(instanceId))
         return nullptr;
@@ -345,6 +349,7 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
         run->pickedAs.insert(key, typeOf(key));
     run->from = from;
     run->wished = world;
+    run->careful = careful;
     m_runs.insert(job, run);
     changed();
     pump();
@@ -718,6 +723,7 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
     run->leftOut.clear();
     run->betas.clear();
     run->worldless.clear();
+    run->backedUp = false;
     run->wake.clear();
     run->noLoader = false;
     job->setMissing({});
@@ -1195,6 +1201,50 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
     startFiles(run);
 }
 
+// What a data pack does to the land of a world stays when the pack is taken out, so the world is kept as it was. True
+// when there is nothing to do; else the install goes on from here once it is done.
+bool Discover::backUpFirst(const std::shared_ptr<Run>& run)
+{
+    const auto lasts = [this, &run](const Resolved& part) { return run->kinds.value(part.key) == QLatin1String("datapack") && (run->careful || changesLand(part.key)); };
+    if (run->backedUp || std::none_of(run->parts.cbegin(), run->parts.cend(), lasts))
+        return true;
+    const InstanceItem* item = m_library->itemFor(run->instanceId);
+    auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
+    if (!instance)
+        return true;
+    // Without a world of its own it goes into the folder for all of them.
+    QStringList worlds;
+    for (const Discovery::WorldPacks& world : contentFor(run->instanceId).worlds) {
+        if (run->world.isEmpty() || world.folder == run->world)
+            worlds.append(QDir(instance->worldDir()).filePath(world.folder));
+    }
+    if (worlds.isEmpty())
+        return true;
+    DiscoverJob* job = run->job;
+    job->setStage(tr("Backing up the world"));
+    auto* watcher = new QFutureWatcher<QString>(this);
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, run, job, watcher] {
+        watcher->deleteLater();
+        if (run->cancelled)
+            return;
+        if (const QString why = watcher->result(); !why.isEmpty()) {
+            failJob(job, tr("The world could not be backed up, so nothing was added: %1").arg(why));
+            return;
+        }
+        run->backedUp = true;
+        startFiles(run);
+    });
+    watcher->setFuture(QtConcurrent::run([root = instance->instanceRoot(), worlds] {
+        for (const QString& world : worlds) {
+            QString why;
+            if (!WorldBackup::backupOnce(root, world, QStringLiteral("datapack"), &why))
+                return why.isEmpty() ? world : why;
+        }
+        return QString();
+    }));
+    return false;
+}
+
 void Discover::startFiles(const std::shared_ptr<Run>& run)
 {
     DiscoverJob* job = run->job;
@@ -1226,6 +1276,8 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
         done();
         return;
     }
+    if (!backUpFirst(run))
+        return;
     job->setStage(tr("Downloading"));
     job->setProgress(0.15);
     run->files.reset(new Discovery::FilesTask(steps, run->target.mcVersion, run->target.loader));

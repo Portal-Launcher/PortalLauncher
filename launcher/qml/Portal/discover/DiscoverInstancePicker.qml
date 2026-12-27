@@ -21,6 +21,8 @@ T.Popup {
     property bool straight: false
     // An instance that was picked before its folders were read: which worlds it has is not known yet.
     property string held: ""
+    // It changes the land of a world for good: that is said, and no world stands ready to be taken by a press of Enter.
+    property bool lasting: false
 
     signal picked(string instanceId, string version, string world)
     // There is none yet: one is made with this in it.
@@ -47,8 +49,9 @@ T.Popup {
     }
     function goInside(instanceId) {
         worlds = Discover.worldsOf(instanceId, hit.id, versionId)
+        lasting = Discover.changesLand(hit.id)
         inside = instanceId
-        worldList.currentIndex = worlds.findIndex(w => !w.same)
+        worldList.currentIndex = lasting ? -1 : worlds.findIndex(w => !w.same)
     }
     function show(anchor) {
         const host = picker.parent
@@ -96,7 +99,7 @@ T.Popup {
                 held = instanceId
                 return
             }
-            if (Discover.worldsOf(instanceId, hit.id).length > 1) {
+            if (Discover.worldsOf(instanceId, hit.id).length > (Discover.changesLand(hit.id) ? 0 : 1)) {
                 goInside(instanceId)
                 worldList.forceActiveFocus(Qt.TabFocusReason)
                 return
@@ -129,7 +132,8 @@ T.Popup {
     }
 
     width: 400
-    implicitHeight: inside !== "" ? 74 + Math.min(worlds.length * 40, 320)
+    readonly property real worldsTop: 68 + (lasting ? warned.height + 12 : 0)
+    implicitHeight: inside !== "" ? worldsTop + 6 + Math.min(worlds.length * 40, 320)
         : 118 + (rows.length === 0 ? 250 : shown.length === 0 ? 170 : Math.min(shown.length * 48 + (firstBlocked >= 0 ? 28 : 0), 300))
     padding: 0
     focus: true
@@ -191,11 +195,34 @@ T.Popup {
             text: {
                 if (picker.inside !== "")
                     return qsTr("Which world in %1?").arg((Library.byId(picker.inside) || { name: "" }).name)
+                if (picker.held !== "")
+                    return qsTr("Reading what %1 has").arg((Library.byId(picker.held) || { name: "" }).name)
                 const n = picker.rows.filter(r => r.compatible).length
                 return n === 0 ? qsTr("Doesn't work with any of your instances") : qsTr("Works with %Ln instances", "", n)
             }
             role: "small"
             color: Theme.textDim
+        }
+
+        Spinner {
+            visible: picker.held !== "" && picker.inside === ""
+            running: visible
+            size: 16
+            anchors.right: parent.right
+            anchors.rightMargin: 18
+            y: 26
+        }
+        Label {
+            id: warned
+            objectName: "pickerLasting"
+            visible: picker.inside !== "" && picker.lasting
+            x: 16
+            y: 66
+            width: parent.width - 32
+            wrapMode: Text.WordWrap
+            text: qsTr("This changes the world for good, so a new world is best. Portal makes a backup first.")
+            role: "small"
+            color: Theme.warning
         }
 
         IconButton {
@@ -413,7 +440,7 @@ T.Popup {
             objectName: "pickerWorlds"
             visible: picker.inside !== ""
             x: 6
-            y: 68
+            y: picker.worldsTop
             width: parent.width - 12
             height: parent.height - y - 6
             clip: true

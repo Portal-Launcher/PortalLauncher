@@ -377,6 +377,16 @@ class DiscoverTest : public QObject {
         QCOMPARE(remoteImageUrl(hit.value("icon").toString().mid(17)), QString("https://cdn.modrinth.com/data/AANobbMI/icon.png"));
         QVERIFY(hit.value("updated").toLongLong() > hit.value("created").toLongLong());
         QVERIFY(!parseModrinthSearch("not json", "mod").valid);
+        QVERIFY(!hit.value("land").toBool());
+    }
+
+    // The maker puts only some categories forward, and what a pack does to a world is no less so for that.
+    void aPackThatChangesTheLandIsKnown()
+    {
+        const auto one = [](const char* body) { return parseModrinthSearch(QByteArray("{\"hits\":[") + body + "],\"total_hits\":1}", "datapack").hits.constFirst(); };
+        QVERIFY(one("{\"project_id\":\"AAAAAAAA\",\"title\":\"A\",\"categories\":[\"adventure\",\"worldgen\"],\"display_categories\":[\"adventure\"]}").value("land").toBool());
+        QVERIFY(one("{\"project_id\":\"AAAAAAAA\",\"title\":\"A\",\"categories\":[\"adventure\"],\"additional_categories\":[\"worldgen\"]}").value("land").toBool());
+        QVERIFY(!one("{\"project_id\":\"AAAAAAAA\",\"title\":\"A\",\"categories\":[\"utility\"]}").value("land").toBool());
     }
 
     void curseforgeSearchBecomesHits()

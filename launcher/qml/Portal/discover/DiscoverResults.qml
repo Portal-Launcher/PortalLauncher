@@ -165,7 +165,7 @@ Item {
             } else if (event.key === Qt.Key_Up) {
                 if (currentIndex < across) {
                     currentIndex = -1
-                    host.focusSearch()
+                    host.leaveList()
                 } else {
                     go(currentIndex - across)
                 }

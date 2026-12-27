@@ -31,6 +31,7 @@ struct Entry {
     QStringList loaders;
     QStringList formerTitles;
     QStringList lists;
+    bool land = false;  // a data pack that changes the land of the world it goes into
     qint64 added = 0;
     qint64 checked = 0;
     // When each site ("modrinth", "curseforge") stopped returning it.

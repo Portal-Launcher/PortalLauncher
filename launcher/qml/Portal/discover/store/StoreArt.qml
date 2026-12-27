@@ -38,9 +38,13 @@ Item {
     readonly property var fact: Storefront.looks >= 0 && source !== "" ? Storefront.look(source) : ({ w: 0, h: 0 })
     readonly property bool known: source === "" || fact.w !== 0
     readonly property real shape: fact.h > 0 ? fact.w / fact.h : 0
+    // How much of it the frame would leave: many have a name written across them, and half of that is no name.
+    function staysOf(shape) {
+        return shape > 0 && width > 0 && height > 0 ? Math.min(shape * height / width, width / height / shape) : 1
+    }
     // Filling the frame may enlarge a picture a little and may cut a little off it; more than
     // that and it reads as a mistake.
-    readonly property bool fills: fact.w > 0 && (chosen ? fact.w >= width * 0.5 : fact.w >= width * 0.72 && shape >= 1.25 && shape <= 2.9)
+    readonly property bool fills: fact.w > 0 && (chosen ? fact.w >= width * 0.5 : fact.w >= width * 0.72 && shape >= 1.25 && shape <= 2.9 && staysOf(shape) >= 0.6)
     readonly property bool framed: fact.w > 0 && !fills
     // -1 is a picture that could not be had.
     readonly property bool own: source === "" || fact.w < 0
@@ -76,7 +80,7 @@ Item {
         readonly property real shape: small.h > 0 ? small.w / small.h : 0
 
         anchors.fill: parent
-        active: small.w > 0 && (art.chosen || shape >= 1.25 && shape <= 2.9) && !art.framed && !(filled.item !== null && filled.item.ready && !filled.item.fade)
+        active: small.w > 0 && (art.chosen || shape >= 1.25 && shape <= 2.9 && art.staysOf(shape) >= 0.6) && !art.framed && !(filled.item !== null && filled.item.ready && !filled.item.fade)
         sourceComponent: Cover {
             source: art.cover
             focusAt: art.focusAt
