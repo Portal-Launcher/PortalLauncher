@@ -740,6 +740,14 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <source>Portal closes when these have stopped. Anything unfinished is removed.</source>
         <translation>Portal закроется, когда всё остановится. Незавершённое будет удалено.</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln worlds are still being saved to Google Drive. If you close now, the rest follows the next time you open Portal.</source>
+        <translation>
+            <numerusform>%Ln мир ещё сохраняется на Google Drive. Если закрыть сейчас, остальное сохранится, когда вы снова откроете Portal.</numerusform>
+            <numerusform>%Ln мира ещё сохраняются на Google Drive. Если закрыть сейчас, остальное сохранится, когда вы снова откроете Portal.</numerusform>
+            <numerusform>%Ln миров ещё сохраняются на Google Drive. Если закрыть сейчас, остальное сохранится, когда вы снова откроете Portal.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Closing now will stop this:</source>
         <translation>Если закрыть Portal сейчас, остановится:</translation>
@@ -759,6 +767,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     <message>
         <source>Stop them and quit</source>
         <translation>Остановить и выйти</translation>
+    </message>
+    <message>
+        <source>Close anyway</source>
+        <translation>Всё равно закрыть</translation>
     </message>
 </context>
 <context>
@@ -9352,17 +9364,45 @@ Are you sure?</source>
         <source>Disconnect Google Drive?</source>
         <translation>Отключить Google Drive?</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln worlds aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>%Ln мир есть на этом ПК не полностью</numerusform>
+            <numerusform>%Ln мира есть на этом ПК не полностью</numerusform>
+            <numerusform>%Ln миров есть на этом ПК не полностью</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal hasn&apos;t deleted anything in Google Drive. Get these worlds first, or leave them there.</source>
+        <translation>Portal ничего не удалил с Google Drive. Сначала скачайте эти миры или оставьте их там.</translation>
+    </message>
+    <message>
+        <source>You can leave the copies in Google Drive so friends can still get the latest save, or delete them. Portal checks first that every world is on this PC.</source>
+        <translation>Копии на Google Drive можно оставить, чтобы друзья могли получить последнее сохранение, или удалить. Сначала Portal проверит, что все миры есть на этом ПК.</translation>
+    </message>
     <message>
         <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
         <translation>Ваши миры останутся на этом ПК. Друзья смогут получить их, только пока он включён.</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
         <translation>Google не ответил, поэтому там удалено ещё не всё. Попробуйте снова чуть позже.</translation>
     </message>
     <message>
-        <source>Your worlds stay on this PC. You can leave the copies in Google Drive so friends can still get the latest save, or delete them.</source>
-        <translation>Ваши миры останутся на этом ПК. Копии на Google Drive можно оставить, чтобы друзья могли получить последнее сохранение, или удалить.</translation>
+        <source>Checking your worlds, then deleting the copies. This can take a few minutes.</source>
+        <translation>Проверяем ваши миры, затем удаляем копии. Это может занять несколько минут.</translation>
+    </message>
+    <message>
+        <source>Leave them there and disconnect</source>
+        <translation>Оставить там и отключиться</translation>
+    </message>
+    <message>
+        <source>Get them first</source>
+        <translation>Сначала скачать</translation>
     </message>
     <message>
         <source>Another PC of yours stays connected. To disconnect all of them, remove Portal&apos;s access in your Google account.</source>
@@ -9402,6 +9442,97 @@ Are you sure?</source>
     <message>
         <source>Fit the whole sheet</source>
         <translation>Показать весь лист</translation>
+    </message>
+</context>
+<context>
+    <name>EndedWorldRow</name>
+    <message>
+        <source>A complete copy of this world is still on this PC.</source>
+        <translation>Полная копия этого мира всё ещё есть на этом ПК.</translation>
+    </message>
+    <message>
+        <source>Getting it back. %1 left.</source>
+        <translation>Возвращаем. Осталось: %1.</translation>
+    </message>
+    <message>
+        <source>Getting it back</source>
+        <translation>Возвращаем</translation>
+    </message>
+    <message>
+        <source>Still in Google Drive. It&apos;s deleted when %1 is connected again.</source>
+        <translation>Пока ещё на Google Drive. Удалится, когда снова подключится %1.</translation>
+    </message>
+    <message>
+        <source>You have the save from %1. The newer ones are gone. In Google Drive until %2, %3</source>
+        <translation>У вас есть сохранение за %1. Более новых больше нет. На Google Drive до %2, %3</translation>
+    </message>
+    <message>
+        <source>In Google Drive until %1, %2</source>
+        <translation>На Google Drive до %1, %2</translation>
+    </message>
+    <message>
+        <source>It stays in Google Drive until you have it back.</source>
+        <translation>Он останется на Google Drive, пока вы его не вернёте.</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1.</source>
+        <translation>На Google Drive есть и сохранение за %1.</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save.</source>
+        <translation>На Google Drive есть и более старое сохранение.</translation>
+    </message>
+    <message>
+        <source>You have the save from %1.</source>
+        <translation>У вас есть сохранение за %1.</translation>
+    </message>
+    <message>
+        <source>You have an older save of it.</source>
+        <translation>У вас есть более старое сохранение.</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>Вернуть предыдущее сохранение</translation>
+    </message>
+    <message>
+        <source>Get the save of %1 from before the newest one</source>
+        <translation>Вернуть предпоследнее сохранение мира «%1»</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Get it back</source>
+        <translation>Вернуть</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>Убрать из этого списка</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back</source>
+        <translation>Прекратить возврат «%1»</translation>
+    </message>
+    <message>
+        <source>Get %1 back</source>
+        <translation>Вернуть «%1»</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this list</source>
+        <translation>Убрать «%1» из этого списка</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>Удалить сейчас</translation>
+    </message>
+    <message>
+        <source>Delete %1 from Google Drive now</source>
+        <translation>Удалить «%1» с Google Drive сейчас</translation>
+    </message>
+    <message>
+        <source>Delete %1 now</source>
+        <translation>Удалить «%1» сейчас</translation>
     </message>
 </context>
 <context>
@@ -13167,6 +13298,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>People who open it have to sign in, and only see what your profile shows them.</source>
         <translation>Чтобы открыть её, нужно войти, и видно будет только то, что показывает ваш профиль.</translation>
+    </message>
+    <message>
+        <source>No longer shared</source>
+        <translation>Больше не общие</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -37134,6 +37269,10 @@ Are you sure?</source>
         <translation>Загружаем «%1» на ваш Google Drive</translation>
     </message>
     <message>
+        <source>Getting %1 back from Google Drive</source>
+        <translation>Возвращаем «%1» с Google Drive</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. Share a world from the pack itself.</source>
         <translation>Этот экземпляр — тестовая версия сборки. Поделитесь миром из самой сборки.</translation>
     </message>
@@ -37164,6 +37303,34 @@ Are you sure?</source>
     <message>
         <source>Your session in %1 was saved as a separate world</source>
         <translation>Ваш сеанс в «%1» сохранён как отдельный мир</translation>
+    </message>
+    <message>
+        <source>%1 is one of your own worlds now</source>
+        <translation>«%1» теперь ваш собственный мир</translation>
+    </message>
+    <message>
+        <source>%1 is back on this PC</source>
+        <translation>«%1» снова на этом ПК</translation>
+    </message>
+    <message>
+        <source>An older save of %1 is back on this PC</source>
+        <translation>Более старое сохранение мира «%1» снова на этом ПК</translation>
+    </message>
+    <message>
+        <source>It&apos;s the save from %1. Google Drive doesn&apos;t have the newer ones any more.</source>
+        <translation>Это сохранение за %1. Более новых на Google Drive больше нет.</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t have the newer ones any more.</source>
+        <translation>Более новых сохранений на Google Drive больше нет.</translation>
+    </message>
+    <message>
+        <source>It&apos;s the save from %1. The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>Это сохранение за %1. Самое новое прочитать не удалось, Portal продолжает попытки.</translation>
+    </message>
+    <message>
+        <source>The newest one couldn&apos;t be read, and Portal keeps trying.</source>
+        <translation>Самое новое сохранение прочитать не удалось, Portal продолжает попытки.</translation>
     </message>
     <message>
         <source>You have everything from %1&apos;s session.</source>
@@ -37419,6 +37586,21 @@ Are you sure?</source>
     <message>
         <source>Could not stop sharing %1</source>
         <translation>Не удалось закрыть общий доступ к «%1»</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ShutdownWait</name>
+    <message>
+        <source>Saving your world to Google Drive</source>
+        <translation>Сохраняем ваш мир на Google Drive</translation>
+    </message>
+    <message numerus="yes">
+        <source>Saving %n worlds to Google Drive</source>
+        <translation>
+            <numerusform>Сохраняем %n мир на Google Drive</numerusform>
+            <numerusform>Сохраняем %n мира на Google Drive</numerusform>
+            <numerusform>Сохраняем %n миров на Google Drive</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -39772,6 +39954,34 @@ Are you sure?</source>
     <message>
         <source>The latest save of this world couldn&apos;t be written to the drive.</source>
         <translation>Не удалось записать на диск последнее сохранение этого мира.</translation>
+    </message>
+    <message>
+        <source>This world isn&apos;t in Google Drive any more.</source>
+        <translation>Этого мира больше нет на Google Drive.</translation>
+    </message>
+    <message>
+        <source>The world couldn&apos;t be written to the drive.</source>
+        <translation>Не удалось записать мир на диск.</translation>
+    </message>
+    <message>
+        <source>Another Portal on this PC is already getting this world.</source>
+        <translation>Другой Portal на этом ПК уже возвращает этот мир.</translation>
+    </message>
+    <message>
+        <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>Не удалось прочитать самое новое сохранение. Portal продолжает попытки.</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
+        <translation>Google Drive больше не отдаёт этот мир по ссылке. Подключите %1, чтобы Portal мог поискать его там.</translation>
+    </message>
+    <message>
+        <source>The copy in Google Drive couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>Не удалось прочитать копию на Google Drive. Portal продолжает попытки.</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t enough space on this drive for it. Free up %1 more.</source>
+        <translation>На этом диске не хватает места. Освободите ещё %1.</translation>
     </message>
     <message>
         <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
@@ -47457,6 +47667,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>SettingsEndedWorldsRow</name>
+    <message>
+        <source>When a shared world ends, your copy stays in Google Drive for 30 days.</source>
+        <translation>Когда мир перестаёт быть общим, ваша копия остаётся на Google Drive 30 дней.</translation>
+    </message>
+</context>
+<context>
     <name>SettingsFilterHeader</name>
     <message numerus="yes">
         <source>%Ln settings match &quot;%1&quot;</source>
@@ -50772,6 +50989,14 @@ Are you sure?</source>
     <message>
         <source>play while the host is offline; disconnect google drive; where are shared worlds kept</source>
         <translation>играть, пока хост не в сети; отключить google drive; где хранятся общие миры; play while the host is offline; disconnect google drive</translation>
+    </message>
+    <message>
+        <source>Worlds you can get back</source>
+        <translation>Миры, которые можно вернуть</translation>
+    </message>
+    <message>
+        <source>get a shared world back; delete a world from google drive</source>
+        <translation>вернуть общий мир; удалить мир с google drive</translation>
     </message>
     <message>
         <source>%1 added as an offline account</source>
@@ -54978,6 +55203,10 @@ Are you sure?</source>
         <translation>Он останется на вашем ПК как ваш собственный мир. У друзей, которые могут открывать этот мир, останется их копия, и Portal не может удалить её с их ПК.</translation>
     </message>
     <message>
+        <source>Your copy in Google Drive stays for 30 days.</source>
+        <translation>Ваша копия на Google Drive останется на 30 дней.</translation>
+    </message>
+    <message>
         <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
         <translation>Остальные продолжат играть без вас. Свою копию можно оставить как отдельный мир или удалить.</translation>
     </message>
@@ -55263,6 +55492,18 @@ Are you sure?</source>
         <translation>Выберите экземпляр для «%1»</translation>
     </message>
     <message>
+        <source>You don&apos;t have an instance yet. Create one, then get this world back.</source>
+        <translation>У вас пока нет экземпляров. Создайте один, а затем верните этот мир.</translation>
+    </message>
+    <message>
+        <source>It ran %1. It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
+        <translation>Там был %1. Мир добавится там к вашим собственным, и ничего из имеющегося не заменится.</translation>
+    </message>
+    <message>
+        <source>It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
+        <translation>Мир добавится там к вашим собственным, и ничего из имеющегося не заменится.</translation>
+    </message>
+    <message>
         <source>It runs %1. The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
         <translation>Там %1. Мир добавится в выбранный вами экземпляр. Если моды не совпадают, Portal создаст отдельный экземпляр с нужными.</translation>
     </message>
@@ -55287,8 +55528,16 @@ Are you sure?</source>
         <translation>Играть здесь</translation>
     </message>
     <message>
+        <source>Put it here</source>
+        <translation>Поместить сюда</translation>
+    </message>
+    <message>
         <source>Play it in %1</source>
         <translation>Играть в «%1»</translation>
+    </message>
+    <message>
+        <source>Put it in %1</source>
+        <translation>Поместить в «%1»</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -55301,6 +55550,90 @@ Are you sure?</source>
 </context>
 <context>
     <name>SharedWorldSheets</name>
+    <message>
+        <source>Delete the last copy in Google Drive?</source>
+        <translation>Удалить последнюю копию на Google Drive?</translation>
+    </message>
+    <message>
+        <source>The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC, and Portal can&apos;t get it back again.</source>
+        <translation>Самых новых сохранений мира «%1» уже нет. Если удалить и это, сохранение за %2 останется только на этом ПК, и Portal не сможет вернуть его снова.</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>Удалить сейчас</translation>
+    </message>
+    <message>
+        <source>Delete the copy in Google Drive for good?</source>
+        <translation>Удалить копию на Google Drive навсегда?</translation>
+    </message>
+    <message>
+        <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
+        <translation>После этого Portal не сможет вернуть «%1». Миры на этом ПК останутся как есть.</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive first</source>
+        <translation>Сначала подключите Google Drive</translation>
+    </message>
+    <message>
+        <source>%1 is stored in the Google Drive of %2. Portal can only delete it while that account is connected.</source>
+        <translation>«%1» хранится на Google Drive аккаунта %2. Portal может удалить его, только пока этот аккаунт подключён.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Подключить</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>Остановить и удалить</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>Прекратить возврат «%1»?</translation>
+    </message>
+    <message>
+        <source>Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.</source>
+        <translation>На Google Drive есть и сохранение за %1. Оба останутся там до %2, и до этого дня их можно вернуть.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both saves stay there until %1, and you can get them back until then.</source>
+        <translation>На Google Drive есть и более старое сохранение. Оба останутся там до %1, и до этого дня их можно вернуть.</translation>
+    </message>
+    <message>
+        <source>Delete the newest save?</source>
+        <translation>Удалить самое новое сохранение?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>Самое новое сохранение мира «%1» есть только на этом ПК, и после удаления Portal не сможет его вернуть. Сохранение за %2 останется на Google Drive до %3, и до этого дня его можно вернуть.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>Самое новое сохранение мира «%1» есть только на этом ПК, и после удаления Portal не сможет его вернуть. Более старое сохранение останется на Google Drive до %2, и до этого дня его можно вернуть.</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>Удалить все сохранения мира «%1»?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Самое новое сохранение мира «%1» есть только на этом ПК. Оно удалится вместе с сохранением за %2 на Google Drive, и после этого Portal не сможет вернуть мир.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Самое новое сохранение мира «%1» есть только на этом ПК. Оно удалится вместе с более старым сохранением на Google Drive, и после этого Portal не сможет вернуть мир.</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>Удалить единственную копию?</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>Это единственная полная копия мира «%1», и она на этом ПК. Если её удалить, Portal не сможет вернуть мир.</translation>
+    </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>Не получилось</translation>
@@ -57482,10 +57815,6 @@ Are you sure?</source>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
-    <message>
-        <source>In the game</source>
-        <translation>В игре</translation>
-    </message>
     <message>
         <source>Mined</source>
         <translation>Добыто</translation>

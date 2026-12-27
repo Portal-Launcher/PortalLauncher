@@ -84,7 +84,9 @@ struct Kept {
 // Reads the list of a save; its files are looked at by verify().
 std::expected<Kept, QString> openSave(const QString& folder);
 // All of them in this folder, newest first. What was never finished is not one.
-QList<Kept> savesIn(const QString& saves);
+// `closed` gets the numbers of those whose list can't be read right now, by their names. A virus scanner can hold it for a
+// moment, so whoever removes something or takes an older one has to look at that.
+QList<Kept> savesIn(const QString& saves, QList<int>* closed = nullptr);
 // Reads every piece back from the drive. Empty when it is all there, else what is wrong.
 QString verify(const Kept& save, const Watch& watch = {});
 
@@ -105,6 +107,26 @@ std::expected<Made, QString> makeSave(const QString& world, const QString& saves
 // What is wrong with a world, in words. `before` is the save it came from: what was in it cannot simply be gone. `only`
 // are the files that changed; nothing means all.
 QStringList damageOf(const QString& world, const std::optional<Kept>& before, const std::optional<QStringList>& only, bool thorough, const Watch& watch = {});
+
+// ---- a world of the player's own that was made from a save
+
+// Lies in the world's own folder and says which save it was made from, so that another world of the same name isn't taken
+// for it. It never travels.
+struct OwnNote {
+    QString world;
+    int number = 0;
+    QByteArray mark;
+    QString asked;      // a word of whoever asked for it, to know it again after a power cut
+    qint64 at = 0;      // when the save was played last, in ms
+    QStringList files;  // what a game never takes away: land, players and the level itself
+};
+// When the level was last written in it, 0 when that isn't known.
+qint64 playedAt(const Kept& save);
+bool writeOwnNote(const QString& folder, const Kept& save, const QString& asked);
+std::optional<OwnNote> readOwnNote(const QString& folder);
+// It was made from exactly this save, nothing that has to be there is missing, and all of it can be read. What was built in
+// it since doesn't matter.
+bool isWholeOwn(const QString& folder, const QString& world, const QByteArray& mark, const Watch& watch = {});
 
 // ---- a save that comes from another PC, in pieces
 

@@ -661,6 +661,33 @@ class WorldKeepTest : public QObject {
         // It is written into by the game from now on, and the save must not hear of it.
         put(*own + "/region/r.1.0.mca", "changed");
         QCOMPARE(verify(*kept.save(line.last())), QString());
+
+        // It can be told apart from every other world, and it is seen when something of it is missing.
+        const Kept last = *kept.save(line.last());
+        const QString world = last.list.world;
+        const auto mine = kept.asOwnWorld(last, "Skyhold again", {}, "once");
+        QVERIFY(mine);
+        const auto note = readOwnNote(*mine);
+        QVERIFY(note);
+        QCOMPARE(note->asked, QStringLiteral("once"));
+        QCOMPARE(note->number, last.list.number);
+        QVERIFY(note->files.contains("region/r.1.0.mca"));
+        QVERIFY(isWholeOwn(*mine, world, last.mark));
+        QVERIFY(!isWholeOwn(*mine, world, QByteArray(32, 'x')));
+        QVERIFY(!isWholeOwn(*mine, "another", last.mark));
+        const QString fresh = QFileInfo(*mine).path() + "/Fresh";
+        put(fresh + "/level.dat", get(*mine + "/level.dat"));
+        QVERIFY(!isWholeOwn(fresh, world, last.mark));
+        // It stays here when that world is shared itself one day.
+        SaveList about;
+        about.world = world;
+        about.number = 1;
+        QTemporaryDir other;
+        const auto made = makeSave(*mine, other.path() + "/saves", about, std::nullopt, false);
+        QVERIFY(made);
+        QVERIFY(std::none_of(made->save.list.files.cbegin(), made->save.list.files.cend(), [](const SavedFile& one) { return one.path.contains("portal-world"); }));
+        QVERIFY(QFile::remove(*mine + "/region/r.1.0.mca"));
+        QVERIFY(!isWholeOwn(*mine, world, last.mark));
     }
 
     void theOldHostKeepsTheirThings()

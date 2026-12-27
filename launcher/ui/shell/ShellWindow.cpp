@@ -4,12 +4,14 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QJSEngine>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QSessionManager>
 #include <QTimer>
 #include <QUrl>
 
@@ -40,6 +42,7 @@
 #include "WardrobeBackend.h"
 #include "SyncBackend.h"
 #include "Gamepad.h"
+#include "ShutdownWait.h"
 #include "WindowFrame.h"
 #include "WindowPlace.h"
 #include "HomeFeed.h"
@@ -51,6 +54,8 @@
 #include "LibraryJobs.h"
 #include "PlayWayIn.h"
 #include "ShellPalette.h"
+#include "portalaccount/Keeper.h"
+#include "portalaccount/Service.h"
 #include "settings/SettingsObject.h"
 #include "SettingsJavaGet.h"
 #include "PortalUpdate.h"
@@ -343,6 +348,7 @@ bool Window::load()
         QMetaObject::invokeMethod(m_window, "tintFrame");
     }
 #endif
+    waitForUploads();
     connect(m_window, &QQuickWindow::closing, this, [this] {
         // The window asks first while something on the activity list is not finished (AppWindow's
         // onClosing turns this close down by the same rule), and closes for good once it is.
@@ -381,6 +387,23 @@ bool Window::load()
         },
         Qt::DirectConnection);
     return true;
+}
+
+// The newest save of a shared world gets to Google Drive before the PC turns off, as far as the system lets it.
+void Window::waitForUploads()
+{
+    if (m_driver || !PortalAccount::Service::available())
+        return;
+    m_shutdown = new ShutdownWait(ShutdownPort::make(m_window), this);
+    PortalAccount::Keeper* keeper = PortalAccount::Keeper::get();
+    connect(keeper, &PortalAccount::Keeper::changed, m_shutdown, [this, keeper] { m_shutdown->setUploading(keeper->uploading()); });
+    // The updater listens to the same and goes on hearing it: nothing is installed while the PC turns off.
+    connect(qGuiApp, &QGuiApplication::commitDataRequest, m_shutdown, [this](QSessionManager& session) {
+        if (!m_shutdown->mayEnd())
+            session.cancel();
+    });
+    // Windows waits for Portal alone by then. exit() and not quit(), which would ask about other work once more.
+    connect(m_shutdown, &ShutdownWait::done, qApp, [] { QCoreApplication::exit(0); }, Qt::QueuedConnection);
 }
 
 WardrobeBackend* Window::wardrobe()

@@ -131,6 +131,10 @@ Window {
             property int tick: 0
             readonly property var titles: tick >= 0 && Activity.count >= 0 && Activity.busy >= 0 ? Activity.busyTitles() : []
 
+            // Nothing but worlds on their way to Google Drive: that goes on the next time, so nothing is lost by closing.
+            readonly property var uploading: SharedWorlds.drive.uploading || []
+            readonly property bool onlyUploads: titles.length > 0 && titles.length === uploading.length
+
             // What says how long it takes counts down.
             Timer {
                 interval: 1000
@@ -143,6 +147,7 @@ Window {
             title: quitting ? qsTr("Stopping") : waiting ? qsTr("Closing when it's done") : qsTr("Still working")
             subtitle: waiting ? qsTr("Portal closes when this is done:")
                     : quitting ? qsTr("Portal closes when these have stopped. Anything unfinished is removed.")
+                    : onlyUploads ? qsTr("%Ln worlds are still being saved to Google Drive. If you close now, the rest follows the next time you open Portal.", "", titles.length)
                                : Format.count(titles.length, qsTr("Closing now will stop this:"), qsTr("Closing now will stop these:"))
             dismissable: !quitting
             onClosed: {
@@ -183,11 +188,15 @@ Window {
                 },
                 Button {
                     objectName: "leaveStop"
-                    variant: "danger"
-                    text: qsTr("Stop them and quit")
+                    variant: ask.onlyUploads ? "secondary" : "danger"
+                    text: ask.onlyUploads ? qsTr("Close anyway") : qsTr("Stop them and quit")
                     busy: ask.quitting
                     enabled: !ask.quitting
                     onClicked: {
+                        if (ask.onlyUploads) {
+                            Qt.callLater(window.leaveNow)
+                            return
+                        }
                         ask.quitting = true
                         Activity.stopAll()
                         if (Activity.busy === 0) {

@@ -74,6 +74,8 @@ class FakeService {
     // Questions that never arrive.
     QStringList unheard;
     QStringList asked;
+    // What the launcher that asked last said it can do.
+    QJsonArray can;
     int nextLine = 1;
 
     bool connected(const QString& account, const QString& device) const
@@ -145,6 +147,7 @@ class FakeService {
         Line* line = lineOf(host);
         if (t == "keep.list") {
             line->device = m["device"].toString();
+            can = m["can"].toArray();
             QJsonArray all;
             for (const auto& [id, w] : worlds) {
                 if (w.owner == me || w.people.contains(me))
@@ -315,8 +318,10 @@ class Host : public KeeperHost {
     Host(FakeService* service, const QString& account, const QString& root, const FakeGoogle* google = nullptr, bool connected = false)
         : m_service(service), m_account(account), m_root(root)
     {
+        if (connected)
+            m_kept = FakeGoogle::connectedAs(nameOf(m_account));
         if (google)
-            m_drive = new GoogleDrive(&m_network, google->project(), { [this, connected] { return connected ? FakeGoogle::connectedAs(nameOf(m_account)) : QByteArray(); }, [](const QByteArray&) {} }, this);
+            m_drive = new GoogleDrive(&m_network, google->project(), { [this] { return m_kept; }, [this](const QByteArray& bytes) { m_kept = bytes; } }, this);
     }
     GoogleDrive* drive() const override { return m_drive; }
     QString account() const override { return m_account; }
@@ -374,6 +379,12 @@ class Host : public KeeperHost {
             m_service->hungUp(this);
         emit lineChanged();
     }
+    // They connected this one instead.
+    void connectAs(const QString& name)
+    {
+        m_kept = FakeGoogle::connectedAs(name);
+        m_drive->reload();
+    }
     bool running = false;
     // What the service says it has.
     bool has = true;
@@ -389,6 +400,7 @@ class Host : public KeeperHost {
     bool m_online = false;
     QNetworkAccessManager m_network;
     GoogleDrive* m_drive = nullptr;
+    QByteArray m_kept;
 };
 
 struct Pc {
@@ -1132,6 +1144,977 @@ class KeeperTest : public QObject {
         QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
         QTest::qWait(1000);
         QCOMPARE(google.files.size(), before);
+    }
+
+    // Ann stops sharing Skyhold. It is a world of her own again, and what lay in the Drive still does.
+    QString endedByAnn(FakeService& service, Pc& ann, const QByteArray& evening = {})
+    {
+        const QString id = shared(service, ann, {});
+        if (id.isEmpty() || !QTest::qWaitFor([&] { return !service.worlds[id].places.isEmpty(); }, kWait))
+            return {};
+        if (!evening.isEmpty()) {
+            plays(service, ann, id, evening);
+            const QString mark = service.worlds[id].saves.constLast().mark;
+            const auto placed = [&] { return std::any_of(service.worlds[id].places.cbegin(), service.worlds[id].places.cend(), [&](const auto& one) { return std::get<1>(one) == mark; }); };
+            if (QTest::currentTestFailed() || !QTest::qWaitFor(placed, kWait))
+                return {};
+        }
+        if (!QTest::qWaitFor([&] { return !ann.keeper->working(); }, kWait))
+            return {};
+        ann.keeper->end(id, {});
+        // Once it is a world of her own. Taken away before that, it would only appear afterwards.
+        if (!QTest::qWaitFor([&] { return ann.told("kept") && !ann.keeper->world(id) && ann.keeper->resting().size() == 1; }, kWait))
+            return {};
+        return id;
+    }
+    void whatEndedComesBack()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        QVERIFY(!id.isEmpty());
+        QCOMPARE(service.can, QJsonArray{ "rest" });
+        Keeper::Rest rest = ann.keeper->resting().constFirst();
+        QCOMPARE(rest.name, QStringLiteral("Skyhold"));
+        QCOMPARE(rest.instanceId, QStringLiteral("pack"));
+        QVERIFY(rest.connected);
+        const qint64 day = 24LL * 60 * 60 * 1000;
+        QVERIFY(rest.until > QDateTime::currentMSecsSinceEpoch() + 29 * day);
+        // She deletes her world by mistake, closes Portal, and the Drive is disconnected by the time she misses it.
+        ann.cut();
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        ann.connected = false;
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->resting().size(), 1, kWait);
+        QVERIFY(!ann.keeper->resting().constFirst().connected);
+        QString said = "waiting";
+        ann.keeper->getBack(id, "nowhere", [&](const QString& problem) { said = problem; });
+        QVERIFY(!said.isEmpty());
+        ann.keeper->getBack(id, "pack", [&](const QString& problem) { said = problem; });
+        QCOMPARE(said, QString());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+        // It still lies there until its day.
+        rest = ann.keeper->resting().constFirst();
+        QVERIFY(!rest.getting && !rest.wanted && rest.problem.isEmpty());
+        QCOMPARE(rest.olderAt, qint64(0));
+    }
+
+    void nothingIsWrittenOver()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann);
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(ann.worlds() + "/Skyhold/data/built.txt"), kWait);
+        put(ann.worlds() + "/Skyhold/data/built.txt", "a hut\nand a castle since\n");
+        for (int i = 2; i <= 3; i++) {
+            ann.news->clear();
+            ann.keeper->getBack(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+            QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+            // Beside it, with the day it is from, and the next one beside both.
+            QCOMPARE(QDir(ann.worlds()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), i);
+        }
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\nand a castle since\n"));
+        QCOMPARE(worldsWith(ann, "and a castle since"), 1);
+    }
+
+    // Google stops answering, Portal is closed, and it goes on by itself the next time.
+    void theWayBackIsCut()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann);
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        google.down = true;
+        ann.keeper->getBack(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QVERIFY(ann.keeper->resting().constFirst().getting);
+        ann.cut();
+        QVERIFY(QDir(ann.worlds()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
+        google.down = false;
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+        // Stopped on purpose, nothing of it stays and nothing begins again.
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        google.down = true;
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        ann.keeper->stopBack(id);
+        google.down = false;
+        QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"), kWait);
+        ann.cut();
+        ann.start();
+        QTest::qWait(1500);
+        QVERIFY(!QFileInfo::exists(ann.worlds() + "/Skyhold"));
+        QCOMPARE(ann.keeper->resting().size(), 1);
+        // And stopped in the last moment before Portal closes.
+        google.down = true;
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QVERIFY(QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+        ann.keeper->stopBack(id);
+        ann.cut();
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+        google.down = false;
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->resting().size(), 1, kWait);
+        QTest::qWait(1000);
+        QVERIFY(!ann.keeper->resting().constFirst().wanted);
+        QVERIFY(!QFileInfo::exists(ann.worlds() + "/Skyhold"));
+    }
+
+    // Its day comes while they wait for it: nothing is deleted before they have it.
+    void whatIsAskedForOutlastsItsDay()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        google.noBytes = true;
+        ann.keeper->getBack(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QVERIFY(ann.keeper->resting().constFirst().wanted);
+        ann.cut();
+        google.now = QDateTime::currentMSecsSinceEpoch() + 40 * 24LL * 60 * 60 * 1000;
+        google.asked.clear();
+        const size_t before = google.files.size();
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(google.asked.contains("GET /drive/v3/files"), kWait);
+        QTest::qWait(1500);
+        QCOMPARE(google.files.size(), before);
+        QVERIFY(ann.keeper->resting().constFirst().wanted);
+        ann.cut();
+        google.noBytes = false;
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+        // Now that they have it, its day counts again.
+        QTRY_VERIFY_WITH_TIMEOUT(google.of("Ann", "pack").isEmpty() && ann.keeper->resting().isEmpty(), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+    }
+
+    // It is all here, only not among the worlds yet, as the drive took nothing more. Then the Drive is emptied.
+    void theOnlyCopyIsHalfwayHere()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds()).removeRecursively());
+        put(ann.worlds(), "no folder");
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        const QString home = ann.dir.path() + "/pack/shared-worlds/back-" + id;
+        QVERIFY(!QDir(home + "/saves").entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
+        google.files.clear();
+        ann.cut();
+        ann.start();
+        // Nothing of it lies in Google Drive, and the row and the copy stay.
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->resting().size() == 1 && !ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QTest::qWait(1000);
+        QVERIFY(ann.keeper->resting().constFirst().getting);
+        QVERIFY(QFileInfo::exists(home));
+        ann.cut();
+        QVERIFY(QFile::remove(ann.worlds()));
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->resting().isEmpty(), kWait);
+    }
+
+    // The place it is fetched to can't be written to. It is said, and it goes on once it can.
+    void noRoomToFetchItTo()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann);
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        const QString place = ann.dir.path() + "/pack/shared-worlds";
+        QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(place), kWait);
+        put(place, "no folder");
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QVERIFY(ann.keeper->resting().constFirst().wanted);
+        QVERIFY(google.of("Ann", "cover").size() > 0);
+        ann.cut();
+        QVERIFY(QFile::remove(place));
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+    }
+
+    // What came is damaged, though it is there: the evening before isn't taken for it.
+    void aDamagedCopyIsNotGone()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        auto covers = google.of("Ann", "cover");
+        QCOMPARE(covers.size(), 2);
+        const QString newest = covers.at(covers.at(0).order > covers.at(1).order ? 0 : 1).id;
+        const QByteArray was = google.files[newest].bytes;
+        google.files[newest].bytes[was.size() / 2] = static_cast<char>(was.at(was.size() / 2) ^ 1);
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QTest::qWait(1000);
+        QVERIFY(ann.keeper->resting().constFirst().getting);
+        QVERIFY(!ann.told("older") && !ann.told("back"));
+        QVERIFY(!QFileInfo::exists(ann.worlds() + "/Skyhold"));
+        ann.cut();
+        google.files[newest].bytes = was;
+        // Nobody gets it by its link any more. Her own account opens it.
+        for (auto& [name, file] : google.files)
+            file.shared = false;
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+    }
+
+    // The same instances and the same notes in two launchers. One gets it, and the other sees that it is there.
+    void twoLaunchersGetTheSameWorld()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        google.noBytes = true;
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        ann.cut();
+        google.noBytes = false;
+        QDir data(ann.dir.path() + "/data");
+        QVERIFY(QDir().mkpath(ann.dir.path() + "/data2"));
+        const QStringList notes = data.entryList(QDir::Files);
+        for (const QString& one : notes)
+            QVERIFY(QFile::copy(data.filePath(one), ann.dir.path() + "/data2/" + one));
+        Host other(&service, kAnn, ann.dir.path(), &google, true);
+        other.data = "data2";
+        Keeper second(&other);
+        QSignalSpy news(&second, &Keeper::news);
+        ann.start();
+        const auto there = [&] { return std::any_of(news.cbegin(), news.cend(), [](const QList<QVariant>& one) { return one.first().toString() == "back"; }); };
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back") && there(), 2 * kWait);
+        QCOMPARE(QDir(ann.worlds()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 1);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+    }
+
+    // Somebody tidied their Drive. The save before it is better than nothing, and without any it says so.
+    void theNewestIsNotThereAnyMore()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        auto covers = google.of("Ann", "cover");
+        QCOMPARE(covers.size(), 2);
+        std::sort(covers.begin(), covers.end(), [](const FakeGoogle::File& a, const FakeGoogle::File& b) { return a.order > b.order; });
+        google.files.erase(covers.first().id);
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        // It isn't called the world itself, and it stays on the row from when it is.
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("older"), kWait);
+        QVERIFY(!ann.told("back"));
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+        QVERIFY(ann.keeper->olderFrom(id) > 0);
+        QCOMPARE(ann.keeper->resting().constFirst().olderAt, ann.keeper->olderFrom(id));
+        google.files.erase(covers.last().id);
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QVERIFY(!ann.keeper->resting().constFirst().getting);
+        QVERIFY(ann.keeper->resting().constFirst().empty);
+        // It can be taken off the list, also without that account.
+        ann.cut();
+        ann.connected = false;
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->resting().size() == 1 && ann.keeper->resting().constFirst().empty, kWait);
+        ann.keeper->stopBack(id);
+        QVERIFY(ann.keeper->resting().isEmpty());
+        ann.cut();
+        ann.start();
+        QTest::qWait(1000);
+        QVERIFY(ann.keeper->resting().isEmpty());
+    }
+
+   private:
+    // The newest save in her Drive.
+    static QString newestCover(const FakeGoogle& google)
+    {
+        const auto covers = google.of("Ann", "cover");
+        const auto it = std::max_element(covers.cbegin(), covers.cend(), [](const FakeGoogle::File& a, const FakeGoogle::File& b) { return a.order < b.order; });
+        return it == covers.cend() ? QString() : it->id;
+    }
+    // Portal noticed that these are gone: each was asked for with the sign-in and by its link.
+    static void noticed(const FakeGoogle& google, const QStringList& ids)
+    {
+        QVERIFY(!ids.isEmpty());
+        for (const QString& id : ids) {
+            const QString line = "GET /drive/v3/files/" + id;
+            QTRY_VERIFY_WITH_TIMEOUT(google.asked.count(line) >= 2, kWait);
+        }
+        QTest::qWait(500);
+    }
+    static void bend(QByteArray& bytes) { bytes[bytes.size() / 2] = static_cast<char>(bytes.at(bytes.size() / 2) ^ 1); }
+    // Asks for it once more and waits for how that goes.
+    static void tries(Pc& ann, const QString& id)
+    {
+        ann.keeper->getBack(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+    }
+
+    // All of it is in Portal's own folder in the instance, only not among the worlds yet.
+    QString halfwayHere(FakeService& service, Pc& ann)
+    {
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        if (id.isEmpty() || !QDir(ann.worlds()).removeRecursively())
+            return {};
+        put(ann.worlds(), "no folder");
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        if (!QTest::qWaitFor([&] { return !ann.keeper->resting().constFirst().problem.isEmpty(); }, kWait))
+            return {};
+        ann.cut();
+        return QFile::remove(ann.worlds()) ? id : QString();
+    }
+    static QString homeOf(const Pc& ann, const QString& id) { return ann.dir.path() + "/pack/shared-worlds/back-" + id; }
+    // Something of what lies in there is damaged.
+    static void damage(const QString& home)
+    {
+        QDirIterator it(home + "/saves", { "built.txt" }, QDir::Files, QDirIterator::Subdirectories);
+        QVERIFY(it.hasNext());
+        const QString path = it.next();
+        QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);
+        put(path, QByteArray(get(path).size(), 'x'));
+    }
+    // The list of the only save in there says something else for a while, as if another program held it. Gives what it said.
+    static QByteArray writeList(const QString& home, const QByteArray& bytes)
+    {
+        QDirIterator it(home + "/saves", { "list" }, QDir::Files, QDirIterator::Subdirectories);
+        if (!it.hasNext())
+            return {};
+        const QString path = it.next();
+        const QByteArray was = get(path);
+        QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);
+        put(path, bytes);
+        return was;
+    }
+    static qsizetype savesOf(const QString& home) { return QDir(home + "/saves").entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(); }
+
+   private slots:
+    // The newest is damaged for good. After three tries the one before it is offered. It comes beside it, and nothing goes.
+    void theSaveBeforeIsOffered()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        const QString newest = newestCover(google);
+        const QByteArray was = google.files[newest].bytes;
+        bend(google.files[newest].bytes);
+        const size_t files = google.files.size();
+        for (int i = 0; i < 3; i++) {
+            QVERIFY(!ann.keeper->resting().constFirst().offered);
+            tries(ann, id);
+            QVERIFY(!QTest::currentTestFailed());
+        }
+        Keeper::Rest rest = ann.keeper->resting().constFirst();
+        QVERIFY(rest.offered && rest.getting && rest.wanted);
+        QVERIFY(rest.before > 0);
+        QCOMPARE(rest.have, qint64(0));
+        QVERIFY(!ann.told("older") && !ann.told("before"));
+        ann.keeper->getBefore(id);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("before"), kWait);
+        QVERIFY(!ann.told("older") && !ann.told("back"));
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+        QCOMPARE(ann.keeper->olderFrom(id), rest.before);
+        // The newest is still wanted, and its day takes nothing away.
+        rest = ann.keeper->resting().constFirst();
+        QVERIFY(rest.wanted && rest.getting && !rest.offered);
+        QCOMPARE(rest.have, ann.keeper->olderFrom(id));
+        QCOMPARE(google.files.size(), files);
+        ann.cut();
+        google.now = QDateTime::currentMSecsSinceEpoch() + 40 * 24LL * 60 * 60 * 1000;
+        google.asked.clear();
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(google.asked.contains("GET /drive/v3/files"), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QTest::qWait(1000);
+        QCOMPARE(google.files.size(), files);
+        QVERIFY(ann.keeper->resting().constFirst().have > 0);
+        // The older one isn't fetched a second time, and not told again either.
+        QVERIFY(!ann.told("before") && !ann.told("older"));
+        ann.cut();
+        google.files[newest].bytes = was;
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(worldsWith(ann, "a bridge"), 1);
+        QCOMPARE(QDir(ann.worlds()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 2);
+    }
+
+    // Google doesn't hand it out, or its link is closed and that account isn't connected: the last one is offered at once.
+    void closedAndNotConnected()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann, "a bridge\n");
+        QVERIFY(!id.isEmpty());
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        google.files[newestCover(google)].shared = false;
+        const size_t files = google.files.size();
+        ann.cut();
+        ann.connected = false;
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->resting().size(), 1, kWait);
+        tries(ann, id);
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(ann.keeper->resting().constFirst().offered);
+        const QString said = ann.keeper->resting().constFirst().problem;
+        ann.keeper->getBefore(id);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("before"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+        // What it takes to have the newest is still said, and with that account it comes.
+        QCOMPARE(ann.keeper->resting().constFirst().problem, said);
+        QVERIFY(ann.keeper->resting().constFirst().wanted);
+        QCOMPARE(google.files.size(), files);
+        ann.host->connectAs("Ann");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(worldsWith(ann, "a bridge"), 1);
+    }
+
+    // What is here can't be read. Once can be a virus scanner. The second time it is laid aside, as the same lies in the Drive.
+    void aDamagedOneIsLaidAside()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = halfwayHere(service, ann);
+        QVERIFY(!id.isEmpty());
+        const QString home = homeOf(ann, id);
+        damage(home);
+        QVERIFY(!QTest::currentTestFailed());
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->resting().size() == 1 && !ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QCOMPARE(savesOf(home), 1);
+        QVERIFY(!QFileInfo::exists(home + "/damaged"));
+        google.noBytes = true;
+        tries(ann, id);
+        QVERIFY(!QTest::currentTestFailed());
+        QCOMPARE(savesOf(home), 0);
+        QCOMPARE(QDir(home + "/damaged").entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 1);
+        google.noBytes = false;
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+        QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(home), kWait);
+    }
+
+    // The Drive only has the one before it any more. What is here stays where it is, however often it can't be read.
+    void aDamagedOneThatIsNowhereElseStays()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = halfwayHere(service, ann);
+        QVERIFY(!id.isEmpty());
+        const QString home = homeOf(ann, id);
+        damage(home);
+        QVERIFY(!QTest::currentTestFailed());
+        const QString newest = newestCover(google);
+        google.files.erase(newest);
+        google.asked.clear();
+        ann.start();
+        // Google was asked what is still there, so it is known.
+        noticed(google, { newest });
+        QVERIFY(!QTest::currentTestFailed());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->resting().size() == 1 && !ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        QTest::qWait(1000);
+        for (int i = 0; i < 4; i++) {
+            tries(ann, id);
+            QVERIFY(!QTest::currentTestFailed());
+            QCOMPARE(savesOf(home), 1);
+        }
+        QVERIFY(!QFileInfo::exists(home + "/damaged"));
+        QVERIFY(ann.keeper->resting().constFirst().offered);
+        ann.keeper->getBefore(id);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("before"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+        QVERIFY(QFileInfo::exists(home));
+    }
+
+    // Nobody wants it any more, and the power went before its folder was removed.
+    void whatWasLeftOver_data()
+    {
+        QTest::addColumn<bool>("shelved");
+        QTest::newRow("it lies in the Drive") << true;
+        QTest::newRow("it is the only one there is") << false;
+    }
+    void whatWasLeftOver()
+    {
+        QFETCH(bool, shelved);
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = halfwayHere(service, ann);
+        QVERIFY(!id.isEmpty());
+        const QString home = homeOf(ann, id);
+        const QString data = ann.dir.path() + "/data/";
+        const QStringList notes = QDir(data).entryList({ id + ".*.shelf" }, QDir::Files);
+        QCOMPARE(notes.size(), 1);
+        if (shelved) {
+            QJsonObject json = QJsonDocument::fromJson(get(data + notes.first())).object();
+            QVERIFY(!json["wanted"].toString().isEmpty());
+            json["wanted"] = QString();
+            put(data + notes.first(), QJsonDocument(json).toJson());
+        } else {
+            google.files.clear();
+            QVERIFY(QFile::remove(data + notes.first()));
+        }
+        ann.start();
+        if (shelved) {
+            QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(home), kWait);
+            QCOMPARE(ann.keeper->resting().size(), 1);
+            QVERIFY(!ann.keeper->resting().constFirst().here && !ann.keeper->resting().constFirst().wanted);
+            return;
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->resting().size(), 1, kWait);
+        const Keeper::Rest rest = ann.keeper->resting().constFirst();
+        QVERIFY(rest.here && !rest.wanted && !rest.getting && rest.bytes > 0);
+        QCOMPARE(rest.name, QStringLiteral("Skyhold"));
+        QTest::qWait(500);
+        QVERIFY(QFileInfo::exists(home));
+        ann.keeper->getBack(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+        QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(home) && ann.keeper->resting().isEmpty(), kWait);
+    }
+
+    // The same, and its list can't be read when Portal starts. The folder isn't taken for an empty one.
+    void leftOverAndItsListIsHeld()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = halfwayHere(service, ann);
+        QVERIFY(!id.isEmpty());
+        const QString home = homeOf(ann, id);
+        const QString data = ann.dir.path() + "/data/";
+        const QStringList notes = QDir(data).entryList({ id + ".*.shelf" }, QDir::Files);
+        QCOMPARE(notes.size(), 1);
+        google.files.clear();
+        QVERIFY(QFile::remove(data + notes.first()));
+        const QByteArray list = writeList(home, "held");
+        QVERIFY(!list.isEmpty());
+        ann.start();
+        QTest::qWait(3000);
+        QCOMPARE(savesOf(home), 1);
+        ann.cut();
+        QCOMPARE(writeList(home, list), QByteArray("held"));
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->resting().size() == 1 && ann.keeper->resting().constFirst().here, kWait);
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+    }
+
+    // The newest is only here, and its list can't be read. The older one in the Drive isn't taken for the world.
+    void theNewestIsHereAndItsListIsHeld()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = halfwayHere(service, ann);
+        QVERIFY(!id.isEmpty());
+        const QString home = homeOf(ann, id);
+        google.files.erase(newestCover(google));
+        const QByteArray list = writeList(home, "held");
+        QVERIFY(!list.isEmpty());
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("older") || (ann.keeper->resting().size() == 1 && ann.keeper->resting().constFirst().here), kWait);
+        QTest::qWait(1000);
+        QVERIFY(!ann.told("older") && !ann.told("back"));
+        QCOMPARE(savesOf(home), 1);
+        // Whoever stops now is told what stays in the Drive.
+        const Keeper::Rest rest = ann.keeper->resting().constFirst();
+        QVERIFY(rest.here && rest.getting && rest.before > 0 && !rest.problem.isEmpty());
+        QCOMPARE(writeList(home, list), QByteArray("held"));
+        ann.keeper->getBack(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QVERIFY(!ann.told("older"));
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+    }
+
+    // The owner ends it while the list of its only save can't be read. The world isn't taken for one that never was here.
+    void endedWhileItsListIsHeld()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        const QString home = ann.dir.path() + "/pack/shared-worlds/" + id;
+        ann.cut();
+        const QByteArray list = writeList(home, "held");
+        QVERIFY(!list.isEmpty());
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Missing, kWait);
+        QString said = "waiting";
+        ann.keeper->end(id, [&](const QString& problem) { said = problem; });
+        QTRY_COMPARE_WITH_TIMEOUT(said, QString(), kWait);
+        QTest::qWait(2000);
+        QCOMPARE(savesOf(home), 1);
+        QCOMPARE(writeList(home, list), QByteArray("held"));
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("kept"), 2 * kWait);
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+    }
+
+    // Its only complete copy is in Portal's folder, and Google Drive is emptied and disconnected. The copy stays.
+    void theDriveIsEmptiedWhileTheOnlyCopyIsHere()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = halfwayHere(service, ann);
+        QVERIFY(!id.isEmpty());
+        const QString home = homeOf(ann, id);
+        put(ann.worlds(), "no folder");
+        QStringList were;
+        const auto files = google.of("Ann", "cover") + google.of("Ann", "pack");
+        for (const FakeGoogle::File& one : files)
+            were.append(one.id);
+        google.files.clear();
+        google.asked.clear();
+        ann.start();
+        noticed(google, were);
+        QVERIFY(!QTest::currentTestFailed());
+        tries(ann, id);
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(ann.keeper->resting().constFirst().here);
+        std::optional<bool> gone;
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(true), kWait);
+        QTest::qWait(1000);
+        QCOMPARE(savesOf(home), 1);
+        QCOMPARE(ann.keeper->resting().size(), 1);
+        QVERIFY(QFile::remove(ann.worlds()));
+        ann.keeper->getBack(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\na bridge\n"));
+    }
+
+    // It is shared again, and the save on this PC has the right number and not all of its files. That isn't having it.
+    void sharedAgainAndNotWhole()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        const auto kept = service.worlds;
+        ann.cut();
+        // This PC forgets for a while that it had it.
+        const QString place = ann.dir.path() + "/data/" + id + ".place";
+        const QByteArray note = get(place);
+        QVERIFY(!note.isEmpty() && QFile::remove(place));
+        service.worlds.clear();
+        google.noBytes = true;
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->resting().size(), 1, kWait);
+        tries(ann, id);
+        QVERIFY(!QTest::currentTestFailed());
+        ann.cut();
+        damage(ann.dir.path() + "/pack/shared-worlds/" + id);
+        QVERIFY(!QTest::currentTestFailed());
+        put(place, note);
+        service.worlds = kept;
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->world(id).has_value(), kWait);
+        QTest::qWait(3000);
+        QCOMPARE(ann.keeper->resting().size(), 1);
+        QVERIFY(ann.keeper->resting().constFirst().wanted);
+        google.noBytes = false;
+        ann.cut();
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+    }
+
+    // It lies in two accounts and is on its way back. One of them is emptied and disconnected, and it comes from the other.
+    void emptiedWhileItComesFromTheOther()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        ann.host->connectAs("work");
+        QTRY_VERIFY_WITH_TIMEOUT(google.of("work", "cover").size() > 0, kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        ann.keeper->end(id, {});
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("kept") && ann.keeper->resting().size() == 1, kWait);
+        google.noBytes = true;
+        tries(ann, id);
+        QVERIFY(!QTest::currentTestFailed());
+        std::optional<bool> gone;
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(true), kWait);
+        QVERIFY(google.of("work", "pack").isEmpty());
+        QVERIFY(google.of("Ann", "pack").size() > 0);
+        QCOMPARE(ann.keeper->resting().size(), 1);
+        QVERIFY(ann.keeper->resting().constFirst().wanted);
+        google.noBytes = false;
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        QCOMPARE(worldsWith(ann, "a hut"), 2);
+    }
+
+    // Nothing is deleted there that isn't whole on this PC.
+    void disconnectingLooksFirst()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = endedByAnn(service, ann);
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("kept"), kWait);
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        const size_t before = google.files.size();
+        std::optional<bool> gone;
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(false), kWait);
+        QCOMPARE(ann.keeper->onlyInDrive().size(), 1);
+        QCOMPARE(ann.keeper->onlyInDrive().constFirst().name, QStringLiteral("Skyhold"));
+        QVERIFY(ann.keeper->onlyInDrive().constFirst().bytes > 0);
+        // A new world with the old name isn't that one.
+        makeWorld(ann.worlds() + "/Skyhold");
+        gone.reset();
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(false), kWait);
+        QCOMPARE(ann.keeper->onlyInDrive().size(), 1);
+        QVERIFY(QDir(ann.worlds() + "/Skyhold").removeRecursively());
+        QTest::qWait(500);
+        QCOMPARE(google.files.size(), before);
+        QVERIFY(ann.keeper->drive()->connected());
+        // First it comes here, then all of it can go.
+        ann.keeper->getBack(id, "pack", [](const QString&) {});
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("back"), kWait);
+        gone.reset();
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(true), kWait);
+        QVERIFY(ann.keeper->onlyInDrive().isEmpty());
+        QVERIFY(google.of("Ann", "pack").isEmpty() && google.of("Ann", "cover").isEmpty());
+        QVERIFY(!ann.keeper->drive()->connected());
+        QVERIFY(ann.keeper->resting().isEmpty());
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+    }
+
+    // The same for one that goes on: its save is on this PC, but the drive has lost something of it.
+    void aSaveThatIsNotWholeHere()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        QDirIterator it(ann.dir.path() + "/pack/shared-worlds/" + id + "/saves", { "built.txt" }, QDir::Files, QDirIterator::Subdirectories);
+        QVERIFY(it.hasNext());
+        const QString path = it.next();
+        QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);
+        put(path, "a hat\n");
+        std::optional<bool> gone;
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(false), kWait);
+        QCOMPARE(ann.keeper->onlyInDrive().size(), 1);
+        QCOMPARE(google.of("Ann", "pack").size(), 1);
+        QVERIFY(service.worlds[id].places.size() > 0);
+        // The damaged one is laid aside, and the whole one comes out of the Drive.
+        ann.keeper->getWhole(id);
+        const auto whole = [&] {
+            QDirIterator all(ann.dir.path() + "/pack/shared-worlds/" + id + "/saves", { "built.txt" }, QDir::Files, QDirIterator::Subdirectories);
+            return all.hasNext() && get(all.next()) == "a hut\n";
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(whole(), kWait);
+        QVERIFY(QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds/" + id + "/damaged"));
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        gone.reset();
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(true), kWait);
+        QVERIFY(google.of("Ann", "pack").isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(service.worlds[id].places.isEmpty(), kWait);
+    }
+
+    // The last evening didn't go up yet, so the Drive has the one before. Both have to be whole here.
+    void bothNewestHaveToBeHere_data()
+    {
+        QTest::addColumn<QByteArray>("damaged");
+        QTest::newRow("the one in the Drive") << QByteArray("a hut\n");
+        QTest::newRow("the one the service knows") << QByteArray("a hut\na bridge\n");
+    }
+    void bothNewestHaveToBeHere()
+    {
+        QFETCH(QByteArray, damaged);
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        google.down = true;
+        plays(service, ann, id, "a bridge\n");
+        QVERIFY(!QTest::currentTestFailed());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.card(id).shelf.failing, kWait);
+        int bent = 0;
+        QDirIterator it(ann.dir.path() + "/pack/shared-worlds/" + id + "/saves", { "built.txt" }, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString path = it.next();
+            if (get(path) != damaged)
+                continue;
+            QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);
+            put(path, QByteArray(damaged.size(), 'x'));
+            bent++;
+        }
+        QCOMPARE(bent, 1);
+        std::optional<bool> gone;
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(false), kWait);
+        QCOMPARE(ann.keeper->onlyInDrive().size(), 1);
+        QVERIFY(service.worlds[id].places.size() > 0);
+    }
+
+    // They connect another account while Portal is still comparing. Nothing goes, in neither of them.
+    void anotherDriveWhileItIsCompared()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        const size_t before = google.files.size();
+        std::optional<bool> gone;
+        ann.keeper->leaveDrive(true, [&](bool all) { gone = all; });
+        ann.host->connectAs("other");
+        QTRY_COMPARE_WITH_TIMEOUT(gone, std::optional(false), kWait);
+        QTest::qWait(500);
+        QVERIFY(google.files.size() >= before);
+        QVERIFY(google.of("Ann", "pack").size() > 0);
+        QVERIFY(ann.keeper->drive()->connected());
+        QCOMPARE(ann.keeper->drive()->accountId(), QStringLiteral("other"));
+    }
+
+    // It lies in Ann's Google Drive. Mia has one too, as carrying on takes that, and nothing of this world lies in hers.
+    void whoseDriveItLiesIn()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        Pc mia(&service, kMia, &google, true);
+        const QString id = shared(service, ann, { &mia });
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.card(id).shelved && ann.card(id).inDrive, kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(mia.card(id).shelved, kWait);
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        QVERIFY(google.of("Mia", "cover").isEmpty());
+        QVERIFY(!mia.card(id).inDrive);
+    }
+
+    // She asked for it back, and then it is shared again. As long as this PC has nothing of it, it is still wanted.
+    void sharedAgainWhileItIsWanted()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        const auto kept = service.worlds;
+        ann.cut();
+        QVERIFY(QDir(ann.dir.path() + "/pack/shared-worlds").removeRecursively());
+        service.worlds.clear();
+        google.noBytes = true;
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->resting().size(), 1, kWait);
+        ann.keeper->getBack(id, "pack", [](const QString& problem) { QCOMPARE(problem, QString()); });
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->resting().constFirst().problem.isEmpty(), kWait);
+        ann.host->setOnline(false);
+        service.worlds = kept;
+        ann.host->setOnline(true);
+        QTest::qWait(2000);
+        QCOMPARE(ann.keeper->resting().size(), 1);
+        QVERIFY(ann.keeper->resting().constFirst().wanted);
+        QVERIFY(google.of("Ann", "pack").size() > 0);
+    }
+
+    // The service didn't list it for once. What lies in the Drive has no day any more as soon as it does.
+    void itWasOnlyMissing()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        const auto kept = service.worlds;
+        ann.host->setOnline(false);
+        service.worlds.clear();
+        ann.host->setOnline(true);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.keeper->resting().size(), 1, kWait);
+        ann.host->setOnline(false);
+        service.worlds = kept;
+        ann.host->setOnline(true);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->resting().isEmpty(), kWait);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+    }
+
+    // What the PC waits for before it turns off: an evening on its way to the Drive, and nothing that can't get there.
+    void whatIsOnItsWay()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        QStringList seen;
+        const auto look = [&] { seen += ann.keeper->uploading(); };
+        connect(ann.keeper.get(), &Keeper::changed, this, look);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->uploading().isEmpty(), kWait);
+        QVERIFY(seen.contains("Skyhold"));
+        google.down = true;
+        plays(service, ann, id, "a bridge\n");
+        QVERIFY(!QTest::currentTestFailed());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.card(id).shelf.failing, kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->uploading().isEmpty(), kWait);
+        ann.host->setOnline(false);
+        QVERIFY(ann.keeper->uploading().isEmpty());
+        disconnect(ann.keeper.get(), nullptr, this, nullptr);
     }
 
     void theOwnerDoesNotEndItWithoutTheNewestSave()

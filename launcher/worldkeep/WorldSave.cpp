@@ -8,6 +8,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -46,6 +49,7 @@ namespace {
 
 constexpr quint32 kMagic = 0x50575331;  // PWS1
 const QString kUnfinished = QStringLiteral(".new-");
+const QString kOwnNote = QStringLiteral("portal-world.json");
 
 QString tr(const char* text)
 {
@@ -99,8 +103,8 @@ void walk(const QString& top, const QString& below, const QSet<QString>& home, W
         } else if (info.isDir()) {
             walk(top, path, home, out);
         } else if (info.isFile()) {
-            // The game makes it anew each time.
-            if (path == QLatin1String("session.lock"))
+            // The game makes the one anew each time, and the other is about this copy alone.
+            if (path == QLatin1String("session.lock") || path == kOwnNote)
                 continue;
             if (home.contains(path) || !travels(path))
                 out->stays.append(path);
@@ -466,7 +470,7 @@ std::expected<Kept, QString> openSave(const QString& folder)
     return out;
 }
 
-QList<Kept> savesIn(const QString& saves)
+QList<Kept> savesIn(const QString& saves, QList<int>* closed)
 {
     QList<Kept> out;
     const auto names = QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::Reversed);
@@ -475,8 +479,11 @@ QList<Kept> savesIn(const QString& saves)
             continue;
         if (auto save = openSave(saves + QLatin1Char('/') + name))
             out.append(std::move(*save));
-        else
+        else {
             qWarning() << "A save of a shared world can't be used:" << name << save.error();
+            if (closed)
+                closed->append(name.section(QLatin1Char('-'), 0, 0).toInt());
+        }
     }
     std::stable_sort(out.begin(), out.end(), [](const Kept& a, const Kept& b) { return a.list.number > b.list.number; });
     return out;
@@ -592,6 +599,74 @@ std::expected<Made, QString> makeSave(const QString& world, const QString& saves
     return out;
 }
 
+// A game never takes these away.
+static bool mustStay(const QString& path)
+{
+    return path.endsWith(QLatin1String(".mca")) || path == QLatin1String("level.dat") ||
+           (path.endsWith(QLatin1String(".dat")) && (path.startsWith(QLatin1String("playerdata/")) || path.startsWith(QLatin1String("players/data/"))));
+}
+
+qint64 playedAt(const Kept& save)
+{
+    const auto it = std::find_if(save.list.files.cbegin(), save.list.files.cend(), [](const SavedFile& file) { return file.path == QLatin1String("level.dat"); });
+    return it == save.list.files.cend() ? 0 : it->modified;
+}
+
+bool writeOwnNote(const QString& folder, const Kept& save, const QString& asked)
+{
+    QJsonArray files;
+    for (const SavedFile& file : save.list.files) {
+        if (file.size > 0 && mustStay(file.path))
+            files.append(file.path);
+    }
+    const QByteArray bytes = QJsonDocument(QJsonObject{ { QStringLiteral("format"), 1 },
+                                                        { QStringLiteral("world"), save.list.world },
+                                                        { QStringLiteral("number"), save.list.number },
+                                                        { QStringLiteral("mark"), QString::fromLatin1(save.mark.toHex()) },
+                                                        { QStringLiteral("asked"), asked },
+                                                        { QStringLiteral("at"), static_cast<double>(playedAt(save)) },
+                                                        { QStringLiteral("files"), files } })
+                                 .toJson(QJsonDocument::Compact);
+    const QString path = folder + QLatin1Char('/') + kOwnNote;
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.flush())
+        return false;
+    file.close();
+    return flushFile(path);
+}
+
+std::optional<OwnNote> readOwnNote(const QString& folder)
+{
+    QFile file(folder + QLatin1Char('/') + kOwnNote);
+    if (!file.open(QIODevice::ReadOnly) || file.size() > kLongestList)
+        return std::nullopt;
+    const QJsonObject json = QJsonDocument::fromJson(file.readAll()).object();
+    OwnNote out;
+    out.world = json.value(QStringLiteral("world")).toString();
+    out.number = json.value(QStringLiteral("number")).toInt();
+    out.mark = QByteArray::fromHex(json.value(QStringLiteral("mark")).toString().toLatin1());
+    out.asked = json.value(QStringLiteral("asked")).toString();
+    out.at = static_cast<qint64>(json.value(QStringLiteral("at")).toDouble());
+    for (const auto& one : json.value(QStringLiteral("files")).toArray())
+        out.files.append(one.toString());
+    if (json.value(QStringLiteral("format")).toInt() != 1 || out.world.isEmpty() || out.mark.size() != kMark || !out.files.contains(QLatin1String("level.dat")))
+        return std::nullopt;
+    return out;
+}
+
+bool isWholeOwn(const QString& folder, const QString& world, const QByteArray& mark, const Watch& watch)
+{
+    const auto note = readOwnNote(folder);
+    if (!note || note->world != world || note->mark != mark)
+        return false;
+    for (const QString& one : note->files) {
+        const QFileInfo info(folder + QLatin1Char('/') + one);
+        if (!SafeNames::isPlainPath(one) || !info.isFile() || info.size() == 0)
+            return false;
+    }
+    return damageOf(folder, std::nullopt, std::nullopt, false, watch).isEmpty() && !watch.stopped();
+}
+
 QStringList damageOf(const QString& world, const std::optional<Kept>& before, const std::optional<QStringList>& only, bool thorough, const Watch& watch)
 {
     QStringList out;
@@ -611,11 +686,6 @@ QStringList damageOf(const QString& world, const std::optional<Kept>& before, co
     if (!WorldSpace::readLevel(world).valid)
         out.append(tr("What the world says about itself (level.dat) can't be read."));
 
-    // A game never takes these away.
-    const auto mustStay = [](const QString& path) {
-        return path.endsWith(QLatin1String(".mca")) || path == QLatin1String("level.dat") ||
-               (path.endsWith(QLatin1String(".dat")) && (path.startsWith(QLatin1String("playerdata/")) || path.startsWith(QLatin1String("players/data/"))));
-    };
     if (before) {
         int gone = 0;
         QString first;

@@ -1605,6 +1605,8 @@ const QList<Settings::IndexRow>& Settings::searchIndex(const QVariantList& secti
 // Whether the row is on its page now: a result that leads to nothing is none.
 bool Settings::canFind(const PortalSettings::SearchRow& row)
 {
+    if (row.needs == QLatin1String("ended"))
+        return SharedWorlds::anyEnded();
     return row.needs != QLatin1String("drive") || SharedWorlds::driveOffered();
 }
 

@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../instance"
+import "Social.js" as Social
 
 // The windows of worlds friends keep going together, over any page. Each is made the first time it is needed. Cards
 // and notices ask for them through ShareFlow.
@@ -28,6 +29,8 @@ Item {
         switch (key) {
         case "drive": sheet(drive).show(id); break
         case "driveLeave": sheet(driveLeave).open(); break
+        case "restDelete": deleteRest(id); break
+        case "restStop": stopRest(id); break
         case "show": show(id); break
         case "play": SharedWorlds.play(id); break
         case "join": SharedWorlds.join(id); break
@@ -42,6 +45,54 @@ Item {
         }
     }
 
+    // What lies in Google Drive of a world that ended. Only the account it lies in can delete it.
+    function deleteRest(id) {
+        const world = (SharedWorlds.drive.resting || []).find(one => one.id === id)
+        if (!world)
+            return
+        if (world.here)
+            askOnly(world, qsTr("Delete now"), !world.connected, () => SharedWorlds.dropRest(id))
+        else if (world.connected && world.older > 0)
+            sheet(rest).ask(qsTr("Delete the last copy in Google Drive?"), qsTr("The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC, and Portal can't get it back again.").arg(world.name).arg(Social.day(world.older)),
+                            qsTr("Delete now"), () => SharedWorlds.dropRest(id))
+        else if (world.connected)
+            sheet(rest).ask(qsTr("Delete the copy in Google Drive for good?"), qsTr("After that, Portal can't get %1 back. Worlds on this PC stay as they are.").arg(world.name),
+                            qsTr("Delete now"), () => SharedWorlds.dropRest(id))
+        else
+            sheet(rest).ask(qsTr("Connect Google Drive first"), qsTr("%1 is stored in the Google Drive of %2. Portal can only delete it while that account is connected.").arg(world.name).arg(world.address),
+                            qsTr("Connect"), () => sheets.act("", "drive"), "primary")
+    }
+
+    // Stopped, the newest save isn't asked for any more. When there is an older one, they should know before it goes.
+    function stopRest(id) {
+        const world = (SharedWorlds.drive.resting || []).find(one => one.id === id)
+        if (!world)
+            return
+        const until = Social.day(Math.max(world.until, Date.now() + 86400000))
+        if (world.here)
+            askOnly(world, qsTr("Stop and delete"), true, () => SharedWorlds.stopBack(id))
+        else if (world.before > 0)
+            sheet(rest).ask(qsTr("Stop getting %1 back?").arg(world.name), qsTr("Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.").arg(Social.day(world.before)).arg(until),
+                            qsTr("Stop"), () => SharedWorlds.stopBack(id), "primary")
+        else if (world.before < 0)
+            sheet(rest).ask(qsTr("Stop getting %1 back?").arg(world.name), qsTr("Google Drive also has an older save. Both saves stay there until %1, and you can get them back until then.").arg(until),
+                            qsTr("Stop"), () => SharedWorlds.stopBack(id), "primary")
+        else
+            SharedWorlds.stopBack(id)
+    }
+    // The newest lies on this PC in Portal's own folder, and nowhere else. An older one in Google Drive stays or goes with it.
+    function askOnly(world, label, stays, run) {
+        const until = Social.day(Math.max(world.until, Date.now() + 86400000))
+        const day = world.before > 0 ? Social.day(world.before) : ""
+        if (world.before && stays)
+            return sheet(rest).ask(qsTr("Delete the newest save?"), day ? qsTr("The newest save of %1 is only on this PC, and Portal can't get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.").arg(world.name).arg(day).arg(until)
+                                   : qsTr("The newest save of %1 is only on this PC, and Portal can't get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.").arg(world.name).arg(until), label, run)
+        if (world.before)
+            return sheet(rest).ask(qsTr("Delete all saves of %1?").arg(world.name), day ? qsTr("The newest save of %1 is only on this PC. It's deleted together with the save from %2 in Google Drive, and Portal can't get the world back after this.").arg(world.name).arg(day)
+                                   : qsTr("The newest save of %1 is only on this PC. It's deleted together with the older save in Google Drive, and Portal can't get the world back after this.").arg(world.name), label, run)
+        sheet(rest).ask(qsTr("Delete the only copy?"), qsTr("This is the only complete copy of %1, and it's on this PC. Once it's deleted, Portal can't get the world back.").arg(world.name), label, run)
+    }
+
     Connections {
         target: ShareFlow
         function onWorldRequested(id) { sheets.show(id) }
@@ -51,6 +102,7 @@ Item {
     Connections {
         target: SharedWorlds
         function onShowWanted(id) { sheets.show(id) }
+        function onRestStopWanted(id) { sheets.stopRest(id) }
         function onDriveWanted(id) { sheets.sheet(drive).show(id) }
         function onPlaceWanted(id, options) { sheets.sheet(place).ask(id, options) }
         function onDiffers(id, scriptsOnly) {
@@ -117,6 +169,13 @@ Item {
         active: false
         sourceComponent: InstanceConfirm {
             objectName: "worldsAtStake"
+        }
+    }
+    Loader {
+        id: rest
+        active: false
+        sourceComponent: InstanceConfirm {
+            objectName: "endedWorldAsk"
         }
     }
     Loader {
