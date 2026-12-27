@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "PeopleWords.js" as PeopleWords
+import "PeopleLinks.js" as PeopleLinks
 import "../friends"
 import "../discover/reviews"
 import "../friends/Social.js" as Social
@@ -274,14 +275,14 @@ FocusScope {
         page.navigate("settings", { section: "portal", row: "profile" })
     }
     function link() {
-        // By the id: a name changes hands.
-        player.copy("https://portallauncher.com/player/" + personId)
+        // By the number or the id: a name changes hands.
+        player.copy(PeopleLinks.profileAddress(personId, name, own ? People.myNumber : facts.number))
         App.toast("success", qsTr("Copied the link to this profile"), qsTr("People who open it have to sign in, and only see what this profile shows them."))
     }
 
     // For scripted runs.
     function probe() {
-        return { person: personId, name: name, state: state_, place: place, looks: looks.length, reviews: reviewed.length, shown: shown, own: own, friend: isFriend, editing: editing, seenAs: seenAs,
+        return { person: personId, name: name, number: facts.number, state: state_, place: place, looks: looks.length, reviews: reviewed.length, shown: shown, own: own, friend: isFriend, editing: editing, seenAs: seenAs,
                  badges: badges.map(b => b.id), traits: traits.length, packs: packs.length, capes: capes.length, names: names.length,
                  light: String(keyLight), narrow: narrow, compare: versusHost.item ? versusHost.item.probe() : null, height: Math.round(side.contentHeight) }
     }
@@ -496,6 +497,9 @@ FocusScope {
                         out.push({ key: "minecraft", icon: "gamepad-2", text: since.minecraft })
                     if (since.portal.length > 0)
                         out.push({ key: "joined", icon: "hexagon", text: since.portal })
+                    // As it stands in the address of the profile.
+                    if (page.facts.number !== undefined)
+                        out.push({ key: "number", icon: "hash", text: qsTr("Profile number %1").arg(page.facts.number) })
                     const friends = page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
                     if (friends > 0)
                         out.push({ key: "since", icon: "users", text: qsTr("Friends since %1").arg(PeopleWords.month(friends)) })

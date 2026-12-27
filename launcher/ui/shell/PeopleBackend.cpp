@@ -162,6 +162,12 @@ QString PeopleBackend::myName() const
     return service() ? service()->name() : QString();
 }
 
+int PeopleBackend::myNumber() const
+{
+    // 0 is somebody's number, so what is not there is not 0.
+    return service() ? service()->me().value(str("number")).toInt(-1) : -1;
+}
+
 // Another account: nothing one player was shown is shown to the next.
 void PeopleBackend::startOver()
 {

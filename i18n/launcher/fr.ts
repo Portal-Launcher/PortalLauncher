@@ -41716,6 +41716,10 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Lien vers ce profil copié</translation>
     </message>
     <message>
+        <source>Profile number %1</source>
+        <translation>Numéro de profil %1</translation>
+    </message>
+    <message>
         <source>Friends since %1</source>
         <translation>Amis depuis %1</translation>
     </message>

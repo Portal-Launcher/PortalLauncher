@@ -41716,6 +41716,10 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Link zu diesem Profil kopiert</translation>
     </message>
     <message>
+        <source>Profile number %1</source>
+        <translation>Profilnummer %1</translation>
+    </message>
+    <message>
         <source>Friends since %1</source>
         <translation>Befreundet seit %1</translation>
     </message>

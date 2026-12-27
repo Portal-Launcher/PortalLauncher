@@ -41434,6 +41434,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>已复制这份个人资料的链接</translation>
     </message>
     <message>
+        <source>Profile number %1</source>
+        <translation>个人资料编号 %1</translation>
+    </message>
+    <message>
         <source>Friends since %1</source>
         <translation>自 %1 起成为好友</translation>
     </message>

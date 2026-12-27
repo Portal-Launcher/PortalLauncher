@@ -24,6 +24,16 @@ function siteName(site) {
     return known(site) ? sites[site].name : site
 }
 
+// The address of somebody's profile, to give to others. The number says who it is and never changes; the name behind it is
+// there to be read, and an old one still leads to the same person. Whoever has no number (not on Portal, a profile that
+// is closed to you, a service from before numbers) has the address by their Minecraft id, which works for everybody.
+function profileAddress(id, name, number) {
+    const site = "https://portallauncher.com/"
+    if (!Number.isInteger(number) || number < 0)
+        return site + "player/" + id
+    return site + number + (name ? "/" + encodeURIComponent(name) : "")
+}
+
 // Letters as somebody counts them: a smiley is one.
 function letters(text) {
     return Array.from(text)

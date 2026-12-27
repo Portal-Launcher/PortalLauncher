@@ -41997,6 +41997,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Ссылка на профиль скопирована</translation>
     </message>
     <message>
+        <source>Profile number %1</source>
+        <translation>Номер профиля: %1</translation>
+    </message>
+    <message>
         <source>Friends since %1</source>
         <translation>Вы друзья с %1</translation>
     </message>

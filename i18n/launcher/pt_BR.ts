@@ -41716,6 +41716,10 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Link deste perfil copiado</translation>
     </message>
     <message>
+        <source>Profile number %1</source>
+        <translation>Número de perfil %1</translation>
+    </message>
+    <message>
         <source>Friends since %1</source>
         <translation>Amizade desde %1</translation>
     </message>

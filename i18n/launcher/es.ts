@@ -41716,6 +41716,10 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
         <translation>Se copió el enlace a este perfil</translation>
     </message>
     <message>
+        <source>Profile number %1</source>
+        <translation>Número de perfil %1</translation>
+    </message>
+    <message>
         <source>Friends since %1</source>
         <translation>Amistad desde %1</translation>
     </message>

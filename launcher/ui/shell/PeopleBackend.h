@@ -36,6 +36,8 @@ class PeopleBackend : public QObject {
     Q_PROPERTY(bool available READ available NOTIFY accountChanged)
     Q_PROPERTY(QString myId READ myId NOTIFY accountChanged)
     Q_PROPERTY(QString myName READ myName NOTIFY accountChanged)
+    // The number of your profile, which its address has; -1 until the service has said it, as one from before numbers never does.
+    Q_PROPERTY(int myNumber READ myNumber NOTIFY accountChanged)
     // Goes up whenever something person(), pack() or cape() answers may have changed.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     // Your own: { state, profile, who: { part: audience }, public, words, wordsHidden, muted, pins, fresh, saving }.
@@ -66,6 +68,7 @@ class PeopleBackend : public QObject {
     bool available() const;
     QString myId() const;
     QString myName() const;
+    int myNumber() const;
     int revision() const { return m_revision; }
     QVariantMap mine() const { return m_mine; }
     QVariantMap follows() const { return m_follows; }

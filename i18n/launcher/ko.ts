@@ -41435,6 +41435,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>프로필 링크를 복사했어요</translation>
     </message>
     <message>
+        <source>Profile number %1</source>
+        <translation>프로필 번호 %1</translation>
+    </message>
+    <message>
         <source>Friends since %1</source>
         <translation>%1부터 친구</translation>
     </message>
