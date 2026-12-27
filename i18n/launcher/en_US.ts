@@ -2,6 +2,16 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_US">
 <context>
+    <name>AppWindow</name>
+    <message numerus="yes">
+        <source>%Ln worlds are still being saved to Google Drive. If you close now, the rest follows the next time you open Portal.</source>
+        <translation>
+            <numerusform>%Ln world is still being saved to Google Drive. If you close now, the rest follows the next time you open Portal.</numerusform>
+            <numerusform>%Ln worlds are still being saved to Google Drive. If you close now, the rest follows the next time you open Portal.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>BackupWorlds</name>
     <message numerus="yes">
         <source>Backed up %n world(s) before launching.</source>
@@ -251,6 +261,16 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln instance imported.</numerusform>
             <numerusform>%Ln instances imported.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DriveLeaveDialog</name>
+    <message numerus="yes">
+        <source>%Ln worlds aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>%Ln world isn&apos;t fully on this PC</numerusform>
+            <numerusform>%Ln worlds aren&apos;t fully on this PC</numerusform>
         </translation>
     </message>
 </context>
@@ -2063,6 +2083,16 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%Ln config file of %1 wasn&apos;t shared</numerusform>
             <numerusform>%Ln config files of %1 weren&apos;t shared</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ShutdownWait</name>
+    <message numerus="yes">
+        <source>Saving %n worlds to Google Drive</source>
+        <translation>
+            <numerusform>Saving %n world to Google Drive</numerusform>
+            <numerusform>Saving %n worlds to Google Drive</numerusform>
         </translation>
     </message>
 </context>

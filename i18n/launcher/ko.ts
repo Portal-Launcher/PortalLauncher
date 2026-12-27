@@ -740,6 +740,12 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <source>Portal closes when these have stopped. Anything unfinished is removed.</source>
         <translation>작업이 멈추면 Portal이 닫혀요. 끝나지 않은 작업은 지워져요.</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln worlds are still being saved to Google Drive. If you close now, the rest follows the next time you open Portal.</source>
+        <translation>
+            <numerusform>세계 %Ln개를 아직 Google Drive에 저장하고 있어요. 지금 닫으면 나머지는 다음에 Portal을 열 때 저장돼요.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Closing now will stop this:</source>
         <translation>지금 닫으면 이 작업이 중단돼요:</translation>
@@ -759,6 +765,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     <message>
         <source>Stop them and quit</source>
         <translation>중지하고 종료</translation>
+    </message>
+    <message>
+        <source>Close anyway</source>
+        <translation>그래도 닫기</translation>
     </message>
 </context>
 <context>
@@ -9294,17 +9304,43 @@ Are you sure?</source>
         <source>Disconnect Google Drive?</source>
         <translation>Google Drive 연결을 끊을까요?</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln worlds aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>세계 %Ln개가 이 PC에 온전히 있지 않아요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal hasn&apos;t deleted anything in Google Drive. Get these worlds first, or leave them there.</source>
+        <translation>Portal은 Google Drive에서 아무것도 삭제하지 않았어요. 먼저 이 세계들을 받거나 그대로 두세요.</translation>
+    </message>
+    <message>
+        <source>You can leave the copies in Google Drive so friends can still get the latest save, or delete them. Portal checks first that every world is on this PC.</source>
+        <translation>Google Drive에 있는 사본은 친구가 최신 저장본을 받을 수 있게 남겨 두거나 삭제할 수 있어요. Portal이 먼저 모든 세계가 이 PC에 있는지 확인해요.</translation>
+    </message>
     <message>
         <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
         <translation>세계는 이 PC에 남아요. 친구는 이 PC가 켜져 있을 때만 세계를 받을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
         <translation>Google이 응답하지 않아서 아직 전부 삭제되지는 않았어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
-        <source>Your worlds stay on this PC. You can leave the copies in Google Drive so friends can still get the latest save, or delete them.</source>
-        <translation>세계는 이 PC에 남아요. Google Drive에 있는 사본은 친구가 최신 저장본을 받을 수 있게 남겨 두거나 삭제할 수 있어요.</translation>
+        <source>Checking your worlds, then deleting the copies. This can take a few minutes.</source>
+        <translation>세계를 확인한 다음 사본을 삭제해요. 몇 분 걸릴 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Leave them there and disconnect</source>
+        <translation>그대로 두고 연결 끊기</translation>
+    </message>
+    <message>
+        <source>Get them first</source>
+        <translation>먼저 받기</translation>
     </message>
     <message>
         <source>Another PC of yours stays connected. To disconnect all of them, remove Portal&apos;s access in your Google account.</source>
@@ -9344,6 +9380,57 @@ Are you sure?</source>
     <message>
         <source>Fit the whole sheet</source>
         <translation>전체 시트 맞추기</translation>
+    </message>
+</context>
+<context>
+    <name>EndedWorldRow</name>
+    <message>
+        <source>Getting it back. %1 left.</source>
+        <translation>되찾는 중이에요. %1 남았어요.</translation>
+    </message>
+    <message>
+        <source>Getting it back</source>
+        <translation>되찾는 중</translation>
+    </message>
+    <message>
+        <source>Still in Google Drive. It&apos;s deleted when %1 is connected again.</source>
+        <translation>아직 Google Drive에 있어요. %1 계정을 다시 연결하면 삭제돼요.</translation>
+    </message>
+    <message>
+        <source>You have the save from %1. The newer ones are gone. In Google Drive until %2, %3</source>
+        <translation>%1의 저장본이 있어요. 더 새로운 저장본은 없어졌어요. %2까지 Google Drive에 있음, %3</translation>
+    </message>
+    <message>
+        <source>In Google Drive until %1, %2</source>
+        <translation>%1까지 Google Drive에 있어요, %2</translation>
+    </message>
+    <message>
+        <source>It stays in Google Drive until you have it back.</source>
+        <translation>되찾을 때까지 Google Drive에 남아 있어요.</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <source>Get it back</source>
+        <translation>되찾기</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back</source>
+        <translation>%1 되찾기 중지</translation>
+    </message>
+    <message>
+        <source>Get %1 back</source>
+        <translation>%1 되찾기</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>지금 삭제</translation>
+    </message>
+    <message>
+        <source>Delete %1 from Google Drive now</source>
+        <translation>%1을(를) 지금 Google Drive에서 삭제</translation>
     </message>
 </context>
 <context>
@@ -13053,6 +13140,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>People who open it have to sign in, and only see what your profile shows them.</source>
         <translation>링크를 연 사람은 로그인해야 하고, 내 프로필이 보여 주는 것만 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>No longer shared</source>
+        <translation>더 이상 공유하지 않음</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -36620,6 +36711,10 @@ Are you sure?</source>
         <translation>%1을(를) 내 Google Drive에 업로드하는 중</translation>
     </message>
     <message>
+        <source>Getting %1 back from Google Drive</source>
+        <translation>Google Drive에서 %1 되찾는 중</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. Share a world from the pack itself.</source>
         <translation>이 인스턴스는 팩의 테스트 버전이에요. 세계는 원래 팩에서 공유하세요.</translation>
     </message>
@@ -36650,6 +36745,26 @@ Are you sure?</source>
     <message>
         <source>Your session in %1 was saved as a separate world</source>
         <translation>%1에서 한 내 세션이 별도의 세계로 저장됐어요</translation>
+    </message>
+    <message>
+        <source>%1 is one of your own worlds now</source>
+        <translation>%1은(는) 이제 내 세계예요</translation>
+    </message>
+    <message>
+        <source>%1 is back on this PC</source>
+        <translation>%1이(가) 이 PC로 돌아왔어요</translation>
+    </message>
+    <message>
+        <source>An older save of %1 is back on this PC</source>
+        <translation>%1의 이전 저장본이 이 PC로 돌아왔어요</translation>
+    </message>
+    <message>
+        <source>It&apos;s the save from %1. Google Drive doesn&apos;t have the newer ones any more.</source>
+        <translation>%1의 저장본이에요. 그보다 새로운 저장본은 이제 Google Drive에 없어요.</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t have the newer ones any more.</source>
+        <translation>더 새로운 저장본은 이제 Google Drive에 없어요.</translation>
     </message>
     <message>
         <source>You have everything from %1&apos;s session.</source>
@@ -36903,6 +37018,19 @@ Are you sure?</source>
     <message>
         <source>Could not stop sharing %1</source>
         <translation>%1 공유를 중지하지 못했어요</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ShutdownWait</name>
+    <message>
+        <source>Saving your world to Google Drive</source>
+        <translation>세계를 Google Drive에 저장하는 중</translation>
+    </message>
+    <message numerus="yes">
+        <source>Saving %n worlds to Google Drive</source>
+        <translation>
+            <numerusform>세계 %n개를 Google Drive에 저장하는 중</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -39214,6 +39342,30 @@ Are you sure?</source>
     <message>
         <source>The latest save of this world couldn&apos;t be written to the drive.</source>
         <translation>드라이브에 이 세계의 최신 저장본을 저장하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>This world isn&apos;t in Google Drive any more.</source>
+        <translation>이 세계는 이제 Google Drive에 없어요.</translation>
+    </message>
+    <message>
+        <source>The world couldn&apos;t be written to the drive.</source>
+        <translation>세계를 드라이브에 저장하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>Another Portal on this PC is already getting this world.</source>
+        <translation>이 PC의 다른 Portal이 이미 이 세계를 되찾고 있어요.</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
+        <translation>이제 링크로는 Google Drive에서 이 세계를 받을 수 없어요. Portal이 찾아볼 수 있게 %1을(를) 연결해 주세요.</translation>
+    </message>
+    <message>
+        <source>The copy in Google Drive couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>Google Drive에 있는 사본을 읽지 못했어요. Portal이 계속 시도해요.</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t enough space on this drive for it. Free up %1 more.</source>
+        <translation>이 드라이브에 공간이 부족해요. %1 더 비워 주세요.</translation>
     </message>
     <message>
         <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
@@ -46825,6 +46977,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>SettingsEndedWorldsRow</name>
+    <message>
+        <source>When a shared world ends, your copy stays in Google Drive for 30 days.</source>
+        <translation>세계 공유가 끝나도 내 사본은 30일 동안 Google Drive에 남아 있어요.</translation>
+    </message>
+</context>
+<context>
     <name>SettingsFilterHeader</name>
     <message numerus="yes">
         <source>%Ln settings match &quot;%1&quot;</source>
@@ -50128,6 +50287,14 @@ Are you sure?</source>
     <message>
         <source>play while the host is offline; disconnect google drive; where are shared worlds kept</source>
         <translation>호스트가 오프라인일 때 플레이; google drive 연결 끊기; 공유 세계는 어디에 보관되나요</translation>
+    </message>
+    <message>
+        <source>Worlds you can get back</source>
+        <translation>되찾을 수 있는 세계</translation>
+    </message>
+    <message>
+        <source>get a shared world back; delete a world from google drive</source>
+        <translation>공유 세계 되찾기; google drive에서 세계 삭제</translation>
     </message>
     <message>
         <source>%1 added as an offline account</source>
@@ -54232,6 +54399,10 @@ Are you sure?</source>
         <translation>내 세계로 이 PC에 남아요. 호스트할 수 있는 친구는 사본을 계속 갖고, Portal이 그 PC에서 삭제할 수는 없어요.</translation>
     </message>
     <message>
+        <source>Your copy in Google Drive stays for 30 days.</source>
+        <translation>Google Drive에 있는 사본은 30일 동안 남아 있어요.</translation>
+    </message>
+    <message>
         <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
         <translation>다른 사람들은 나 없이 계속 플레이해요. 내 사본은 내 세계로 보관하거나 삭제할 수 있어요.</translation>
     </message>
@@ -54513,6 +54684,18 @@ Are you sure?</source>
         <translation>%1을(를) 플레이할 인스턴스 선택</translation>
     </message>
     <message>
+        <source>You don&apos;t have an instance yet. Create one, then get this world back.</source>
+        <translation>아직 인스턴스가 없어요. 하나 만든 다음 이 세계를 되찾으세요.</translation>
+    </message>
+    <message>
+        <source>It ran %1. It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
+        <translation>이 세계는 %1에서 실행됐어요. 그곳의 내 세계에 추가되고, 이미 있는 것은 바뀌지 않아요.</translation>
+    </message>
+    <message>
+        <source>It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
+        <translation>그곳의 내 세계에 추가되고, 이미 있는 것은 바뀌지 않아요.</translation>
+    </message>
+    <message>
         <source>It runs %1. The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
         <translation>이 세계는 %1에서 실행돼요. 고른 인스턴스에 세계가 추가돼요. 모드가 맞지 않으면 Portal이 맞는 모드로 별도의 인스턴스를 만들어요.</translation>
     </message>
@@ -54537,8 +54720,16 @@ Are you sure?</source>
         <translation>여기서 플레이</translation>
     </message>
     <message>
+        <source>Put it here</source>
+        <translation>여기에 넣기</translation>
+    </message>
+    <message>
         <source>Play it in %1</source>
         <translation>%1에서 플레이</translation>
+    </message>
+    <message>
+        <source>Put it in %1</source>
+        <translation>%1에 넣기</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -54551,6 +54742,38 @@ Are you sure?</source>
 </context>
 <context>
     <name>SharedWorldSheets</name>
+    <message>
+        <source>Delete the last copy in Google Drive?</source>
+        <translation>Google Drive에 있는 마지막 사본을 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC, and Portal can&apos;t get it back again.</source>
+        <translation>%1의 최신 저장본은 이미 없어졌어요. 이것까지 삭제하면 %2의 저장본은 이 PC에만 남고, Portal이 다시 되찾을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>지금 삭제</translation>
+    </message>
+    <message>
+        <source>Delete the copy in Google Drive for good?</source>
+        <translation>Google Drive에 있는 사본을 완전히 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
+        <translation>그 뒤에는 Portal이 %1을(를) 되찾을 수 없어요. 이 PC에 있는 세계는 그대로 남아요.</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive first</source>
+        <translation>먼저 Google Drive를 연결하세요</translation>
+    </message>
+    <message>
+        <source>%1 is stored in the Google Drive of %2. Portal can only delete it while that account is connected.</source>
+        <translation>%1은(는) %2의 Google Drive에 있어요. 그 계정이 연결되어 있을 때만 Portal이 삭제할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>연결</translation>
+    </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>잘되지 않았어요</translation>
@@ -56688,10 +56911,6 @@ Are you sure?</source>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
-    <message>
-        <source>In the game</source>
-        <translation>게임 내</translation>
-    </message>
     <message>
         <source>Mined</source>
         <translation>채굴</translation>

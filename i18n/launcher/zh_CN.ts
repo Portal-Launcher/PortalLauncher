@@ -740,6 +740,12 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <source>Portal closes when these have stopped. Anything unfinished is removed.</source>
         <translation>这些任务停止后 Portal 会关闭。未完成的内容会被移除。</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln worlds are still being saved to Google Drive. If you close now, the rest follows the next time you open Portal.</source>
+        <translation>
+            <numerusform>仍在将 %Ln 个世界保存到 Google Drive。如果现在关闭，剩余部分会在你下次打开 Portal 时保存。</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Closing now will stop this:</source>
         <translation>现在关闭会停止此任务：</translation>
@@ -759,6 +765,10 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     <message>
         <source>Stop them and quit</source>
         <translation>停止并退出</translation>
+    </message>
+    <message>
+        <source>Close anyway</source>
+        <translation>仍然关闭</translation>
     </message>
 </context>
 <context>
@@ -9294,17 +9304,43 @@ Are you sure?</source>
         <source>Disconnect Google Drive?</source>
         <translation>断开 Google Drive？</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln worlds aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>有 %Ln 个世界在这台电脑上不完整</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal hasn&apos;t deleted anything in Google Drive. Get these worlds first, or leave them there.</source>
+        <translation>Portal 没有删除 Google Drive 中的任何内容。请先取回这些世界，或把它们留在那里。</translation>
+    </message>
+    <message>
+        <source>You can leave the copies in Google Drive so friends can still get the latest save, or delete them. Portal checks first that every world is on this PC.</source>
+        <translation>你可以保留 Google Drive 中的副本，这样好友仍能获取最新存档；也可以删除它们。Portal 会先检查每个世界是否都在这台电脑上。</translation>
+    </message>
     <message>
         <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
         <translation>你的世界会留在这台电脑上。只有这台电脑开着时，好友才能获取它们。</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
     </message>
     <message>
         <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
         <translation>Google 没有响应，所以那里的内容还没有全部删除。稍后重试。</translation>
     </message>
     <message>
-        <source>Your worlds stay on this PC. You can leave the copies in Google Drive so friends can still get the latest save, or delete them.</source>
-        <translation>你的世界会留在这台电脑上。你可以保留 Google Drive 中的副本，这样好友仍能获取最新存档；也可以删除它们。</translation>
+        <source>Checking your worlds, then deleting the copies. This can take a few minutes.</source>
+        <translation>正在检查你的世界，然后删除副本。这可能需要几分钟。</translation>
+    </message>
+    <message>
+        <source>Leave them there and disconnect</source>
+        <translation>留在那里并断开连接</translation>
+    </message>
+    <message>
+        <source>Get them first</source>
+        <translation>先取回</translation>
     </message>
     <message>
         <source>Another PC of yours stays connected. To disconnect all of them, remove Portal&apos;s access in your Google account.</source>
@@ -9344,6 +9380,57 @@ Are you sure?</source>
     <message>
         <source>Fit the whole sheet</source>
         <translation>适应整张贴图</translation>
+    </message>
+</context>
+<context>
+    <name>EndedWorldRow</name>
+    <message>
+        <source>Getting it back. %1 left.</source>
+        <translation>正在取回。剩余 %1。</translation>
+    </message>
+    <message>
+        <source>Getting it back</source>
+        <translation>正在取回</translation>
+    </message>
+    <message>
+        <source>Still in Google Drive. It&apos;s deleted when %1 is connected again.</source>
+        <translation>仍在 Google Drive 中。重新连接 %1 后会将其删除。</translation>
+    </message>
+    <message>
+        <source>You have the save from %1. The newer ones are gone. In Google Drive until %2, %3</source>
+        <translation>你有 %1 的存档。更新的存档已不存在。在 Google Drive 中保留至 %2，%3</translation>
+    </message>
+    <message>
+        <source>In Google Drive until %1, %2</source>
+        <translation>在 Google Drive 中保留到 %1，%2</translation>
+    </message>
+    <message>
+        <source>It stays in Google Drive until you have it back.</source>
+        <translation>在你取回之前，它会一直保留在 Google Drive 中。</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Get it back</source>
+        <translation>取回</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back</source>
+        <translation>停止取回“%1”</translation>
+    </message>
+    <message>
+        <source>Get %1 back</source>
+        <translation>取回“%1”</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>立即删除</translation>
+    </message>
+    <message>
+        <source>Delete %1 from Google Drive now</source>
+        <translation>立即从 Google Drive 删除“%1”</translation>
     </message>
 </context>
 <context>
@@ -13053,6 +13140,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>People who open it have to sign in, and only see what your profile shows them.</source>
         <translation>打开链接的人需要登录，而且只能看到你的个人资料向其展示的内容。</translation>
+    </message>
+    <message>
+        <source>No longer shared</source>
+        <translation>不再共享</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -36619,6 +36710,10 @@ Are you sure?</source>
         <translation>正在将“%1”上传到你的 Google Drive</translation>
     </message>
     <message>
+        <source>Getting %1 back from Google Drive</source>
+        <translation>正在从 Google Drive 取回“%1”</translation>
+    </message>
+    <message>
         <source>This instance is a test version of a pack. Share a world from the pack itself.</source>
         <translation>此实例是整合包的测试版。从整合包本身共享世界。</translation>
     </message>
@@ -36649,6 +36744,26 @@ Are you sure?</source>
     <message>
         <source>Your session in %1 was saved as a separate world</source>
         <translation>你在“%1”中的这次游玩已保存为独立的世界</translation>
+    </message>
+    <message>
+        <source>%1 is one of your own worlds now</source>
+        <translation>“%1”现在是你自己的世界</translation>
+    </message>
+    <message>
+        <source>%1 is back on this PC</source>
+        <translation>“%1”已回到这台电脑</translation>
+    </message>
+    <message>
+        <source>An older save of %1 is back on this PC</source>
+        <translation>“%1”的一个较早存档已回到这台电脑</translation>
+    </message>
+    <message>
+        <source>It&apos;s the save from %1. Google Drive doesn&apos;t have the newer ones any more.</source>
+        <translation>这是 %1 的存档。Google Drive 中已没有更新的存档。</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t have the newer ones any more.</source>
+        <translation>Google Drive 中已没有更新的存档。</translation>
     </message>
     <message>
         <source>You have everything from %1&apos;s session.</source>
@@ -36902,6 +37017,19 @@ Are you sure?</source>
     <message>
         <source>Could not stop sharing %1</source>
         <translation>无法停止分享 %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ShutdownWait</name>
+    <message>
+        <source>Saving your world to Google Drive</source>
+        <translation>正在将你的世界保存到 Google Drive</translation>
+    </message>
+    <message numerus="yes">
+        <source>Saving %n worlds to Google Drive</source>
+        <translation>
+            <numerusform>正在将 %n 个世界保存到 Google Drive</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -39213,6 +39341,30 @@ Are you sure?</source>
     <message>
         <source>The latest save of this world couldn&apos;t be written to the drive.</source>
         <translation>无法将这个世界的最新存档写入磁盘。</translation>
+    </message>
+    <message>
+        <source>This world isn&apos;t in Google Drive any more.</source>
+        <translation>这个世界已不在 Google Drive 中。</translation>
+    </message>
+    <message>
+        <source>The world couldn&apos;t be written to the drive.</source>
+        <translation>无法将世界写入磁盘。</translation>
+    </message>
+    <message>
+        <source>Another Portal on this PC is already getting this world.</source>
+        <translation>这台电脑上的另一个 Portal 已在取回这个世界。</translation>
+    </message>
+    <message>
+        <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
+        <translation>Google Drive 不再允许通过链接获取这个世界。请连接 %1，让 Portal 在那里查找。</translation>
+    </message>
+    <message>
+        <source>The copy in Google Drive couldn&apos;t be read. Portal keeps trying.</source>
+        <translation>无法读取 Google Drive 中的副本。Portal 会继续尝试。</translation>
+    </message>
+    <message>
+        <source>There isn&apos;t enough space on this drive for it. Free up %1 more.</source>
+        <translation>这个磁盘空间不足。请再腾出 %1。</translation>
     </message>
     <message>
         <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
@@ -46824,6 +46976,13 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>SettingsEndedWorldsRow</name>
+    <message>
+        <source>When a shared world ends, your copy stays in Google Drive for 30 days.</source>
+        <translation>共享世界结束后，你的副本会在 Google Drive 中保留 30 天。</translation>
+    </message>
+</context>
+<context>
     <name>SettingsFilterHeader</name>
     <message numerus="yes">
         <source>%Ln settings match &quot;%1&quot;</source>
@@ -50127,6 +50286,14 @@ Are you sure?</source>
     <message>
         <source>play while the host is offline; disconnect google drive; where are shared worlds kept</source>
         <translation>房主离线时继续玩; 断开 google drive; 共享世界保存在哪里</translation>
+    </message>
+    <message>
+        <source>Worlds you can get back</source>
+        <translation>可以取回的世界</translation>
+    </message>
+    <message>
+        <source>get a shared world back; delete a world from google drive</source>
+        <translation>取回共享世界; 从 google drive 删除世界</translation>
     </message>
     <message>
         <source>%1 added as an offline account</source>
@@ -54231,6 +54398,10 @@ Are you sure?</source>
         <translation>它会作为你自己的世界留在你的电脑上。可当房主的好友会保留他们的副本，Portal 无法从他们的电脑上删除。</translation>
     </message>
     <message>
+        <source>Your copy in Google Drive stays for 30 days.</source>
+        <translation>你在 Google Drive 中的副本会保留 30 天。</translation>
+    </message>
+    <message>
         <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
         <translation>其他人会继续玩。你可以将自己的副本保留为自己的世界，也可以删除它。</translation>
     </message>
@@ -54512,6 +54683,18 @@ Are you sure?</source>
         <translation>为“%1”选择一个实例</translation>
     </message>
     <message>
+        <source>You don&apos;t have an instance yet. Create one, then get this world back.</source>
+        <translation>你还没有实例。请先创建一个，然后取回这个世界。</translation>
+    </message>
+    <message>
+        <source>It ran %1. It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
+        <translation>它之前使用 %1。它会添加到那里的你自己的世界中，不会替换已有的任何内容。</translation>
+    </message>
+    <message>
+        <source>It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
+        <translation>它会添加到那里的你自己的世界中，不会替换已有的任何内容。</translation>
+    </message>
+    <message>
         <source>It runs %1. The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
         <translation>它使用 %1。世界会添加到你选择的实例。如果 Mod 不一致，Portal 会设置一个带有正确 Mod 的独立实例。</translation>
     </message>
@@ -54536,8 +54719,16 @@ Are you sure?</source>
         <translation>在这里玩</translation>
     </message>
     <message>
+        <source>Put it here</source>
+        <translation>放在这里</translation>
+    </message>
+    <message>
         <source>Play it in %1</source>
         <translation>在 %1 中玩</translation>
+    </message>
+    <message>
+        <source>Put it in %1</source>
+        <translation>放在 %1 中</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -54550,6 +54741,38 @@ Are you sure?</source>
 </context>
 <context>
     <name>SharedWorldSheets</name>
+    <message>
+        <source>Delete the last copy in Google Drive?</source>
+        <translation>要删除 Google Drive 中的最后一份副本吗？</translation>
+    </message>
+    <message>
+        <source>The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC, and Portal can&apos;t get it back again.</source>
+        <translation>“%1”的最新存档已不存在。如果连这份也删除，%2 的存档就只剩这台电脑上的，Portal 无法再次取回。</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>立即删除</translation>
+    </message>
+    <message>
+        <source>Delete the copy in Google Drive for good?</source>
+        <translation>要永久删除 Google Drive 中的副本吗？</translation>
+    </message>
+    <message>
+        <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
+        <translation>之后 Portal 将无法取回“%1”。这台电脑上的世界保持不变。</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive first</source>
+        <translation>请先连接 Google Drive</translation>
+    </message>
+    <message>
+        <source>%1 is stored in the Google Drive of %2. Portal can only delete it while that account is connected.</source>
+        <translation>“%1”存储在 %2 的 Google Drive 中。只有连接该账户时，Portal 才能删除它。</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>连接</translation>
+    </message>
     <message>
         <source>That didn&apos;t work</source>
         <translation>出了点问题</translation>
@@ -56687,10 +56910,6 @@ Are you sure?</source>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
-    <message>
-        <source>In the game</source>
-        <translation>游戏内</translation>
-    </message>
     <message>
         <source>Mined</source>
         <translation>开采次数</translation>
