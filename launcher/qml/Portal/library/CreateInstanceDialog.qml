@@ -70,16 +70,18 @@ Dialog {
     function applyWanted() {
         if (!wanted || !haveVersions)
             return
-        let at = shownVersions.findIndex(v => v.id === wanted.minecraft)
-        if (at < 0 && Catalog.versions.some(v => v.id === wanted.minecraft)) {
+        // Setting the version calls this again, so what is wanted is kept at hand.
+        const asked = wanted
+        let at = shownVersions.findIndex(v => v.id === asked.minecraft)
+        if (at < 0 && Catalog.versions.some(v => v.id === asked.minecraft)) {
             snapshots.checked = true
-            at = shownVersions.findIndex(v => v.id === wanted.minecraft)
+            at = shownVersions.findIndex(v => v.id === asked.minecraft)
         }
         if (at >= 0)
-            mcVersion = wanted.minecraft
+            mcVersion = asked.minecraft
         if (Catalog.loading)
             return
-        const name = wanted.loader.toLowerCase()
+        const name = asked.loader.toLowerCase()
         const fit = loaderChoices.find(l => l.loader.toLowerCase() === name && l.available)
         if (fit)
             loader = fit.loader

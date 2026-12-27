@@ -257,6 +257,37 @@ class LoaderNeedsTest : public QObject {
         QVERIFY(!unmetNeed(needs, facts(Loader::Forge, "47.4.1", "1.20.1")));
     }
 
+    // Both loaders start mods for 1.21 on 1.21.1, whatever range is written in them.
+    void aModForTheVersionBeforeStillLoads()
+    {
+        const LoaderNeeds arise = needsFrom("META-INF/neoforge.mods.toml",
+            "[[dependencies.dungeons_arise]]\n"
+            "modId = \"neoforge\"\n"
+            "type = \"required\"\n"
+            "versionRange = \"[21.0.0-beta,21.1)\"\n"
+            "[[dependencies.dungeons_arise]]\n"
+            "modId = \"minecraft\"\n"
+            "type = \"required\"\n"
+            "versionRange = \"[1.21,1.21.1)\"\n");
+        QVERIFY(!unmetNeed(arise, facts(Loader::NeoForge, "21.1.269", "1.21.1")));
+        QVERIFY(unmetNeed(arise, facts(Loader::NeoForge, "21.4.156", "1.21.4")));
+        const LoaderNeeds older = needsFrom("META-INF/neoforge.mods.toml",
+            "[[dependencies.a]]\n"
+            "modId = \"minecraft\"\n"
+            "type = \"required\"\n"
+            "versionRange = \"[1.20.6]\"\n");
+        QVERIFY(unmetNeed(older, facts(Loader::NeoForge, "21.1.269", "1.21.1")));
+        const LoaderNeeds forge = needsFrom("META-INF/mods.toml",
+            "[[dependencies.a]]\n"
+            "modId = \"minecraft\"\n"
+            "mandatory = true\n"
+            "versionRange = \"[1.20]\"\n");
+        QVERIFY(unmetNeed(forge, facts(Loader::Forge, "47.4.1", "1.20.1")));
+        // Fabric has no such exception.
+        const LoaderNeeds fabric = needsFrom("fabric.mod.json", R"({"depends":{"minecraft":"1.21"}})");
+        QVERIFY(unmetNeed(fabric, facts(Loader::Fabric, "0.16.14", "1.21.1")));
+    }
+
     void whatCannotBeReadAsksForNothing()
     {
         QVERIFY(!unmetNeed(needsFrom("fabric.mod.json", "not json"), facts(Loader::Fabric, "0.1", "1.20.1")));
