@@ -54847,6 +54847,30 @@ Are you sure?</source>
         <translation>Google Drive에 이전 저장본도 있어요. 두 저장본 모두 %1까지 남아 있고, 그때까지 되찾을 수 있어요.</translation>
     </message>
     <message>
+        <source>Delete the newest save?</source>
+        <translation>최신 저장본을 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>%1의 최신 저장본은 이 PC에만 있고, 삭제하면 Portal이 되찾을 수 없어요. %2의 저장본은 %3까지 Google Drive에 남아 있고, 그때까지 되찾을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>%1의 최신 저장본은 이 PC에만 있고, 삭제하면 Portal이 되찾을 수 없어요. 이전 저장본은 %2까지 Google Drive에 남아 있고, 그때까지 되찾을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>%1의 저장본을 모두 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>%1의 최신 저장본은 이 PC에만 있어요. Google Drive에 있는 %2의 저장본과 함께 삭제되고, 그 뒤에는 Portal이 이 세계를 되찾을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>%1의 최신 저장본은 이 PC에만 있어요. Google Drive에 있는 이전 저장본과 함께 삭제되고, 그 뒤에는 Portal이 이 세계를 되찾을 수 없어요.</translation>
+    </message>
+    <message>
         <source>Delete the only copy?</source>
         <translation>하나뿐인 사본을 삭제할까요?</translation>
     </message>

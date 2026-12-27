@@ -55225,6 +55225,30 @@ Tem certeza?</numerusform>
         <translation>O Google Drive também tem um save mais antigo. Os dois ficam lá até %1, e até então você pode recuperá-los.</translation>
     </message>
     <message>
+        <source>Delete the newest save?</source>
+        <translation>Excluir o save mais recente?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>O save mais recente de %1 está só neste PC, e o Portal não consegue recuperá-lo depois disso. O save de %2 fica no Google Drive até %3, e até então você pode recuperá-lo.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>O save mais recente de %1 está só neste PC, e o Portal não consegue recuperá-lo depois disso. Um save mais antigo fica no Google Drive até %2, e até então você pode recuperá-lo.</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>Excluir todos os saves de %1?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>O save mais recente de %1 está só neste PC. Ele é excluído junto com o save de %2 no Google Drive, e o Portal não consegue recuperar o mundo depois disso.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>O save mais recente de %1 está só neste PC. Ele é excluído junto com o save mais antigo no Google Drive, e o Portal não consegue recuperar o mundo depois disso.</translation>
+    </message>
+    <message>
         <source>Delete the only copy?</source>
         <translation>Excluir a única cópia?</translation>
     </message>

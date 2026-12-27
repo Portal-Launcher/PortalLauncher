@@ -55225,6 +55225,30 @@ Are you sure?</source>
         <translation>En Google Drive también hay un guardado anterior. Los dos se quedan ahí hasta el %1 y hasta entonces puedes recuperarlos.</translation>
     </message>
     <message>
+        <source>Delete the newest save?</source>
+        <translation>¿Eliminar el guardado más reciente?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>El guardado más reciente de %1 solo está en este PC y Portal no podrá recuperarlo después. El guardado del %2 se queda en Google Drive hasta el %3 y hasta entonces puedes recuperarlo.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>El guardado más reciente de %1 solo está en este PC y Portal no podrá recuperarlo después. Un guardado anterior se queda en Google Drive hasta el %2 y hasta entonces puedes recuperarlo.</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>¿Eliminar todos los guardados de %1?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>El guardado más reciente de %1 solo está en este PC. Se elimina junto con el guardado del %2 de Google Drive y Portal no podrá recuperar el mundo después.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>El guardado más reciente de %1 solo está en este PC. Se elimina junto con el guardado anterior de Google Drive y Portal no podrá recuperar el mundo después.</translation>
+    </message>
+    <message>
         <source>Delete the only copy?</source>
         <translation>¿Eliminar la única copia?</translation>
     </message>

@@ -54847,6 +54847,30 @@ Are you sure?</source>
         <translation>Google Driveには以前のセーブデータもあります。どちらも%1までGoogle Driveに残り、それまでは取り戻せます。</translation>
     </message>
     <message>
+        <source>Delete the newest save?</source>
+        <translation>最新のセーブデータを削除しますか？</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>%1の最新のセーブデータはこのPCにしかなく、削除するとPortalは取り戻せなくなります。%2のセーブデータは%3までGoogle Driveに残り、それまでは取り戻せます。</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>%1の最新のセーブデータはこのPCにしかなく、削除するとPortalは取り戻せなくなります。以前のセーブデータは%2までGoogle Driveに残り、それまでは取り戻せます。</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>%1のセーブデータをすべて削除しますか？</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>%1の最新のセーブデータはこのPCにしかありません。Google Driveにある%2のセーブデータと一緒に削除され、Portalはワールドを取り戻せなくなります。</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>%1の最新のセーブデータはこのPCにしかありません。Google Driveにある以前のセーブデータと一緒に削除され、Portalはワールドを取り戻せなくなります。</translation>
+    </message>
+    <message>
         <source>Delete the only copy?</source>
         <translation>唯一のコピーを削除しますか？</translation>
     </message>

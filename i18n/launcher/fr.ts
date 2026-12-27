@@ -55225,6 +55225,30 @@ Are you sure?</source>
         <translation>Google Drive a aussi une sauvegarde plus ancienne. Les deux y restent jusqu’au %1, et vous pouvez les récupérer jusque-là.</translation>
     </message>
     <message>
+        <source>Delete the newest save?</source>
+        <translation>Supprimer la sauvegarde la plus récente ?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>La sauvegarde la plus récente de %1 est uniquement sur ce PC, et Portal ne pourra plus la récupérer ensuite. La sauvegarde du %2 reste dans Google Drive jusqu’au %3, et vous pouvez la récupérer jusque-là.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>La sauvegarde la plus récente de %1 est uniquement sur ce PC, et Portal ne pourra plus la récupérer ensuite. Une sauvegarde plus ancienne reste dans Google Drive jusqu’au %2, et vous pouvez la récupérer jusque-là.</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>Supprimer toutes les sauvegardes de %1 ?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>La sauvegarde la plus récente de %1 est uniquement sur ce PC. Elle est supprimée avec la sauvegarde du %2 dans Google Drive, et Portal ne pourra plus récupérer le monde ensuite.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>La sauvegarde la plus récente de %1 est uniquement sur ce PC. Elle est supprimée avec la sauvegarde plus ancienne dans Google Drive, et Portal ne pourra plus récupérer le monde ensuite.</translation>
+    </message>
+    <message>
         <source>Delete the only copy?</source>
         <translation>Supprimer la seule copie ?</translation>
     </message>

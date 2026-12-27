@@ -55225,6 +55225,30 @@ Bist du sicher?</numerusform>
         <translation>In Google Drive ist auch ein älterer Spielstand. Beide bleiben dort bis %1, und bis dahin kannst du sie zurückholen.</translation>
     </message>
     <message>
+        <source>Delete the newest save?</source>
+        <translation>Den neuesten Spielstand löschen?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>Der neueste Spielstand von %1 ist nur auf diesem PC, und Portal kann ihn danach nicht mehr zurückholen. Der Spielstand vom %2 bleibt bis %3 in Google Drive, und bis dahin kannst du ihn zurückholen.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>Der neueste Spielstand von %1 ist nur auf diesem PC, und Portal kann ihn danach nicht mehr zurückholen. Ein älterer Spielstand bleibt bis %2 in Google Drive, und bis dahin kannst du ihn zurückholen.</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>Alle Spielstände von %1 löschen?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Der neueste Spielstand von %1 ist nur auf diesem PC. Er wird zusammen mit dem Spielstand vom %2 in Google Drive gelöscht, und Portal kann die Welt danach nicht mehr zurückholen.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Der neueste Spielstand von %1 ist nur auf diesem PC. Er wird zusammen mit dem älteren Spielstand in Google Drive gelöscht, und Portal kann die Welt danach nicht mehr zurückholen.</translation>
+    </message>
+    <message>
         <source>Delete the only copy?</source>
         <translation>Die einzige Kopie löschen?</translation>
     </message>

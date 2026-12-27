@@ -54846,6 +54846,30 @@ Are you sure?</source>
         <translation>Google Drive 中还有一个较早的存档。两个存档都会保留到 %1，在此之前你可以取回它们。</translation>
     </message>
     <message>
+        <source>Delete the newest save?</source>
+        <translation>要删除最新的存档吗？</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>“%1”的最新存档只在这台电脑上，删除后 Portal 将无法取回。%2 的存档会在 Google Drive 中保留到 %3，在此之前你可以取回它。</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>“%1”的最新存档只在这台电脑上，删除后 Portal 将无法取回。一个较早的存档会在 Google Drive 中保留到 %2，在此之前你可以取回它。</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>要删除“%1”的所有存档吗？</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>“%1”的最新存档只在这台电脑上。它会与 Google Drive 中 %2 的存档一起删除，之后 Portal 将无法取回这个世界。</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>“%1”的最新存档只在这台电脑上。它会与 Google Drive 中较早的存档一起删除，之后 Portal 将无法取回这个世界。</translation>
+    </message>
+    <message>
         <source>Delete the only copy?</source>
         <translation>要删除唯一的副本吗？</translation>
     </message>

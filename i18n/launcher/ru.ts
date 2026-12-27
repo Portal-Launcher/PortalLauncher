@@ -55603,6 +55603,30 @@ Are you sure?</source>
         <translation>На Google Drive есть и более старое сохранение. Оба останутся там до %1, и до этого дня их можно вернуть.</translation>
     </message>
     <message>
+        <source>Delete the newest save?</source>
+        <translation>Удалить самое новое сохранение?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
+        <translation>Самое новое сохранение мира «%1» есть только на этом ПК, и после удаления Portal не сможет его вернуть. Сохранение за %2 останется на Google Drive до %3, и до этого дня его можно вернуть.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
+        <translation>Самое новое сохранение мира «%1» есть только на этом ПК, и после удаления Portal не сможет его вернуть. Более старое сохранение останется на Google Drive до %2, и до этого дня его можно вернуть.</translation>
+    </message>
+    <message>
+        <source>Delete all saves of %1?</source>
+        <translation>Удалить все сохранения мира «%1»?</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Самое новое сохранение мира «%1» есть только на этом ПК. Оно удалится вместе с сохранением за %2 на Google Drive, и после этого Portal не сможет вернуть мир.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Самое новое сохранение мира «%1» есть только на этом ПК. Оно удалится вместе с более старым сохранением на Google Drive, и после этого Portal не сможет вернуть мир.</translation>
+    </message>
+    <message>
         <source>Delete the only copy?</source>
         <translation>Удалить единственную копию?</translation>
     </message>
