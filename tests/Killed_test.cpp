@@ -22,6 +22,7 @@
 #include "minecraft/FolderSwap.h"
 #include "minecraft/WorldBackup.h"
 #include "settings/INIFile.h"
+#include "updates/PackChange.h"
 
 namespace {
 
@@ -134,6 +135,45 @@ int updating(const QDir& dir, int n)
     }
 }
 
+// What a start of Portal does with a change that was cut off. False while something holds a file.
+bool startAgain(const QString& live)
+{
+    if (!FolderSwap::settle(live).isEmpty())
+        return false;
+    if (const auto after = FolderSwap::after(live)) {
+        if (!Updates::PackChange::taken(live, *after))
+            return false;
+        FolderSwap::finish(live);
+    }
+    Updates::PackChange::clean(live);
+    return true;
+}
+
+int changing(const QDir& dir, int n)
+{
+    using Updates::PackChange;
+    const QString live = dir.filePath("pack");
+    const auto grounds = PackChange::Grounds::of(live, live + "/minecraft");
+    const QString inGame = QStringLiteral("minecraft/");
+    for (;; n++) {
+        if (!startAgain(live))
+            continue;
+        const QString coming = dir.filePath("coming");
+        QDir(coming).removeRecursively();
+        PackChange::Want want;
+        for (const auto& [path, data] : pack(n).asKeyValueRange()) {
+            put(coming + '/' + path, data);
+            want.files.append({ path.startsWith(inGame) ? path.mid(inGame.size()) : path, coming + '/' + path, QString(), std::nullopt });
+        }
+        want.files.append({ QString("config/only %1.toml").arg((n + 1) % 2), QString(), QString(), std::nullopt });
+        const auto ready = PackChange::prepare(grounds, want);
+        if (!ready.ok() || !PackChange::putIn(grounds, ready.id).ok())
+            continue;
+        (void)startAgain(live);
+        wentRound();
+    }
+}
+
 int help(const QStringList& arguments)
 {
     const QString what = arguments.value(2);
@@ -144,6 +184,8 @@ int help(const QStringList& arguments)
         return backingUp(dir);
     if (what == "restoring")
         return restoring(dir);
+    if (what == "changing")
+        return changing(dir, arguments.value(4).toInt());
     return updating(dir, arguments.value(4).toInt());
 }
 
@@ -269,6 +311,39 @@ class KilledTest : public QObject {
             // What the settings of the instance take from the update is of the same version.
             if (after)
                 QCOMPARE(after->value(QLatin1String("version")).toInt(), is);
+        }
+        QVERIFY(is > 0);
+    }
+
+    // The same with a change that is written down, kept for undo and cleaned up after.
+    void aChangedPackIsTheOneVersionOrTheOther()
+    {
+        QTemporaryDir dir;
+        const QString live = dir.filePath("pack");
+        const Tree own{ { "instance.cfg", "[General]\nname=Mine\n" }, { "minecraft/saves/Home/level.dat", "my world" } };
+        for (const Tree& files : { own, pack(0) }) {
+            for (const auto& [path, data] : files.asKeyValueRange())
+                QVERIFY(put(live + '/' + path, data));
+        }
+        int is = 0;
+        for (int turn = 0; turn < Rounds; turn++) {
+            workAndKill("changing", dir.path(), turn, { QString::number(is + 1) });
+            if (QTest::currentTestFailed())
+                return;
+            QTRY_VERIFY(startAgain(live));
+            is = FS::read(live + "/mmc-pack.json").value_or(QByteArray()).split('\n').first().toInt();
+            Tree whole = pack(is);
+            whole.insert(own);
+            Tree now;
+            for (const auto& [path, data] : treeOf(live).asKeyValueRange()) {
+                if (!path.startsWith(".portal-updates/"))
+                    now.insert(path, data);
+            }
+            QCOMPARE(now, whole);
+            const auto changes = Updates::PackChange::all(live);
+            QVERIFY(changes.size() <= Updates::PackChange::kUndoable + 1);
+            for (const auto& change : changes)
+                QVERIFY2(change.state == "done" || change.state == "ready", qPrintable(change.state));
         }
         QVERIFY(is > 0);
     }

@@ -182,6 +182,20 @@ class FolderSwapTest : public QObject {
         QCOMPARE(treeOf(pack.live), pack.before);
     }
 
+    // Between two drives a file is copied and then deleted, and the PC went off between the two.
+    void aFileThatIsInBothPlacesIsNobodysChange()
+    {
+        const Pack pack;
+        FolderSwap::Plan plan = pack.plan();
+        plan.stopBefore = 15;
+        QVERIFY(!FolderSwap::swap(plan).isEmpty());
+        const QString kept = pack.live + "/.portal-swap/kept/minecraft/config/gone.toml";
+        QVERIFY(QFileInfo::exists(kept));
+        QVERIFY(QFile::copy(kept, pack.live + "/minecraft/config/gone.toml"));
+        QCOMPARE(FolderSwap::settle(pack.live), QString());
+        QCOMPARE(treeOf(pack.live), pack.before);
+    }
+
     // An older version of the launcher started the game in between, and it wrote a file of the new version.
     void whatWasChangedMeanwhileIsKept()
     {
