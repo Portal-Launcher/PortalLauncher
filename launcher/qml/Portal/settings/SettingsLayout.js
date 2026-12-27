@@ -21,6 +21,11 @@ function railGap(width) {
     return narrow(width) ? 28 : 44
 }
 
+// Room is kept under the list for the Changed chip and the Advanced settings switch.
+function railRoom(height) {
+    return height - 136 - (height >= 640 ? 150 : 112)
+}
+
 // The section list: how high its lines are and how far apart its groups, so that every section fits in `room`.
 function railRows(room, count, groups) {
     var lines = Math.max(1, count)
@@ -31,7 +36,10 @@ function railRows(room, count, groups) {
     if (row >= 28)
         return { height: row, gap: 8 }
     row = Math.min(27, Math.floor((room - groups * 4) / lines))
-    return { height: Math.max(24, row), gap: 4 }
+    if (row >= 24)
+        return { height: row, gap: 4 }
+    // Every point counts: the switch under the list has to stay on the page.
+    return { height: 24, gap: 0 }
 }
 
 function columnX(width, wanted) {

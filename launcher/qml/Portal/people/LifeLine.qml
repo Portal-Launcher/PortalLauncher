@@ -200,7 +200,7 @@ Item {
                     y: plot.floorY + 8
                     visible: year.lit || (line.n - 1 - year.index) % plot.every === 0
                     text: plot.every === 1 ? year.modelData.tick : year.modelData.brief
-                    font.family: Theme.fontMono
+                    tabular: true
                     font.pixelSize: 11
                     color: year.lit ? Theme.text : Theme.textMuted
                 }
@@ -209,7 +209,7 @@ Item {
                     y: plot.floorY + 23
                     visible: text.length > 0
                     text: year.modelData.year
-                    font.family: Theme.fontMono
+                    tabular: true
                     font.pixelSize: 11
                     color: Theme.textMuted
                 }

@@ -295,6 +295,18 @@ FocusScope {
                 page.updateCurrent()
             })
         }
+        // The Changed filter begins at its top, and leaving it goes back to where the page was.
+        function onChangedOnlyChanged() {
+            if (SettingsUi.searching)
+                return
+            if (SettingsUi.changedOnly) {
+                page.scrollBeforeSearch = scroller.contentY
+                scroller.contentY = 0
+                page.updateCurrent()
+            } else {
+                page.backToPlace()
+            }
+        }
         function onSearchingChanged() {
             if (SettingsUi.searching)
                 return
@@ -302,11 +314,10 @@ FocusScope {
             // the same moment, but the column measures itself only before the next frame, so the
             // place is set now, before it is long enough to hold it, and once more after.
             page.arrangeSections()
-            jump.stop()
-            jumpAnim.stop()
-            scroller.contentY = page.scrollBeforeSearch
-            page.restoring = page.scrollBeforeSearch
-            restoreDone.restart()
+            if (SettingsUi.changedOnly)
+                scroller.contentY = 0
+            else
+                page.backToPlace()
         }
         function onStepResult(from, step) {
             const rows = page.resultRows()
@@ -320,6 +331,15 @@ FocusScope {
         function onLeaveResults() {
             search.forceActiveFocus()
         }
+    }
+
+    // To where the page was before a search or the Changed filter began.
+    function backToPlace() {
+        jump.stop()
+        jumpAnim.stop()
+        scroller.contentY = scrollBeforeSearch
+        restoring = scrollBeforeSearch
+        restoreDone.restart()
     }
 
     function jumpTarget() {
@@ -607,7 +627,7 @@ FocusScope {
             const slot = page.panes[at]
             // On a slow PC the section itself can take many seconds; what is near it is not waited for that long.
             const there = slot && slot.built
-            if (!(there && page.buildIdle) && ++tries < (there ? 60 : 500))
+            if (!(there && (page.buildIdle || page.allLoaded)) && ++tries < (there ? 60 : 500))
                 return
             const row = slot && slot.built && slot.item.rowOf ? slot.item.rowOf(page.host.row) : null
             at = -1
@@ -618,8 +638,14 @@ FocusScope {
         }
     }
 
-    onSectionChanged: {
-        wantedSection = section
+    // Asked for from outside (SettingsPage.open): from a clean page, whatever was searched or filtered before.
+    function takeAsked() {
+        SettingsUi.changedOnly = false
+        if (host.query.length > 0)
+            search.text = host.query
+        else if (host.section.length > 0)
+            search.clear()
+        wantedSection = host.section
         if (slotCount === sections.length)
             slotCountChanged()
     }
@@ -630,7 +656,6 @@ FocusScope {
         search.text = text
         search.cursorPosition = text.length
     }
-    onQueryChanged: search.text = query
     onLabCommandChanged: {
         const c = labCommand
         if (!c)
@@ -721,7 +746,7 @@ FocusScope {
         placeholderText: rail.lengthOf(qsTr("Search settings")) > width - 64 ? qsTr("Search") : qsTr("Search settings")
         onTextChanged: {
             page.ensureIndex()
-            if (SettingsUi.query.trim().length === 0 && text.trim().length > 0)
+            if (!SettingsUi.changedOnly && SettingsUi.query.trim().length === 0 && text.trim().length > 0)
                 page.scrollBeforeSearch = scroller.contentY
             Together.searched("settings", SettingsUi.query, text)
             SettingsUi.query = text
@@ -753,7 +778,7 @@ FocusScope {
         current: page.current
         best: SettingsUi.bestSection
         // Room is kept under the list for the Changed chip and the Advanced settings switch.
-        room: page.height - y - (page.height >= 640 ? 150 : 112)
+        room: Layout.railRoom(page.height)
         changedIn: i => page.changedIn(i)
         onPicked: index => page.jumpTo(index, true)
     }
@@ -766,11 +791,7 @@ FocusScope {
         source: active ? "SettingsChangedChip.qml" : ""
         onLoaded: {
             item.total = Qt.binding(() => page.totalChanged)
-            item.clicked.connect(() => {
-                page.ensureIndex()
-                scroller.contentY = 0
-                page.updateCurrent()
-            })
+            item.clicked.connect(page.ensureIndex)
         }
     }
 

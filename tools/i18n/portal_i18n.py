@@ -305,8 +305,10 @@ def cmd_status(args) -> None:
         if total and c.get("from") == "prism":
             c["total"] = total
         c["percent"] = round(100 * c["translated"] / c["total"], 1) if c["total"] else 0.0
-    STATUS.write_text(json.dumps({"file_type": "PORTAL-TRANSLATION-STATUS", "version": 1, "languages": status},
-                                 ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    # The same bytes on every system: written on Windows it would get other line endings.
+    with open(STATUS, "w", encoding="utf-8", newline="\n") as out:
+        out.write(json.dumps({"file_type": "PORTAL-TRANSLATION-STATUS", "version": 1, "languages": status},
+                             ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     if not getattr(args, "quiet", False):
         for code, c in sorted(status.items(), key=lambda kv: -kv[1]["percent"]):
             print(f"{code:12} {c['percent']:5.1f}%  {c['translated']}/{c['total']}" + ("  (Prism's file)" if c.get("from") else ""))
@@ -359,6 +361,12 @@ def cmd_check(args) -> None:
                 for p in problems(m, v, l["code"]):
                     print(f"{l['code']}: [{m.context}] {m.source[:70]!r}: {p}")
                     failed += 1
+    # English has only its plurals in a file, and an unfinished one is left out of the build: "1 mods" on screen.
+    if (LAUNCHER_TS / "en_US.ts").exists():
+        for m in read_ts(LAUNCHER_TS / "en_US.ts")[1]:
+            if m.numerus and not m.done():
+                print(f"en_US: [{m.context}] {m.source!r} needs its English singular and plural, marked as finished")
+                failed += 1
     # The status file is built into Portal, so it has to say what the .ts files say.
     before = STATUS.read_text(encoding="utf-8") if STATUS.exists() else ""
     cmd_status(argparse.Namespace(quiet=True))

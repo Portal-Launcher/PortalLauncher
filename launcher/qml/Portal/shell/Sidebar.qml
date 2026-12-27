@@ -8,6 +8,8 @@ Item {
 
     property string current: "home"
     property bool compact: false
+    // The instance whose page is open, "" on every other page.
+    property string openInstanceId: ""
 
     signal navigate(string page)
     signal openInstance(var instance)
@@ -44,7 +46,8 @@ Item {
         return index * 40 + (groupAt >= 0 && index >= groupAt ? groupGap : 0)
     }
 
-    // The instances played last that are not pinned already.
+    // The instances played last that are not pinned already. Home and the Library show them larger on the page itself.
+    readonly property bool recentHere: current !== "home" && (current !== "library" || openInstanceId.length > 0)
     readonly property int recentTop: pinnedList.count > 0 ? pinnedList.y + pinnedList.height : nav.y + nav.height
     readonly property int recentRoom: Math.max(0, Math.floor((footer.y - 16 - recentTop - (compact ? 26 : 48)) / 42))
     readonly property var recents: Feed.recent.filter(i => i && !i.pinned).slice(0, Math.min(5, recentRoom))
@@ -213,6 +216,7 @@ Item {
             width: pinnedList.width
             instance: modelData
             pinned: true
+            current: modelData.instanceId === sidebar.openInstanceId
             compact: sidebar.compact
             onOpened: sidebar.openInstance(modelData)
             onActiveFocusChanged: if (activeFocus) pinnedList.positionViewAtIndex(index, ListView.Contain)
@@ -222,7 +226,8 @@ Item {
     // What was played last, as many as there is room for: from every page one press opens it, one more plays it.
     Label {
         id: recentTitle
-        visible: !sidebar.compact && sidebar.recents.length > 0
+        visible: !sidebar.compact && sidebar.recents.length > 0 && opacity > 0
+        opacity: recentList.opacity
         x: 22
         y: sidebar.recentTop + 26
         text: qsTranslate("CommandPalette", "Recent")
@@ -230,7 +235,8 @@ Item {
         color: Theme.textMuted
     }
     Rectangle {
-        visible: sidebar.compact && sidebar.recents.length > 0
+        visible: sidebar.compact && sidebar.recents.length > 0 && opacity > 0
+        opacity: recentList.opacity
         x: 20
         y: sidebar.recentTop + 14
         width: parent.width - 40
@@ -244,6 +250,14 @@ Item {
         y: sidebar.recentTop + (sidebar.compact ? 26 : 48)
         width: parent.width - 20
         spacing: 2
+        opacity: sidebar.recentHere ? 1 : 0
+        visible: opacity > 0
+        enabled: sidebar.recentHere
+
+        Behavior on opacity {
+            enabled: sidebar.placed
+            NumberAnimation { duration: Theme.normal }
+        }
 
         Repeater {
             model: sidebar.recents
@@ -252,6 +266,7 @@ Item {
                 required property var modelData
                 width: recentList.width
                 instance: modelData
+                current: modelData.instanceId === sidebar.openInstanceId
                 compact: sidebar.compact
                 onOpened: sidebar.openInstance(modelData)
             }
@@ -275,10 +290,7 @@ Item {
             shortcut: "Ctrl ,"
             compact: sidebar.compact
             current: sidebar.current === "settings"
-            background: Rectangle {
-                radius: Theme.radius
-                color: parent.current ? Theme.alpha(Theme.accent, Theme.dark ? 0.2 : 0.18) : parent.hovered ? Theme.raised : "transparent"
-            }
+            marked: true
             onClicked: sidebar.navigate("settings")
         }
 

@@ -78,7 +78,7 @@ Item {
         Block {
             required property int index
             x: skeleton.gutter + index * (skeleton.page === "stats" ? 108 : 92)
-            y: skeleton.page === "stats" ? 97 : 87
+            y: 87
             width: skeleton.page === "stats" ? 76 : 60
             height: 13
             radius: Theme.radiusSm
@@ -87,7 +87,7 @@ Item {
     Rectangle {
         visible: skeleton.page === "library" || skeleton.page === "stats"
         x: skeleton.gutter
-        y: skeleton.page === "stats" ? 123 : 113
+        y: 113
         width: skeleton.width - skeleton.gutter * 2
         height: 1
         color: Theme.line
@@ -97,7 +97,7 @@ Item {
     Panel {
         visible: skeleton.page === "stats"
         x: skeleton.gutter
-        y: 146
+        y: 136
         width: skeleton.width - skeleton.gutter * 2
         height: width >= 720 ? 280 : 220
     }
@@ -108,7 +108,7 @@ Item {
             required property int index
             readonly property real cell: (skeleton.width - skeleton.gutter * 2 - 36) / 3
             x: skeleton.gutter + index * (cell + 18)
-            y: 146 + (skeleton.width - skeleton.gutter * 2 >= 720 ? 280 : 220) + 18
+            y: 136 + (skeleton.width - skeleton.gutter * 2 >= 720 ? 280 : 220) + 18
             width: cell
             height: 132
         }
@@ -386,7 +386,7 @@ Item {
         height: Theme.controlHeight
     }
     // In the groups the list has them in.
-    readonly property var railRows: SettingsLayout.railRows(height - 136 - (height >= 640 ? 150 : 112), 13, 4)
+    readonly property var railRows: SettingsLayout.railRows(SettingsLayout.railRoom(height), 13, 4)
     Repeater {
         model: skeleton.page === "settings" ? 13 : 0
 

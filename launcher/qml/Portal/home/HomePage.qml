@@ -880,7 +880,8 @@ FocusScope {
                             // left goes to pictures from your own game, or to the worlds when it is too little for that.
                             readonly property int worlds: page.quickEntries.length
                             readonly property int cards: page.worldCards
-                            readonly property real cardsNeed: 58 + page.cardsRoom(cards)
+                            // The heading and the room around them. A row under the pictures has room of its own at the foot.
+                            readonly property real cardsNeed: (worlds > cards ? 58 : 66) + page.cardsRoom(cards)
                             readonly property real worldsNeed: worlds > 0 ? cardsNeed + (worlds > cards ? 6 + (worlds - cards) * page.rowHeight : 0) : 0
                             readonly property int friendsShown: {
                                 const rows = page.beside ? Math.floor((hero.height - (worlds > 0 ? cardsNeed + page.gap : 0) - 58) / page.rowHeight) : 3
@@ -930,7 +931,7 @@ FocusScope {
                                     objectName: "homeWorlds"
                                     readonly property var rows: page.quickEntries.slice(0, panels.cards)
                                     // What the lines leave, up to the shape of the pictures themselves.
-                                    readonly property real each: Math.floor(Math.min(width * 9 / 16, (worldsBox.height - 58 - (count - 1) * 8 - (quickList.count > 0 ? 6 + quickList.count * page.rowHeight : 0)) / Math.max(1, count)))
+                                    readonly property real each: Math.floor(Math.min(width * 9 / 16, (worldsBox.height - 58 - (count - 1) * 8 - (quickList.count > 0 ? 6 + quickList.count * page.rowHeight : 8)) / Math.max(1, count)))
                                     y: 34
                                     width: parent.width
                                     height: page.spread ? worldsBox.height - 66 : contentHeight

@@ -472,9 +472,11 @@ Column {
         spacing: 2
 
         // Folded only when it hides at least three; the button stays, as "Show fewer", so the keyboard keeps its place.
+        // On a tab of its own there is room for many more.
+        readonly property int first: game.part.length === 0 ? 8 : 40
         property bool open: false
-        readonly property bool folds: game.places.length > 10
-        readonly property var rows: folds && !open ? game.places.slice(0, 8) : game.places
+        readonly property bool folds: game.places.length > first + 2
+        readonly property var rows: folds && !open ? game.places.slice(0, first) : game.places
 
         StatsPlaceHeader {
             visible: game.counted.length > 0

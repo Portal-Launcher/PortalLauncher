@@ -9,8 +9,14 @@ Item {
     property var instance: null
     property bool pinned: false
     property bool compact: false
+    // Its page is open.
+    property bool current: false
     // Starting or running: its button stays, to stop it with.
     readonly property bool busy: instance !== null && (instance.launching || instance.running)
+
+    // The button is there for the pointer and for the keyboard, on the row or on the button itself.
+    property bool buttonFocused: false
+    readonly property bool held: hover.hovered || activeFocus || buttonFocused || busy
 
     signal opened()
 
@@ -41,7 +47,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius
-        color: hover.hovered ? Theme.raised : "transparent"
+        color: hover.hovered || pin.current ? Theme.raised : "transparent"
 
         Behavior on color {
             ColorAnimation { duration: Theme.fast }
@@ -77,21 +83,22 @@ Item {
         visible: !pin.compact
         // In line with the names of the pages above.
         x: 42
-        width: parent.width - x - (hover.hovered || pin.busy ? 40 : 8)
+        width: parent.width - x - (pin.held ? 40 : 8)
         anchors.verticalCenter: parent.verticalCenter
         text: pin.instance ? pin.instance.name : ""
         role: "small"
         font.weight: Font.Medium
-        color: hover.hovered ? Theme.text : Theme.textMuted
+        color: hover.hovered || pin.current ? Theme.text : Theme.textMuted
     }
     Loader {
-        active: !pin.compact && pin.instance !== null && (hover.hovered || pin.busy)
+        active: !pin.compact && pin.instance !== null && pin.held
         anchors.right: parent.right
         anchors.rightMargin: 5
         anchors.verticalCenter: parent.verticalCenter
         sourceComponent: PlayButton {
             instance: pin.instance
             extent: 28
+            onActiveFocusChanged: pin.buttonFocused = activeFocus
         }
     }
     Tip {

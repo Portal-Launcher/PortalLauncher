@@ -634,6 +634,34 @@ class ShellLibraryViewTest : public QObject {
         QCOMPARE(view.filters(), QStringList{ "pinned" });
     }
 
+    void facetsFollowWhatComesAndGoes()
+    {
+        FakeSource source;
+        for (int i = 0; i < 3; i++)
+            source.add(QStringLiteral("Modded %1").arg(i))->kindValue = Listed::Kind::Modded;
+        FakeItem* only = source.add("The only vanilla one");
+        LibraryView view(&source);
+        const auto count = [&view](const QString& key) {
+            for (const QVariant& value : view.facets()) {
+                if (value.toMap().value("key").toString() == key)
+                    return value.toMap().value("count").toInt();
+            }
+            return 0;
+        };
+        QCOMPARE(count("vanilla"), 1);
+        QCOMPARE(count("modded"), 3);
+
+        source.remove(only);
+        view.flush();
+        QCOMPARE(count("vanilla"), 0);
+        QCOMPARE(count("modded"), 3);
+
+        FakeItem* back = source.add("Back");
+        emit source.itemAdded(back);
+        view.flush();
+        QCOMPARE(count("vanilla"), 1);
+    }
+
     void facetsCountTheWholeLibrary()
     {
         FakeSource source;

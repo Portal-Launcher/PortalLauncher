@@ -217,8 +217,9 @@ Item {
         const place = JSON.stringify(placeOf(args))
         const ordered = place !== JSON.stringify(args || {})
         const here = trailIndex >= 0 && name === page && place === JSON.stringify(placeOf(pageArgs))
-        if (here && ordered) {
-            // Something to do where the window already is: no new step in the history either.
+        if (here && (ordered || name === "settings" && (place.indexOf("section") >= 0 || place.indexOf("query") >= 0))) {
+            // Something to do where the window already is, or a place in Settings they have left since it was asked
+            // for last: no new step in the history either.
             show(name, args)
             return
         }
@@ -887,6 +888,7 @@ Item {
         height: parent.height
         current: shell.person !== null && shell.person.id === People.myId ? "profile" : shell.page === "instance" ? "library" : shell.page
         compact: shell.compactSidebar
+        openInstanceId: shell.page === "instance" && shell.person === null ? shell.pageArgs.id || "" : ""
         onNavigate: name => shell.go(name)
         onOpenInstance: instance => shell.openInstance(instance)
         onAccountRequested: shell.showAccounts()
@@ -1116,12 +1118,8 @@ Item {
                         } else if (it.args !== undefined) {
                             it.args = args
                         } else if (name === "settings") {
-                            if (args.section !== undefined || args.query !== undefined) {
-                                it.section = ""
-                                it.query = args.query || ""
-                                it.row = args.row || ""
-                                it.section = args.section || ""
-                            }
+                            if (args.section !== undefined || args.query !== undefined)
+                                it.open(args)
                         }
                     }
 

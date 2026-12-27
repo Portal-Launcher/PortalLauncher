@@ -792,7 +792,8 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: page.tabs.length > 1 ? 124 : 78
+        // The tabs stand where the Library has them.
+        height: page.tabs.length > 1 ? 114 : 78
         // Something of the page has gone under it. Not read while the page finds its first place.
         property bool under: false
         Connections {

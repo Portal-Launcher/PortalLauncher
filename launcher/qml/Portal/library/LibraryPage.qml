@@ -143,13 +143,18 @@ Item {
         const out = [{ key: "all", label: qsTr("All"), count: Library.loaded ? Library.count : undefined }]
         for (const key of tabKeys) {
             const facet = lib.facets.find(f => f.key === key)
-            // One that holds the whole library says what All says.
-            if (facet && (facet.count < Library.count || lib.filters.indexOf(key) >= 0))
-                out.push({ key: key, label: flagWords[key], count: facet.count })
+            // One that holds the whole library says what All says. The open one stays, also once its last instance
+            // has left it: the page under it says so.
+            if (lib.filters.indexOf(key) >= 0 || facet && facet.count < Library.count)
+                out.push({ key: key, label: flagWords[key], count: facet ? facet.count : 0 })
         }
         return out
     }
-    readonly property string tabKey: lib.filters.find(f => tabList.some(t => t.key === f)) || "all"
+    readonly property string tabKey: {
+        // Modded and vanilla together are everything there is: no tab says that, so both stand as chips.
+        const both = lib.filters.indexOf("modded") >= 0 && lib.filters.indexOf("vanilla") >= 0
+        return lib.filters.find(f => tabKeys.indexOf(f) >= 0 && !(both && (f === "modded" || f === "vanilla"))) || "all"
+    }
     function openTab(key) {
         const others = lib.filters.filter(f => tabKeys.indexOf(f) < 0)
         lib.filters = key === "all" ? others : [key].concat(others)
@@ -879,7 +884,7 @@ Item {
         // Only while it says something the tabs do not.
         Label {
             id: countLabel
-            visible: !page.empty && (!Library.loaded || page.filtering)
+            visible: !page.empty && (!Library.loaded || lib.search.length > 0 || page.chipKeys.length > 0)
             anchors.baseline: title.baseline
             x: title.x + title.width + 14
             width: Math.min(implicitWidth, search.x - x - 16)

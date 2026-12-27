@@ -599,30 +599,30 @@ Are you sure?</numerusform>
     <name>HomeHero</name>
     <message numerus="yes">
         <source>%Ln mods</source>
-        <translation type="unfinished">
+        <translation>
             <numerusform>%Ln mod</numerusform>
             <numerusform>%Ln mods</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln online</source>
-        <translation type="unfinished">
+        <translation>
             <numerusform>%Ln online</numerusform>
             <numerusform>%Ln online</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln updates</source>
-        <translation type="unfinished">
+        <translation>
             <numerusform>%Ln update</numerusform>
             <numerusform>%Ln updates</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln new screenshots</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%Ln new screenshot</numerusform>
+            <numerusform>%Ln new screenshots</numerusform>
         </translation>
     </message>
 </context>

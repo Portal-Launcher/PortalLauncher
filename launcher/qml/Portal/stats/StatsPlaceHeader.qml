@@ -11,13 +11,20 @@ Item {
     implicitHeight: 22
     Accessible.ignored: true
 
+    Label {
+        x: 56
+        anchors.verticalCenter: parent.verticalCenter
+        text: qsTranslate("LibraryPage", "Name")
+        role: "meta"
+        color: Theme.textDim
+    }
     Row {
         anchors.right: parent.right
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
 
         Repeater {
-            model: head.roomy ? [qsTr("In the game"), qsTr("Mined"), qsTr("Advancements")] : [qsTr("In the game")]
+            model: head.roomy ? [qsTranslate("ListHeader", "Played"), qsTr("Mined"), qsTr("Advancements")] : [qsTranslate("ListHeader", "Played")]
 
             Label {
                 required property var modelData
