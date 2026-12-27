@@ -1113,6 +1113,58 @@ class KeeperTest : public QObject {
         QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
     }
 
+    // What lies in Google Drive can be the only copy of the last evening.
+    void whatLiesInTheDriveOutlastsTheEnd()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(!service.worlds[id].places.isEmpty(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->working(), kWait);
+        const size_t before = google.files.size();
+        QVERIFY(before > 0);
+        QString said = "waiting";
+        ann.keeper->end(id, [&](const QString& problem) { said = problem; });
+        QTRY_COMPARE_WITH_TIMEOUT(said, QString(), kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+        QTest::qWait(1000);
+        QCOMPARE(google.files.size(), before);
+    }
+
+    void theOwnerDoesNotEndItWithoutTheNewestSave()
+    {
+        FakeService service;
+        FakeGoogle google;
+        Pc ann(&service, kAnn, &google, true);
+        Pc mia(&service, kMia, &google, true);
+        const QString id = shared(service, ann, { &mia });
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(mia.dir.path() + "/data/" + id + ".key"), kWait);
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        ann.cut();
+        plays(service, mia, id, "a mill\n");
+        QVERIFY(!QTest::currentTestFailed());
+        const QString mark = service.worlds[id].saves.constLast().mark;
+        QTRY_VERIFY_WITH_TIMEOUT(std::any_of(service.worlds[id].places.cbegin(), service.worlds[id].places.cend(), [&](const auto& one) { return std::get<1>(one) == mark; }), kWait);
+        mia.cut();
+        google.down = true;
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(id).problem.isEmpty(), kWait);
+        QString said;
+        ann.keeper->end(id, [&](const QString& problem) { said = problem; });
+        QTRY_VERIFY_WITH_TIMEOUT(!said.isEmpty(), kWait);
+        QVERIFY(service.worlds.contains(id));
+        // It arrives, and then it is hers with Mia's evening in it.
+        google.down = false;
+        ann.keeper->again(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        ann.keeper->end(id, {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QCOMPARE(worldsWith(ann, "a mill"), 1);
+    }
+
     void backToBefore()
     {
         FakeService service;
