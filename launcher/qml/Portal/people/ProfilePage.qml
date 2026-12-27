@@ -499,7 +499,7 @@ FocusScope {
                         out.push({ key: "joined", icon: "hexagon", text: since.portal })
                     // As it stands in the address of the profile.
                     if (page.facts.number !== undefined)
-                        out.push({ key: "number", icon: "hash", text: qsTr("Profile number %1").arg(page.facts.number) })
+                        out.push({ key: "number", icon: "hash", text: qsTr("Profile number %1").arg(String(page.facts.number)) })
                     const friends = page.isFriend ? page.facts.friendsSince || page.friend.friendSince || 0 : 0
                     if (friends > 0)
                         out.push({ key: "since", icon: "users", text: qsTr("Friends since %1").arg(PeopleWords.month(friends)) })
