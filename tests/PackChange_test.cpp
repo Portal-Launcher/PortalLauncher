@@ -593,6 +593,17 @@ class PackChangeTest : public QObject {
         QVERIFY(!left.contains(old.id));
         for (int n = 0; n < ids.size(); n++)
             QCOMPARE(left.contains(ids.at(n)), n < PackChange::kUndoable);
+
+        // Of those that are ready and were never put in, the newest stay.
+        QStringList more;
+        for (int n = 0; n < PackChange::kReady + 2; n++) {
+            const auto one = PackChange::prepare(pack.grounds(), want);
+            QVERIFY(one.ok());
+            more.prepend(one.id);
+        }
+        PackChange::clean(pack.live);
+        for (int n = 0; n < more.size(); n++)
+            QCOMPARE(QFileInfo::exists(pack.live + "/.portal-updates/" + more.at(n)), n < PackChange::kReady);
     }
 };
 

@@ -131,8 +131,11 @@ class PackChange {
     // since Portal writes notes of its own into it. Empty: no such file. Nothing: it is there and cannot be read.
     static std::optional<QString> sumOf(const QString& file, const QString& path);
 
-    // How many changes can be undone, and for how many days a ready one waits.
+    // How many changes can be undone.
     static constexpr int kUndoable = 5;
+    // And how many ready ones: whoever stops between the two steps, again and again, fills no drive with them.
+    static constexpr int kReady = 3;
+    // For so many days one of them waits.
     static constexpr int kReadyDays = 14;
 
     // For the tests: the power goes out before the nth step from now, and stays out. -1 is never.

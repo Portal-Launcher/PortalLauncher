@@ -776,6 +776,7 @@ void PackChange::clean(const QString& instanceRoot)
         return;
     const QDir work(workDir(instanceRoot));
     const qint64 tooOld = QDateTime::currentDateTimeUtc().addDays(-kReadyDays).toMSecsSinceEpoch();
+    int ready = 0;
     int undoable = 0;
     int notes = 0;
     for (const QString& name : work.entryList({ QStringLiteral("change-*") }, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::Reversed)) {
@@ -791,7 +792,7 @@ void PackChange::clean(const QString& instanceRoot)
         bool goes = !change;
         if (change) {
             if (change->state == QLatin1String("ready"))
-                goes = change->made < tooOld;
+                goes = change->made < tooOld || ++ready > kReady;
             else if (change->state == QLatin1String("done") && change->undoOf.isEmpty())
                 goes = ++undoable > kUndoable;
             else if (change->state == QLatin1String("done") || change->state == QLatin1String("undone"))

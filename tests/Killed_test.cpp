@@ -341,9 +341,14 @@ class KilledTest : public QObject {
             }
             QCOMPARE(now, whole);
             const auto changes = Updates::PackChange::all(live);
-            QVERIFY(changes.size() <= Updates::PackChange::kUndoable + 1);
-            for (const auto& change : changes)
+            // One that was killed between getting a change ready and putting it in leaves it, but never more and more of them.
+            int ready = 0;
+            for (const auto& change : changes) {
                 QVERIFY2(change.state == "done" || change.state == "ready", qPrintable(change.state));
+                ready += change.state == "ready";
+            }
+            QVERIFY(ready <= Updates::PackChange::kReady);
+            QVERIFY(changes.size() - ready <= Updates::PackChange::kUndoable);
         }
         QVERIFY(is > 0);
     }
