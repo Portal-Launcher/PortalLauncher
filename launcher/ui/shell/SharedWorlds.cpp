@@ -168,8 +168,14 @@ SharedWorlds::SharedWorlds(Window* window, Library* library, App* app) : QObject
                 emit showWanted(action.mid(show.size()));
         });
     }
-    if (const Activity* activity = window->activity())
-        connect(activity, &Activity::stoppingChanged, this, &SharedWorlds::follow);
+    if (const Activity* activity = window->activity()) {
+        connect(activity, &Activity::stoppingChanged, this, [this, activity] {
+            if (!activity->stopping())
+                return;
+            m_quitting = true;
+            follow();
+        });
+    }
     follow();
 }
 
@@ -422,7 +428,7 @@ void SharedWorlds::followWork(const QList<Keeper::Shown>& all)
             row("give", one, tr("Sending %1 to %2").arg(one.world.name, listOf(one.givingTo)), timeLeft(one.givingLeft), one.givingProgress, std::move(hooks));
         }
         // Going on by itself the next time Portal is open, so nobody who quits has to wait for it.
-        if (!activity->stopping() && one.shelf.is == PortalAccount::Shelf::Is::Going)
+        if (!m_quitting && one.shelf.is == PortalAccount::Shelf::Is::Going)
             row("shelf", one, tr("Uploading %1 to your Google Drive").arg(one.world.name), timeLeft(one.shelf.secondsLeft), one.shelf.progress, {});
     }
     const auto resting = Keeper::get()->resting();

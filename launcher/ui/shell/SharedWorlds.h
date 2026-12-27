@@ -156,6 +156,8 @@ class SharedWorlds : public QObject {
         QString world;
     };
     QHash<QString, Row> m_rows;
+    // The player said to stop everything and quit, so an upload isn't on the list any more. It would never let them go.
+    bool m_quitting = false;
     // Those that are on this PC again since the list of running work was last looked through.
     QSet<QString> m_cameBack;
     QPointer<InstanceItem> m_started;
