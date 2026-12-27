@@ -293,7 +293,9 @@ QObject* Discover::install(const QString& projectId, const QString& instanceId, 
     if (type != QLatin1String("modpack")) {
         UpdatesBackend* updates = UpdatesBackend::active();
         const Discovery::Installed* have = installedOf(contentFor(target), projectId);
-        const QVariantMap offer = updates && have ? updates->offer(target, have->key) : QVariantMap();
+        // There as the mod, and wanted as the data pack: an update of the one is not the other.
+        const bool same = have && (have->type.isEmpty() || have->type == type);
+        const QVariantMap offer = updates && same ? updates->offer(target, have->key) : QVariantMap();
         if (!offer.isEmpty() && (versionId.isEmpty() || versionId == offer.value(QStringLiteral("toId")).toString()))
             return updates->start(target, { have->key });
     }

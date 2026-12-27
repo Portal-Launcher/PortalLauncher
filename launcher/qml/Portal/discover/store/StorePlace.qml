@@ -34,9 +34,10 @@ FocusScope {
     // Every other one of its kind, after this week's: Portal's own, then what curators had in the weeks before. A week
     // with a name keeps the page to itself.
     readonly property bool special: week !== null && week.special === true
-    readonly property bool lists: kind === "collections" && !special && Storefront.collected >= 0
-    readonly property var every: lists ? Storefront.everyCollection(type) : ({ state: "ready", items: [] })
-    readonly property var before: lists ? Storefront.earlierCollections(type) : ({ state: "ready", items: [] })
+    readonly property bool lists: kind === "collections" && !special
+    // `collected` is read in each of them: `lists` stays as it is when an answer comes, and would not have them ask again.
+    readonly property var every: lists && Storefront.collected >= 0 ? Storefront.everyCollection(type) : ({ state: "ready", items: [] })
+    readonly property var before: lists && Storefront.collected >= 0 ? Storefront.earlierCollections(type) : ({ state: "ready", items: [] })
     readonly property var asked: kind === "collection" && inWeek === null && Storefront.collected >= 0 ? Storefront.collection(place.id || "") : null
     readonly property var got: inWeek ? inWeek : asked && asked.items.length > 0 ? asked.items[0] : null
     // While it is asked for, the poster it was opened from says what is known already: all of the header.

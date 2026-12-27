@@ -15,7 +15,7 @@ QtObject {
     readonly property string target: pack ? "" : contextId
     // The backend's answers are function calls; `queue` and `revision` say when to ask again.
     readonly property var job: Discover.queue.length > 0 && hit ? Discover.jobFor(hit.id, target) : null
-    readonly property var info: Discover.revision >= 0 && hit ? Discover.status(hit.id, target) : ({ state: "available", count: 0 })
+    readonly property var info: Discover.revision >= 0 && hit ? Discover.status(hit.id, target, hit.type) : ({ state: "available", count: 0 })
 
     // install, pick, installed, update, incompatible, queued, working, blocked, failed
     readonly property string kind: {

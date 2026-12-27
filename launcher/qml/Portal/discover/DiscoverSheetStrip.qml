@@ -112,7 +112,7 @@ Item {
             readonly property string state: {
                 if (job !== null && (job.phase === "queued" || job.phase === "working" || job.phase === "failed"))
                     return job.phase
-                const info = Discover.revision >= 0 && hit ? Discover.status(hit.id, target) : null
+                const info = Discover.revision >= 0 && hit ? Discover.status(hit.id, target, hit.type) : null
                 return info && (info.state === "installed" || info.state === "update") ? info.state : ""
             }
 
