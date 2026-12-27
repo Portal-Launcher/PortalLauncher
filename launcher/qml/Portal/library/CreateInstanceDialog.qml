@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "../discover/store/StoreCovers.js" as Covers
 
 // New instance, the short way: a name, a game version, a loader. Everything
 // else has a sensible default and can be changed later. The advanced part
@@ -29,16 +30,29 @@ Dialog {
     property bool ownMemory: false
     property int memoryMb: Settings.memoryMb
 
+    // What goes into it once it is there, or null.
+    property var adds: null
+
     signal created(var instance)
+
+    function fill(instance) {
+        const plan = Favorites.planOf(instance.instanceId, adds.hits)
+        const keys = Covers.wanted(plan.add || [], adds.hits, adds.single === true)
+        if (keys.length > 0)
+            Favorites.addHits(instance.instanceId, adds.hits, keys, adds.title || adds.hits[0].title, "", plan.iris === true)
+    }
 
     // Opens it. preset: {} or { from: "instance", sourceId } to start as a copy of an instance,
     // or { from: "file", file } to start from a pack file, an address or a CurseForge share code
     // (what was dropped, pasted or picked; empty to choose one here),
-    // or { from: "game", minecraft, loader } to start from nothing with that version and loader chosen.
+    // or { from: "game", minecraft, loader, name, adds } to start from nothing with that version and loader chosen, and
+    // a name if there is one. `adds` is { hits, title, single }: projects from Discover that go into it once it is there.
     function start(preset) {
         open()
         if (preset && preset.from === "game") {
             wanted = { minecraft: preset.minecraft || "", loader: String(preset.loader || "") }
+            nameField.text = preset.name || ""
+            adds = preset.adds || null
             applyWanted()
             return
         }
@@ -155,7 +169,8 @@ Dialog {
     readonly property bool canCreate: !waiting && (from === "instance" ? source !== null : from === "file" ? file.length > 0 && !linkElsewhere : haveVersions && mcVersion.length > 0)
 
     title: qsTr("New instance")
-    subtitle: qsTr("One copy of Minecraft with its own version, mods and worlds.")
+    subtitle: adds === null ? qsTr("One copy of Minecraft with its own version, mods and worlds.")
+        : qsTr("%1 goes into it as soon as it is made.").arg(adds.title || adds.hits[0].title)
     width: Math.min(780, roomWide - 48)
     dismissable: !waiting
 
@@ -168,6 +183,7 @@ Dialog {
         snapshots.checked = false
         mcVersion = shownVersions.length > 0 ? shownVersions[0].id : ""
         nameField.text = ""
+        adds = null
         groupSelect.currentIndex = 0
         advanced = false
         from = ""
@@ -238,6 +254,8 @@ Dialog {
         function onCreated(instance) {
             dialog.waiting = false
             dialog.close()
+            if (dialog.adds)
+                dialog.fill(instance)
             dialog.created(instance)
         }
         function onCreateFailed(reason) {

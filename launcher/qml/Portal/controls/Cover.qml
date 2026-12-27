@@ -27,6 +27,9 @@ Item {
     property color placeholder: Theme.raised
     property bool fade: false
     property size decodeSize: Qt.size(640, 400)
+    // How far down the picture what matters stands, 0 at the top: a tall one is cut around that place, not
+    // around its middle.
+    property real focusAt: 0.5
     readonly property bool ready: image.status === Image.Ready
 
     Rectangle {
@@ -53,13 +56,27 @@ Item {
         sourceSize: cover.decodeSize
     }
 
+    // The part of a picture that is shown around its own place, for the few that say where that is.
+    Loader {
+        id: aimed
+        active: cover.focusAt !== 0.5 && cover.ready && cover.height > 0
+        sourceComponent: ShaderEffectSource {
+            readonly property real part: Math.min(1, image.implicitWidth / Math.max(1, image.implicitHeight) / (cover.width / cover.height))
+
+            visible: false
+            sourceItem: image
+            sourceRect: Qt.rect(0, image.implicitHeight * Math.max(0, Math.min(1 - part, cover.focusAt - part / 2)), image.implicitWidth, image.implicitHeight * part)
+            textureSize: Qt.size(Math.round(sourceRect.width), Math.round(sourceRect.height))
+        }
+    }
+
     ShaderEffect {
         id: effect
         anchors.fill: parent
         visible: cover.ready
         opacity: cover.ready ? 1 : 0
 
-        property variant source: image
+        property variant source: aimed.item || image
         property real zoom: cover.zoom
         property real scrim: cover.scrim
         property real scrimFrom: cover.scrimFrom
@@ -72,6 +89,9 @@ Item {
                 return Qt.vector2d(1, 1)
             const imageAspect = image.implicitWidth / image.implicitHeight
             const boxAspect = width / height
+            // What is cut off is off already.
+            if (aimed.item)
+                return Qt.vector2d(imageAspect > boxAspect ? boxAspect / imageAspect : 1, 1)
             return imageAspect > boxAspect ? Qt.vector2d(boxAspect / imageAspect, 1) : Qt.vector2d(1, imageAspect / boxAspect)
         }
         property vector4d radii: Qt.vector4d(cover.topLeftRadius, cover.topRightRadius, cover.bottomRadius, cover.bottomRadius)

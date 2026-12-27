@@ -563,6 +563,10 @@ void FavoritesBackend::undoRemove(const QString& token)
     const Removed back = it.value();
     m_removed.remove(token);
     if (back.isList) {
+        for (auto one = back.along.crbegin(); one != back.along.crend(); ++one) {
+            if (m_store.add(one->first, one->second))
+                tellDiscover(one->first);
+        }
         m_store.restoreList(back.list, back.at, back.members);
     } else {
         Favorites::Entry entry = back.entry;
@@ -669,17 +673,26 @@ void FavoritesBackend::renameList(const QString& id, const QString& name)
         touch();
 }
 
-void FavoritesBackend::removeList(const QString& id)
+void FavoritesBackend::removeList(const QString& id, const QStringList& starred)
 {
     Removed gone;
     gone.isList = true;
     gone.members = m_store.removeList(id, &gone.list, &gone.at);
     if (gone.list.id.isEmpty())
         return;
+    for (const QString& key : starred) {
+        const Favorites::Entry* e = m_store.find(key);
+        if (!e || !gone.members.contains(e->id) || !e->lists.isEmpty())
+            continue;
+        Favorites::Entry entry;
+        int at = 0;
+        if (m_store.remove(QString(e->id), &entry, &at))
+            gone.along.append({ entry, at });
+    }
     const QString token = QStringLiteral("favorites.undo:%1").arg(++m_undoSerial);
     m_removed.insert(token, gone);
     touch();
-    const int n = static_cast<int>(gone.members.size());
+    const int n = static_cast<int>(gone.members.size() - gone.along.size());
     m_app->toastAction(QStringLiteral("info"), tr("Removed the list %1").arg(gone.list.name),
                        n == 0 ? QString() : tr("Its %Ln favorites stay in Favorites", "", n), tr("Undo"), token);
 }

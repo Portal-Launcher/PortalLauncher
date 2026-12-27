@@ -30,6 +30,8 @@ Item {
     readonly property bool hovered: hover.hovered
     readonly property bool hot: hover.hovered || activeFocus
     readonly property alias state_: card
+    // Pressed, away from its button.
+    readonly property bool down: area.pressed && (area.pressedButtons & Qt.LeftButton) !== 0
     // The front page walks between everything that says this with the arrow keys and a controller's pad.
     readonly property bool storeStop: true
 
@@ -90,6 +92,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
     }
     MouseArea {
+        id: area
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onPressed: ahead.press()

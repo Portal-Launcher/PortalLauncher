@@ -45,6 +45,11 @@ Item {
     // -1 is a picture that could not be had.
     readonly property bool own: source === "" || fact.w < 0
 
+    // Where one shown whole starts, for words that stand left of it.
+    readonly property real framedFrom: framed ? frame.x : width
+    // Where in it what matters stands, when somebody said so.
+    readonly property real focusAt: hit && hit.focus ? hit.focus : 0.5
+
     readonly property color ink: hit && hit.ink ? hit.ink : Theme.inkPale
     readonly property color ground: Theme.mix(Theme.obsidian, inkOf(ink), 0.2)
     // Words stand along the foot, so a picture shown whole stands above them.
@@ -69,9 +74,10 @@ Item {
         readonly property real shape: small.h > 0 ? small.w / small.h : 0
 
         anchors.fill: parent
-        active: small.w > 0 && shape >= 1.25 && shape <= 2.9 && !art.framed && !(filled.item !== null && filled.item.ready && !filled.item.fade)
+        active: small.w > 0 && (art.chosen || shape >= 1.25 && shape <= 2.9) && !art.framed && !(filled.item !== null && filled.item.ready && !filled.item.fade)
         sourceComponent: Cover {
             source: art.cover
+            focusAt: art.focusAt
             radius: art.radius
             placeholder: art.ground
             decodeSize: Qt.size(384, 216)
@@ -85,6 +91,7 @@ Item {
         active: art.fills
         sourceComponent: Cover {
             source: art.source
+            focusAt: art.focusAt
             radius: art.radius
             placeholder: art.ground
             decodeSize: art.decodeSize
@@ -96,22 +103,21 @@ Item {
         }
     }
 
-    // Whole and sharp, on its own colour: to the right where there are words on the left,
-    // else in the middle. Never larger than it is.
+    // Behind one shown whole, the same picture so small that only its colours are left of it.
     Loader {
+        anchors.fill: parent
         active: art.framed
-        readonly property real room: art.sideScrim ? art.width * 0.44 : art.width - 32
-        readonly property real most: art.wordsBelow ? art.height * 0.52 : art.height - art.footRoom - (art.sideScrim ? 56 : 24)
-        readonly property real fit: art.fact.w > 0 ? Math.min(1, room / art.fact.w, most / art.fact.h) : 0
-        width: Math.round(art.fact.w * fit)
-        height: Math.round(art.fact.h * fit)
-        x: Math.round(art.sideScrim ? art.width - width - 32 : (art.width - width) / 2)
-        y: Math.round(art.wordsBelow ? 18 : (art.height - art.footRoom - height) / 2)
         sourceComponent: Cover {
             source: art.source
-            radius: Theme.radius
+            radius: art.radius
             placeholder: art.ground
-            decodeSize: art.decodeSize
+            decodeSize: Qt.size(48, 27)
+
+            Rectangle {
+                anchors.fill: parent
+                radius: art.radius
+                color: Theme.alpha(Theme.obsidian, 0.55)
+            }
         }
     }
 
@@ -119,7 +125,7 @@ Item {
         anchors.fill: parent
         active: art.own && art.hit !== null
         sourceComponent: Cover {
-            source: Scenes.picture(Scenes.suited(art.hit.id, art.hit.title))
+            source: Scenes.picture(Scenes.dealtFor(art.hit.id, art.hit.title))
             radius: art.radius
             placeholder: art.ground
             decodeSize: art.decodeSize
@@ -154,6 +160,26 @@ Item {
             GradientStop { position: Math.min(0.98, art.wordsTo); color: Theme.alpha(Theme.obsidian, 0.66) }
             // Where the picture ends before the shade has, it ends part of the way down.
             GradientStop { position: Math.min(1, art.wordsTo + 0.32); color: Theme.alpha(Theme.obsidian, 0.66 * Math.max(0, art.wordsTo - 0.68) / 0.32) }
+        }
+    }
+
+    // Whole and sharp, and over the shade, which is for words: to the right where there are words on the left,
+    // else in the middle. Never larger than it is.
+    Loader {
+        id: frame
+        active: art.framed
+        readonly property real room: art.sideScrim ? art.width * 0.44 : art.width - 32
+        readonly property real most: art.wordsBelow ? art.height * 0.52 : art.height - art.footRoom - (art.sideScrim ? 56 : 24)
+        readonly property real fit: art.fact.w > 0 ? Math.min(1, room / art.fact.w, most / art.fact.h) : 0
+        width: Math.round(art.fact.w * fit)
+        height: Math.round(art.fact.h * fit)
+        x: Math.round(art.sideScrim ? art.width - width - 32 : (art.width - width) / 2)
+        y: Math.round(art.wordsBelow ? 18 : (art.height - art.footRoom - height) / 2)
+        sourceComponent: Cover {
+            source: art.source
+            radius: Theme.radius
+            placeholder: art.ground
+            decodeSize: art.decodeSize
         }
     }
 }

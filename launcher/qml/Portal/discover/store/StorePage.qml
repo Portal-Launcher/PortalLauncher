@@ -39,7 +39,8 @@ ListView {
     signal creatorsOpened()
 
     readonly property var forms: ({ lead: "StoreLead.qml", tiles: "StoreTiles.qml", row: "StoreRow.qml", because: "StoreBecause.qml",
-                                    collections: "StoreCollections.qml", creator: "StoreCreator.qml", releases: "StoreReleases.qml", kinds: "StoreKinds.qml" })
+                                    collections: "StoreCollections.qml", creator: "StoreCreator.qml", releases: "StoreReleases.qml", kinds: "StoreKinds.qml",
+                                    list: "StoreList.qml", everyKind: "StoreEveryKind.qml" })
 
     function focusFirst() {
         positionViewAtBeginning()

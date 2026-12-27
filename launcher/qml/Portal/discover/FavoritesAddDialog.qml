@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "store/StoreCovers.js" as Covers
 
 // Adding favorites to an instance in one go. Says first what will happen: how many
 // fit, which do not and why, what is there already. Then one job in the install
@@ -14,38 +15,69 @@ Dialog {
     // Projects that need not be favorites, and what they are called together: a collection from Discover's front page.
     property var hits: null
     property string named: ""
+    // What a collection says about itself: { game, loader, single }.
+    property var about: ({})
     property var plan: ({})
-    // Rows the player unticked, by key.
+    // Rows the player unticked, by key, and whether it was the player: until then they are what suits the plan.
     property var unticked: ({})
+    property bool touched: false
+    // Data packs go into one world, by its folder. "" is the one played last.
+    property string world: ""
+    property bool withIris: true
+    readonly property bool iris: hits !== null && plan.iris === true && withIris
 
-    readonly property var instances: visible ? Favorites.instances() : []
+    readonly property var instances: visible ? offered() : []
+    readonly property var chosen: instances.find(i => i.id === instanceId) || null
     readonly property var adding: (plan.add || []).filter(r => unticked[r.key] !== true)
     readonly property int fitting: (plan.add || []).length
     readonly property string where: plan.instanceName || ""
+
+    signal makeRequested()
+
+    // For a collection the instances it suits come first.
+    function offered() {
+        return hits ? Favorites.instancesFor(hits, about.game || "", about.loader || "") : Favorites.instances()
+    }
 
     objectName: "favoritesAddDialog"
     title: hits ? qsTr("Add %1 to an instance").arg(named) : qsTr("Add favorites to an instance")
     width: Math.min(640, parent ? parent.width - 48 : 640)
 
-    function openWith(projects, name, id) {
+    function openWith(projects, name, id, collection) {
         hits = projects
         named = name
+        about = collection || {}
         start(id, "")
     }
     function openFor(id, list) {
         hits = null
+        about = {}
         start(id, list)
     }
     function start(id, list) {
-        instanceId = id !== "" ? id : instances.length > 0 ? instances[0].id : (Favorites.instances()[0] || { id: "" }).id
+        instanceId = id !== "" ? id : (offered()[0] || { id: "" }).id
         listId = list || ""
-        unticked = {}
-        refresh()
+        world = ""
+        withIris = true
+        begin()
         open()
     }
 
+    function begin() {
+        touched = false
+        refresh()
+    }
     function refresh() {
-        plan = instanceId === "" ? ({}) : hits ? Favorites.planOf(instanceId, hits) : Favorites.plan(instanceId, listId)
+        plan = instanceId === "" ? ({}) : hits ? Favorites.planOf(instanceId, hits, world) : Favorites.plan(instanceId, listId, world)
+        if (touched)
+            return
+        const keep = Covers.wanted(plan.add || [], hits || [], about.single === true)
+        const out = {}
+        for (const row of plan.add || []) {
+            if (keep.indexOf(row.key) < 0)
+                out[row.key] = true
+        }
+        unticked = out
     }
 
     function setTicked(key, on) {
@@ -54,6 +86,7 @@ Dialog {
             delete next[key]
         else
             next[key] = true
+        touched = true
         unticked = next
     }
 
@@ -62,14 +95,14 @@ Dialog {
         if (keys.length === 0)
             return
         if (hits)
-            Favorites.addHits(instanceId, hits, keys, named)
+            Favorites.addHits(instanceId, hits, keys, named, plan.world || "", iris)
         else
-            Favorites.addToInstance(instanceId, keys, listId)
+            Favorites.addToInstance(instanceId, keys, listId, plan.world || "")
         close()
     }
 
-    onInstanceIdChanged: if (visible) { unticked = {}; refresh() }
-    onListIdChanged: if (visible) { unticked = {}; refresh() }
+    onInstanceIdChanged: if (visible) { world = ""; begin() }
+    onListIdChanged: if (visible) begin()
 
     // What the instance has arrives a moment after the dialog opens the first time.
     Connections {
@@ -96,13 +129,26 @@ Dialog {
 
         Select {
             objectName: "favoritesAddInstance"
-            width: dialog.hits ? parent.width : Math.round((parent.width - 10) * 0.6)
+            width: dialog.hits ? parent.width - (make.visible ? make.width + 10 : 0) : Math.round((parent.width - 10) * 0.6)
             searchable: true
-            model: dialog.instances
-            textRole: "name"
+            // Two of the same name are told apart by what they run on.
+            model: dialog.instances.map(i => qsTr("%1 (%2)").arg(i.name).arg(i.loader + " " + i.mcVersion))
             currentIndex: dialog.instances.findIndex(i => i.id === dialog.instanceId)
             onActivated: index => dialog.instanceId = dialog.instances[index].id
             Accessible.name: qsTr("Instance")
+        }
+        Button {
+            id: make
+            objectName: "favoritesAddMake"
+            // A data pack goes into a world, and a new instance has none yet.
+            visible: dialog.hits !== null && dialog.hits.some(h => h.type !== "datapack")
+            iconName: "plus"
+            text: qsTr("Make an instance")
+            tip: qsTr("With all of these in it")
+            onClicked: {
+                dialog.close()
+                dialog.makeRequested()
+            }
         }
         Select {
             objectName: "favoritesAddList"
@@ -116,6 +162,42 @@ Dialog {
         }
     }
 
+    // Picked for one version and loader, and this is another.
+    Label {
+        objectName: "favoritesAddMismatch"
+        visible: (dialog.about.game || "") !== "" && dialog.chosen !== null && dialog.chosen.exact === false
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: visible ? qsTr("Picked for %1 %2. What doesn't fit %3 is left out.").arg(Discover.loaderLabel(dialog.about.loader || "")).arg(dialog.about.game).arg(dialog.chosen.name) : ""
+        role: "small"
+        color: Theme.warning
+    }
+    Row {
+        visible: (dialog.plan.worlds || []).length > 0
+        width: parent.width
+        spacing: 12
+
+        Label {
+            id: worldSaid
+            height: Theme.controlHeight
+            verticalAlignment: Text.AlignVCenter
+            text: qsTr("World")
+            color: Theme.textMuted
+        }
+        Select {
+            objectName: "favoritesAddWorld"
+            width: parent.width - worldSaid.width - 12
+            searchable: count > 8
+            model: (dialog.plan.worlds || []).map(w => w.name)
+            currentIndex: (dialog.plan.worlds || []).findIndex(w => w.folder === dialog.plan.world)
+            onActivated: index => {
+                dialog.world = dialog.plan.worlds[index].folder
+                dialog.begin()
+            }
+            Accessible.name: qsTr("World")
+        }
+    }
+
     // The whole of it in one sentence, before any list.
     Label {
         objectName: "favoritesAddSummary"
@@ -124,21 +206,24 @@ Dialog {
         role: "strong"
         text: {
             const p = dialog.plan
+            if (dialog.instanceId === "")
+                return qsTr("You have no instances yet.")
             if (!p.total)
                 return dialog.listId !== "" ? qsTr("Nothing in this list yet.") : qsTr("Nothing in Favorites yet.")
-            const parts = [qsTr("%1 of %2 fit.").arg(dialog.fitting).arg(p.total)]
-            const also = []
+            if (p.there.length === p.total)
+                return qsTr("All of them are already there.")
+            const parts = []
+            if (dialog.fitting > 0)
+                parts.push(qsTr("%Ln to add", "", dialog.adding.length))
             if (p.there.length > 0)
-                also.push(qsTr("%Ln are already there", "", p.there.length))
+                parts.push(qsTr("%Ln are already there", "", p.there.length))
             if (p.wontFit.length > 0)
-                also.push(qsTr("%Ln don't fit", "", p.wontFit.length))
+                parts.push(qsTr("%Ln don't fit", "", p.wontFit.length))
             if (p.gone.length > 0)
-                also.push(qsTr("%Ln are no longer listed", "", p.gone.length))
+                parts.push(qsTr("%Ln are no longer listed", "", p.gone.length))
             if (p.packs.length > 0)
-                also.push(qsTr("%Ln are modpacks", "", p.packs.length))
-            if (also.length > 0)
-                parts.push(also.join(", ") + ".")
-            return parts.join(" ")
+                parts.push(qsTr("%Ln are modpacks", "", p.packs.length))
+            return parts.join(", ") + "."
         }
     }
     Row {
@@ -167,7 +252,16 @@ Dialog {
 
     Section {
         visible: dialog.fitting > 0
-        text: qsTr("Will be added, with anything they need")
+        text: dialog.about.single === true && dialog.fitting > 1 ? qsTr("One is enough. Tick more to try them.") : qsTr("Will be added, with anything they need")
+    }
+    // Nothing in there shows a shader yet.
+    CheckBox {
+        objectName: "favoritesAddIris"
+        visible: dialog.hits !== null && dialog.plan.iris === true
+        width: parent.width
+        text: qsTr("Iris, the mod that loads shaders")
+        checked: dialog.withIris
+        onClicked: dialog.withIris = checked
     }
     ListView {
         id: addList
@@ -199,7 +293,7 @@ Dialog {
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 visible: text !== ""
-                text: modelData.note
+                text: dialog.iris && modelData.type === "shader" ? "" : modelData.note
                 role: "caption"
                 color: Theme.textDim
             }
@@ -293,7 +387,7 @@ Dialog {
             iconName: "plus"
             enabled: dialog.adding.length > 0
             width: Math.min(implicitWidth, 320)
-            text: qsTr("Add %1").arg(dialog.adding.length)
+            text: dialog.adding.length > 0 ? qsTr("Add %1").arg(dialog.adding.length + (dialog.iris ? 1 : 0)) : qsTr("Add")
             onClicked: dialog.go()
         }
     ]

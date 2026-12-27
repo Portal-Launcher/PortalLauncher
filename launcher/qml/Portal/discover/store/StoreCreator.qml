@@ -18,12 +18,12 @@ Item {
     function heightFor(w) {
         const wideNow = w >= 820
         const card = Math.floor((w - (wideNow ? Math.round(w * 0.3) + 32 : 0) - 32) / 3)
-        return (wideNow ? 0 : 200) + Math.round(card * 9 / 16) + 78
+        return (wideNow ? 0 : 200) + Math.round(card * 9 / 16) + 96
     }
 
     Item {
         width: maker.aboutWidth
-        height: maker.wide ? Math.max(176, maker.height - 78) : 184
+        height: maker.wide ? Math.max(176, maker.height - 96) : 184
 
         DiscoverIcon {
             id: face

@@ -145,7 +145,8 @@ class FavoritesBackend : public QObject {
     // Makes a list and, when given something, puts it there (starring it first if need be).
     Q_INVOKABLE QString addList(const QString& name, const QVariant& what = QVariant());
     Q_INVOKABLE void renameList(const QString& id, const QString& name);
-    Q_INVOKABLE void removeList(const QString& id);
+    // `starred` are favorites that were only given for this list: they go with it, unless another list has them.
+    Q_INVOKABLE void removeList(const QString& id, const QStringList& starred = {});
     Q_INVOKABLE QString listName(const QString& id) const;
 
     // What a favorite is to an instance, in Discover's words, plus "gone" for one taken down.
@@ -237,6 +238,8 @@ class FavoritesBackend : public QObject {
         Favorites::List list;
         QStringList members;
         bool isList = false;
+        // Favorites that went with a list, each with the place it had, in the order they went.
+        QList<std::pair<Favorites::Entry, int>> along;
     };
     QHash<QString, Removed> m_removed;
     int m_undoSerial = 0;

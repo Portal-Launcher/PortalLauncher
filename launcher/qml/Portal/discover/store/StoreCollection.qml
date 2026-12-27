@@ -6,40 +6,25 @@ import "../DiscoverUtil.js" as Util
 import "StoreCovers.js" as Covers
 
 // One collection as a poster: the picture somebody chose for it, its name and what it is about on the picture, and
-// the first of what is in it by their icons.
+// the first of what is in it by their own pictures.
 Item {
     id: panel
     objectName: "collectionPoster"
 
     required property var entry
-    // The one that leads a row says more, and larger.
-    property bool large: false
-    // Off on its maker's own profile, where it goes without saying.
+    // Says more, and larger, where there is room for it.
+    property bool large: width >= 420
+    // Off where it goes without saying: on its maker's own profile, and in a week that is all one person's.
     property bool named: true
+    // A word on the picture, such as that it is one of this week's.
+    property string mark: ""
     signal opened()
 
     readonly property bool hot: near.hovered || activeFocus
     readonly property bool storeStop: true
     readonly property bool lost: entry && entry.cover ? Storefront.looks >= 0 && Storefront.look(entry.cover).w < 0 : false
     readonly property var picture: Covers.pictureOf(entry, lost)
-
-    function amountOf(kind, n) {
-        return kind === "modpack" ? qsTr("%Ln modpacks", "", n) : kind === "mod" ? qsTr("%Ln mods", "", n) : kind === "shader" ? qsTr("%Ln shaders", "", n)
-            : kind === "resourcepack" ? qsTr("%Ln resource packs", "", n) : kind === "datapack" ? qsTr("%Ln data packs", "", n) : qsTr("%Ln projects", "", n)
-    }
-    // "4 mods, 1 shader": two kinds are said, more are only counted.
-    function countOf(one) {
-        if (!one)
-            return ""
-        const of = ({})
-        for (const item of one.items)
-            of[item.hit.type] = (of[item.hit.type] || 0) + 1
-        const kinds = Object.keys(of).sort((a, b) => of[b] - of[a])
-        // Of one in a list only the first are here, and the rest may be something else.
-        if (kinds.length === 1 && one.mixed !== true)
-            return amountOf(kinds[0], one.count)
-        return kinds.length === 2 && one.count === one.items.length ? kinds.map(k => amountOf(k, of[k])).join(", ") : amountOf("", one.count)
-    }
+    readonly property string amount: Covers.countOf(entry)
 
     // How many of them are in an instance already. Of one in a list only the first are here, and the rest by key.
     readonly property int have: {
@@ -48,22 +33,36 @@ Item {
             return 0
         return entry.items.filter(i => Util.isHere(Discover.status(i.hit.id, ""))).length + (rest.length > 0 ? Discover.held(rest) : 0)
     }
-    readonly property string inside: have > 0 ? qsTr("%1, you have %2").arg(countOf(entry)).arg(have) : countOf(entry)
+    readonly property string inside: have > 0 ? qsTr("%1, you have %2").arg(amount).arg(have) : amount
+
+    // Their pictures say more than their icons, as long as there are enough of them for a row.
+    readonly property var shots: entry && Storefront.looks >= 0 ? entry.items.map(i => i.hit).filter(h => (h.cover || "") !== "" && worth(Storefront.look(h.cover))) : []
+    // At this size a black screenshot, a banner or a tall picture shows nothing. One that is not known yet counts.
+    function worth(fact) {
+        return fact.w === 0 || fact.w > 0 && fact.w >= fact.h * 1.2 && fact.w <= fact.h * 2.6 && !(fact.l < 0.13)
+    }
+    readonly property bool pictured: shots.length >= 3
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: entry ? entry.title : ""
-    Accessible.description: entry ? [entry.text, named && entry.by ? qsTr("Picked by %1").arg(entry.by) : "", inside].filter(t => t !== "").join(". ") : ""
+    Accessible.description: entry ? [mark, entry.text, maker.visible ? qsTr("Picked by %1").arg(entry.by) : "", inside].filter(t => t !== "").join(". ") : ""
     Accessible.onPressAction: opened()
     Keys.onReturnPressed: opened()
     Keys.onEnterPressed: opened()
     Keys.onSpacePressed: opened()
+
+    scale: press.pressed ? Theme.pressScaleLarge : 1
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
 
     HoverHandler {
         id: near
         cursorShape: Qt.PointingHandCursor
     }
     TapHandler {
+        id: press
         onTapped: point => {
             if (!maker.holds(point.scenePosition))
                 panel.opened()
@@ -76,22 +75,39 @@ Item {
         chosen: panel.entry !== null && (panel.entry.cover || "") !== "" && !panel.lost
         hot: panel.hot
         decodeSize: Qt.size(1152, 648)
-        // On a small one the words cover more of the picture, so its shade starts at the top.
-        scrim: 0.98
-        scrimFrom: panel.large ? 0.12 : 0
+        // On a small one the words cover more of the picture, so its shade starts higher.
+        scrim: 0.88
+        scrimFrom: panel.large ? 0.25 : 0.12
     }
     Rectangle {
         anchors.fill: parent
         radius: Theme.radiusLg
         color: "transparent"
         border.width: 1
-        border.color: panel.hot ? Theme.lineStrong : Theme.onArtRim
+        border.color: panel.hot ? Theme.onArtLineStrong : Theme.onArtRim
+    }
+    Rectangle {
+        visible: panel.mark !== ""
+        x: 14
+        y: 14
+        width: said.implicitWidth + 16
+        height: 24
+        radius: Theme.radiusSm
+        color: Theme.artTag
+
+        Label {
+            id: said
+            anchors.centerIn: parent
+            text: panel.mark
+            role: "caption"
+            color: Theme.onArt
+        }
     }
     Column {
         x: panel.large ? 24 : 18
         width: parent.width - x * 2
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: panel.large ? 22 : 16
+        anchors.bottomMargin: panel.large ? 20 : 16
 
         Label {
             width: parent.width
@@ -104,7 +120,7 @@ Item {
             lineHeightMode: Text.FixedHeight
             lineHeight: Math.round(font.pixelSize * 1.2)
         }
-        Item { width: 1; height: 6 }
+        Item { width: 1; height: 4 }
         Label {
             width: Math.min(parent.width, 460)
             text: panel.entry ? panel.entry.text : ""
@@ -114,39 +130,62 @@ Item {
             maximumLineCount: 3
             lineHeight: 1.25
         }
-        Item { visible: maker.visible; width: 1; height: 6 }
-        StoreMaker {
-            id: maker
-            collection: panel.named ? panel.entry : null
-            role: panel.large ? "body" : "small"
-        }
-        Item { width: 1; height: 14 }
+        Item { width: 1; height: 12 }
         Row {
-            id: icons
-            width: parent.width
-            spacing: 6
-            // As many icons as leave room for the count.
-            readonly property int most: Math.min(6, Math.max(0, Math.floor((width - count.implicitWidth) / 32)))
+            id: shelf
+            // What of it fits on one line. Icons stand in where too few have a picture.
+            readonly property real wide: panel.pictured ? (panel.large ? 96 : 72) : 30
+            readonly property int most: Math.min(panel.pictured ? (panel.large ? 4 : 3) : 8, Math.floor((parent.width + spacing) / (wide + spacing)))
+            spacing: panel.large ? 8 : 6
 
             Repeater {
-                model: panel.entry ? panel.entry.items.slice(0, icons.most).map(i => i.hit) : []
+                model: panel.pictured ? panel.shots.slice(0, shelf.most) : []
+
+                Cover {
+                    required property var modelData
+                    width: shelf.wide
+                    height: Math.round(width * 9 / 16)
+                    source: modelData.cover
+                    radius: Theme.radiusSm
+                    placeholder: Theme.artTag
+                    decodeSize: Qt.size(192, 108)
+                    // Where you have some of it, those stand out.
+                    opacity: panel.have === 0 || Discover.revision >= 0 && Util.isHere(Discover.status(modelData.id, "")) ? 1 : 0.38
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.radiusSm
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Theme.onArtLine
+                    }
+                }
+            }
+            Repeater {
+                model: panel.pictured || !panel.entry ? [] : panel.entry.items.slice(0, shelf.most).map(i => i.hit)
 
                 DiscoverIcon {
                     required property var modelData
-                    size: 26
-                    corner: 6
+                    size: shelf.wide
+                    corner: Theme.radiusSm
                     source: modelData.icon
                     name: modelData.title
-                    // Where you have some of it, those stand out.
                     opacity: panel.have === 0 || Discover.revision >= 0 && Util.isHere(Discover.status(modelData.id, "")) ? 1 : 0.38
                 }
             }
+        }
+        Item { width: 1; height: 10 }
+        // Side by side where both fit.
+        Flow {
+            width: parent.width
+            spacing: 14
+
+            StoreMaker {
+                id: maker
+                collection: panel.named ? panel.entry : null
+                role: "small"
+            }
             Label {
-                id: count
-                width: Math.min(implicitWidth, icons.width - icons.most * 32)
-                leftPadding: 6
-                height: 26
-                verticalAlignment: Text.AlignVCenter
                 text: panel.inside
                 role: "small"
                 color: Theme.onArtMuted

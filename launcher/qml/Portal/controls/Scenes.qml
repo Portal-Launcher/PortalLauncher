@@ -85,6 +85,26 @@ QtObject {
         return place ? names.indexOf(place[1 + Math.abs(Theme.hash(id)) % (place.length - 1)]) : hashed(id)
     }
 
+    // The same for what stands together on one page: nobody gets a scene another one has while there are others left.
+    // Written down as they are asked for, so each keeps its own for as long as the window is open.
+    readonly property var dealtTo: ({})
+    readonly property var dealtOut: ({})
+    function dealtFor(id, name) {
+        if (dealtTo[id] === undefined) {
+            const least = Math.min(...names.map(scene => dealtOut[scene] || 0))
+            const free = scene => (dealtOut[scene] || 0) === least
+            const place = places.find(p => p[0].test(name))
+            let scene = place ? place.slice(1).find(free) : undefined
+            for (let at = hashed(id); scene === undefined; at = (at + 5) % count) {
+                if (free(names[at]))
+                    scene = names[at]
+            }
+            dealtOut[scene] = (dealtOut[scene] || 0) + 1
+            dealtTo[id] = names.indexOf(scene)
+        }
+        return dealtTo[id]
+    }
+
     function picture(number) {
         return number < 0 ? "" : Qt.resolvedUrl("scenes/" + names[number] + ".jpg")
     }

@@ -14,6 +14,18 @@ Item {
         return Theme.controlHeightSm
     }
 
+    // What people look for first stands first; the rest follow in their own order.
+    readonly property var known: ({
+        mod: ["adventure", "worldgen", "mobs", "technology", "magic", "decoration", "equipment", "storage", "optimization", "food"],
+        shader: ["vanilla-like", "realistic", "semi-realistic", "fantasy", "cartoon", "low", "medium", "high"],
+        resourcepack: ["16x", "32x", "64x", "vanilla-like", "realistic", "simplistic", "themed", "gui"]
+    })
+    function ordered(type) {
+        const all = Discover.categoriesFor(type)
+        const first = (known[type] || []).map(key => all.find(c => c.key === key)).filter(c => c !== undefined)
+        return first.concat(all.filter(c => first.indexOf(c) < 0))
+    }
+
     Accessible.role: Accessible.Grouping
     Accessible.name: section.title
 
@@ -29,7 +41,7 @@ Item {
             color: Theme.textMuted
         }
         Repeater {
-            model: Discover.categoriesFor(kinds.front.type)
+            model: kinds.ordered(kinds.front.type)
 
             Chip {
                 required property var modelData

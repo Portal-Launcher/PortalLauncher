@@ -11,12 +11,12 @@ Item {
     readonly property var items: section.items
     readonly property real gap: 16
     // Pictures stay about the same size on every window; a wider one shows more of them.
-    readonly property int across: Math.max(2, Math.min(6, Math.floor((width + gap) / (268 + gap))))
+    readonly property int across: Math.max(2, Math.min(8, Math.floor((width + gap) / (248 + gap))))
     readonly property real cardWidth: Math.floor((width - (across - 1) * gap) / across)
 
     function heightFor(w) {
-        const n = Math.max(2, Math.min(6, Math.floor((w + gap) / (268 + gap))))
-        return 46 + 16 + Math.round(Math.floor((w - (n - 1) * gap) / n) * 9 / 16) + 74
+        const n = Math.max(2, Math.min(8, Math.floor((w + gap) / (248 + gap))))
+        return 46 + 16 + Math.round(Math.floor((w - (n - 1) * gap) / n) * 9 / 16) + 92
     }
 
     StoreHeading {

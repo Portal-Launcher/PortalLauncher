@@ -125,7 +125,9 @@ Item {
 
     // The New instance menus: from nothing, a pack in Discover, a file, link or code, or an invite.
     function createWay(how) {
-        if (how === "create")
+        if (typeof how === "object")
+            newInstance(how)
+        else if (how === "create")
             newInstance()
         else if (how === "browse" && available("discover"))
             go("discover", { type: "modpack" })
