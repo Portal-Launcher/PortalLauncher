@@ -14805,6 +14805,127 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>前回のプレイ以降、%1が%2を変更しました。「プレイ」を押すと先にダウンロードします（約%3）。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>Mod %Ln個</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>「プレイ」を押すと先に約%1をダウンロードします。</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>プレイ中</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>まだプレイしていません</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>プレイ：%1</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1、%3で%2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1、%2プレイ</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>%1がプレイ中</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>%1と%2がプレイ中</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>%1とほか%2人がプレイ中</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1に参加</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>%1で続ける</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln人がオンライン</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>最終プレイ：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>アップデート%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>自分が共有</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>自分に共有</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1を開く</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>Mod、ワールド、ログ、設定</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>開く：Mod、ワールド、ログ、設定</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1プレイ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>新しいスクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>

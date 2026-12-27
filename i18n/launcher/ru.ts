@@ -14951,6 +14951,135 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 ГБ</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 МБ</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>После вашей последней игры от %1 пришли изменения (%2). «Играть» сначала скачает их — примерно %3.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln мод</numerusform>
+            <numerusform>%Ln мода</numerusform>
+            <numerusform>%Ln модов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>«Играть» сначала скачает около %1.</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>Сейчас играет</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Ещё не запускался</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>Играли %1</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %2, мир: %3</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 в игре</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>Сейчас играет %1</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>Сейчас играют %1 и %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>Сейчас играют %1 и ещё %2</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Присоединиться к %1</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>Продолжить в %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln в сети</numerusform>
+            <numerusform>%Ln в сети</numerusform>
+            <numerusform>%Ln в сети</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Не в сети</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>Последняя игра: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln обновление</numerusform>
+            <numerusform>%Ln обновления</numerusform>
+            <numerusform>%Ln обновлений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>Вы поделились</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>С вами поделились</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Открыть %1</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>Моды, миры, журналы и настройки</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>Открыть: моды, миры, журналы и настройки</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 в игре</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln новый скриншот</numerusform>
+            <numerusform>%Ln новых скриншота</numerusform>
+            <numerusform>%Ln новых скриншотов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>

@@ -14878,6 +14878,131 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>%1 cambió %2 desde que jugaste. Al pulsar Jugar se descargan primero, unos %3.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>Al pulsar Jugar, primero se descargan unos %1.</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>Jugando ahora</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Sin jugar todavía</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>Jugado %1</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %2 en %3</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 de juego</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>%1 está jugando a esto ahora</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>%1 y %2 están jugando a esto ahora</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>%1 y %2 más están jugando a esto ahora</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Unirse a %1</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>Continuar en %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln en línea</numerusform>
+            <numerusform>%Ln en línea</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>Jugado por última vez: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln actualización</numerusform>
+            <numerusform>%Ln actualizaciones</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>Compartido por ti</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>Compartido contigo</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Abrir %1</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>Mods, mundos, registros y ajustes</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>Abrir: mods, mundos, registros y ajustes</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 de juego</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln captura nueva</numerusform>
+            <numerusform>%Ln capturas nuevas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Más</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>

@@ -596,6 +596,37 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation type="unfinished">
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation type="unfinished">
+            <numerusform>%Ln online</numerusform>
+            <numerusform>%Ln online</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation type="unfinished">
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>HomeWorldCard</name>
     <message numerus="yes">
         <source>%Ln online</source>

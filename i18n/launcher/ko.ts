@@ -14805,6 +14805,127 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>마지막 플레이 뒤로 %1 님이 %2을(를) 바꿨어요. 플레이하면 먼저 다운로드해요(약 %3).</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>모드 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>플레이하면 먼저 약 %1을(를) 다운로드해요.</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>플레이 중</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>아직 플레이 안 함</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>%1 플레이</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1, %3에서 %2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1, %2 플레이</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>%1 님이 지금 플레이 중이에요</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>%1 님과 %2 님이 지금 플레이 중이에요</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>%1 님 외 %2명이 지금 플레이 중이에요</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1 참가</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>%1에서 계속하기</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln명 온라인</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>오프라인</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>마지막 플레이: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>업데이트 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>내가 공유함</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>나에게 공유됨</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>%1 열기</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>모드, 세계, 로그, 설정</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>열기: 모드, 세계, 로그, 설정</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 플레이</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>새 스크린샷 %Ln장</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>더 보기</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>
