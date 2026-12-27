@@ -189,6 +189,18 @@ def fill_english() -> None:
         print(f"en_US: [{m.context}] {m.source!r} needs its English singular in i18n/launcher/en_US.ts")
 
 
+def lupdate(*args: str) -> None:
+    """Runs Qt's lupdate and stops when it could not read a file. It only mentions that and carries on, without a
+    single text of that file: they would be gone from every language, and nothing else would tell."""
+    done = subprocess.run([tool("lupdate"), "-silent", "-no-obsolete", "-locations", "none", *args],
+                          check=True, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
+    sys.stderr.write(done.stderr)
+    unread = [line for line in done.stderr.splitlines() if re.search(r"\.(qml|js|mjs):\d+(:\d+)?: error:", line)]
+    if unread:
+        sys.exit("lupdate could not read these, so their texts would be lost. A name such as `long` or `int` for a "
+                 "variable is enough to do it:\n" + "\n".join(unread))
+
+
 def cmd_extract(args) -> None:
     files = [str(ts_path(l["code"])) for l in languages("own")]
     for l in languages("own"):
@@ -196,12 +208,10 @@ def cmd_extract(args) -> None:
             ts_path(l["code"]).write_text(
                 f'<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n<TS version="2.1" language="{l["code"]}"></TS>\n',
                 encoding="utf-8")
-    subprocess.run([tool("lupdate"), "-silent", "-no-obsolete", "-locations", "none",
-                    *[str(ROOT / s) for s in SOURCES], "-ts", *files], check=True)
+    lupdate(*[str(ROOT / s) for s in SOURCES], "-ts", *files)
     # English needs a file of its own only for its plurals ("1 mod", "%n mods").
     english = LAUNCHER_TS / "en_US.ts"
-    subprocess.run([tool("lupdate"), "-silent", "-no-obsolete", "-locations", "none", "-pluralonly",
-                    "-target-language", "en_US", *[str(ROOT / s) for s in SOURCES], "-ts", str(english)], check=True)
+    lupdate("-pluralonly", "-target-language", "en_US", *[str(ROOT / s) for s in SOURCES], "-ts", str(english))
     fill_english()
     cmd_status(args)
 
