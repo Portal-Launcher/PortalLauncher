@@ -48,4 +48,16 @@ Scan scanFolders(const QList<Folder>& folders);
 // Fills in the hashes of the files in `scan.unknown`.
 void hashUnknown(Scan& scan, HashMemo& memo);
 
+// A world, and the data packs that were put into it from here. The game reads data packs out of a world's own folder
+// and nowhere else.
+struct WorldPacks {
+    QString folder;
+    QString name;
+    InstalledSet set;
+};
+// The worlds in a "saves" folder, the one played last first. Disk work too.
+QList<WorldPacks> readWorlds(const QString& saves);
+// Where the data packs of one world go. Nothing for a name that is not one of a world in there.
+QString worldPacksDir(const QString& saves, const QString& world);
+
 }  // namespace Discovery

@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 
+#include "discover/FrontPicks.h"
 #include "discover/FrontPlan.h"
 
 namespace Portal {
@@ -73,7 +74,8 @@ class StorefrontBackend : public QObject {
     // Asked for the first time it is read; `state` is "loading" until it is here and "none" when there is nothing to say.
     Q_INVOKABLE QVariantMap related(const QVariantMap& hit);
     // A picture's own size, { w, h }: zeros until it is here (it is fetched when asked about), -1 when it could not
-    // be had. One that could not is asked for again by itself, and takes its place when it comes.
+    // be had. One that could not is asked for again by itself, and takes its place when it comes. `l` is how light a small
+    // one is, from 0 to 1.
     Q_INVOKABLE QVariantMap look(const QString& picture);
 
     // What the service said today: ratings, curated lists. Empty until it has answered once.
@@ -99,6 +101,12 @@ class StorefrontBackend : public QObject {
     Q_INVOKABLE QVariantMap collectionsOf(const QString& person, const QString& name);
     // What Discover had in the last weeks of this kind and does not have now, in the same form.
     Q_INVOKABLE QVariantMap earlierCollections(const QString& type);
+    // Every collection of this kind that is not for a holiday, this week's among them: { state, items }.
+    Q_INVOKABLE QVariantMap everyCollection(const QString& type);
+    Q_INVOKABLE void retryEvery(const QString& type);
+    // The collection whose name answers what was typed into the search: { id, title, text, cover, coverSmall, count, … }, or
+    // nothing. It comes from what the launcher knows, so it can be read at every letter.
+    Q_INVOKABLE QVariantMap collectionFor(const QString& type, const QString& typed) const;
     // One collection by its ID, whether or not this week has it: { state, items } with that one. `state` is "loading",
     // "ready", "gone", "offline" or "failed".
     Q_INVOKABLE QVariantMap collection(const QString& id);
@@ -152,6 +160,7 @@ class StorefrontBackend : public QObject {
     // The full-size picture of these projects, by key. `missed` when the site could not say.
     void askPictures(QStringList keys, const std::function<void(const QHash<QString, QString>&, bool missed)>& done);
     void askCollections(QHash<QString, Asked> StorefrontBackend::*where, const QString& key, const QString& path, const QJsonObject& by);
+    void putTogether(QHash<QString, Asked> StorefrontBackend::*where, const QString& key, const QList<Discovery::Front::Collection>& found);
     void lookAgain(bool now);
     void ask(const RunPtr& run, const QString& list, const QUrl& url, bool flame);
     void askPicks();
@@ -168,8 +177,11 @@ class StorefrontBackend : public QObject {
     void step(const RunPtr& run);
     void finish(const RunPtr& run);
     void finishPictures(const RunPtr& run, Page page, QVariantList wanted);
-    // The largest place goes to the first of them whose picture fills it, once the pictures are known.
-    void firstInFrame(const RunPtr& run, const Page& page);
+    // Which five stand at the top, and which of them is large, once their pictures are known. `tiles` are waited for with them.
+    void chooseLead(const RunPtr& run, const QVariantList& candidates, const QVariantList& tiles, const std::function<void(const QVariantList&)>& done);
+    void tryLarge(const RunPtr& run, const QVariantList& good, const QHash<QString, QString>& pictures, qsizetype at, const std::function<void(qsizetype)>& done);
+    bool fillsFrame(const QVariant& entry);
+    void whenSeen(const QStringList& pictures, int tenths, const std::function<void()>& done);
     void publish(const RunPtr& run, const Page& page);
     QList<InstanceItem*> aboutInstances() const;
 
@@ -181,6 +193,12 @@ class StorefrontBackend : public QObject {
     QHash<QString, Asked> m_madeBy;
     QHash<QString, Asked> m_opened;
     QHash<QString, Asked> m_earlier;
+    QHash<QString, Asked> m_every;
+    // Of projects on Modrinth: the full-size picture that stands for each, the small ones of its gallery, and by the
+    // address of any full-size one its small one.
+    QHash<QString, QString> m_large;
+    QHash<QString, QStringList> m_shots;
+    QHash<QString, QString> m_smalls;
     QString m_type;
     QString m_problem;
     QHash<QString, Page> m_pages;

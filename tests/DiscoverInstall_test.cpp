@@ -16,6 +16,7 @@
 #include <memory>
 
 #include "archive/ArchiveWriter.h"
+#include "discover/DiscoverContent.h"
 #include "discover/DiscoverInstall.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/mod/MetadataHandler.h"
@@ -130,6 +131,37 @@ class DiscoverInstallTest : public QObject {
         QCOMPARE(all().size(), 4);
         // What was fetched by hand is still where the player saved it.
         QVERIFY(QFile::exists(m_temp->filePath("got/lantern-1.jar")));
+    }
+
+    // The game reads data packs out of a world's own folder, and nowhere else.
+    void dataPacksGoIntoAWorld()
+    {
+        const QString saves = game() + "/saves";
+        QVERIFY(QDir().mkpath(saves + "/Not a world"));
+        for (const char* name : { "/Home", "/Second" }) {
+            QVERIFY(QDir().mkpath(saves + name));
+            QFile level(saves + name + "/level.dat");
+            QVERIFY(level.open(QIODevice::WriteOnly) && level.write("x") == 1);
+        }
+        QVERIFY(Discovery::worldPacksDir(saves, "Not a world").isEmpty());
+        QVERIFY(Discovery::worldPacksDir(saves, "Gone").isEmpty());
+        QVERIFY(Discovery::worldPacksDir(saves, "../saves/Home").isEmpty());
+        QVERIFY(Discovery::worldPacksDir(saves, "..").isEmpty());
+        QVERIFY(Discovery::worldPacksDir(saves, "").isEmpty());
+
+        InstallStep pack = step("terralith", "2");
+        pack.folder = Discovery::worldPacksDir(saves, "Home");
+        pack.indexDir = pack.folder + "/.index";
+        QCOMPARE(QDir::cleanPath(pack.folder), QDir::cleanPath(saves + "/Home/datapacks"));
+        QCOMPARE(install({ pack }), QString());
+        QVERIFY(QFile::exists(saves + "/Home/datapacks/terralith-2.jar"));
+
+        const QList<Discovery::WorldPacks> worlds = Discovery::readWorlds(saves);
+        QCOMPARE(worlds.size(), 2);
+        for (const Discovery::WorldPacks& world : worlds) {
+            QCOMPARE(world.name, world.folder);
+            QCOMPARE(world.set.contains("id-terralith"), world.folder == "Home");
+        }
     }
 
     void oneThatIsMissingStopsAllOfThem()

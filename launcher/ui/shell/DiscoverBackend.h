@@ -213,7 +213,11 @@ class Discover : public QObject, public Discovery::Prompts {
     // as the place installs go; the web page when the file cannot be traced.
     Q_INVOKABLE void openInstalled(const QString& instanceId, const QString& fileName, const QString& link);
 
-    Q_INVOKABLE QObject* install(const QString& projectId, const QString& instanceId, const QString& versionId, const QString& from = {});
+    // `world` is the folder of the world a data pack goes into; the one played last without it.
+    Q_INVOKABLE QObject* install(const QString& projectId, const QString& instanceId, const QString& versionId, const QString& from = {}, const QString& world = {});
+    // Where data packs can go in this instance: its worlds, the one played last first, as { folder, name, has }. With a
+    // folder for all worlds set up, that comes first, with an empty `folder`. `has` is whether this project is there.
+    Q_INVOKABLE QVariantList worldsOf(const QString& instanceId, const QString& projectId = {});
     Q_INVOKABLE void skipFile(QObject* job, const QString& fileId);
     Q_INVOKABLE void rescan(QObject* job);
     Q_INVOKABLE void cancel(QObject* job);
@@ -271,7 +275,12 @@ class Discover : public QObject, public Discovery::Prompts {
     // For reviews (ReviewsBackend.cpp): a project's own ID, also when it was opened by the word in its address and its
     // page has said which one that is.
     QString idOf(const QString& projectId) const;
-    QObject* installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon);
+    // `from` is what they are: "favorites", or "collection" for one that goes in under its own name.
+    QObject* installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon, const QString& from = QStringLiteral("favorites"), const QString& world = {});
+    // How many of these projects an instance has.
+    int heldIn(const QString& instanceId, const QStringList& keys);
+    // Whether a project has something for an instance, as far as its row says.
+    bool fits(const QString& key, const InstanceItem* item) const { return fitFor(key, item).ok; }
 
     // Answers for a modpack install that would otherwise open a window (Discovery::Prompts).
     bool updateExisting(const QString& versionText) override;
@@ -333,6 +342,8 @@ class Discover : public QObject, public Discovery::Prompts {
 
     struct Content {
         Discovery::InstalledSet set;
+        // The one played last first.
+        QList<Discovery::WorldPacks> worlds;
         bool ready = false;
         bool scanning = false;
         qint64 scannedAt = 0;
@@ -451,8 +462,14 @@ class Discover : public QObject, public Discovery::Prompts {
     bool hides(const QVariantMap& row) const;
     void hideNowInstalled();
     QList<Discovery::Folder> foldersFor(const InstanceItem* item) const;
-    QString folderFor(const InstanceItem* item, const QString& type) const;
-    const Discovery::Installed* installedOf(const Content& content, const QString& key) const;
+    QString folderFor(const InstanceItem* item, const QString& type, const QString& world = {}) const;
+    // Without a world, a data pack counts as there once every world has it. `only` asks about the folder for all worlds alone.
+    const Discovery::Installed* installedOf(const Content& content, const QString& key, const QString& world = {}, bool only = false) const;
+    // The folder all worlds share, when the instance is set up to have one.
+    static QString sharedPacksOf(const InstanceItem* item);
+    static QString packFolderOf(const InstanceItem* item, const QString& world);
+    QString worldFor(const InstanceItem* item, const QString& world);
+    QString worldName(const QString& instanceId, const QString& world);
     InstanceItem* packInstance(const QString& key) const;
     Discovery::Fit fitFor(const QString& key, const InstanceItem* item) const;
     QPair<QString, QString> latestFor(const QString& key, const QString& instanceId, const InstanceItem* item) const;

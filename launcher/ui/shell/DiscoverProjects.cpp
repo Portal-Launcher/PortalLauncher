@@ -1031,7 +1031,7 @@ QList<Discovery::Folder> Discover::foldersFor(const InstanceItem* item) const
     return folders;
 }
 
-QString Discover::folderFor(const InstanceItem* item, const QString& type) const
+QString Discover::folderFor(const InstanceItem* item, const QString& type, const QString& world) const
 {
     auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr;
     if (!instance)
@@ -1043,7 +1043,7 @@ QString Discover::folderFor(const InstanceItem* item, const QString& type) const
     if (type == QLatin1String("shader"))
         return instance->shaderPacksDir();
     if (type == QLatin1String("datapack"))
-        return instance->dataPacksDir();
+        return packFolderOf(item, world);
     return {};
 }
 
@@ -1069,14 +1069,19 @@ void Discover::ensureContent(const QString& instanceId, bool force)
         return;
     content.scanning = true;
     const QList<Discovery::Folder> folders = foldersFor(item);
+    const auto* game = dynamic_cast<MinecraftInstance*>(item->instance());
+    const QString saves = game ? game->worldDir() : QString();
     // Files with no entry of their own are only looked up for the instance the page is open for.
     const bool hashToo = !content.asked;
     const QString memo = hashMemoFile();
-    auto* watcher = new QFutureWatcher<Discovery::Scan>(this);
-    connect(watcher, &QFutureWatcher<Discovery::Scan>::finished, this, [this, watcher, instanceId, hashToo] {
+    using Read = QPair<Discovery::Scan, QList<Discovery::WorldPacks>>;
+    auto* watcher = new QFutureWatcher<Read>(this);
+    connect(watcher, &QFutureWatcher<Read>::finished, this, [this, watcher, instanceId, hashToo] {
         watcher->deleteLater();
-        const Discovery::Scan scan = watcher->result();
+        const Read read = watcher->result();
+        const Discovery::Scan& scan = read.first;
         Content& content = contentFor(instanceId);
+        content.worlds = read.second;
         // Matches found by hash earlier are still true for files that are still there.
         Discovery::InstalledSet next = scan.set;
         for (const Discovery::Installed& old : content.set.all()) {
@@ -1109,13 +1114,13 @@ void Discover::ensureContent(const QString& instanceId, bool force)
         }
         contentRead(instanceId);
     });
-    watcher->setFuture(QtConcurrent::run([folders, hashToo, memo] {
+    watcher->setFuture(QtConcurrent::run([folders, saves, hashToo, memo]() -> Read {
         Discovery::Scan scan = Discovery::scanFolders(folders);
         if (hashToo && !scan.unknown.isEmpty()) {
             Discovery::HashMemo hashes(memo);
             Discovery::hashUnknown(scan, hashes);
         }
-        return scan;
+        return { scan, saves.isEmpty() ? QList<Discovery::WorldPacks>() : Discovery::readWorlds(saves) };
     }));
 }
 
@@ -1216,12 +1221,27 @@ QString Discover::updatesState(const QString& instanceId)
     return state == QLatin1String("checking") ? state : state.isEmpty() ? QString() : QStringLiteral("checked");
 }
 
-const Discovery::Installed* Discover::installedOf(const Content& content, const QString& key) const
+const Discovery::Installed* Discover::installedOf(const Content& content, const QString& key, const QString& world, bool only) const
 {
-    if (const Discovery::Installed* have = content.set.find(key))
-        return have;
     const QString also = m_hits.value(key).value(QStringLiteral("alsoId")).toString();
-    return also.isEmpty() ? nullptr : content.set.find(also);
+    const auto in = [&key, &also](const Discovery::InstalledSet& set) {
+        const Discovery::Installed* have = set.find(key);
+        return have || also.isEmpty() ? have : set.find(also);
+    };
+    if (const Discovery::Installed* have = in(content.set))
+        return have;
+    if (only && world.isEmpty())
+        return nullptr;
+    const Discovery::Installed* first = nullptr;
+    for (const Discovery::WorldPacks& one : content.worlds) {
+        if (!world.isEmpty() && one.folder != world)
+            continue;
+        const Discovery::Installed* have = in(one.set);
+        if (!have)
+            return nullptr;
+        first = first ? first : have;
+    }
+    return first;
 }
 
 InstanceItem* Discover::packInstance(const QString& key) const
@@ -1258,14 +1278,17 @@ Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item) co
     const QVariantMap hit = m_hits.value(key);
     const QString type = hit.value(QStringLiteral("type")).toString();
     Discovery::Fit fit = Discovery::projectFits(type, hit.value(QStringLiteral("gameVersions")).toStringList(), hit.value(QStringLiteral("loaders")).toStringList(), targetOf(item));
-    if (fit.ok && folderFor(item, type).isEmpty()) {
-        fit.ok = false;
-        if (type == QLatin1String("datapack")) {
-            fit.reason = tr("No shared data pack folder");
-            fit.detail = tr("Turn on global data packs in the instance's settings");
-        } else {
-            fit.reason = tr("Not a Minecraft instance");
+    if (fit.ok && type == QLatin1String("datapack")) {
+        // Data packs go into a world. Until the folders have been read it is not known whether there is one.
+        const auto content = m_content.constFind(item->instanceId());
+        if (content != m_content.constEnd() && content->ready && content->worlds.isEmpty() && sharedPacksOf(item).isEmpty()) {
+            fit.ok = false;
+            fit.reason = tr("No world yet");
+            fit.detail = tr("Data packs go into a world. Make one in the game first.");
         }
+    } else if (fit.ok && folderFor(item, type).isEmpty()) {
+        fit.ok = false;
+        fit.reason = tr("Not a Minecraft instance");
     }
     return fit;
 }
@@ -1368,6 +1391,14 @@ int Discover::held(const QStringList& keys)
     for (const QString& key : keys)
         n += packInstance(key) || !installedIn(key).isEmpty() ? 1 : 0;
     return n;
+}
+
+int Discover::heldIn(const QString& instanceId, const QStringList& keys)
+{
+    const auto content = m_content.constFind(instanceId);
+    if (content == m_content.constEnd())
+        return 0;
+    return static_cast<int>(std::count_if(keys.cbegin(), keys.cend(), [this, &content](const QString& key) { return installedOf(content.value(), key) != nullptr; }));
 }
 
 QVariantList Discover::installedIn(const QString& projectId)
