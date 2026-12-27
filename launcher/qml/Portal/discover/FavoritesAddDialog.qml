@@ -26,11 +26,21 @@ Dialog {
     property bool withIris: true
     readonly property bool iris: hits !== null && plan.iris === true && withIris
 
-    readonly property var instances: visible ? offered() : []
+    // Best first. Which one that is may only be known once the folders have been read, so until somebody chooses it is asked again.
+    property var instances: []
+    property bool settled: false
     readonly property var chosen: instances.find(i => i.id === instanceId) || null
     readonly property var adding: (plan.add || []).filter(r => unticked[r.key] !== true)
     readonly property int fitting: (plan.add || []).length
     readonly property string where: plan.instanceName || ""
+    // Why none of these fit, when it is the same for all of them: said once instead of behind each.
+    readonly property string misfit: {
+        const rows = plan.wontFit || []
+        if (rows.length < 2 || rows.some(r => r.reason !== rows[0].reason || r.detail !== rows[0].detail))
+            return ""
+        return rows[0].detail !== "" ? qsTr("%1. %2").arg(rows[0].reason).arg(rows[0].detail) : rows[0].reason
+    }
+    readonly property bool noneFits: fitting === 0 && misfit !== "" && (plan.wontFit || []).length === plan.total
 
     signal makeRequested()
 
@@ -40,7 +50,8 @@ Dialog {
     }
 
     objectName: "favoritesAddDialog"
-    title: hits ? qsTr("Add %1 to an instance").arg(named) : qsTr("Add favorites to an instance")
+    title: hits ? qsTr("Add to an instance") : qsTr("Add favorites to an instance")
+    subtitle: hits ? named : ""
     width: Math.min(640, parent ? parent.width - 48 : 640)
 
     function openWith(projects, name, id, collection) {
@@ -55,7 +66,9 @@ Dialog {
         start(id, list)
     }
     function start(id, list) {
-        instanceId = id !== "" ? id : (offered()[0] || { id: "" }).id
+        instances = offered()
+        settled = id !== ""
+        instanceId = id !== "" ? id : (instances[0] || { id: "" }).id
         listId = list || ""
         world = ""
         withIris = true
@@ -78,6 +91,19 @@ Dialog {
                 out[row.key] = true
         }
         unticked = out
+    }
+
+    function reread() {
+        if (!settled && !touched) {
+            instances = offered()
+            const best = (instances[0] || { id: "" }).id
+            // The plan for another one is made as it changes.
+            if (best !== instanceId) {
+                instanceId = best
+                return
+            }
+        }
+        refresh()
     }
 
     function setTicked(key, on) {
@@ -108,12 +134,12 @@ Dialog {
     Connections {
         target: Discover
         enabled: dialog.visible
-        function onRevisionChanged() { dialog.refresh() }
+        function onRevisionChanged() { dialog.reread() }
     }
     Connections {
         target: Favorites
         enabled: dialog.visible
-        function onChanged() { dialog.refresh() }
+        function onChanged() { dialog.reread() }
     }
 
     component Section: Label {
@@ -134,7 +160,10 @@ Dialog {
             // Two of the same name are told apart by what they run on.
             model: dialog.instances.map(i => qsTr("%1 (%2)").arg(i.name).arg(i.loader + " " + i.mcVersion))
             currentIndex: dialog.instances.findIndex(i => i.id === dialog.instanceId)
-            onActivated: index => dialog.instanceId = dialog.instances[index].id
+            onActivated: index => {
+                dialog.settled = true
+                dialog.instanceId = dialog.instances[index].id
+            }
             Accessible.name: qsTr("Instance")
         }
         Button {
@@ -162,10 +191,11 @@ Dialog {
         }
     }
 
-    // Picked for one version and loader, and this is another.
+    // Mods picked for one version and loader, and this is another. Of anything else each says for itself whether it fits.
     Label {
         objectName: "favoritesAddMismatch"
-        visible: (dialog.about.game || "") !== "" && dialog.chosen !== null && dialog.chosen.exact === false
+        readonly property bool mods: dialog.hits !== null && dialog.hits.filter(h => h.type === "mod").length * 2 > dialog.hits.length
+        visible: mods && (dialog.about.loader || "") !== "" && dialog.chosen !== null && dialog.chosen.exact === false && (dialog.plan.wontFit || []).length > 0
         width: parent.width
         wrapMode: Text.WordWrap
         text: visible ? qsTr("Picked for %1 %2. What doesn't fit %3 is left out.").arg(Discover.loaderLabel(dialog.about.loader || "")).arg(dialog.about.game).arg(dialog.chosen.name) : ""
@@ -212,6 +242,8 @@ Dialog {
                 return dialog.listId !== "" ? qsTr("Nothing in this list yet.") : qsTr("Nothing in Favorites yet.")
             if (p.there.length === p.total)
                 return qsTr("All of them are already there.")
+            if (dialog.noneFits)
+                return dialog.misfit
             const parts = []
             if (dialog.fitting > 0)
                 parts.push(qsTr("%Ln to add", "", dialog.adding.length))
@@ -301,12 +333,20 @@ Dialog {
     }
 
     Section {
-        visible: (dialog.plan.wontFit || []).length > 0
+        visible: (dialog.plan.wontFit || []).length > 0 && !dialog.noneFits
         text: qsTr("Don't fit")
+    }
+    Label {
+        visible: dialog.misfit !== "" && !dialog.noneFits
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: dialog.misfit
+        role: "small"
+        color: Theme.textDim
     }
     ListView {
         id: misfits
-        visible: count > 0
+        visible: count > 0 && !dialog.noneFits
         width: parent.width
         height: Math.min(count * 26, 26 * 6)
         clip: true
@@ -323,11 +363,12 @@ Dialog {
             Label {
                 id: misfitName
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, parent.width * 0.5)
+                width: Math.min(implicitWidth, parent.width * (dialog.misfit !== "" ? 1 : 0.5))
                 text: modelData.title
                 color: Theme.textMuted
             }
             Label {
+                visible: dialog.misfit === ""
                 anchors.left: misfitName.right
                 anchors.leftMargin: 10
                 anchors.right: parent.right
