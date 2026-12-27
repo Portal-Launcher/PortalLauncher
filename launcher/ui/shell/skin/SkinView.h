@@ -67,6 +67,10 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(bool horizontalOnly MEMBER m_horizontalOnly NOTIFY interactiveChanged)
     Q_PROPERTY(Qt::MouseButtons dragButtons READ dragButtons WRITE setDragButtons NOTIFY interactiveChanged)
     Q_PROPERTY(bool turntable READ turntable WRITE setTurntable NOTIFY turntableChanged)
+    // Where the middle of the floor the figure stands on is in the item, and how many pixels one of the figure's own
+    // units (a texel of the skin) is there: for a picture of the ground behind it, which has to stay under its feet.
+    Q_PROPERTY(QPointF standing READ standing NOTIFY standingChanged)
+    Q_PROPERTY(qreal unit READ unit NOTIFY standingChanged)
     Q_PROPERTY(QPointF lookTarget READ lookTarget WRITE setLookTarget NOTIFY lookChanged)
     Q_PROPERTY(bool lookEnabled READ lookEnabled WRITE setLookEnabled NOTIFY lookChanged)
 
@@ -167,6 +171,8 @@ class SkinView : public QQuickRhiItem {
     void setDragButtons(Qt::MouseButtons buttons);
     bool turntable() const { return m_turntable; }
     void setTurntable(bool turntable);
+    QPointF standing() const { return m_standing; }
+    qreal unit() const { return m_unit; }
     QPointF lookTarget() const { return m_lookTarget; }
     void setLookTarget(const QPointF& target);
     bool lookEnabled() const { return m_lookEnabled; }
@@ -211,6 +217,7 @@ class SkinView : public QQuickRhiItem {
     void framingChanged();
     void photoTaken(const QImage& image, const QString& purpose);
     void orbitChanged();
+    void standingChanged();
     void homeChanged();
     void interactiveChanged();
     void turntableChanged();
@@ -246,6 +253,7 @@ class SkinView : public QQuickRhiItem {
     void sleep();
     void refresh();
     void redraw();
+    void noteStanding();
     void rebuild() const;
     void takeFrame(SkinFrame& frame, SkinUploads& uploads);
 
@@ -318,6 +326,8 @@ class SkinView : public QQuickRhiItem {
     float m_goalPitch = 0;
     float m_goalZoom = 1;
     QPointF m_goalPan;
+    QPointF m_standing;
+    qreal m_unit = 0;
     qreal m_homeYaw = 0;
     qreal m_homePitch = 0;
     qreal m_minimumZoom = 0.8;

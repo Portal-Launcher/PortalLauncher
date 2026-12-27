@@ -35,6 +35,7 @@ Item {
 
     Connections {
         target: Reviews
+        enabled: tab.visible
         function onRefused(code, message) { App.toast("error", qsTr("That did not work"), message) }
         function onReported() { App.toast("success", qsTr("Thanks. Portal staff will check it"), "") }
     }
