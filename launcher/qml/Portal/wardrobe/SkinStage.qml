@@ -128,10 +128,10 @@ Item {
     StagePlace {
         anchors.fill: parent
         anchors.margins: 1
-        // Where the figure is framed: its middle between what sits at the top and at the bottom, and its feet.
-        middle: figure.insetTop + (height - figure.insetTop - figure.insetBottom) / 2
-        feet: figure.insetTop + (height - figure.insetTop - figure.insetBottom) * 0.89
-        closer: figure.zoom
+        feet: figure.standing
+        // Against how large somebody who stands is drawn at first: 39.5 of the figure's units in the room there is.
+        closer: figure.unit * 39.5 / Math.max(1, height - figure.insetTop - figure.insetBottom)
+        pitch: figure.pitch
     }
 
     SkinView {
@@ -350,7 +350,7 @@ Item {
         role: "small"
         color: Theme.onArtMuted
         // Words about a mouse say nothing to somebody holding a controller.
-        opacity: stage.hinted || stage.busy || stage.compact || Pad.active ? 0 : 1
+        opacity: stage.hinted || stage.busy || stage.compact || Pad.active || figure.zoom > 1.01 ? 0 : 1
         visible: opacity > 0
 
         Behavior on opacity {
@@ -368,6 +368,7 @@ Item {
         Segmented {
             id: poses
             objectName: "stagePoses"
+            onArt: true
             value: stage.pose
             // Short of room, a pose picked from the menu takes a place of its own at the end so it can show as the one in use.
             options: stage.roomy ? stage.mainPoses.concat(stage.morePoses)

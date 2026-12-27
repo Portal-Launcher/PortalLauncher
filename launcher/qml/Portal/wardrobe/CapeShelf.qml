@@ -20,7 +20,7 @@ Item {
     readonly property int gap: 12
     readonly property int columns: width >= 500 ? 2 : 1
     readonly property int cardWidth: Math.floor((width - (columns - 1) * gap) / columns)
-    readonly property int cardHeight: 124
+    readonly property int cardHeight: 136
     readonly property alias list: grid
     // A search earns its place once the capes no longer fit in a glance.
     readonly property bool many: capes.length > 11
@@ -84,6 +84,7 @@ Item {
 
         onActiveFocusChanged: if (!activeFocus) shelf.keyNav = false
         onCurrentIndexChanged: if (activeFocus) positionViewAtIndex(currentIndex, GridView.Contain)
+        onCurrentItemChanged: if (activeFocus && currentItem) Accessible.announce(currentItem.Accessible.name + ". " + currentItem.Accessible.description)
 
         function take() {
             if (currentIndex >= 0 && currentIndex < shelf.found.length)

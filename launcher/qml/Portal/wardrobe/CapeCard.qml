@@ -84,6 +84,7 @@ T.AbstractButton {
             spacing: 4
 
             Label {
+                id: title
                 width: parent.width
                 text: card.name
                 role: "strong"
@@ -98,22 +99,28 @@ T.AbstractButton {
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
-                maximumLineCount: 3
+                // What the name and the last line leave of it.
+                maximumLineCount: 6 - title.lineCount - (card.worn ? 1 : 0)
                 lineHeight: 1.2
             }
             Row {
                 visible: card.worn
+                width: parent.width
                 spacing: 6
 
                 Icon {
+                    id: tick
                     name: "check"
                     size: 13
                     color: Theme.positive
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
+                    width: parent.width - tick.width - parent.spacing
                     text: qsTr("On your account")
                     role: "meta"
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 10
                     color: Theme.textMuted
                     anchors.verticalCenter: parent.verticalCenter
                 }

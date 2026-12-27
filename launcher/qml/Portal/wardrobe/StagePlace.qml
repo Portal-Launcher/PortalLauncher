@@ -9,15 +9,22 @@ import Portal
 Item {
     id: place
 
-    // Where the feet are, in this item, and the point the figure grows from when it is brought closer.
-    property real feet: height * 0.81
-    property real middle: height * 0.44
+    // Where the figure stands in this item, how much larger than at first it is seen, and from how high up.
+    property point feet: Qt.point(width / 2, height * 0.81)
     property real closer: 1
+    property real pitch: 9
 
-    // Flat stone in the picture, and how much of the picture's height the ground is taken from.
-    readonly property point shore: Qt.point(0.3, 0.862)
-    readonly property real part: 0.78
-    readonly property real tall: Math.max(height / part, width / 2 / shore.x * 9 / 16)
+    // Flat stone in the picture, which is put under the feet and stays there, and how much of the picture's height the
+    // ground is taken from.
+    readonly property point shore: Qt.point(0.3, 0.875)
+    readonly property real part: 0.7
+    // It is as large as the figure's own ground would be, and never so small that it ends inside the stage.
+    readonly property real tall: Math.max(height / part * closer, (height - feet.y) / (1 - shore.y),
+                                          feet.x / shore.x * 9 / 16, (width - feet.x) / (1 - shore.x) * 9 / 16)
+    // Ground seen from higher up is seen longer. The picture was taken from low, so from well above it says nothing
+    // true any more and gives way to the dark.
+    readonly property real longer: Math.max(0.7, Math.min(2, Math.sin(Math.max(1, pitch) * Math.PI / 180) / Math.sin(9 * Math.PI / 180)))
+    readonly property real told: Math.max(0, Math.min(1, (44 - pitch) / 22))
     readonly property url picture: Scenes.picture(Scenes.names.indexOf("amethyst-cave"))
 
     clip: true
@@ -61,34 +68,41 @@ Item {
             id: stone
             height: place.tall
             width: height * 16 / 9
-            x: Math.min(0, Math.max(place.width - width, place.width / 2 - width * place.shore.x))
-            y: Math.min(0, Math.max(place.height - height, place.feet - height * place.shore.y))
+            x: place.feet.x - width * place.shore.x
+            y: place.feet.y - height * place.shore.y
             source: place.picture
             sourceSize: Qt.size(1600, 900)
             asynchronous: true
             smooth: true
 
-            // It comes along while the feet are in sight.
             transform: Scale {
-                origin.x: place.width / 2 - stone.x
-                origin.y: place.middle - stone.y
-                xScale: Math.max(1, place.closer)
-                yScale: xScale
+                origin.y: stone.height * place.shore.y
+                yScale: place.longer
             }
         }
     }
+    // It begins behind the feet and is all there just before them.
     Item {
         id: reach
+        readonly property real most: place.height * Math.max(0.6, Math.min(1.6, place.closer)) * place.longer
         anchors.fill: parent
         visible: false
         layer.enabled: true
 
         Rectangle {
-            anchors.fill: parent
+            y: place.feet.y - reach.most * 0.15
+            width: parent.width
+            height: reach.most * 0.18
             gradient: Gradient {
-                GradientStop { position: 0.66; color: "transparent" }
-                GradientStop { position: 0.84; color: "white" }
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 1; color: "white" }
             }
+        }
+        Rectangle {
+            y: place.feet.y + reach.most * 0.03
+            width: parent.width
+            height: Math.max(0, place.height - y)
+            color: "white"
         }
     }
     MultiEffect {
@@ -98,9 +112,10 @@ Item {
         maskSource: reach
         maskThresholdMin: 0.5
         maskSpreadAtMin: 1
-        opacity: stone.status === Image.Ready ? 1 : 0
+        opacity: stone.status === Image.Ready ? place.told : 0
 
         Behavior on opacity {
+            enabled: stone.status !== Image.Ready || place.told === 1
             NumberAnimation { duration: Theme.slow }
         }
     }

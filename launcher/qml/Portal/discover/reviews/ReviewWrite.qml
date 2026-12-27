@@ -48,6 +48,8 @@ Item {
     }
     onKeyChanged: restart()
     onHasChanged: if (!open) restart()
+    // "Edit your review" on their profile leads here, and this may have been made before that was pressed.
+    onVisibleChanged: if (visible && !editing && has && key !== "" && Reviews.draft(key).editing === true) restart()
     Component.onCompleted: restart()
 
     function choose(value) {

@@ -153,8 +153,8 @@ Item {
                                         iconName: "ellipsis"
                                         tip: qsTr("More")
                                         onClicked: {
-                                            menu.review = row.modelData
-                                            menu.popup(ways, ways.width - 200, ways.height + 4)
+                                            ownMenu.review = row.modelData
+                                            ownMenu.popup(ways, ways.width - 200, ways.height + 4)
                                         }
                                     }
                                 }
@@ -196,8 +196,15 @@ Item {
         }
     }
 
+    // A removal the service refused. A project's own page may be open behind this one and says its own.
+    Connections {
+        target: Reviews
+        enabled: reviews.own && reviews.visible
+        function onRefused(code, message) { App.toast("error", qsTr("That did not work"), message) }
+    }
+
     LazyMenu {
-        id: menu
+        id: ownMenu
         property var review: null
         prebuild: false
         menu: Menu {
@@ -205,7 +212,7 @@ Item {
                 objectName: "personReviewEdit"
                 text: qsTr("Edit your review")
                 iconName: "pencil"
-                onTriggered: reviews.changeRequested(menu.review)
+                onTriggered: reviews.changeRequested(ownMenu.review)
             }
             MenuItem {
                 objectName: "personReviewRemove"
@@ -234,7 +241,7 @@ Item {
                     text: qsTr("Remove")
                     onClicked: {
                         goneDialog.close()
-                        Reviews.remove(menu.review)
+                        Reviews.remove(ownMenu.review)
                     }
                 }
             ]

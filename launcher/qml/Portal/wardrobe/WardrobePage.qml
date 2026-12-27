@@ -223,6 +223,9 @@ Item {
         lookSlim = s.slim
         lookCapeId = s.capeId
         selectedId = skinId
+        // The next skin is looked at from the front, whatever cape was picked for the last one.
+        if (tab !== "capes")
+            showBack(false)
     }
 
     // The skin on the stage as one of the wardrobe's. Arms and a cape belong to a saved skin, so the
@@ -257,9 +260,10 @@ Item {
         showBack(capeId !== "" || tab === "capes")
     }
 
-    // A cape hangs on the back, so that is where the figure turns while one is being picked.
+    // A cape hangs on the back, so that is where the figure turns while one is being picked. Asked for each cape: the
+    // figure can have been turned by hand since the last one.
     function showBack(on) {
-        if (on && !fromBehind)
+        if (on)
             stage.view.turnTo(204, 10)
         else if (!on && fromBehind)
             stage.view.resetView()
