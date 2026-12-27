@@ -38,7 +38,7 @@ Dialog {
     // or { from: "file", file } to start from a pack file, an address or a CurseForge share code
     // (what was dropped, pasted or picked; empty to choose one here),
     // or { from: "game", minecraft, loader, name, adds } to start from nothing with that version and loader chosen, and
-    // a name if there is one. `adds` is { hits, title, single }: projects from Discover that go into it once it is there.
+    // a name if there is one. `adds` is { hits, title, oneOf }: projects from Discover that go into it once it is there.
     function start(preset) {
         open()
         if (preset && preset.from === "game") {
@@ -249,7 +249,7 @@ Dialog {
             dialog.waiting = false
             dialog.close()
             if (dialog.adds)
-                Favorites.fillNew(instance.instanceId, dialog.adds.hits, dialog.adds.title || dialog.adds.hits[0].title, dialog.adds.single === true)
+                Favorites.fillNew(instance.instanceId, dialog.adds.hits, dialog.adds.title || dialog.adds.hits[0].title, dialog.adds.oneOf || 0)
             dialog.created(instance)
         }
         function onCreateFailed(reason) {

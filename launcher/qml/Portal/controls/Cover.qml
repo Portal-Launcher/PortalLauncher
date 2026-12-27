@@ -27,7 +27,7 @@ Item {
     property color placeholder: Theme.raised
     property bool fade: false
     property size decodeSize: Qt.size(640, 400)
-    // How far down the picture what matters stands, 0 at the top: a tall one is cut around that place, not
+    // How far across the picture what matters stands, 0 at the left: a wide one is cut around that place, not
     // around its middle.
     property real focusAt: 0.5
     readonly property bool ready: image.status === Image.Ready
@@ -61,11 +61,15 @@ Item {
         id: aimed
         active: cover.focusAt !== 0.5 && cover.ready && cover.height > 0
         sourceComponent: ShaderEffectSource {
-            readonly property real part: Math.min(1, image.implicitWidth / Math.max(1, image.implicitHeight) / (cover.width / cover.height))
+            readonly property real frame: cover.width / cover.height
+            readonly property real shape: image.implicitWidth / Math.max(1, image.implicitHeight)
+            // How much of its width is in the frame, and how much of its height. Only what is cut at the sides can move.
+            readonly property real across: Math.min(1, frame / shape)
+            readonly property real down: Math.min(1, shape / frame)
 
             visible: false
             sourceItem: image
-            sourceRect: Qt.rect(0, image.implicitHeight * Math.max(0, Math.min(1 - part, cover.focusAt - part / 2)), image.implicitWidth, image.implicitHeight * part)
+            sourceRect: Qt.rect(image.implicitWidth * Math.max(0, Math.min(1 - across, cover.focusAt - across / 2)), image.implicitHeight * (1 - down) / 2, image.implicitWidth * across, image.implicitHeight * down)
             textureSize: Qt.size(Math.round(sourceRect.width), Math.round(sourceRect.height))
         }
     }
@@ -91,7 +95,7 @@ Item {
             const boxAspect = width / height
             // What is cut off is off already.
             if (aimed.item)
-                return Qt.vector2d(imageAspect > boxAspect ? boxAspect / imageAspect : 1, 1)
+                return Qt.vector2d(1, 1)
             return imageAspect > boxAspect ? Qt.vector2d(boxAspect / imageAspect, 1) : Qt.vector2d(1, imageAspect / boxAspect)
         }
         property vector4d radii: Qt.vector4d(cover.topLeftRadius, cover.topRightRadius, cover.bottomRadius, cover.bottomRadius)

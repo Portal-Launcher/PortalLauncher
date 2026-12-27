@@ -64,6 +64,7 @@ function backupReason(reason) {
     switch (reason) {
     case "manual": return qsTr("Made by you")
     case "update": return qsTr("Before an update")
+    case "datapack": return qsTr("Before adding data packs")
     case "deleted": return qsTr("You deleted this world")
     case "restore": return qsTr("Before restoring a backup")
     default: return qsTr("Before launch")

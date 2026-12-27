@@ -21,7 +21,8 @@ Item {
     Keys.onReturnPressed: open()
     Keys.onEnterPressed: open()
     Keys.onSpacePressed: open()
-    Keys.onDownPressed: event => event.accepted = host.focusResults() !== false
+    Keys.onUpPressed: host.focusSearch()
+    Keys.onDownPressed: event => event.accepted = host.focusList() !== false
 
     function open() {
         host.openFound(entry)

@@ -3,6 +3,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTest>
+#include <QTranslator>
 #include <QUrl>
 
 #include "discover/FrontPicks.h"
@@ -41,6 +42,13 @@ QJsonObject json(const char* text)
 {
     return QJsonDocument::fromJson(text).object();
 }
+
+// A language that knows every sentence but one.
+class Foreign : public QTranslator {
+   public:
+    QString translate(const char*, const char* source, const char*, int) const override { return QByteArray(source) == "Said another way" ? QString() : QLatin1Char('*') + QString::fromUtf8(source); }
+    bool isEmpty() const override { return false; }
+};
 
 bool nothing(const QVariantMap&)
 {
@@ -331,6 +339,35 @@ class DiscoverFrontTest : public QObject {
         QVERIFY(std::none_of(all.cbegin(), all.cend(), [&id](const Collection& one) { return one.id == id; }));
     }
 
+    // The service may be older or newer than the launcher, with a sentence that is not translated here.
+    void wordsComeFromTheLauncherWhenTheServiceHasOthers()
+    {
+        const Collection mine = ownCollection("slow-days");
+        const QString first = mine.items.at(0).key;
+        const QJsonObject theirs{ { "id", "slow-days" }, { "kind", "modpack" }, { "title", mine.title }, { "text", "Said another way" },
+                                  { "items", QJsonArray{ QJsonObject{ { "site", "modrinth" }, { "id", first }, { "line", "Said another way" } },
+                                                         QJsonObject{ { "site", "modrinth" }, { "id", "NEWNEWNE" }, { "line", "Said another way" } } } } };
+        // In English what the service says is what is shown.
+        QCOMPARE(collectionFrom(theirs, {}).text, QString("Said another way"));
+        QCOMPARE(collectionFrom(theirs, {}).items.at(0).line, QString("Said another way"));
+        Foreign foreign;
+        QVERIFY(QCoreApplication::installTranslator(&foreign));
+        const Collection shown = collectionFrom(theirs, {});
+        QCOMPARE(shown.title, "*" + mine.title);
+        QCOMPARE(shown.text, "*" + mine.text);
+        QCOMPARE(shown.items.at(0).line, "*" + mine.items.at(0).line);
+        // Something the launcher does not have in it: there are no words of its own for that.
+        QCOMPARE(shown.items.at(1).line, QString("Said another way"));
+        // Somebody's own words stay theirs.
+        QJsonObject somebodys = theirs;
+        somebodys.insert("by", QJsonObject{ { "id", "someone" }, { "name", "Someone" } });
+        QCOMPARE(collectionFrom(somebodys, {}).title, mine.title);
+        QCoreApplication::removeTranslator(&foreign);
+
+        QVERIFY(names(QJsonObject{ { "kinds", QJsonObject{ { "modpack", QJsonObject{ { "collections", QJsonArray{ theirs } } } } } } }, "slow-days"));
+        QVERIFY(!names({}, "slow-days"));
+    }
+
     void searchKnowsCollections()
     {
         Collection one;
@@ -364,6 +401,23 @@ class DiscoverFrontTest : public QObject {
         QCOMPARE(own.loader, QString("neoforge"));
         QVERIFY(!own.single);
 
+        QCOMPARE(own.oneOf, 0);
+
+        // One of the first four, as its text says, and the small ones after them go along.
+        Collection old = ownCollection("old-look");
+        QList<QVariantMap> looks;
+        for (const Pick& pick : old.items) {
+            QVariantMap pack = hit("resourcepack", { "1.21.1" }, {});
+            pack.insert("id", pick.key);
+            looks.append(pack);
+        }
+        QVERIFY(!factsOf(old, looks).single);
+        QCOMPARE(factsOf(old, looks).oneOf, 4);
+        // One of the four was taken down.
+        looks.removeAt(1);
+        QCOMPARE(factsOf(old, looks).oneOf, 3);
+        QVERIFY(factsOf(ownCollection("new-terrain"), {}).newWorld && !factsOf(old, looks).newWorld);
+
         // Somebody else's: what most of them are there for, and the newest release of those.
         one.byId = "someone";
         const Facts theirs = factsOf(one, { mod, hit("mod", { "1.21.8", "25w31a" }, { "fabric" }), hit("mod", { "1.20.1", "1.21.8" }, { "fabric" }) });
@@ -373,6 +427,7 @@ class DiscoverFrontTest : public QObject {
         const QVariantMap shader = hit("shader", { "1.21.10", "1.21.9" }, {});
         const Facts shaders = factsOf(one, { shader, shader, shader });
         QVERIFY(shaders.single);
+        QCOMPARE(shaders.oneOf, 3);
         QCOMPARE(shaders.game, QString("1.21.10"));
         QCOMPARE(shaders.loader, QString("fabric"));
         const Facts packs = factsOf(one, { hit("datapack", { "1.21.1" }, {}), hit("datapack", { "1.21.1", "1.21" }, {}) });

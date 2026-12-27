@@ -78,7 +78,7 @@ Item {
             anchors.centerIn: parent
             text: tag.card.kind === "update" ? qsTr("Update waiting") : tag.card.pack ? qsTr("In your library") : qsTr("Installed")
             role: "caption"
-            color: tag.card.kind === "update" ? Theme.warning : Theme.positive
+            color: tag.card.kind === "update" ? Theme.onArtWarning : Theme.onArtPositive
         }
     }
 }

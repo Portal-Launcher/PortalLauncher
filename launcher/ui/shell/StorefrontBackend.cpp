@@ -127,8 +127,11 @@ QVariantMap collectionEntry(const Discovery::Front::Collection& one, const QHash
     for (const Discovery::Front::Pick& pick : one.items) {
         if (!known.contains(pick.key))
             continue;
-        items.append(entry(known.value(pick.key), pick.line));
-        of.insert(known.value(pick.key).value(QStringLiteral("type")).toString());
+        QVariantMap hit = known.value(pick.key);
+        if (const QString better = Discovery::Front::pictureOf(pick.key); !better.isEmpty())
+            hit.insert(QStringLiteral("cover"), better);
+        items.append(entry(hit, pick.line));
+        of.insert(hit.value(QStringLiteral("type")).toString());
     }
     QVariantMap made{ { "id", one.id }, { "kind", one.kind }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "byId", one.byId }, { "byStaff", one.byStaff }, { "cover", one.cover }, { "count", items.size() }, { "items", items } };
     QList<QVariantMap> hits;
@@ -138,6 +141,8 @@ QVariantMap collectionEntry(const Discovery::Front::Collection& one, const QHash
     made.insert(QStringLiteral("game"), facts.game);
     made.insert(QStringLiteral("loader"), facts.loader);
     made.insert(QStringLiteral("single"), facts.single);
+    made.insert(QStringLiteral("oneOf"), facts.oneOf);
+    made.insert(QStringLiteral("newWorld"), facts.newWorld);
     made.insert(QStringLiteral("focus"), facts.focus);
     // What all of it is, or nothing when it is more than one kind of thing.
     made.insert(QStringLiteral("type"), of.size() == 1 ? *of.cbegin() : QString());
@@ -260,6 +265,7 @@ struct StorefrontBackend::Run {
     // What fits the instances most played, when their mods say nothing.
     QString fitsTitle;
     QString fitsReason;
+    QString fitsOne;  // the instance, when it is one
     QString fitsLoader;
     QString fitsVersion;
     // Set when this is not a page but what goes with one project: that project, and its Modrinth ID when it has one.
@@ -1039,7 +1045,7 @@ void StorefrontBackend::askFits(const RunPtr& run)
         QString version;
         double time = 0;
         int count = 0;
-        QString name;
+        QString id;
     };
     QHash<QString, Combo> played;
     for (const InstanceItem* item : m_library->instances()) {
@@ -1050,7 +1056,7 @@ void StorefrontBackend::askFits(const RunPtr& run)
         combo.version = item->mcVersion();
         combo.time += item->playtime() + 1;
         combo.count++;
-        combo.name = item->name();
+        combo.id = item->instanceId();
     }
     Combo top;
     for (const Combo& combo : std::as_const(played)) {
@@ -1061,8 +1067,10 @@ void StorefrontBackend::askFits(const RunPtr& run)
         return;
     const bool loads = Discovery::usesLoader(run->type);
     run->fitsTitle = loads ? tr("Because you play %1 %2").arg(m_discover->loaderLabel(top.loader), top.version) : tr("Because you play %1").arg(top.version);
-    // A pack brings its own instance, so it doesn't fit into the ones there are.
-    run->fitsReason = run->type == QLatin1String("modpack") ? tr("For the version you play most") : top.count == 1 ? tr("Fits %1").arg(top.name) : tr("Fits %1 of your instances").arg(top.count);
+    // A pack brings its own instance, so it doesn't fit into the ones there are. %1 of a single one is its name, which the
+    // page puts in, as it knows when it is renamed.
+    run->fitsReason = run->type == QLatin1String("modpack") ? tr("For the version you play most") : top.count == 1 ? tr("Fits %1") : tr("Fits %1 of your instances").arg(top.count);
+    run->fitsOne = run->type != QLatin1String("modpack") && top.count == 1 ? top.id : QString();
     run->fitsVersion = top.version;
     run->fitsLoader = loads ? top.loader : QString();
     Discovery::Filters filters;
@@ -1152,7 +1160,7 @@ void StorefrontBackend::finish(const RunPtr& run)
         because.title = run->fitsTitle;
         because.reason = run->fitsReason;
         because.more = true;
-        because.extra = { { "sort", kFitsSort }, { "version", run->fitsVersion }, { "loader", run->fitsLoader } };
+        because.extra = { { "sort", kFitsSort }, { "version", run->fitsVersion }, { "loader", run->fitsLoader }, { "instanceId", run->fitsOne } };
         // Those with a picture of their own first.
         QList<QVariantMap> rows = run->lists.value(QStringLiteral("fits"));
         rows.removeIf(unknown);
@@ -1442,7 +1450,7 @@ void StorefrontBackend::askPictures(QStringList keys, const std::function<void(c
             const QJsonObject project = value.toObject();
             const QString id = project.value(QStringLiteral("id")).toString();
             // The one the maker put forward, else the first that is of the game and not of its menus.
-            static const QRegularExpression menus(QStringLiteral("\\b(menus?|settings?|options?|config(uration)?|gui|hud|title screen|loading screen|mod ?list|changelog|roadmap)\\b"), QRegularExpression::CaseInsensitiveOption);
+            static const QRegularExpression menus(QStringLiteral("\\b(menus?|settings?|options?|config(uration)?|gui|hud|title screen|loading screen|mod ?list|changelog|roadmap|recipes?)\\b"), QRegularExpression::CaseInsensitiveOption);
             const auto rank = [](const QJsonObject& one) { return one.value(QStringLiteral("featured")).toBool() ? 2 : one.value(QStringLiteral("title")).toString().contains(menus) ? 0 : 1; };
             QJsonObject best;
             QStringList shots;
@@ -1733,7 +1741,9 @@ void StorefrontBackend::askCollections(QHash<QString, Asked> StorefrontBackend::
             // Taken back by its maker is as good as gone.
             const bool gone = reply.status == 404 || reply.status == 403;
             // One of Portal's own is part of the launcher, and is there without an account and without the service.
-            if (where == &StorefrontBackend::m_opened && !gone && asked.items.isEmpty()) {
+            // A service from before this launcher does not know the newest: that is not one that was taken down, which the
+            // document names.
+            if (where == &StorefrontBackend::m_opened && asked.items.isEmpty() && !(gone && Discovery::Front::names(m_document, key))) {
                 if (const Discovery::Front::Collection own = Discovery::Front::ownCollection(key); !own.id.isEmpty()) {
                     putTogether(where, key, { own });
                     return;

@@ -806,27 +806,27 @@ QVariantList FavoritesBackend::instancesFor(const QVariantList& hits, const QStr
     return out;
 }
 
-QVariantMap FavoritesBackend::plan(const QString& instanceId, const QString& listId, const QString& world)
+QVariantMap FavoritesBackend::plan(const QString& instanceId, const QString& listId, const QString& world, bool chosen)
 {
     QList<Favorites::Entry> entries;
     for (const Favorites::Entry& e : m_store.entries()) {
         if (listId.isEmpty() || e.lists.contains(listId))
             entries.append(e);
     }
-    QVariantMap out = planFor(instanceId, entries, world);
+    QVariantMap out = planFor(instanceId, entries, world, chosen, false);
     out.insert(QStringLiteral("listName"), listName(listId));
     return out;
 }
 
-QVariantMap FavoritesBackend::planOf(const QString& instanceId, const QVariantList& hits, const QString& world)
+QVariantMap FavoritesBackend::planOf(const QString& instanceId, const QVariantList& hits, const QString& world, bool chosen, bool careful)
 {
     QList<Favorites::Entry> entries;
     for (const QVariant& hit : hits)
         entries.append(Favorites::fromHit(hitOf(hit), now()));
-    return planFor(instanceId, entries, world);
+    return planFor(instanceId, entries, world, chosen, careful);
 }
 
-QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title, const QString& world, bool iris)
+QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title, const QString& world, bool iris, bool careful)
 {
     if (!m_library->itemFor(instanceId))
         return nullptr;
@@ -850,10 +850,10 @@ QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList
         d->know({ { "id", kIris }, { "source", QStringLiteral("modrinth") }, { "slug", QStringLiteral("iris") }, { "title", QStringLiteral("Iris Shaders") }, { "type", QStringLiteral("mod") } });
         live.prepend(kIris);
     }
-    return d->installMany(live, instanceId, title, icon, QStringLiteral("collection"), world);
+    return d->installMany(live, instanceId, title, icon, QStringLiteral("collection"), world, careful);
 }
 
-void FavoritesBackend::fillNew(const QString& instanceId, const QVariantList& hits, const QString& title, bool single)
+void FavoritesBackend::fillNew(const QString& instanceId, const QVariantList& hits, const QString& title, int oneOf)
 {
     InstanceItem* item = m_library->itemFor(instanceId);
     if (!item || hits.isEmpty())
@@ -861,9 +861,9 @@ void FavoritesBackend::fillNew(const QString& instanceId, const QVariantList& hi
     if (!item->isRead()) {
         // Without its version and loader nothing seems to fit.
         auto* wait = new QObject(item);
-        connect(item, &InstanceItem::detailsChanged, wait, [this, wait, instanceId, hits, title, single] {
+        connect(item, &InstanceItem::detailsChanged, wait, [this, wait, instanceId, hits, title, oneOf] {
             wait->deleteLater();
-            fillNew(instanceId, hits, title, single);
+            fillNew(instanceId, hits, title, oneOf);
         });
         return;
     }
@@ -875,9 +875,10 @@ void FavoritesBackend::fillNew(const QString& instanceId, const QVariantList& hi
     const bool mixed = !std::all_of(hits.cbegin(), hits.cend(), isMod);
     QStringList keys;
     bool had = false;
-    for (const QVariant& hit : hits) {
+    for (qsizetype i = 0; i < hits.size(); i++) {
+        const QVariant& hit = hits.at(i);
         const QString key = hitOf(hit).value(QStringLiteral("id")).toString();
-        if (single && !(mixed && isMod(hit))) {
+        if (i < oneOf && !(mixed && isMod(hit))) {
             if (had || (!fitting.isEmpty() && !fitting.contains(key)))
                 continue;
             had = true;
@@ -887,20 +888,25 @@ void FavoritesBackend::fillNew(const QString& instanceId, const QVariantList& hi
     addHits(instanceId, hits, keys, title, {}, plan.value(QStringLiteral("iris")).toBool());
 }
 
-QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Favorites::Entry>& entries, const QString& wanted)
+QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Favorites::Entry>& entries, const QString& wanted, bool chosen, bool careful)
 {
     const InstanceItem* item = m_library->itemFor(instanceId);
     if (!item)
         return { { "ready", false } };
     Discover* d = discover();
     const bool shaders = d->loadsShaders(instanceId);
-    // The world that was chosen, as long as it is there, else the first: that is the one played last.
-    const QVariantList worlds = d->worldsOf(instanceId);
-    QString world = worlds.isEmpty() ? QString() : worlds.constFirst().toMap().value(QStringLiteral("folder")).toString();
-    for (const QVariant& one : worlds) {
-        if (!wanted.isEmpty() && one.toMap().value(QStringLiteral("folder")).toString() == wanted)
-            world = wanted;
+    const auto isPack = [](const Favorites::Entry& e) { return e.type == QLatin1String("datapack") && !e.isGone(); };
+    for (const Favorites::Entry& e : entries) {
+        if (isPack(e))
+            d->know(Favorites::asHit(e));
     }
+    const bool lasting = std::any_of(entries.cbegin(), entries.cend(), [&](const Favorites::Entry& e) { return isPack(e) && (careful || d->changesLand(e.liveKey())); });
+    // The world that was chosen, as long as it is there, else the first: that is the one played last. What changes the
+    // land of a world for good goes into none that was not chosen.
+    const QVariantList worlds = d->worldsOf(instanceId);
+    const bool found = std::any_of(worlds.cbegin(), worlds.cend(), [&wanted](const QVariant& one) { return one.toMap().value(QStringLiteral("folder")).toString() == wanted; });
+    const bool choose = lasting && !worlds.isEmpty() && !(chosen && found);
+    const QString world = worlds.isEmpty() || choose ? QString() : found && (chosen || !wanted.isEmpty()) ? wanted : worlds.constFirst().toMap().value(QStringLiteral("folder")).toString();
     bool packs = false;
     QList<Favorites::Fact> facts;
     for (const Favorites::Entry& e : entries) {
@@ -920,9 +926,11 @@ QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Fav
             f.detail = status.value(QStringLiteral("detail")).toString();
             if (e.type == QLatin1String("datapack") && !worlds.isEmpty()) {
                 packs = true;
+                if (choose && f.state != QLatin1String("incompatible"))
+                    f.state = QStringLiteral("available");
                 for (const QVariant& one : d->worldsOf(instanceId, f.key)) {
                     const QVariantMap place = one.toMap();
-                    if (place.value(QStringLiteral("folder")).toString() == world && f.state != QLatin1String("incompatible"))
+                    if (!choose && place.value(QStringLiteral("folder")).toString() == world && f.state != QLatin1String("incompatible"))
                         f.state = place.value(QStringLiteral("has")).toBool() ? QStringLiteral("installed") : QStringLiteral("available");
                 }
             }
@@ -936,6 +944,8 @@ QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Fav
     if (packs) {
         out.insert(QStringLiteral("world"), world);
         out.insert(QStringLiteral("worlds"), worlds);
+        out.insert(QStringLiteral("lasting"), lasting);
+        out.insert(QStringLiteral("choose"), choose);
     }
     // Iris runs on these loaders. Forge has its own, Oculus, and without a loader neither can go in.
     static const QStringList runs{ QStringLiteral("fabric"), QStringLiteral("quilt"), QStringLiteral("neoforge") };
