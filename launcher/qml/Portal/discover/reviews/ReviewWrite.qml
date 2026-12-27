@@ -37,8 +37,11 @@ Item {
         filling = false
     }
     property bool filling: false
+    // Its field reports a change while the form is still being made. That is nobody's writing, and kept as a draft it
+    // would wipe out the wish to edit that led here.
+    property bool made: false
     function keep() {
-        if (!filling && key !== "")
+        if (made && !filling && key !== "")
             Reviews.setDraft(key, open ? { answer: answer, tags: tags, audience: audience, words: field.text, editing: editing } : ({}))
     }
     function restart() {
@@ -57,8 +60,11 @@ Item {
     }
     // The review this form is about, also once it is gone.
     property var about: undefined
-    onMineChanged: if (has) about = mine.id
-    Component.onCompleted: restart()
+    onMineChanged: if (mine.id !== undefined) about = mine.id
+    Component.onCompleted: {
+        made = true
+        restart()
+    }
 
     function choose(value) {
         answer = value
@@ -106,6 +112,7 @@ Item {
             write.about = undefined
             write.editing = false
             write.begin({})
+            Reviews.setDraft(write.key, {})
         }
     }
 

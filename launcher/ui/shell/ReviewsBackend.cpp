@@ -732,7 +732,8 @@ void ReviewsBackend::write(const QVariantMap& hit, const QVariantMap& review)
     m_sending = true;
     emit pageChanged();
     const QString account = m_account;
-    service()->call(this, "PUT", QStringLiteral("/reviews"), body, [this, account, keys](const PortalAccount::Reply& reply) {
+    const QString page = str(hit, "id");
+    service()->call(this, "PUT", QStringLiteral("/reviews"), body, [this, account, keys, page](const PortalAccount::Reply& reply) {
         if (account != m_account)
             return;
         m_sending = false;
@@ -742,9 +743,12 @@ void ReviewsBackend::write(const QVariantMap& hit, const QVariantMap& review)
             return;
         }
         const QVariantMap kept = reply.body.value(QStringLiteral("review")).toObject().toVariantMap();
-        for (const QString& key : keys)
+        for (const QString& key : keys) {
             m_mine.remove(key);
-        m_drafts.remove(keys.first());
+            m_drafts.remove(Discovery::keyFromReview(key));
+        }
+        // Drafts go by the name the project's page has here, which is not the service's.
+        m_drafts.remove(page);
         setMine(kept);
         PortalAccount::PlayLedger::count(QStringLiteral("review.write"));
         service()->box().setNote(m_account, kWrote, true);
@@ -777,6 +781,8 @@ void ReviewsBackend::remove(const QVariantMap& review)
             return;
         }
         m_mine.remove(project(review));
+        // What was begun as a change to it goes too, or its words would come back as a new review.
+        m_drafts.remove(Discovery::keyFromReview(project(review)));
         renewOwn(review);
         m_kept.clear();
         if (m_page.value(QStringLiteral("mine")).toMap().value(QStringLiteral("id")) == review.value(QStringLiteral("id")))

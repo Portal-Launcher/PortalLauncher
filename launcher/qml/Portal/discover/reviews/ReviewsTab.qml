@@ -39,6 +39,14 @@ Item {
         function onRefused(code, message) { App.toast("error", qsTr("That did not work"), message) }
         function onReported() { App.toast("success", qsTr("Thanks. Portal staff will check it"), "") }
     }
+    Connections {
+        target: Reviews
+        // Also when the form is open already and scrolled away.
+        function onEditAsked(key) {
+            if (tab.hit && key === tab.hit.id)
+                Qt.callLater(list.positionViewAtBeginning)
+        }
+    }
 
     ListView {
         id: list
