@@ -6,6 +6,8 @@ Column {
     id: section
 
     property string title
+    // Off where the tab above already says it; it is still read out.
+    property bool named: true
     property string note: ""
     // The badge this part is about, beside its name.
     property string badge: ""
@@ -22,6 +24,7 @@ Column {
     Accessible.description: note
 
     Item {
+        visible: section.named
         width: parent.width
         height: 34
 

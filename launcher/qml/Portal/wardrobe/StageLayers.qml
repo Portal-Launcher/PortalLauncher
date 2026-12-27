@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 
-// Which parts of the outfit the stage draws. Drops down from the layers button.
+// Which parts of the skin the stage draws. Drops down from the layers button.
 T.Popup {
     id: popup
 

@@ -1,7 +1,7 @@
 import QtQuick
 import Portal
 
-// One section of the settings page. Its head is the name set large, a small
+// One section of the settings page. Its head is the name set as a page's is, a small
 // count of what is in it, a sentence on what lives here, and then the
 // facts of this PC the rows below act on (`facts`, a SettingsFacts). Then the
 // groups of rows.
@@ -126,12 +126,11 @@ Column {
                 id: heading
                 width: Math.min(implicitWidth, parent.width - tally.width - 16)
                 text: section.title
-                role: "hero"
+                // As large as the page's own name, which stands beside it.
+                role: "display"
                 // A long name is set smaller before any of it is cut.
-                font.pixelSize: 46
                 fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 28
-                lineHeight: 0.9
+                minimumPixelSize: 24
                 Accessible.role: Accessible.Heading
             }
             // What the filter left, or how many of the section's values are not the default.

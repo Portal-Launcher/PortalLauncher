@@ -22,16 +22,6 @@
     </message>
 </context>
 <context>
-    <name>CapePicker</name>
-    <message numerus="yes">
-        <source>%Ln capes</source>
-        <translation>
-            <numerusform>%Ln cape</numerusform>
-            <numerusform>%Ln capes</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>Compare</name>
     <message numerus="yes">
         <source>%Ln days</source>
@@ -602,6 +592,37 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln mod</numerusform>
             <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>HomeHero</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln online</numerusform>
+            <numerusform>%Ln online</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln new screenshot</numerusform>
+            <numerusform>%Ln new screenshots</numerusform>
         </translation>
     </message>
 </context>
@@ -1619,16 +1640,6 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%1 and %Ln more</numerusform>
             <numerusform>%1 and %Ln more</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>OutfitLaunchDialog</name>
-    <message numerus="yes">
-        <source>%Ln instances</source>
-        <translation>
-            <numerusform>%Ln instance</numerusform>
-            <numerusform>%Ln instances</numerusform>
         </translation>
     </message>
 </context>
@@ -3363,13 +3374,6 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln skin picked</numerusform>
             <numerusform>%Ln skins picked</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln outfits use this skin and are deleted with it.</source>
-        <translation>
-            <numerusform>%Ln outfit uses this skin and is deleted with it.</numerusform>
-            <numerusform>%Ln outfits use this skin and are deleted with it.</numerusform>
         </translation>
     </message>
     <message numerus="yes">

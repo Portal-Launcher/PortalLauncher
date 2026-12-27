@@ -173,7 +173,7 @@ class LibraryView : public QAbstractListModel {
         bool unknownVersion = false;
         std::optional<QCollatorSortKey> text;
     };
-    enum Pending { Nothing = 0, Layout = 1, Everything = 2 };
+    enum Pending { Nothing = 0, Layout = 1, Counts = 2, Everything = 3 };
 
     void schedule(Pending level);
     void run();

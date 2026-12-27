@@ -16,9 +16,26 @@ Item {
     signal navigate(string page, var args)
     property bool active: true
 
+    // How much and when you play; what you did; and where.
+    property string place: "overview"
+    readonly property var tabs: {
+        const out = [{ key: "overview", label: qsTr("Overview") }]
+        if (played || places.length > 0)
+            out.push({ key: "game", label: qsTr("In the game") })
+        if (places.length > 1)
+            out.push({ key: "places", label: qsTr("Worlds and servers"), count: places.length })
+        return out
+    }
+    readonly property bool overview: place === "overview"
+    onTabsChanged: if (!tabs.some(t => t.key === place)) place = "overview"
+    function openPlace(key) {
+        place = key
+        showTop()
+    }
+
     readonly property int gutter: 28
     readonly property real usable: Math.max(240, width - gutter * 2)
-    readonly property int gap: 44
+    readonly property int gap: 18
     readonly property bool wide: usable >= 860
 
     readonly property var play: {
@@ -140,12 +157,14 @@ Item {
         anchors.fill: parent
         // What scrolls up under the header stops at the page's edge.
         clip: true
-        topMargin: header.height + 8
+        topMargin: header.height + (bar.visible ? 22 : 8)
         bottomMargin: 32 + snow.room
         contentWidth: width
         contentHeight: column.height
         boundsBehavior: Flickable.StopAtBounds
         Component.onCompleted: contentY = originY - topMargin
+        // The tabs come with the first figures: a page still at its top stays there.
+        onTopMarginChanged: if (contentY <= originY + 1) contentY = originY - topMargin
 
         SmoothWheel {
             flickable: flick
@@ -163,7 +182,7 @@ Item {
             // Nothing played yet in any instance.
             EmptyState {
                 objectName: "statsEmpty"
-                visible: !page.played
+                visible: !page.played && page.overview
                 width: parent.width
                 height: Math.max(implicitHeight + 40, flick.height - header.height - 60)
                 iconName: "chart-column"
@@ -182,7 +201,7 @@ Item {
 
             // Play time is not being kept (Settings), or the play history file could not be read and was set aside.
             Row {
-                visible: Stats.historySetAside || page.play.recording === false
+                visible: page.overview && (Stats.historySetAside || page.play.recording === false)
                 width: parent.width
                 spacing: 8
 
@@ -206,9 +225,9 @@ Item {
             StatsLead {
                 id: lead
                 objectName: "statsLead"
-                visible: page.played
+                visible: page.played && page.overview
                 width: parent.width
-                height: width >= 720 ? 260 : 220
+                height: width >= 720 ? 280 : 220
                 play: page.play
                 readonly property var weekly: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
                 thisWeek: weekly !== null
@@ -219,28 +238,48 @@ Item {
             // The figures of now. One stop for the keyboard, the controller and a screen reader, which hears each.
             Item {
                 id: summary
-                visible: page.played
+                visible: page.played && page.overview
                 objectName: "statsPageSummary"
                 width: parent.width
-                height: grid.height
+                height: grid.height + grid.inside * 2
                 activeFocusOnTab: visible
                 Accessible.role: Accessible.StaticText
                 Accessible.name: Words.figuresSaid(grid.children)
 
                 FocusRing {
                     visible: parent.activeFocus
-                    anchors.margins: -12
-                    ringRadius: Theme.radiusLg
+                    anchors.margins: -5
+                    ringRadius: Theme.radiusLg + 5
+                }
+                Repeater {
+                    model: 3
+
+                    Rectangle {
+                        required property int index
+                        readonly property Item figure: grid.children[index] || null
+                        x: figure ? grid.x + figure.x - grid.inside : 0
+                        y: figure ? grid.y + figure.y - grid.inside : 0
+                        width: grid.cellWidth + grid.inside * 2
+                        height: grid.cellHeight + grid.inside * 2
+                        radius: Theme.radiusLg
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.line
+                    }
                 }
 
                 Grid {
                     id: grid
-                    width: parent.width
+                    readonly property int inside: 22
+                    x: inside
+                    y: inside
+                    width: parent.width - inside * 2
                     columns: width >= 560 ? 3 : 1
-                    columnSpacing: 32
-                    rowSpacing: 20
+                    columnSpacing: page.gap + inside * 2
+                    rowSpacing: page.gap + inside * 2
 
                     readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
+                    readonly property real cellHeight: Math.max(children[0].implicitHeight, children[1].implicitHeight, children[2].implicitHeight)
 
                     StatsTile {
                         width: parent.cellWidth
@@ -281,9 +320,11 @@ Item {
             Loader {
                 width: parent.width
                 active: page.built && People.life !== undefined && ((People.life.total || 0) >= 3600 || (People.life.unnamed || 0) >= 3600 || (People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0)
-                visible: active
+                visible: active && page.overview
                 asynchronous: true
                 sourceComponent: InstancePanel {
+                    id: lifetime
+                    framed: true
                     objectName: "statsLifetime"
                     title: qsTr("Your Minecraft history")
                     note: People.life.since > 0 ? qsTr("Since %1").arg(PeopleWords.month(People.life.since)) : ""
@@ -295,6 +336,7 @@ Item {
                         months: People.life.months || ({})
                         since: People.life.since || 0
                         firsts: (People.life.card || {}).firsts || []
+                        barsWidth: width >= 980 && firsts.length > 1 ? width - 480 : 0
                         tone: Theme.series[0]
                     }
                     LifeSources {
@@ -307,7 +349,7 @@ Item {
 
             // The charts are made a turn after the page, so it opens at once.
             Loader {
-                visible: page.played
+                visible: page.played && page.overview
                 width: parent.width
                 active: page.built
                 asynchronous: true
@@ -321,12 +363,13 @@ Item {
             }
 
             Flow {
-                visible: page.played
+                visible: page.played && page.overview
                 width: parent.width
                 spacing: page.gap
 
                 InstancePanel {
                     id: mostPlayed
+                    framed: true
                     objectName: "statsMostPlayed"
                     width: page.wide ? Math.round((page.usable - page.gap) * 0.6) : page.usable
                     height: page.wide ? Math.max(implicitHeight, versions.implicitHeight) : implicitHeight
@@ -442,6 +485,7 @@ Item {
 
                 InstancePanel {
                     id: versions
+                    framed: true
                     objectName: "statsVersions"
                     width: page.wide ? page.usable - page.gap - mostPlayed.width : page.usable
                     height: page.wide ? Math.max(implicitHeight, mostPlayed.implicitHeight) : implicitHeight
@@ -593,7 +637,7 @@ Item {
                 id: readingRow
                 Accessible.role: Accessible.StatusBar
                 Accessible.name: visible ? qsTr("Reading worlds, %1 instances to go").arg(Words.whole(Stats.waiting)) : ""
-                visible: page.played && !Stats.everythingRead && Stats.waiting > 0
+                visible: !page.overview && !Stats.everythingRead && Stats.waiting > 0
                 spacing: 8
                 height: 18
 
@@ -611,7 +655,7 @@ Item {
             }
 
             Loader {
-                visible: page.played || page.places.length > 0
+                visible: !page.overview
                 width: parent.width
                 active: page.built
                 asynchronous: true
@@ -619,6 +663,7 @@ Item {
                     width: parent ? parent.width : 0
                     gap: page.gap
                     instanceId: ""
+                    part: page.place === "places" ? "places" : "figures"
                     places: page.places
                     readState: Stats.everythingRead ? "ready" : "reading"
                     keptSeconds: page.play.total || 0
@@ -631,7 +676,8 @@ Item {
             // The players met in game, newest first; friends are named as friends.
             InstancePanel {
                 id: people
-                visible: Friends.recentPlayers.length > 0
+                framed: true
+                visible: page.overview && Friends.recentPlayers.length > 0
                 objectName: "statsPlayedWith"
                 width: parent.width
                 title: qsTr("Played with")
@@ -746,7 +792,14 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: 78
+        // The tabs stand where the Library has them.
+        height: page.tabs.length > 1 ? 114 : 78
+        // Something of the page has gone under it. Not read while the page finds its first place.
+        property bool under: false
+        Connections {
+            target: flick
+            function onContentYChanged() { header.under = flick.contentY > flick.originY - flick.topMargin + 2 }
+        }
         z: 2
 
         Rectangle {
@@ -758,7 +811,9 @@ Item {
             width: parent.width
             height: 1
             color: Theme.line
-            opacity: flick.contentY > flick.originY - flick.topMargin + 2 ? 1 : 0
+            // The tabs have a line of their own.
+            visible: page.tabs.length < 2
+            opacity: header.under ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation { duration: Theme.fast }
@@ -780,6 +835,18 @@ Item {
             text: qsTr("Sessions since %1").arg(Dates.say(page.play.first || 0, "monthYear"))
             role: "meta"
             color: Theme.textDim
+        }
+        Tabs {
+            id: bar
+            objectName: "statsTabs"
+            visible: page.tabs.length > 1
+            x: page.gutter
+            anchors.bottom: parent.bottom
+            width: parent.width - 2 * page.gutter
+            fits: true
+            tabs: page.tabs
+            current: page.place
+            onPicked: key => page.openPlace(key)
         }
     }
 }

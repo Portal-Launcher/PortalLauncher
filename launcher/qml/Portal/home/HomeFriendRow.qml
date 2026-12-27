@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../friends"
 
 // A friend who is online: who, what they are in, and Join when it is a pack
 // you have too.
@@ -43,13 +44,18 @@ HomeRow {
                                               : qsTr("%1, playing %2").arg(friend.name).arg(friend.playing))
                    : friend.idle === true ? qsTr("%1, away").arg(friend.name) : qsTr("%1, online").arg(friend.name)
 
-    HomeFace {
-        x: 10
-        anchors.verticalCenter: parent.verticalCenter
-        size: 32
+    // Head and shoulders from their skin, as on the Friends page.
+    FriendAvatar {
+        x: 9
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 6
+        size: 36
         name: row.friend ? row.friend.name : ""
         image: row.friend && row.friend.avatar ? row.friend.avatar : ""
-        presence: row.friend && row.friend.idle === true && !row.playing ? "away" : "online"
+        minecraftUuid: row.friend && Friends.source === "portal" ? row.friend.userId : ""
+        bust: minecraftUuid.length > 0
+        presence: row.playing ? "playing" : "online"
+        away: row.friend !== null && row.friend.idle === true && !row.playing
     }
 
     Label {

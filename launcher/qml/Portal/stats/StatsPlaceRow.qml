@@ -17,7 +17,7 @@ HomeRow {
     readonly property bool readable: place.state === "ok"
     readonly property bool broken: place.state === "unreadable" || place.state === "tooBig"
     readonly property var inst: showInstance && place.instanceId ? Library.byId(place.instanceId) : null
-    readonly property bool roomy: width >= 620
+    readonly property bool roomy: width >= 680
 
     // The numbers above are this place's alone.
     property bool selected: false
@@ -96,7 +96,7 @@ HomeRow {
         y: 31
         width: parent.width - x - figures.width - 24
         spacing: 8
-        clip: true
+
 
         readonly property string mode: Words.modeLabel(row.place.mode, row.place.hardcore)
                                        || (row.place.kind === "server" ? qsTr("Server") : row.place.kind === "realms" ? qsTr("Realm") : "")
@@ -119,10 +119,24 @@ HomeRow {
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
+            id: about
+            visible: text.length > 0
+            // The name gives way, never the day.
+            width: Math.min(implicitWidth, Math.max(0, sub.width - x - (day.visible ? day.implicitWidth + sub.spacing + 4 : 0)))
             text: row.broken ? (row.place.state === "tooBig" ? qsTr("Statistics too big to read") : qsTr("Statistics could not be read"))
-                : [row.inst ? row.inst.name : "", row.place.lastPlayed > 0 ? Words.date(row.place.lastPlayed) : ""].filter(t => t.length > 0).join(", ")
+                : row.inst ? row.inst.name : ""
             role: "small"
             color: row.broken ? Theme.warning : Theme.textDim
+            elide: Text.ElideRight
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        Label {
+            id: day
+            visible: text.length > 0
+            leftPadding: about.visible ? 4 : 0
+            text: !row.broken && row.place.lastPlayed > 0 ? Words.date(row.place.lastPlayed) : ""
+            role: "small"
+            color: Theme.textDim
             anchors.verticalCenter: parent.verticalCenter
         }
     }
@@ -142,7 +156,7 @@ HomeRow {
 
             Label {
                 required property var modelData
-                width: 96
+                width: 128
                 horizontalAlignment: Text.AlignRight
                 text: modelData
                 role: "small"

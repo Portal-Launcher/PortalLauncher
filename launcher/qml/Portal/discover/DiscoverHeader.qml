@@ -46,7 +46,7 @@ Item {
     Label {
         id: title
         x: host.gutter
-        y: 25
+        y: 20
         text: qsTr("Discover")
         role: "display"
     }

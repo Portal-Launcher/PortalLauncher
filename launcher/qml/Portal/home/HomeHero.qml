@@ -90,9 +90,9 @@ FocusScope {
         if (!(visit.seconds >= 60))
             return qsTr("Played %1").arg(Format.agoInside(instance.lastPlayed))
         const when = Format.ago(visit.end)
-        const long = Words.span(visit.seconds)
-        return visit.world.length > 0 ? qsTr("%1, %2 in %3", "when, how long and in which world: Yesterday, 2 h in Brass works").arg(when).arg(long).arg(visit.world)
-                                      : qsTr("%1, %2 played", "when and how long: Yesterday, 2 h played").arg(when).arg(long)
+        const took = Words.span(visit.seconds)
+        return visit.world.length > 0 ? qsTr("%1, %2 in %3", "when, how long and in which world: Yesterday, 2 h in Brass works").arg(when).arg(took).arg(visit.world)
+                                      : qsTr("%1, %2 played", "when and how long: Yesterday, 2 h played").arg(when).arg(took)
     }
     readonly property string friendsText: {
         if (friends.length === 0)
@@ -402,6 +402,8 @@ FocusScope {
                     if (!inst)
                         return ""
                     const parts = [inst.mcVersion]
+                    if (String(inst.loader || "").length > 0)
+                        parts.push(inst.loader)
                     // Less than an hour says nothing yet.
                     if (inst.playtime >= 3600)
                         parts.push(qsTr("%1 played").arg(Format.playtime(inst.playtime)))

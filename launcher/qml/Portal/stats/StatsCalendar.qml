@@ -25,9 +25,8 @@ FocusScope {
     readonly property int sinceWeek: since > start ? Math.min(allWeeks - 1, Math.floor((since - start) / (7 * 86400000))) : 0
     readonly property int fits: Math.max(1, Math.floor((width - labelWidth + gap) / (9 + gap)))
     readonly property int weeks: Math.max(1, Math.min(allWeeks, fits, Math.max(16, allWeeks - sinceWeek)))
-    // One size for every calendar of this width, the size a whole year would have, so a short history
-    // is drawn as the same squares as a long one.
-    readonly property real cell: Math.max(9, Math.min(14, Math.floor((width - labelWidth - (Math.max(weeks, 52) - 1) * gap) / Math.max(weeks, 52))))
+    // As large as the weeks shown let them be, so a history of some months fills the room as a whole year does.
+    readonly property real cell: Math.max(9, Math.min(14, Math.floor((width - labelWidth - (weeks - 1) * gap) / weeks)))
     readonly property real cellWidth: cell
     // Where the last week ends.
     readonly property real reach: labelWidth + weeks * (cell + gap) - gap

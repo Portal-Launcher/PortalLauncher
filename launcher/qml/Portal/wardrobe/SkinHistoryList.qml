@@ -290,7 +290,7 @@ Item {
                 id: body
                 x: 8
                 width: parent.width - 16
-                height: Math.max(92, words.implicitHeight + 24)
+                height: Math.max(108, words.implicitHeight + 24)
                 radius: Theme.radiusLg
                 color: row.selected ? Theme.accentWash : hover.hovered || panel.menuKey === row.key ? Theme.raised : "transparent"
                 border.width: 1
@@ -319,12 +319,21 @@ Item {
                     onTapped: eventPoint => panel.menuRequested(row.key, body, eventPoint.position.x, eventPoint.position.y)
                 }
 
+                // In a well of its own, as on the cards of the other shelves.
+                Rectangle {
+                    x: 8
+                    y: 8
+                    width: 64
+                    height: 92
+                    radius: Theme.radius
+                    color: Theme.sunken
+                }
                 StillFigure {
                     id: figure
                     x: 10
-                    y: 8
-                    width: 46
-                    height: 76
+                    y: 11
+                    width: 60
+                    height: 88
                     file: row.file
                     cape: row.cape ? row.cape.file : ""
                     slim: row.slim
@@ -335,8 +344,8 @@ Item {
 
                 Column {
                     id: words
-                    x: 68
-                    y: 12
+                    x: 86
+                    y: 14
                     width: parent.width - x - 14
                     spacing: 3
                     // The first two lines stop short of the buttons; the rest run under where they would be.
@@ -381,7 +390,8 @@ Item {
                     Label {
                         width: parent.width
                         text: {
-                            const bits = row.sources.map(s => s.label)
+                            // Picked, where it was seen stands under this in full.
+                            const bits = row.selected ? [] : row.sources.map(s => s.label)
                             bits.push(row.slim ? qsTr("Slim arms") : qsTr("Classic arms"))
                             if (row.legacy)
                                 bits.push(qsTr("Old 64 by 32 layout"))

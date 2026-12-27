@@ -1693,6 +1693,17 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>CapeCard</name>
+    <message>
+        <source>%1, on your account</source>
+        <translation>%1，在你的账户中</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>在你的账户中</translation>
+    </message>
+</context>
+<context>
     <name>CapePicker</name>
     <message>
         <source>No cape</source>
@@ -1710,13 +1721,16 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <source>All %1 capes</source>
         <translation>全部 %1 件披风</translation>
     </message>
+</context>
+<context>
+    <name>CapeShelf</name>
     <message>
-        <source>All capes</source>
-        <translation>全部披风</translation>
+        <source>No cape</source>
+        <translation>无披风</translation>
     </message>
     <message>
-        <source>Find among %1 capes</source>
-        <translation>在 %1 件披风中查找</translation>
+        <source>Filter capes</source>
+        <translation>筛选披风</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -1727,14 +1741,28 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>没有名为“%1”的披风</translation>
     </message>
     <message>
-        <source>On your account</source>
-        <translation>你的账户中</translation>
+        <source>Clear the filter</source>
+        <translation>清除筛选</translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln capes</source>
-        <translation>
-            <numerusform>%Ln 件披风</numerusform>
-        </translation>
+    <message>
+        <source>No capes on this account</source>
+        <translation>这个账户没有披风</translation>
+    </message>
+    <message>
+        <source>Sign in to see your capes</source>
+        <translation>登录后即可查看你的披风</translation>
+    </message>
+    <message>
+        <source>Minecraft gives capes away at events and on special days. Once your account has one, you can put it on here.</source>
+        <translation>Minecraft 会在活动和特别的日子赠送披风。你的账户有了披风后，就可以在这里穿上。</translation>
+    </message>
+    <message>
+        <source>Capes belong to your Minecraft account.</source>
+        <translation>披风属于你的 Minecraft 账户。</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>登录</translation>
     </message>
 </context>
 <context>
@@ -14777,6 +14805,127 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
 </context>
 <context>
+    <name>HomeHero</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
+        <translation>你上次游玩后，%1 更改了 %2。开始游戏时会先下载这些内容，约 %3。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln 个 Mod</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Play downloads about %1 first.</source>
+        <translation>开始游戏时会先下载约 %1。</translation>
+    </message>
+    <message>
+        <source>Playing now</source>
+        <translation>正在游戏</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>还没玩过</translation>
+    </message>
+    <message>
+        <source>Played %1</source>
+        <translation>%1 玩过</translation>
+    </message>
+    <message>
+        <source>%1, %2 in %3</source>
+        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
+        <translation>%1，在 %3 玩了 %2</translation>
+    </message>
+    <message>
+        <source>%1, %2 played</source>
+        <comment>when and how long: Yesterday, 2 h played</comment>
+        <translation>%1，玩了 %2</translation>
+    </message>
+    <message>
+        <source>%1 is playing this now</source>
+        <translation>%1 正在玩这个</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are playing this now</source>
+        <translation>%1 和 %2 正在玩这个</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others are playing this now</source>
+        <translation>%1 和另外 %2 人正在玩这个</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>加入 %1</translation>
+    </message>
+    <message>
+        <source>Continue in %1</source>
+        <translation>在 %1 中继续</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln 人在线</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>离线</translation>
+    </message>
+    <message>
+        <source>Last played: %1</source>
+        <translation>上次游玩：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln 个更新</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shared by you</source>
+        <translation>由你分享</translation>
+    </message>
+    <message>
+        <source>Shared with you</source>
+        <translation>分享给你的</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>打开 %1</translation>
+    </message>
+    <message>
+        <source>Mods, worlds, logs and settings</source>
+        <translation>Mod、世界、日志和设置</translation>
+    </message>
+    <message>
+        <source>Open: mods, worlds, logs and settings</source>
+        <translation>打开：Mod、世界、日志和设置</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>已玩 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new screenshots</source>
+        <translation>
+            <numerusform>%Ln 张新截图</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+</context>
+<context>
     <name>HomePage</name>
     <message>
         <source>From %1</source>
@@ -15247,10 +15396,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>offline</source>
         <translation>离线</translation>
-    </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1，%2</translation>
     </message>
 </context>
 <context>
@@ -23850,6 +23995,10 @@ Reason:
         <translation>没有版本为 %1 的实例</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
         <source>Last played</source>
         <translation>上次游玩</translation>
     </message>
@@ -29153,140 +29302,6 @@ Are you sure?</source>
     </message>
 </context>
 <context>
-    <name>OutfitCard</name>
-    <message>
-        <source>%1 and %2 more</source>
-        <translation>%1 及另外 %2 个</translation>
-    </message>
-    <message>
-        <source>Wear outfit %1</source>
-        <translation>穿上装扮“%1”</translation>
-    </message>
-    <message>
-        <source>Worn when you launch %1</source>
-        <translation>启动 %1 时穿上</translation>
-    </message>
-    <message>
-        <source>Skin was deleted</source>
-        <translation>皮肤已删除</translation>
-    </message>
-    <message>
-        <source>Not tied to an instance</source>
-        <translation>未绑定实例</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>更多</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitLaunchDialog</name>
-    <message>
-        <source>Wear %1 at launch</source>
-        <translation>启动时穿上 %1</translation>
-    </message>
-    <message>
-        <source>%1 instances</source>
-        <translation>%1 个实例</translation>
-    </message>
-    <message>
-        <source>Portal changes to this outfit when you launch one of these instances. You keep wearing it afterwards.</source>
-        <translation>启动其中任意一个实例时，Portal 会换上这套装扮。之后也会一直穿着。</translation>
-    </message>
-    <message>
-        <source>%1 is worn when you launch %2</source>
-        <translation>启动 %2 时穿上 %1</translation>
-    </message>
-    <message>
-        <source>Portal changes your skin before the game starts.</source>
-        <translation>Portal 会在游戏启动前更换你的皮肤。</translation>
-    </message>
-    <message>
-        <source>%1 is no longer tied to an instance</source>
-        <translation>%1 已不再绑定实例</translation>
-    </message>
-    <message>
-        <source>No instance chosen</source>
-        <translation>未选择实例</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>Save</source>
-        <translation>保存</translation>
-    </message>
-    <message>
-        <source>Filter instances</source>
-        <translation>筛选实例</translation>
-    </message>
-    <message>
-        <source>Now %1</source>
-        <translation>当前：%1</translation>
-    </message>
-    <message>
-        <source>You have no instances yet. Create one in the Library first.</source>
-        <translation>你还没有实例。先在游戏库中创建一个。</translation>
-    </message>
-    <message>
-        <source>No instance matches that.</source>
-        <translation>没有符合的实例。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln instances</source>
-        <translation>
-            <numerusform>%Ln 个实例</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>OutfitShelf</name>
-    <message>
-        <source>Outfits</source>
-        <translation>装扮</translation>
-    </message>
-</context>
-<context>
-    <name>OutfitSlot</name>
-    <message>
-        <source>No outfits yet</source>
-        <translation>还没有装扮</translation>
-    </message>
-    <message>
-        <source>No skin chosen</source>
-        <translation>未选择皮肤</translation>
-    </message>
-    <message>
-        <source>Pick a skin first, then save it as an outfit.</source>
-        <translation>先选择一个皮肤，再将它保存为装扮。</translation>
-    </message>
-    <message>
-        <source>Slim arms</source>
-        <translation>纤细</translation>
-    </message>
-    <message>
-        <source>Classic arms</source>
-        <translation>经典</translation>
-    </message>
-    <message>
-        <source>No cape</source>
-        <translation>无披风</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>保存这套造型</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape. Wear it with one click, or automatically when you launch an instance.</source>
-        <translation>装扮会保存皮肤及其手臂样式和披风。可以一键穿上，也可以在启动某个实例时自动穿上。</translation>
-    </message>
-    <message>
-        <source>An outfit saves a skin with its arm style and cape, so you can wear them all with one click.</source>
-        <translation>装扮会保存皮肤及其手臂样式和披风，一键即可全部穿上。</translation>
-    </message>
-</context>
-<context>
     <name>PackChangeRow</name>
     <message>
         <source>Adds %1</source>
@@ -31127,8 +31142,40 @@ Are you sure?</source>
         <translation>%1：%2</translation>
     </message>
     <message>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
         <source>Show all %1</source>
         <translation>显示全部 %1 项</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>出了点问题</translation>
+    </message>
+    <message>
+        <source>Edit your review</source>
+        <translation>编辑你的评价</translation>
+    </message>
+    <message>
+        <source>Remove your review</source>
+        <translation>移除你的评价</translation>
+    </message>
+    <message>
+        <source>Remove your review?</source>
+        <translation>移除你的评价？</translation>
+    </message>
+    <message>
+        <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
+        <translation>这也会删除你撰写的评价。此操作无法撤销。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
     </message>
 </context>
 <context>
@@ -38147,18 +38194,6 @@ Are you sure?</source>
         <translation>%1 未保存</translation>
     </message>
     <message>
-        <source>For %1.</source>
-        <translation>用于 %1。</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>它的皮肤已不在你的衣橱中。</translation>
-    </message>
-    <message>
-        <source>That cape is not on this account</source>
-        <translation>这个账户没有那件披风</translation>
-    </message>
-    <message>
         <source>Sign in with a Microsoft account first.</source>
         <translation>先登录 Microsoft 账户。</translation>
     </message>
@@ -38167,32 +38202,8 @@ Are you sure?</source>
         <translation>无法读取那个皮肤文件。</translation>
     </message>
     <message>
-        <source>Couldn&apos;t change to %1</source>
-        <translation>无法更换为 %1</translation>
-    </message>
-    <message>
-        <source>Another skin was still being uploaded to your account.</source>
-        <translation>另一款皮肤仍在上传到你的账户。</translation>
-    </message>
-    <message>
-        <source>%1 uses a different account than the Wardrobe.</source>
-        <translation>%1 使用的账户与衣橱不同。</translation>
-    </message>
-    <message>
-        <source>%1 will be used without it.</source>
-        <translation>将不带披风使用 %1。</translation>
-    </message>
-    <message>
         <source>Starting</source>
         <translation>正在启动</translation>
-    </message>
-    <message>
-        <source>%1 was not put on for %2</source>
-        <translation>%1 没有为 %2 穿上</translation>
-    </message>
-    <message>
-        <source>Wearing %1</source>
-        <translation>现在穿着 %1</translation>
     </message>
     <message>
         <source>Its picture is missing from the history folder.</source>
@@ -41264,14 +41275,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>改为此名称的时间：%1</translation>
     </message>
     <message>
-        <source>Show</source>
-        <translation>显示</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation>隐藏</translation>
-    </message>
-    <message>
         <source>Show %1</source>
         <translation>显示 %1</translation>
     </message>
@@ -41376,10 +41379,6 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Statistics</source>
         <translation>统计</translation>
-    </message>
-    <message>
-        <source>Top statistics</source>
-        <translation>主要统计</translation>
     </message>
     <message>
         <source>Last updated %1</source>
@@ -41965,6 +41964,14 @@ HTTP 状态码：%2</translation>
         <translation>皮肤没有更换</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>披风</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>鞘翅</translation>
+    </message>
+    <message>
         <source>Your current skin</source>
         <translation>你当前的皮肤</translation>
     </message>
@@ -41997,6 +42004,10 @@ HTTP 状态码：%2</translation>
     <message>
         <source>Saves a copy to your wardrobe</source>
         <translation>将副本保存到你的衣橱</translation>
+    </message>
+    <message>
+        <source>Open the wardrobe</source>
+        <translation>打开衣橱</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
@@ -54589,6 +54600,10 @@ Are you sure?</source>
         <translation>统计</translation>
     </message>
     <message>
+        <source>%1 online</source>
+        <translation>%1 人在线</translation>
+    </message>
+    <message>
         <source>Pinned</source>
         <translation>已固定</translation>
     </message>
@@ -54983,10 +54998,6 @@ Are you sure?</source>
         <translation>添加到收藏</translation>
     </message>
     <message>
-        <source>Save this skin to pick its arms and a cape.</source>
-        <translation>保存此皮肤后，可以选择手臂样式和披风。</translation>
-    </message>
-    <message>
         <source>Edit</source>
         <translation>编辑</translation>
     </message>
@@ -55042,26 +55053,6 @@ Are you sure?</source>
     <message>
         <source>Sign in to pick a cape.</source>
         <translation>登录后才能选披风。</translation>
-    </message>
-    <message>
-        <source>Show</source>
-        <translation>显示</translation>
-    </message>
-    <message>
-        <source>Hat</source>
-        <translation>帽子</translation>
-    </message>
-    <message>
-        <source>Jacket</source>
-        <translation>外套</translation>
-    </message>
-    <message>
-        <source>Sleeves</source>
-        <translation>袖子</translation>
-    </message>
-    <message>
-        <source>Trousers</source>
-        <translation>裤子</translation>
     </message>
     <message>
         <source>Another skin change has to finish first</source>
@@ -56596,6 +56587,18 @@ Are you sure?</source>
     <message>
         <source>Your best streak</source>
         <translation>你的最长连续纪录</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>概览</translation>
+    </message>
+    <message>
+        <source>In the game</source>
+        <translation>游戏内</translation>
+    </message>
+    <message>
+        <source>Worlds and servers</source>
+        <translation>世界和服务器</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -60367,10 +60370,6 @@ Are you sure?</source>
         <translation>先复制一张 64×64 的 PNG、它的链接或一个玩家名。</translation>
     </message>
     <message>
-        <source>Sign in to wear outfits</source>
-        <translation>登录后才能穿戴装扮</translation>
-    </message>
-    <message>
         <source>Its picture was deleted from this PC.</source>
         <translation>它的图片已从这台电脑上删除。</translation>
     </message>
@@ -60443,14 +60442,6 @@ Are you sure?</source>
         <translation>已导出 %1</translation>
     </message>
     <message>
-        <source>The outfit could not be restored</source>
-        <translation>无法还原装扮</translation>
-    </message>
-    <message>
-        <source>Its skin is no longer in your wardrobe.</source>
-        <translation>它的皮肤已不在你的衣橱中。</translation>
-    </message>
-    <message>
         <source>Photo copied</source>
         <translation>照片已复制</translation>
     </message>
@@ -60477,10 +60468,6 @@ Are you sure?</source>
     <message>
         <source>Skins</source>
         <translation>皮肤</translation>
-    </message>
-    <message>
-        <source>Outfits</source>
-        <translation>装扮</translation>
     </message>
     <message>
         <source>History</source>
@@ -60539,6 +60526,14 @@ Are you sure?</source>
         <translation>保存我正在穿的皮肤</translation>
     </message>
     <message>
+        <source>Cape</source>
+        <translation>披风</translation>
+    </message>
+    <message>
+        <source>Elytra</source>
+        <translation>鞘翅</translation>
+    </message>
+    <message>
         <source>Look on this PC for skins worn before</source>
         <translation>在这台电脑上查找以前穿过的皮肤</translation>
     </message>
@@ -60553,18 +60548,6 @@ Are you sure?</source>
     <message>
         <source>Clear the history</source>
         <translation>清空历史记录</translation>
-    </message>
-    <message>
-        <source>Save this look</source>
-        <translation>保存这套造型</translation>
-    </message>
-    <message>
-        <source>Name this outfit</source>
-        <translation>为这套装扮命名</translation>
-    </message>
-    <message>
-        <source>Save outfit</source>
-        <translation>保存装扮</translation>
     </message>
     <message>
         <source>Filter skins</source>
@@ -60683,28 +60666,8 @@ Are you sure?</source>
         <translation>复制</translation>
     </message>
     <message>
-        <source>Save as an outfit</source>
-        <translation>保存为装扮</translation>
-    </message>
-    <message>
         <source>Export PNG</source>
         <translation>导出 PNG</translation>
-    </message>
-    <message>
-        <source>Wear when an instance launches</source>
-        <translation>实例启动时穿戴</translation>
-    </message>
-    <message>
-        <source>Rename outfit</source>
-        <translation>重命名装扮</translation>
-    </message>
-    <message>
-        <source>Deleted the outfit %1</source>
-        <translation>已删除装扮 %1</translation>
-    </message>
-    <message>
-        <source>Its skin is still in your wardrobe.</source>
-        <translation>它的皮肤仍在你的衣橱中。</translation>
     </message>
     <message>
         <source>Delete %1?</source>
@@ -60739,6 +60702,10 @@ Are you sure?</source>
         <translation>
             <numerusform>已删除 %Ln 个皮肤</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Capes</source>
+        <translation>披风</translation>
     </message>
     <message>
         <source>Show favorites only</source>
@@ -60799,10 +60766,6 @@ Are you sure?</source>
         <translation>没有可粘贴的皮肤</translation>
     </message>
     <message>
-        <source>You can still preview the outfit.</source>
-        <translation>你仍然可以预览这套装扮。</translation>
-    </message>
-    <message>
         <source>You can still preview the skin.</source>
         <translation>你仍然可以预览这款皮肤。</translation>
     </message>
@@ -60826,10 +60789,6 @@ Are you sure?</source>
         <source>Couldn&apos;t change to %1</source>
         <translation>无法更换为 %1</translation>
     </message>
-    <message>
-        <source>Save this skin, arm style and cape as an outfit</source>
-        <translation>将此皮肤、手臂样式和披风保存为装扮</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln skins picked</source>
         <translation>
@@ -60839,12 +60798,6 @@ Are you sure?</source>
     <message>
         <source>Skins saved by other launchers</source>
         <translation>其他启动器保存的皮肤</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln outfits use this skin and are deleted with it.</source>
-        <translation>
-            <numerusform>%Ln 套装扮使用了这款皮肤，会随它一起删除。</numerusform>
-        </translation>
     </message>
     <message>
         <source>You have unsaved changes to this skin. They&apos;re lost if you leave now.</source>
