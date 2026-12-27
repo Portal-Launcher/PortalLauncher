@@ -3695,6 +3695,10 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>独自のバージョン、Mod、ワールドを持つMinecraft一式。</translation>
     </message>
     <message>
+        <source>%1 goes into it as soon as it is made.</source>
+        <translation>作成が終わると、すぐに「%1」が追加されます。</translation>
+    </message>
+    <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>別の起動構成を作成中です。終わってからもう一度お試しください。</translation>
     </message>
@@ -5315,11 +5319,19 @@ Are you sure?</source>
         <source>Doesn&apos;t work with any of your instances</source>
         <translation>対応する起動構成はありません</translation>
     </message>
+    <message>
+        <source>Which world in %1?</source>
+        <translation>%1のどのワールドに追加しますか？</translation>
+    </message>
     <message numerus="yes">
         <source>Works with %Ln instances</source>
         <translation>
             <numerusform>%Ln個の起動構成に対応</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
     </message>
     <message>
         <source>Not compatible</source>
@@ -5338,6 +5350,14 @@ Are you sure?</source>
         <translation>インストール</translation>
     </message>
     <message>
+        <source>Worlds</source>
+        <translation>ワールド</translation>
+    </message>
+    <message>
+        <source>Already there</source>
+        <translation>すでにあります</translation>
+    </message>
+    <message>
         <source>No instances yet</source>
         <translation>起動構成はまだありません</translation>
     </message>
@@ -5348,6 +5368,10 @@ Are you sure?</source>
     <message>
         <source>Create an instance first.</source>
         <translation>先に起動構成を作成してください。</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>起動構成を作成</translation>
     </message>
 </context>
 <context>
@@ -6784,6 +6808,10 @@ Are you sure?</source>
         <translation>280以上のModで、新しいボス、ダンジョン、クエストを追加</translation>
     </message>
     <message>
+        <source>A longer early game with bronze and steel, and no villagers</source>
+        <translation>青銅と鋼が加わった長めの序盤。村人はなし</translation>
+    </message>
+    <message>
         <source>Create modpacks</source>
         <translation>CreateのModパック</translation>
     </message>
@@ -6876,14 +6904,6 @@ Are you sure?</source>
         <translation>後から外しても、同じワールドで遊び続けられる</translation>
     </message>
     <message>
-        <source>A new take on survival, built with custom mods</source>
-        <translation>専用のModで作られた、新しい形のサバイバル</translation>
-    </message>
-    <message>
-        <source>Hundreds of mods reworked to feel like one game</source>
-        <translation>数百のModを調整し、1つのゲームのようにまとめたパック</translation>
-    </message>
-    <message>
         <source>New Minecraft that looks like the old beta</source>
         <translation>昔のベータ版のような見た目の新しいMinecraft</translation>
     </message>
@@ -6972,10 +6992,6 @@ Are you sure?</source>
         <translation>いつものMinecraftが軽くなります。</translation>
     </message>
     <message>
-        <source>Fast, with better graphics and OptiFine-style features</source>
-        <translation>高速で、画質も向上。OptiFine風の機能付き</translation>
-    </message>
-    <message>
         <source>More FPS and a few useful extras</source>
         <translation>FPSの向上と、便利な追加機能を少し</translation>
     </message>
@@ -6986,10 +7002,6 @@ Are you sure?</source>
     <message>
         <source>A replacement for OptiFine with shaders, zoom and capes</source>
         <translation>シェーダー、ズーム、マントに対応したOptiFineの代わり</translation>
-    </message>
-    <message>
-        <source>Fast, with shaders, zoom and connected textures</source>
-        <translation>高速で、シェーダー、ズーム、つながるテクスチャに対応</translation>
     </message>
     <message>
         <source>Christmas modpacks</source>
@@ -7050,10 +7062,6 @@ Are you sure?</source>
     <message>
         <source>Better world generation</source>
         <translation>ワールド生成をもっと豊かに</translation>
-    </message>
-    <message>
-        <source>New land, villages and ruins to explore. For NeoForge 1.21.1.</source>
-        <translation>探索したくなる新しい地形、村、遺跡。NeoForge 1.21.1向けです。</translation>
     </message>
     <message>
         <source>Almost 100 new biomes made with vanilla blocks</source>
@@ -7496,10 +7504,6 @@ Are you sure?</source>
         <translation>いつでも役立つMod</translation>
     </message>
     <message>
-        <source>Maps, recipes and faster sorting for any world. For NeoForge 1.21.1.</source>
-        <translation>どのワールドでも使える地図、レシピ、すばやい整理。NeoForge 1.21.1向けです。</translation>
-    </message>
-    <message>
         <source>Look up the recipe for anything</source>
         <translation>あらゆるアイテムのレシピを調べられる</translation>
     </message>
@@ -7544,10 +7548,6 @@ Are you sure?</source>
         <translation>FPSを上げるMod</translation>
     </message>
     <message>
-        <source>Put these in any instance to make it run better. For NeoForge 1.21.1.</source>
-        <translation>どの起動構成に入れても動作が軽くなります。NeoForge 1.21.1向けです。</translation>
-    </message>
-    <message>
         <source>Draws the world much faster</source>
         <translation>ワールドの描画を大幅に高速化</translation>
     </message>
@@ -7578,10 +7578,6 @@ Are you sure?</source>
     <message>
         <source>Many small speedups that add up</source>
         <translation>積み重なって効いてくる、たくさんの小さな高速化</translation>
-    </message>
-    <message>
-        <source>Slows the game down while you&apos;re in another window</source>
-        <translation>他のウィンドウを使っている間、ゲームの負荷を下げる</translation>
     </message>
     <message>
         <source>Joins XP orbs together so they don&apos;t cause lag</source>
@@ -7636,12 +7632,12 @@ Are you sure?</source>
         <translation>ボートをこいでいる間も手に持ったものが見える</translation>
     </message>
     <message>
-        <source>Hidden gems</source>
-        <translation>隠れた名作</translation>
-    </message>
-    <message>
         <source>Good mods that few players know yet. For NeoForge 1.21.1.</source>
         <translation>まだあまり知られていない良質なMod。NeoForge 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>Small mods worth trying</source>
+        <translation>試す価値のある小さなMod</translation>
     </message>
     <message>
         <source>Run your own cafe or restaurant</source>
@@ -7682,6 +7678,110 @@ Are you sure?</source>
     <message>
         <source>High-five your friends. The strongest ones break blocks</source>
         <translation>フレンドとハイタッチ。最強の一発はブロックも壊す</translation>
+    </message>
+    <message>
+        <source>Cobblemon and its add-ons</source>
+        <translation>Cobblemonとアドオン</translation>
+    </message>
+    <message>
+        <source>Catch Pokémon, then add raids, breeding and more trainers. For Minecraft 1.21.1.</source>
+        <translation>ポケモンを捕まえて、さらにレイド、繁殖、もっと多くのトレーナーも。Minecraft 1.21.1向けです。</translation>
+    </message>
+    <message>
+        <source>The mod itself: over 800 Pokémon to catch and battle</source>
+        <translation>Mod本体。800種以上のポケモンを捕まえてバトルできる</translation>
+    </message>
+    <message>
+        <source>Adds more than 90 Mega Evolutions, and Z-Moves</source>
+        <translation>90種以上のメガシンカと、Zワザを追加</translation>
+    </message>
+    <message>
+        <source>Tells you which Pokémon can appear where you are</source>
+        <translation>今いる場所で出会えるポケモンがわかる</translation>
+    </message>
+    <message>
+        <source>More than 1,500 trainers to battle around the world</source>
+        <translation>世界各地にいる1,500人以上のトレーナーとバトル</translation>
+    </message>
+    <message>
+        <source>Breed Pokémon in a pasture and wait for an egg</source>
+        <translation>牧場でポケモンを繁殖させ、タマゴを待つ</translation>
+    </message>
+    <message>
+        <source>Furniture for every room, with Pokémon chairs and statues</source>
+        <translation>どの部屋にも合う家具。ポケモンの椅子や像も</translation>
+    </message>
+    <message>
+        <source>Look for legendary Pokémon instead of waiting for them</source>
+        <translation>伝説のポケモンを、待つのではなく探しに行く</translation>
+    </message>
+    <message>
+        <source>Fight strong raid Pokémon together with your friends</source>
+        <translation>強力なレイドのポケモンにフレンドと挑む</translation>
+    </message>
+    <message>
+        <source>Wild Pokémon fight back or run, and yours defend you</source>
+        <translation>野生のポケモンは反撃したり逃げたり。手持ちは守ってくれる</translation>
+    </message>
+    <message>
+        <source>Earn money in battles and spend it at merchants</source>
+        <translation>バトルでお金を稼ぎ、商人のところで買い物</translation>
+    </message>
+    <message>
+        <source>Your team also gets XP when you catch a Pokémon</source>
+        <translation>ポケモンを捕まえると、手持ちにも経験値が入る</translation>
+    </message>
+    <message>
+        <source>Better animations and visuals</source>
+        <translation>動きと見た目をもっと豊かに</translation>
+    </message>
+    <message>
+        <source>Better movement and small effects for players, mobs and blocks.</source>
+        <translation>プレイヤー、モブ、ブロックの動きをより良くし、小さな演出も加えます。</translation>
+    </message>
+    <message>
+        <source>See players eat, drink and read their maps</source>
+        <translation>プレイヤーが食べる、飲む、地図を読む姿が見える</translation>
+    </message>
+    <message>
+        <source>Gives hats and jackets on player skins real depth</source>
+        <translation>スキンの帽子や上着が立体になる</translation>
+    </message>
+    <message>
+        <source>Blocks crumble into pieces, and mobs fall like ragdolls</source>
+        <translation>ブロックは粉々に砕け、モブは人形のように崩れ落ちる</translation>
+    </message>
+    <message>
+        <source>See your own body when you look down</source>
+        <translation>下を向くと自分の体が見える</translation>
+    </message>
+    <message>
+        <source>A torch in your hand lights up the dark</source>
+        <translation>手に持った松明が暗闇を照らす</translation>
+    </message>
+    <message>
+        <source>Capes that bend and sway as you move</source>
+        <translation>動きに合わせてしなり、揺れるマント</translation>
+    </message>
+    <message>
+        <source>Doors, levers and lanterns move smoothly</source>
+        <translation>ドア、レバー、ランタンがなめらかに動く</translation>
+    </message>
+    <message>
+        <source>Zombies and other mobs dig out of the ground</source>
+        <translation>ゾンビなどのモブが地面からはい出てくる</translation>
+    </message>
+    <message>
+        <source>The camera tilts as you run, turn and jump</source>
+        <translation>走る、曲がる、跳ぶ動きに合わせてカメラが傾く</translation>
+    </message>
+    <message>
+        <source>Shows what lies on a crafting table, and keeps it there</source>
+        <translation>作業台に置いたものが見え、閉じても残る</translation>
+    </message>
+    <message>
+        <source>Small particles around items in your inventory</source>
+        <translation>インベントリのアイテムの周りに小さなパーティクル</translation>
     </message>
     <message>
         <source>Christmas mods</source>
@@ -7946,6 +8046,158 @@ Are you sure?</source>
     <message>
         <source>Old beta Minecraft, but eerie</source>
         <translation>昔のベータ版Minecraftを不気味に</translation>
+    </message>
+    <message>
+        <source>Shaders close to vanilla</source>
+        <translation>バニラに近いシェーダー</translation>
+    </message>
+    <message>
+        <source>Better light and shadows, and it still looks like Minecraft. Use one at a time.</source>
+        <translation>光と影がきれいになっても、見た目はMinecraftのまま。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>Made to look like Vibrant Visuals from Bedrock</source>
+        <translation>統合版のVibrant Visualsに似せたシェーダー</translation>
+    </message>
+    <message>
+        <source>Very light, and made for newer graphics cards</source>
+        <translation>とても軽く、新しめのグラフィックボード向け</translation>
+    </message>
+    <message>
+        <source>Colored shadows and waving leaves without much FPS loss</source>
+        <translation>色付きの影と揺れる葉。FPSはあまり落ちない</translation>
+    </message>
+    <message>
+        <source>Soft shadows and thick vanilla-style clouds, up to 1.21.4</source>
+        <translation>柔らかな影と、バニラ風の厚い雲。1.21.4まで対応</translation>
+    </message>
+    <message>
+        <source>Turn on shadows and colored light as you like, up to 1.21.4</source>
+        <translation>影と色付きの光を好みでオンにできる。1.21.4まで対応</translation>
+    </message>
+    <message>
+        <source>Super Duper Vanilla with more settings</source>
+        <translation>設定項目を増やしたSuper Duper Vanilla</translation>
+    </message>
+    <message>
+        <source>Colored light and patches of drifting fog</source>
+        <translation>色付きの光と、ところどころに漂う霧</translation>
+    </message>
+    <message>
+        <source>Shaders for Distant Horizons</source>
+        <translation>Distant Horizons対応のシェーダー</translation>
+    </message>
+    <message>
+        <source>These also work on the far land that Distant Horizons shows. Use one at a time.</source>
+        <translation>Distant Horizonsが表示する遠くの地形にも効果があります。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>Detailed clouds and a different sky every day</source>
+        <translation>細かく描かれた雲と、毎日変わる空</translation>
+    </message>
+    <message>
+        <source>Vanilla, cartoon or fantasy style, and fast on low settings</source>
+        <translation>バニラ風、カートゥーン風、ファンタジー風。低設定なら軽快</translation>
+    </message>
+    <message>
+        <source>Close to vanilla, and you can turn each effect off</source>
+        <translation>バニラに近く、効果は1つずつオフにできる</translation>
+    </message>
+    <message>
+        <source>Gives the far land shadows too</source>
+        <translation>遠くの地形にも影が付く</translation>
+    </message>
+    <message>
+        <source>Can show ocean past the edge of your view</source>
+        <translation>視界の端の先に海を表示できる</translation>
+    </message>
+    <message>
+        <source>Complementary with a bluer sky and brighter blocks</source>
+        <translation>空がより青く、ブロックがより明るいComplementary</translation>
+    </message>
+    <message>
+        <source>Runs well even on laptops more than five years old</source>
+        <translation>5年以上前のノートPCでも快適に動く</translation>
+    </message>
+    <message>
+        <source>The mod itself, which shows land from much farther away</source>
+        <translation>Mod本体。はるか遠くの地形まで表示</translation>
+    </message>
+    <message>
+        <source>Fantasy shaders</source>
+        <translation>ファンタジー風のシェーダー</translation>
+    </message>
+    <message>
+        <source>Bright colors and dreamy skies. Use one at a time.</source>
+        <translation>鮮やかな色と夢のような空。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>Many effects to switch on, like shooting stars and planets</source>
+        <translation>流れ星や惑星など、オンにできる効果がたくさん</translation>
+    </message>
+    <message>
+        <source>Falling leaves, birds and wind that moves the grass</source>
+        <translation>舞い落ちる葉、鳥、草を揺らす風</translation>
+    </message>
+    <message>
+        <source>Fresh, soft colors like a day in spring</source>
+        <translation>春の日のような、さわやかで柔らかな色</translation>
+    </message>
+    <message>
+        <source>Half natural and half fantasy, up to 1.21.7</source>
+        <translation>自然さと幻想的な雰囲気が半々。1.21.7まで対応</translation>
+    </message>
+    <message>
+        <source>Fantasy mood with natural colors, based on BSL</source>
+        <translation>自然な色合いで幻想的な雰囲気。BSLがベース</translation>
+    </message>
+    <message>
+        <source>Soft light and warm sunsets, in four color schemes</source>
+        <translation>柔らかな光と暖かな夕焼け。配色は4種類</translation>
+    </message>
+    <message>
+        <source>Complementary in pink, from the clouds to the water</source>
+        <translation>雲から水までピンクに染まったComplementary</translation>
+    </message>
+    <message>
+        <source>A sky with nebulae and northern lights, up to 1.21.5</source>
+        <translation>星雲とオーロラが見える空。1.21.5まで対応</translation>
+    </message>
+    <message>
+        <source>Motion blur and other single effects</source>
+        <translation>モーションブラーなど、効果1つだけのシェーダー</translation>
+    </message>
+    <message>
+        <source>Each one adds a single effect and leaves the rest as it is. Use one at a time.</source>
+        <translation>それぞれ効果を1つだけ加え、他はそのままです。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>No darkness and no fog, for caves and nights</source>
+        <translation>暗闇も霧もなし。洞窟や夜に</translation>
+    </message>
+    <message>
+        <source>Smoother edges for only 3 to 6% less FPS</source>
+        <translation>輪郭をなめらかに。FPSの低下は3～6%だけ</translation>
+    </message>
+    <message>
+        <source>Motion blur that you set as strong as you like</source>
+        <translation>強さを自由に決められるモーションブラー</translation>
+    </message>
+    <message>
+        <source>A light motion blur when you move or turn</source>
+        <translation>移動や振り向きに合わせた軽いモーションブラー</translation>
+    </message>
+    <message>
+        <source>One slider that goes from gray to very colorful</source>
+        <translation>グレーからとてもカラフルまで、スライダー1つで調整</translation>
+    </message>
+    <message>
+        <source>Smoother edges, with a fast mode and a more exact one</source>
+        <translation>輪郭をなめらかに。高速モードと、より正確なモード</translation>
+    </message>
+    <message>
+        <source>Film colors with a soft glow, up to 1.21.1</source>
+        <translation>映画のような色と柔らかな輝き。1.21.1まで対応</translation>
     </message>
     <message>
         <source>Winter shaders</source>
@@ -8216,6 +8468,118 @@ Are you sure?</source>
         <translation>ツタと花に覆われたメニュー</translation>
     </message>
     <message>
+        <source>PvP texture packs</source>
+        <translation>PvP向けのテクスチャパック</translation>
+    </message>
+    <message>
+        <source>Small packs that keep your screen clear in a fight. You can use them all together.</source>
+        <translation>戦闘中の画面をすっきりさせる小さなパックです。全部一緒に使えます。</translation>
+    </message>
+    <message>
+        <source>Fire on your screen is more than a third lower</source>
+        <translation>画面に映る炎が3分の1以上低くなる</translation>
+    </message>
+    <message>
+        <source>Holds the shield lower, so you see more</source>
+        <translation>盾の位置が低くなり、前がよく見える</translation>
+    </message>
+    <message>
+        <source>See in the dark without torches. Doesn&apos;t work with shaders</source>
+        <translation>松明なしでも暗闇が見える。シェーダーとは併用不可</translation>
+    </message>
+    <message>
+        <source>An outline around enchanted tools. Needs a mod before 1.21.4</source>
+        <translation>エンチャントした道具に輪郭線。1.21.4より前はModが必要</translation>
+    </message>
+    <message>
+        <source>A crosshair that many PvP players used years ago</source>
+        <translation>昔、多くのPvPプレイヤーが使っていたクロスヘア</translation>
+    </message>
+    <message>
+        <source>Makes the totem animation smaller and lower</source>
+        <translation>トーテムの演出を小さく、低い位置に</translation>
+    </message>
+    <message>
+        <source>A smaller totem in your hand</source>
+        <translation>手に持つトーテムを小さく</translation>
+    </message>
+    <message>
+        <source>The slot marker no longer covers your item</source>
+        <translation>スロットの選択表示がアイテムを隠さなくなる</translation>
+    </message>
+    <message>
+        <source>See clearly under water and in lava</source>
+        <translation>水中でも溶岩の中でもはっきり見える</translation>
+    </message>
+    <message>
+        <source>An outline that makes cobwebs easy to spot</source>
+        <translation>クモの巣を見つけやすくする輪郭線</translation>
+    </message>
+    <message>
+        <source>3D texture packs</source>
+        <translation>3Dのテクスチャパック</translation>
+    </message>
+    <message>
+        <source>Blocks and items with real depth instead of flat pictures. Use one at a time.</source>
+        <translation>平らな絵ではなく、本当に立体的なブロックとアイテム。一度に使うのは1つだけです。</translation>
+    </message>
+    <message>
+        <source>Tools in 3D in your hand, still flat in your inventory</source>
+        <translation>道具を手に持つと3D、インベントリでは平面のまま</translation>
+    </message>
+    <message>
+        <source>3D doors, rails and other blocks in the vanilla style</source>
+        <translation>ドアやレールなどのブロックをバニラ風の3Dに</translation>
+    </message>
+    <message>
+        <source>Lightweight 3D models with a vanilla look</source>
+        <translation>バニラの見た目を保った軽い3Dモデル</translation>
+    </message>
+    <message>
+        <source>Most items in 3D, inspired by Actions &amp; Stuff</source>
+        <translation>ほとんどのアイテムを3Dに。Actions &amp; Stuffに着想を得たパック</translation>
+    </message>
+    <message>
+        <source>Every item in the game as a 3D model</source>
+        <translation>ゲーム内のすべてのアイテムを3Dモデルに</translation>
+    </message>
+    <message>
+        <source>3D items that also work with Hold My Items and Punchy</source>
+        <translation>Hold My ItemsやPunchyとも使える3Dアイテム</translation>
+    </message>
+    <message>
+        <source>Old Minecraft textures</source>
+        <translation>昔のMinecraftのテクスチャ</translation>
+    </message>
+    <message>
+        <source>How Minecraft looked before version 1.14. Pick one of the first four, then add the small ones.</source>
+        <translation>バージョン1.14より前のMinecraftの見た目です。最初の4つから1つ選び、小さなものを追加します。</translation>
+    </message>
+    <message>
+        <source>Fills the gaps in Programmer Art. Turn that pack on too</source>
+        <translation>プログラマーアートの足りない部分を補う。そちらもオンに</translation>
+    </message>
+    <message>
+        <source>Beta textures, light and sounds. Turn on Programmer Art too</source>
+        <translation>ベータ版のテクスチャ、光、音。プログラマーアートもオンに</translation>
+    </message>
+    <message>
+        <source>Newer blocks and items drawn in the style of 1.8 to 1.12</source>
+        <translation>新しいブロックやアイテムを1.8～1.12の画風で</translation>
+    </message>
+    <message>
+        <source>The old textures with twice the detail</source>
+        <translation>昔のテクスチャを2倍の細かさに</translation>
+    </message>
+    <message>
+        <source>Grass colors from Alpha, on top of Golden Days</source>
+        <translation>アルファ版の草の色。Golden Daysに重ねて使う</translation>
+    </message>
+    <message>
+        <source>The stronger enchantment glow from 1.19.3</source>
+        <translation>1.19.3の、より濃いエンチャントのオーラ</translation>
+    </message>
+    <message>
         <source>Christmas textures</source>
         <translation>クリスマスのテクスチャ</translation>
     </message>
@@ -8372,6 +8736,70 @@ Are you sure?</source>
         <translation>ゾンビやスケルトンなどに新しい見た目</translation>
     </message>
     <message>
+        <source>Like Forge Labs&apos; 100 days in a zombie apocalypse</source>
+        <translation>Forge Labsの動画「ゾンビの終末世界で100日」風</translation>
+    </message>
+    <message>
+        <source>The best known, and the one to start with</source>
+        <translation>いちばん有名で、最初の1つに最適</translation>
+    </message>
+    <message>
+        <source>Only the OptiFine features most players use</source>
+        <translation>OptiFineの機能のうち、多くの人が使うものだけ</translation>
+    </message>
+    <message>
+        <source>Tech and magic modpacks</source>
+        <translation>工業と魔法のModパック</translation>
+    </message>
+    <message>
+        <source>Machines and spells, from light packs to very big ones.</source>
+        <translation>機械と呪文のパック。軽いものから特大のものまで。</translation>
+    </message>
+    <message>
+        <source>More than 270 mods, with quests, bosses and the Aether</source>
+        <translation>270以上のModに、クエスト、ボス、Aether</translation>
+    </message>
+    <message>
+        <source>More than 330 mods, with jobs and nine new dimensions</source>
+        <translation>330以上のModに、職業と9つの新しいディメンション</translation>
+    </message>
+    <message>
+        <source>184 mods on Minecraft 1.7.10, and it runs on older PCs</source>
+        <translation>Minecraft 1.7.10に184のMod。古いPCでも動く</translation>
+    </message>
+    <message>
+        <source>Relaxed and light, with over 130 tech and magic mods</source>
+        <translation>のんびり遊べて軽い。工業と魔法のModが130以上</translation>
+    </message>
+    <message>
+        <source>More than 1,000 quests, and five planets to explore</source>
+        <translation>1,000以上のクエストと、探索できる5つの惑星</translation>
+    </message>
+    <message>
+        <source>Build with Create, then go to space with Ad Astra</source>
+        <translation>Createでものづくり、そしてAd Astraで宇宙へ</translation>
+    </message>
+    <message>
+        <source>A cozy pack about Spectrum and Create, with its own quests</source>
+        <translation>SpectrumとCreateが中心の、心地よいパック。独自のクエスト付き</translation>
+    </message>
+    <message>
+        <source>New land, villages and ruins to explore.</source>
+        <translation>探索できる新しい地形、村、遺跡。</translation>
+    </message>
+    <message>
+        <source>Maps, recipes and faster sorting for any world.</source>
+        <translation>地図、レシピ、すばやい整理。どのワールドでも使えます。</translation>
+    </message>
+    <message>
+        <source>Put these in any instance to make it run better.</source>
+        <translation>どの起動構成に入れても、動作が軽くなります。</translation>
+    </message>
+    <message>
+        <source>Saves power while you&apos;re in another window</source>
+        <translation>別のウィンドウを使っている間は電力を節約</translation>
+    </message>
+    <message>
         <source>More than 30 underground dungeons</source>
         <translation>30以上の地下ダンジョン</translation>
     </message>
@@ -8430,6 +8858,226 @@ Are you sure?</source>
     <message>
         <source>More than 100 new paintings</source>
         <translation>100以上の新しい絵画</translation>
+    </message>
+    <message>
+        <source>More structures to explore</source>
+        <translation>探索できる構造物を追加</translation>
+    </message>
+    <message>
+        <source>Hundreds of new places to find in your world.</source>
+        <translation>ワールドで見つかる、何百もの新しい場所。</translation>
+    </message>
+    <message>
+        <source>More than 150 structures, from camps to flying islands</source>
+        <translation>キャンプから空飛ぶ島まで、150以上の構造物</translation>
+    </message>
+    <message>
+        <source>Towers for many biomes, also in the Nether and the End</source>
+        <translation>多くのバイオームに塔を追加。ネザーとジ・エンドにも</translation>
+    </message>
+    <message>
+        <source>56 medieval and fantasy buildings, above and below ground</source>
+        <translation>中世とファンタジーの建物56種。地上にも地下にも</translation>
+    </message>
+    <message>
+        <source>New kinds of mineshafts next to the normal ones</source>
+        <translation>いつもの廃坑に加えて、新しい種類の廃坑も</translation>
+    </message>
+    <message>
+        <source>Ruined portals with piglin ruins and better loot</source>
+        <translation>荒廃したポータルにピグリンの遺跡と、より良い戦利品</translation>
+    </message>
+    <message>
+        <source>A woodland mansion with 184 rooms and a basement</source>
+        <translation>184の部屋と地下室がある森の洋館</translation>
+    </message>
+    <message>
+        <source>More than 30 structures, from villages to dungeons</source>
+        <translation>村からダンジョンまで、30以上の構造物</translation>
+    </message>
+    <message>
+        <source>More than 80 structures, with villages in the jungle and the End</source>
+        <translation>80以上の構造物。ジャングルやジ・エンドにも村</translation>
+    </message>
+    <message>
+        <source>Villages for the Cherry Grove biome</source>
+        <translation>サクラの林に現れる村</translation>
+    </message>
+    <message>
+        <source>Terrain and biome data packs</source>
+        <translation>地形とバイオームのデータパック</translation>
+    </message>
+    <message>
+        <source>Each one changes how the whole Overworld looks. Pick one for a new world.</source>
+        <translation>それぞれがオーバーワールド全体の見た目を変えます。新しいワールドに1つ選びます。</translation>
+    </message>
+    <message>
+        <source>Small changes to the normal biomes, like fallen trees</source>
+        <translation>倒木など、いつものバイオームに小さな変化</translation>
+    </message>
+    <message>
+        <source>Continents with large oceans and small islands between them</source>
+        <translation>広い海で隔てられた大陸と、その間に浮かぶ小島</translation>
+    </message>
+    <message>
+        <source>Mountains up to 1,900 blocks tall, and deep oceans</source>
+        <translation>高さ1,900ブロックに達する山と、深い海</translation>
+    </message>
+    <message>
+        <source>Realistic mountains, coasts and rivers, up to 1.21.4</source>
+        <translation>リアルな山、海岸、川。1.21.4まで対応</translation>
+    </message>
+    <message>
+        <source>New biomes in the vanilla style, and wide beaches</source>
+        <translation>バニラ風の新しいバイオームと、広い砂浜</translation>
+    </message>
+    <message>
+        <source>More detail in every biome, and seven new ones</source>
+        <translation>すべてのバイオームをより細かく。新しいものも7つ</translation>
+    </message>
+    <message>
+        <source>Realistic biomes with their own sky and water colors</source>
+        <translation>空と水の色もそれぞれ違う、リアルなバイオーム</translation>
+    </message>
+    <message>
+        <source>Floating islands with rivers and mountains</source>
+        <translation>川や山のある浮島</translation>
+    </message>
+    <message>
+        <source>Better trees, and ponds in most biomes</source>
+        <translation>木々がより美しく、ほとんどのバイオームに池も</translation>
+    </message>
+    <message>
+        <source>Skyblock, manhunt and other challenges</source>
+        <translation>スカイブロックやマンハントなどのチャレンジ</translation>
+    </message>
+    <message>
+        <source>New rules for a new world, alone or with friends. Pick one for each world.</source>
+        <translation>新しいワールドのための新しいルール。1人でもフレンドとでも遊べます。ワールドごとに1つ選びます。</translation>
+    </message>
+    <message>
+        <source>Classic skyblock, with a second island in the Nether</source>
+        <translation>定番のスカイブロック。ネザーに2つ目の島</translation>
+    </message>
+    <message>
+        <source>Skyblock with islands that fit the biome you are in</source>
+        <translation>今いるバイオームに合った島があるスカイブロック</translation>
+    </message>
+    <message>
+        <source>Start on one block that changes as you break it</source>
+        <translation>壊すたびに変わる1つのブロックから始める</translation>
+    </message>
+    <message>
+        <source>One small island in an endless ocean</source>
+        <translation>果てしない海に浮かぶ、小さな島1つ</translation>
+    </message>
+    <message>
+        <source>Random drops from blocks and mobs, and random recipes</source>
+        <translation>ブロックとモブのドロップも、レシピもランダム</translation>
+    </message>
+    <message>
+        <source>Hunters follow the runners with a tracking compass</source>
+        <translation>ハンターが追跡コンパスで逃走者を追いかける</translation>
+    </message>
+    <message>
+        <source>Swap places every five minutes and trap the others</source>
+        <translation>5分ごとに場所が入れ替わる。相手を罠にかけよう</translation>
+    </message>
+    <message>
+        <source>Every chunk you step into becomes one random block</source>
+        <translation>足を踏み入れたチャンクが、丸ごとランダムなブロック1種類に</translation>
+    </message>
+    <message>
+        <source>Data packs for servers</source>
+        <translation>サーバー向けのデータパック</translation>
+    </message>
+    <message>
+        <source>Homes, graves and other things players ask for on a server.</source>
+        <translation>ホーム地点や墓など、サーバーでよく求められる機能。</translation>
+    </message>
+    <message>
+        <source>One sleeping player is enough to skip the night</source>
+        <translation>1人が眠るだけで夜を飛ばせる</translation>
+    </message>
+    <message>
+        <source>A grave keeps your things safe when you die</source>
+        <translation>死んでも、墓が持ち物を守ってくれる</translation>
+    </message>
+    <message>
+        <source>Ask other players if you may teleport to them</source>
+        <translation>テレポートしてもいいか、相手に確認できる</translation>
+    </message>
+    <message>
+        <source>Save your home and teleport back to it</source>
+        <translation>ホーム地点を保存して、テレポートで帰れる</translation>
+    </message>
+    <message>
+        <source>Endermen no longer pick up blocks</source>
+        <translation>エンダーマンがブロックを持ち去らなくなる</translation>
+    </message>
+    <message>
+        <source>Sit on stairs, slabs or any other block</source>
+        <translation>階段やハーフブロックなど、どのブロックにも座れる</translation>
+    </message>
+    <message>
+        <source>Shows the health of other players by their name</source>
+        <translation>他のプレイヤーの体力を名前のそばに表示</translation>
+    </message>
+    <message>
+        <source>Players drop their head when another player kills them</source>
+        <translation>他のプレイヤーに倒されると頭を落とす</translation>
+    </message>
+    <message>
+        <source>New crafting recipes</source>
+        <translation>新しいクラフトレシピ</translation>
+    </message>
+    <message>
+        <source>Craft things you normally have to find, or skip a few steps. You can use them all together.</source>
+        <translation>普段は見つけるしかないものを作ったり、手順を省いたりできます。全部一緒に使えます。</translation>
+    </message>
+    <message>
+        <source>Craft bells and coral blocks, and dye terracotta again</source>
+        <translation>鐘やサンゴブロックを作り、テラコッタを染め直す</translation>
+    </message>
+    <message>
+        <source>319 recipes, many of them quicker, like chests from logs</source>
+        <translation>319のレシピ。原木から直接チェストなど、手早いものも多数</translation>
+    </message>
+    <message>
+        <source>Mix dyes, and turn slabs back into blocks</source>
+        <translation>染料を混ぜ、ハーフブロックを元のブロックに戻す</translation>
+    </message>
+    <message>
+        <source>A recipe for the elytra</source>
+        <translation>エリトラのレシピ</translation>
+    </message>
+    <message>
+        <source>Tridents from breeze rods and prismarine shards</source>
+        <translation>ブリーズロッドとプリズマリンの欠片で作るトライデント</translation>
+    </message>
+    <message>
+        <source>The old recipe for the enchanted golden apple</source>
+        <translation>エンチャントされた金のリンゴの昔のレシピ</translation>
+    </message>
+    <message>
+        <source>A recipe for the Totem of Undying</source>
+        <translation>不死のトーテムのレシピ</translation>
+    </message>
+    <message>
+        <source>Recipes for every kind of horse armor</source>
+        <translation>すべての種類の馬鎧のレシピ</translation>
+    </message>
+    <message>
+        <source>Drop concrete powder in a cauldron to make concrete</source>
+        <translation>コンクリートパウダーを大釜に落としてコンクリートに</translation>
+    </message>
+    <message>
+        <source>Smelt sand and cobblestone in the faster blast furnace</source>
+        <translation>砂や丸石を、かまどより速い溶鉱炉で精錬</translation>
+    </message>
+    <message>
+        <source>Unlocks every recipe in the recipe book</source>
+        <translation>レシピブックのレシピをすべて解放</translation>
     </message>
     <message>
         <source>Christmas without mods</source>
@@ -9948,10 +10596,6 @@ Are you sure you want to do this?</source>
         <translation>お気に入りを起動構成に追加</translation>
     </message>
     <message>
-        <source>Add %1 to an instance</source>
-        <translation>%1を起動構成に追加</translation>
-    </message>
-    <message>
         <source>Instance</source>
         <translation>起動構成</translation>
     </message>
@@ -9970,10 +10614,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Nothing in Favorites yet.</source>
         <translation>お気に入りはまだありません。</translation>
-    </message>
-    <message>
-        <source>%1 of %2 fit.</source>
-        <translation>%2個中%1個が対応しています。</translation>
     </message>
     <message>
         <source>Reading what %1 has</source>
@@ -10010,6 +10650,52 @@ Are you sure you want to do this?</source>
         <translation>%1。%2</translation>
     </message>
     <message>
+        <source>Add to an instance</source>
+        <translation>起動構成に追加</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>起動構成を作成</translation>
+    </message>
+    <message>
+        <source>With all of these in it</source>
+        <translation>これらをすべて入れて作成</translation>
+    </message>
+    <message>
+        <source>Picked for %1 %2. What doesn&apos;t fit %3 is left out.</source>
+        <translation>%1 %2向けに選んだものです。%3に対応していないものは除外されます。</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>ワールド</translation>
+    </message>
+    <message>
+        <source>You have no instances yet.</source>
+        <translation>起動構成はまだありません。</translation>
+    </message>
+    <message>
+        <source>All of them are already there.</source>
+        <translation>すべて追加済みです。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to add</source>
+        <translation>
+            <numerusform>%Ln個を追加</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One is enough. Tick more to try them.</source>
+        <translation>1つで十分です。他も試すならチェックを入れます。</translation>
+    </message>
+    <message>
+        <source>Iris, the mod that loads shaders</source>
+        <translation>Iris（シェーダーを読み込むMod）</translation>
+    </message>
+    <message>
         <source>Left out</source>
         <translation>除外</translation>
     </message>
@@ -10024,6 +10710,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add %1</source>
         <translation>%1を追加</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>追加</translation>
     </message>
     <message numerus="yes">
         <source>%Ln are already there</source>
@@ -14064,127 +14754,6 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <message>
         <source>Starts %1 and joins the server %2 is on</source>
         <translation>%1を起動して、%2がいるサーバーに参加します</translation>
-    </message>
-</context>
-<context>
-    <name>HomeHero</name>
-    <message>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
-        <translation>前回のプレイ以降、%1が%2を変更しました。「プレイ」を押すと先にダウンロードします（約%3）。</translation>
-    </message>
-    <message>
-        <source>Playing now</source>
-        <translation>プレイ中</translation>
-    </message>
-    <message>
-        <source>%1 is playing this now</source>
-        <translation>%1がプレイ中</translation>
-    </message>
-    <message>
-        <source>%1 and %2 are playing this now</source>
-        <translation>%1と%2がプレイ中</translation>
-    </message>
-    <message>
-        <source>%1 and %2 others are playing this now</source>
-        <translation>%1とほか%2人がプレイ中</translation>
-    </message>
-    <message>
-        <source>Join %1</source>
-        <translation>%1に参加</translation>
-    </message>
-    <message>
-        <source>Continue in %1</source>
-        <translation>%1で続ける</translation>
-    </message>
-    <message>
-        <source>Offline</source>
-        <translation>オフライン</translation>
-    </message>
-    <message>
-        <source>Last played: %1</source>
-        <translation>最終プレイ：%1</translation>
-    </message>
-    <message>
-        <source>Played %1</source>
-        <translation>プレイ：%1</translation>
-    </message>
-    <message>
-        <source>Play downloads about %1 first.</source>
-        <translation>「プレイ」を押すと先に約%1をダウンロードします。</translation>
-    </message>
-    <message>
-        <source>Not played yet</source>
-        <translation>まだプレイしていません</translation>
-    </message>
-    <message>
-        <source>%1, %2 in %3</source>
-        <comment>when, how long and in which world: Yesterday, 2 h in Brass works</comment>
-        <translation>%1、%3で%2</translation>
-    </message>
-    <message>
-        <source>%1, %2 played</source>
-        <comment>when and how long: Yesterday, 2 h played</comment>
-        <translation>%1、%2プレイ</translation>
-    </message>
-    <message>
-        <source>Shared by you</source>
-        <translation>自分が共有</translation>
-    </message>
-    <message>
-        <source>Shared with you</source>
-        <translation>自分に共有</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln new screenshots</source>
-        <translation>
-            <numerusform>新しいスクリーンショット%Ln枚</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Open %1</source>
-        <translation>%1を開く</translation>
-    </message>
-    <message>
-        <source>Mods, worlds, logs and settings</source>
-        <translation>Mod、ワールド、ログ、設定</translation>
-    </message>
-    <message>
-        <source>Open: mods, worlds, logs and settings</source>
-        <translation>開く：Mod、ワールド、ログ、設定</translation>
-    </message>
-    <message>
-        <source>%1 played</source>
-        <translation>%1プレイ</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>その他</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods</source>
-        <translation>
-            <numerusform>Mod %Ln個</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln online</source>
-        <translation>
-            <numerusform>%Ln人がオンライン</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln updates</source>
-        <translation>
-            <numerusform>アップデート%Ln件</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -31644,12 +32213,12 @@ Are you sure?</source>
         <translation>作者</translation>
     </message>
     <message>
-        <source>No shared data pack folder</source>
-        <translation>共有のデータパックフォルダーがありません</translation>
+        <source>No world yet</source>
+        <translation>ワールドはまだありません</translation>
     </message>
     <message>
-        <source>Turn on global data packs in the instance&apos;s settings</source>
-        <translation>起動構成の設定でグローバルデータパックをオンにしてください</translation>
+        <source>Data packs go into a world. Make one in the game first.</source>
+        <translation>データパックはワールドに入れるものです。先にゲームでワールドを作成してください。</translation>
     </message>
     <message>
         <source>Not a Minecraft instance</source>
@@ -31744,6 +32313,14 @@ Are you sure?</source>
         <translation>%1に追加しました（%2も一緒に）</translation>
     </message>
     <message>
+        <source>Added to the world %1 in %2</source>
+        <translation>%2のワールド「%1」に追加しました</translation>
+    </message>
+    <message>
+        <source>Added to the world %1 in %2, with %3</source>
+        <translation>%2のワールド「%1」に追加しました（%3も一緒に）</translation>
+    </message>
+    <message>
         <source>Switched on %1, which it needs.</source>
         <translation>必要な%1をオンにしました。</translation>
     </message>
@@ -31762,6 +32339,20 @@ Are you sure?</source>
     <message>
         <source>%1 favorites added to %2</source>
         <translation>%2に%1個のお気に入りを追加しました</translation>
+    </message>
+    <message>
+        <source>%1 added to %2</source>
+        <translation>「%1」を%2に追加しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln are new.</source>
+        <translation>
+            <numerusform>新しく入ったのは%Ln個です。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The data packs are in the world %1.</source>
+        <translation>データパックはワールド「%1」に入っています。</translation>
     </message>
     <message>
         <source>Everything was there already.</source>
@@ -31802,6 +32393,10 @@ Are you sure?</source>
     <message>
         <source>Resolving</source>
         <translation>解決中</translation>
+    </message>
+    <message>
+        <source>The world this was going into is no longer there.</source>
+        <translation>追加先のワールドは、もうありません。</translation>
     </message>
     <message>
         <source>None of them can go into this instance: %1.</source>
@@ -31936,6 +32531,10 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln個の起動構成に対応</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>All worlds</source>
+        <translation>すべてのワールド</translation>
     </message>
 </context>
 <context>
@@ -36439,12 +37038,12 @@ Are you sure?</source>
         <translation>最もプレイしているバージョン向け</translation>
     </message>
     <message>
-        <source>Fits 1 of your instances</source>
-        <translation>1個の起動構成に対応</translation>
-    </message>
-    <message>
         <source>Fits %1 of your instances</source>
         <translation>%1個の起動構成に対応</translation>
+    </message>
+    <message>
+        <source>Fits %1</source>
+        <translation>%1に対応</translation>
     </message>
     <message>
         <source>Rising this week</source>
@@ -56776,6 +57375,17 @@ Are you sure?</source>
 </context>
 <context>
     <name>StoreCollection</name>
+    <message>
+        <source>%1, you have %2</source>
+        <translation>%1（%2個は導入済み）</translation>
+    </message>
+    <message>
+        <source>Picked by %1</source>
+        <translation>選んだ人：%1</translation>
+    </message>
+</context>
+<context>
+    <name>StoreCovers</name>
     <message numerus="yes">
         <source>%Ln modpacks</source>
         <translation>
@@ -56791,19 +57401,19 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln shaders</source>
         <translation>
-            <numerusform>シェーダー %Ln個</numerusform>
+            <numerusform>シェーダー%Ln個</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln resource packs</source>
         <translation>
-            <numerusform>リソースパック %Ln個</numerusform>
+            <numerusform>リソースパック%Ln個</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln data packs</source>
         <translation>
-            <numerusform>データパック %Ln個</numerusform>
+            <numerusform>データパック%Ln個</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -56811,14 +57421,6 @@ Are you sure?</source>
         <translation>
             <numerusform>プロジェクト %Ln件</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>%1, you have %2</source>
-        <translation>%1（%2個は導入済み）</translation>
-    </message>
-    <message>
-        <source>Picked by %1</source>
-        <translation>選んだ人：%1</translation>
     </message>
 </context>
 <context>
@@ -56849,6 +57451,17 @@ Are you sure?</source>
     <message>
         <source>Follow %1</source>
         <translation>%1をフォロー</translation>
+    </message>
+</context>
+<context>
+    <name>StoreFound</name>
+    <message>
+        <source>Collection: %1</source>
+        <translation>コレクション：%1</translation>
+    </message>
+    <message>
+        <source>Collection</source>
+        <translation>コレクション</translation>
     </message>
 </context>
 <context>
@@ -56936,10 +57549,6 @@ Are you sure?</source>
         <translation>フォロー中のクリエイター</translation>
     </message>
     <message>
-        <source>From the last eight weeks</source>
-        <translation>この8週間のもの</translation>
-    </message>
-    <message>
         <source>1 project</source>
         <translation>プロジェクト1件</translation>
     </message>
@@ -56980,8 +57589,36 @@ Are you sure?</source>
         <translation>新作や新しいバージョンが、「探す」のフロントページと通知に表示されます。誰をフォローしているかは、自分にだけ見えます。</translation>
     </message>
     <message>
+        <source>Back to search</source>
+        <translation>検索に戻る</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
+    </message>
+    <message>
+        <source>All %1 are in %2</source>
+        <translation>%1個すべて%2に導入済み</translation>
+    </message>
+    <message>
+        <source>You have %1 of %2, in %3</source>
+        <translation>%2個中%1個は%3に導入済み</translation>
+    </message>
+    <message>
         <source>Modpacks install as their own instance</source>
         <translation>Modパックは独立した起動構成としてインストールされます</translation>
+    </message>
+    <message>
+        <source>Make an instance</source>
+        <translation>起動構成を作成</translation>
+    </message>
+    <message>
+        <source>With all of these in it</source>
+        <translation>これらをすべて入れて作成</translation>
+    </message>
+    <message>
+        <source>Open instance</source>
+        <translation>起動構成を開く</translation>
     </message>
     <message>
         <source>In your favorites</source>
@@ -56994,6 +57631,10 @@ Are you sure?</source>
     <message>
         <source>They become a list called %1</source>
         <translation>「%1」というリストにまとまります</translation>
+    </message>
+    <message>
+        <source>Take them out again</source>
+        <translation>お気に入りから外す</translation>
     </message>
     <message>
         <source>More</source>
@@ -57014,10 +57655,6 @@ Are you sure?</source>
     <message>
         <source>This week</source>
         <translation>今週</translation>
-    </message>
-    <message>
-        <source>Earlier weeks</source>
-        <translation>以前の週</translation>
     </message>
     <message>
         <source>Best known</source>
@@ -57070,10 +57707,6 @@ Are you sure?</source>
     <message>
         <source>That did not work</source>
         <translation>うまくいきませんでした</translation>
-    </message>
-    <message>
-        <source>Nothing from earlier weeks yet</source>
-        <translation>以前の週のものはまだありません</translation>
     </message>
     <message>
         <source>Nothing published yet</source>

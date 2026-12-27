@@ -54,6 +54,8 @@ Item {
     readonly property color ground: Theme.mix(Theme.obsidian, inkOf(ink), 0.2)
     // Words stand along the foot, so a picture shown whole stands above them.
     readonly property bool wordsBelow: scrim > 0 && !sideScrim
+    // Where those words begin, where they are said to: the picture ends before them.
+    property real wordsTop: 0
 
     function inkOf(base) {
         if (base.hslSaturation < 0.08)
@@ -169,7 +171,7 @@ Item {
         id: frame
         active: art.framed
         readonly property real room: art.sideScrim ? art.width * 0.44 : art.width - 32
-        readonly property real most: art.wordsBelow ? art.height * 0.52 : art.height - art.footRoom - (art.sideScrim ? 56 : 24)
+        readonly property real most: art.wordsBelow ? (art.wordsTop > 0 ? Math.max(32, art.wordsTop - 28) : art.height * 0.52) : art.height - art.footRoom - (art.sideScrim ? 56 : 24)
         readonly property real fit: art.fact.w > 0 ? Math.min(1, room / art.fact.w, most / art.fact.h) : 0
         width: Math.round(art.fact.w * fit)
         height: Math.round(art.fact.h * fit)

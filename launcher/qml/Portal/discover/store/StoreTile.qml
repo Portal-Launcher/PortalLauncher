@@ -27,6 +27,7 @@ StoreItem {
         full: tile.large
         scrim: 0.95
         scrimFrom: tile.large ? 0.32 : 0.16
+        wordsTop: title.y
         decodeSize: tile.large ? Qt.size(1280, 720) : Qt.size(768, 432)
     }
     Rectangle {
