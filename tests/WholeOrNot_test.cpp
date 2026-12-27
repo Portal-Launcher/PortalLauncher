@@ -280,6 +280,31 @@ class WholeOrNotTest : public QObject {
         QVERIFY(!names().contains(before.last()));
     }
 
+    // An empty file has no size in the list of a zip, and is still the same file.
+    void anOldBackupWithAnEmptyFileIsRead()
+    {
+        put(m_saves + "/Home!/data/empty.dat", "");
+        QTest::qSleep(20);
+        QVERIFY(threeStates());
+        const QStringList before = names();
+        QVERIFY(QFile::remove(WorldBackup::backupsRoot(m_root) + "/Home!/contents.json"));
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 3).skipped, 1);
+        QCOMPARE(names(), before);
+    }
+
+    // Two of the same state: when room is needed, one of those goes, and not an older one that is different.
+    void theSecondOfTheSameGoesFirst()
+    {
+        QVERIFY(threeStates());
+        const QStringList before = names();
+        QTest::qSleep(20);
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", 3, &error));
+        QCOMPARE(names().size(), 3);
+        QVERIFY(!names().contains(before.at(0)));
+        QVERIFY(names().contains(before.at(1)) && names().contains(before.at(2)));
+    }
+
     void notesThatCannotBeWrittenCostNoBackup()
     {
         QVERIFY(threeStates());

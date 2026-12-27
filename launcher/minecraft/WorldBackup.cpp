@@ -25,6 +25,10 @@
 #include "archive/Staging.h"
 #include "archive/Unpack.h"
 
+#ifdef Q_OS_WIN32
+#include <windows.h>
+#endif
+
 namespace WorldBackup {
 
 namespace {
@@ -110,11 +114,26 @@ Contents contentsOf(const QList<WorldFile>& files)
     return contentsOf(std::move(items));
 }
 
+/** A file that is only in the cloud, such as one OneDrive took off the drive: opening it would fetch all of it. */
+bool isElsewhere(const QFileInfo& file)
+{
+#ifdef Q_OS_WIN32
+    const DWORD attributes = GetFileAttributesW(reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(file.absoluteFilePath()).utf16()));
+    // FILE_ATTRIBUTE_RECALL_ON_OPEN and FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, which older headers do not have
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & (FILE_ATTRIBUTE_OFFLINE | 0x00040000 | 0x00400000));
+#else
+    Q_UNUSED(file)
+    return false;
+#endif
+}
+
 /** The same from the list of files in a backup that has no note. Nothing is unpacked. Portal writes the time of each file in
  *  UTC beside the local one that zips have had from the start, and the reader takes that, so a time zone or daylight saving
  *  changes nothing. Nothing: the zip cannot be read, or holds something Portal does not put in. */
 std::optional<Contents> contentsOf(const QFileInfo& zip)
 {
+    if (isElsewhere(zip))
+        return std::nullopt;
     QList<Item> items;
     bool ours = true;
     MMCZip::ArchiveReader reader(zip.absoluteFilePath());
@@ -122,11 +141,11 @@ std::optional<Contents> contentsOf(const QFileInfo& zip)
         const ArchiveRules::Entry entry = file->entry();
         if (entry.kind == ArchiveRules::Kind::Folder)
             return false;
-        // "<world folder>/<path in the world>"
+        // "<world folder>/<path in the world>". The reader names no size for an empty file.
         const QString within = entry.name.section(QLatin1Char('/'), 1);
-        ours = entry.kind == ArchiveRules::Kind::File && entry.size >= 0 && !within.isEmpty() && file->hasDateTime();
+        ours = entry.kind == ArchiveRules::Kind::File && !within.isEmpty() && file->hasDateTime();
         if (ours && within.section(QLatin1Char('/'), -1) != QLatin1String("session.lock"))
-            items.append({ within, entry.size, file->dateTime().toMSecsSinceEpoch() });
+            items.append({ within, std::max<qint64>(0, entry.size), file->dateTime().toMSecsSinceEpoch() });
         return !ours;
     });
     if (!read || !ours || items.isEmpty())
@@ -194,7 +213,7 @@ enum class Held {
     Unsure,   // nobody can say, so one more is made, and none is cleared away for it
 };
 
-// What each of these backups of a world has to do with it as it is now.
+// What each of these backups of a world has to do with it as it is now, up to the first that has it.
 QList<Held> compare(const QFileInfoList& backups, const QString& worldDir)
 {
     QList<Held> out;
@@ -205,7 +224,14 @@ QList<Held> compare(const QFileInfoList& backups, const QString& worldDir)
     const Contents now = contentsOf(filesOf(worldDir));
     QMap<QString, Note> found;
     for (const QFileInfo& one : backups) {
+        // A backup carries the time at which it was begun: what changed later is not in it, or only by chance.
+        const bool later = now.newest >= one.lastModified().toMSecsSinceEpoch();
         std::optional<Note> note = noteOf(notes, one);
+        if (!note && later) {
+            // Not opened for nothing: there can be many, and big ones.
+            out.append(Held::Changed);
+            continue;
+        }
         if (!note) {
             if (const auto held = contentsOf(one)) {
                 note = Note{ .contents = *held, .fromZip = true };
@@ -216,11 +242,9 @@ QList<Held> compare(const QFileInfoList& backups, const QString& worldDir)
             out.append(Held::Unsure);
             continue;
         }
-        // A backup carries the time at which it was begun: what changed later is not in it, or only by chance.
-        const bool later = now.newest >= one.lastModified().toMSecsSinceEpoch();
         if (note->fromZip ? note->contents.sum == now.sum && !later : note->contents == now) {
             out.append(Held::Same);
-            continue;
+            break;
         }
         // The same files with other dates, and none of them new: that can be a drive that counts its hours differently in
         // summer, or a zip made by another program.
@@ -325,8 +349,24 @@ void pruneBackups(const QString& worldBackupDir, int keep)
         if (!hasReason(zip) && !isFromLater(zip))
             automatic.append(zip);
     }
-    for (int i = automatic.size() - 1; i >= keep && i >= 0; i--)
-        QFile::remove(automatic[i].absoluteFilePath());
+    // Two of the same world as it was: the older one goes before any that is different.
+    const QJsonObject notes = readNotes(worldBackupDir);
+    QFileInfoList different;
+    QFileInfoList again;
+    QStringList sums;
+    for (const QFileInfo& zip : automatic) {
+        const std::optional<Note> note = noteOf(notes, zip);
+        if (note && sums.contains(note->contents.sum)) {
+            again.append(zip);
+            continue;
+        }
+        if (note)
+            sums.append(note->contents.sum);
+        different.append(zip);
+    }
+    const QFileInfoList kept = different + again;
+    for (qsizetype i = kept.size() - 1; i >= keep && i >= 0; i--)
+        QFile::remove(kept[i].absoluteFilePath());
 }
 
 }  // namespace
