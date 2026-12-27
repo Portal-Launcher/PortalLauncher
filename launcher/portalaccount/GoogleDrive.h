@@ -94,6 +94,7 @@ class GoogleDrive : public QObject {
         QByteArray bytes;
         QString location;       // where an upload goes on
         qint64 received = -1;   // how much of an upload is there
+        qint64 at = 0;          // what time it was at Google, in ms. 0 when it wasn't said
         bool ok() const { return trouble == Trouble::None; }
     };
     using Then = std::function<void(const Answer&)>;

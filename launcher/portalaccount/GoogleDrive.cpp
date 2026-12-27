@@ -5,12 +5,14 @@
 #include <QDesktopServices>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLocale>
 #include <QLoggingCategory>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRandomGenerator>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimeZone>
 #include <QTimer>
 #include <QUrlQuery>
 
@@ -292,6 +294,9 @@ GoogleDrive::Answer GoogleDrive::read(QNetworkReply* reply)
     out.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     out.retryAfter = std::clamp(reply->rawHeader("Retry-After").toInt(), 0, 3600);
     out.location = QString::fromLatin1(reply->rawHeader("Location"));
+    // "Sun, 27 Dec 2026 10:00:00 GMT", in English wherever this PC is.
+    if (const QDateTime said = QLocale::c().toDateTime(QString::fromLatin1(reply->rawHeader("Date")), QStringLiteral("ddd, dd MMM yyyy hh:mm:ss 'GMT'")); said.isValid())
+        out.at = QDateTime(said.date(), said.time(), QTimeZone::utc()).toMSecsSinceEpoch();
     out.bytes = reply->readAll();
     if (reply->rawHeader("Content-Type").startsWith("application/json") || out.status >= 400)
         out.json = QJsonDocument::fromJson(out.bytes).object();

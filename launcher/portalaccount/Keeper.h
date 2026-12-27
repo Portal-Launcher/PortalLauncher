@@ -124,6 +124,8 @@ class Keeper : public QObject {
     };
     QList<Shown> worlds() const;
     std::optional<Shown> world(const QString& id) const;
+    // Where a world can go on this PC, by ID.
+    QStringList instances() const;
     // How the service calls this PC, to tell it from another one of the same player.
     QString device() const { return m_host->device(); }
     // Nothing when this build has none to offer.
@@ -173,8 +175,51 @@ class Keeper : public QObject {
         qint64 bytes = 0;
     };
     Shelved shelved() const;
-    // What this PC put there goes too, with `files`. `then` hears whether all of it is gone; if not, it stays connected.
+    // What this PC put there goes too, with `files`: first every world is compared with what lies whole on this PC, and
+    // when one of them doesn't, nothing is deleted and onlyInDrive() says which. `then` hears whether all of it is gone;
+    // if not, it stays connected.
     void leaveDrive(bool files, const std::function<void(bool)>& then);
+    // From the last time it was compared: their newest save isn't whole on this PC.
+    struct OnlyThere {
+        QString id;
+        QString name;
+        qint64 bytes = 0;
+        bool ended = false;
+        bool operator==(const OnlyThere& other) const = default;
+    };
+    QList<OnlyThere> onlyInDrive() const { return m_onlyThere; }
+    void forgetOnlyInDrive();
+    // Fetches the newest save of one that goes on, also when the one on this PC has lost something.
+    void getWhole(const QString& world);
+
+    // ---- what is left of a world that ended
+    // It lies in this player's Google Drive for thirty more days, also when that is disconnected by now.
+    struct Rest {
+        QString id;
+        QString name;
+        QJsonObject game;
+        QString instanceId;      // where it was played, while that is there
+        qint64 until = 0;        // the day it goes; one that has passed when nobody could delete it
+        qint64 bytes = 0;
+        QString address;         // of the Google account
+        bool connected = false;  // that one is connected, so it can be deleted now
+        bool getting = false;    // on its way back to this PC
+        double progress = -1;
+        qint64 secondsLeft = -1;
+        QString problem;
+        bool operator==(const Rest& other) const = default;
+    };
+    QList<Rest> resting() const;
+    // Puts it into that instance as a world of the player's own, beside whatever is there. It goes on after a restart.
+    // `then` hears whether it began; news("back") comes when it is there.
+    void getBack(const QString& world, const QString& instanceId, const Told& then);
+    void stopBack(const QString& world);
+    // Deletes what lies in the connected Google Drive of it.
+    void dropRest(const QString& world);
+
+    // The worlds whose newest evening is on its way from this PC to the player's Google Drive right now, by name. Empty
+    // when nothing moves: without a connection, or with a Drive that is full, waiting for it helps nobody.
+    QStringList uploading() const;
     // Minecraft stopped in the middle: this evening counts, or it goes back to before it.
     void useEvening(const QString& world);
     void leaveEvening(const QString& world);
@@ -215,7 +260,7 @@ class Keeper : public QObject {
     // What the world runs isn't what is in this instance. `owner` may go on all the same.
     void differs(const QString& world, const PortalAccount::WorldNeeds& needs, bool rulesOnly);
     // Something for the player to know. `kind`: "own" (an evening became a world of their own, `detail` is its name),
-    // "arrived", "handOn" (`detail` is who had to go), "gone", "ended", "taken" (somebody was faster), "problem".
+    // "kept" (one that ended is a world of their own now, `detail` is its name), "back" (one that had ended is on this PC again, `detail` is its name), "arrived", "handOn" (`detail` is who had to go), "gone", "ended", "taken" (somebody was faster), "problem".
     void news(const QString& kind, const QString& world, const QString& detail);
 
    private:
@@ -328,6 +373,24 @@ class Keeper : public QObject {
         Told sharedTold;
     };
     using RoomPtr = std::shared_ptr<Room>;
+    // A world on its way back out of Google Drive.
+    struct Back {
+        QString id;
+        QString instanceId;
+        QString home;     // in the instance, for this alone
+        qsizetype at = 0;  // which of the saves that lie there; an older one when the newest is gone
+        QByteArray mark;
+        std::shared_ptr<std::atomic_bool> stop = std::make_shared<std::atomic_bool>(false);
+        bool busy = false;
+        bool fetching = false;
+        bool over = false;  // it can't be got, and asking again changes nothing
+        double progress = -1;
+        QElapsedTimer since;
+        QString problem;
+        int failures = 0;
+        qint64 notBefore = 0;
+    };
+    using BackPtr = std::shared_ptr<Back>;
     using Callback = Account::Callback;
 
     void accountChanged();
@@ -364,6 +427,18 @@ class Keeper : public QObject {
     void fetch(const RoomPtr& room);
     void missed(const RoomPtr& room, const QByteArray& mark, Shelf::Miss why, qint64 roomMissing);
     void settleIn(qint64 ms);
+    void settleRest();
+    void compare(const std::function<void(const QList<OnlyThere>&)>& then);
+    BackPtr back(const QString& world) const { return m_backs.value(world); }
+    void settleBack(const BackPtr& back);
+    void gotBack(const BackPtr& back, const QByteArray& list);
+    void missedBack(const BackPtr& back, Shelf::Miss why, qint64 roomMissing);
+    void laterBack(const BackPtr& back, const QString& problem, int seconds = 0);
+    void dropBack(const BackPtr& back);
+    QString backNoteOf(const QString& id) const;
+    WorldKeep::Watch watch(const BackPtr& back);
+    template <typename Work, typename Then>
+    void workBack(const BackPtr& back, Work job, Then then);
     void hangUp(const RoomPtr& room);
     void setPaces();
     void later(const RoomPtr& room, const QString& problem, int seconds = 0);
@@ -387,6 +462,11 @@ class Keeper : public QObject {
     GoogleDrive* m_drive = nullptr;
     Shelf* m_shelf = nullptr;
     bool m_leavingDrive = false;
+    QList<OnlyThere> m_onlyThere;
+    QHash<QString, BackPtr> m_backs;
+    // What the service listed on this line was compared with what lies in the Drive.
+    bool m_heardAll = false;
+    bool m_restKnown = false;
     QThreadPool m_pool;
     std::shared_ptr<std::atomic_bool> m_stop;
     QString m_account;

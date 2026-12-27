@@ -41,6 +41,10 @@ constexpr int kAtOnce = 3;
 // Whoever is fetching the save before has this long to come to the end.
 constexpr qint64 kGrace = 24LL * 60 * 60 * 1000;
 constexpr int kCovers = 2;
+// A virus scanner can have a note open while Portal starts. So long it is asked for again.
+constexpr int kLoads = 10;
+constexpr int kLoadAgain = 4000;
+constexpr qint64 kHour = 60LL * 60 * 1000;
 // More than this lying there for nothing is worth putting the world up anew.
 constexpr qint64 kWaste = 256LL * 1024 * 1024;
 const QString kFolderName = QStringLiteral("Portal shared worlds");
@@ -112,7 +116,16 @@ QJsonObject Shelf::Book::json() const
         gone.append(QJsonObject{ { QStringLiteral("id"), one.id }, { QStringLiteral("after"), static_cast<double>(one.after) } });
     return { { QStringLiteral("format"), 1 },          { QStringLiteral("account"), account }, { QStringLiteral("packs"), packed },
              { QStringLiteral("going"), under },       { QStringLiteral("covers"), covered },  { QStringLiteral("trash"), gone },
-             { QStringLiteral("keyFile"), keyFile } };
+             { QStringLiteral("keyFile"), keyFile },
+             { QStringLiteral("address"), address },
+             { QStringLiteral("name"), about.name },
+             { QStringLiteral("game"), about.game },
+             { QStringLiteral("instance"), about.instance },
+             { QStringLiteral("since"), static_cast<double>(since) },
+             { QStringLiteral("ends"), static_cast<double>(ends) },
+             { QStringLiteral("sure"), sure },
+             { QStringLiteral("own"), own },
+             { QStringLiteral("ownNumber"), ownNumber } };
 }
 
 Shelf::Book Shelf::Book::read(const QJsonObject& json)
@@ -120,6 +133,13 @@ Shelf::Book Shelf::Book::read(const QJsonObject& json)
     Book out;
     out.account = json.value(QStringLiteral("account")).toString();
     out.keyFile = json.value(QStringLiteral("keyFile")).toString();
+    out.address = json.value(QStringLiteral("address")).toString();
+    out.about = { json.value(QStringLiteral("name")).toString(), json.value(QStringLiteral("game")).toObject(), json.value(QStringLiteral("instance")).toString() };
+    out.since = static_cast<qint64>(json.value(QStringLiteral("since")).toDouble());
+    out.ends = static_cast<qint64>(json.value(QStringLiteral("ends")).toDouble());
+    out.sure = json.value(QStringLiteral("sure")).toBool();
+    out.own = json.value(QStringLiteral("own")).toString();
+    out.ownNumber = json.value(QStringLiteral("ownNumber")).toInt();
     for (const auto& one : json.value(QStringLiteral("packs")).toArray()) {
         if (const auto pack = Pack::read(one.toObject()); pack && !pack->id.isEmpty())
             out.packs.append(*pack);
@@ -224,17 +244,28 @@ void Shelf::open(const QString& notes, const QString& device)
     m_ready = false;
     m_notes = notes;
     m_device = device;
-    if (notes.isEmpty())
-        return;
+    m_loads = 0;
+    if (!notes.isEmpty())
+        load(round);
+}
+
+void Shelf::load(int round)
+{
+    struct Out {
+        QHash<QString, World> worlds;
+        bool held = false;
+    };
     work(
         this,
-        [notes] {
-            QHash<QString, World> out;
+        [notes = m_notes] {
+            Out all;
+            QHash<QString, World>& out = all.worlds;
             const auto keys = QDir(notes).entryInfoList({ QStringLiteral("*.key") }, QDir::Files);
             for (const QFileInfo& file : keys) {
                 KeptFile::State state = KeptFile::State::NotRead;
                 if (const auto bytes = KeptFile::bytesOf(file.filePath(), &state); bytes && isWorldId(file.completeBaseName()))
                     out[file.completeBaseName()].key = QByteArray::fromHex(*bytes);
+                all.held = all.held || state == KeptFile::State::Unreadable;
             }
             const auto books = QDir(notes).entryInfoList({ QStringLiteral("*.shelf") }, QDir::Files);
             for (const QFileInfo& file : books) {
@@ -242,15 +273,27 @@ void Shelf::open(const QString& notes, const QString& device)
                 const QString world = file.fileName().section(QLatin1Char('.'), 0, 0);
                 const auto bytes = KeptFile::bytesOf(file.filePath(), &state);
                 const Book book = bytes ? Book::read(QJsonDocument::fromJson(*bytes).object()) : Book();
-                if (isWorldId(world) && !book.account.isEmpty())
-                    out[world].books.insert(book.account, book);
+                all.held = all.held || state == KeptFile::State::Unreadable;
+                if (isWorldId(world) && !book.account.isEmpty()) {
+                    World& one = out[world];
+                    one.books.insert(book.account, book);
+                    one.left = one.left || book.ends > 0;
+                }
             }
-            return out;
+            return all;
         },
-        [this, round](QHash<QString, World> all) {
+        [this, round](Out all) {
             if (round != m_round)
                 return;
-            m_worlds = std::move(all);
+            // Taken for a world with nothing in the Drive, its note would be written over, and the way back with it.
+            if (all.held && ++m_loads < kLoads) {
+                QTimer::singleShot(kLoadAgain, this, [this, round] {
+                    if (round == m_round && !m_stop->load())
+                        load(round);
+                });
+                return;
+            }
+            m_worlds = std::move(all.worlds);
             m_ready = true;
             emit changed({});
             soon();
@@ -261,6 +304,7 @@ Shelf::Book& Shelf::book(const QString& world)
 {
     Book& out = of(world).books[m_drive->accountId()];
     out.account = m_drive->accountId();
+    out.address = m_drive->address();
     return out;
 }
 const Shelf::Book* Shelf::bookNow(const QString& world) const
@@ -274,7 +318,15 @@ const Shelf::Book* Shelf::bookNow(const QString& world) const
 
 void Shelf::write(const QString& world)
 {
-    const Book now = book(world);
+    book(world);
+    write(world, m_drive->accountId());
+}
+
+void Shelf::write(const QString& world, const QString& account)
+{
+    const Book now = of(world).books.value(account);
+    if (now.account.isEmpty())
+        return;
     // The account is part of the name, and says nothing about it.
     const QString path = m_notes + QLatin1Char('/') + world + QLatin1Char('.') + hex(QCryptographicHash::hash(now.account.toUtf8(), QCryptographicHash::Sha256).first(6)) + QStringLiteral(".shelf");
     if (now.empty())
@@ -366,6 +418,7 @@ void Shelf::put(const Job& job)
 {
     if (!m_ready || !m_drive->connected() || key(job.world).isEmpty())
         return;
+    stay(job.world);
     if (holds(job.world, job.save.mark, job.people)) {
         // Whoever came in since may ask for it from now on.
         Covered& cover = book(job.world).covers.first();
@@ -433,41 +486,145 @@ void Shelf::told(const QString& world, const QByteArray& mark)
     soon();
 }
 
-void Shelf::leave(const QString& world, qint64 when)
+// Nothing of it is needed any more, so all of it goes as soon as it can.
+void Shelf::throwAway(Book& book)
+{
+    for (Trash& old : book.trash)
+        old.after = 0;
+    for (const Pack& pack : std::as_const(book.packs))
+        book.trash.append({ pack.id, 0 });
+    for (const Covered& cover : std::as_const(book.covers))
+        book.trash.append({ cover.id, 0 });
+    if (!book.keyFile.isEmpty())
+        book.trash.append({ book.keyFile, 0 });
+    book.packs.clear();
+    book.covers.clear();
+    book.going.clear();
+    book.keyFile.clear();
+}
+
+void Shelf::leave(const QString& world, qint64 when, const About& about)
 {
     if (!m_worlds.contains(world))
         return;
     World& one = of(world);
-    if (std::exchange(one.left, true) && when > nowMs())
+    const bool now = when <= nowMs();
+    // Said again, the day it goes stays the one it was. It may be on its way back here.
+    if (std::exchange(one.left, true) && !now)
         return;
     one.job.reset();
     one.is = Is::Nothing;
-    stopGetting(world);
+    one.notBefore = 0;
     if (m_run && m_run->world == world)
         m_run.reset();
-    const QString now = m_drive->accountId();
-    if (bookNow(world)) {
-        Book& book = one.books[now];
-        for (Trash& old : book.trash)
-            old.after = std::min(old.after, when);
-        for (const Pack& pack : std::as_const(book.packs))
-            book.trash.append({ pack.id, when });
-        for (const Covered& cover : std::as_const(book.covers))
-            book.trash.append({ cover.id, when });
-        if (!book.keyFile.isEmpty())
-            book.trash.append({ book.keyFile, when });
-        book.packs.clear();
-        book.covers.clear();
-        book.going.clear();
-        book.keyFile.clear();
-        write(world);
+    stopGetting(world);
+    if (now) {
+        if (bookNow(world)) {
+            throwAway(book(world));
+            write(world);
+        }
+    } else {
+        // Whichever account it lies in: with another one connected it is still known there.
+        const QStringList accounts = one.books.keys();
+        for (const QString& account : accounts) {
+            Book& book = one.books[account];
+            book.since = nowMs();
+            book.ends = when;
+            book.sure = false;
+            book.going.clear();
+            for (Trash& old : book.trash)
+                old.after = std::min(old.after, when);
+            if (!about.name.isEmpty())
+                book.about = about;
+            write(world, account);
+        }
     }
-    if (one.books.isEmpty()) {
+    if (of(world).books.isEmpty()) {
         m_worlds.remove(world);
         m_pool.start([path = m_notes + QLatin1Char('/') + world + QStringLiteral(".key")] { QFile::remove(path); });
     }
     emit changed(world);
     soon();
+}
+
+void Shelf::stay(const QString& world)
+{
+    const auto it = m_worlds.find(world);
+    if (it == m_worlds.end() || !it->left)
+        return;
+    it->left = false;
+    const QStringList accounts = it->books.keys();
+    for (const QString& account : accounts) {
+        Book& book = it->books[account];
+        if (book.ends == 0)
+            continue;
+        book.since = book.ends = 0;
+        book.sure = false;
+        book.own.clear();
+        book.ownNumber = 0;
+        write(world, account);
+    }
+    emit changed(world);
+}
+
+QList<Shelf::Lying> Shelf::lying() const
+{
+    QList<Lying> out;
+    for (auto it = m_worlds.cbegin(); it != m_worlds.cend(); ++it) {
+        if (!it->left || it->key.isEmpty())
+            continue;
+        Lying one;
+        one.world = it.key();
+        for (const Book& book : it->books) {
+            if (book.ends == 0 || book.covers.isEmpty())
+                continue;
+            const bool newer = one.saves.isEmpty() || book.covers.constFirst().number > one.saves.constFirst().number;
+            if (newer) {
+                one.about = book.about;
+                one.address = book.address;
+            }
+            one.until = std::max(one.until, book.ends);
+            one.bytes = std::max(one.bytes, sumOf(book.packs));
+            one.connected = one.connected || (m_drive->connected() && book.account == m_drive->accountId());
+            for (const Covered& cover : book.covers)
+                one.saves.append({ cover.number, cover.mark, WorldKeep::writePlace(it->key, it.key(), cover.mark, { cover.id, cover.resource }) });
+            std::stable_sort(one.saves.begin(), one.saves.end(), [](const Lying::Save& a, const Lying::Save& b) { return a.number > b.number; });
+        }
+        if (!one.saves.isEmpty())
+            out.append(one);
+    }
+    std::sort(out.begin(), out.end(), [](const Lying& a, const Lying& b) { return a.until != b.until ? a.until < b.until : a.world < b.world; });
+    return out;
+}
+
+void Shelf::isOwn(const QString& world, const QString& folder, int number)
+{
+    const auto it = m_worlds.find(world);
+    if (it == m_worlds.end())
+        return;
+    const QStringList accounts = it->books.keys();
+    for (const QString& account : accounts) {
+        Book& book = it->books[account];
+        if (number < book.ownNumber)
+            continue;
+        book.own = folder;
+        book.ownNumber = number;
+        write(world, account);
+    }
+}
+
+QList<Shelf::Held> Shelf::held() const
+{
+    QList<Held> out;
+    for (auto it = m_worlds.cbegin(); it != m_worlds.cend(); ++it) {
+        const Book* book = bookNow(it.key());
+        if (!book || book->covers.isEmpty())
+            continue;
+        const int number = book->covers.constFirst().number;
+        out.append({ it.key(), book->about, book->ends > 0, number, book->covers.constFirst().mark, sumOf(book->packs), book->ownNumber >= number ? book->own : QString() });
+    }
+    std::sort(out.begin(), out.end(), [](const Held& a, const Held& b) { return a.world < b.world; });
+    return out;
 }
 
 void Shelf::clear(const std::function<void(bool)>& then)
@@ -476,8 +633,11 @@ void Shelf::clear(const std::function<void(bool)>& then)
     const QStringList all = m_worlds.keys();
     for (const QString& world : all) {
         // Shared worlds go on, only not from here. They are put up anew if this player wants that again.
+        const bool ended = of(world).left;
         const QByteArray had = key(world);
         leave(world, 0);
+        if (ended)
+            continue;
         setKey(world, had);
         if (m_worlds.contains(world)) {
             of(world).left = false;
@@ -521,6 +681,7 @@ Shelf::Status Shelf::status(const QString& world) const
     if (it->job) {
         out.is = it->is == Is::Nothing ? Is::Waiting : it->is;
         out.missing = it->missing;
+        out.failing = it->failures > 0 || it->is == Is::Full || it->is == Is::Refused;
     }
     if (m_run && m_run->world == world && !m_run->job.world.isEmpty()) {
         out.is = Is::Going;
@@ -570,6 +731,7 @@ void Shelf::next()
     const qint64 now = nowMs();
     qint64 wait = -1;
     QString toSweep;
+    QString toAsk;
     for (auto it = m_worlds.begin(); it != m_worlds.end(); ++it) {
         if (it->job && holds(it.key(), it->job->save.mark, it->job->people))
             it->job.reset();
@@ -588,6 +750,12 @@ void Shelf::next()
             emit changed(it.key());
             return findFolder();
         }
+        if (book && book->ends > 0 && !book->bare()) {
+            if (!book->sure || book->ends <= now)
+                toAsk = it.key();
+            else
+                wait = wait < 0 ? book->ends - now : std::min(wait, book->ends - now);
+        }
         if (book) {
             for (const Trash& one : book->trash) {
                 if (one.after <= now)
@@ -601,6 +769,11 @@ void Shelf::next()
         m_run = std::make_unique<Run>(this);
         m_run->world = toSweep;
         return sweep(toSweep);
+    }
+    if (!toAsk.isEmpty()) {
+        m_run = std::make_unique<Run>(this);
+        m_run->world = toAsk;
+        return askDay(toAsk);
     }
     if (wait >= 0)
         soon(wait + 20);
@@ -727,6 +900,8 @@ void Shelf::lookThere()
 
 void Shelf::plan()
 {
+    if (!m_run->job.name.isEmpty())
+        book(m_run->world).about.name = m_run->job.name;
     const Book now = book(m_run->world);
     struct Plan {
         QList<Going> going;
@@ -1009,6 +1184,43 @@ void Shelf::sent(const Answer& answer)
     if (what->counts)
         m_run->done += what->size - what->at;
     what->then(id);
+}
+
+// A clock that is wrong would take a world away weeks too early, so the day is Google's to say.
+void Shelf::askDay(const QString& world)
+{
+    m_drive->list(m_run->ctx, { { QStringLiteral("world"), world } }, [this, world](const Answer& answer) {
+        if (!answer.ok())
+            return failed(answer);
+        const qint64 said = answer.at > 0 ? answer.at : nowMs();
+        Book& now = book(world);
+        // It goes on after all, since this was asked.
+        if (now.ends == 0)
+            return finish(Is::Nothing, 0);
+        if (!now.sure) {
+            qint64 newest = 0;
+            for (const auto& value : answer.json.value(QStringLiteral("files")).toArray()) {
+                const QDateTime made = QDateTime::fromString(value.toObject().value(QStringLiteral("createdTime")).toString(), Qt::ISODateWithMs);
+                if (made.isValid())
+                    newest = std::max(newest, made.toMSecsSinceEpoch());
+            }
+            // It can't have ended before the last evening went up, nor later than now. Then the days are counted from now.
+            if (now.since > said + kHour || now.since + kHour < newest) {
+                now.ends = said + (now.ends - now.since);
+                now.since = said;
+            }
+            now.sure = true;
+            write(world);
+        }
+        if (now.ends > said)
+            return finish(Is::Nothing, now.ends <= nowMs() ? 6 * kHour : 0);
+        // On its way back to this PC right now, it isn't pulled away underneath.
+        if (getting(world))
+            return finish(Is::Nothing, kHour / 6);
+        throwAway(now);
+        write(world);
+        sweep(world);
+    });
 }
 
 void Shelf::sweep(const QString& world)

@@ -33,6 +33,8 @@ namespace PortalAccount {
 // - What is written down here before anything goes up says what goes up, so a cut costs one part and not the evening.
 // - A file is deleted only by the PC that put it there, and only when no save this PC offers needs it any more. Another
 //   PC of the same player, or somebody else on the same Google account, has files of its own.
+// - What lies there of a world that ended stays whole until its day, with all that is needed to put it together again.
+//   Fetching it needs no sign-in, so it also works after the Drive was disconnected. Deleting it does.
 class Shelf : public QObject {
     Q_OBJECT
 
@@ -74,8 +76,47 @@ class Shelf : public QObject {
     bool covers(const QString& world, const QByteArray& mark) const;
     // The service has the place, so what came before isn't needed any more.
     void told(const QString& world, const QByteArray& mark);
-    // This player isn't in the world any more, or it ended: what lies there goes at that time.
-    void leave(const QString& world, qint64 when);
+    // What is known of a world that nobody can be asked about later.
+    struct About {
+        QString name;
+        QJsonObject game;
+        QString instance;
+    };
+    // This player isn't in the world any more, or it ended: what lies there goes at that time. Until then it stays whole.
+    // With a time that has passed it goes now, from the account that is connected.
+    void leave(const QString& world, qint64 when, const About& about = {});
+    // They are in it after all, so none of it goes.
+    void stay(const QString& world);
+    // What still lies in a Google Drive of a world that ended, with what it takes to get it back.
+    struct Lying {
+        struct Save {
+            int number = 0;
+            QByteArray mark;
+            QString place;
+            bool operator==(const Save& other) const = default;
+        };
+        QString world;
+        About about;
+        qint64 until = 0;
+        qint64 bytes = 0;
+        QString address;         // of the Google account it lies in
+        bool connected = false;  // that one is connected, so it can be deleted now
+        QList<Save> saves;       // the newest first
+    };
+    QList<Lying> lying() const;
+    // A save of this world is one of the player's own worlds now, in this folder.
+    void isOwn(const QString& world, const QString& folder, int number);
+    // Everything whole that lies in the connected account from this PC, for whoever is about to delete it.
+    struct Held {
+        QString world;
+        About about;
+        bool ended = false;
+        int number = 0;  // of the newest there
+        QByteArray mark;
+        qint64 bytes = 0;
+        QString own;     // the world of the player's own that was made from it, or from a later one
+    };
+    QList<Held> held() const;
     // Everything of this PC's, now. `then` hears whether all of it is gone.
     void clear(const std::function<void(bool)>& then);
     // Try again now, whatever it was waiting for.
@@ -87,6 +128,7 @@ class Shelf : public QObject {
         double progress = -1;
         qint64 secondsLeft = -1;
         qint64 missing = 0;  // when full: how much room would do
+        bool failing = false;  // it was tried, and something was in the way
         bool operator==(const Status& other) const = default;
     };
     Status status(const QString& world) const;
@@ -147,6 +189,16 @@ class Shelf : public QObject {
     // What this PC has in one Google account of one world. Written down before each step.
     struct Book {
         QString account;
+        QString address;
+        About about;
+        // Of a world that ended: since when, and when it goes. 0 while it goes on. `sure`: Google was asked for the time, as
+        // the clock of a PC can be wrong.
+        qint64 since = 0;
+        qint64 ends = 0;
+        bool sure = false;
+        // The world of the player's own that was made from this save.
+        QString own;
+        int ownNumber = 0;
         QList<WorldKeep::Pack> packs;  // the newest first
         QList<Going> going;
         QList<Covered> covers;         // the newest first
@@ -154,6 +206,7 @@ class Shelf : public QObject {
         QString keyFile;
         QJsonObject json() const;
         static Book read(const QJsonObject& json);
+        bool bare() const { return packs.isEmpty() && covers.isEmpty() && keyFile.isEmpty(); }
         bool empty() const { return packs.isEmpty() && going.isEmpty() && covers.isEmpty() && trash.isEmpty() && keyFile.isEmpty(); }
     };
     struct World {
@@ -223,7 +276,11 @@ class Shelf : public QObject {
     World& of(const QString& world) { return m_worlds[world]; }
     Book& book(const QString& world);
     const Book* bookNow(const QString& world) const;
+    void load(int round);
     void write(const QString& world);
+    void write(const QString& world, const QString& account);
+    static void throwAway(Book& book);
+    void askDay(const QString& world);
     void next();
     void soon(qint64 wait = 0);
     void finish(Is is, qint64 again, qint64 missing = 0);
@@ -252,6 +309,7 @@ class Shelf : public QObject {
     QString m_device;
     bool m_ready = false;
     int m_round = 0;
+    int m_loads = 0;
     int m_getRound = 0;
     bool m_gently = false;
     QHash<QString, World> m_worlds;
