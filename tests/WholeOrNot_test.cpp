@@ -10,6 +10,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 #include "FileSystem.h"
 #include "GZip.h"
@@ -73,6 +74,27 @@ class WholeOrNotTest : public QObject {
     {
         const auto zips = WorldBackup::listBackups(m_root, "Home!");
         return zips.isEmpty() ? QString() : zips.first().absoluteFilePath();
+    }
+
+    QStringList names() const
+    {
+        QStringList out;
+        for (const QFileInfo& zip : WorldBackup::listBackups(m_root, "Home!"))
+            out.append(zip.fileName());
+        return out;
+    }
+
+    // Three backups from three starts, and the world as it is in the last one.
+    bool threeStates() const
+    {
+        for (int i = 0; i < 3; i++) {
+            put(m_saves + "/Home!/level.dat", noise(500 + i, 40 + i));
+            QTest::qSleep(20);
+            if (WorldBackup::backupChangedWorlds(m_root, m_saves, 3).backedUp != 1)
+                return false;
+            QTest::qSleep(20);
+        }
+        return names().size() == 3;
     }
 
    private slots:
@@ -215,17 +237,114 @@ class WholeOrNotTest : public QObject {
         QVERIFY(putOld(world + "/empty", QByteArray()));
         QVERIFY(!kept());
         QVERIFY(kept());
-        // Without the notes, or with ones that are no use, one backup more is made and written down.
-        for (const char* broken : { "", "{", "[]" }) {
-            put(notes, broken);
-            QVERIFY(!kept());
-            QVERIFY(kept());
-        }
-        QVERIFY(QFile::remove(notes));
+        // Two files of the same size change places: the number, the size and the newest date stay as they are.
+        const auto dated = [&world](const char* name, int years) {
+            QFile file(world + "/region/" + name);
+            return file.open(QIODevice::ReadWrite) && file.setFileTime(QDateTime(QDate(2020 + years, 7, 1), QTime(12, 0)), QFileDevice::FileModificationTime);
+        };
+        put(world + "/region/r.0.1.mca", noise(9001, 7));
+        QVERIFY(dated("r.0.0.mca", 1) && dated("r.0.1.mca", 2));
         QVERIFY(!kept());
         QVERIFY(kept());
+        QVERIFY(dated("r.0.0.mca", 2) && dated("r.0.1.mca", 1));
+        QVERIFY(!kept());
+        QVERIFY(kept());
+        // Without the notes, or with ones that are no use, the zip says it itself.
+        for (const char* broken : { "", "{", "[]" }) {
+            put(notes, broken);
+            QVERIFY(kept());
+        }
         put(onlyBackup(), "cut off");
         QVERIFY(!kept());
+    }
+
+    // Backups from before there were notes: an update of Portal makes no copy of the same world, which would push out the
+    // oldest one.
+    void oldBackupsWithoutNotesAllStay()
+    {
+        const QString notes = WorldBackup::backupsRoot(m_root) + "/Home!/contents.json";
+        QVERIFY(threeStates());
+        const QStringList before = names();
+        QCOMPARE(before.size(), 3);
+        QVERIFY(QFile::remove(notes));
+        const auto start = WorldBackup::backupChangedWorlds(m_root, m_saves, 3);
+        QCOMPARE(start.backedUp, 0);
+        QCOMPARE(start.skipped, 1);
+        QCOMPARE(names(), before);
+        QVERIFY(QFile::exists(notes));
+        // Played on: now one is made, and the oldest makes room as always.
+        QTest::qSleep(20);
+        put(m_saves + "/Home!/level.dat", noise(600, 50));
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 3).backedUp, 1);
+        QCOMPARE(names().size(), 3);
+        QVERIFY(!names().contains(before.last()));
+    }
+
+    void notesThatCannotBeWrittenCostNoBackup()
+    {
+        QVERIFY(threeStates());
+        const QStringList before = names();
+        const QString notes = WorldBackup::backupsRoot(m_root) + "/Home!/contents.json";
+        QVERIFY(QFile::remove(notes));
+        // No file can take the place of a folder with something in it.
+        put(notes + "/in the way", "x");
+        for (int start = 0; start < 4; start++) {
+            QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 3).skipped, 1);
+            QCOMPARE(names(), before);
+        }
+    }
+
+    // The newest one is damaged, so nobody knows whether the world is in it. One more is made, and none goes for it.
+    void nothingIsClearedAwayForACopyNobodyIsSureOf()
+    {
+        QVERIFY(threeStates());
+        const QStringList before = names();
+        const QString newest = onlyBackup();
+        const QDateTime when = QFileInfo(newest).lastModified();
+        put(newest, "cut off");
+        {
+            QFile file(newest);
+            QVERIFY(file.open(QIODevice::ReadWrite) && file.setFileTime(when, QFileDevice::FileModificationTime));
+        }
+        QTest::qSleep(20);
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 3).backedUp, 1);
+        QCOMPARE(names().size(), 4);
+        for (const QString& one : before)
+            QVERIFY(names().contains(one));
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 3).skipped, 1);
+    }
+
+    // A zip has the local time in it too, which is another one in summer.
+    void summerAndWinterAreTheSameInAZip()
+    {
+        const auto dated = [this](const char* name, int month) {
+            QFile file(m_saves + "/Home!/" + name);
+            return file.open(QIODevice::ReadWrite) && file.setFileTime(QDateTime(QDate(2025, month, 3), QTime(4, 5, 7, 891), QTimeZone::utc()), QFileDevice::FileModificationTime);
+        };
+        QVERIFY(dated("level.dat", 1) && dated("region/r.0.0.mca", 7) && dated("region/r.0.1.mca", 11));
+        QTest::qSleep(20);
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", 3, &error));
+        QVERIFY(QFile::remove(WorldBackup::backupsRoot(m_root) + "/Home!/contents.json"));
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 3).skipped, 1);
+    }
+
+    // The clock was wrong once. That backup is not the newest for years, and does not push out the new ones either.
+    void aBackupFromLaterIsNotTheNewest()
+    {
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", 1, &error));
+        const QString later = onlyBackup();
+        {
+            QFile file(later);
+            QVERIFY(file.open(QIODevice::ReadWrite) && file.setFileTime(QDateTime::currentDateTime().addYears(5), QFileDevice::FileModificationTime));
+        }
+        QTest::qSleep(20);
+        put(m_saves + "/Home!/level.dat", noise(700, 60));
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 1).backedUp, 1);
+        QCOMPARE(names().size(), 2);
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 1).skipped, 1);
+        QVERIFY(WorldBackup::newestWhole(m_root, "Home!") != later);
     }
 
     // Only a data pack changed: level.dat does not say so, and the promised copy was not made.
@@ -281,12 +400,14 @@ class WholeOrNotTest : public QObject {
     void backupsWithAReasonAreNotCleared()
     {
         QString error;
-        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error, "manual"));
+        for (const char* reason : { "manual", "deleted", "restore", "update", "datapack" })
+            QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error, reason));
         for (int i = 0; i < 4; i++)
             QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", 2, &error));
         const auto zips = WorldBackup::listBackups(m_root, "Home!");
-        QCOMPARE(zips.size(), 3);
-        QCOMPARE(std::count_if(zips.begin(), zips.end(), [](const QFileInfo& zip) { return zip.fileName().endsWith("-manual.zip"); }), 1);
+        QCOMPARE(zips.size(), 7);
+        for (const char* reason : { "-manual.zip", "-deleted.zip", "-restore.zip", "-update.zip", "-datapack.zip" })
+            QCOMPARE(std::count_if(zips.begin(), zips.end(), [reason](const QFileInfo& zip) { return zip.fileName().endsWith(QLatin1String(reason)); }), 1);
     }
 
     // Portal was closed by force while it wrote one: gigabytes nobody would ever see again.

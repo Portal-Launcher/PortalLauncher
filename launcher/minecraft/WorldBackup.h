@@ -5,8 +5,10 @@
  *  Zips worlds into <instance root>/backups/worlds/<world folder>/<timestamp>.zip.
  *  Each zip contains the world under its own folder name, so it is also a
  *  normal importable world zip. contents.json beside the zips says what each
- *  holds: the newest date, the number of files and their size. Backups are skipped
- *  when the newest one holds the world as it is, and pruned to a per-world keep count.
+ *  holds: the number of files, their size, and a sum over their names, sizes and
+ *  dates; where it says nothing, the list in the zip is read. Backups are skipped
+ *  when the newest one holds the world as it is, and pruned to a per-world keep
+ *  count. Nothing is pruned for a copy that may be of the same world again.
  */
 #pragma once
 
