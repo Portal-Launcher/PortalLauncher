@@ -6538,7 +6538,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Comparing the two versions</source>
-        <translation>Walang laman</translation>
+        <translation>Ikinukumpara ang dalawang bersyon</translation>
     </message>
     <message>
         <source>The pack does not list what changed between these versions</source>
@@ -6546,7 +6546,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Nothing here</source>
-        <translation>Wala rito</translation>
+        <translation>Walang laman</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -12424,11 +12424,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Packs you share</source>
-        <translation>Mga shared ninyong pack</translation>
+        <translation>Mga shared na pack ninyo</translation>
     </message>
     <message>
         <source>None yet</source>
-        <translation>Mga shared na pack ninyo</translation>
+        <translation>Wala pa</translation>
     </message>
     <message>
         <source>Invite them to one of yours</source>
@@ -21774,7 +21774,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>None yet</source>
-        <translation>Mga shared na pack ninyo</translation>
+        <translation>Wala pa</translation>
     </message>
     <message numerus="yes">
         <source>%Ln kept, last %1</source>
@@ -54436,7 +54436,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Nothing here</source>
-        <translation>Wala rito</translation>
+        <translation>Walang laman</translation>
     </message>
     <message>
         <source>Reading mods and checking them against Modrinth</source>
@@ -58853,7 +58853,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Strafe Left</source>
-        <translation>Mag-strafe pakaliwa</translation>
+        <translation>Kumaliwa</translation>
     </message>
     <message>
         <source>Walk Backwards</source>
@@ -58861,7 +58861,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Strafe Right</source>
-        <translation>Mag-strafe pakanan</translation>
+        <translation>Kumanan</translation>
     </message>
     <message>
         <source>Jump</source>
