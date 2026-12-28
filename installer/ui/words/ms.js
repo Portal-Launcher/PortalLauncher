@@ -39,7 +39,7 @@
   folderFree: (free, need) => (need ? `${free} kosong · Portal perlukan ${need}` : `${free} kosong`),
   folderChecking: "Menyemak ruang di situ",
   autoUpdate: "Kemas kini secara automatik",
-  autoUpdateOn: "Versi baharu dipasang sendiri apabila anda menutup Portal.",
+  autoUpdateOn: "Versi baharu dipasang secara automatik apabila anda menutup Portal.",
   autoUpdatePinned: (v) => `Dijeda selagi anda kekal pada ${v}.`,
   shortcuts: "Pintasan",
   desktop: "Desktop",
@@ -48,7 +48,7 @@
   startMenu: "Menu Mula",
   launchAfter: "Buka Portal selepas siap",
   statistics: "Statistik permainan",
-  statisticsOn: "Disimpan dalam akaun Portal anda: bila anda bermain dan apa yang dimainkan, bukan sembang, seed atau nama dunia.",
+  statisticsOn: "Disimpan dalam akaun Portal anda: bila anda bermain dan apa yang dimainkan, bukan chat, seed atau nama dunia.",
   statisticsOff: "Dimatikan sejak awal. Anda boleh menghidupkannya kemudian dalam Tetapan.",
 
   // versions
@@ -101,10 +101,10 @@
   filesLeftWord: (n, total) => `lagi daripada ${N(total)} ${P(total, { other: "fail" })}`,
   // the quiet line under the work, until there's something to say
   untouched: {
-    install: "Fail dan apl anda yang lain tidak disentuh.",
-    update: "Dunia, instance dan akaun anda tidak disentuh.",
-    version: "Dunia, instance dan akaun anda tidak disentuh.",
-    repair: "Dunia, instance dan akaun anda tidak disentuh.",
+    install: "Fail dan apl anda yang lain tidak diusik.",
+    update: "Dunia, instance dan akaun anda tidak diusik.",
+    version: "Dunia, instance dan akaun anda tidak diusik.",
+    repair: "Dunia, instance dan akaun anda tidak diusik.",
     uninstall: "Dunia dan instance anda kekal dalam folder data anda.",
   },
   leftPct: (n) => `${n}% lagi`,
@@ -180,7 +180,7 @@
   // up to date
   currentEyebrow: (v) => `Portal ${v}`,
   currentTitle: "Sudah\nterkini.",
-  currentLead: (auto) => `Anda ada Portal yang terbaharu. ${auto ? "Versi baharu dipasang sendiri." : "Portal akan memberitahu anda apabila ada yang baharu."}`,
+  currentLead: (auto) => `Anda ada Portal yang terbaharu. ${auto ? "Versi baharu dipasang secara automatik." : "Portal akan memberitahu anda apabila ada yang baharu."}`,
   checking: "Menyemak kemas kini",
 
   // modify
@@ -206,18 +206,18 @@
 
   // errors
   offline: {
-    title: "Anda di luar talian",
+    title: "Anda luar talian",
     lead: "Portal tidak dapat mencapai internet. Tiada apa-apa yang berubah pada PC ini.",
   },
   retryIn: (s) => `Mencuba lagi dalam ${s} ${P(s, { other: "saat" })}`,
   tries: (n) => `${n} ${P(n, { other: "cubaan" })}`,
   retryNow: "Mencuba lagi",
   space: {
-    eyebrow: (drive) => `Pemacu ${drive}`,
+    eyebrow: (drive) => `Cakera ${drive}`,
     title: "Ruang tidak cukup",
     free: (n) => `${n} kosong`,
     need: (n) => `${n} diperlukan`,
-    lead: (drive) => `Ruang pada pemacu ${drive} tidak cukup untuk Portal. Kosongkan sedikit ruang, atau pilih folder lain.`,
+    lead: (drive) => `Ruang pada cakera ${drive} tidak cukup untuk Portal. Kosongkan sedikit ruang, atau pilih folder lain.`,
     other: "Pilih folder lain",
   },
   running: {
@@ -230,7 +230,7 @@
     closed: "Portal sudah ditutup. Meneruskan.",
   },
   failed: {
-    title: "Itu tidak menjadi",
+    title: "Tidak berjaya",
     still: (v) => (v ? `Tiada apa-apa yang berubah pada PC ini. Portal ${v} masih berfungsi.` : "Tiada apa-apa yang berubah pada PC ini."),
     checksum: "Satu fail asyik rosak semasa dimuat turun, jadi fail itu tidak digunakan.",
     server: "Senarai versi tidak dapat dicapai di GitHub atau portallauncher.com.",
@@ -247,7 +247,7 @@
         "loading your instances": "memuatkan instance anda",
         "loading your accounts": "memuatkan akaun anda",
         "loading its translations": "memuatkan terjemahannya",
-        "looking for Java and the game's libraries": "mencari Java dan pustaka permainan",
+        "looking for Java and the game's libraries": "mencari Java dan pustaka kod permainan",
         "connecting to Discord": "menyambung ke Discord",
         "starting friends and play statistics": "memulakan rakan dan statistik permainan",
         "opening its window": "membuka tetingkapnya",

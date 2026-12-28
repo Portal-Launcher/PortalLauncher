@@ -48,7 +48,7 @@
   startMenu: "Start menu",
   launchAfter: "Buksan ang Portal pagkatapos",
   statistics: "Mga play statistic",
-  statisticsOn: "Naka-save sa Portal account mo: kung kailan at ano ang nilalaro mo, hindi kailanman ang chat, seed, o pangalan ng world.",
+  statisticsOn: "Naka-save sa Portal account mo: kung kailan at ano ang nilalaro mo, hindi kailanman ang chat, seed o pangalan ng world.",
   statisticsOff: "Naka-off mula sa simula. Puwede mo itong i-on sa Mga Setting mamaya.",
 
   // versions
@@ -102,9 +102,9 @@
   // the quiet line under the work, until there's something to say
   untouched: {
     install: "Hindi gagalawin ang iba mong file at app.",
-    update: "Hindi gagalawin ang mga world, instance, at account mo.",
-    version: "Hindi gagalawin ang mga world, instance, at account mo.",
-    repair: "Hindi gagalawin ang mga world, instance, at account mo.",
+    update: "Hindi gagalawin ang mga world, instance at account mo.",
+    version: "Hindi gagalawin ang mga world, instance at account mo.",
+    repair: "Hindi gagalawin ang mga world, instance at account mo.",
     uninstall: "Mananatili sa data folder mo ang mga world at instance mo.",
   },
   leftPct: (n) => `${n}% pa`,
@@ -118,7 +118,7 @@
   planNothing: (keep) => `Updated na ang lahat ng ${N(keep)} file`,
   planRepair: "Mga sirang file lang ang kukunin ulit",
   planRepaired: (n, keep) => (n ? `${N(n)} sirang file ang kinuha ulit, ${N(keep)} ang maayos` : `Maayos ang lahat ng ${N(keep)} file`),
-  planRemove: "Mga shortcut, file, at ang entry sa Settings",
+  planRemove: "Mga shortcut, file at ang entry sa Settings",
   slow: {
     head: "Mabagal ang koneksyon",
     body: "Hayaan lang itong tumakbo. Kung ititigil mo, hindi mawawala ang mga natapos na.",
@@ -198,7 +198,7 @@
   removeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
   removeTitle: "Alisin ang Portal?",
   removeLead: (v) => `Aalisin nito ang Portal ${v} sa PC na ito, pati ang mga shortcut at ang entry nito sa Settings.`,
-  removeKeep: { head: "Mananatili ang mga world, instance, at setting mo", body: "Nasa data folder mo ang mga ito, handa kung babalik ka." },
+  removeKeep: { head: "Mananatili ang mga world, instance at setting mo", body: "Nasa data folder mo ang mga ito, handa kung babalik ka." },
   holdRemove: "Pindutin nang matagal para alisin",
   holdHelp: "Pindutin nang isang segundo para alisin ang Portal.",
   holdAgain: "Alisin na",
@@ -246,13 +246,13 @@
         "setting up its network": "inihahanda ang network nito",
         "loading your instances": "nilo-load ang mga instance mo",
         "loading your accounts": "nilo-load ang mga account mo",
-        "loading its translations": "nilo-load ang mga translation nito",
+        "loading its translations": "nilo-load ang mga salin nito",
         "looking for Java and the game's libraries": "hinahanap ang Java at ang mga library ng laro",
         "connecting to Discord": "kumokonekta sa Discord",
         "starting friends and play statistics": "sinisimulan ang mga kaibigan at play statistic",
         "reading the play time record": "binabasa ang tala ng oras ng paglalaro",
         "opening its window": "binubuksan ang window nito",
-        "drawing its window": "iginuguhit ang window nito",
+        "drawing its window": "inilalabas ang window nito",
       })[d] || "";
     return {
       eyebrow: (v) => (v ? `Portal ${v}` : "Portal"),

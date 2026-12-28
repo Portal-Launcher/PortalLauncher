@@ -21,7 +21,7 @@
     </message>
     <message>
         <source>Note: you probably want to change or clear the Base URL after changing the paste service type.</source>
-        <translation>Paalala: kapag pinalitan mo ang uri ng paste service, malamang na kailangan mo ring palitan o burahin ang Base URL.</translation>
+        <translation>Paalala: kapag pinalitan mo ang uri ng paste service, malamang na kailangan mo ring palitan o i-clear ang Base URL.</translation>
     </message>
     <message>
         <source>Meta&amp;data Server</source>
@@ -120,7 +120,7 @@
     </message>
     <message>
         <source>Deleting existing files...</source>
-        <translation>Dine-delete ang mga lumang file...</translation>
+        <translation>Dine-delete ang mga lumang file…</translation>
     </message>
     <message>
         <source>Unknown mod type: %1</source>
@@ -144,7 +144,7 @@
     </message>
     <message>
         <source>Downloading configs...</source>
-        <translation>Dina-download ang mga config...</translation>
+        <translation>Dina-download ang mga config…</translation>
     </message>
     <message>
         <source>Config download</source>
@@ -152,7 +152,7 @@
     </message>
     <message>
         <source>Extracting configs...</source>
-        <translation>Ine-extract ang mga config...</translation>
+        <translation>Ine-extract ang mga config…</translation>
     </message>
     <message>
         <source>Failed to extract configs: %1</source>
@@ -160,11 +160,11 @@
     </message>
     <message>
         <source>Selecting optional mods...</source>
-        <translation>Pinipili ang mga opsyonal na mod...</translation>
+        <translation>Pinipili ang mga opsyonal na mod…</translation>
     </message>
     <message>
         <source>Downloading mods...</source>
-        <translation>Dina-download ang mga mod...</translation>
+        <translation>Dina-download ang mga mod…</translation>
     </message>
     <message>
         <source>Mod download</source>
@@ -196,7 +196,7 @@
     </message>
     <message>
         <source>Extracting mods...</source>
-        <translation>Ine-extract ang mga mod...</translation>
+        <translation>Ine-extract ang mga mod…</translation>
     </message>
     <message>
         <source>Failed to copy %1 to %2. Check the launcher logs for details.</source>
@@ -220,7 +220,7 @@
     </message>
     <message>
         <source>Loading mod loader metadata...</source>
-        <translation>Nilo-load ang metadata ng mod loader...</translation>
+        <translation>Nilo-load ang metadata ng mod loader…</translation>
     </message>
     <message>
         <source>Failed to find version for %1 loader: %2</source>
@@ -298,7 +298,7 @@
     <name>AccountList</name>
     <message>
         <source>Your accounts are safe in it, and Portal keeps trying. Until it opens, a new sign-in lasts only while Portal is open. Another program may be using it, or your PC does not let Portal read it.</source>
-        <translation>Ligtas doon ang mga account mo, at patuloy na sumusubok ang Portal. Hangga&apos;t hindi ito nabubuksan, tatagal lang ang bagong sign-in habang bukas ang Portal. Baka ginagamit ito ng ibang program, o hindi pinapayagan ng PC mo na basahin ito ng Portal.</translation>
+        <translation>Ligtas doon ang mga account mo, at patuloy na sumusubok ang Portal. Hangga’t hindi ito nabubuksan, tatagal lang ang bagong sign-in habang bukas ang Portal. Baka ginagamit ito ng ibang program, o hindi pinapayagan ng PC mo na basahin ito ng Portal.</translation>
     </message>
     <message>
         <source>MSA</source>
@@ -364,11 +364,11 @@
     </message>
     <message>
         <source>&amp;Manage Skins</source>
-        <translation>Ayusin ang mga &amp;skin</translation>
+        <translation>I-manage ang mga &amp;skin</translation>
     </message>
     <message>
         <source>Manage Skins</source>
-        <translation>Ayusin ang mga skin</translation>
+        <translation>I-manage ang mga skin</translation>
     </message>
     <message>
         <source>&amp;Add Microsoft</source>
@@ -392,17 +392,17 @@
     </message>
     <message>
         <source>Move &amp;Up</source>
-        <translation>Ilipat &amp;pataas</translation>
+        <translation>I&amp;taas</translation>
     </message>
     <message>
         <source>Move &amp;Down</source>
-        <translation>Ilipat pa&amp;baba</translation>
+        <translation>I&amp;baba</translation>
     </message>
     <message>
         <source>Welcome!
 If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to link your Microsoft account.</source>
         <translation>Welcome sa launcher.
-Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Microsoft account mo.</translation>
+Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para i-connect ang Microsoft account mo.</translation>
     </message>
     <message>
         <source>No Microsoft Authentication client ID was set.</source>
@@ -434,7 +434,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>Accounts</source>
-        <translation>Mga Account</translation>
+        <translation>Mga account</translation>
     </message>
 </context>
 <context>
@@ -505,26 +505,26 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>Installs, copies, exports and games show up here.</source>
-        <translation>Dito makikita ang mga ini-install, kinokopya, ine-export, at nilalaro.</translation>
+        <translation>Dito makikita ang mga ini-install, kinokopya, ine-export at nilalaro.</translation>
     </message>
 </context>
 <context>
     <name>AddFriendForm</name>
     <message>
         <source>Minecraft names only use letters, numbers and _.</source>
-        <translation>Mga letra, numero, at _ lang ang puwede sa pangalan sa Minecraft.</translation>
+        <translation>Mga letra, numero at _ lang ang puwede sa Minecraft username.</translation>
     </message>
     <message>
         <source>Minecraft names are 16 characters or shorter.</source>
-        <translation>Hanggang 16 na character lang ang pangalan sa Minecraft.</translation>
+        <translation>Hanggang 16 na character lang ang Minecraft username.</translation>
     </message>
     <message>
         <source>Modrinth usernames only use letters, numbers, - and _.</source>
-        <translation>Mga letra, numero, -, at _ lang ang puwede sa username sa Modrinth.</translation>
+        <translation>Mga letra, numero, - at _ lang ang puwede sa Modrinth username.</translation>
     </message>
     <message>
         <source>Modrinth usernames are 39 characters or shorter.</source>
-        <translation>Hanggang 39 na character lang ang username sa Modrinth.</translation>
+        <translation>Hanggang 39 na character lang ang Modrinth username.</translation>
     </message>
     <message>
         <source>Request sent to %1. If they do not use Portal yet, it waits for them.</source>
@@ -576,11 +576,11 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>Minecraft name</source>
-        <translation>Pangalan sa Minecraft</translation>
+        <translation>Minecraft username</translation>
     </message>
     <message>
         <source>Modrinth username</source>
-        <translation>Username sa Modrinth</translation>
+        <translation>Modrinth username</translation>
     </message>
     <message>
         <source>Send request</source>
@@ -603,7 +603,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>They get a request in Portal. If they do not use Portal yet, it waits for them under their Minecraft name.</source>
-        <translation>Makakatanggap siya ng request sa Portal. Kung hindi pa siya gumagamit nito, maghihintay ang request sa pangalan niya sa Minecraft.</translation>
+        <translation>Makakatanggap siya ng request sa Portal. Kung hindi pa siya gumagamit nito, maghihintay ang request sa Minecraft username niya.</translation>
     </message>
     <message>
         <source>They get a friend request on Modrinth. It works whether they use Portal or the Modrinth App.</source>
@@ -641,7 +641,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>Type a Minecraft name to fetch the skin that player is wearing right now.</source>
-        <translation>Mag-type ng pangalan sa Minecraft para makuha ang skin na suot ng player ngayon.</translation>
+        <translation>Mag-type ng Minecraft username para makuha ang skin na suot ng player ngayon.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -661,7 +661,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>Minecraft names are 3 to 16 letters, digits or underscores.</source>
-        <translation>3 hanggang 16 na letra, numero, o underscore ang pangalan sa Minecraft.</translation>
+        <translation>3 hanggang 16 na letra, numero o underscore ang Minecraft username.</translation>
     </message>
     <message>
         <source>The skin shows up here before anything is saved.</source>
@@ -697,7 +697,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>Check your connection, then press Find player again.</source>
-        <translation>Tingnan ang koneksyon mo, tapos pindutin ulit ang Hanapin ang player.</translation>
+        <translation>Tingnan ang koneksyon mo, tapos pindutin ulit ang “Hanapin ang player”.</translation>
     </message>
 </context>
 <context>
@@ -711,7 +711,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     <name>AnonymizeLogTask</name>
     <message>
         <source>Taking names, sign-ins and addresses out of the log</source>
-        <translation>Inaalis sa log ang mga pangalan, sign-in, at address</translation>
+        <translation>Inaalis sa log ang mga pangalan, sign-in at address</translation>
     </message>
 </context>
 <context>
@@ -894,7 +894,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>[INFO] A harmless message...</source>
-        <translation>[INFO] Isang karaniwang mensahe...</translation>
+        <translation>[INFO] Isang karaniwang message…</translation>
     </message>
     <message>
         <source>[WARN] A not so spooky warning.</source>
@@ -902,7 +902,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>[DEBUG] A secret debugging message...</source>
-        <translation>[DEBUG] Isang lihim na debug message...</translation>
+        <translation>[DEBUG] Isang lihim na debug message…</translation>
     </message>
     <message>
         <source>[FATAL] A terrifying fatal error!</source>
@@ -929,7 +929,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>The old file is kept next to the new one.</source>
-        <translation>Nakatago ang lumang file sa tabi ng bago.</translation>
+        <translation>Naka-save ang lumang file sa tabi ng bago.</translation>
     </message>
     <message>
         <source>Close</source>
@@ -949,11 +949,11 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para ikonekta ang Mic
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again.</source>
-        <translation>Kapag sabay na bukas ang dalawa, puwedeng mapatungan ang mga setting, account, at instance ng isa&apos;t isa. Isara ang isa, tapos subukan ulit.</translation>
+        <translation>Kapag sabay na bukas ang dalawa, puwedeng mapatungan ang mga setting, account at instance ng isa’t isa. Isara ang isa, tapos subukan ulit.</translation>
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation>Kapag sabay na bukas ang dalawa, puwedeng mapatungan ang mga setting, account, at instance ng isa&apos;t isa. Isara ang isa, tapos subukan ulit. Kung pinatay ang PC na iyon habang bukas pa ito, buksan mo na lang.</translation>
+        <translation>Kapag sabay na bukas ang dalawa, puwedeng mapatungan ang mga setting, account at instance ng isa’t isa. Isara ang isa, tapos subukan ulit. Kung pinatay ang PC na iyon habang bukas pa ito, buksan mo na lang.</translation>
     </message>
     <message>
         <source>Open anyway</source>
@@ -999,7 +999,7 @@ Tingnan ang log ng launcher updater sa:
 %7
 para sa mga detalye ng huling pag-update.
 
-Para i-delete ang lock na ito at magpatuloy, piliin ang “Balewalain” sa ibaba.</translation>
+Para i-delete ang lock na ito at magpatuloy, piliin ang “Ignore” sa ibaba.</translation>
     </message>
     <message>
         <source>Update In Progress</source>
@@ -1194,7 +1194,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <name>AssetUpdateTask</name>
     <message>
         <source>Updating assets index...</source>
-        <translation>Ina-update ang index ng assets...</translation>
+        <translation>Ina-update ang index ng assets…</translation>
     </message>
     <message>
         <source>Asset index for %1</source>
@@ -1202,7 +1202,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Checking the sounds and languages...</source>
-        <translation>Tinitingnan ang mga tunog at wika...</translation>
+        <translation>Tinitingnan ang mga tunog at wika…</translation>
     </message>
     <message>
         <source>Failed to read the assets index!</source>
@@ -1218,7 +1218,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Getting the asset files from %1...</source>
-        <translation>Kinukuha ang mga asset file mula sa %1...</translation>
+        <translation>Kinukuha ang mga asset file mula sa %1…</translation>
     </message>
     <message>
         <source>Failed to download the assets index:
@@ -1237,15 +1237,15 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <name>Atl::FilterModel</name>
     <message>
         <source>Sort by Popularity</source>
-        <translation>Ayon sa popularidad</translation>
+        <translation>Ayusin ayon sa popularidad</translation>
     </message>
     <message>
         <source>Sort by Name</source>
-        <translation>Ayon sa pangalan</translation>
+        <translation>Ayusin ayon sa pangalan</translation>
     </message>
     <message>
         <source>Sort by Game Version</source>
-        <translation>Ayon sa bersyon ng laro</translation>
+        <translation>Ayusin ayon sa bersyon ng laro</translation>
     </message>
 </context>
 <context>
@@ -1268,7 +1268,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Clear All</source>
-        <translation>Alisin lahat ng napili</translation>
+        <translation>I-clear lahat</translation>
     </message>
     <message>
         <source>Select a share code</source>
@@ -1302,7 +1302,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>Maghanap at mag-filter...</translation>
+        <translation>Maghanap at mag-filter…</translation>
     </message>
     <message>
         <source>Version selected:</source>
@@ -1321,11 +1321,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Waiting...</source>
-        <translation>Naghihintay...</translation>
+        <translation>Naghihintay…</translation>
     </message>
     <message>
         <source>Preparing to log in...</source>
-        <translation>Naghahandang mag-sign in...</translation>
+        <translation>Naghahandang mag-sign in…</translation>
     </message>
     <message>
         <source>Authentication task succeeded.</source>
@@ -1428,15 +1428,15 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC, and downloading it failed: %2. Press Play to try again.</source>
-        <translation>Kailangan ng larong ito ang Java %1. Wala nito sa PC na ito, at hindi ito ma-download: %2. Pindutin ang Maglaro para subukan ulit.</translation>
+        <translation>Kailangan ng larong ito ang Java %1. Wala nito sa PC na ito, at hindi ito ma-download: %2. Pindutin ang “Maglaro” para subukan ulit.</translation>
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC, and every Java %2 build on offer is older than %3 and has a bug that can crash the game, so Portal did not download one. Install Java %3 or newer, then press Play again.</source>
-        <translation>Kailangan ng larong ito ang Java %1. Wala nito sa PC na ito, at mas luma sa %3 ang lahat ng available na build ng Java %2 at may bug ang mga ito na puwedeng magpa-crash sa laro, kaya hindi nag-download ang Portal. Mag-install ng Java %3 o mas bago, tapos pindutin ulit ang Maglaro.</translation>
+        <translation>Kailangan ng larong ito ang Java %1. Wala nito sa PC na ito, at mas luma sa %3 ang lahat ng available na build ng Java %2 at may bug ang mga ito na puwedeng magpa-crash sa laro, kaya hindi nag-download ang Portal. Mag-install ng Java %3 o mas bago, tapos pindutin ulit ang “Maglaro”.</translation>
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC. Some Java %2 builds on offer are older than %3 and have a bug that can crash the game, so Portal did not download them, and downloading another one failed: %4. Press Play to try again.</source>
-        <translation>Kailangan ng larong ito ang Java %1. Wala nito sa PC na ito. Mas luma sa %3 ang ilang available na build ng Java %2 at may bug ang mga ito na puwedeng magpa-crash sa laro, kaya hindi ang mga iyon ang dinownload ng Portal, at hindi rin ma-download ang iba: %4. Pindutin ang Maglaro para subukan ulit.</translation>
+        <translation>Kailangan ng larong ito ang Java %1. Wala nito sa PC na ito. Mas luma sa %3 ang ilang available na build ng Java %2 at may bug ang mga ito na puwedeng magpa-crash sa laro, kaya hindi ang mga iyon ang dinownload ng Portal, at hindi rin ma-download ang iba: %4. Pindutin ang “Maglaro” para subukan ulit.</translation>
     </message>
     <message>
         <source>Java %1 has a bug that can crash the game. Replacing it with a fixed build.</source>
@@ -1575,7 +1575,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Connect your Modrinth account first.</source>
-        <translation>Ikonekta muna ang Modrinth account mo.</translation>
+        <translation>I-connect muna ang Modrinth account mo.</translation>
     </message>
     <message>
         <source>All badges</source>
@@ -1595,7 +1595,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Connect</source>
-        <translation>Ikonekta</translation>
+        <translation>I-connect</translation>
     </message>
     <message>
         <source>Check</source>
@@ -1755,7 +1755,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Clear the filter</source>
-        <translation>Alisin ang filter</translation>
+        <translation>I-clear ang filter</translation>
     </message>
     <message>
         <source>No capes on this account</source>
@@ -1849,7 +1849,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>For the player who bought the one millionth copy of Minecraft.</source>
-        <translation>Para sa player na bumili ng ika-isang milyong kopya ng Minecraft.</translation>
+        <translation>Para sa player na bumili ng ika-1 milyong kopya ng Minecraft.</translation>
     </message>
     <message>
         <source>Given to one player.</source>
@@ -1869,7 +1869,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>For owning both Java and Bedrock Edition before June 2022.</source>
-        <translation>Para sa mga may Java at Bedrock Edition bago ang Hunyo 2022.</translation>
+        <translation>Para sa mga may parehong Java at Bedrock Edition bago ang Hunyo 2022.</translation>
     </message>
     <message>
         <source>For voting in the 2023 Mob Vote.</source>
@@ -1972,7 +1972,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <name>Care::Housekeeper</name>
     <message>
         <source>%1 cannot be reached, and the instances in it may need any of these files.</source>
-        <translation>Hindi maabot ang %1, at baka kailangan ng mga instance doon ang alinman sa mga file na ito.</translation>
+        <translation>Hindi ma-access ang %1, at baka kailangan ng mga instance doon ang alinman sa mga file na ito.</translation>
     </message>
     <message>
         <source>Portal does not know yet what %1 is made of. It will after its next start.</source>
@@ -2097,7 +2097,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Message label placeholder.</source>
-        <translation>Placeholder ng mensahe.</translation>
+        <translation>Placeholder ng message.</translation>
     </message>
     <message>
         <source>Username</source>
@@ -2105,7 +2105,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>A username is valid only if it is from 3 to 16 characters in length, uses English letters, numbers, and underscores. An invalid username may prevent joining servers and singleplayer worlds.</source>
-        <translation>Valid lang ang username kung 3 hanggang 16 na character ito at mga letrang Ingles, numero, at underscore lang ang laman. Kung hindi valid ang username, posibleng hindi ka makapasok sa mga server at singleplayer world.</translation>
+        <translation>Valid lang ang username kung 3 hanggang 16 na character ito at mga letrang English, numero at underscore lang ang laman. Kung hindi valid ang username, posibleng hindi ka makapasok sa mga server at singleplayer world.</translation>
     </message>
     <message>
         <source>Allow invalid usernames</source>
@@ -2198,15 +2198,15 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth and more</source>
-        <translation>Prism, MultiMC, CurseForge, Modrinth, at iba pa</translation>
+        <translation>Prism, MultiMC, CurseForge, Modrinth at iba pa</translation>
     </message>
     <message>
         <source>Manage accounts</source>
-        <translation>Ayusin ang mga account</translation>
+        <translation>I-manage ang mga account</translation>
     </message>
     <message>
         <source>Sign in, switch or remove</source>
-        <translation>Mag-sign in, lumipat, o mag-alis</translation>
+        <translation>Mag-sign in, lumipat o mag-alis</translation>
     </message>
     <message>
         <source>Your profile</source>
@@ -2222,7 +2222,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Any Minecraft name: their skin, cape and profile</source>
-        <translation>Anumang pangalan sa Minecraft: skin, cape, at profile</translation>
+        <translation>Anumang Minecraft username: skin, cape at profile</translation>
     </message>
     <message>
         <source>Badges</source>
@@ -2238,11 +2238,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>By their Minecraft name</source>
-        <translation>Gamit ang pangalan sa Minecraft</translation>
+        <translation>Gamit ang Minecraft username</translation>
     </message>
     <message>
         <source>By their Modrinth name</source>
-        <translation>Gamit ang pangalan sa Modrinth</translation>
+        <translation>Gamit ang Modrinth username</translation>
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
@@ -2686,7 +2686,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Search instances, worlds, servers, mods, settings and actions</source>
-        <translation>Maghanap ng mga instance, world, server, mod, setting, at aksyon</translation>
+        <translation>Maghanap ng mga instance, world, server, mod, setting at aksyon</translation>
     </message>
     <message>
         <source>Results</source>
@@ -2793,11 +2793,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You mined %1.</source>
-        <translation>Nakapagmina ka ng %1ng block.</translation>
+        <translation>Nakapagmina ka ng %1 block.</translation>
     </message>
     <message>
         <source>%1 mined %2.</source>
-        <translation>Nakapagmina si %1 ng %2ng block.</translation>
+        <translation>Nakapagmina si %1 ng %2 block.</translation>
     </message>
     <message>
         <source>Blocks placed</source>
@@ -2805,11 +2805,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You placed %1.</source>
-        <translation>Nakapaglagay ka ng %1ng block.</translation>
+        <translation>Nakapaglagay ka ng %1 block.</translation>
     </message>
     <message>
         <source>%1 placed %2.</source>
-        <translation>Nakapaglagay si %1 ng %2ng block.</translation>
+        <translation>Nakapaglagay si %1 ng %2 block.</translation>
     </message>
     <message>
         <source>Items crafted</source>
@@ -2817,11 +2817,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You made %1.</source>
-        <translation>Nakapag-craft ka ng %1ng item.</translation>
+        <translation>Nakapag-craft ka ng %1 item.</translation>
     </message>
     <message>
         <source>%1 made %2.</source>
-        <translation>Nakapag-craft si %1 ng %2ng item.</translation>
+        <translation>Nakapag-craft si %1 ng %2 item.</translation>
     </message>
     <message>
         <source>Items enchanted</source>
@@ -2829,11 +2829,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You enchanted %1.</source>
-        <translation>Nakapag-enchant ka ng %1ng item.</translation>
+        <translation>Nakapag-enchant ka ng %1 item.</translation>
     </message>
     <message>
         <source>%1 enchanted %2.</source>
-        <translation>Nakapag-enchant si %1 ng %2ng item.</translation>
+        <translation>Nakapag-enchant si %1 ng %2 item.</translation>
     </message>
     <message>
         <source>Monsters killed</source>
@@ -2841,11 +2841,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You killed %1.</source>
-        <translation>Nakapatay ka ng %1ng monster.</translation>
+        <translation>Nakapatay ka ng %1 monster.</translation>
     </message>
     <message>
         <source>%1 killed %2.</source>
-        <translation>Nakapatay si %1 ng %2ng monster.</translation>
+        <translation>Nakapatay si %1 ng %2 monster.</translation>
     </message>
     <message>
         <source>Raids won</source>
@@ -2853,11 +2853,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You won %1.</source>
-        <translation>Nanalo ka sa %1ng raid.</translation>
+        <translation>Nanalo ka sa %1 raid.</translation>
     </message>
     <message>
         <source>%1 won %2.</source>
-        <translation>Nanalo si %1 sa %2ng raid.</translation>
+        <translation>Nanalo si %1 sa %2 raid.</translation>
     </message>
     <message>
         <source>Fish caught</source>
@@ -2865,11 +2865,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You caught %1.</source>
-        <translation>Nakahuli ka ng %1ng isda.</translation>
+        <translation>Nakahuli ka ng %1 isda.</translation>
     </message>
     <message>
         <source>%1 caught %2.</source>
-        <translation>Nakahuli si %1 ng %2ng isda.</translation>
+        <translation>Nakahuli si %1 ng %2 isda.</translation>
     </message>
     <message>
         <source>Animals bred</source>
@@ -2877,11 +2877,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You bred %1.</source>
-        <translation>Nakapag-breed ka ng %1ng hayop.</translation>
+        <translation>Nakapag-breed ka ng %1 hayop.</translation>
     </message>
     <message>
         <source>%1 bred %2.</source>
-        <translation>Nakapag-breed si %1 ng %2ng hayop.</translation>
+        <translation>Nakapag-breed si %1 ng %2 hayop.</translation>
     </message>
     <message>
         <source>Villager trades</source>
@@ -2889,11 +2889,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You made %1 trades.</source>
-        <translation>Nakagawa ka ng %1ng trade.</translation>
+        <translation>Nakagawa ka ng %1 trade.</translation>
     </message>
     <message>
         <source>%1 made %2 trades.</source>
-        <translation>Nakagawa si %1 ng %2ng trade.</translation>
+        <translation>Nakagawa si %1 ng %2 trade.</translation>
     </message>
     <message>
         <source>Nights slept</source>
@@ -2901,11 +2901,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You slept through %1.</source>
-        <translation>Natulog ka sa %1ng gabi.</translation>
+        <translation>Natulog ka nang %1 gabi.</translation>
     </message>
     <message>
         <source>%1 slept through %2.</source>
-        <translation>Natulog si %1 sa %2ng gabi.</translation>
+        <translation>Natulog si %1 nang %2 gabi.</translation>
     </message>
     <message>
         <source>Advancements</source>
@@ -2913,11 +2913,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You earned %1.</source>
-        <translation>Nakakuha ka ng %1ng advancement.</translation>
+        <translation>Nakakuha ka ng %1 advancement.</translation>
     </message>
     <message>
         <source>%1 earned %2.</source>
-        <translation>Nakakuha si %1 ng %2ng advancement.</translation>
+        <translation>Nakakuha si %1 ng %2 advancement.</translation>
     </message>
     <message>
         <source>Deaths</source>
@@ -2949,11 +2949,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Hours in this pack</source>
-        <translation>Oras sa pack na ito</translation>
+        <translation>Mga oras sa pack na ito</translation>
     </message>
     <message>
         <source>Hours of Minecraft</source>
-        <translation>Oras sa Minecraft</translation>
+        <translation>Mga oras sa Minecraft</translation>
     </message>
     <message>
         <source>%1 in 100 hours</source>
@@ -3233,11 +3233,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>You are ahead in %1, %2 in %3.</source>
-        <translation>Lamang ka sa %1, at si %2 naman sa %3.</translation>
+        <translation>Lamang ka sa %1, si %2 naman sa %3.</translation>
     </message>
     <message>
         <source>Statistics that either of you hides from friends aren&apos;t shown.</source>
-        <translation>Hindi ipinapakita rito ang mga stat na itinatago ng isa sa inyo sa mga kaibigan.</translation>
+        <translation>Hindi ipinapakita rito ang mga statistic na itinatago ng isa sa inyo sa mga kaibigan.</translation>
     </message>
     <message>
         <source>You</source>
@@ -3344,16 +3344,16 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Task failed</source>
-        <translation>Hindi natapos ang gawain</translation>
+        <translation>Hindi natapos ang task</translation>
     </message>
     <message>
         <source>Multiple subtasks failed</source>
-        <translation>Maraming bahagi ang hindi natapos</translation>
+        <translation>Maraming subtask ang hindi natapos</translation>
     </message>
     <message>
         <source>Multiple subtasks failed
 %1</source>
-        <translation>Maraming bahagi ang hindi natapos
+        <translation>Maraming subtask ang hindi natapos
 %1</translation>
     </message>
     <message>
@@ -3362,11 +3362,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Please wait...</source>
-        <translation>Sandali lang...</translation>
+        <translation>Sandali lang…</translation>
     </message>
     <message>
         <source>Waiting for a task to start...</source>
-        <translation>Naghihintay na may magsimula...</translation>
+        <translation>Naghihintay na may magsimula…</translation>
     </message>
     <message>
         <source>Executing 1 task:</source>
@@ -3419,7 +3419,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Disabling this will still keep the mod loader (ex: Fabric, Quilt, etc.) but erase the mods folder and their configs.</source>
-        <translation>Kapag naka-off ito, mananatili ang mod loader (hal. Fabric, Quilt) pero mabubura ang mods folder at ang mga config nito.</translation>
+        <translation>Kapag naka-off ito, mananatili ang mod loader (hal. Fabric, Quilt) pero made-delete ang mods folder at ang mga config nito.</translation>
     </message>
     <message>
         <source>Copy mods</source>
@@ -3511,7 +3511,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Files cloned with reflinks take up no extra space until they are modified.</source>
-        <translation>Walang dagdag na space na kinukuha ang mga file na na-clone gamit ang reflink hangga&apos;t hindi binabago ang mga ito.</translation>
+        <translation>Walang dagdag na space na kinukuha ang mga file na na-clone gamit ang reflink hangga’t hindi binabago ang mga ito.</translation>
     </message>
     <message>
         <source>Clone instead of copying</source>
@@ -3554,7 +3554,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <name>CopyWorldTask</name>
     <message>
         <source>Copying world...</source>
-        <translation>Kinokopya ang world...</translation>
+        <translation>Kinokopya ang world…</translation>
     </message>
     <message>
         <source>Failed to copy world.</source>
@@ -3584,7 +3584,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Suggestion: %1</source>
-        <translation>Mungkahi: %1</translation>
+        <translation>Suggestion: %1</translation>
     </message>
     <message>
         <source>Possibly involved: %1</source>
@@ -3654,7 +3654,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Programs that watch or change other programs (antivirus, overlays, recorders) put such files in. Updating or pausing the one it belongs to may help.</source>
-        <translation>Galing ang mga ganitong file sa mga program na nagbabantay o nagbabago sa ibang program (antivirus, overlay, recorder). Baka makatulong kung i-update o ihinto muna ang pinanggalingan nito.</translation>
+        <translation>Galing ang mga ganitong file sa mga program na nagbabantay o nagbabago sa ibang program (antivirus, overlay, recorder). Baka makatulong kung i-update o itigil muna ang pinanggalingan nito.</translation>
     </message>
     <message>
         <source>Portal went in circles until it had no room left.</source>
@@ -3736,11 +3736,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>One copy of Minecraft with its own version, mods and worlds.</source>
-        <translation>Isang kopya ng Minecraft na may sariling bersyon, mga mod, at mga world.</translation>
+        <translation>Isang kopya ng Minecraft na may sariling bersyon, mga mod at mga world.</translation>
     </message>
     <message>
         <source>%1 goes into it as soon as it is made.</source>
-        <translation>Mapupunta rito ang %1 pagkagawang-pagkagawa nito.</translation>
+        <translation>Mapupunta rito ang %1 pagkagawa nito.</translation>
     </message>
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
@@ -3872,7 +3872,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>A .mrpack, a CurseForge zip or an exported instance.</source>
-        <translation>Isang .mrpack, CurseForge zip, o na-export na instance.</translation>
+        <translation>Isang .mrpack, CurseForge zip o na-export na instance.</translation>
     </message>
     <message>
         <source>Or paste a link or a CurseForge share code</source>
@@ -3880,11 +3880,11 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>The game version, loader, mods and settings come from the instance you pick. Its play time isn&apos;t copied.</source>
-        <translation>Kukunin sa mapipili mong instance ang bersyon ng laro, loader, mga mod, at mga setting. Hindi kokopyahin ang oras ng paglalaro nito.</translation>
+        <translation>Kukunin sa mapipili mong instance ang bersyon ng laro, loader, mga mod at mga setting. Hindi kokopyahin ang oras ng paglalaro nito.</translation>
     </message>
     <message>
         <source>The game version, loader and mods come from the file. Files a pack marks as optional are left switched off.</source>
-        <translation>Kukunin sa file ang bersyon ng laro, loader, at mga mod. Mananatiling naka-off ang mga file na minarkahang opsyonal ng pack.</translation>
+        <translation>Kukunin sa file ang bersyon ng laro, loader at mga mod. Mananatiling naka-off ang mga file na minarkahang opsyonal ng pack.</translation>
     </message>
     <message>
         <source>%1 build</source>
@@ -3999,7 +3999,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>Other...</source>
-        <translation>Iba pa...</translation>
+        <translation>Iba pa…</translation>
     </message>
     <message>
         <source>%1 [%2] - Last Played: %3</source>
@@ -4054,7 +4054,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Pre-load command runs before the instance&apos;s metadata is loaded, pre-launch command runs before the instance launches and post-exit command runs after it exits.&lt;/p&gt;&lt;p&gt;All will be run in the launcher&apos;s working folder with extra environment variables:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;$INST_NAME - Name of the instance&lt;/li&gt;&lt;li&gt;$INST_ID - ID of the instance (its folder name)&lt;/li&gt;&lt;li&gt;$INST_DIR - absolute path of the instance&lt;/li&gt;&lt;li&gt;$INST_MC_DIR - absolute path of Minecraft&lt;/li&gt;&lt;li&gt;$INST_JAVA - Java binary used for launch&lt;/li&gt;&lt;li&gt;$INST_JAVA_ARGS - command-line parameters used for launch (warning: will not work correctly if arguments contain spaces)&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Wrapper command allows launching using an extra wrapper program (like &apos;optirun&apos; on Linux)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tumatakbo ang pre-load command bago i-load ang metadata ng instance, ang pre-launch command bago mag-launch ang instance, at ang post-exit command pagkasara nito.&lt;/p&gt;&lt;p&gt;Tatakbo ang lahat sa working folder ng launcher na may mga dagdag na environment variable:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;$INST_NAME - Pangalan ng instance&lt;/li&gt;&lt;li&gt;$INST_ID - ID ng instance (pangalan ng folder nito)&lt;/li&gt;&lt;li&gt;$INST_DIR - buong path ng instance&lt;/li&gt;&lt;li&gt;$INST_MC_DIR - buong path ng Minecraft&lt;/li&gt;&lt;li&gt;$INST_JAVA - Java binary na ginagamit sa pag-launch&lt;/li&gt;&lt;li&gt;$INST_JAVA_ARGS - mga command-line parameter na ginagamit sa pag-launch (babala: hindi gagana nang tama kung may space ang mga argument)&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Sa wrapper command, puwedeng mag-launch gamit ang dagdag na wrapper program (gaya ng “optirun” sa Linux)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tumatakbo ang pre-load command bago i-load ang metadata ng instance, ang pre-launch command bago mag-launch ang instance at ang post-exit command pagkasara nito.&lt;/p&gt;&lt;p&gt;Tatakbo ang lahat sa working folder ng launcher na may mga dagdag na environment variable:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;$INST_NAME - Pangalan ng instance&lt;/li&gt;&lt;li&gt;$INST_ID - ID ng instance (pangalan ng folder nito)&lt;/li&gt;&lt;li&gt;$INST_DIR - buong path ng instance&lt;/li&gt;&lt;li&gt;$INST_MC_DIR - buong path ng Minecraft&lt;/li&gt;&lt;li&gt;$INST_JAVA - Java binary na ginagamit sa pag-launch&lt;/li&gt;&lt;li&gt;$INST_JAVA_ARGS - mga command-line parameter na ginagamit sa pag-launch (babala: hindi gagana nang tama kung may space ang mga argument)&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Sa wrapper command, puwedeng mag-launch gamit ang dagdag na wrapper program (gaya ng “optirun” sa Linux)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
 </context>
 <context>
@@ -4101,7 +4101,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
     <message>
         <source>No versions are currently available for Minecraft %1.</source>
-        <translation>Wala pang available na bersyon para sa Minecraft %1.</translation>
+        <translation>Walang available na bersyon para sa Minecraft %1 ngayon.</translation>
     </message>
     <message>
         <source>No mod loader is selected.</source>
@@ -4116,7 +4116,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <name>DataMigrationTask</name>
     <message>
         <source>Scanning files...</source>
-        <translation>Ini-scan ang mga file...</translation>
+        <translation>Ini-scan ang mga file…</translation>
     </message>
     <message>
         <source>Failed to scan source path.</source>
@@ -4243,19 +4243,19 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>Pinakabago na ang “%1”.</translation>
+        <translation>Updated na ang “%1”.</translation>
     </message>
     <message>
         <source>All data packs are up-to-date! :)</source>
-        <translation>Pinakabago na ang lahat ng data pack.</translation>
+        <translation>Updated na ang lahat ng data pack.</translation>
     </message>
     <message>
         <source>All selected data packs are up-to-date! :)</source>
-        <translation>Pinakabago na ang lahat ng napiling data pack.</translation>
+        <translation>Updated na ang lahat ng napiling data pack.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>Pagtingin ng update</translation>
+        <translation>Pag-check ng update</translation>
     </message>
     <message>
         <source>Confirm Removal</source>
@@ -4300,7 +4300,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1, %2 and %3 more.</source>
-        <translation>%1, %2, at %3 pa.</translation>
+        <translation>%1, %2 at %3 pa.</translation>
     </message>
     <message numerus="yes">
         <source>Permanently delete %Ln instances?</source>
@@ -4315,19 +4315,19 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>They couldn&apos;t be moved to the recycle bin, so this can&apos;t be undone. Their worlds, mods and settings are deleted too.</source>
-        <translation>Hindi mailipat ang mga ito sa Recycle Bin, kaya hindi na ito mababawi. Made-delete rin ang mga world, mod, at setting ng mga ito.</translation>
+        <translation>Hindi mailipat ang mga ito sa Recycle Bin, kaya hindi na ito maa-undo. Made-delete rin ang mga world, mod at setting ng mga ito.</translation>
     </message>
     <message>
         <source>They couldn&apos;t be moved to the trash, so this can&apos;t be undone. Their worlds, mods and settings are deleted too.</source>
-        <translation>Hindi mailipat ang mga ito sa Trash, kaya hindi na ito mababawi. Made-delete rin ang mga world, mod, at setting ng mga ito.</translation>
+        <translation>Hindi mailipat ang mga ito sa Trash, kaya hindi na ito maa-undo. Made-delete rin ang mga world, mod at setting ng mga ito.</translation>
     </message>
     <message>
         <source>It couldn&apos;t be moved to the recycle bin, so this can&apos;t be undone. Its worlds, mods and settings are deleted too.</source>
-        <translation>Hindi ito mailipat sa Recycle Bin, kaya hindi na ito mababawi. Made-delete rin ang mga world, mod, at setting nito.</translation>
+        <translation>Hindi ito mailipat sa Recycle Bin, kaya hindi na ito maa-undo. Made-delete rin ang mga world, mod at setting nito.</translation>
     </message>
     <message>
         <source>It couldn&apos;t be moved to the trash, so this can&apos;t be undone. Its worlds, mods and settings are deleted too.</source>
-        <translation>Hindi ito mailipat sa Trash, kaya hindi na ito mababawi. Made-delete rin ang mga world, mod, at setting nito.</translation>
+        <translation>Hindi ito mailipat sa Trash, kaya hindi na ito maa-undo. Made-delete rin ang mga world, mod at setting nito.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -4342,7 +4342,7 @@ Sigurado ka ba?</numerusform>
     <name>DeleteWorldTask</name>
     <message>
         <source>Deleting world...</source>
-        <translation>Dine-delete ang world...</translation>
+        <translation>Dine-delete ang world…</translation>
     </message>
     <message>
         <source>Failed to delete world.</source>
@@ -4456,7 +4456,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Report an issue</source>
-        <translation>Mag-report ng isyu</translation>
+        <translation>Mag-report ng issue</translation>
     </message>
     <message>
         <source>Wiki</source>
@@ -4706,7 +4706,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Update failed</source>
-        <translation>Hindi na-update</translation>
+        <translation>Hindi natuloy ang update</translation>
     </message>
     <message>
         <source>Install failed</source>
@@ -4931,7 +4931,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Sort</source>
-        <translation>Pag-uri-uri</translation>
+        <translation>Ayusin ayon sa</translation>
     </message>
     <message>
         <source>Add to %1</source>
@@ -5033,7 +5033,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Star mods here in Discover or in an instance&apos;s Content tab. You can add all your favorites to an instance at once.</source>
-        <translation>Lagyan ng star ang mga mod dito sa Tuklasin o sa Content tab ng isang instance. Puwede mong idagdag nang sabay-sabay sa isang instance ang lahat ng paborito mo.</translation>
+        <translation>Lagyan ng star ang mga mod dito sa Tuklasin o sa tab na Content ng isang instance. Puwede mong idagdag nang sabay-sabay sa isang instance ang lahat ng paborito mo.</translation>
     </message>
     <message>
         <source>Browse mods</source>
@@ -5057,7 +5057,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Search looks at names, old names, authors and descriptions.</source>
-        <translation>Hinahanap ito sa mga pangalan, dating pangalan, gumawa, at paglalarawan.</translation>
+        <translation>Hinahanap ito sa mga pangalan, dating pangalan, gumawa at description.</translation>
     </message>
     <message>
         <source>Right-click a star anywhere in Discover to put it in this list.</source>
@@ -5114,7 +5114,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Clear all</source>
-        <translation>Alisin lahat</translation>
+        <translation>I-clear lahat</translation>
     </message>
 </context>
 <context>
@@ -5125,7 +5125,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1, collapsed</source>
-        <translation>%1, nakasara</translation>
+        <translation>%1, nakatiklop</translation>
     </message>
 </context>
 <context>
@@ -5476,7 +5476,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Relevance</source>
-        <translation>Pinakaangkop</translation>
+        <translation>Kaugnayan</translation>
     </message>
     <message>
         <source>Downloads</source>
@@ -5504,7 +5504,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1 is having trouble</source>
-        <translation>Nagkakaproblema ang %1</translation>
+        <translation>May problema ang %1</translation>
     </message>
     <message>
         <source>Can&apos;t reach %1</source>
@@ -5524,7 +5524,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Check your connection. Your search, filters and install queue are kept.</source>
-        <translation>Tingnan ang koneksyon mo. Nandito pa rin ang hinahanap mo, ang mga filter, at ang mga nasa queue.</translation>
+        <translation>Tingnan ang koneksyon mo. Nandito pa rin ang hinahanap mo, ang mga filter at ang mga nasa queue.</translation>
     </message>
     <message>
         <source>Runs on client</source>
@@ -5568,7 +5568,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Clear all filters</source>
-        <translation>Alisin ang lahat ng filter</translation>
+        <translation>I-clear ang lahat ng filter</translation>
     </message>
     <message>
         <source>Try CurseForge</source>
@@ -5638,11 +5638,11 @@ Sigurado ka ba?</numerusform>
     <name>DiscoverPlainDescription</name>
     <message>
         <source>Description</source>
-        <translation>Paglalarawan</translation>
+        <translation>Description</translation>
     </message>
     <message>
         <source>The description could not be loaded.</source>
-        <translation>Hindi ma-load ang paglalarawan.</translation>
+        <translation>Hindi ma-load ang description.</translation>
     </message>
     <message>
         <source>Open picture</source>
@@ -5673,7 +5673,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Description</source>
-        <translation>Paglalarawan</translation>
+        <translation>Description</translation>
     </message>
     <message>
         <source>Contents</source>
@@ -6117,11 +6117,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Enter shows the files, P pauses or resumes, Delete cancels</source>
-        <translation>Ipinapakita ng Enter ang mga file, nagpo-pause o nagtutuloy ang P, at nagkakansela ang Delete</translation>
+        <translation>Enter para ipakita ang mga file, P para i-pause o ituloy, Delete para kanselahin</translation>
     </message>
     <message>
         <source>Delete cancels</source>
-        <translation>Nagkakansela ang Delete</translation>
+        <translation>Delete para kanselahin</translation>
     </message>
     <message>
         <source>New instance</source>
@@ -6172,7 +6172,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Ready to play</source>
-        <translation>Puwede nang laruin</translation>
+        <translation>Handa nang laruin</translation>
     </message>
     <message>
         <source>Added to %1</source>
@@ -6419,7 +6419,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Sort by</source>
-        <translation>Pag-uri-uriin ayon sa</translation>
+        <translation>Ayusin ayon sa</translation>
     </message>
     <message>
         <source>List</source>
@@ -6431,7 +6431,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Clear all</source>
-        <translation>Alisin lahat</translation>
+        <translation>I-clear lahat</translation>
     </message>
     <message>
         <source>%1 didn&apos;t answer. These results are from %2 only.</source>
@@ -6514,11 +6514,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>The instance is up to date. If something is wrong, you can go back to %1 on its page.</source>
-        <translation>Pinakabago na ang instance. Kung may problema, puwede kang bumalik sa %1 sa page nito.</translation>
+        <translation>Updated na ang instance. Kung may problema, puwede kang bumalik sa %1 sa page nito.</translation>
     </message>
     <message>
         <source>The instance is up to date.</source>
-        <translation>Pinakabago na ang instance.</translation>
+        <translation>Updated na ang instance.</translation>
     </message>
     <message>
         <source>The instance wasn&apos;t changed. Neither were your worlds and your own mods.</source>
@@ -6645,11 +6645,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1, %2 and %3</source>
-        <translation>%1, %2, at %3</translation>
+        <translation>%1, %2 at %3</translation>
     </message>
     <message>
         <source>%1, %2 and %3 more</source>
-        <translation>%1, %2, at %3 pa</translation>
+        <translation>%1, %2 at %3 pa</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -6746,11 +6746,11 @@ Sigurado ka ba?</numerusform>
     <name>DiscoverWebDescription</name>
     <message>
         <source>Description</source>
-        <translation>Paglalarawan</translation>
+        <translation>Description</translation>
     </message>
     <message>
         <source>The description could not be loaded.</source>
-        <translation>Hindi ma-load ang paglalarawan.</translation>
+        <translation>Hindi ma-load ang description.</translation>
     </message>
 </context>
 <context>
@@ -6828,11 +6828,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Grow crops, cook and keep animals at your own speed.</source>
-        <translation>Magtanim, magluto, at mag-alaga ng hayop nang walang pagmamadali.</translation>
+        <translation>Magtanim, magluto at mag-alaga ng hayop nang walang pagmamadali.</translation>
     </message>
     <message>
         <source>Hundreds of quests about farming, cooking and building</source>
-        <translation>Daan-daang quest tungkol sa farming, pagluluto, at pagbi-build</translation>
+        <translation>Daan-daang quest tungkol sa farming, pagluluto at pagbi-build</translation>
     </message>
     <message>
         <source>Like Stardew Valley. Asks for a few extra mods at first start</source>
@@ -6856,7 +6856,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Big worlds with quests, bosses and gear to earn.</source>
-        <translation>Malalaking world na may mga quest, boss, at gear na pagsisikapan.</translation>
+        <translation>Malalaking world na may mga quest, boss at gear na pagsisikapan.</translation>
     </message>
     <message>
         <source>A fantasy RPG with its own story and talent tree</source>
@@ -6872,7 +6872,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>More than 250 quests, with dragons and new bosses</source>
-        <translation>Higit 250 quest, may mga dragon at bagong boss</translation>
+        <translation>Mahigit 250 quest, may mga dragon at bagong boss</translation>
     </message>
     <message>
         <source>Tame and ride dragons, like in How to Train Your Dragon</source>
@@ -6884,7 +6884,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>More than 280 mods with new bosses, dungeons and quests</source>
-        <translation>Higit 280 mod na may mga bagong boss, dungeon, at quest</translation>
+        <translation>Mahigit 280 mod na may mga bagong boss, dungeon at quest</translation>
     </message>
     <message>
         <source>A longer early game with bronze and steel, and no villagers</source>
@@ -6896,7 +6896,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Machines, trains and factories built with the Create mod.</source>
-        <translation>Mga makina, tren, at factory na gawa sa Create mod.</translation>
+        <translation>Mga makina, tren at factory na gawa sa Create mod.</translation>
     </message>
     <message>
         <source>Vanilla with Create added, and an easy place to start</source>
@@ -6916,7 +6916,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Relaxed Create building in the snow</source>
-        <translation>Relaks na pagbi-build gamit ang Create sa snow</translation>
+        <translation>Relaxed na pagbi-build gamit ang Create sa snow</translation>
     </message>
     <message>
         <source>Automation on a small, dead planet</source>
@@ -6944,7 +6944,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>The Cave Dweller, the Man from the Fog and Herobrine</source>
-        <translation>Ang Cave Dweller, ang Man from the Fog, at si Herobrine</translation>
+        <translation>Ang Cave Dweller, ang Man from the Fog at si Herobrine</translation>
     </message>
     <message>
         <source>Famous horror mods, and guns to defend yourself</source>
@@ -6964,11 +6964,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Higher FPS, animated mobs and nicer menus</source>
-        <translation>Mas mataas na FPS, animated na mob, at mas magandang menu</translation>
+        <translation>Mas mataas na FPS, animated na mob at mas magandang menu</translation>
     </message>
     <message>
         <source>More than 100 mods, with new biomes and jobs</source>
-        <translation>Higit 100 mod, may mga bagong biome at trabaho</translation>
+        <translation>Mahigit 100 mod, may mga bagong biome at trabaho</translation>
     </message>
     <message>
         <source>Hand-picked mods that all fit the normal game</source>
@@ -6976,7 +6976,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>More than 75 new biomes and no quest book</source>
-        <translation>Higit 75 bagong biome at walang quest book</translation>
+        <translation>Mahigit 75 bagong biome at walang quest book</translation>
     </message>
     <message>
         <source>You can remove it later and keep playing your world</source>
@@ -7004,7 +7004,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Realistic survival with thirst, warmth and new combat</source>
-        <translation>Makatotohanang survival na may uhaw, init, at bagong combat</translation>
+        <translation>Makatotohanang survival na may uhaw, init at bagong combat</translation>
     </message>
     <message>
         <source>Stay warm and fed in the wild of Alaska</source>
@@ -7036,7 +7036,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Catch, train and battle Pokémon in Minecraft.</source>
-        <translation>Manghuli, mag-train, at makipaglaban ng Pokémon sa Minecraft.</translation>
+        <translation>Manghuli, mag-train at makipaglaban ng Pokémon sa Minecraft.</translation>
     </message>
     <message>
         <source>The official pack, and the best one to start with</source>
@@ -7056,7 +7056,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Pokémon cities, gyms and more than 1,500 trainers</source>
-        <translation>Mga Pokémon city, gym, at higit 1,500 trainer</translation>
+        <translation>Mga Pokémon city, gym at mahigit 1,500 trainer</translation>
     </message>
     <message>
         <source>Farm with your Pokémon. Asks for a few extra mods at first start</source>
@@ -7088,7 +7088,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>A replacement for OptiFine with shaders, zoom and capes</source>
-        <translation>Kapalit ng OptiFine na may shaders, zoom, at mga cape</translation>
+        <translation>Kapalit ng OptiFine na may shaders, zoom at mga cape</translation>
     </message>
     <message>
         <source>Only the OptiFine features most players use</source>
@@ -7104,7 +7104,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>More than 270 mods, with quests, bosses and the Aether</source>
-        <translation>Mahigit 270 mod, may mga quest, boss, at ang Aether</translation>
+        <translation>Mahigit 270 mod, may mga quest, boss at ang Aether</translation>
     </message>
     <message>
         <source>More than 330 mods, with jobs and nine new dimensions</source>
@@ -7144,11 +7144,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Relaxed winter survival with a little Christmas</source>
-        <translation>Relaks na winter survival na may kaunting Pasko</translation>
+        <translation>Relaxed na winter survival na may kaunting Pasko</translation>
     </message>
     <message>
         <source>Sleds, snow and holiday decorations</source>
-        <translation>Mga sled, snow, at dekorasyong pamasko</translation>
+        <translation>Mga sled, snow at dekorasyong pamasko</translation>
     </message>
     <message>
         <source>Lots of decorations in a world full of snow</source>
@@ -7164,7 +7164,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Sleds, snow and quiet building</source>
-        <translation>Mga sled, snow, at tahimik na pagbi-build</translation>
+        <translation>Mga sled, snow at tahimik na pagbi-build</translation>
     </message>
     <message>
         <source>Your train crashes in Siberia. Stay warm</source>
@@ -7192,7 +7192,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>New land, villages and ruins to explore.</source>
-        <translation>Mga bagong lupain, village, at ruins na matutuklasan.</translation>
+        <translation>Mga bagong lupain, village at ruins na matutuklasan.</translation>
     </message>
     <message>
         <source>Almost 100 new biomes made with vanilla blocks</source>
@@ -7208,15 +7208,15 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Dungeons, taverns and other places to find</source>
-        <translation>Mga dungeon, taberna, at iba pang lugar na matutuklasan</translation>
+        <translation>Mga dungeon, taberna at iba pang lugar na matutuklasan</translation>
     </message>
     <message>
         <source>New villages, pillager outposts and ships</source>
-        <translation>Mga bagong village, pillager outpost, at barko</translation>
+        <translation>Mga bagong village, pillager outpost at barko</translation>
     </message>
     <message>
         <source>Quiet ruins with small stories in them</source>
-        <translation>Mga tahimik na guho na may maliliit na kuwento</translation>
+        <translation>Mga tahimik na ruins na may maliliit na kuwento</translation>
     </message>
     <message>
         <source>Replaces mineshafts with much better ones</source>
@@ -7272,7 +7272,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Katanas, spears, glaives and other weapons</source>
-        <translation>Mga katana, spear, glaive, at iba pang sandata</translation>
+        <translation>Mga katana, spear, glaive at iba pang sandata</translation>
     </message>
     <message>
         <source>Treasures that give you special abilities</source>
@@ -7296,15 +7296,15 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>More than 250 pieces of furniture</source>
-        <translation>Higit 250 piraso ng muwebles</translation>
+        <translation>Mahigit 250 piraso ng muwebles</translation>
     </message>
     <message>
         <source>Jars, signposts, weather vanes and much more</source>
-        <translation>Mga garapon, signpost, weather vane, at marami pang iba</translation>
+        <translation>Mga garapon, signpost, weather vane at marami pang iba</translation>
     </message>
     <message>
         <source>Wardrobes, desks, couches and kitchen counters</source>
-        <translation>Mga aparador, mesa, sofa, at kitchen counter</translation>
+        <translation>Mga aparador, mesa, sofa at kitchen counter</translation>
     </message>
     <message>
         <source>Many new versions of the blocks you build with</source>
@@ -7312,11 +7312,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Windows, blinds and curtains</source>
-        <translation>Mga bintana, blinds, at kurtina</translation>
+        <translation>Mga bintana, blinds at kurtina</translation>
     </message>
     <message>
         <source>Proper roofs in many materials</source>
-        <translation>Mga totoong bubong sa iba&apos;t ibang materyales</translation>
+        <translation>Mga totoong bubong sa iba’t ibang materyales</translation>
     </message>
     <message>
         <source>Hang up your own pictures as paintings</source>
@@ -7324,7 +7324,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Improves lanterns, cauldrons and other vanilla blocks</source>
-        <translation>Pinapaganda ang mga lantern, cauldron, at iba pang vanilla na block</translation>
+        <translation>Pinapaganda ang mga lantern, cauldron at iba pang vanilla na block</translation>
     </message>
     <message>
         <source>Take photos with a camera and hang them up</source>
@@ -7340,7 +7340,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>A kitchen, new crops and proper meals</source>
-        <translation>Isang kusina, mga bagong tanim, at mga kumpletong putahe</translation>
+        <translation>Isang kusina, mga bagong tanim at mga kumpletong putahe</translation>
     </message>
     <message>
         <source>More meals and more kinds of knives</source>
@@ -7372,7 +7372,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>More than 100 new fish and better fishing</source>
-        <translation>Higit 100 bagong isda at mas magandang pangingisda</translation>
+        <translation>Mahigit 100 bagong isda at mas magandang pangingisda</translation>
     </message>
     <message>
         <source>Create and its add-ons</source>
@@ -7388,7 +7388,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Build airships, planes and cars that really move</source>
-        <translation>Gumawa ng mga airship, eroplano, at sasakyang talagang umaandar</translation>
+        <translation>Gumawa ng mga airship, eroplano at sasakyang talagang umaandar</translation>
     </message>
     <message>
         <source>Drill for ore with your machines</source>
@@ -7400,7 +7400,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Adds electricity and connects Create to other mods</source>
-        <translation>Nagdadagdag ng kuryente at kumokonekta sa Create sa ibang mod</translation>
+        <translation>Nagdadagdag ng kuryente at ikinokonekta ang Create sa ibang mod</translation>
     </message>
     <message>
         <source>Automatic enchanting with your machines</source>
@@ -7408,7 +7408,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Lamps, railings and other factory decoration</source>
-        <translation>Mga lampara, railing, at iba pang dekorasyong pang-factory</translation>
+        <translation>Mga lampara, railing at iba pang dekorasyong pang-factory</translation>
     </message>
     <message>
         <source>Seats and furniture for trains and factories</source>
@@ -7416,7 +7416,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Slabs, steps and panels that copy any block</source>
-        <translation>Mga slab, baitang, at panel na gumagaya ng kahit anong block</translation>
+        <translation>Mga slab, baitang at panel na gumagaya ng kahit anong block</translation>
     </message>
     <message>
         <source>A jetpack made with Create</source>
@@ -7428,7 +7428,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Factories, power and storage that sorts itself. For NeoForge 1.21.1.</source>
-        <translation>Mga factory, kuryente, at storage na kusang nag-aayos. Para sa NeoForge 1.21.1.</translation>
+        <translation>Mga factory, kuryente at storage na kusang nag-aayos. Para sa NeoForge 1.21.1.</translation>
     </message>
     <message>
         <source>Machines that get more metal out of every ore</source>
@@ -7436,11 +7436,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Keep all your items in one searchable network</source>
-        <translation>Itago ang lahat ng item mo sa iisang network na puwedeng hanapan</translation>
+        <translation>Ilagay ang lahat ng item mo sa iisang network na puwedeng hanapan</translation>
     </message>
     <message>
         <source>Big machines, power lines and windmills</source>
-        <translation>Malalaking makina, linya ng kuryente, at windmill</translation>
+        <translation>Malalaking makina, linya ng kuryente at windmill</translation>
     </message>
     <message>
         <source>Build a rocket and fly to other planets</source>
@@ -7472,7 +7472,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Wind, birds and other sounds for each biome</source>
-        <translation>Hangin, mga ibon, at iba pang tunog para sa bawat biome</translation>
+        <translation>Hangin, mga ibon at iba pang tunog para sa bawat biome</translation>
     </message>
     <message>
         <source>Caves echo and walls block sound</source>
@@ -7480,7 +7480,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Better rain, snow and sandstorms</source>
-        <translation>Mas magandang ulan, snow, at sandstorm</translation>
+        <translation>Mas magandang ulan, snow at sandstorm</translation>
     </message>
     <message>
         <source>Many small effects you notice while playing</source>
@@ -7512,7 +7512,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Otters, red pandas and other small animals</source>
-        <translation>Mga otter, red panda, at iba pang maliliit na hayop</translation>
+        <translation>Mga otter, red panda at iba pang maliliit na hayop</translation>
     </message>
     <message>
         <source>Fish and other life for empty oceans</source>
@@ -7532,7 +7532,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>More than 20 new kinds of endermen</source>
-        <translation>Higit 20 bagong uri ng enderman</translation>
+        <translation>Mahigit 20 bagong uri ng enderman</translation>
     </message>
     <message>
         <source>Nine new golems with their own abilities</source>
@@ -7548,7 +7548,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Spells, rituals and magical dimensions. For NeoForge 1.21.1.</source>
-        <translation>Mga spell, ritwal, at mahiwagang dimension. Para sa NeoForge 1.21.1.</translation>
+        <translation>Mga spell, ritwal at mahiwagang dimension. Para sa NeoForge 1.21.1.</translation>
     </message>
     <message>
         <source>Classic RPG spells you find and cast from books</source>
@@ -7604,11 +7604,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Wave, dance and make your own emotes</source>
-        <translation>Kumaway, sumayaw, at gumawa ng sarili mong emote</translation>
+        <translation>Kumaway, sumayaw at gumawa ng sarili mong emote</translation>
     </message>
     <message>
         <source>Take pictures and show them to each other</source>
-        <translation>Kumuha ng litrato at ipakita sa isa&apos;t isa</translation>
+        <translation>Kumuha ng litrato at ipakita sa isa’t isa</translation>
     </message>
     <message>
         <source>Play songs on real instruments</source>
@@ -7636,7 +7636,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Maps, recipes and faster sorting for any world.</source>
-        <translation>Mapa, recipe, at mas mabilis na pag-aayos ng gamit para sa kahit anong world.</translation>
+        <translation>Mapa, recipe at mas mabilis na pag-aayos ng gamit para sa kahit anong world.</translation>
     </message>
     <message>
         <source>Look up the recipe for anything</source>
@@ -7692,7 +7692,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Speeds up mobs, physics and the rest of the game</source>
-        <translation>Pinapabilis ang mga mob, physics, at iba pang bahagi ng laro</translation>
+        <translation>Pinapabilis ang mga mob, physics at iba pang bahagi ng laro</translation>
     </message>
     <message>
         <source>Uses less memory</source>
@@ -7700,7 +7700,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Loads faster, uses less memory and fixes bugs</source>
-        <translation>Mas mabilis mag-load, mas tipid sa memory, at nag-aayos ng mga bug</translation>
+        <translation>Mas mabilis mag-load, mas tipid sa memory at nag-aayos ng mga bug</translation>
     </message>
     <message>
         <source>Skips drawing things you can&apos;t see</source>
@@ -7708,7 +7708,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Draws menus, text and items faster</source>
-        <translation>Mas mabilis na nire-render ang mga menu, text, at item</translation>
+        <translation>Mas mabilis na nire-render ang mga menu, text at item</translation>
     </message>
     <message>
         <source>Skips hidden sides of leaves and other blocks</source>
@@ -7748,7 +7748,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>A backpack with tanks, tools and upgrades</source>
-        <translation>Backpack na may mga tank, gamit, at upgrade</translation>
+        <translation>Backpack na may mga tank, gamit at upgrade</translation>
     </message>
     <message>
         <source>Glide down from high places</source>
@@ -7756,7 +7756,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Tents, grills and other things for a camp</source>
-        <translation>Mga tent, ihawan, at iba pang gamit sa camp</translation>
+        <translation>Mga tent, ihawan at iba pang gamit sa camp</translation>
     </message>
     <message>
         <source>A compass that finds any biome</source>
@@ -7828,15 +7828,15 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Catch Pokémon, then add raids, breeding and more trainers. For Minecraft 1.21.1.</source>
-        <translation>Manghuli ng Pokémon, tapos magdagdag ng mga raid, breeding, at mas maraming trainer. Para sa Minecraft 1.21.1.</translation>
+        <translation>Manghuli ng Pokémon, tapos magdagdag ng mga raid, breeding at mas maraming trainer. Para sa Minecraft 1.21.1.</translation>
     </message>
     <message>
         <source>The mod itself: over 800 Pokémon to catch and battle</source>
-        <translation>Ang mod mismo: higit 800 Pokémon na mahuhuli at mailalaban</translation>
+        <translation>Ang mod mismo: mahigit 800 Pokémon na mahuhuli at mailalaban</translation>
     </message>
     <message>
         <source>Adds more than 90 Mega Evolutions, and Z-Moves</source>
-        <translation>Nagdadagdag ng higit 90 Mega Evolution, at mga Z-Move</translation>
+        <translation>Nagdadagdag ng mahigit 90 Mega Evolution, at mga Z-Move</translation>
     </message>
     <message>
         <source>Tells you which Pokémon can appear where you are</source>
@@ -7844,7 +7844,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>More than 1,500 trainers to battle around the world</source>
-        <translation>Higit 1,500 trainer na makakalaban sa buong world</translation>
+        <translation>Mahigit 1,500 trainer na makakalaban sa buong world</translation>
     </message>
     <message>
         <source>Breed Pokémon in a pasture and wait for an egg</source>
@@ -7880,11 +7880,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Better movement and small effects for players, mobs and blocks.</source>
-        <translation>Mas magandang galaw at maliliit na effect para sa mga player, mob, at block.</translation>
+        <translation>Mas magandang galaw at maliliit na effect para sa mga player, mob at block.</translation>
     </message>
     <message>
         <source>See players eat, drink and read their maps</source>
-        <translation>Makita ang mga player na kumakain, umiinom, at tumitingin sa mapa</translation>
+        <translation>Makita ang mga player na kumakain, umiinom at tumitingin sa mapa</translation>
     </message>
     <message>
         <source>Gives hats and jackets on player skins real depth</source>
@@ -7908,7 +7908,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Doors, levers and lanterns move smoothly</source>
-        <translation>Smooth ang galaw ng mga pinto, lever, at lantern</translation>
+        <translation>Smooth ang galaw ng mga pinto, lever at lantern</translation>
     </message>
     <message>
         <source>Zombies and other mobs dig out of the ground</source>
@@ -7916,7 +7916,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>The camera tilts as you run, turn and jump</source>
-        <translation>Tumatagilid ang camera kapag tumatakbo, lumiliko, at tumatalon ka</translation>
+        <translation>Tumatagilid ang camera kapag tumatakbo, lumiliko at tumatalon ka</translation>
     </message>
     <message>
         <source>Shows what lies on a crafting table, and keeps it there</source>
@@ -7932,11 +7932,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Trees, lights, presents and holiday food. For NeoForge 1.21.1.</source>
-        <translation>Mga Christmas tree, ilaw, regalo, at pagkaing pamasko. Para sa NeoForge 1.21.1.</translation>
+        <translation>Mga Christmas tree, ilaw, regalo at pagkaing pamasko. Para sa NeoForge 1.21.1.</translation>
     </message>
     <message>
         <source>More than 250 decorations, from trees to garlands</source>
-        <translation>Higit 250 dekorasyon, mula Christmas tree hanggang garland</translation>
+        <translation>Mahigit 250 dekorasyon, mula Christmas tree hanggang garland</translation>
     </message>
     <message>
         <source>Ride a sled, or let your wolves pull it</source>
@@ -7968,11 +7968,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Deep snow, cold nights and northern lights. For NeoForge 1.21.1.</source>
-        <translation>Makapal na snow, malalamig na gabi, at northern lights. Para sa NeoForge 1.21.1.</translation>
+        <translation>Makapal na snow, malalamig na gabi at northern lights. Para sa NeoForge 1.21.1.</translation>
     </message>
     <message>
         <source>Snow piles up and covers stairs, slabs and fences</source>
-        <translation>Kumakapal ang snow at natatakpan ang mga stairs, slab, at fence</translation>
+        <translation>Kumakapal ang snow at natatakpan ang mga stairs, slab at fence</translation>
     </message>
     <message>
         <source>Northern lights over cold places, and tools made from them</source>
@@ -7988,7 +7988,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Snow golems with new faces, hats and abilities</source>
-        <translation>Mga snow golem na may bagong mukha, sumbrero, at ability</translation>
+        <translation>Mga snow golem na may bagong mukha, sumbrero at ability</translation>
     </message>
     <message>
         <source>Dress warmly, or you freeze</source>
@@ -8000,7 +8000,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>New cold biomes, plants and enemies</source>
-        <translation>Mga bagong malamig na biome, halaman, at kalaban</translation>
+        <translation>Mga bagong malamig na biome, halaman at kalaban</translation>
     </message>
     <message>
         <source>Snow leopards you can tame</source>
@@ -8132,7 +8132,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>The most lifelike light, water and skies. You need a good graphics card. Use one at a time.</source>
-        <translation>Ang pinakamakatotohanang ilaw, tubig, at langit. Kailangan ng magandang graphics card. Isa-isa lang gamitin.</translation>
+        <translation>Ang pinakamakatotohanang ilaw, tubig at langit. Kailangan ng magandang graphics card. Isa-isa lang gamitin.</translation>
     </message>
     <message>
         <source>High quality, with realistic light and clouds</source>
@@ -8148,7 +8148,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Warm, foggy and a bit dreamy</source>
-        <translation>Mainit ang kulay, mahamog, at parang panaginip</translation>
+        <translation>Mainit ang kulay, mahamog at parang panaginip</translation>
     </message>
     <message>
         <source>Looks like video from a body camera</source>
@@ -8240,7 +8240,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Vanilla, cartoon or fantasy style, and fast on low settings</source>
-        <translation>Istilong vanilla, cartoon, o fantasy, at mabilis sa mababang setting</translation>
+        <translation>Istilong vanilla, cartoon o fantasy, at mabilis sa mababang setting</translation>
     </message>
     <message>
         <source>Close to vanilla, and you can turn each effect off</source>
@@ -8280,7 +8280,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Falling leaves, birds and wind that moves the grass</source>
-        <translation>Mga nalalaglag na dahon, ibon, at hanging nagpapagalaw sa damo</translation>
+        <translation>Mga nalalaglag na dahon, ibon at hanging nagpapagalaw sa damo</translation>
     </message>
     <message>
         <source>Fresh, soft colors like a day in spring</source>
@@ -8416,7 +8416,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Good for castles, villages and RPG worlds. Use one at a time.</source>
-        <translation>Bagay sa mga kastilyo, village, at RPG world. Isa-isa lang gamitin.</translation>
+        <translation>Bagay sa mga kastilyo, village at RPG world. Isa-isa lang gamitin.</translation>
     </message>
     <message>
         <source>A medieval fantasy look for the whole game</source>
@@ -8672,7 +8672,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>3D doors, rails and other blocks in the vanilla style</source>
-        <translation>Mga 3D na pinto, rail, at iba pang block sa istilong vanilla</translation>
+        <translation>Mga 3D na pinto, rail at iba pang block sa istilong vanilla</translation>
     </message>
     <message>
         <source>Lightweight 3D models with a vanilla look</source>
@@ -8704,7 +8704,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Beta textures, light and sounds. Turn on Programmer Art too</source>
-        <translation>Mga texture, ilaw, at tunog ng beta. I-on din ang Programmer Art</translation>
+        <translation>Mga texture, ilaw at tunog ng beta. I-on din ang Programmer Art</translation>
     </message>
     <message>
         <source>Newer blocks and items drawn in the style of 1.8 to 1.12</source>
@@ -8736,11 +8736,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Candy canes, gift bundles and gingerbread cookies</source>
-        <translation>Mga candy cane, regalong bundle, at gingerbread cookie</translation>
+        <translation>Mga candy cane, regalong bundle at gingerbread cookie</translation>
     </message>
     <message>
         <source>Christmas leaves, chests and signs</source>
-        <translation>Mga dahon, chest, at sign na pamasko</translation>
+        <translation>Mga dahon, chest at sign na pamasko</translation>
     </message>
     <message>
         <source>The festive pack from the console edition, with its music</source>
@@ -8776,7 +8776,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>White and blue grass, trees and flowers</source>
-        <translation>Puti at asul na damo, puno, at bulaklak</translation>
+        <translation>Puti at asul na damo, puno at bulaklak</translation>
     </message>
     <message>
         <source>Snowy grass and plants, even where no snow lies</source>
@@ -8800,7 +8800,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Biomes, villages and dungeons that also work on a vanilla server. Made to be used together.</source>
-        <translation>Mga biome, village, at dungeon na gumagana rin sa vanilla na server. Ginawa para gamitin nang sabay-sabay.</translation>
+        <translation>Mga biome, village at dungeon na gumagana rin sa vanilla na server. Ginawa para gamitin nang sabay-sabay.</translation>
     </message>
     <message>
         <source>Almost 100 new biomes</source>
@@ -8860,7 +8860,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>New looks for zombies, skeletons and more</source>
-        <translation>Bagong itsura para sa mga zombie, skeleton, at iba pa</translation>
+        <translation>Bagong hitsura para sa mga zombie, skeleton at iba pa</translation>
     </message>
     <message>
         <source>Tougher mobs and dungeons</source>
@@ -8988,7 +8988,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Each one changes how the whole Overworld looks. Pick one for a new world.</source>
-        <translation>Binabago ng bawat isa ang itsura ng buong Overworld. Pumili ng isa para sa bagong world.</translation>
+        <translation>Binabago ng bawat isa ang hitsura ng buong Overworld. Pumili ng isa para sa bagong world.</translation>
     </message>
     <message>
         <source>Small changes to the normal biomes, like fallen trees</source>
@@ -9004,7 +9004,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Realistic mountains, coasts and rivers, up to 1.21.4</source>
-        <translation>Makatotohanang bundok, baybayin, at ilog, hanggang 1.21.4</translation>
+        <translation>Makatotohanang bundok, baybayin at ilog, hanggang 1.21.4</translation>
     </message>
     <message>
         <source>New biomes in the vanilla style, and wide beaches</source>
@@ -9028,7 +9028,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Skyblock, manhunt and other challenges</source>
-        <translation>Skyblock, manhunt, at iba pang challenge</translation>
+        <translation>Skyblock, manhunt at iba pang challenge</translation>
     </message>
     <message>
         <source>New rules for a new world, alone or with friends. Pick one for each world.</source>
@@ -9072,7 +9072,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Homes, graves and other things players ask for on a server.</source>
-        <translation>Mga home, grave, at iba pang madalas hilingin ng mga player sa server.</translation>
+        <translation>Mga home, grave at iba pang madalas hilingin ng mga player sa server.</translation>
     </message>
     <message>
         <source>One sleeping player is enough to skip the night</source>
@@ -9096,7 +9096,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Sit on stairs, slabs or any other block</source>
-        <translation>Umupo sa stairs, slab, o kahit anong block</translation>
+        <translation>Umupo sa stairs, slab o kahit anong block</translation>
     </message>
     <message>
         <source>Shows the health of other players by their name</source>
@@ -9211,7 +9211,7 @@ Sigurado ka ba?</numerusform>
     <name>DoneStep</name>
     <message>
         <source>Signed in as %1.</source>
-        <translation>Naka-sign in bilang si %1.</translation>
+        <translation>Naka-sign in bilang %1.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln instances imported.</source>
@@ -9230,7 +9230,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1 is ready to play.</source>
-        <translation>Puwede nang laruin ang %1.</translation>
+        <translation>Handa nang laruin ang %1.</translation>
     </message>
     <message>
         <source>%1 is still downloading.</source>
@@ -9253,7 +9253,7 @@ Sigurado ka ba?</numerusform>
     <name>DriveDialog</name>
     <message>
         <source>Google Drive is connected</source>
-        <translation>Konektado na ang Google Drive</translation>
+        <translation>Naka-connect na ang Google Drive</translation>
     </message>
     <message>
         <source>Your shared worlds are saved there automatically.</source>
@@ -9261,11 +9261,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Connect Google Drive again</source>
-        <translation>Ikonekta ulit ang Google Drive</translation>
+        <translation>I-connect ulit ang Google Drive</translation>
     </message>
     <message>
         <source>Connect Google Drive</source>
-        <translation>Ikonekta ang Google Drive</translation>
+        <translation>I-connect ang Google Drive</translation>
     </message>
     <message>
         <source>Google ended the connection to %1. This happens when Portal&apos;s access is removed there or not used for six months.</source>
@@ -9305,7 +9305,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>They fetch it from your Drive, so they may see the name, the picture and perhaps the address of your Google account.</source>
-        <translation>Kinukuha nila ito mula sa Drive mo, kaya puwede nilang makita ang pangalan, larawan, at baka pati ang address ng Google account mo.</translation>
+        <translation>Kinukuha nila ito mula sa Drive mo, kaya puwede nilang makita ang pangalan, larawan at baka pati ang address ng Google account mo.</translation>
     </message>
     <message>
         <source>Finish in your browser. This window continues automatically.</source>
@@ -9317,7 +9317,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Waiting for Google</source>
@@ -9325,7 +9325,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Connect</source>
-        <translation>Ikonekta</translation>
+        <translation>I-connect</translation>
     </message>
 </context>
 <context>
@@ -9339,7 +9339,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Disconnect Google Drive?</source>
-        <translation>Idiskonekta ang Google Drive?</translation>
+        <translation>I-disconnect ang Google Drive?</translation>
     </message>
     <message>
         <source>Portal hasn&apos;t deleted anything in Google Drive. Get these worlds first, or leave them there.</source>
@@ -9367,7 +9367,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Another PC of yours stays connected. To disconnect all of them, remove Portal&apos;s access in your Google account.</source>
-        <translation>May iba ka pang PC na nakakonekta. Para idiskonekta ang lahat, alisin ang access ng Portal sa Google account mo.</translation>
+        <translation>May iba ka pang PC na naka-connect. Para i-disconnect ang lahat, alisin ang access ng Portal sa Google account mo.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -9375,15 +9375,15 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Delete them and disconnect</source>
-        <translation>I-delete at idiskonekta</translation>
+        <translation>I-delete at i-disconnect</translation>
     </message>
     <message>
         <source>Leave them there and disconnect</source>
-        <translation>Iwan doon at idiskonekta</translation>
+        <translation>Iwan doon at i-disconnect</translation>
     </message>
     <message>
         <source>Disconnect</source>
-        <translation>Idiskonekta</translation>
+        <translation>I-disconnect</translation>
     </message>
     <message>
         <source>Get them first</source>
@@ -9429,7 +9429,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Still in Google Drive. It&apos;s deleted when %1 is connected again.</source>
-        <translation>Nasa Google Drive pa. Ide-delete ito kapag nakakonekta na ulit ang %1.</translation>
+        <translation>Nasa Google Drive pa. Ide-delete ito kapag naka-connect na ulit ang %1.</translation>
     </message>
     <message>
         <source>You have the save from %1. The newer ones are gone. In Google Drive until %2, %3</source>
@@ -9525,7 +9525,7 @@ It is recommended to close other applications or restart your system.
 
 Launch anyway?</source>
         <translation>Kritikal na ang memory ng system mo.
-Puwede itong magdulot ng matinding pagbagal, pag-crash, o hindi stable na system.
+Puwede itong magdulot ng matinding pagbagal, pag-crash o hindi stable na system.
 Mas mabuting isara ang ibang app o i-restart ang system.
 
 I-launch pa rin?</translation>
@@ -9565,30 +9565,30 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
     <name>EnsureMetadataTask</name>
     <message>
         <source>Checking if resources have metadata...</source>
-        <translation>Chine-check kung may metadata ang mga resource...</translation>
+        <translation>Chine-check kung may metadata ang mga resource…</translation>
     </message>
     <message>
         <source>Requesting metadata information from %1...</source>
-        <translation>Hinihingi ang metadata sa %1...</translation>
+        <translation>Hinihingi ang metadata sa %1…</translation>
     </message>
     <message>
         <source>Requesting metadata information from %1 for &apos;%2&apos;...</source>
-        <translation>Hinihingi ang metadata ng “%2” sa %1...</translation>
+        <translation>Hinihingi ang metadata ng “%2” sa %1…</translation>
     </message>
     <message>
         <source>Parsing API response from Modrinth for &apos;%1&apos;...</source>
-        <translation>Binabasa ang sagot ng Modrinth API para sa “%1”...</translation>
+        <translation>Binabasa ang sagot ng Modrinth API para sa “%1”…</translation>
     </message>
     <message>
         <source>Parsing API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”...</translation>
+        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”…</translation>
     </message>
 </context>
 <context>
     <name>EnsureOfflineLibraries</name>
     <message>
         <source>Checking the game files...</source>
-        <translation>Chine-check ang mga file ng laro...</translation>
+        <translation>Tinitingnan ang mga file ng laro…</translation>
     </message>
     <message>
         <source>These files are missing or damaged:</source>
@@ -9661,7 +9661,7 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
     </message>
     <message>
         <source>Everything in one zip that Portal, Prism and MultiMC can import.</source>
-        <translation>Lahat sa isang zip na puwedeng i-import ng Portal, Prism, at MultiMC.</translation>
+        <translation>Lahat sa isang zip na puwedeng i-import ng Portal, Prism at MultiMC.</translation>
     </message>
     <message>
         <source>A Modrinth pack. Mods are listed as links, everything else is included in the file.</source>
@@ -9733,7 +9733,7 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
     </message>
     <message>
         <source>Mods, resource packs, shaders and configs are included too. Logs, crash reports and caches aren&apos;t.</source>
-        <translation>Kasama rin ang mga mod, resource pack, shaders, at config. Hindi kasama ang mga log, crash report, at cache.</translation>
+        <translation>Kasama rin ang mga mod, resource pack, shaders at config. Hindi kasama ang mga log, crash report at cache.</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -9818,7 +9818,7 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
     <name>ExportPackDialog</name>
     <message>
         <source>&amp;Description</source>
-        <translation>&amp;Paglalarawan</translation>
+        <translation>&amp;Description</translation>
     </message>
     <message>
         <source>&amp;Name:</source>
@@ -9911,7 +9911,7 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
     </message>
     <message>
         <source>Looking for passwords, keys and sign-ins</source>
-        <translation>Naghahanap ng mga password, key, at sign-in</translation>
+        <translation>Naghahanap ng mga password, key at sign-in</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -9931,7 +9931,7 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
     </message>
     <message>
         <source>The files couldn&apos;t be checked. Is the drive they&apos;re on connected?</source>
-        <translation>Hindi na-check ang mga file. Nakakonekta ba ang drive na kinalalagyan ng mga ito?</translation>
+        <translation>Hindi na-check ang mga file. Naka-connect ba ang drive na kinalalagyan ng mga ito?</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -10188,7 +10188,7 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
     </message>
     <message>
         <source>View &amp;Folder</source>
-        <translation>Tingnan ang &amp;folder</translation>
+        <translation>Buksan ang &amp;folder</translation>
     </message>
     <message>
         <source>Open the folder in the system file manager.</source>
@@ -10204,7 +10204,7 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
     </message>
     <message>
         <source>Check for &amp;Updates</source>
-        <translation>Mag-check ng mga &amp;update</translation>
+        <translation>Mag-check ng &amp;update</translation>
     </message>
     <message>
         <source>Try to check or update all selected resources (all resources if none are selected).</source>
@@ -10354,7 +10354,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Profilers are accessible through the Launch dropdown menu.</source>
-        <translation>Mabubuksan ang mga profiler sa dropdown menu ng I-launch.</translation>
+        <translation>Mabubuksan ang mga profiler sa dropdown menu ng “I-launch”.</translation>
     </message>
     <message>
         <source>J&amp;Profiler</source>
@@ -10374,7 +10374,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Custom tools launchable on worlds from the instance Worlds menu. Command supports the ${WORLD_PATH} placeholder.</source>
-        <translation>Mga custom na tool na puwedeng i-launch sa mga world mula sa menu ng Mga World ng instance. Puwedeng gamitin sa command ang placeholder na ${WORLD_PATH}.</translation>
+        <translation>Mga custom na tool na puwedeng i-launch sa mga world mula sa menu na Mga world ng instance. Puwedeng gamitin sa command ang placeholder na ${WORLD_PATH}.</translation>
     </message>
     <message>
         <source>&amp;Add</source>
@@ -10476,7 +10476,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <name>FTB::PackInstallTask</name>
     <message>
         <source>Getting the manifest...</source>
-        <translation>Kinukuha ang manifest...</translation>
+        <translation>Kinukuha ang manifest…</translation>
     </message>
     <message>
         <source>Failed to find pack version %1</source>
@@ -10490,7 +10490,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Resolving mods...</source>
-        <translation>Nireresolba ang mga mod...</translation>
+        <translation>Nireresolba ang mga mod…</translation>
     </message>
     <message>
         <source>Invalid manifest: There&apos;s no information available to download the file &apos;%1&apos;!</source>
@@ -10506,7 +10506,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Creating the instance...</source>
-        <translation>Ginagawa ang instance...</translation>
+        <translation>Ginagawa ang instance…</translation>
     </message>
     <message>
         <source>Unknown loader: %1</source>
@@ -10518,7 +10518,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Downloading mods...</source>
-        <translation>Dina-download ang mga mod...</translation>
+        <translation>Dina-download ang mga mod…</translation>
     </message>
     <message>
         <source>Mod download</source>
@@ -10530,7 +10530,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Copying Blocked Mods...</source>
-        <translation>Kinokopya ang mga naka-block na mod...</translation>
+        <translation>Kinokopya ang mga naka-block na mod…</translation>
     </message>
     <message>
         <source>Copying Blocked Mods (%1 out of %2 are done)</source>
@@ -10541,11 +10541,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <name>FTBImportAPP::FilterModel</name>
     <message>
         <source>Sort by Name</source>
-        <translation>Ayon sa pangalan</translation>
+        <translation>Ayusin ayon sa pangalan</translation>
     </message>
     <message>
         <source>Sort by Game Version</source>
-        <translation>Ayon sa bersyon ng laro</translation>
+        <translation>Ayusin ayon sa bersyon ng laro</translation>
     </message>
 </context>
 <context>
@@ -10556,7 +10556,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>Maghanap at mag-filter...</translation>
+        <translation>Maghanap at mag-filter…</translation>
     </message>
     <message>
         <source>Select FTBApp instances directory</source>
@@ -10578,11 +10578,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <name>FTBImportAPP::PackInstallTask</name>
     <message>
         <source>Copying files...</source>
-        <translation>Kinokopya ang mga file...</translation>
+        <translation>Kinokopya ang mga file…</translation>
     </message>
     <message>
         <source>Copying settings...</source>
-        <translation>Kinokopya ang mga setting...</translation>
+        <translation>Kinokopya ang mga setting…</translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
@@ -10624,7 +10624,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Every instance, To try, Tech packs</source>
-        <translation>Sa bawat instance, Susubukan, Mga tech pack</translation>
+        <translation>Sa lahat ng instance, Susubukan, Mga tech pack</translation>
     </message>
     <message>
         <source>You already have a list with that name. This one will be called %1.</source>
@@ -10719,7 +10719,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Sites can&apos;t be reached</source>
-        <translation>Hindi maabot ang mga site</translation>
+        <translation>Hindi makakonekta sa mga site</translation>
     </message>
     <message>
         <source>Not checked yet</source>
@@ -10932,8 +10932,8 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <message numerus="yes">
         <source>(%Ln have an update. Use Update all on the instance to get them.)</source>
         <translation>
-            <numerusform>(%Ln ang may update. Gamitin ang I-update lahat sa instance para makuha.)</numerusform>
-            <numerusform>(%Ln ang may update. Gamitin ang I-update lahat sa instance para makuha.)</numerusform>
+            <numerusform>(%Ln ang may update. Gamitin ang “I-update lahat” sa instance para makuha.)</numerusform>
+            <numerusform>(%Ln ang may update. Gamitin ang “I-update lahat” sa instance para makuha.)</numerusform>
         </translation>
     </message>
     <message>
@@ -11049,11 +11049,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <name>FindPlayer</name>
     <message>
         <source>Minecraft names are 16 characters or shorter.</source>
-        <translation>Hanggang 16 na character lang ang pangalan sa Minecraft.</translation>
+        <translation>Hanggang 16 na character lang ang Minecraft username.</translation>
     </message>
     <message>
         <source>Minecraft names only use letters, numbers and _.</source>
-        <translation>Mga letra, numero, at _ lang ang puwede sa pangalan sa Minecraft.</translation>
+        <translation>Mga letra, numero at _ lang ang puwede sa Minecraft username.</translation>
     </message>
     <message>
         <source>Minecraft has no player called &quot;%1&quot;. They may have changed their name.</source>
@@ -11065,7 +11065,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Mojang could not be reached. Try again in a moment.</source>
-        <translation>Hindi maabot ang Mojang. Subukan ulit maya-maya.</translation>
+        <translation>Hindi makakonekta sa Mojang. Subukan ulit maya-maya.</translation>
     </message>
     <message>
         <source>Find a player</source>
@@ -11073,11 +11073,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Search by Minecraft name. They don&apos;t have to use Portal.</source>
-        <translation>Maghanap gamit ang pangalan sa Minecraft. Hindi niya kailangang gumamit ng Portal.</translation>
+        <translation>Maghanap gamit ang Minecraft username. Hindi niya kailangang gumamit ng Portal.</translation>
     </message>
     <message>
         <source>Minecraft name</source>
-        <translation>Pangalan sa Minecraft</translation>
+        <translation>Minecraft username</translation>
     </message>
     <message>
         <source>Find</source>
@@ -11120,7 +11120,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Continue without waiting</source>
@@ -11176,7 +11176,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Start with an empty library. Create an instance, import a file or browse whenever you like.</source>
-        <translation>Magsimula nang walang laman ang Library. Gumawa ng instance, mag-import ng file, o mag-browse kung kailan mo gusto.</translation>
+        <translation>Magsimula nang walang laman ang Library. Gumawa ng instance, mag-import ng file o mag-browse kung kailan mo gusto.</translation>
     </message>
     <message>
         <source>Skip</source>
@@ -11211,7 +11211,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <name>Flame::FileResolvingTask</name>
     <message>
         <source>Resolving mod IDs...</source>
-        <translation>Nireresolba ang mga ID ng mod...</translation>
+        <translation>Nireresolba ang mga ID ng mod…</translation>
     </message>
     <message>
         <source>Invalid data returned from the API.</source>
@@ -11219,18 +11219,18 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Parsing API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”...</translation>
+        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”…</translation>
     </message>
 </context>
 <context>
     <name>FlameCheckUpdate</name>
     <message>
         <source>Preparing resources for CurseForge...</source>
-        <translation>Inihahanda ang mga resource para sa CurseForge...</translation>
+        <translation>Inihahanda ang mga resource para sa CurseForge…</translation>
     </message>
     <message>
         <source>Parsing the API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”...</translation>
+        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”…</translation>
     </message>
     <message>
         <source>No valid version found for this resource. It&apos;s probably unavailable for the current game version / mod loader.</source>
@@ -11250,7 +11250,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Parsing API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”...</translation>
+        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”…</translation>
     </message>
     <message>
         <source>Resource has a new update available, but is not downloadable using CurseForge.</source>
@@ -11331,7 +11331,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Loading mod loader metadata...</source>
-        <translation>Nilo-load ang metadata ng mod loader...</translation>
+        <translation>Nilo-load ang metadata ng mod loader…</translation>
     </message>
     <message>
         <source>Failed to find version for %1 loader: %2</source>
@@ -11361,7 +11361,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Downloading mods...</source>
-        <translation>Dina-download ang mga mod...</translation>
+        <translation>Dina-download ang mga mod…</translation>
     </message>
     <message>
         <source>Mod Download Flame</source>
@@ -11373,7 +11373,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Copying Blocked Mods...</source>
-        <translation>Kinokopya ang mga naka-block na mod...</translation>
+        <translation>Kinokopya ang mga naka-block na mod…</translation>
     </message>
     <message>
         <source>Copying Blocked Mods (%1 out of %2 are done)</source>
@@ -11403,7 +11403,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <name>FlamePackExportTask</name>
     <message>
         <source>Searching for files...</source>
-        <translation>Naghahanap ng mga file...</translation>
+        <translation>Naghahanap ng mga file…</translation>
     </message>
     <message>
         <source>The instance&apos;s components could not be read: %1</source>
@@ -11415,23 +11415,23 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Finding file hashes...</source>
-        <translation>Kinukuha ang hash ng mga file...</translation>
+        <translation>Kinukuha ang hash ng mga file…</translation>
     </message>
     <message>
         <source>Finding versions for hashes...</source>
-        <translation>Hinahanap ang mga bersyon para sa mga hash...</translation>
+        <translation>Hinahanap ang mga bersyon para sa mga hash…</translation>
     </message>
     <message>
         <source>Parsing API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”...</translation>
+        <translation>Binabasa ang sagot ng CurseForge API para sa “%1”…</translation>
     </message>
     <message>
         <source>Finding project info from CurseForge...</source>
-        <translation>Kinukuha ang impormasyon ng project sa CurseForge...</translation>
+        <translation>Kinukuha ang impormasyon ng project sa CurseForge…</translation>
     </message>
     <message>
         <source>Adding files...</source>
-        <translation>Idinadagdag ang mga file...</translation>
+        <translation>Idinadagdag ang mga file…</translation>
     </message>
     <message>
         <source>CurseForge packs do not support %1</source>
@@ -11442,7 +11442,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <name>FlamePage</name>
     <message>
         <source>Note: CurseForge allows creators to block access to third-party launchers like this one. As such, you may need to manually download some mods to be able to install a modpack.</source>
-        <translation>Tandaan: Puwedeng i-block ng mga creator sa CurseForge ang access ng mga third-party launcher gaya nito. Kaya baka kailangan mong manu-manong i-download ang ilang mod para ma-install ang modpack.</translation>
+        <translation>Tandaan: Puwedeng i-block ng mga creator sa CurseForge ang access ng mga third-party launcher gaya nito. Kaya baka kailangan mong mano-manong i-download ang ilang mod para ma-install ang modpack.</translation>
     </message>
     <message>
         <source>Filter options</source>
@@ -11450,7 +11450,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>Maghanap at mag-filter...</translation>
+        <translation>Maghanap at mag-filter…</translation>
     </message>
     <message>
         <source>Version selected:</source>
@@ -11462,7 +11462,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Sort by Popularity</source>
-        <translation>Ayon sa popularidad</translation>
+        <translation>Ayusin ayon sa popularidad</translation>
     </message>
     <message>
         <source>Sort by Last Updated</source>
@@ -11470,7 +11470,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Sort by Name</source>
-        <translation>Ayon sa pangalan</translation>
+        <translation>Ayusin ayon sa pangalan</translation>
     </message>
     <message>
         <source>Sort by Author</source>
@@ -11533,7 +11533,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
-        <translation>Hindi maabot ng Portal ang %1 ngayon.</translation>
+        <translation>Hindi ma-access ng Portal ang %1 ngayon.</translation>
     </message>
     <message>
         <source>Pick a place for your instances.</source>
@@ -11569,7 +11569,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 any more.</source>
-        <translation>Hindi na maabot ng Portal ang %1.</translation>
+        <translation>Hindi na ma-access ng Portal ang %1.</translation>
     </message>
     <message>
         <source>Something keeps changing files in %1. Close programs that use it and try again.</source>
@@ -11597,7 +11597,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Portal cannot reach the new folder, so it removed nothing.</source>
-        <translation>Hindi maabot ng Portal ang bagong folder, kaya wala itong inalis.</translation>
+        <translation>Hindi ma-access ng Portal ang bagong folder, kaya wala itong inalis.</translation>
     </message>
 </context>
 <context>
@@ -11736,7 +11736,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached, so this list can&apos;t be shown.</source>
-        <translation>Hindi maabot ang Portal, kaya hindi maipakita ang listahang ito.</translation>
+        <translation>Hindi makakonekta sa Portal, kaya hindi maipakita ang listahang ito.</translation>
     </message>
     <message>
         <source>The list could not be loaded. Try again in a moment.</source>
@@ -11870,7 +11870,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Last played together %1</source>
-        <translation>Huling nagkalaro: %1</translation>
+        <translation>Huling naglaro nang magkasama: %1</translation>
     </message>
     <message>
         <source>%1 knows them too</source>
@@ -11907,7 +11907,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached right now. This loads when it&apos;s back.</source>
-        <translation>Hindi maabot ang Portal ngayon. Maglo-load ito kapag bumalik na.</translation>
+        <translation>Hindi makakonekta sa Portal ngayon. Maglo-load ito kapag bumalik na.</translation>
     </message>
     <message>
         <source>Nothing new.</source>
@@ -11995,11 +11995,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>In their own world. You can ask to join.</source>
-        <translation>Nasa sarili niyang world. Puwede kang magtanong kung makakasali ka.</translation>
+        <translation>Nasa sarili niyang world. Puwede kang humiling na sumali.</translation>
     </message>
     <message>
         <source>You can ask to join. If you need their mods, Portal offers to install them.</source>
-        <translation>Puwede kang magtanong kung makakasali ka. Kung kailangan mo ang mga mod niya, aalukin ka ng Portal na i-install ang mga ito.</translation>
+        <translation>Puwede kang humiling na sumali. Kung kailangan mo ang mga mod niya, aalukin ka ng Portal na i-install ang mga ito.</translation>
     </message>
     <message>
         <source>You last played %1 together.</source>
@@ -12074,11 +12074,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>The limit is %1 characters. Their Minecraft name stays next to it.</source>
-        <translation>Hanggang %1 character lang. Nasa tabi pa rin nito ang pangalan niya sa Minecraft.</translation>
+        <translation>Hanggang %1 character lang. Nasa tabi pa rin nito ang Minecraft username niya.</translation>
     </message>
     <message>
         <source>Their Minecraft name stays next to it, and is the one shown when they ask to join your world.</source>
-        <translation>Nasa tabi pa rin nito ang pangalan niya sa Minecraft, at iyon ang lalabas kapag nagtanong siyang sumali sa world mo.</translation>
+        <translation>Nasa tabi pa rin nito ang Minecraft username niya, at iyon ang lalabas kapag humiling siyang sumali sa world mo.</translation>
     </message>
     <message>
         <source>Labels</source>
@@ -12117,7 +12117,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Can ask</source>
-        <translation>Puwedeng magtanong</translation>
+        <translation>Puwedeng humiling</translation>
     </message>
     <message>
         <source>Can join</source>
@@ -12292,7 +12292,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>It stays on your list until you remove it. A request to their Minecraft name reaches them if they come back.</source>
-        <translation>Mananatili ito sa listahan mo hanggang alisin mo. Kung babalik siya, matatanggap niya ang request na ipinadala sa pangalan niya sa Minecraft.</translation>
+        <translation>Mananatili ito sa listahan mo hanggang alisin mo. Kung babalik siya, matatanggap niya ang request na ipinadala sa Minecraft username niya.</translation>
     </message>
     <message>
         <source>It stays on your list until you remove it. Nothing can reach them through Modrinth now.</source>
@@ -12304,7 +12304,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Minecraft can&apos;t be reached right now</source>
-        <translation>Hindi maabot ang Minecraft ngayon</translation>
+        <translation>Hindi makakonekta sa Minecraft ngayon</translation>
     </message>
     <message>
         <source>Showing what Portal saw %1.</source>
@@ -12368,7 +12368,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>You can still see it, but nothing new is saved until you update Portal.</source>
-        <translation>Makikita mo pa rin ito, pero walang bagong mase-save hangga&apos;t hindi mo ina-update ang Portal.</translation>
+        <translation>Makikita mo pa rin ito, pero walang bagong mase-save hangga’t hindi mo ina-update ang Portal.</translation>
     </message>
     <message>
         <source>Portal couldn&apos;t save the player history</source>
@@ -12484,19 +12484,19 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Their name, skin and cape come from Mojang, games together from your game&apos;s player list, and what they play from Portal. Mojang doesn&apos;t share old names or skins, so the history is only what Portal has seen. It&apos;s kept on this PC only.</source>
-        <translation>Galing sa Mojang ang pangalan, skin, at cape niya, sa player list ng laro mo ang mga nilaro ninyo nang magkasama, at sa Portal ang nilalaro niya. Hindi ibinibigay ng Mojang ang mga dating pangalan o skin, kaya ang history ay kung ano lang ang nakita ng Portal. Sa PC na ito lang ito naka-save.</translation>
+        <translation>Galing sa Mojang ang pangalan, skin at cape niya, sa player list ng laro mo ang mga nilaro ninyo nang magkasama, at sa Portal ang nilalaro niya. Hindi ibinibigay ng Mojang ang mga dating pangalan o skin, kaya ang history ay kung ano lang ang nakita ng Portal. Sa PC na ito lang ito naka-save.</translation>
     </message>
     <message>
         <source>Their name, skin and cape come from Mojang, games together from your game&apos;s player list, and the rest from Modrinth. Mojang doesn&apos;t share old names or skins, so the history is only what Portal has seen. It&apos;s kept on this PC only.</source>
-        <translation>Galing sa Mojang ang pangalan, skin, at cape niya, sa player list ng laro mo ang mga nilaro ninyo nang magkasama, at sa Modrinth ang iba pa. Hindi ibinibigay ng Mojang ang mga dating pangalan o skin, kaya ang history ay kung ano lang ang nakita ng Portal. Sa PC na ito lang ito naka-save.</translation>
+        <translation>Galing sa Mojang ang pangalan, skin at cape niya, sa player list ng laro mo ang mga nilaro ninyo nang magkasama, at sa Modrinth ang iba pa. Hindi ibinibigay ng Mojang ang mga dating pangalan o skin, kaya ang history ay kung ano lang ang nakita ng Portal. Sa PC na ito lang ito naka-save.</translation>
     </message>
     <message>
         <source>This comes from Modrinth. Once a Minecraft player is linked, their name, skin and cape come from Mojang, and Portal keeps their history on this PC only.</source>
-        <translation>Galing ito sa Modrinth. Kapag may na-link nang Minecraft player, sa Mojang na manggagaling ang pangalan, skin, at cape niya, at sa PC na ito lang ise-save ng Portal ang history niya.</translation>
+        <translation>Galing ito sa Modrinth. Kapag may na-link nang Minecraft player, sa Mojang na manggagaling ang pangalan, skin at cape niya, at sa PC na ito lang ise-save ng Portal ang history niya.</translation>
     </message>
     <message>
         <source>Copy Minecraft name</source>
-        <translation>Kopyahin ang pangalan sa Minecraft</translation>
+        <translation>Kopyahin ang Minecraft username</translation>
     </message>
     <message>
         <source>Copied %1</source>
@@ -12508,7 +12508,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Name and labels...</source>
-        <translation>Pangalan at mga label...</translation>
+        <translation>Pangalan at mga label…</translation>
     </message>
     <message>
         <source>Ask Minecraft again</source>
@@ -12516,11 +12516,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Copy Modrinth name</source>
-        <translation>Kopyahin ang pangalan sa Modrinth</translation>
+        <translation>Kopyahin ang Modrinth username</translation>
     </message>
     <message>
         <source>Invite to a pack...</source>
-        <translation>Imbitahan sa pack...</translation>
+        <translation>Imbitahan sa pack…</translation>
     </message>
     <message>
         <source>Open their Modrinth profile</source>
@@ -12528,7 +12528,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Link a different Minecraft account...</source>
-        <translation>Mag-link ng ibang Minecraft account...</translation>
+        <translation>Mag-link ng ibang Minecraft account…</translation>
     </message>
     <message>
         <source>Link a Minecraft account</source>
@@ -12540,11 +12540,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Block...</source>
-        <translation>I-block...</translation>
+        <translation>I-block…</translation>
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>Alisin sa mga kaibigan...</translation>
+        <translation>Alisin sa mga kaibigan…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -12636,7 +12636,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Add someone by their Minecraft name. If they don&apos;t use Portal yet, your request waits for them.</source>
-        <translation>Magdagdag gamit ang pangalan niya sa Minecraft. Kung hindi pa siya gumagamit ng Portal, maghihintay sa kanya ang request mo.</translation>
+        <translation>Magdagdag gamit ang Minecraft username niya. Kung hindi pa siya gumagamit ng Portal, maghihintay sa kanya ang request mo.</translation>
     </message>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
@@ -12672,7 +12672,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Their skins, favorite packs and statistics.</source>
-        <translation>Ang mga skin, paboritong pack, at statistic niya.</translation>
+        <translation>Ang mga skin, paboritong pack at statistic niya.</translation>
     </message>
 </context>
 <context>
@@ -12683,7 +12683,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Portal can show your Minecraft friends and let you play in each other&apos;s worlds. It is off, and nothing is sent, until you switch it on.</source>
-        <translation>Puwedeng ipakita ng Portal ang mga kaibigan mo sa Minecraft at puwede kayong maglaro sa world ng isa&apos;t isa. Naka-off ito at walang ipinapadala hangga&apos;t hindi mo ino-on.</translation>
+        <translation>Puwedeng ipakita ng Portal ang mga kaibigan mo sa Minecraft at puwede kayong maglaro sa world ng isa’t isa. Naka-off ito at walang ipinapadala hangga’t hindi mo ino-on.</translation>
     </message>
     <message>
         <source>Take a look</source>
@@ -12695,7 +12695,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
-        <translation>Ang Minecraft account mo ang Portal account mo. Idinadagdag ka ng mga kaibigan gamit ang pangalan mo sa Minecraft, at ganoon din ang gagawin mo sa kanila. Puwede mo itong i-off sa Mga Setting, sa ilalim ng Account.</translation>
+        <translation>Ang Minecraft account mo ang Portal account mo. Idinadagdag ka ng mga kaibigan gamit ang Minecraft username mo, at ganoon din ang gagawin mo sa kanila. Puwede mo itong i-off sa Mga Setting, sa ilalim ng Account.</translation>
     </message>
     <message>
         <source>Find friends</source>
@@ -12707,7 +12707,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>You help make Portal better. It can now also send the names of your processor and graphics card. This is off until you switch it on.</source>
-        <translation>Tumutulong kang pagandahin ang Portal. Kaya na rin nitong ipadala ang pangalan ng processor at graphics card mo. Naka-off ito hangga&apos;t hindi mo ino-on.</translation>
+        <translation>Tumutulong kang pagandahin ang Portal. Kaya na rin nitong ipadala ang pangalan ng processor at graphics card mo. Naka-off ito hangga’t hindi mo ino-on.</translation>
     </message>
     <message>
         <source>Open settings</source>
@@ -12719,11 +12719,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
-        <translation>Ipinapadala na rin ngayon ng Portal ang frame rate, uri ng mga crash, kung ano ang pumalya, at kung saan ka nag-i-install. Tingnan ang lahat o i-off ito sa Mga Setting.</translation>
+        <translation>Ipinapadala na rin ngayon ng Portal ang frame rate, uri ng mga crash, kung ano ang pumalya at kung saan ka nag-i-install. Tingnan ang lahat o i-off ito sa Mga Setting.</translation>
     </message>
     <message>
         <source>Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings.</source>
-        <translation>Ipinapadala ng Portal kung anong mga feature ang ginagamit mo, kung paano tumatakbo ang mga laro, at ang pangalan ng processor at graphics card mo. Puwede mo itong i-off sa Mga Setting.</translation>
+        <translation>Ipinapadala ng Portal kung anong mga feature ang ginagamit mo, kung paano tumatakbo ang mga laro at ang pangalan ng processor at graphics card mo. Puwede mo itong i-off sa Mga Setting.</translation>
     </message>
     <message>
         <source>Sign in to add %1</source>
@@ -12747,7 +12747,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Open an instance and add it from its Content tab.</source>
-        <translation>Magbukas ng instance at idagdag ito sa Content tab.</translation>
+        <translation>Magbukas ng instance at idagdag ito mula sa tab na Content nito.</translation>
     </message>
     <message>
         <source>%1 joined %2</source>
@@ -12767,7 +12767,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
-        <translation>Hindi ito kailangan para sa listahan mo ng mga kaibigan at pagsali sa world ng isa&apos;t isa.</translation>
+        <translation>Hindi ito kailangan para sa listahan mo ng mga kaibigan at pagsali sa world ng isa’t isa.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -12775,7 +12775,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Sign in with Modrinth</source>
@@ -12799,7 +12799,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
-        <translation>Idinadagdag ka ng mga kaibigan gamit ang pangalan mo sa Minecraft. Sine-save rin ang mga play statistic mo, at nakikita ang mga ito ng admin ng Portal. Ikaw ang pipili kung ano ang makikita ng mga kaibigan at kung ise-save ang mga statistic, sa Mga Setting, sa ilalim ng Account.</translation>
+        <translation>Idinadagdag ka ng mga kaibigan gamit ang Minecraft username mo. Sine-save rin ang mga play statistic mo, at nakikita ang mga ito ng admin ng Portal. Ikaw ang pipili kung ano ang makikita ng mga kaibigan at kung ise-save ang mga statistic, sa Mga Setting, sa ilalim ng Account.</translation>
     </message>
     <message>
         <source>Playing together connects your two PCs</source>
@@ -12834,7 +12834,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Name and labels...</source>
-        <translation>Pangalan at mga label...</translation>
+        <translation>Pangalan at mga label…</translation>
     </message>
     <message>
         <source>Stop telling me about their world</source>
@@ -12846,7 +12846,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Invite to a pack...</source>
-        <translation>Imbitahan sa pack...</translation>
+        <translation>Imbitahan sa pack…</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -12858,11 +12858,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Change linked Minecraft account...</source>
-        <translation>Palitan ang naka-link na Minecraft account...</translation>
+        <translation>Palitan ang naka-link na Minecraft account…</translation>
     </message>
     <message>
         <source>Link Minecraft account...</source>
-        <translation>Mag-link ng Minecraft account...</translation>
+        <translation>Mag-link ng Minecraft account…</translation>
     </message>
     <message>
         <source>Unlink Minecraft account</source>
@@ -12870,11 +12870,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Block...</source>
-        <translation>I-block...</translation>
+        <translation>I-block…</translation>
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>Alisin sa mga kaibigan...</translation>
+        <translation>Alisin sa mga kaibigan…</translation>
     </message>
     <message>
         <source>You&apos;ll be told when you can join %1&apos;s world</source>
@@ -12926,7 +12926,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>You stop seeing each other online. Packs you share with them stay shared. You can undo this in the message that appears. After that, you have to send a new request.</source>
-        <translation>Hindi na ninyo makikita kung online ang isa&apos;t isa. Mananatiling shared ang mga pack na shine-share mo sa kanya. Puwede mo itong i-undo sa message na lalabas. Pagkatapos noon, kailangan mo nang magpadala ng bagong request.</translation>
+        <translation>Hindi na ninyo makikita kung online ang isa’t isa. Mananatiling shared ang mga pack na shine-share mo sa kanya. Puwede mo itong i-undo sa message na lalabas. Pagkatapos noon, kailangan mo nang magpadala ng bagong request.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -12942,7 +12942,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>They&apos;re removed from your friends list and can&apos;t send you requests, see when you&apos;re online or ask to join your world. They aren&apos;t told. You can undo it in Settings, under Account.</source>
-        <translation>Aalisin siya sa listahan mo ng mga kaibigan, at hindi siya makakapagpadala ng request, makakakita kung online ka, o makakapagtanong na sumali sa world mo. Hindi siya sasabihan. Puwede mo itong i-undo sa Mga Setting, sa ilalim ng Account.</translation>
+        <translation>Aalisin siya sa listahan mo ng mga kaibigan, at hindi na siya makakapagpadala ng request, makakakita kung online ka o makakahiling na sumali sa world mo. Hindi ito sasabihin sa kanya. Puwede mo itong i-undo sa Mga Setting, sa ilalim ng Account.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -13006,11 +13006,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Connect Modrinth for shared packs</source>
-        <translation>Ikonekta ang Modrinth para sa mga shared na pack</translation>
+        <translation>I-connect ang Modrinth para sa mga shared na pack</translation>
     </message>
     <message>
         <source>Disconnect Modrinth</source>
-        <translation>Idiskonekta ang Modrinth</translation>
+        <translation>I-disconnect ang Modrinth</translation>
     </message>
     <message>
         <source>Sign out of Modrinth</source>
@@ -13138,7 +13138,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached</source>
-        <translation>Hindi maabot ang Portal</translation>
+        <translation>Hindi makakonekta sa Portal</translation>
     </message>
     <message>
         <source>It could be your connection or Portal&apos;s servers. Your friends show up again when Portal answers, and your games keep working.</source>
@@ -13234,7 +13234,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
-        <translation>Pangalan sa Minecraft ang gamit ng mga kaibigan sa Portal. Mag-sign in gamit ang Microsoft at awtomatikong mase-set up ang Portal account mo.</translation>
+        <translation>Minecraft username ang gamit ng mga kaibigan sa Portal. Mag-sign in gamit ang Microsoft at awtomatikong mase-set up ang Portal account mo.</translation>
     </message>
     <message>
         <source>Confirming that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.</source>
@@ -13258,11 +13258,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Add friends by their Minecraft names, see what they play and join each other&apos;s worlds. Switching it on sends your Minecraft name and ID to Portal&apos;s service, and saves your personal launcher settings there for your other PCs. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.</source>
-        <translation>Idagdag ang mga kaibigan mo gamit ang pangalan nila sa Minecraft, tingnan kung ano ang nilalaro nila, at sumali sa world ng isa&apos;t isa. Kapag in-on mo ito, ipapadala sa serbisyo ng Portal ang pangalan at ID mo sa Minecraft, at ise-save doon ang mga personal mong setting ng launcher para sa iba mong PC. Mananatili sa PC na ito ang Microsoft sign-in mo. Walang ipinapadala hangga&apos;t hindi mo ito ino-on.</translation>
+        <translation>Idagdag ang mga kaibigan mo gamit ang Minecraft username nila, tingnan kung ano ang nilalaro nila, at sumali sa world ng isa’t isa. Kapag in-on mo ito, ipapadala sa serbisyo ng Portal ang Minecraft username at ID mo, at ise-save doon ang mga personal mong setting ng launcher para sa iba mong PC. Mananatili sa PC na ito ang Microsoft sign-in mo. Walang ipinapadala hangga’t hindi mo ito ino-on.</translation>
     </message>
     <message>
         <source>You need it for friends, joining each other&apos;s worlds and syncing to your other PCs. Switch it on to sign in with your Minecraft account.</source>
-        <translation>Kailangan mo ito para sa mga kaibigan, pagsali sa world ng isa&apos;t isa, at pag-sync sa iba mong PC. I-on ito para mag-sign in gamit ang Minecraft account mo.</translation>
+        <translation>Kailangan mo ito para sa mga kaibigan, pagsali sa world ng isa’t isa at pag-sync sa iba mong PC. I-on ito para mag-sign in gamit ang Minecraft account mo.</translation>
     </message>
     <message>
         <source>Add an account</source>
@@ -13305,7 +13305,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Show your Modrinth friends, who is online, and what they are playing.</source>
-        <translation>Ipakita ang mga kaibigan mo sa Modrinth, kung sino ang online, at kung ano ang nilalaro nila.</translation>
+        <translation>Ipakita ang mga kaibigan mo sa Modrinth, kung sino ang online at kung ano ang nilalaro nila.</translation>
     </message>
     <message>
         <source>Refresh the friend list and invites</source>
@@ -13333,7 +13333,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Modrinth username</source>
-        <translation>Username sa Modrinth</translation>
+        <translation>Modrinth username</translation>
     </message>
     <message>
         <source>Add friend</source>
@@ -13457,7 +13457,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>Nasa listahan mo na ng mga instance ang “%1”. Tinitingnan nito kung may update ang may-ari tuwing pipindutin mo ang Maglaro.</translation>
+        <translation>Nasa listahan mo na ng mga instance ang “%1”. Tinitingnan nito kung may update ang may-ari tuwing pipindutin mo ang “Maglaro”.</translation>
     </message>
     <message>
         <source>Join</source>
@@ -13536,7 +13536,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Sort by Name</source>
-        <translation>Ayon sa pangalan</translation>
+        <translation>Ayusin ayon sa pangalan</translation>
     </message>
 </context>
 <context>
@@ -13547,7 +13547,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>Maghanap at mag-filter...</translation>
+        <translation>Maghanap at mag-filter…</translation>
     </message>
     <message>
         <source>Note: Many recent FTB modpacks are also available from CurseForge!</source>
@@ -13945,7 +13945,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>%1, %2 and %3 more will be added.</source>
-        <translation>Idadagdag ang %1, %2, at %3 pa.</translation>
+        <translation>Idadagdag ang %1, %2 at %3 pa.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -14170,7 +14170,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Suggested by %1, %2</source>
-        <translation>Mungkahi ni %1, %2</translation>
+        <translation>Suggestion ni %1, %2</translation>
     </message>
     <message>
         <source>Done. Play to see if it helped.</source>
@@ -14231,8 +14231,8 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     <message numerus="yes">
         <source>Suggest %Ln changes</source>
         <translation>
-            <numerusform>Magmungkahi ng %Ln pagbabago</numerusform>
-            <numerusform>Magmungkahi ng %Ln pagbabago</numerusform>
+            <numerusform>Mag-suggest ng %Ln pagbabago</numerusform>
+            <numerusform>Mag-suggest ng %Ln pagbabago</numerusform>
         </translation>
     </message>
     <message>
@@ -14344,7 +14344,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Nothing is added, missing or on another version</source>
-        <translation>Walang idinagdag, kulang, o iba ang bersyon</translation>
+        <translation>Walang idinagdag, kulang o iba ang bersyon</translation>
     </message>
     <message>
         <source>Missing: %1</source>
@@ -14674,11 +14674,11 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
-        <translation>Hindi kailanman ang mga file, log, chat, o hinahanap mo. Naka-save ito sa Portal account mo, at puwede kang magbago ng isip anumang oras sa Mga Setting.</translation>
+        <translation>Hindi kailanman ang mga file, log, chat o hinahanap mo. Naka-save ito sa Portal account mo, at puwede kang magbago ng isip anumang oras sa Mga Setting.</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
-        <translation>Hindi nakakonekta sa account ang Portal ngayon, kaya nasa PC na ito muna ang sagot mo hanggang makakonekta ito.</translation>
+        <translation>Hindi naka-connect sa account ang Portal ngayon, kaya nasa PC na ito muna ang sagot mo hanggang makakonekta ito.</translation>
     </message>
     <message>
         <source>See exactly what is sent</source>
@@ -14690,7 +14690,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
-        <translation>Para sa crash, kung kailan ito nangyari, anong klase, ang exit code, ang mod na malamang na sanhi, at kung gumana ang Ayusin ito. Mga install, update, import, sign-in, at pagsali sa kaibigan na pumalya, at kung bakit.</translation>
+        <translation>Para sa crash, kung kailan ito nangyari, anong klase, ang exit code, ang mod na malamang na sanhi, at kung gumana ang “Ayusin”. Mga install, update, import, sign-in at pagsali sa kaibigan na pumalya, at kung bakit.</translation>
     </message>
     <message>
         <source>How your games run</source>
@@ -14698,7 +14698,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
-        <translation>Kung gaano katagal ang bawat pagsisimula, ang frame rate, ang bersyon ng Minecraft at loader, kung ilang mod, kung bakit ito tumigil, at kung namatay ang PC o Portal habang naglalaro ka. Kung kailan ka unang nagkaroon ng instance, pumindot ng Maglaro, at nakapasok sa laro. Sa server, kung nabilang ang mga numero nito. Habang may naka-save kang play statistic, pati kung aling pack iyon.</translation>
+        <translation>Kung gaano katagal ang bawat pagsisimula, ang frame rate, ang bersyon ng Minecraft at loader, kung ilang mod, kung bakit ito tumigil at kung namatay ang PC o Portal habang naglalaro ka. Kung kailan ka unang nagkaroon ng instance, pumindot ng “Maglaro” at nakapasok sa laro. Sa server, kung nabilang ang mga numero nito. Habang may naka-save kang play statistic, pati kung aling pack iyon.</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
@@ -14706,7 +14706,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor&apos;s cores, memory and how much the game gets, screens, system, Java, Portal&apos;s version and your country.</source>
-        <translation>Ang pangalan ng processor at mga graphics card mo, gaya ng AMD Ryzen 7 5800X, at kung aling card ang ginamit ng laro. Pati ang mga core ng processor, ang memory at kung gaano karami ang napupunta sa laro, mga screen, system, Java, bersyon ng Portal, at bansa mo.</translation>
+        <translation>Ang pangalan ng processor at mga graphics card mo, gaya ng AMD Ryzen 7 5800X, at kung aling card ang ginamit ng laro. Pati ang mga core ng processor, ang memory at kung gaano karami ang napupunta sa laro, mga screen, system, Java, bersyon ng Portal at bansa mo.</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -14860,7 +14860,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Old logs, crash reports and unused game versions take %1.</source>
-        <translation>%1 ang nagagamit ng mga lumang log, crash report, at bersyon ng laro na hindi na ginagamit.</translation>
+        <translation>%1 ang nagagamit ng mga lumang log, crash report at bersyon ng laro na hindi na ginagamit.</translation>
     </message>
     <message>
         <source>Find mods and packs stored twice and make room.</source>
@@ -14923,7 +14923,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>%1, playing %2, you can ask to join</source>
-        <translation>%1, naglalaro ng %2, puwede kang magtanong na sumali</translation>
+        <translation>%1, naglalaro ng %2, puwede kang humiling na sumali</translation>
     </message>
     <message>
         <source>%1, playing %2</source>
@@ -14955,7 +14955,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Asking</source>
-        <translation>Nagtatanong</translation>
+        <translation>Humihiling</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -14979,7 +14979,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Ask to join</source>
-        <translation>Magtanong na sumali</translation>
+        <translation>Humiling na sumali</translation>
     </message>
     <message>
         <source>Join</source>
@@ -15022,7 +15022,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
-        <translation>Binago ni %1 ang %2 mula noong huli kang naglaro. Ida-download muna ang mga ito kapag pinindot mo ang Maglaro, mga %3.</translation>
+        <translation>Binago ni %1 ang %2 mula noong huli kang naglaro. Ida-download muna ang mga ito kapag pinindot mo ang “Maglaro”, mga %3.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -15033,7 +15033,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Play downloads about %1 first.</source>
-        <translation>Magda-download muna ng mga %1 kapag pinindot mo ang Maglaro.</translation>
+        <translation>Magda-download muna ng mga %1 kapag pinindot mo ang “Maglaro”.</translation>
     </message>
     <message>
         <source>Playing now</source>
@@ -15113,11 +15113,11 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Mods, worlds, logs and settings</source>
-        <translation>Mga mod, world, log, at setting</translation>
+        <translation>Mga mod, world, log at setting</translation>
     </message>
     <message>
         <source>Open: mods, worlds, logs and settings</source>
-        <translation>Buksan: mga mod, world, log, at setting</translation>
+        <translation>Buksan: mga mod, world, log at setting</translation>
     </message>
     <message>
         <source>%1 played</source>
@@ -15147,7 +15147,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>%1, %2 and %3 more</source>
-        <translation>%1, %2, at %3 pa</translation>
+        <translation>%1, %2 at %3 pa</translation>
     </message>
     <message>
         <source>Joining %1</source>
@@ -15191,11 +15191,11 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Its game files are downloading in the background. Press Play whenever you like.</source>
-        <translation>Dina-download sa background ang mga file ng laro nito. Pindutin ang Maglaro kung kailan mo gusto.</translation>
+        <translation>Dina-download sa background ang mga file ng laro nito. Pindutin ang “Maglaro” kung kailan mo gusto.</translation>
     </message>
     <message>
         <source>Press Play to download the game and start.</source>
-        <translation>Pindutin ang Maglaro para i-download ang laro at magsimula.</translation>
+        <translation>Pindutin ang “Maglaro” para i-download ang laro at magsimula.</translation>
     </message>
     <message>
         <source>Quick play</source>
@@ -15564,7 +15564,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>A .mrpack or .zip, a link to one, or a CurseForge share code</source>
-        <translation>Isang .mrpack o .zip, link papunta rito, o CurseForge share code</translation>
+        <translation>Isang .mrpack o .zip, link papunta rito o CurseForge share code</translation>
     </message>
     <message>
         <source>Join a friend&apos;s pack</source>
@@ -15580,7 +15580,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>An instance is one copy of Minecraft with its own version, mods and worlds.</source>
-        <translation>Ang instance ay isang kopya ng Minecraft na may sariling bersyon, mga mod, at mga world.</translation>
+        <translation>Ang instance ay isang kopya ng Minecraft na may sariling bersyon, mga mod at mga world.</translation>
     </message>
     <message>
         <source>Create an instance</source>
@@ -15592,7 +15592,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Prism, MultiMC, CurseForge, Modrinth App and others</source>
-        <translation>Prism, MultiMC, CurseForge, Modrinth App, at iba pa</translation>
+        <translation>Prism, MultiMC, CurseForge, Modrinth App at iba pa</translation>
     </message>
 </context>
 <context>
@@ -15628,7 +15628,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Search Icons...</source>
-        <translation>Maghanap ng icon...</translation>
+        <translation>Maghanap ng icon…</translation>
     </message>
     <message>
         <source>All</source>
@@ -15758,7 +15758,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>- Portal Launcher, Prism Launcher, PolyMC or MultiMC exported instances (ZIP)</source>
-        <translation>- Mga na-export na instance ng Portal Launcher, Prism Launcher, PolyMC, o MultiMC (ZIP)</translation>
+        <translation>- Mga na-export na instance ng Portal Launcher, Prism Launcher, PolyMC o MultiMC (ZIP)</translation>
     </message>
     <message>
         <source>- Technic modpacks (ZIP)</source>
@@ -15766,7 +15766,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Local file, direct download link, or CurseForge share code:</source>
-        <translation>File sa PC, direktang download link, o CurseForge share code:</translation>
+        <translation>File sa PC, direktang download link o CurseForge share code:</translation>
     </message>
     <message>
         <source>Error</source>
@@ -15774,7 +15774,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>The modpack %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>Naka-block sa mga third party ang modpack na %1. Manu-mano itong i-download.</translation>
+        <translation>Naka-block sa mga third party ang modpack na %1. Mano-mano itong i-download.</translation>
     </message>
     <message>
         <source>This url isn&apos;t a valid modpack !</source>
@@ -15988,11 +15988,11 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Worlds and settings are copied. Mods, resource packs and shader packs on the same drive are linked to the files already there, so they are not stored twice.</source>
-        <translation>Kinokopya ang mga world at setting. Ang mga mod, resource pack, at shader pack na nasa parehong drive ay ili-link sa mga file na nandoon na, para hindi madoble.</translation>
+        <translation>Kinokopya ang mga world at setting. Ang mga mod, resource pack at shader pack na nasa parehong drive ay ili-link sa mga file na nandoon na, para hindi madoble.</translation>
     </message>
     <message>
         <source>Everything is copied: worlds, settings, mods and packs.</source>
-        <translation>Kinokopya ang lahat: mga world, setting, mod, at pack.</translation>
+        <translation>Kinokopya ang lahat: mga world, setting, mod at pack.</translation>
     </message>
     <message>
         <source>Link mods and packs instead of copying</source>
@@ -16000,7 +16000,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Your other launchers stay as they are. Nothing in them is moved, changed or removed.</source>
-        <translation>Mananatiling ganoon ang iba mong launcher. Walang ililipat, babaguhin, o aalisin sa mga iyon.</translation>
+        <translation>Mananatiling ganoon ang iba mong launcher. Walang ililipat, babaguhin o aalisin sa mga iyon.</translation>
     </message>
 </context>
 <context>
@@ -16015,7 +16015,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>Search instances...</source>
-        <translation>Maghanap ng instance...</translation>
+        <translation>Maghanap ng instance…</translation>
     </message>
     <message>
         <source>Show all instances</source>
@@ -16125,7 +16125,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     <name>InstallWorldTask</name>
     <message>
         <source>Importing world...</source>
-        <translation>Ini-import ang world...</translation>
+        <translation>Ini-import ang world…</translation>
     </message>
     <message>
         <source>Failed to import world.</source>
@@ -16148,7 +16148,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
 </context>
 <context>
@@ -16389,7 +16389,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>A file added by hand</source>
-        <translation>File na manu-manong idinagdag</translation>
+        <translation>File na idinagdag nang mano-mano</translation>
     </message>
     <message>
         <source>%1, with the pack, updated by you</source>
@@ -16500,7 +16500,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Update all skips it. No reason was given.</source>
-        <translation>Nilalaktawan ito ng I-update lahat. Walang ibinigay na dahilan.</translation>
+        <translation>Nilalaktawan ito ng “I-update lahat”. Walang ibinigay na dahilan.</translation>
     </message>
     <message>
         <source>Unpin</source>
@@ -16571,7 +16571,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     <name>InstanceContentRow</name>
     <message>
         <source>By %1</source>
-        <translation>Ni %1</translation>
+        <translation>Gawa ni %1</translation>
     </message>
     <message>
         <source>Version %1</source>
@@ -16579,7 +16579,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Empty file</source>
-        <translation>Walang lamang file</translation>
+        <translation>File na walang laman</translation>
     </message>
     <message>
         <source>Cannot run here</source>
@@ -16669,7 +16669,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Pinned at this version. Update all skips it.</source>
-        <translation>Naka-pin sa bersyong ito. Nilalaktawan ito ng I-update lahat.</translation>
+        <translation>Naka-pin sa bersyong ito. Nilalaktawan ito ng “I-update lahat”.</translation>
     </message>
     <message>
         <source>Local file</source>
@@ -16750,7 +16750,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>You can undo this from History on the Content tab.</source>
-        <translation>Puwede mo itong i-undo sa History, sa Content tab.</translation>
+        <translation>Puwede mo itong i-undo sa History, sa tab na Content.</translation>
     </message>
     <message>
         <source>Nothing in the instance was changed.</source>
@@ -16870,7 +16870,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Files added by hand</source>
-        <translation>Mga file na manu-manong idinagdag</translation>
+        <translation>Mga file na idinagdag nang mano-mano</translation>
     </message>
     <message>
         <source>On</source>
@@ -16890,19 +16890,19 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Drop to add to the mods</source>
-        <translation>Bitawan para idagdag sa mga mod</translation>
+        <translation>I-drop para idagdag sa mga mod</translation>
     </message>
     <message>
         <source>Drop to add to the resource packs</source>
-        <translation>Bitawan para idagdag sa mga resource pack</translation>
+        <translation>I-drop para idagdag sa mga resource pack</translation>
     </message>
     <message>
         <source>Drop to add to the shader packs</source>
-        <translation>Bitawan para idagdag sa mga shader pack</translation>
+        <translation>I-drop para idagdag sa mga shader pack</translation>
     </message>
     <message>
         <source>Drop to add to the data packs</source>
-        <translation>Bitawan para idagdag sa mga data pack</translation>
+        <translation>I-drop para idagdag sa mga data pack</translation>
     </message>
     <message>
         <source>.jar files are copied into this instance</source>
@@ -16934,7 +16934,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Install Fabric, NeoForge, Forge or Quilt first. The worlds stay as they are.</source>
-        <translation>Mag-install muna ng Fabric, NeoForge, Forge, o Quilt. Hindi magagalaw ang mga world.</translation>
+        <translation>Mag-install muna ng Fabric, NeoForge, Forge o Quilt. Hindi magagalaw ang mga world.</translation>
     </message>
     <message>
         <source>Drop .jar files here, or add them from Modrinth and CurseForge.</source>
@@ -16966,7 +16966,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Search looks at names, descriptions, authors, file names and tags.</source>
-        <translation>Tinitingnan ng paghahanap ang pangalan, paglalarawan, gumawa, pangalan ng file, at tag.</translation>
+        <translation>Tinitingnan ng paghahanap ang pangalan, description, gumawa, pangalan ng file at tag.</translation>
     </message>
     <message>
         <source>Clear filters</source>
@@ -17062,7 +17062,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Sort by</source>
-        <translation>Pag-uri-uriin ayon sa</translation>
+        <translation>Ayusin ayon sa</translation>
     </message>
     <message>
         <source>Name</source>
@@ -17090,7 +17090,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>On first</source>
-        <translation>Naka-on muna</translation>
+        <translation>Una ang naka-on</translation>
     </message>
     <message>
         <source>Author</source>
@@ -17337,7 +17337,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Discard updates</source>
-        <translation>Huwag ituloy ang mga update</translation>
+        <translation>I-discard ang mga update</translation>
     </message>
     <message>
         <source>Finish updates</source>
@@ -17385,7 +17385,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>New tag...</source>
-        <translation>Bagong tag...</translation>
+        <translation>Bagong tag…</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -17453,7 +17453,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Deselect in the game</source>
-        <translation>Alisin sa pinili sa laro</translation>
+        <translation>I-deselect sa laro</translation>
     </message>
     <message>
         <source>Select in the game</source>
@@ -17586,7 +17586,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>also installs %1, %2 and %3 more</source>
-        <translation>ii-install din ang %1, %2, at %3 pa</translation>
+        <translation>ii-install din ang %1, %2 at %3 pa</translation>
     </message>
     <message>
         <source>also installs %1</source>
@@ -17657,7 +17657,7 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>The copy has the same mods, packs and settings. Changing it doesn&apos;t affect this one.</source>
-        <translation>Pareho ang mga mod, pack, at setting ng kopya. Hindi maaapektuhan ang isang ito kapag binago mo ang kopya.</translation>
+        <translation>Pareho ang mga mod, pack at setting ng kopya. Hindi maaapektuhan ang isang ito kapag binago mo ang kopya.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -18100,11 +18100,11 @@ Ano ang gusto mong gawin sa %2?</translation>
     </message>
     <message>
         <source>Press Play. Portal can tell if it crashes or gets past where it crashed before. Close the game to set up the next test.</source>
-        <translation>Pindutin ang Maglaro. Malalaman ng Portal kung mag-crash ito o lumampas sa punto kung saan ito nag-crash dati. Isara ang laro para i-set up ang susunod na test.</translation>
+        <translation>Pindutin ang “Maglaro”. Malalaman ng Portal kung mag-crash ito o lumampas sa punto kung saan ito nag-crash dati. Isara ang laro para i-set up ang susunod na test.</translation>
     </message>
     <message>
         <source>Press Play and go to where it crashed before, then close the game and say how it went.</source>
-        <translation>Pindutin ang Maglaro at umabot sa punto kung saan ito nag-crash dati, tapos isara ang laro at sabihin kung ano ang nangyari.</translation>
+        <translation>Pindutin ang “Maglaro” at umabot sa punto kung saan ito nag-crash dati, tapos isara ang laro at sabihin kung ano ang nangyari.</translation>
     </message>
     <message>
         <source>Tested it already?</source>
@@ -18743,7 +18743,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Deselect this line</source>
-        <translation>Alisin sa pili ang linyang ito</translation>
+        <translation>I-deselect ang linyang ito</translation>
     </message>
     <message>
         <source>Select this line</source>
@@ -18991,11 +18991,11 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Checked for updates %1</source>
-        <translation>Tumingin ng update %1</translation>
+        <translation>Nag-check ng update %1</translation>
     </message>
     <message>
         <source>Every mod is up to date, checked %1</source>
-        <translation>Updated ang lahat ng mod, tiningnan %1</translation>
+        <translation>Updated na ang lahat ng mod, na-check %1</translation>
     </message>
     <message>
         <source>Mods are checked for updates every %1 hours</source>
@@ -19231,7 +19231,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Versions, gallery and description</source>
-        <translation>Mga bersyon, gallery at paglalarawan</translation>
+        <translation>Mga bersyon, gallery at description</translation>
     </message>
     <message>
         <source>Version %1</source>
@@ -19406,7 +19406,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>A server address, a seed, what to try next time.</source>
-        <translation>Address ng server, seed, o kung ano ang susubukan sa susunod.</translation>
+        <translation>Address ng server, seed o kung ano ang susubukan sa susunod.</translation>
     </message>
 </context>
 <context>
@@ -19441,7 +19441,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Emptying the bin frees up %1.</source>
-        <translation>%1 ang mababakante kapag inalisan mo ng laman ang bin.</translation>
+        <translation>%1 ang mababakante kapag inalisan mo ng laman ang Recycle Bin.</translation>
     </message>
     <message>
         <source>%1 (%2) stay, since %3.</source>
@@ -19514,13 +19514,13 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Permanently delete this screenshot?</source>
-        <translation>I-delete nang tuluyan ang screenshot na ito?</translation>
+        <translation>Permanenteng i-delete ang screenshot na ito?</translation>
     </message>
     <message numerus="yes">
         <source>Permanently delete %Ln screenshots?</source>
         <translation>
-            <numerusform>I-delete nang tuluyan ang %Ln screenshot?</numerusform>
-            <numerusform>I-delete nang tuluyan ang %Ln screenshot?</numerusform>
+            <numerusform>Permanenteng i-delete ang %Ln screenshot?</numerusform>
+            <numerusform>Permanenteng i-delete ang %Ln screenshot?</numerusform>
         </translation>
     </message>
     <message>
@@ -19594,7 +19594,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Never</source>
-        <translation>Hindi kailanman</translation>
+        <translation>Hindi pa</translation>
     </message>
 </context>
 <context>
@@ -19708,7 +19708,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Deselect</source>
-        <translation>Alisin sa pili</translation>
+        <translation>I-deselect</translation>
     </message>
     <message>
         <source>Select</source>
@@ -19772,7 +19772,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -19806,7 +19806,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Unreachable</source>
-        <translation>Hindi maabot</translation>
+        <translation>Hindi makakonekta</translation>
     </message>
     <message numerus="yes">
         <source>Last screenshot here: %1. %Ln in all</source>
@@ -20553,7 +20553,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>managed by Portal</source>
-        <translation>pinapamahalaan ng Portal</translation>
+        <translation>mina-manage ng Portal</translation>
     </message>
     <message>
         <source>Portal picks the right Java for this version of Minecraft and keeps it up to date.</source>
@@ -20657,11 +20657,11 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>A window with everything the game prints while it runs. The Logs tab has the same lines.</source>
-        <translation>Window na may lahat ng inilalabas ng laro habang tumatakbo. Nasa tab na “Mga log” din ang mga linyang ito.</translation>
+        <translation>Window na may lahat ng inilalabas ng laro habang tumatakbo. Nasa tab na Mga log din ang mga linyang ito.</translation>
     </message>
     <message>
         <source>Never</source>
-        <translation>Hindi kailanman</translation>
+        <translation>Hindi pa</translation>
     </message>
     <message>
         <source>If it crashes</source>
@@ -20701,7 +20701,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>What Minecraft uses to draw the game. Vulkan is newer. Try OpenGL if the picture looks wrong or a mod needs it.</source>
-        <translation>Ang ginagamit ng Minecraft para i-render ang laro. Mas bago ang Vulkan. Subukan ang OpenGL kung mali ang itsura ng laro o kung kailangan ito ng isang mod.</translation>
+        <translation>Ang ginagamit ng Minecraft para i-render ang laro. Mas bago ang Vulkan. Subukan ang OpenGL kung mali ang hitsura ng laro o kung kailangan ito ng isang mod.</translation>
     </message>
     <message>
         <source>on</source>
@@ -20753,7 +20753,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Only worlds that changed since the last backup are copied. Restore one from the Worlds tab.</source>
-        <translation>Mga world lang na nagbago mula noong huling backup ang kinokopya. Mag-restore mula sa tab na “Mga world”.</translation>
+        <translation>Mga world lang na nagbago mula noong huling backup ang kinokopya. Mag-restore mula sa tab na Mga world.</translation>
     </message>
     <message>
         <source>Backups to keep</source>
@@ -20829,7 +20829,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Runs just before Java. The launch stops if the command fails.</source>
-        <translation>Tumatakbo bago mismo ang Java. Hihinto ang launch kapag pumalya ang command.</translation>
+        <translation>Tumatakbo bago mismo ang Java. Titigil ang launch kapag pumalya ang command.</translation>
     </message>
     <message>
         <source>Wrapper</source>
@@ -20885,7 +20885,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>A folder of data packs that mods such as Global Packs load into each world. Portal lists and manages the packs in it.</source>
-        <translation>Folder ng mga data pack na nilo-load sa bawat world ng mga mod tulad ng Global Packs. Nililista at pinapamahalaan ng Portal ang mga pack sa loob nito.</translation>
+        <translation>Folder ng mga data pack na nilo-load sa bawat world ng mga mod tulad ng Global Packs. Nililista at mina-manage ng Portal ang mga pack sa loob nito.</translation>
     </message>
     <message>
         <source>Folder inside the game folder</source>
@@ -20941,7 +20941,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
-        <translation>Wala ang GameMode sa system na ito, o hindi ito maabot ng Portal mula rito, kaya wala pa itong epekto.</translation>
+        <translation>Wala ang GameMode sa system na ito, o hindi ito magamit ng Portal mula rito, kaya wala pa itong epekto.</translation>
     </message>
     <message>
         <source>Asks the system to favour the game while it runs.</source>
@@ -21123,7 +21123,7 @@ May update ang pack: %1</translation>
     <name>InstanceStatsTab</name>
     <message>
         <source>No statistics yet</source>
-        <translation>Wala pang statistics</translation>
+        <translation>Wala pang stats</translation>
     </message>
     <message>
         <source>Play time, the days you play and what you do in each world show up here.</source>
@@ -21383,7 +21383,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Unpacking %1</source>
-        <translation>Ina-unpack ang %1</translation>
+        <translation>Ine-extract ang %1</translation>
     </message>
     <message>
         <source>Downloading %1</source>
@@ -21585,11 +21585,11 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Statistics could not be read</source>
-        <translation>Hindi mabasa ang mga statistic</translation>
+        <translation>Hindi mabasa ang stats</translation>
     </message>
     <message>
         <source>No statistics yet</source>
-        <translation>Wala pang statistics</translation>
+        <translation>Wala pang stats</translation>
     </message>
     <message>
         <source>Its statistics file is too big to read</source>
@@ -21847,7 +21847,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>Sort by</source>
-        <translation>Pag-uri-uriin ayon sa</translation>
+        <translation>Ayusin ayon sa</translation>
     </message>
     <message>
         <source>Last played</source>
@@ -22001,7 +22001,7 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>That is not an invite link. They look like modrinth.com/share/ and a code.</source>
-        <translation>Hindi iyan invite link. Ganito ang itsura nito: modrinth.com/share/ na may kasunod na code.</translation>
+        <translation>Hindi iyan invite link. Ganito ang hitsura nito: modrinth.com/share/ na may kasunod na code.</translation>
     </message>
     <message>
         <source>Open it</source>
@@ -22181,7 +22181,7 @@ May update ang pack: %1</translation>
     <name>JavaListLoadTask</name>
     <message>
         <source>Detecting Java installations...</source>
-        <translation>Naghahanap ng mga naka-install na Java...</translation>
+        <translation>Naghahanap ng mga naka-install na Java…</translation>
     </message>
 </context>
 <context>
@@ -22208,11 +22208,11 @@ May update ang pack: %1</translation>
     </message>
     <message>
         <source>No managed Java versions are installed</source>
-        <translation>Walang naka-install na Java na pinapamahalaan ng launcher</translation>
+        <translation>Walang naka-install na Java na mina-manage ng launcher</translation>
     </message>
     <message>
         <source>Couldn&apos;t load the managed Java list!</source>
-        <translation>Hindi ma-load ang listahan ng Java na pinapamahalaan ng launcher</translation>
+        <translation>Hindi ma-load ang listahan ng Java na mina-manage ng launcher</translation>
     </message>
     <message>
         <source>Confirm Deletion</source>
@@ -22448,7 +22448,7 @@ Siguraduhing mas mababa roon ang maximum na memory.</translation>
     </message>
     <message>
         <source>Please select how much memory to allocate to instances and if %1 should manage Java automatically or manually.</source>
-        <translation>Piliin kung gaano karaming memory ang ilalaan sa mga instance, at kung awtomatiko o mano-manong pamamahalaan ng %1 ang Java.</translation>
+        <translation>Piliin kung gaano karaming memory ang ilalaan sa mga instance, at kung awtomatiko o mano-manong ima-manage ng %1 ang Java.</translation>
     </message>
 </context>
 <context>
@@ -22562,7 +22562,7 @@ Puwede mong palitan ang bersyon ng Java sa mga setting mamaya.
     </message>
     <message>
         <source>Asking</source>
-        <translation>Nagtatanong</translation>
+        <translation>Humihiling</translation>
     </message>
     <message>
         <source>Waiting</source>
@@ -22590,7 +22590,7 @@ Puwede mong palitan ang bersyon ng Java sa mga setting mamaya.
     </message>
     <message>
         <source>Ask to join</source>
-        <translation>Magtanong na sumali</translation>
+        <translation>Humiling na sumali</translation>
     </message>
     <message>
         <source>Installing</source>
@@ -22731,7 +22731,7 @@ Puwede mong palitan ang bersyon ng Java sa mga setting mamaya.
     </message>
     <message>
         <source>Couldn&apos;t reach the mod sites</source>
-        <translation>Hindi maabot ang mga mod site</translation>
+        <translation>Hindi makakonekta sa mga mod site</translation>
     </message>
     <message>
         <source>Portal can&apos;t get a mod of %1</source>
@@ -22876,7 +22876,7 @@ Puwede mong palitan ang bersyon ng Java sa mga setting mamaya.
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Play as it is</source>
@@ -23345,11 +23345,11 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     </message>
     <message>
         <source>Sort by Name</source>
-        <translation>Ayon sa pangalan</translation>
+        <translation>Ayusin ayon sa pangalan</translation>
     </message>
     <message>
         <source>Sort by Game Version</source>
-        <translation>Ayon sa bersyon ng laro</translation>
+        <translation>Ayusin ayon sa bersyon ng laro</translation>
     </message>
 </context>
 <context>
@@ -23360,7 +23360,7 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>Maghanap at mag-filter...</translation>
+        <translation>Maghanap at mag-filter…</translation>
     </message>
     <message>
         <source>Look again</source>
@@ -23423,7 +23423,7 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     <name>LauncherImport::LauncherScanner</name>
     <message>
         <source>Minecraft (latest release)</source>
-        <translation>Minecraft (pinakabagong release)</translation>
+        <translation>Minecraft (pinakabagong stable na bersyon)</translation>
     </message>
     <message>
         <source>Minecraft (latest snapshot)</source>
@@ -23549,7 +23549,7 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     </message>
     <message>
         <source>Set to 0 to only check on launch</source>
-        <translation>Itakda sa 0 para tumingin lang sa pagbukas</translation>
+        <translation>Itakda sa 0 para mag-check lang sa pagbukas</translation>
     </message>
     <message>
         <source>On Launch</source>
@@ -23565,7 +23565,7 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     </message>
     <message>
         <source>Check for updates automatically</source>
-        <translation>Awtomatikong tumingin ng mga update</translation>
+        <translation>Awtomatikong mag-check ng update</translation>
     </message>
     <message>
         <source>Also install pre-release versions, to try new features before the stable release.</source>
@@ -23681,23 +23681,23 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     </message>
     <message>
         <source>When creating a new modpack instance, suggest updating an existing instance instead.</source>
-        <translation>Kapag gumagawa ng bagong modpack instance, imungkahing i-update na lang ang mayroon nang instance.</translation>
+        <translation>Kapag gumagawa ng bagong modpack instance, i-suggest na i-update na lang ang mayroon nang instance.</translation>
     </message>
     <message>
         <source>Suggest to update an existing instance during modpack installation</source>
-        <translation>Imungkahing i-update ang mayroon nang instance kapag nag-i-install ng modpack</translation>
+        <translation>I-suggest na i-update ang mayroon nang instance kapag nag-i-install ng modpack</translation>
     </message>
     <message>
         <source>Check installed Modrinth and CurseForge modpacks for new versions after starting the launcher, and mark instances that have an update.</source>
-        <translation>Tumingin ng bagong bersyon ng mga naka-install na modpack mula sa Modrinth at CurseForge pagbukas ng launcher, at markahan ang mga instance na may update.</translation>
+        <translation>Mag-check ng bagong bersyon ng mga naka-install na modpack mula sa Modrinth at CurseForge pagbukas ng launcher, at markahan ang mga instance na may update.</translation>
     </message>
     <message>
         <source>Check for modpack updates on launch</source>
-        <translation>Tumingin ng update ng mga modpack sa pagbukas</translation>
+        <translation>Mag-check ng update ng mga modpack sa pagbukas</translation>
     </message>
     <message>
         <source>Select the preferred release channel when checking for mod updates.</source>
-        <translation>Piliin ang gusto mong release channel kapag tumitingin ng update sa mga mod.</translation>
+        <translation>Piliin ang gusto mong release channel kapag nagche-check ng update ng mga mod.</translation>
     </message>
     <message>
         <source>Mod Update Channel:</source>
@@ -23705,15 +23705,15 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     </message>
     <message>
         <source>All (Release, Beta, Alpha)</source>
-        <translation>Lahat (Release, Beta, Alpha)</translation>
+        <translation>Lahat (Stable, Beta, Alpha)</translation>
     </message>
     <message>
         <source>Release only</source>
-        <translation>Release lang</translation>
+        <translation>Stable lang</translation>
     </message>
     <message>
         <source>Release and Beta</source>
-        <translation>Release at Beta</translation>
+        <translation>Stable at Beta</translation>
     </message>
     <message>
         <source>Instance Creation</source>
@@ -23741,7 +23741,7 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     </message>
     <message>
         <source>&amp;Stop logging when log overflows</source>
-        <translation>&amp;Ihinto ang pag-log kapag umapaw ang log</translation>
+        <translation>&amp;Itigil ang pag-log kapag umapaw ang log</translation>
     </message>
     <message>
         <source>Tasks</source>
@@ -23777,7 +23777,7 @@ Baka kailangan mong ayusin ang mga mod mo: patuloy na nagsusulat ng log sa mga f
     </message>
     <message>
         <source>The selected folder contains an exclamation mark (&apos;!&apos;) in its path. Using this path may cause errors and game crashes due to incorrect handling by Java.</source>
-        <translation>May tandang padamdam (“!”) ang path ng napiling folder. Puwedeng magka-error at mag-crash ang laro sa path na ito dahil hindi ito nababasa nang tama ng Java.</translation>
+        <translation>May “!” sa path ng napiling folder. Puwedeng magka-error at mag-crash ang laro sa path na ito dahil hindi ito nababasa nang tama ng Java.</translation>
     </message>
     <message>
         <source>Do you want to use this folder anyway?</source>
@@ -23919,15 +23919,15 @@ Bigyan ng access ang folder sa Flatseal para magamit pa rin ito pagkatapos mag-r
     <name>LegacyFMLLibrariesTask</name>
     <message>
         <source>Checking for FML libraries...</source>
-        <translation>Tinitingnan ang mga FML library...</translation>
+        <translation>Tinitingnan ang mga FML library…</translation>
     </message>
     <message>
         <source>Downloading FML libraries...</source>
-        <translation>Dina-download ang mga FML library...</translation>
+        <translation>Dina-download ang mga FML library…</translation>
     </message>
     <message>
         <source>Copying FML libraries into the instance...</source>
-        <translation>Kinokopya ang mga FML library sa instance...</translation>
+        <translation>Kinokopya ang mga FML library sa instance…</translation>
     </message>
     <message>
         <source>Failed creating FML library folder inside the instance.</source>
@@ -23954,11 +23954,11 @@ Subukan ulit.</translation>
     <name>LegacyFTB::FilterModel</name>
     <message>
         <source>Sort by Name</source>
-        <translation>Ayon sa pangalan</translation>
+        <translation>Ayusin ayon sa pangalan</translation>
     </message>
     <message>
         <source>Sort by Game Version</source>
-        <translation>Ayon sa bersyon ng laro</translation>
+        <translation>Ayusin ayon sa bersyon ng laro</translation>
     </message>
 </context>
 <context>
@@ -23996,7 +23996,7 @@ Subukan ulit.</translation>
     </message>
     <message>
         <source>Failed to move unpacked Minecraft!</source>
-        <translation>Hindi mailipat ang na-unpack na Minecraft</translation>
+        <translation>Hindi mailipat ang na-extract na Minecraft</translation>
     </message>
     <message>
         <source>No installation method found!</source>
@@ -24007,7 +24007,7 @@ Subukan ulit.</translation>
     <name>LegacyFTB::Page</name>
     <message>
         <source>Search and filter...</source>
-        <translation>Maghanap at mag-filter...</translation>
+        <translation>Maghanap at mag-filter…</translation>
     </message>
     <message>
         <source>Public</source>
@@ -24084,11 +24084,11 @@ Aalisin na ba ito?</translation>
     </message>
     <message>
         <source>Checking the game files...</source>
-        <translation>Chine-check ang mga file ng laro...</translation>
+        <translation>Tinitingnan ang mga file ng laro…</translation>
     </message>
     <message>
         <source>Downloading required library files...</source>
-        <translation>Dina-download ang mga kailangang library file...</translation>
+        <translation>Dina-download ang mga kailangang library file…</translation>
     </message>
     <message>
         <source>Libraries for instance %1</source>
@@ -24474,7 +24474,7 @@ Dahilan:
     </message>
     <message>
         <source>An instance is one copy of Minecraft with its own version, mods and worlds.</source>
-        <translation>Ang instance ay isang kopya ng Minecraft na may sariling bersyon, mga mod, at mga world.</translation>
+        <translation>Ang instance ay isang kopya ng Minecraft na may sariling bersyon, mga mod at mga world.</translation>
     </message>
     <message>
         <source>Create an instance</source>
@@ -24927,14 +24927,14 @@ Dahilan:
     <name>MMCZip</name>
     <message>
         <source>Unpacking: %1</source>
-        <translation>Ina-unpack: %1</translation>
+        <translation>Ine-extract: %1</translation>
     </message>
 </context>
 <context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
-        <translation>Idinadagdag ang mga file...</translation>
+        <translation>Idinadagdag ang mga file…</translation>
     </message>
     <message>
         <source>Folder doesn&apos;t exist</source>
@@ -24973,7 +24973,7 @@ Dahilan:
     <name>MMCZip::ExtractZipTask</name>
     <message>
         <source>Extracting files...</source>
-        <translation>Ine-extract ang mga file...</translation>
+        <translation>Ine-extract ang mga file…</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -25015,7 +25015,7 @@ Dahilan:
     </message>
     <message>
         <source>Please wait...</source>
-        <translation>Sandali lang...</translation>
+        <translation>Sandali lang…</translation>
     </message>
     <message>
         <source>Status</source>
@@ -25173,11 +25173,11 @@ Dahilan:
     </message>
     <message>
         <source>Its game files are downloading in the background. Press Play whenever you like.</source>
-        <translation>Dina-download sa background ang mga file ng laro nito. Pindutin ang Maglaro kung kailan mo gusto.</translation>
+        <translation>Dina-download sa background ang mga file ng laro nito. Pindutin ang “Maglaro” kung kailan mo gusto.</translation>
     </message>
     <message>
         <source>Press Play to download the game and start.</source>
-        <translation>Pindutin ang Maglaro para i-download ang laro at magsimula.</translation>
+        <translation>Pindutin ang “Maglaro” para i-download ang laro at magsimula.</translation>
     </message>
     <message>
         <source>Made %1</source>
@@ -25236,7 +25236,7 @@ Dahilan:
     </message>
     <message>
         <source>More News...</source>
-        <translation>Iba pang balita...</translation>
+        <translation>Iba pang balita…</translation>
     </message>
     <message>
         <source>Open the development blog to read more news about %1.</source>
@@ -25264,7 +25264,7 @@ Dahilan:
     </message>
     <message>
         <source>Add Instanc&amp;e...</source>
-        <translation>Magdagdag ng instanc&amp;e...</translation>
+        <translation>Magdagdag ng instanc&amp;e…</translation>
     </message>
     <message>
         <source>Add a new instance.</source>
@@ -25272,7 +25272,7 @@ Dahilan:
     </message>
     <message>
         <source>&amp;Join Shared Pack...</source>
-        <translation>&amp;Sumali sa shared na pack...</translation>
+        <translation>&amp;Sumali sa shared na pack…</translation>
     </message>
     <message>
         <source>Join a modpack a friend shared with you via a modrinth.com/share link.</source>
@@ -25288,7 +25288,7 @@ Dahilan:
     </message>
     <message>
         <source>Update Pac&amp;k...</source>
-        <translation>I-update ang pac&amp;k...</translation>
+        <translation>I-update ang pac&amp;k…</translation>
     </message>
     <message>
         <source>A newer version of this modpack is available. Open the pack page to update.</source>
@@ -25296,7 +25296,7 @@ Dahilan:
     </message>
     <message>
         <source>S&amp;haring...</source>
-        <translation>Pag-s&amp;hare...</translation>
+        <translation>Pag-s&amp;hare…</translation>
     </message>
     <message>
         <source>Share this instance with friends and push updates to them via Modrinth shared instances.</source>
@@ -25312,7 +25312,7 @@ Dahilan:
     </message>
     <message>
         <source>Invite a &amp;Friend...</source>
-        <translation>Imbitahan ang isang &amp;kaibigan...</translation>
+        <translation>Mag-imbita ng &amp;kaibigan…</translation>
     </message>
     <message>
         <source>Send one of your Modrinth friends an invite to this shared instance.</source>
@@ -25320,15 +25320,15 @@ Dahilan:
     </message>
     <message>
         <source>&amp;Update...</source>
-        <translation>I-&amp;update...</translation>
+        <translation>I-&amp;update…</translation>
     </message>
     <message>
         <source>Check for new updates for %1.</source>
-        <translation>Tumingin ng bagong update para sa %1.</translation>
+        <translation>Mag-check ng bagong update para sa %1.</translation>
     </message>
     <message>
         <source>Setti&amp;ngs...</source>
-        <translation>Mga setti&amp;ng...</translation>
+        <translation>Mga setti&amp;ng…</translation>
     </message>
     <message>
         <source>Change settings.</source>
@@ -25336,11 +25336,11 @@ Dahilan:
     </message>
     <message>
         <source>Manage &amp;Skins...</source>
-        <translation>Pamahalaan ang mga &amp;skin...</translation>
+        <translation>I-manage ang mga &amp;skin…</translation>
     </message>
     <message>
         <source>&amp;Manage Accounts...</source>
-        <translation>&amp;Pamahalaan ang mga account...</translation>
+        <translation>I-&amp;manage ang mga account…</translation>
     </message>
     <message>
         <source>&amp;Launch</source>
@@ -25372,7 +25372,7 @@ Dahilan:
     </message>
     <message>
         <source>&amp;Change Group...</source>
-        <translation>Palitan ang &amp;grupo...</translation>
+        <translation>Palitan ang &amp;grupo…</translation>
     </message>
     <message>
         <source>Change the selected instance&apos;s group.</source>
@@ -25392,7 +25392,7 @@ Dahilan:
     </message>
     <message>
         <source>&amp;Edit...</source>
-        <translation>I-&amp;edit...</translation>
+        <translation>I-&amp;edit…</translation>
     </message>
     <message>
         <source>Change the instance settings, mods and versions.</source>
@@ -25420,7 +25420,7 @@ Dahilan:
     </message>
     <message>
         <source>Cop&amp;y...</source>
-        <translation>Kop&amp;yahin...</translation>
+        <translation>Kop&amp;yahin…</translation>
     </message>
     <message>
         <source>Copy the selected instance.</source>
@@ -25432,7 +25432,7 @@ Dahilan:
     </message>
     <message>
         <source>E&amp;xport...</source>
-        <translation>I-e&amp;xport...</translation>
+        <translation>I-e&amp;xport…</translation>
     </message>
     <message>
         <source>Export the selected instance to supported formats.</source>
@@ -25532,7 +25532,7 @@ Dahilan:
     </message>
     <message>
         <source>Report a Bug or Suggest a Feature</source>
-        <translation>Mag-report ng bug o magmungkahi ng feature</translation>
+        <translation>Mag-report ng bug o mag-suggest ng feature</translation>
     </message>
     <message>
         <source>Open the bug tracker to report a bug with %1.</source>
@@ -25620,7 +25620,7 @@ Dahilan:
     </message>
     <message>
         <source>Accounts</source>
-        <translation>Mga Account</translation>
+        <translation>Mga account</translation>
     </message>
     <message>
         <source>%1 &amp;Help</source>
@@ -25776,7 +25776,7 @@ Dahilan:
     </message>
     <message>
         <source>Loading news...</source>
-        <translation>Nilo-load ang balita...</translation>
+        <translation>Nilo-load ang balita…</translation>
     </message>
     <message>
         <source>No news available.</source>
@@ -25900,7 +25900,7 @@ Tingnan ang Recycle Bin o Trash para i-restore ang mga ito nang mano-mano.</tran
     </message>
     <message>
         <source>Invite link copied to clipboard (7 days, 10 uses)</source>
-        <translation>Nakopya sa clipboard ang invite link (7 araw, 10 gamit)</translation>
+        <translation>Nakopya sa clipboard ang invite link (gagana nang 7 araw, hanggang 10 beses)</translation>
     </message>
     <message>
         <source>Play %1</source>
@@ -25915,7 +25915,7 @@ Tingnan ang Recycle Bin o Trash para i-restore ang mga ito nang mano-mano.</tran
 To clear the metadata cache manually, press Folders -&gt; Launcher Data, and after closing the launcher delete the folder named &quot;meta&quot;
 </source>
         <translation>Hindi na-clear ang metadata cache.
-Para i-clear ito nang mano-mano, pindutin ang Mga Folder -&gt; Data ng launcher, at pagkasara ng launcher ay i-delete ang folder na “meta”
+Para i-clear ito nang mano-mano, pindutin ang Mga folder -&gt; Data ng launcher, at pagkasara ng launcher ay i-delete ang folder na “meta”
 </translation>
     </message>
     <message>
@@ -25993,7 +25993,7 @@ Sigurado ka ba?</translation>
 If you choose No, friends keep the last pushed version, but nobody will be able to push updates to it anymore.</source>
         <translation>Naka-share ang “%1” sa mga kaibigan. Itigil din ba ang pag-share nito?
 
-Kung Hindi ang pipiliin mo, mananatili sa mga kaibigan ang huling na-publish na bersyon, pero wala nang makakapag-publish ng update dito.</translation>
+Kung “No” ang pipiliin mo, mananatili sa mga kaibigan ang huling na-publish na bersyon, pero wala nang makakapag-publish ng update dito.</translation>
     </message>
     <message>
         <source>Could not stop sharing</source>
@@ -26064,7 +26064,7 @@ Kung Hindi ang pipiliin mo, mananatili sa mga kaibigan ang huling na-publish na 
     </message>
     <message>
         <source>Fetching versions...</source>
-        <translation>Kinukuha ang mga bersyon...</translation>
+        <translation>Kinukuha ang mga bersyon…</translation>
     </message>
     <message>
         <source>Update From File</source>
@@ -26655,7 +26655,7 @@ Malamang na kailangan mong palitan ang path. Tingnan ang website ng mod.</transl
     </message>
     <message>
         <source>Use Zink, a Mesa OpenGL driver that implements OpenGL on top of Vulkan. Performance may vary depending on the situation. Note: If no suitable Vulkan driver is found, software rendering will be used.</source>
-        <translation>Gamitin ang Zink, isang Mesa OpenGL driver na nagpapatakbo ng OpenGL sa ibabaw ng Vulkan. Puwedeng mag-iba ang performance depende sa sitwasyon. Tandaan: kung walang makitang akmang Vulkan driver, software rendering ang gagamitin.</translation>
+        <translation>Gamitin ang Zink, isang Mesa OpenGL driver na nagpapatakbo ng OpenGL sa ibabaw ng Vulkan. Puwedeng mag-iba ang performance depende sa sitwasyon. Tandaan: kung walang makitang tugmang Vulkan driver, software rendering ang gagamitin.</translation>
     </message>
     <message>
         <source>Use Zink</source>
@@ -26892,7 +26892,7 @@ Baka hindi na ito maibalik.</numerusform>
     </message>
     <message>
         <source>AI content (text)</source>
-        <translation>Gawa ng AI (teksto)</translation>
+        <translation>Gawa ng AI (text)</translation>
     </message>
     <message>
         <source>AI content (functionality)</source>
@@ -27126,19 +27126,19 @@ Puwedeng masira ang laro kung hindi mo ito gagawin.</translation>
     </message>
     <message>
         <source>Check for Updates</source>
-        <translation>Tumingin ng mga update</translation>
+        <translation>Mag-check ng update</translation>
     </message>
     <message>
         <source>Check for Updates (Release only)</source>
-        <translation>Tumingin ng mga update (Release lang)</translation>
+        <translation>Mag-check ng update (Stable lang)</translation>
     </message>
     <message>
         <source>Check for Updates (Release and Beta)</source>
-        <translation>Tumingin ng mga update (Release at Beta)</translation>
+        <translation>Mag-check ng update (Stable at Beta)</translation>
     </message>
     <message>
         <source>Check for Updates (Release, Beta and Alpha)</source>
-        <translation>Tumingin ng mga update (Release, Beta at Alpha)</translation>
+        <translation>Mag-check ng update (Stable, Beta at Alpha)</translation>
     </message>
     <message>
         <source>Revert Last Mod Update</source>
@@ -27298,7 +27298,7 @@ Sigurado ka bang gusto mo itong gawin?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>Pinakabago na ang “%1”.</translation>
+        <translation>Updated na ang “%1”.</translation>
     </message>
     <message>
         <source>All mods are up-to-date! :)</source>
@@ -27306,11 +27306,11 @@ Sigurado ka bang gusto mo itong gawin?</translation>
     </message>
     <message>
         <source>All selected mods are up-to-date! :)</source>
-        <translation>Updated na ang lahat ng napiling mod</translation>
+        <translation>Updated na ang lahat ng napiling mod.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>Pagtingin ng update</translation>
+        <translation>Pag-check ng update</translation>
     </message>
     <message>
         <source>No duplicate mods were found. Nice and tidy.</source>
@@ -27500,15 +27500,15 @@ I-update ang %1.</translation>
     <name>ModrinthCheckUpdate</name>
     <message>
         <source>Preparing resources for Modrinth...</source>
-        <translation>Hinahanda ang mga resource para sa Modrinth...</translation>
+        <translation>Hinahanda ang mga resource para sa Modrinth…</translation>
     </message>
     <message>
         <source>Waiting for the API response from Modrinth...</source>
-        <translation>Hinihintay ang sagot ng Modrinth API...</translation>
+        <translation>Hinihintay ang sagot ng Modrinth API…</translation>
     </message>
     <message>
         <source>Parsing the API response from Modrinth...</source>
-        <translation>Binabasa ang sagot ng Modrinth API...</translation>
+        <translation>Binabasa ang sagot ng Modrinth API…</translation>
     </message>
     <message>
         <source>Not installed</source>
@@ -27571,7 +27571,7 @@ I-update ang %1.</translation>
     </message>
     <message>
         <source>Downloading mods...</source>
-        <translation>Dina-download ang mga mod...</translation>
+        <translation>Dina-download ang mga mod…</translation>
     </message>
     <message>
         <source>Mod Download Modrinth</source>
@@ -27631,7 +27631,7 @@ I-update ang %1.</translation>
     </message>
     <message>
         <source>For people who are not on your friends list: creates a fresh invite link (7 days, 10 uses) and copies it to the clipboard so you can send it over any chat.</source>
-        <translation>Para sa mga taong wala sa listahan ng mga kaibigan mo: gagawa ng bagong invite link (7 araw, 10 gamit) at kokopyahin ito sa clipboard para maipadala mo sa kahit anong chat.</translation>
+        <translation>Para sa mga taong wala sa listahan mo ng mga kaibigan: gagawa ng bagong invite link (gagana nang 7 araw, hanggang 10 beses) at kokopyahin ito sa clipboard para maipadala mo sa kahit anong chat.</translation>
     </message>
     <message>
         <source>Could not check who already has access - inviting may report an error.</source>
@@ -27683,7 +27683,7 @@ I-update ang %1.</translation>
     </message>
     <message>
         <source>&lt;b&gt;Invite link copied to your clipboard&lt;/b&gt; (lasts 7 days or 10 uses) - send it to anyone, friend list or not.</source>
-        <translation>&lt;b&gt;Nakopya sa clipboard mo ang invite link&lt;/b&gt; (gagana nang 7 araw o 10 gamit). Ipadala ito kahit kanino, nasa listahan mo man ng mga kaibigan o wala.</translation>
+        <translation>&lt;b&gt;Nakopya sa clipboard mo ang invite link&lt;/b&gt; (gagana nang 7 araw o hanggang 10 beses). Ipadala ito kahit kanino, nasa listahan mo man ng mga kaibigan o wala.</translation>
     </message>
 </context>
 <context>
@@ -27694,7 +27694,7 @@ I-update ang %1.</translation>
     </message>
     <message>
         <source>Paste the invite link a friend sent you (it looks like &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;The modpack appears as a normal instance and updates itself whenever they push changes.</source>
-        <translation>I-paste ang invite link na ipinadala sa iyo ng kaibigan (ganito ang itsura: &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;Lalabas ang modpack bilang karaniwang instance at kusang mag-a-update tuwing may ipa-publish silang pagbabago.</translation>
+        <translation>I-paste ang invite link na ipinadala sa iyo ng kaibigan (ganito ang hitsura: &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;Lalabas ang modpack bilang karaniwang instance at kusang mag-a-update tuwing may ipa-publish silang pagbabago.</translation>
     </message>
     <message>
         <source>https://modrinth.com/share/…</source>
@@ -27758,7 +27758,7 @@ I-update ang %1.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>Nasa listahan mo na ng mga instance ang “%1”. Tinitingnan nito kung may update ang may-ari tuwing pipindutin mo ang Maglaro.</translation>
+        <translation>Nasa listahan mo na ng mga instance ang “%1”. Tinitingnan nito kung may update ang may-ari tuwing pipindutin mo ang “Maglaro”.</translation>
     </message>
 </context>
 <context>
@@ -27769,7 +27769,7 @@ I-update ang %1.</translation>
     </message>
     <message>
         <source>Fetching changelogs...</source>
-        <translation>Kinukuha ang mga changelog...</translation>
+        <translation>Kinukuha ang mga changelog…</translation>
     </message>
     <message>
         <source>Choose update file</source>
@@ -27789,7 +27789,7 @@ I-update ang %1.</translation>
     <message>
         <source>Checked mods are optional: members can disable them on their Mods page and updates will keep them disabled instead of turning them back on.
 Takes effect with your next push.</source>
-        <translation>Opsyonal ang mga mod na may check: puwedeng i-disable ng mga miyembro ang mga ito sa page nila na Mga Mod, at hindi na ito ie-enable ulit ng mga update.
+        <translation>Opsyonal ang mga mod na may check: puwedeng i-disable ng mga miyembro ang mga ito sa page nila na Mga mod, at hindi na ito ie-enable ulit ng mga update.
 Magkakaroon ng epekto sa susunod mong pag-publish.</translation>
     </message>
     <message>
@@ -27805,7 +27805,7 @@ Magkakaroon ng epekto sa susunod mong pag-publish.</translation>
     <name>ModrinthPackExportTask</name>
     <message>
         <source>Searching for files...</source>
-        <translation>Naghahanap ng mga file...</translation>
+        <translation>Naghahanap ng mga file…</translation>
     </message>
     <message>
         <source>The instance&apos;s components could not be read: %1</source>
@@ -27817,11 +27817,11 @@ Magkakaroon ng epekto sa susunod mong pag-publish.</translation>
     </message>
     <message>
         <source>Finding file hashes...</source>
-        <translation>Kinukuha ang hash ng mga file...</translation>
+        <translation>Kinukuha ang hash ng mga file…</translation>
     </message>
     <message>
         <source>Finding versions for hashes...</source>
-        <translation>Hinahanap ang mga bersyon para sa mga hash...</translation>
+        <translation>Hinahanap ang mga bersyon para sa mga hash…</translation>
     </message>
     <message>
         <source>Failed to parse versions response: %1</source>
@@ -27829,7 +27829,7 @@ Magkakaroon ng epekto sa susunod mong pag-publish.</translation>
     </message>
     <message>
         <source>Adding files...</source>
-        <translation>Idinadagdag ang mga file...</translation>
+        <translation>Idinadagdag ang mga file…</translation>
     </message>
     <message>
         <source>Modrinth packs do not support %1</source>
@@ -27844,7 +27844,7 @@ Magkakaroon ng epekto sa susunod mong pag-publish.</translation>
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>Maghanap at mag-filter...</translation>
+        <translation>Maghanap at mag-filter…</translation>
     </message>
     <message>
         <source>Version selected:</source>
@@ -27915,7 +27915,7 @@ Magkakaroon ng epekto sa susunod mong pag-publish.</translation>
     <name>ModrinthShared</name>
     <message>
         <source>Modrinth could not be reached. Check your connection.</source>
-        <translation>Hindi maabot ang Modrinth. Tingnan ang koneksyon mo.</translation>
+        <translation>Hindi makakonekta sa Modrinth. Tingnan ang koneksyon mo.</translation>
     </message>
     <message>
         <source>Your Modrinth sign-in has run out. Sign in again on the Friends page.</source>
@@ -28198,7 +28198,7 @@ Magkakaroon ng epekto sa susunod mong pag-publish.</translation>
     <name>ModrinthSharedSyncTask</name>
     <message>
         <source>%1 The files of this pack are not here yet, so there is nothing to play. Press Play to try again.</source>
-        <translation>%1 Wala pa rito ang mga file ng pack na ito, kaya wala pang malalaro. Pindutin ang Maglaro para subukan ulit.</translation>
+        <translation>%1 Wala pa rito ang mga file ng pack na ito, kaya wala pang malalaro. Pindutin ang “Maglaro” para subukan ulit.</translation>
     </message>
     <message>
         <source>%1 You still have the version from before, all of it.</source>
@@ -28254,7 +28254,7 @@ Magkakaroon ng epekto sa susunod mong pag-publish.</translation>
     </message>
     <message>
         <source>Shared pack is up to date.</source>
-        <translation>Up to date ang shared na pack.</translation>
+        <translation>Updated na ang shared na pack.</translation>
     </message>
     <message>
         <source>The owner sent version %1 while you were looking at version %2. Have a look at the new one first.</source>
@@ -28563,7 +28563,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
     <message>
         <source>Friend&apos;s Modrinth username (not their Minecraft name)</source>
-        <translation>Modrinth username ng kaibigan (hindi ang pangalan niya sa Minecraft)</translation>
+        <translation>Modrinth username ng kaibigan (hindi ang Minecraft username niya)</translation>
     </message>
     <message>
         <source>Invite</source>
@@ -28655,7 +28655,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
     <message>
         <source>Applied version: %1. The pack checks for the owner&apos;s updates every time you press Play - including mods, shared configs, and the pack icon.</source>
-        <translation>Naka-install na bersyon: %1. Tuwing pinipindot mo ang Maglaro, tinitingnan ng pack kung may update ang may-ari, kasama ang mga mod, shared na config, at icon ng pack.</translation>
+        <translation>Naka-install na bersyon: %1. Tuwing pinipindot mo ang “Maglaro”, tinitingnan ng pack kung may update ang may-ari, kasama ang mga mod, shared na config at icon ng pack.</translation>
     </message>
     <message numerus="yes">
         <source>The owner marked %n mod(s) as optional: disable them on the Mods page and updates will keep your choice.</source>
@@ -28706,8 +28706,8 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     <message numerus="yes">
         <source>&lt;b&gt;Everything is already up to date.&lt;/b&gt; (%n disabled mod(s) are not part of the share.)</source>
         <translation>
-            <numerusform>&lt;b&gt;Up to date na ang lahat.&lt;/b&gt; (Hindi kasama sa share ang %n naka-disable na mod.)</numerusform>
-            <numerusform>&lt;b&gt;Up to date na ang lahat.&lt;/b&gt; (Hindi kasama sa share ang %n naka-disable na mod.)</numerusform>
+            <numerusform>&lt;b&gt;Updated na ang lahat.&lt;/b&gt; (Hindi kasama sa share ang %n naka-disable na mod.)</numerusform>
+            <numerusform>&lt;b&gt;Updated na ang lahat.&lt;/b&gt; (Hindi kasama sa share ang %n naka-disable na mod.)</numerusform>
         </translation>
     </message>
     <message>
@@ -28736,7 +28736,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
     <message>
         <source>Update check failed</source>
-        <translation>Hindi natingnan kung may update</translation>
+        <translation>Hindi na-check kung may update</translation>
     </message>
     <message>
         <source>&quot;%1&quot; points at the same shared pack as %2.</source>
@@ -28799,7 +28799,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
     <message>
         <source>%1 is now connected to the Modrinth account %2.&lt;br&gt;You can close this tab.</source>
-        <translation>Nakakonekta na ang %1 sa Modrinth account na %2.&lt;br&gt;Puwede mo nang isara ang tab na ito.</translation>
+        <translation>Naka-connect na ang %1 sa Modrinth account na %2.&lt;br&gt;Puwede mo nang isara ang tab na ito.</translation>
     </message>
     <message>
         <source>Modrinth did not accept this sign-in. Go back to %1 and sign in again.</source>
@@ -28877,7 +28877,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
     <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
-        <translation>May file na hindi na-save sa %1 (%2). Tingnan kung nakakabit ang drive at may space pa, saka subukan ulit.</translation>
+        <translation>May file na hindi na-save sa %1 (%2). Tingnan kung naka-connect ang drive at may space pa, saka subukan ulit.</translation>
     </message>
 </context>
 <context>
@@ -29032,7 +29032,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     <name>NewComponentDialog</name>
     <message>
         <source>Add Empty Component</source>
-        <translation>Magdagdag ng walang lamang component</translation>
+        <translation>Magdagdag ng component na walang laman</translation>
     </message>
     <message>
         <source>Name</source>
@@ -29305,7 +29305,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
     <message>
         <source>Everyone can now see your previous names, skins and capes</source>
-        <translation>Makikita na ng lahat ang mga dati mong pangalan, skin, at cape</translation>
+        <translation>Makikita na ng lahat ang mga dati mong pangalan, skin at cape</translation>
     </message>
     <message>
         <source>You can hide any previous name or skin on your profile.</source>
@@ -29417,7 +29417,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
     <message>
         <source>Invites, updates and problems show up here.</source>
-        <translation>Dito lalabas ang mga imbitasyon, update, at problema.</translation>
+        <translation>Dito lalabas ang mga imbitasyon, update at problema.</translation>
     </message>
     <message>
         <source>Updates and problems show up here.</source>
@@ -29485,7 +29485,7 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
     <message>
         <source>Deselect All</source>
-        <translation>Alisin lahat ng pili</translation>
+        <translation>I-deselect lahat</translation>
     </message>
     <message>
         <source>Unchecked mods will be disabled.</source>
@@ -29894,7 +29894,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Use these</source>
@@ -29989,7 +29989,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation>Wala pa. Magdagdag, mag-update, o mag-off ng mod sa instance na ito, saka bumalik dito.</translation>
+        <translation>Wala pa. Magdagdag, mag-update o mag-off ng mod sa instance na ito, saka bumalik dito.</translation>
     </message>
     <message>
         <source>There&apos;s a newer version of the pack. Update first, so your changes are based on it.</source>
@@ -30017,8 +30017,8 @@ Ituloy?</translation>
     <message numerus="yes">
         <source>Suggest %Ln changes</source>
         <translation>
-            <numerusform>Magmungkahi ng %Ln pagbabago</numerusform>
-            <numerusform>Magmungkahi ng %Ln pagbabago</numerusform>
+            <numerusform>Mag-suggest ng %Ln pagbabago</numerusform>
+            <numerusform>Mag-suggest ng %Ln pagbabago</numerusform>
         </translation>
     </message>
     <message>
@@ -30376,7 +30376,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 is up to date</source>
-        <translation>Up to date na ang %1</translation>
+        <translation>Updated na ang %1</translation>
     </message>
     <message>
         <source>Leave %1?</source>
@@ -30404,7 +30404,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Your worlds and your own mods stay. Nothing changes until everything is here.</source>
-        <translation>Mananatili ang mga world mo at ang sarili mong mga mod. Walang magbabago hangga&apos;t hindi pa kumpleto ang lahat.</translation>
+        <translation>Mananatili ang mga world mo at ang sarili mong mga mod. Walang magbabago hangga’t hindi pa kumpleto ang lahat.</translation>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading. Version %1 is the newest.</source>
@@ -30416,7 +30416,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 changed the pack, and %2 allows that. It installs the next time you play. Update now to see the changes first.</source>
-        <translation>Binago ni %1 ang pack, at pinapayagan iyon ni %2. Mai-install ito sa susunod mong paglalaro. Mag-update ngayon para makita muna ang mga pagbabago.</translation>
+        <translation>May nagbago sa pack (%1), at pinapayagan iyon ni %2. Mai-install ito sa susunod mong paglalaro. Mag-update ngayon para makita muna ang mga pagbabago.</translation>
     </message>
     <message>
         <source>A friend</source>
@@ -30526,7 +30526,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Close</source>
@@ -30979,7 +30979,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>blocks mined</source>
-        <translation>block na na-mine</translation>
+        <translation>block na namina</translation>
     </message>
     <message>
         <source>A tunnel %1 km long</source>
@@ -31003,7 +31003,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 double chests of blocks</source>
-        <translation>%1 double chest ng mga block</translation>
+        <translation>%1 double chest na puno ng block</translation>
     </message>
     <message>
         <source>items crafted</source>
@@ -31039,7 +31039,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 double chests of fish</source>
-        <translation>%1 double chest ng isda</translation>
+        <translation>%1 double chest na puno ng isda</translation>
     </message>
     <message>
         <source>animals bred</source>
@@ -31119,7 +31119,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal staff</source>
-        <translation>Portal staff</translation>
+        <translation>Staff ng Portal</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -31179,7 +31179,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Magkaroon ng mod o pack sa Modrinth na may mahigit 10,000 download, ikonekta ang account na iyon, at pindutin ang Tingnan.</translation>
+        <translation>Magkaroon ng mod o pack sa Modrinth na may mahigit 10,000 download, i-connect ang account na iyon, at pindutin ang “Tingnan”.</translation>
     </message>
     <message>
         <source>Christmas</source>
@@ -31203,7 +31203,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Made a part of Portal: code, art or words.</source>
-        <translation>Gumawa ng bahagi ng Portal: code, art, o mga salita.</translation>
+        <translation>Gumawa ng bahagi ng Portal: code, art o mga salita.</translation>
     </message>
     <message>
         <source>Make something that becomes a part of Portal.</source>
@@ -31521,7 +31521,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
-        <translation>Made-delete din ang review na isinulat mo. Hindi na ito maibabalik.</translation>
+        <translation>Made-delete din ang review na isinulat mo. Hindi na ito maa-undo.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -31536,7 +31536,7 @@ Ituloy?</translation>
     <name>PersonalizeDialog</name>
     <message>
         <source>Name, icon and cover</source>
-        <translation>Pangalan, icon, at cover</translation>
+        <translation>Pangalan, icon at cover</translation>
     </message>
     <message>
         <source>Group</source>
@@ -31556,7 +31556,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Use an image</source>
-        <translation>Gumamit ng image</translation>
+        <translation>Gumamit ng larawan</translation>
     </message>
     <message>
         <source>Cover</source>
@@ -31769,7 +31769,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -31871,7 +31871,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Microsoft could not be reached</source>
-        <translation>Hindi maabot ang Microsoft</translation>
+        <translation>Hindi makakonekta sa Microsoft</translation>
     </message>
     <message>
         <source>%1 can still play offline. Check your connection and try again.</source>
@@ -31895,7 +31895,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Microsoft could not be reached. Check your connection and try again.</source>
-        <translation>Hindi maabot ang Microsoft. Tingnan ang koneksyon mo at subukan ulit.</translation>
+        <translation>Hindi makakonekta sa Microsoft. Tingnan ang koneksyon mo at subukan ulit.</translation>
     </message>
     <message>
         <source>Could not sign in to Modrinth</source>
@@ -32014,7 +32014,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.svg)</source>
-        <translation>Mga image (*.png *.jpg *.jpeg *.webp *.gif *.svg)</translation>
+        <translation>Mga larawan (*.png *.jpg *.jpeg *.webp *.gif *.svg)</translation>
     </message>
     <message>
         <source>Choose a screenshot</source>
@@ -32022,7 +32022,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Images (*.png *.jpg *.jpeg)</source>
-        <translation>Mga image (*.png *.jpg *.jpeg)</translation>
+        <translation>Mga larawan (*.png *.jpg *.jpeg)</translation>
     </message>
 </context>
 <context>
@@ -32072,7 +32072,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Asking</source>
-        <translation>Nagtatanong</translation>
+        <translation>Humihiling</translation>
     </message>
     <message>
         <source>Slow, %1 s</source>
@@ -32116,11 +32116,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal can reach everything it needs. If a download failed, try it again.</source>
-        <translation>Naaabot ng Portal ang lahat ng kailangan nito. Kung may download na hindi natuloy, subukan ulit.</translation>
+        <translation>Nakakakonekta ang Portal sa lahat ng kailangan nito. Kung may download na hindi natuloy, subukan ulit.</translation>
     </message>
     <message>
         <source>This PC is not on a network</source>
-        <translation>Hindi nakakonekta sa network ang PC na ito</translation>
+        <translation>Hindi naka-connect sa network ang PC na ito</translation>
     </message>
     <message>
         <source>Connect to Wi-Fi or plug in a cable. You can still play what&apos;s installed.</source>
@@ -32140,7 +32140,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Check its address and sign-in under Proxy, or choose None there.</source>
-        <translation>Tingnan ang address at sign-in nito sa Proxy, o piliin doon ang Wala.</translation>
+        <translation>Tingnan ang address at sign-in nito sa Proxy, o piliin doon ang “Wala”.</translation>
     </message>
     <message>
         <source>This PC&apos;s clock is wrong</source>
@@ -32211,7 +32211,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not reach the list of Java builds. Check the connection and try again.</source>
-        <translation>Hindi maabot ng Portal ang listahan ng mga Java build. Tingnan ang koneksyon at subukan ulit.</translation>
+        <translation>Hindi makuha ng Portal ang listahan ng mga Java build. Tingnan ang koneksyon at subukan ulit.</translation>
     </message>
     <message>
         <source>No one publishes %1 for this kind of PC.</source>
@@ -32637,8 +32637,8 @@ Ituloy?</translation>
     <message numerus="yes">
         <source>Fits %Ln of your instances</source>
         <translation>
-            <numerusform>Bagay sa %Ln sa mga instance mo</numerusform>
-            <numerusform>Bagay sa %Ln sa mga instance mo</numerusform>
+            <numerusform>Tugma sa %Ln sa mga instance mo</numerusform>
+            <numerusform>Tugma sa %Ln sa mga instance mo</numerusform>
         </translation>
     </message>
     <message>
@@ -32659,7 +32659,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Doesn&apos;t fit this instance</source>
-        <translation>Hindi bagay sa instance na ito</translation>
+        <translation>Hindi tugma sa instance na ito</translation>
     </message>
     <message>
         <source>%1 is made for another Minecraft version or loader.</source>
@@ -32687,7 +32687,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 could not be reached. Check your connection.</source>
-        <translation>Hindi maabot ang %1. Tingnan ang koneksyon mo.</translation>
+        <translation>Hindi makakonekta sa %1. Tingnan ang koneksyon mo.</translation>
     </message>
     <message>
         <source>%1 is getting too many requests. Try again in a minute.</source>
@@ -32707,7 +32707,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>This install lost its place in the queue. Start it again.</source>
-        <translation>Nawala sa pila ang pag-install na ito. Simulan ulit.</translation>
+        <translation>Nawala sa queue ang pag-install na ito. Simulan ulit.</translation>
     </message>
     <message>
         <source>Failed</source>
@@ -32775,7 +32775,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>It also needs %1, which has nothing that fits this instance.</source>
-        <translation>Kailangan din nito ang %1, na walang bersyong bagay sa instance na ito.</translation>
+        <translation>Kailangan din nito ang %1, na walang bersyong tugma sa instance na ito.</translation>
     </message>
     <message>
         <source>Nothing new for %1</source>
@@ -32834,7 +32834,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Some of them also need %1, which has nothing that fits this instance.</source>
-        <translation>Kailangan din ng ilan sa mga ito ang %1, na walang bersyong bagay sa instance na ito.</translation>
+        <translation>Kailangan din ng ilan sa mga ito ang %1, na walang bersyong tugma sa instance na ito.</translation>
     </message>
     <message>
         <source>Open instance</source>
@@ -32882,7 +32882,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>an unnamed project</source>
-        <translation>proyektong walang pangalan</translation>
+        <translation>project na walang pangalan</translation>
     </message>
     <message>
         <source>%1 needs %2. %3</source>
@@ -33139,7 +33139,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Unlinked %1</source>
-        <translation>Na-unlink ang %1</translation>
+        <translation>Na-unlink: %1</translation>
     </message>
     <message>
         <source>their Minecraft account</source>
@@ -33167,11 +33167,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Check the spelling. Names are 3 to 16 letters, digits and underscores.</source>
-        <translation>Tingnan ang spelling. 3 hanggang 16 na letra, numero, at underscore ang mga pangalan.</translation>
+        <translation>Tingnan ang spelling. 3 hanggang 16 na letra, numero at underscore ang mga pangalan.</translation>
     </message>
     <message>
         <source>Minecraft could not be reached</source>
-        <translation>Hindi maabot ang Minecraft</translation>
+        <translation>Hindi makakonekta sa Minecraft</translation>
     </message>
     <message>
         <source>Check your connection, then try again.</source>
@@ -33203,7 +33203,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
-        <translation>Hindi maabot ang Modrinth</translation>
+        <translation>Hindi makakonekta sa Modrinth</translation>
     </message>
     <message>
         <source>Portal will try again automatically.</source>
@@ -33223,7 +33223,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Sign in again to keep shared packs up to date.</source>
-        <translation>Mag-sign in ulit para manatiling up to date ang mga shared na pack.</translation>
+        <translation>Mag-sign in ulit para manatiling updated ang mga shared na pack.</translation>
     </message>
     <message>
         <source>Sign in again to see your friends.</source>
@@ -33239,11 +33239,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Could not accept %1</source>
-        <translation>Hindi na-accept ang request ni %1</translation>
+        <translation>Hindi na-accept: %1</translation>
     </message>
     <message>
         <source>the request</source>
-        <translation>kaibigan mo</translation>
+        <translation>friend request</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>
@@ -33259,7 +33259,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>You can now see each other online.</source>
-        <translation>Makikita na ninyo kapag online ang isa&apos;t isa.</translation>
+        <translation>Makikita na ninyo kapag online ang isa’t isa.</translation>
     </message>
     <message>
         <source>Could not decline the request</source>
@@ -33299,7 +33299,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>You&apos;ll no longer see each other online.</source>
-        <translation>Hindi na ninyo makikita kapag online ang isa&apos;t isa.</translation>
+        <translation>Hindi na ninyo makikita kapag online ang isa’t isa.</translation>
     </message>
     <message>
         <source>Update Portal to use friends</source>
@@ -33307,7 +33307,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not be reached just now</source>
-        <translation>Hindi maabot ang Portal ngayon</translation>
+        <translation>Hindi makakonekta sa Portal ngayon</translation>
     </message>
     <message>
         <source>They&apos;re removed on this PC. Update Portal to finish removing them.</source>
@@ -33315,7 +33315,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>They&apos;re removed on this PC. Portal will finish removing them when it can connect.</source>
-        <translation>Inalis na siya sa PC na ito. Tatapusin ng Portal ang pag-alis sa kanya kapag nakakonekta na ito.</translation>
+        <translation>Inalis na siya sa PC na ito. Tatapusin ng Portal ang pag-alis sa kanya kapag naka-connect na ito.</translation>
     </message>
     <message>
         <source>Could not remove the friend</source>
@@ -33433,7 +33433,7 @@ Ituloy?</translation>
     <name>Portal::GoodSetRecorder</name>
     <message>
         <source>Closed cleanly after %1 h %2 min of play</source>
-        <translation>Nagsara nang maayos pagkatapos ng %1 h %2 min na paglalaro</translation>
+        <translation>Nagsara nang maayos pagkatapos ng %1 oras %2 min na paglalaro</translation>
     </message>
     <message>
         <source>Closed cleanly after %1 min of play</source>
@@ -33560,7 +33560,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation>Hindi maabot ang Portal. Subukan ulit maya-maya.</translation>
+        <translation>Hindi makakonekta sa Portal. Subukan ulit maya-maya.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -33616,7 +33616,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation>Hindi maabot ang Modrinth, kaya walang binago.</translation>
+        <translation>Hindi makakonekta sa Modrinth, kaya walang binago.</translation>
     </message>
     <message>
         <source>The file could not be switched off.</source>
@@ -33643,7 +33643,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>A customized component keeps its version. Revert it first.</source>
-        <translation>Hindi nagbabago ang bersyon ng component na na-customize. I-revert muna ito.</translation>
+        <translation>Hindi nagbabago ang bersyon ng component na na-customize. Ibalik muna ito sa orihinal.</translation>
     </message>
     <message>
         <source>%1 could not be removed</source>
@@ -33663,7 +33663,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 could not be reverted</source>
-        <translation>Hindi na-revert ang %1</translation>
+        <translation>Hindi naibalik sa orihinal ang %1</translation>
     </message>
     <message>
         <source>The file of %1 is missing</source>
@@ -33723,7 +33723,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>An id holds letters, digits, dots, dashes and underscores, and starts with a letter or digit.</source>
-        <translation>Mga letra, numero, tuldok, gitling, at underscore lang ang puwede sa ID, at letra o numero ang simula nito.</translation>
+        <translation>Mga letra, numero, tuldok, gitling at underscore lang ang puwede sa ID, at letra o numero ang simula nito.</translation>
     </message>
     <message>
         <source>This instance already has a component with that id.</source>
@@ -33790,7 +33790,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Deselected %1 in the game</source>
-        <translation>Inalis sa pagkakapili ang %1 sa laro</translation>
+        <translation>Na-deselect ang %1 sa laro</translation>
     </message>
     <message>
         <source>Moved %1 in the resource pack order</source>
@@ -33886,11 +33886,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
-        <translation>Hindi naibalik: %1. Baka nandoon na ito, nakabukas sa ibang program, o wala na sa Recycle Bin.</translation>
+        <translation>Hindi naibalik: %1. Baka nandoon na ito, nakabukas sa ibang program o wala na sa Recycle Bin.</translation>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
-        <translation>Hindi naibalik: %1. Baka nandoon na ito, nakabukas sa ibang program, o wala na sa Trash.</translation>
+        <translation>Hindi naibalik: %1. Baka nandoon na ito, nakabukas sa ibang program o wala na sa Trash.</translation>
     </message>
     <message>
         <source>Undone: %1</source>
@@ -33918,7 +33918,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Update all skips it</source>
-        <translation>Lalaktawan ito ng I-update lahat</translation>
+        <translation>Lalaktawan ito ng “I-update lahat”</translation>
     </message>
     <message>
         <source>Unpinned %1</source>
@@ -34013,7 +34013,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Its version cannot change while its description is edited by hand. Revert it in the component list under Settings first.</source>
-        <translation>Hindi mababago ang bersyon nito habang mano-manong na-edit ang description nito. I-revert muna ito sa listahan ng mga component sa Mga Setting.</translation>
+        <translation>Hindi mababago ang bersyon nito habang mano-manong na-edit ang description nito. Ibalik muna ito sa orihinal sa listahan ng mga component sa Mga Setting.</translation>
     </message>
     <message>
         <source>Minecraft %1</source>
@@ -34072,7 +34072,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>It says which Minecraft version and loader this instance runs, so it cannot start until the file is fixed or replaced. %1</source>
-        <translation>Dito nakasulat kung aling bersyon ng Minecraft at loader ang gamit ng instance na ito, kaya hindi ito makakapagsimula hangga&apos;t hindi naaayos o napapalitan ang file. %1</translation>
+        <translation>Dito nakasulat kung aling bersyon ng Minecraft at loader ang gamit ng instance na ito, kaya hindi ito makakapagsimula hangga’t hindi naaayos o napapalitan ang file. %1</translation>
     </message>
     <message>
         <source>Open the folder</source>
@@ -34148,11 +34148,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 may not match this instance</source>
-        <translation>Baka hindi bagay sa instance na ito ang %1</translation>
+        <translation>Baka hindi tugma sa instance na ito ang %1</translation>
     </message>
     <message>
         <source>%1 mods may not match this instance</source>
-        <translation>%1 mod ang baka hindi bagay sa instance na ito</translation>
+        <translation>%1 mod ang baka hindi tugma sa instance na ito</translation>
     </message>
     <message>
         <source>Including %1.</source>
@@ -34292,7 +34292,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>If it still crashes, Undo puts %1 back.</source>
-        <translation>Kung nagka-crash pa rin, maibabalik ng I-undo ang %1.</translation>
+        <translation>Kung nagka-crash pa rin, maibabalik ng “I-undo” ang %1.</translation>
     </message>
     <message>
         <source>Looking for newer versions</source>
@@ -34511,7 +34511,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Link copied</source>
-        <translation>Nakopya ang link</translation>
+        <translation>Nakopya na ang link</translation>
     </message>
     <message>
         <source>Line copied</source>
@@ -34684,11 +34684,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>It could not be moved to the recycle bin.</source>
-        <translation>Hindi ito mailipat sa Recycle Bin.</translation>
+        <translation>Hindi ito nailipat sa Recycle Bin.</translation>
     </message>
     <message>
         <source>It could not be moved to the trash.</source>
-        <translation>Hindi ito mailipat sa Trash.</translation>
+        <translation>Hindi ito nailipat sa Trash.</translation>
     </message>
     <message>
         <source>They could not be moved to the recycle bin.</source>
@@ -34769,7 +34769,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>managed by Portal</source>
-        <translation>pinapamahalaan ng Portal</translation>
+        <translation>mina-manage ng Portal</translation>
     </message>
     <message>
         <source>not chosen</source>
@@ -34959,7 +34959,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 was not renamed</source>
-        <translation>Hindi na-rename ang %1</translation>
+        <translation>Hindi napalitan ang pangalan ng %1</translation>
     </message>
     <message>
         <source>%1 (copy)</source>
@@ -35197,7 +35197,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
-        <translation>Hindi ito naidagdag sa pila ng mga ii-install.</translation>
+        <translation>Hindi ito naidagdag sa queue ng pag-install.</translation>
     </message>
     <message>
         <source>The download was stopped.</source>
@@ -35498,7 +35498,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
-        <translation>Walang nahanap ang Portal na bagay na bersyon. I-off ito para maglaro nang wala ito.</translation>
+        <translation>Walang nahanap ang Portal na tugmang bersyon. I-off ito para maglaro nang wala ito.</translation>
     </message>
     <message>
         <source>Fix what Portal can</source>
@@ -35614,7 +35614,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation>Hindi maabot ang Portal. Subukan ulit maya-maya.</translation>
+        <translation>Hindi makakonekta sa Portal. Subukan ulit maya-maya.</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
@@ -35733,7 +35733,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is different here.</source>
-        <translation>Hindi maabot ang Modrinth, kaya hindi masabi ng Portal kung ano ang naiiba rito.</translation>
+        <translation>Hindi makakonekta sa Modrinth, kaya hindi masabi ng Portal kung ano ang naiiba rito.</translation>
     </message>
     <message>
         <source>No version of this pack has been shared yet.</source>
@@ -35753,7 +35753,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation>Hindi maabot ang Modrinth, kaya walang binago.</translation>
+        <translation>Hindi makakonekta sa Modrinth, kaya walang binago.</translation>
     </message>
     <message>
         <source>It was changed again since then, so it can&apos;t be undone.</source>
@@ -35789,7 +35789,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not be reached. Nothing was sent.</source>
-        <translation>Hindi maabot ang Portal. Walang naipadala.</translation>
+        <translation>Hindi makakonekta sa Portal. Walang naipadala.</translation>
     </message>
     <message>
         <source>Portal is still putting changes into another pack. Try again when it is done.</source>
@@ -35805,7 +35805,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Modrinth could not be reached. Try again in a moment.</source>
-        <translation>Hindi maabot ang Modrinth. Subukan ulit maya-maya.</translation>
+        <translation>Hindi makakonekta sa Modrinth. Subukan ulit maya-maya.</translation>
     </message>
     <message>
         <source>Modrinth does not have version %1 any more.</source>
@@ -35833,7 +35833,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is in the pack.</source>
-        <translation>Hindi maabot ang Modrinth, kaya hindi masabi ng Portal kung ano ang laman ng pack.</translation>
+        <translation>Hindi makakonekta sa Modrinth, kaya hindi masabi ng Portal kung ano ang laman ng pack.</translation>
     </message>
     <message>
         <source>Portal could not read this pack&apos;s Minecraft version and loader, so nothing was changed.</source>
@@ -35889,7 +35889,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
-        <translation>Hindi ito naidagdag sa pila ng mga ii-install.</translation>
+        <translation>Hindi ito naidagdag sa queue ng pag-install.</translation>
     </message>
     <message>
         <source>The download was stopped, so nothing was changed.</source>
@@ -36004,7 +36004,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The pack is in your library without its files. Press Play on it to be asked again, or delete it.</source>
-        <translation>Nasa Library mo na ang pack pero wala pa ang mga file nito. Pindutin ang Maglaro para matanong ka ulit, o i-delete ito.</translation>
+        <translation>Nasa Library mo na ang pack pero wala pa ang mga file nito. Pindutin ang “Maglaro” para matanong ka ulit, o i-delete ito.</translation>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading: %1</source>
@@ -36023,7 +36023,7 @@ Ituloy?</translation>
     <name>Portal::PeopleBackend</name>
     <message>
         <source>Portal could not be reached. Nothing was changed.</source>
-        <translation>Hindi maabot ang Portal. Walang binago.</translation>
+        <translation>Hindi makakonekta sa Portal. Walang binago.</translation>
     </message>
     <message>
         <source>Report sent</source>
@@ -36031,7 +36031,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal staff will check it. The player isn&apos;t told who reported them.</source>
-        <translation>Titingnan ito ng Portal staff. Hindi sasabihin sa player kung sino ang nag-report sa kanya.</translation>
+        <translation>Titingnan ito ng staff ng Portal. Hindi sasabihin sa player kung sino ang nag-report sa kanya.</translation>
     </message>
     <message>
         <source>The report could not be sent</source>
@@ -36063,7 +36063,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not be reached.</source>
-        <translation>Hindi maabot ang Portal.</translation>
+        <translation>Hindi makakonekta sa Portal.</translation>
     </message>
     <message>
         <source>That did not work. Try again in a moment.</source>
@@ -36071,7 +36071,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The account is still connected</source>
-        <translation>Nakakonekta pa rin ang account</translation>
+        <translation>Naka-connect pa rin ang account</translation>
     </message>
     <message>
         <source>Portal did not answer. Checking whether your choice was saved.</source>
@@ -36087,7 +36087,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not be reached. Your comment was not posted.</source>
-        <translation>Hindi maabot ang Portal. Hindi na-post ang comment mo.</translation>
+        <translation>Hindi makakonekta sa Portal. Hindi na-post ang comment mo.</translation>
     </message>
     <message>
         <source>The comment was not deleted</source>
@@ -36095,11 +36095,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The comment is hidden from your profile, and Portal staff will check it. The person who wrote it isn&apos;t told.</source>
-        <translation>Nakatago na ang comment sa profile mo, at titingnan ito ng Portal staff. Hindi ito sasabihin sa nagsulat.</translation>
+        <translation>Nakatago na ang comment sa profile mo, at titingnan ito ng staff ng Portal. Hindi ito sasabihin sa nagsulat.</translation>
     </message>
     <message>
         <source>Portal staff will check it. The person who wrote it isn&apos;t told.</source>
-        <translation>Titingnan ito ng Portal staff. Hindi ito sasabihin sa nagsulat.</translation>
+        <translation>Titingnan ito ng staff ng Portal. Hindi ito sasabihin sa nagsulat.</translation>
     </message>
     <message>
         <source>Portal did not answer. This setting will update when it does.</source>
@@ -36110,11 +36110,11 @@ Ituloy?</translation>
     <name>Portal::PlayMods</name>
     <message>
         <source>It could not be added to the install queue.</source>
-        <translation>Hindi ito naidagdag sa pila ng mga ii-install.</translation>
+        <translation>Hindi ito naidagdag sa queue ng pag-install.</translation>
     </message>
     <message>
         <source>The install was removed from the queue.</source>
-        <translation>Inalis sa pila ang pag-install.</translation>
+        <translation>Inalis sa queue ang pag-install.</translation>
     </message>
     <message>
         <source>The download did not finish.</source>
@@ -36122,7 +36122,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>One of the files has to be downloaded by hand, because its author only allows downloads from the site. It&apos;s waiting in the install queue.</source>
-        <translation>Kailangan mong ikaw mismo ang mag-download ng isa sa mga file, dahil sa site lang pinapayagan ng gumawa ang download. Naghihintay ito sa pila ng mga ini-install.</translation>
+        <translation>Ikaw mismo ang kailangang mag-download ng isa sa mga file, dahil sa site lang pinapayagan ng gumawa ang download. Naghihintay ito sa queue ng pag-install.</translation>
     </message>
     <message>
         <source>Getting the mods ready</source>
@@ -36138,11 +36138,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1, %2 and 1 more</source>
-        <translation>%1, %2, at 1 pa</translation>
+        <translation>%1, %2 at 1 pa</translation>
     </message>
     <message>
         <source>%1, %2 and %3 more</source>
-        <translation>%1, %2, at %3 pa</translation>
+        <translation>%1, %2 at %3 pa</translation>
     </message>
     <message>
         <source>Add it and play</source>
@@ -36321,7 +36321,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
-        <translation>Walang nahanap ang Portal na bagay na bersyon. I-off ito para maglaro nang wala ito.</translation>
+        <translation>Walang nahanap ang Portal na tugmang bersyon. I-off ito para maglaro nang wala ito.</translation>
     </message>
     <message>
         <source>Turn one of them off to play.</source>
@@ -36455,7 +36455,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not be reached. Check your connection and try again.</source>
-        <translation>Hindi maabot ang Portal. Tingnan ang koneksyon mo at subukan ulit.</translation>
+        <translation>Hindi makakonekta sa Portal. Tingnan ang koneksyon mo at subukan ulit.</translation>
     </message>
     <message>
         <source>Portal could not do that just now. Try again in a moment.</source>
@@ -36682,11 +36682,11 @@ Ituloy?</translation>
     <name>Portal::SettingsMore</name>
     <message>
         <source>%1 does not answer. Is the network drive connected?</source>
-        <translation>Hindi sumasagot ang %1. Nakakonekta ba ang network drive?</translation>
+        <translation>Hindi sumasagot ang %1. Naka-connect ba ang network drive?</translation>
     </message>
     <message>
         <source>Drive %1 is not connected. Plug it in, or pick another folder.</source>
-        <translation>Hindi nakakonekta ang drive %1. Isaksak ito, o pumili ng ibang folder.</translation>
+        <translation>Hindi naka-connect ang drive %1. Isaksak ito, o pumili ng ibang folder.</translation>
     </message>
     <message>
         <source>There is no folder here any more. Pick one that exists.</source>
@@ -36698,7 +36698,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Drive %1 is not connected, so this program cannot start.</source>
-        <translation>Hindi nakakonekta ang drive %1, kaya hindi magsisimula ang program na ito.</translation>
+        <translation>Hindi naka-connect ang drive %1, kaya hindi magsisimula ang program na ito.</translation>
     </message>
     <message>
         <source>Windows cannot find a program called %1.</source>
@@ -36722,7 +36722,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
-        <translation>Hindi nakakonekta ang drive %1.</translation>
+        <translation>Hindi naka-connect ang drive %1.</translation>
     </message>
     <message>
         <source>There is no file at that path. The game will not start with it.</source>
@@ -36790,7 +36790,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Only letters, digits and underscores work in a Minecraft name.</source>
-        <translation>Mga letra, numero, at underscore lang ang puwede sa pangalan sa Minecraft.</translation>
+        <translation>Mga letra, numero at underscore lang ang puwede sa Minecraft username.</translation>
     </message>
     <message>
         <source>The accounts could not be read.</source>
@@ -36859,7 +36859,7 @@ Ituloy?</translation>
     <name>Portal::Setup</name>
     <message>
         <source>Anything the game still needs is downloaded the first time you press Play.</source>
-        <translation>Ang mga kailangan pa ng laro ay ida-download sa unang beses na pindutin mo ang Maglaro.</translation>
+        <translation>Ang mga kailangan pa ng laro ay ida-download sa unang beses na pindutin mo ang “Maglaro”.</translation>
     </message>
     <message numerus="yes">
         <source>%n instance(s) imported from other launchers</source>
@@ -37060,7 +37060,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 is up to date</source>
-        <translation>Up to date na ang %1</translation>
+        <translation>Updated na ang %1</translation>
     </message>
     <message>
         <source>You have everything from %1&apos;s session.</source>
@@ -37108,7 +37108,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>They have %1 open now. Join them.</source>
-        <translation>Bukas na sa kanila ang %1 ngayon. Sumali ka na.</translation>
+        <translation>Bukas na ang %1 sa kanya ngayon. Sumali ka na.</translation>
     </message>
     <message>
         <source>%1 wasn&apos;t opened</source>
@@ -37147,7 +37147,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The upload stopped.</source>
-        <translation>Huminto ang upload.</translation>
+        <translation>Natigil ang upload.</translation>
     </message>
     <message>
         <source>Sharing %1</source>
@@ -37230,7 +37230,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 was already up to date</source>
-        <translation>Up to date na ang %1</translation>
+        <translation>Updated na ang %1</translation>
     </message>
     <message>
         <source>The update for %1 wasn&apos;t sent</source>
@@ -37323,7 +37323,7 @@ Ituloy?</translation>
     <name>Portal::SourceUpdate</name>
     <message>
         <source>GitHub could not be reached: the connection timed out.</source>
-        <translation>Hindi maabot ang GitHub: nag-time out ang koneksyon.</translation>
+        <translation>Hindi makakonekta sa GitHub: nag-time out ang koneksyon.</translation>
     </message>
     <message>
         <source>The download could not be opened. Portal %1 is on %2.</source>
@@ -37406,11 +37406,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>It could not be moved to the recycle bin.</source>
-        <translation>Hindi ito mailipat sa Recycle Bin.</translation>
+        <translation>Hindi ito nailipat sa Recycle Bin.</translation>
     </message>
     <message>
         <source>It could not be moved to the trash.</source>
-        <translation>Hindi ito mailipat sa Trash.</translation>
+        <translation>Hindi ito nailipat sa Trash.</translation>
     </message>
     <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
@@ -37476,7 +37476,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1, %2 and %3</source>
-        <translation>%1, %2, at %3</translation>
+        <translation>%1, %2 at %3</translation>
     </message>
     <message>
         <source>%1 more</source>
@@ -37536,11 +37536,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Fits %1</source>
-        <translation>Gumagana sa %1</translation>
+        <translation>Tugma sa %1</translation>
     </message>
     <message>
         <source>Fits %1 of your instances</source>
-        <translation>Gumagana sa %1 sa mga instance mo</translation>
+        <translation>Tugma sa %1 sa mga instance mo</translation>
     </message>
     <message>
         <source>Rising this week</source>
@@ -37776,7 +37776,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Open Portal to accept. They can&apos;t join until you do.</source>
-        <translation>Buksan ang Portal para tanggapin siya. Hindi siya makakasali hangga&apos;t hindi mo ginagawa.</translation>
+        <translation>Buksan ang Portal para tanggapin siya. Hindi siya makakasali hangga’t hindi mo ginagawa.</translation>
     </message>
     <message>
         <source>%1 is joining your world</source>
@@ -37859,7 +37859,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Signed out everywhere else</source>
-        <translation>Naka-sign out na sa lahat ng iba pa</translation>
+        <translation>Na-sign out na sa lahat ng iba pa</translation>
     </message>
     <message>
         <source>Other PCs sign in again automatically the next time Portal opens there with your Minecraft account.</source>
@@ -37951,7 +37951,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>On your account, %1. This PC keeps its own settings unless you change them.</source>
-        <translation>Sa account mo, %1. Mananatili ang mga setting ng PC na ito hangga&apos;t hindi mo binabago.</translation>
+        <translation>Sa account mo, %1. Mananatili ang mga setting ng PC na ito hangga’t hindi mo binabago.</translation>
     </message>
     <message>
         <source>Do the same here</source>
@@ -38077,7 +38077,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The instance that was chosen is not in your library any more.</source>
-        <translation>Wala na sa library mo ang napiling instance.</translation>
+        <translation>Wala na sa Library mo ang napiling instance.</translation>
     </message>
     <message>
         <source>The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then join.</source>
@@ -38240,7 +38240,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Its author took this version down</source>
-        <translation>Tinanggal ng gumawa ang bersyong ito</translation>
+        <translation>Inalis ng gumawa ang bersyong ito</translation>
     </message>
     <message>
         <source>Download it in your browser; Portal picks it up from your downloads folder.</source>
@@ -38338,7 +38338,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
-        <translation>Hindi ito naidagdag sa pila ng mga ii-install.</translation>
+        <translation>Hindi ito naidagdag sa queue ng pag-install.</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -38385,7 +38385,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>It stays on this version until you unpin it. Undo puts the old file back.</source>
-        <translation>Mananatili ito sa bersyong ito hangga&apos;t naka-pin. Ibabalik ng “I-undo” ang dating file.</translation>
+        <translation>Mananatili ito sa bersyong ito hangga’t naka-pin. Ibabalik ng “I-undo” ang dating file.</translation>
     </message>
     <message>
         <source>In %1. Undo puts the old version back.</source>
@@ -38512,7 +38512,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>%1 was not renamed</source>
-        <translation>Hindi na-rename ang %1</translation>
+        <translation>Hindi napalitan ang pangalan ng %1</translation>
     </message>
     <message>
         <source>Names that differ only in capital letters are the same name on Windows. Pick another one.</source>
@@ -38600,7 +38600,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>PNG images (*.png)</source>
-        <translation>Mga PNG image (*.png)</translation>
+        <translation>Mga PNG na larawan (*.png)</translation>
     </message>
     <message>
         <source>%1 is saved</source>
@@ -38707,7 +38707,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Skins folder</source>
-        <translation>Skins folder</translation>
+        <translation>Folder ng mga skin</translation>
     </message>
     <message>
         <source>From Portal&apos;s skins folder on this PC. An account wore it at some point; which one and when is not known.</source>
@@ -38735,7 +38735,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal&apos;s skins folder</source>
-        <translation>Skins folder ng Portal</translation>
+        <translation>Folder ng mga skin ng Portal</translation>
     </message>
 </context>
 <context>
@@ -38778,7 +38778,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Not in your library</source>
-        <translation>Wala sa library mo</translation>
+        <translation>Wala sa Library mo</translation>
     </message>
     <message>
         <source>The modpack %1</source>
@@ -38898,7 +38898,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal could not reach Modrinth. Check the connection and try the link again.</source>
-        <translation>Hindi maabot ng Portal ang Modrinth. Tingnan ang koneksyon, tapos subukan ulit ang link.</translation>
+        <translation>Hindi makakonekta ang Portal sa Modrinth. Tingnan ang koneksyon, tapos subukan ulit ang link.</translation>
     </message>
     <message>
         <source>The link may be old, or the version was taken down.</source>
@@ -39119,7 +39119,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Many different blocks</source>
-        <translation>Maraming iba&apos;t ibang block</translation>
+        <translation>Maraming iba’t ibang block</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -39151,7 +39151,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Not enough room on the drive</source>
-        <translation>Kulang ang space sa disk</translation>
+        <translation>Kulang ang space sa drive</translation>
     </message>
     <message>
         <source>%1 is %2 smaller so far. Portal needs room for a copy of each file, and there isn&apos;t enough for the next one.</source>
@@ -39330,7 +39330,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Your Minecraft name and ID</source>
-        <translation>Pangalan at ID mo sa Minecraft</translation>
+        <translation>Minecraft username at ID mo</translation>
     </message>
     <message>
         <source>Your choices</source>
@@ -39454,11 +39454,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>what kind of PC you have, with the names of its processor and graphics card, the country you connect from and how far you got</source>
-        <translation>kung anong klaseng PC ang gamit mo, kasama ang pangalan ng processor at graphics card nito, ang bansa kung saan ka kumokonekta at kung hanggang saan ka umabot</translation>
+        <translation>kung anong klaseng PC ang mayroon ka, pati ang processor at graphics card nito, ang bansang pinagkokonektahan mo at kung hanggang saan ka nakarating</translation>
     </message>
     <message>
         <source>what kind of PC you have, the country you connect from and how far you got</source>
-        <translation>kung anong klaseng PC ang gamit mo, ang bansa kung saan ka kumokonekta at kung hanggang saan ka umabot</translation>
+        <translation>kung anong klaseng PC ang mayroon ka, ang bansang pinagkokonektahan mo at kung hanggang saan ka nakarating</translation>
     </message>
     <message>
         <source>how your sessions ended</source>
@@ -39572,7 +39572,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached right now. This world is shared as soon as it can.</source>
-        <translation>Hindi maabot ang Portal ngayon. Ishe-share ang world na ito kapag puwede na.</translation>
+        <translation>Hindi makakonekta sa Portal ngayon. Ishe-share ang world na ito kapag puwede na.</translation>
     </message>
     <message>
         <source>The instance isn&apos;t there any more.</source>
@@ -39608,7 +39608,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Someone else played this world while Portal couldn&apos;t be reached.</source>
-        <translation>May ibang naglaro sa world na ito habang hindi maabot ang Portal.</translation>
+        <translation>May ibang naglaro sa world na ito habang hindi makakonekta sa Portal.</translation>
     </message>
     <message>
         <source>The latest save of this world isn&apos;t on this PC yet.</source>
@@ -39644,11 +39644,11 @@ Ituloy?</translation>
     </message>
     <message>
         <source>There isn&apos;t enough space on this drive for the latest save. Free up %1 more.</source>
-        <translation>Kulang ang space sa disk na ito para sa pinakabagong save. Magbakante pa ng %1.</translation>
+        <translation>Kulang ang space sa drive na ito para sa pinakabagong save. Magbakante pa ng %1.</translation>
     </message>
     <message>
         <source>The latest save of this world couldn&apos;t be written to the drive.</source>
-        <translation>Hindi naisulat sa disk ang pinakabagong save ng world na ito.</translation>
+        <translation>Hindi naisulat sa drive ang pinakabagong save ng world na ito.</translation>
     </message>
     <message>
         <source>This world isn&apos;t in Google Drive any more.</source>
@@ -39656,7 +39656,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The world couldn&apos;t be written to the drive.</source>
-        <translation>Hindi naisulat sa disk ang world.</translation>
+        <translation>Hindi naisulat sa drive ang world.</translation>
     </message>
     <message>
         <source>Another Portal on this PC is already getting this world.</source>
@@ -39680,15 +39680,15 @@ Ituloy?</translation>
     </message>
     <message>
         <source>There isn&apos;t enough space on this drive for it. Free up %1 more.</source>
-        <translation>Kulang ang space sa disk na ito para rito. Magbakante pa ng %1.</translation>
+        <translation>Kulang ang space sa drive na ito para rito. Magbakante pa ng %1.</translation>
     </message>
     <message>
         <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
-        <translation>Hindi maabot ng PC na ito at ni %1 ang isa&apos;t isa. Madalas gumana ang hotspot ng phone o ibang network.</translation>
+        <translation>Hindi makakonekta sa isa’t isa ang PC na ito at ang PC ni %1. Madalas gumana ang hotspot ng phone o ibang network.</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached right now. Sharing a world needs it once, at the beginning.</source>
-        <translation>Hindi maabot ang Portal ngayon. Isang beses lang itong kailangan sa pag-share ng world, sa simula.</translation>
+        <translation>Hindi makakonekta sa Portal ngayon. Isang beses lang itong kailangan sa pag-share ng world, sa simula.</translation>
     </message>
     <message>
         <source>The world is open in Minecraft. Leave it first.</source>
@@ -39712,7 +39712,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The world can&apos;t be moved to that instance. It is on another drive, or something has a file of it open.</source>
-        <translation>Hindi mailipat sa instance na iyon ang world. Nasa ibang disk ito, o may gumagamit ng isa sa mga file nito.</translation>
+        <translation>Hindi mailipat sa instance na iyon ang world. Nasa ibang drive ito, o may gumagamit ng isa sa mga file nito.</translation>
     </message>
     <message>
         <source>Someone has the latest save, or had it recently. You can&apos;t continue without it yet.</source>
@@ -39720,7 +39720,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>You can continue without it from %1.</source>
-        <translation>Makakapagpatuloy ka nang wala ito mula %1.</translation>
+        <translation>Puwede kang magpatuloy nang wala ito simula %1.</translation>
     </message>
     <message>
         <source>That can&apos;t be put back any more.</source>
@@ -39751,7 +39751,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Your PCs could not reach each other. A phone&apos;s hotspot or another network often works.</source>
-        <translation>Hindi maabot ng mga PC ninyo ang isa&apos;t isa. Madalas gumana ang hotspot ng phone o ibang network.</translation>
+        <translation>Hindi makakonekta sa isa’t isa ang mga PC ninyo. Madalas gumana ang hotspot ng phone o ibang network.</translation>
     </message>
 </context>
 <context>
@@ -39769,7 +39769,7 @@ Ituloy?</translation>
     <name>PortalAccount::Service</name>
     <message>
         <source>Minecraft&apos;s sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself.</source>
-        <translation>Hindi maabot ang sign-in ng Minecraft, kaya hindi pa alam ng Portal kung sino ka. Kusa itong susubukan ulit.</translation>
+        <translation>Hindi makakonekta sa sign-in ng Minecraft, kaya hindi pa alam ng Portal kung sino ka. Kusa itong susubukan ulit.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in could not be checked just now, so Portal cannot tell who you are yet. It tries again by itself.</source>
@@ -39781,7 +39781,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal&apos;s account service could not be reached.</source>
-        <translation>Hindi maabot ang account service ng Portal.</translation>
+        <translation>Hindi makakonekta sa account service ng Portal.</translation>
     </message>
     <message>
         <source>The account service did not identify itself correctly.</source>
@@ -39976,7 +39976,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Portal couldn&apos;t connect you to %1&apos;s world. Try joining again.</source>
-        <translation>Hindi ka naikonekta ng Portal sa world ni %1. Subukang sumali ulit.</translation>
+        <translation>Hindi ka na-connect ng Portal sa world ni %1. Subukang sumali ulit.</translation>
     </message>
     <message>
         <source>The connection to %1 was lost.</source>
@@ -39984,7 +39984,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The instance that was chosen is not in your library any more.</source>
-        <translation>Wala na sa library mo ang napiling instance.</translation>
+        <translation>Wala na sa Library mo ang napiling instance.</translation>
     </message>
     <message>
         <source>Minecraft could not be started.</source>
@@ -40072,7 +40072,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Link copied</source>
-        <translation>Nakopya ang link</translation>
+        <translation>Nakopya na ang link</translation>
     </message>
     <message>
         <source>Paste it wherever you are asking for help.</source>
@@ -40123,7 +40123,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>Sign-in tokens, your account names, this PC&apos;s user name, email and network addresses are taken out. Share uploads it to %1, where anyone with the link can read it.</source>
-        <translation>Inaalis ang mga sign-in token, pangalan ng mga account mo, user name ng PC na ito, email at network address. Sa “I-share”, ia-upload ito sa %1, kung saan mababasa ito ng sinumang may link.</translation>
+        <translation>Inaalis ang mga sign-in token, pangalan ng mga account mo, user name ng PC na ito, email at network address. Kapag pinindot mo ang “I-share ang link”, ia-upload ito sa %1, kung saan mababasa ito ng sinumang may link.</translation>
     </message>
     <message>
         <source>Link on your clipboard: %1</source>
@@ -40245,7 +40245,7 @@ Ituloy?</translation>
     <name>PortalSettings::UpdateProbe</name>
     <message>
         <source>The updater stopped with code %1.</source>
-        <translation>Huminto ang updater na may code na %1.</translation>
+        <translation>Tumigil ang updater na may code na %1.</translation>
     </message>
     <message>
         <source>The update server did not answer in time.</source>
@@ -40253,7 +40253,7 @@ Ituloy?</translation>
     </message>
     <message>
         <source>The updater stopped unexpectedly.</source>
-        <translation>Biglang huminto ang updater.</translation>
+        <translation>Biglang tumigil ang updater.</translation>
     </message>
     <message>
         <source>The updater could not be started: %1</source>
@@ -40497,17 +40497,17 @@ Ituloy?</translation>
     <name>PrismExternalUpdater</name>
     <message>
         <source>Checking for updates...</source>
-        <translation>Tumitingin ng mga update...</translation>
+        <translation>Nagche-check ng update…</translation>
     </message>
     <message>
         <source>Update Check Failed</source>
-        <translation>Hindi natingnan ang update</translation>
+        <translation>Hindi na-check kung may update</translation>
     </message>
     <message>
         <source>The updater could not be started to check for updates: %1
 
 Nothing was changed. Try again later, or reinstall Portal if this keeps happening.</source>
-        <translation>Hindi nabuksan ang updater para tumingin ng mga update: %1
+        <translation>Hindi nabuksan ang updater para mag-check ng update: %1
 
 Walang binago. Subukan ulit mamaya, o i-reinstall ang Portal kung paulit-ulit itong nangyayari.</translation>
     </message>
@@ -40515,7 +40515,7 @@ Walang binago. Subukan ulit mamaya, o i-reinstall ang Portal kung paulit-ulit it
         <source>The check for updates got no answer within %1 seconds, so it was stopped. Nothing was changed.
 
 Check your connection and try again later.</source>
-        <translation>Walang nakuhang sagot ang pagtingin ng mga update sa loob ng %1 segundo, kaya itinigil ito. Walang binago.
+        <translation>Walang nakuhang sagot ang pag-check ng update sa loob ng %1 segundo, kaya itinigil ito. Walang binago.
 
 Tingnan ang koneksyon mo, tapos subukan ulit mamaya.</translation>
     </message>
@@ -40529,11 +40529,11 @@ Tingnan ang koneksyon mo, tapos subukan ulit mamaya.</translation>
     </message>
     <message>
         <source>Update Check Error</source>
-        <translation>Error sa pagtingin ng update</translation>
+        <translation>Error sa pag-check ng update</translation>
     </message>
     <message>
         <source>There was an error running the update check.</source>
-        <translation>Nagka-error sa pagtingin ng update.</translation>
+        <translation>Nagka-error sa pag-check ng update.</translation>
     </message>
     <message>
         <source>Unknown Update Error</source>
@@ -40642,7 +40642,7 @@ The updater cannot continue until you fix this problem.</source>
 Tiyaking may permiso kang magsulat sa data folder.
 (%2)
 
-Hindi makakapagpatuloy ang updater hangga&apos;t hindi ito naaayos.</translation>
+Hindi makakapagpatuloy ang updater hangga’t hindi ito naaayos.</translation>
     </message>
     <message>
         <source>MacOS Not Supported</source>
@@ -40670,7 +40670,7 @@ Hindi makakapagpatuloy ang updater hangga&apos;t hindi ito naaayos.</translation
     </message>
     <message>
         <source>Actions outside of checking if an update is available are not supported when running the flatpak version of Prism Launcher.</source>
-        <translation>Pagtingin lang kung may update ang suportado kapag flatpak na bersyon ng Prism Launcher ang gamit.</translation>
+        <translation>Pag-check lang ng update ang suportado kapag flatpak na bersyon ng Prism Launcher ang gamit.</translation>
     </message>
     <message>
         <source>Reading manifest from %1</source>
@@ -40728,7 +40728,7 @@ Hindi makakapagpatuloy ang updater hangga&apos;t hindi ito naaayos.</translation
     </message>
     <message>
         <source>Update failed</source>
-        <translation>Hindi na-update</translation>
+        <translation>Hindi natuloy ang update</translation>
     </message>
     <message>
         <source>The launcher is missing from %1 after the update. A copy of the previous version is in a backup folder inside it, and the update log is at %2.</source>
@@ -40950,7 +40950,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>May update lock file ang installation na ito sa: %1
 
 Timestamp: %2
-Nag-a-update mula sa bersyon %3 patungong %4
+Nag-a-update mula sa bersyon %3 papunta sa %4
 Target install path: %5
 Data Path: %6
 Malamang na hindi natapos ang nakaraang update. Tiyaking gumagana nang maayos ang installation mo bago magpatuloy.
@@ -40958,7 +40958,7 @@ Tingnan ang log ng Prism Launcher updater sa:
 %7
 para sa mga detalye ng huling update.
 
-Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pansinin” sa ibaba.</translation>
+Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Ignore” sa ibaba.</translation>
     </message>
     <message>
         <source>Update Aborted</source>
@@ -40970,7 +40970,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Updating from %1 to %2</source>
-        <translation>Nag-a-update mula sa %1 patungong %2</translation>
+        <translation>Nag-a-update mula %1 papuntang %2</translation>
     </message>
     <message>
         <source>Updating portable install at %1</source>
@@ -41002,11 +41002,11 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Starting new updater at &apos;%1&apos;</source>
-        <translation>Sinisimulan ang bagong updater sa &apos;%1&apos;</translation>
+        <translation>Sinisimulan ang bagong updater sa “%1”</translation>
     </message>
     <message>
         <source>Failed to launch &apos;%1&apos; %2</source>
-        <translation>Hindi nabuksan ang &apos;%1&apos; %2</translation>
+        <translation>Hindi nabuksan ang “%1” %2</translation>
     </message>
     <message>
         <source>The updater could not hand over to the downloaded copy, so nothing was installed. Your launcher is unchanged; try again or reinstall from the releases page.</source>
@@ -41078,18 +41078,18 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
-        <translation>Hindi maabot ang GitHub para tumingin ng mga update. Karaniwang pansamantala lang ito. Tingnan ang koneksyon mo, tapos subukan ulit pagkalipas ng ilang minuto. (request: %1, dahilan: %2)</translation>
+        <translation>Hindi makakonekta sa GitHub para mag-check ng update. Karaniwang pansamantala lang ito. Tingnan ang koneksyon mo, tapos subukan ulit pagkalipas ng ilang minuto. (request: %1, dahilan: %2)</translation>
     </message>
 </context>
 <context>
     <name>PrivateServers::Store</name>
     <message>
         <source>The list of servers you keep private could not be read (%1). Until it can be, no server leaves this PC.</source>
-        <translation>Hindi mabasa ang listahan ng mga server na pribado sa iyo (%1). Hangga&apos;t hindi ito nababasa, walang server na lalabas sa PC na ito.</translation>
+        <translation>Hindi mabasa ang listahan ng mga server na pribado sa iyo (%1). Hangga’t hindi ito nababasa, walang server na lalabas sa PC na ito.</translation>
     </message>
     <message>
         <source>The list of servers you keep private is damaged. No server leaves this PC until you choose again which ones to keep private.</source>
-        <translation>Sira ang listahan ng mga server na pribado sa iyo. Walang server na lalabas sa PC na ito hangga&apos;t hindi mo ulit pinipili kung alin ang gagawing pribado.</translation>
+        <translation>Sira ang listahan ng mga server na pribado sa iyo. Walang server na lalabas sa PC na ito hangga’t hindi mo ulit pinipili kung alin ang gagawing pribado.</translation>
     </message>
     <message>
         <source>That is no server address.</source>
@@ -41124,7 +41124,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Check for new accounts</source>
-        <translation>Tumingin ng mga bagong account</translation>
+        <translation>Tingnan kung may bagong account</translation>
     </message>
     <message>
         <source>Sign in to YouTube, and your profile shows your @name. Others can use the same title.</source>
@@ -41132,7 +41132,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>
-        <translation>Hahanapin ang %1, kung kinonekta mo ang mga ito sa %2.</translation>
+        <translation>Hahanapin ang %1, kung in-connect mo ang mga iyon sa %2.</translation>
     </message>
     <message>
         <source>Opens in your browser</source>
@@ -41156,15 +41156,15 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Disconnect</source>
-        <translation>Idiskonekta</translation>
+        <translation>I-disconnect</translation>
     </message>
     <message>
         <source>Also brings %1, if you connected them there.</source>
-        <translation>Isasama rin ang %1, kung kinonekta mo ang mga ito roon.</translation>
+        <translation>Isasama rin ang %1, kung in-connect mo ang mga iyon doon.</translation>
     </message>
     <message>
         <source>Connect</source>
-        <translation>Ikonekta</translation>
+        <translation>I-connect</translation>
     </message>
     <message>
         <source>Connect %1</source>
@@ -41325,7 +41325,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
-        <translation>Inalis ito ng Portal staff sa profile mo. Puwede mo pa ring palitan ang background at cape mo.</translation>
+        <translation>Inalis ito ng staff ng Portal sa profile mo. Puwede mo pa ring palitan ang background at cape mo.</translation>
     </message>
     <message>
         <source>Artwork from a pack you play, or one of Portal&apos;s scenes.</source>
@@ -41345,7 +41345,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Everyone can see your previous names, except the ones you hide.</source>
-        <translation>Makikita ng lahat ang mga dating pangalan mo, maliban sa mga itinago mo.</translation>
+        <translation>Nakikita ng lahat ang mga dating pangalan mo, maliban sa mga itinago mo.</translation>
     </message>
     <message>
         <source>Background shadow</source>
@@ -41635,7 +41635,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>One skin so far. When %1 changes it, the new one is added here.</source>
-        <translation>Isa pa lang ang skin. Kapag nagpalit si %1, idaragdag dito ang bago.</translation>
+        <translation>Isa pa lang ang skin. Kapag nagpalit si %1, idadagdag dito ang bago.</translation>
     </message>
     <message>
         <source>Select one to see it on the figure.</source>
@@ -41709,7 +41709,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>By %1</source>
-        <translation>Ni %1</translation>
+        <translation>Gawa ni %1</translation>
     </message>
     <message>
         <source>Worn %1 times. </source>
@@ -41717,7 +41717,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>From before Portal started keeping track.</source>
-        <translation>Mula noong hindi pa ito tinatandaan ng Portal.</translation>
+        <translation>Mula pa noong hindi pa nagtatala ang Portal.</translation>
     </message>
     <message>
         <source>Seen by Portal.</source>
@@ -41756,11 +41756,11 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Everyone can see your previous names, except the ones you hide.</source>
-        <translation>Makikita ng lahat ang mga dating pangalan mo, maliban sa mga itinago mo.</translation>
+        <translation>Nakikita ng lahat ang mga dating pangalan mo, maliban sa mga itinago mo.</translation>
     </message>
     <message>
         <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
-        <translation>Hindi na ibinabahagi ng Mojang ang mga dating pangalan. Nagdaragdag ang Portal kapag nakita nitong nagpalit ang player, kaya baka kulang ang mga luma at medyo huli ang petsa.</translation>
+        <translation>Hindi na ibinabahagi ng Mojang ang mga dating pangalan. Nagdadagdag ang Portal kapag nakita nitong nagpalit ang player, kaya baka kulang ang mga luma at medyo huli ang petsa.</translation>
     </message>
 </context>
 <context>
@@ -41782,11 +41782,11 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     <name>ProfilePage</name>
     <message>
         <source>Last played together %1, in %2.</source>
-        <translation>Huli kayong naglaro nang magkasama %1, sa %2.</translation>
+        <translation>Huling naglaro nang magkasama: %1, sa %2.</translation>
     </message>
     <message>
         <source>Last played together %1.</source>
-        <translation>Huli kayong naglaro nang magkasama %1.</translation>
+        <translation>Huling naglaro nang magkasama: %1.</translation>
     </message>
     <message>
         <source>You share %1.</source>
@@ -41966,7 +41966,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Portal can&apos;t be reached right now</source>
-        <translation>Hindi maabot ang Portal ngayon</translation>
+        <translation>Hindi makakonekta sa Portal ngayon</translation>
     </message>
     <message>
         <source>What is here comes from this PC, and nobody else can see it.</source>
@@ -41982,7 +41982,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>The rest of the profile loads when Portal can be reached again.</source>
-        <translation>Maglo-load ang iba pang bahagi ng profile kapag naabot na ulit ang Portal.</translation>
+        <translation>Maglo-load ang iba pang bahagi ng profile kapag may koneksyon na ulit sa Portal.</translation>
     </message>
     <message>
         <source>Open Settings</source>
@@ -42006,11 +42006,11 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>Makikita nila ang isinulat mo, mga oras, unang beses, statistic, pack at badge mo, at mga mutual friend ninyo.</translation>
+        <translation>Makikita nila ang isinulat mo, mga oras, unang beses, statistic, pack at badge mo at mga mutual friend ninyo.</translation>
     </message>
     <message>
         <source>Other people can&apos;t see it unless you allow it. You can change this any time.</source>
-        <translation>Hindi ito makikita ng iba hangga&apos;t hindi mo pinapayagan. Puwede mo itong baguhin anumang oras.</translation>
+        <translation>Hindi ito makikita ng iba hangga’t hindi mo pinapayagan. Puwede mo itong baguhin anumang oras.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -42042,7 +42042,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Several players reported it. It stays hidden until Portal staff have checked it, even if you change it.</source>
-        <translation>Ilang player ang nag-report nito. Mananatili itong nakatago hanggang matingnan ng Portal staff, kahit baguhin mo pa.</translation>
+        <translation>Ilang player ang nag-report nito. Mananatili itong nakatago hanggang matingnan ng staff ng Portal, kahit baguhin mo pa.</translation>
     </message>
     <message>
         <source>Nothing here for friends yet</source>
@@ -42094,11 +42094,11 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>%1 since %3, %2 from before or elsewhere</source>
-        <translation>%1 mula %3, %2 mula bago iyon o sa iba</translation>
+        <translation>%1 mula noong %3, %2 ang galing sa dati o sa iba</translation>
     </message>
     <message>
         <source>%1 with a date, %2 from before or elsewhere</source>
-        <translation>%1 na may petsa, %2 mula bago iyon o sa iba</translation>
+        <translation>%1 na may petsa, %2 ang galing sa dati o sa iba</translation>
     </message>
     <message>
         <source>All reviews</source>
@@ -42122,7 +42122,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>A friend</source>
-        <translation>kaibigan mo</translation>
+        <translation>Kaibigan</translation>
     </message>
     <message>
         <source>Everyone</source>
@@ -42170,7 +42170,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Copy Minecraft name</source>
-        <translation>Kopyahin ang pangalan sa Minecraft</translation>
+        <translation>Kopyahin ang Minecraft username</translation>
     </message>
     <message>
         <source>Copied %1</source>
@@ -42190,11 +42190,11 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Report what they wrote...</source>
-        <translation>I-report ang isinulat niya...</translation>
+        <translation>I-report ang isinulat niya…</translation>
     </message>
     <message>
         <source>Block...</source>
-        <translation>I-block...</translation>
+        <translation>I-block…</translation>
     </message>
     <message>
         <source>Unblock</source>
@@ -42202,7 +42202,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>Alisin sa mga kaibigan...</translation>
+        <translation>Alisin sa mga kaibigan…</translation>
     </message>
     <message>
         <source>Report what %1 wrote</source>
@@ -42250,7 +42250,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>You&apos;ll stop seeing each other online and can&apos;t compare anymore. Packs you share with them stay shared. Comments you left on each other&apos;s profiles are deleted. You can press Undo on the message that appears. After that, you&apos;d have to send them a new friend request.</source>
-        <translation>Hindi na ninyo makikita kung online ang isa&apos;t isa at hindi na kayo makakapagkumpara. Mananatiling naka-share ang mga pack na naka-share sa inyo. Made-delete ang mga comment ninyo sa profile ng isa&apos;t isa. Puwede mong pindutin ang “I-undo” sa lalabas na mensahe. Pagkatapos niyon, kailangan mo na siyang padalhan ng bagong friend request.</translation>
+        <translation>Hindi na ninyo makikita kung online ang isa’t isa at hindi na kayo makakapagkumpara. Mananatiling naka-share ang mga pack na naka-share sa inyo. Made-delete ang mga comment ninyo sa profile ng isa’t isa. Puwede mong pindutin ang “I-undo” sa lalabas na message. Pagkatapos niyon, kailangan mo na siyang padalhan ng bagong friend request.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -42262,7 +42262,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>They&apos;re removed from your friends list. They can&apos;t send you requests, follow you, compare with you, see your profile or read your reviews, and you won&apos;t see theirs. Comments you left on each other&apos;s profiles are deleted. They aren&apos;t told.</source>
-        <translation>Maaalis siya sa listahan ng mga kaibigan mo. Hindi ka niya mapapadalhan ng request, mafa-follow o maikukumpara sa sarili niya, at hindi niya makikita ang profile o mga review mo. Hindi mo rin makikita ang sa kanya. Made-delete ang mga comment ninyo sa profile ng isa&apos;t isa. Hindi ito sasabihin sa kanya.</translation>
+        <translation>Maaalis siya sa listahan ng mga kaibigan mo. Hindi ka niya mapapadalhan ng request, mafa-follow o maikukumpara sa sarili niya, at hindi niya makikita ang profile o mga review mo. Hindi mo rin makikita ang sa kanya. Made-delete ang mga comment ninyo sa profile ng isa’t isa. Hindi ito sasabihin sa kanya.</translation>
     </message>
     <message>
         <source>Parts of your profile are open to everyone, so they could still see those with a second account.</source>
@@ -42278,7 +42278,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     </message>
     <message>
         <source>Make everything friends only</source>
-        <translation>Gawing para sa mga kaibigan lang ang lahat</translation>
+        <translation>Gawing “Mga kaibigan lang” ang lahat</translation>
     </message>
     <message>
         <source>Block</source>
@@ -42316,7 +42316,7 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Huwag pa
     <name>ProfileSetupDialog</name>
     <message>
         <source>Choose Minecraft name</source>
-        <translation>Piliin ang pangalan mo sa Minecraft</translation>
+        <translation>Piliin ang Minecraft username mo</translation>
     </message>
     <message>
         <source>You just need to take one more step to be able to play Minecraft on this account.
@@ -42377,11 +42377,11 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>Already in your wardrobe</source>
-        <translation>Nasa wardrobe mo na</translation>
+        <translation>Nasa Wardrobe mo na</translation>
     </message>
     <message>
         <source>Saved to your wardrobe</source>
-        <translation>Na-save na sa wardrobe mo</translation>
+        <translation>Na-save na sa Wardrobe mo</translation>
     </message>
     <message>
         <source>The skin was not changed</source>
@@ -42397,11 +42397,11 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>Your current skin</source>
-        <translation>Ang kasalukuyang skin mo</translation>
+        <translation>Ang skin mo ngayon</translation>
     </message>
     <message>
         <source>%1&apos;s current skin</source>
-        <translation>Kasalukuyang skin ni %1</translation>
+        <translation>Ang skin ni %1 ngayon</translation>
     </message>
     <message>
         <source>You have this cape too.</source>
@@ -42436,7 +42436,7 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>Saves a copy to your wardrobe</source>
-        <translation>Magse-save ng kopya sa wardrobe mo</translation>
+        <translation>Magse-save ng kopya sa Wardrobe mo</translation>
     </message>
     <message>
         <source>Show</source>
@@ -42468,11 +42468,11 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.</source>
-        <translation>Idinaragdag dito ang bawat bagong skin na isinusuot mo, at makikita ito ng lahat. Para itago ang isang luma, i-click ito at piliin ang “Itago”.</translation>
+        <translation>Idinadagdag dito ang bawat bagong skin na isinusuot mo, at nakikita ito ng lahat. Para itago ang mas luma, i-click ito at piliin ang “Itago”.</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
-        <translation>Nagdaragdag ang Portal ng skin kapag nakita nitong nagpalit si %1, kaya baka kulang ang mga luma.</translation>
+        <translation>Nagdadagdag ang Portal ng skin kapag nakita nitong nagpalit si %1, kaya baka kulang ang mga luma.</translation>
     </message>
     <message>
         <source>Add older skins</source>
@@ -42484,11 +42484,11 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>Everyone can see your capes. Portal adds a cape when it sees you wear it.</source>
-        <translation>Makikita ng lahat ang mga cape mo. Nagdaragdag ang Portal ng cape kapag nakita nitong suot mo.</translation>
+        <translation>Makikita ng lahat ang mga cape mo. Nagdadagdag ang Portal ng cape kapag nakita nitong suot mo.</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
-        <translation>I-save bilang larawan...</translation>
+        <translation>I-save bilang larawan…</translation>
     </message>
     <message>
         <source>Delete from my profile</source>
@@ -42496,7 +42496,7 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>Report this skin...</source>
-        <translation>I-report ang skin na ito...</translation>
+        <translation>I-report ang skin na ito…</translation>
     </message>
     <message>
         <source>Wear this skin again?</source>
@@ -42508,7 +42508,7 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>This changes the skin on your Minecraft account. The skin you wear now stays in your wardrobe.</source>
-        <translation>Papalitan nito ang skin sa Minecraft account mo. Mananatili sa wardrobe mo ang skin na suot mo ngayon.</translation>
+        <translation>Papalitan nito ang skin sa Minecraft account mo. Mananatili sa Wardrobe mo ang skin na suot mo ngayon.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -42520,7 +42520,7 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>Portal staff will check it. The player isn&apos;t told who reported them.</source>
-        <translation>Titingnan ito ng Portal staff. Hindi sasabihin sa player kung sino ang nag-report sa kanya.</translation>
+        <translation>Titingnan ito ng staff ng Portal. Hindi sasabihin sa player kung sino ang nag-report sa kanya.</translation>
     </message>
 </context>
 <context>
@@ -42531,7 +42531,7 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation>Paglalarawan</translation>
+        <translation>Description</translation>
     </message>
     <message>
         <source>%1 of 4 lines</source>
@@ -42557,15 +42557,15 @@ HTTP Status: %2</translation>
     <name>ProgressDialog</name>
     <message>
         <source>Please wait...</source>
-        <translation>Sandali lang...</translation>
+        <translation>Sandali lang…</translation>
     </message>
     <message>
         <source>Global Task Status...</source>
-        <translation>Kabuuang status ng gawain...</translation>
+        <translation>Kabuuang status ng task…</translation>
     </message>
     <message>
         <source>Global Status Details...</source>
-        <translation>Mga detalye ng status...</translation>
+        <translation>Mga detalye ng status…</translation>
     </message>
     <message>
         <source>Skip</source>
@@ -42580,7 +42580,7 @@ HTTP Status: %2</translation>
     <name>ProjectDetailPanel</name>
     <message>
         <source>Description</source>
-        <translation>Paglalarawan</translation>
+        <translation>Description</translation>
     </message>
     <message>
         <source>Gallery</source>
@@ -42689,7 +42689,7 @@ HTTP Status: %2</translation>
     </message>
     <message>
         <source>&lt;i&gt;Loading changelog...&lt;/i&gt;</source>
-        <translation>&lt;i&gt;Nilo-load ang changelog...&lt;/i&gt;</translation>
+        <translation>&lt;i&gt;Nilo-load ang changelog…&lt;/i&gt;</translation>
     </message>
     <message>
         <source>&lt;i&gt;No changelog was provided.&lt;/i&gt;</source>
@@ -43001,7 +43001,7 @@ There are dedicated boxes for these in the settings (Java tab, in the Memory gro
 This message will be displayed until you remove them from the JVM arguments.</source>
         <translation>Sinubukan mong itakda nang mano-mano ang memory option ng JVM (gamit ang “-XX:PermSize”, “-XX-MaxHeapSize”, “-XX:InitialHeapSize”, “-Xmx” o “-Xms”).
 May sariling mga box ang mga ito sa mga setting (tab na Java, sa grupong Memory sa itaas).
-Lalabas ang mensaheng ito hanggang alisin mo ang mga iyon sa mga JVM argument.</translation>
+Lalabas ang message na ito hanggang alisin mo ang mga iyon sa mga JVM argument.</translation>
     </message>
     <message>
         <source>JVM arguments warning</source>
@@ -43011,7 +43011,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ang mga iyon sa mga JVM argument.</
         <source>You tried to pass required Java version argument to the JVM (using &quot;-version:xxx&quot;). This is not safe and will not be allowed.
 This message will be displayed until you remove this from the JVM arguments.</source>
         <translation>Sinubukan mong ipasa sa JVM ang argument para sa kailangang bersyon ng Java (gamit ang “-version:xxx”). Hindi ito ligtas at hindi papayagan.
-Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translation>
+Lalabas ang message na ito hanggang alisin mo ito sa mga JVM argument.</translation>
     </message>
     <message>
         <source>Java test succeeded!&lt;br /&gt;Platform reported: %1&lt;br /&gt;Java version reported: %2&lt;br /&gt;Java vendor reported: %3&lt;br /&gt;</source>
@@ -43119,7 +43119,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>The loader stopped before the game could start.</source>
-        <translation>Huminto ang loader bago nakapagsimula ang laro.</translation>
+        <translation>Tumigil ang loader bago nakapagsimula ang laro.</translation>
     </message>
     <message>
         <source>Install or update the listed mods; the log&apos;s full text names the versions needed.</source>
@@ -43287,7 +43287,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>Java itself stopped inside %1, which belongs to the graphics driver. No mod setting changes that.</source>
-        <translation>Ang Java mismo ang huminto sa loob ng %1, na bahagi ng graphics driver. Walang setting ng mod ang makakaayos nito.</translation>
+        <translation>Ang Java mismo ang tumigil sa loob ng %1, na bahagi ng graphics driver. Walang setting ng mod ang makakaayos nito.</translation>
     </message>
     <message>
         <source>Update the graphics driver from the maker&apos;s site, then restart the PC.</source>
@@ -43299,7 +43299,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>Java itself stopped</source>
-        <translation>Ang Java mismo ang huminto</translation>
+        <translation>Ang Java mismo ang tumigil</translation>
     </message>
     <message>
         <source>The Java the game runs on hit a fatal error and closed without a crash report.</source>
@@ -43411,7 +43411,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>Two copies of one mod (usually an old version next to a new one) are in the mods folder, and the loader refuses to pick one.</source>
-        <translation>May dalawang kopya ng isang mod sa mods folder (kadalasan, luma at bagong bersyon), at hindi pumipili ang loader sa dalawa.</translation>
+        <translation>May dalawang kopya ng isang mod sa mods folder (kadalasan, luma at bagong bersyon) at hindi pumipili ang loader sa dalawa.</translation>
     </message>
     <message>
         <source>Use Find Duplicates on the Mods page to clean this up in one click.</source>
@@ -43443,7 +43443,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>A mod called code that does not exist in this setup (%1). That almost always means one mod was built against a different version of another mod, of the loader, or of Minecraft.</source>
-        <translation>May mod na tumawag sa code na wala sa setup na ito (%1). Halos palaging ibig sabihin nito na ginawa ang isang mod para sa ibang bersyon ng isa pang mod, ng loader o ng Minecraft.</translation>
+        <translation>May mod na tumawag sa code na wala sa setup na ito (%1). Halos laging ibig sabihin nito na ginawa ang isang mod para sa ibang bersyon ng isa pang mod, ng loader o ng Minecraft.</translation>
     </message>
     <message>
         <source>Update all mods to versions for this exact Minecraft and loader version. If it started after adding or updating one mod, put that one back.</source>
@@ -43483,7 +43483,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>The game stopped with an error before it could write a crash report</source>
-        <translation>Huminto ang laro dahil sa error bago pa ito nakapagsulat ng crash report</translation>
+        <translation>Tumigil ang laro dahil sa error bago pa ito nakapagsulat ng crash report</translation>
     </message>
     <message>
         <source>The last thing it said was: %1</source>
@@ -43580,7 +43580,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>%1, a dependency of this component, is not the suggested version %2</source>
-        <translation>Dependency ng component na ito ang %1, pero hindi ito ang iminumungkahing bersyon na %2</translation>
+        <translation>Dependency ng component na ito ang %1, pero hindi ito ang inirerekomendang bersyon na %2</translation>
     </message>
     <message>
         <source>%1 and %2 are known to not work together. It is recommended to remove one of them.</source>
@@ -43863,7 +43863,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>This instance does not have this setting, and none is added.</source>
-        <translation>Wala sa instance na ito ang setting, at hindi ito idaragdag.</translation>
+        <translation>Wala sa instance na ito ang setting, at hindi ito idadagdag.</translation>
     </message>
     <message>
         <source>This instance writes it as %1, the shared value is %2.</source>
@@ -43983,7 +43983,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>Key binds, mouse settings and the toggles for sneaking, sprinting and attacking.</source>
-        <translation>Mga key bind, setting ng mouse, at mga toggle para sa sneak, sprint at attack.</translation>
+        <translation>Mga key bind, setting ng mouse at mga toggle para sa sneak, sprint at attack.</translation>
     </message>
     <message>
         <source>Video</source>
@@ -44047,7 +44047,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>The saved multiplayer servers. Missing servers are added to an instance, none are taken away.</source>
-        <translation>Ang mga naka-save na multiplayer server. Idinaragdag sa instance ang mga kulang, at walang inaalis.</translation>
+        <translation>Ang mga naka-save na multiplayer server. Idinadagdag sa instance ang mga kulang, at walang inaalis.</translation>
     </message>
     <message>
         <source>The server list of this instance could not be read or written, so it was left as it is.</source>
@@ -44091,11 +44091,11 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>Settings sync stopped on an error: %1</source>
-        <translation>Huminto ang pag-sync ng mga setting dahil sa error: %1</translation>
+        <translation>Tumigil ang pag-sync ng mga setting dahil sa error: %1</translation>
     </message>
     <message>
         <source>Settings sync stopped on an unknown error.</source>
-        <translation>Huminto ang pag-sync ng mga setting dahil sa hindi kilalang error.</translation>
+        <translation>Tumigil ang pag-sync ng mga setting dahil sa hindi kilalang error.</translation>
     </message>
     <message>
         <source>Settings sync is busy copying from the settings page, so it did not collect this session&apos;s changes.</source>
@@ -44159,7 +44159,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>an empty value</source>
-        <translation>walang lamang value</translation>
+        <translation>value na walang laman</translation>
     </message>
     <message>
         <source>true or false</source>
@@ -44327,7 +44327,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>Sort by Popularity</source>
-        <translation>Ayon sa popularidad</translation>
+        <translation>Ayusin ayon sa popularidad</translation>
     </message>
     <message>
         <source>Sort by Last Updated</source>
@@ -44335,7 +44335,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>Sort by Name</source>
-        <translation>Ayon sa pangalan</translation>
+        <translation>Ayusin ayon sa pangalan</translation>
     </message>
     <message>
         <source>Sort by Author</source>
@@ -44351,7 +44351,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>Sort by Game Version</source>
-        <translation>Ayon sa bersyon ng laro</translation>
+        <translation>Ayusin ayon sa bersyon ng laro</translation>
     </message>
     <message>
         <source> for %1</source>
@@ -44375,7 +44375,7 @@ Lalabas ang mensaheng ito hanggang alisin mo ito sa mga JVM argument.</translati
     </message>
     <message>
         <source>You already joined this pack as &quot;%1&quot;.</source>
-        <translation>Sumali ka na sa pack na ito bilang “%1”.</translation>
+        <translation>Nakasali ka na sa pack na ito bilang “%1”.</translation>
     </message>
     <message>
         <source>Join canceled.</source>
@@ -44443,7 +44443,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>Nasa listahan mo na ng mga instance ang “%1”. Tinitingnan nito kung may update ang may-ari tuwing pipindutin mo ang Maglaro.</translation>
+        <translation>Nasa listahan mo na ng mga instance ang “%1”. Tinitingnan nito kung may update ang may-ari tuwing pipindutin mo ang “Maglaro”.</translation>
     </message>
     <message>
         <source>resource pack</source>
@@ -44502,7 +44502,7 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
         <source>Error: %1 returned an error code: %2
 Error message: %3</source>
         <translation>Error: nagbalik ng error code ang %1: %2
-Mensahe ng error: %3</translation>
+Error message: %3</translation>
     </message>
     <message>
         <source>Unknown paste type</source>
@@ -44522,7 +44522,7 @@ Mensahe ng error: %3</translation>
     </message>
     <message>
         <source>The folder of the instance could not be read. Is its drive connected?</source>
-        <translation>Hindi mabasa ang folder ng instance. Nakakabit ba ang disk nito?</translation>
+        <translation>Hindi mabasa ang folder ng instance. Naka-connect ba ang drive nito?</translation>
     </message>
     <message>
         <source>Could not create the archive folder</source>
@@ -44674,7 +44674,7 @@ Proceed with truncation?</source>
         <translation>May %1 linya ang log, lampas sa limit ng mclo.gs na %2.
 Puwedeng itira ng launcher ang unang %3 at huling %4 na linya, at putulin ang gitna.
 
-Kapag “Hindi” ang pinili mo, ang unang %2 linya lang ang ise-save ng mclo.gs, at baka maputol ang mahalagang impormasyon gaya ng mga crash sa dulo.
+Kapag “No” ang pinili mo, ang unang %2 linya lang ang ise-save ng mclo.gs, at baka maputol ang mahalagang impormasyon gaya ng mga crash sa dulo.
 
 Ituloy ang pagputol?</translation>
     </message>
@@ -44924,7 +44924,7 @@ Ituloy ang pagputol?</translation>
     </message>
     <message>
         <source>Update failed</source>
-        <translation>Hindi na-update</translation>
+        <translation>Hindi natuloy ang update</translation>
     </message>
     <message>
         <source>Could not start the upgrade script:
@@ -44934,7 +44934,7 @@ Ituloy ang pagputol?</translation>
     </message>
     <message>
         <source>GitHub could not be reached: %1</source>
-        <translation>Hindi maabot ang GitHub: %1</translation>
+        <translation>Hindi makakonekta sa GitHub: %1</translation>
     </message>
     <message>
         <source>GitHub answered with something that is not a release.</source>
@@ -44950,12 +44950,12 @@ Ituloy ang pagputol?</translation>
     </message>
     <message>
         <source>Update check failed</source>
-        <translation>Hindi natingnan kung may update</translation>
+        <translation>Hindi na-check kung may update</translation>
     </message>
     <message>
         <source>Could not reach GitHub to check for new releases:
 %1</source>
-        <translation>Hindi maabot ang GitHub para tumingin ng mga bagong release:
+        <translation>Hindi makakonekta sa GitHub para mag-check ng bagong release:
 %1</translation>
     </message>
     <message>
@@ -45039,7 +45039,7 @@ Mag-update na?</translation>
     </message>
     <message>
         <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
-        <translation>Made-delete din ang review na isinulat mo. Hindi na ito maibabalik.</translation>
+        <translation>Made-delete din ang review na isinulat mo. Hindi na ito maa-undo.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -45181,7 +45181,7 @@ Isara pa rin ang window na ito?</numerusform>
     </message>
     <message>
         <source>Checking for dependencies...</source>
-        <translation>Tinitingnan ang mga dependency...</translation>
+        <translation>Tinitingnan ang mga dependency…</translation>
     </message>
     <message>
         <source>Change %1 version</source>
@@ -45268,7 +45268,7 @@ I-update ang %1.</translation>
     <message>
         <source>Search for %1...</source>
         <extracomment>String in the search bar of the mod downloading dialog</extracomment>
-        <translation>Maghanap ng %1...</translation>
+        <translation>Maghanap ng %1…</translation>
     </message>
     <message>
         <source>Select %1 for download</source>
@@ -45292,7 +45292,7 @@ I-update ang %1.</translation>
     </message>
     <message>
         <source>Loading versions...</source>
-        <translation>Nilo-load ang mga bersyon...</translation>
+        <translation>Nilo-load ang mga bersyon…</translation>
     </message>
     <message>
         <source>No versions available</source>
@@ -45538,7 +45538,7 @@ Ituloy pa rin?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>Pinakabago na ang “%1”.</translation>
+        <translation>Updated na ang “%1”.</translation>
     </message>
     <message>
         <source>All resource packs are up-to-date! :)</source>
@@ -45550,7 +45550,7 @@ Ituloy pa rin?</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>Pagtingin ng update</translation>
+        <translation>Pag-check ng update</translation>
     </message>
     <message>
         <source>Confirm Removal</source>
@@ -45606,7 +45606,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Checking the other mod provider...</source>
-        <translation>Tinitingnan ang isa pang mod provider...</translation>
+        <translation>Tinitingnan ang isa pang mod provider…</translation>
     </message>
     <message>
         <source>no usable version on either Modrinth or CurseForge for this game version and loader</source>
@@ -45658,7 +45658,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>Checking for dependencies...</source>
-        <translation>Tinitingnan ang mga dependency...</translation>
+        <translation>Tinitingnan ang mga dependency…</translation>
     </message>
     <message>
         <source>Not installed</source>
@@ -45709,7 +45709,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>Generating metadata...</source>
-        <translation>Ginagawa ang metadata...</translation>
+        <translation>Ginagawa ang metadata…</translation>
     </message>
     <message>
         <source>Checking for updates</source>
@@ -45717,7 +45717,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>Checking for updates...</source>
-        <translation>Tumitingin ng mga update...</translation>
+        <translation>Nagche-check ng update…</translation>
     </message>
     <message>
         <source>Couldn&apos;t find a valid version on the selected mod provider(s)</source>
@@ -45805,7 +45805,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>The library, instance pages and settings are new. Starting the game works the same as before.</source>
-        <translation>Bago ang Library, ang mga page ng instance, at ang mga setting. Pareho pa rin ang pagbukas ng laro.</translation>
+        <translation>Bago ang Library, ang mga page ng instance at ang mga setting. Pareho pa rin ang pagbukas ng laro.</translation>
     </message>
     <message>
         <source>Your appearance settings were kept: %1.</source>
@@ -45833,7 +45833,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
-        <translation>Ipinapadala kung aling mga feature ang ginagamit mo, anong klase ng PC ang mayroon ka kasama ang pangalan ng processor at graphics card nito, paano tumatakbo ang mga laro mo, at ano ang pumapalya, para mahanap at maayos ang mga problema. Hindi kailanman kasama ang mga file, log, o chat mo. Naka-save ito sa Portal account mo, at puwede mo itong baguhin anumang oras sa Mga Setting.</translation>
+        <translation>Ipinapadala kung aling mga feature ang ginagamit mo, anong klase ng PC ang mayroon ka kasama ang pangalan ng processor at graphics card nito, paano tumatakbo ang mga laro mo, at ano ang pumapalya, para mahanap at maayos ang mga problema. Hindi kailanman kasama ang mga file, log o chat mo. Naka-save ito sa Portal account mo, at puwede mo itong baguhin anumang oras sa Mga Setting.</translation>
     </message>
     <message>
         <source>See exactly what is sent</source>
@@ -45884,7 +45884,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>You like this review. Press to undo</source>
-        <translation>Na-like mo ang review na ito. Pindutin para bawiin</translation>
+        <translation>Na-like mo ang review na ito. Pindutin para i-undo</translation>
     </message>
     <message>
         <source>Like this review</source>
@@ -45903,7 +45903,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>You dislike this review. Press to undo</source>
-        <translation>Na-dislike mo ang review na ito. Pindutin para bawiin</translation>
+        <translation>Na-dislike mo ang review na ito. Pindutin para i-undo</translation>
     </message>
     <message>
         <source>Dislike this review</source>
@@ -46197,7 +46197,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>Runs well</source>
-        <translation>Maayos tumakbo</translation>
+        <translation>Maayos ang takbo</translation>
     </message>
     <message>
         <source>Needs a strong PC</source>
@@ -46233,7 +46233,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>Anybody on Portal can read it, with your Minecraft name.</source>
-        <translation>Mababasa ito ng kahit sino sa Portal, kasama ang pangalan mo sa Minecraft.</translation>
+        <translation>Mababasa ito ng kahit sino sa Portal, kasama ang Minecraft username mo.</translation>
     </message>
     <message>
         <source>Only me</source>
@@ -46417,7 +46417,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>This deletes your rating, your review and the author&apos;s reply. This can&apos;t be undone.</source>
-        <translation>Made-delete ang rating mo, ang review mo, at ang sagot ng author. Hindi na ito mababawi.</translation>
+        <translation>Made-delete ang rating mo, ang review mo at ang sagot ng author. Hindi na ito maa-undo.</translation>
     </message>
     <message>
         <source>This deletes your rating and your review. You can rate it again at any time.</source>
@@ -46495,7 +46495,7 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
     </message>
     <message>
         <source>Snowy peaks</source>
-        <translation>Mga bundok na may niyebe</translation>
+        <translation>Mga bundok na may snow</translation>
     </message>
     <message>
         <source>An autumn morning</source>
@@ -46829,7 +46829,7 @@ Naka-install ngayon: %1</translation>
     <name>SelfUpdate::FeedPort</name>
     <message>
         <source>The list of releases could not be reached.</source>
-        <translation>Hindi maabot ang listahan ng mga bersyon.</translation>
+        <translation>Hindi makuha ang listahan ng mga bersyon.</translation>
     </message>
 </context>
 <context>
@@ -46919,7 +46919,7 @@ Naka-install ngayon: %1</translation>
     </message>
     <message>
         <source>Let the downloads finish first: Portal closes for the repair.</source>
-        <translation>Patapusin muna ang mga download: magsasara ang Portal para sa pag-repair.</translation>
+        <translation>Patapusin muna ang mga download: magsasara ang Portal habang inaayos.</translation>
     </message>
 </context>
 <context>
@@ -47022,7 +47022,7 @@ Naka-install ngayon: %1</translation>
     </message>
     <message>
         <source>Move Up</source>
-        <translation>Iakyat</translation>
+        <translation>Itaas</translation>
     </message>
     <message>
         <source>Move Down</source>
@@ -47110,7 +47110,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Takes effect the next time Portal starts.</source>
-        <translation>Magkakabisa sa susunod na buksan ang Portal.</translation>
+        <translation>Gagana ito sa susunod na buksan mo ang Portal.</translation>
     </message>
     <message>
         <source>Back to the default: %1</source>
@@ -47279,7 +47279,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>In a member list: Playing %1</source>
-        <translation>Sa listahan ng mga member: Naglalaro ng %1</translation>
+        <translation>Sa listahan ng mga miyembro: Naglalaro ng %1</translation>
     </message>
 </context>
 <context>
@@ -47313,7 +47313,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Connect</source>
-        <translation>Ikonekta</translation>
+        <translation>I-connect</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -47321,7 +47321,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Disconnect</source>
-        <translation>Idiskonekta</translation>
+        <translation>I-disconnect</translation>
     </message>
 </context>
 <context>
@@ -47375,7 +47375,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal cannot reach this folder. If it is on a drive that is unplugged, plug it in and its instances come back.</source>
-        <translation>Hindi maabot ng Portal ang folder na ito. Kung nasa drive itong nakabunot, isaksak ulit ang drive at babalik ang mga instance nito.</translation>
+        <translation>Hindi ma-access ng Portal ang folder na ito. Kung nasa drive itong nakabunot, isaksak ulit ang drive at babalik ang mga instance nito.</translation>
     </message>
     <message>
         <source>%1 keeps this folder in sync. That can damage worlds and slows the game down.</source>
@@ -47533,7 +47533,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>When you change a setting it shows up here, with a way to put it back.</source>
-        <translation>Kapag may binago kang setting, lalabas ito rito, at puwede mo itong ibalik sa dati.</translation>
+        <translation>Kapag may binago kang setting, lalabas ito rito at puwede mo itong ibalik sa dati.</translation>
     </message>
     <message>
         <source>The nearest is %1, under %2. Advanced settings are searched too, whether they are switched on or not.</source>
@@ -47541,7 +47541,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Try another word, such as memory, theme or proxy. Advanced settings are searched too, whether they are switched on or not.</source>
-        <translation>Sumubok ng ibang salita, tulad ng memory, tema, o proxy. Kasama sa paghahanap ang mga advanced na setting, naka-on man o hindi.</translation>
+        <translation>Sumubok ng ibang salita, tulad ng memory, tema o proxy. Kasama sa paghahanap ang mga advanced na setting, naka-on man o hindi.</translation>
     </message>
     <message>
         <source>Show %1</source>
@@ -47683,7 +47683,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Read it, build it, or send a fix</source>
-        <translation>Basahin, i-build, o magpadala ng fix</translation>
+        <translation>Basahin, i-build o magpadala ng fix</translation>
     </message>
     <message>
         <source>Report a problem</source>
@@ -47743,7 +47743,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal&apos;s log since it started. Sign-in tokens, your account names and this PC&apos;s user name are removed before it&apos;s shown, copied or shared.</source>
-        <translation>Log ng Portal mula nang magbukas ito. Inaalis ang mga sign-in token, ang mga pangalan ng account mo, at ang user name sa PC na ito bago ito ipakita, kopyahin, o i-share.</translation>
+        <translation>Log ng Portal mula nang magbukas ito. Inaalis ang mga sign-in token, ang mga pangalan ng account mo at ang user name sa PC na ito bago ito ipakita, kopyahin o i-share.</translation>
     </message>
     <message>
         <source>%1 kept, %2 in all</source>
@@ -47834,7 +47834,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Credits and licenses</source>
-        <translation>Mga credit at lisensya</translation>
+        <translation>Credits at mga lisensya</translation>
     </message>
     <message>
         <source>Portal is free software</source>
@@ -47842,7 +47842,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>It is built on Prism Launcher and released under the same license, GPL-3.0. You may use it, study it, change it and share it.</source>
-        <translation>Nakabatay ito sa Prism Launcher at pareho ang lisensya, GPL-3.0. Puwede mo itong gamitin, pag-aralan, baguhin, at ibahagi.</translation>
+        <translation>Nakabatay ito sa Prism Launcher at pareho ang lisensya, GPL-3.0. Puwede mo itong gamitin, pag-aralan, baguhin at ibahagi.</translation>
     </message>
     <message>
         <source>Read the license</source>
@@ -47858,7 +47858,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Website, help, Discord and bug reports</source>
-        <translation>Website, tulong, Discord, at bug report</translation>
+        <translation>Website, tulong, Discord at bug report</translation>
     </message>
     <message>
         <source>Open</source>
@@ -47917,7 +47917,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>The color of buttons, selection and focus. Buttons can be a little darker.</source>
-        <translation>Kulay ng mga button, ng napili, at ng focus. Puwedeng mas madilim nang kaunti ang mga button.</translation>
+        <translation>Kulay ng mga button, ng napili at ng focus. Puwedeng mas madilim nang kaunti ang mga button.</translation>
     </message>
     <message>
         <source>Portal violet</source>
@@ -47953,11 +47953,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Snow</source>
-        <translation>Niyebe</translation>
+        <translation>Snow</translation>
     </message>
     <message>
         <source>It snows on Home, Friends, Statistics and profiles until January 15. Move your mouse through the snow to clear it. The snowflake at the top turns it on and off too.</source>
-        <translation>Umuulan ng niyebe sa Home, Mga Kaibigan, Stats, at mga profile hanggang Enero 15. Igalaw ang mouse sa niyebe para mahawi ito. Puwede rin itong i-on at i-off sa snowflake sa itaas.</translation>
+        <translation>Umuulan ng snow sa Home, Mga Kaibigan, Stats at mga profile hanggang Enero 15. Igalaw ang mouse sa snow para mahawi ito. Puwede rin itong i-on at i-off sa snowflake sa itaas.</translation>
     </message>
     <message>
         <source>Using %1</source>
@@ -47977,7 +47977,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>A theme is one small file with a look, an accent color and a name.</source>
-        <translation>Isang maliit na file ang tema na may hitsura, accent color, at pangalan.</translation>
+        <translation>Isang maliit na file ang tema na may hitsura, accent color at pangalan.</translation>
     </message>
     <message>
         <source>Open a theme</source>
@@ -48068,7 +48068,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Works with Xbox controllers, the Steam Deck&apos;s controls, and any controller that Steam presents as an Xbox controller. You can switch between the controller and the mouse or keyboard at any time.</source>
-        <translation>Gumagana sa mga Xbox controller, sa controls ng Steam Deck, at sa anumang controller na itinuturing ng Steam na Xbox controller. Puwede kang magpalit-palit ng controller at mouse o keyboard anumang oras.</translation>
+        <translation>Gumagana sa mga Xbox controller, sa controls ng Steam Deck at sa anumang controller na itinuturing ng Steam na Xbox controller. Puwede kang magpalit-palit ng controller at mouse o keyboard anumang oras.</translation>
     </message>
     <message>
         <source>Navigation</source>
@@ -48124,7 +48124,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Between the page, the sidebar and the top bar</source>
-        <translation>Lumipat sa page, sidebar, at top bar</translation>
+        <translation>Lumipat sa page, sidebar at top bar</translation>
     </message>
     <message>
         <source>View</source>
@@ -48136,7 +48136,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Next or previous tab, page or section</source>
-        <translation>Susunod o nakaraang tab, page, o seksyon</translation>
+        <translation>Susunod o nakaraang tab, page o seksyon</translation>
     </message>
     <message>
         <source>RB and LB</source>
@@ -48152,7 +48152,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Scroll, or turn a skin</source>
-        <translation>Mag-scroll, o iikot ang skin</translation>
+        <translation>Mag-scroll, o paikutin ang skin</translation>
     </message>
     <message>
         <source>Right stick</source>
@@ -48295,7 +48295,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Skins folder</source>
-        <translation>Skins folder</translation>
+        <translation>Folder ng mga skin</translation>
     </message>
     <message>
         <source>The skins in your wardrobe. Skins already saved stay in the old folder.</source>
@@ -48334,7 +48334,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Language, updates, and what happens when you play.</source>
-        <translation>Wika, mga update, at kung ano ang nangyayari kapag naglalaro ka.</translation>
+        <translation>Wika, mga update at kung ano ang nangyayari kapag naglalaro ka.</translation>
     </message>
     <message>
         <source>Language and region</source>
@@ -48350,7 +48350,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
-        <translation>Hindi kasama ang mga wikang walang font sa system na ito. Idinadagdag ng Noto Sans CJK ang Chinese, Japanese, at Korean.</translation>
+        <translation>Hindi kasama ang mga wikang walang font sa system na ito. Idinadagdag ng Noto Sans CJK ang Chinese, Japanese at Korean.</translation>
     </message>
     <message>
         <source>Search languages</source>
@@ -48574,7 +48574,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Not checked yet.</source>
-        <translation>Hindi pa nache-check.</translation>
+        <translation>Hindi pa na-check.</translation>
     </message>
     <message>
         <source>You have Portal %1. Checked %2.</source>
@@ -48658,7 +48658,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Check for a newer release</source>
-        <translation>Tingnan kung may mas bagong release</translation>
+        <translation>Tingnan kung may mas bagong bersyon</translation>
     </message>
     <message>
         <source>You have Portal %1. A new version comes as a disk image: open it and drag Portal Launcher into Applications to replace this one.</source>
@@ -48678,15 +48678,15 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Asking GitHub for the newest release.</source>
-        <translation>Tinatanong sa GitHub ang pinakabagong release.</translation>
+        <translation>Tinatanong sa GitHub ang pinakabagong bersyon.</translation>
     </message>
     <message>
         <source>You are on the newest release. Checked just now.</source>
-        <translation>Nasa pinakabagong release ka na. Kaka-check lang.</translation>
+        <translation>Nasa pinakabagong bersyon ka na. Kaka-check lang.</translation>
     </message>
     <message>
         <source>The disk image downloads in your browser. Quit Portal before you replace it. Your instances are not touched.</source>
-        <translation>Mada-download ang disk image sa browser mo. I-quit ang Portal bago ito palitan. Hindi magagalaw ang mga instance mo.</translation>
+        <translation>Mada-download ang disk image sa browser mo. Isara ang Portal bago ito palitan. Hindi magagalaw ang mga instance mo.</translation>
     </message>
     <message>
         <source>Rebuilding closes Portal and takes roughly 5 to 20 minutes. Portal opens again by itself when the new build is ready. Your instances are not touched.</source>
@@ -48714,7 +48714,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Repair Portal</source>
-        <translation>I-repair ang Portal</translation>
+        <translation>Ayusin ang Portal</translation>
     </message>
     <message>
         <source>portal is broken; fix portal; reinstall portal; missing files</source>
@@ -48726,7 +48726,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
-        <translation>Isara muna ang Minecraft: magsasara ang Portal sa pag-repair.</translation>
+        <translation>Isara muna ang Minecraft: magsasara ang Portal habang inaayos.</translation>
     </message>
     <message>
         <source>Next version</source>
@@ -48786,7 +48786,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Play starts the game straight away. Open shows the instance page first.</source>
-        <translation>Sa Maglaro, bubukas agad ang laro. Sa Buksan, lalabas muna ang page ng instance.</translation>
+        <translation>Sa “Maglaro”, bubukas agad ang laro. Sa “Buksan”, lalabas muna ang page ng instance.</translation>
     </message>
     <message>
         <source>Play</source>
@@ -48802,7 +48802,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal quits once Minecraft is up. Friends, sharing and settings sync pause until you open it again.</source>
-        <translation>Magku-quit ang Portal kapag bukas na ang Minecraft. Hihinto muna ang Mga Kaibigan, pag-share, at pag-sync ng mga setting hanggang buksan mo ito ulit.</translation>
+        <translation>Magsasara ang Portal kapag bukas na ang Minecraft. Titigil muna ang Mga Kaibigan, pag-share at pag-sync ng mga setting hanggang buksan mo ito ulit.</translation>
     </message>
     <message>
         <source>Close Portal when the game ends</source>
@@ -48810,7 +48810,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal quits by itself once you leave Minecraft, so nothing is left running in the background.</source>
-        <translation>Kusang magku-quit ang Portal paglabas mo ng Minecraft, kaya walang naiiwang tumatakbo sa background.</translation>
+        <translation>Kusang magsasara ang Portal paglabas mo sa Minecraft, kaya walang naiiwang tumatakbo sa background.</translation>
     </message>
     <message>
         <source>Keep track of play time</source>
@@ -48826,7 +48826,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal counts the hours you play each instance and shows them on its page. Off, the counters stop where they are.</source>
-        <translation>Binibilang ng Portal ang oras mo ng paglalaro sa bawat instance at ipinapakita ito sa page nito. Kapag naka-off, hihinto ang bilang kung nasaan na ito.</translation>
+        <translation>Binibilang ng Portal ang oras mo ng paglalaro sa bawat instance at ipinapakita ito sa page nito. Kapag naka-off, titigil ang bilang kung nasaan na ito.</translation>
     </message>
 </context>
 <context>
@@ -49016,11 +49016,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Download Java when none fits</source>
-        <translation>Mag-download ng Java kapag walang bagay</translation>
+        <translation>Mag-download ng Java kapag walang tugma</translation>
     </message>
     <message>
         <source>Off, Portal only picks among the Java versions already on this PC, and a launch stops when none of them fits.</source>
-        <translation>Kapag naka-off, pipili lang ang Portal sa mga bersyon ng Java na nasa PC na ito, at hindi tutuloy ang launch kapag walang bagay.</translation>
+        <translation>Kapag naka-off, pipili lang ang Portal sa mga bersyon ng Java na nasa PC na ito, at hindi tutuloy ang launch kapag walang tugma.</translation>
     </message>
     <message>
         <source>Only matters while Portal manages Java.</source>
@@ -49208,11 +49208,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Never</source>
-        <translation>Hindi kailanman</translation>
+        <translation>Hindi pa</translation>
     </message>
     <message>
         <source>If the game crashes</source>
-        <translation>Kung mag-crash ang laro</translation>
+        <translation>Kapag nag-crash ang laro</translation>
     </message>
     <message>
         <source>Always</source>
@@ -49264,7 +49264,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Stop the log when it is full</source>
-        <translation>Ihinto ang log kapag puno na</translation>
+        <translation>Itigil ang log kapag puno na</translation>
     </message>
     <message>
         <source>New lines are no longer shown once the limit is reached. The game&apos;s own log file still has them.</source>
@@ -49280,7 +49280,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Run for every instance that has none of its own. $INST_NAME, $INST_ID, $INST_DIR, $INST_MC_DIR, $INST_JAVA and $INST_JAVA_ARGS are filled in.</source>
-        <translation>Pinapatakbo sa bawat instance na walang sarili. Kusang nilalagyan ng value ang $INST_NAME, $INST_ID, $INST_DIR, $INST_MC_DIR, $INST_JAVA, at $INST_JAVA_ARGS.</translation>
+        <translation>Pinapatakbo sa bawat instance na walang sarili. Kusang nilalagyan ng value ang $INST_NAME, $INST_ID, $INST_DIR, $INST_MC_DIR, $INST_JAVA at $INST_JAVA_ARGS.</translation>
     </message>
     <message>
         <source>Before the instance is read</source>
@@ -49344,7 +49344,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Minecraft before 1.6 gets skins, capes and sounds from servers that no longer exist. This sends those requests to a server that still works.</source>
-        <translation>Kumukuha ang mga Minecraft na mas luma sa 1.6 ng mga skin, cape, at tunog sa mga server na wala na. Ipinapasa nito ang mga request na iyon sa server na gumagana pa.</translation>
+        <translation>Kumukuha ang mga Minecraft na mas luma sa 1.6 ng mga skin, cape at tunog sa mga server na wala na. Ipinapasa nito ang mga request na iyon sa server na gumagana pa.</translation>
     </message>
     <message>
         <source>Use the system&apos;s GLFW</source>
@@ -49396,7 +49396,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
-        <translation>Wala ang GameMode sa system na ito, o hindi ito maabot ng Portal mula rito, kaya wala pa itong epekto.</translation>
+        <translation>Wala ang GameMode sa system na ito, o hindi ito magamit ng Portal mula rito, kaya wala pa itong epekto.</translation>
     </message>
     <message>
         <source>Asks the system to favour the game while it runs.</source>
@@ -49451,7 +49451,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Check Modrinth and CurseForge for newer modpack versions. Open an instance and choose Pack versions to see available versions and updates.</source>
-        <translation>Tingnan sa Modrinth at CurseForge kung may mas bagong bersyon ng mga modpack. Magbukas ng instance at piliin ang Mga bersyon ng pack para makita ang mga bersyon at update.</translation>
+        <translation>Mag-check sa Modrinth at CurseForge ng mas bagong bersyon ng mga modpack. Magbukas ng instance at piliin ang “Mga bersyon ng pack” para makita ang mga bersyon at update.</translation>
     </message>
     <message>
         <source>Offer to update a pack I already have</source>
@@ -49467,7 +49467,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>When off, a new instance is created right away and Minecraft&apos;s own files are downloaded the first time you press Play.</source>
-        <translation>Kapag naka-off, agad na nagagawa ang bagong instance, at dina-download ang mga file ng Minecraft sa unang pindot mo ng Maglaro.</translation>
+        <translation>Kapag naka-off, agad na nagagawa ang bagong instance at dina-download ang mga file ng Minecraft sa unang pindot mo ng “Maglaro”.</translation>
     </message>
     <message>
         <source>Mods</source>
@@ -49507,7 +49507,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Shortly after Portal opens, it checks Modrinth and CurseForge for updates to every instance&apos;s mods. The number of updates shows in the library, in notifications and on each instance.</source>
-        <translation>Pagkabukas ng Portal, tinitingnan nito sa Modrinth at CurseForge kung may update ang mga mod ng bawat instance. Makikita ang bilang ng mga update sa Library, sa mga notification, at sa bawat instance.</translation>
+        <translation>Pagkabukas ng Portal, tinitingnan nito sa Modrinth at CurseForge kung may update ang mga mod ng bawat instance. Makikita ang bilang ng mga update sa Library, sa mga notification at sa bawat instance.</translation>
     </message>
     <message>
         <source>Look for mod updates again</source>
@@ -49515,7 +49515,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Only when Portal starts or when you press Check now.</source>
-        <translation>Tuwing magbubukas lang ang Portal o kapag pinindot mo ang Tingnan ngayon.</translation>
+        <translation>Tuwing magbubukas lang ang Portal o kapag pinindot mo ang “Tingnan ngayon”.</translation>
     </message>
     <message>
         <source>Every hour while Portal is open.</source>
@@ -49531,7 +49531,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Never</source>
-        <translation>Hindi kailanman</translation>
+        <translation>Hindi pa</translation>
     </message>
     <message>
         <source>Hourly</source>
@@ -49551,7 +49551,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>When a mod depends on other mods or libraries, Portal finds them, installs them and keeps them updated along with it.</source>
-        <translation>Kapag may ibang mod o library na kailangan ang isang mod, hinahanap at ini-install ng Portal ang mga iyon, at sabay na ina-update.</translation>
+        <translation>Kapag may ibang mod o library na kailangan ang isang mod, hinahanap at ini-install ng Portal ang mga iyon at sabay na ina-update.</translation>
     </message>
     <message>
         <source>Remember where mods came from</source>
@@ -49559,7 +49559,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal saves which site and version each mod came from. Updates, version changes and health checks need this.</source>
-        <translation>Sine-save ng Portal kung saang site at anong bersyon galing ang bawat mod. Kailangan ito sa mga update, pagpapalit ng bersyon, at health check.</translation>
+        <translation>Sine-save ng Portal kung saang site at anong bersyon galing ang bawat mod. Kailangan ito sa mga update, pagpapalit ng bersyon at health check.</translation>
     </message>
     <message>
         <source>Without this, Portal can&apos;t offer mod updates or tell which version a mod is.</source>
@@ -49614,7 +49614,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Proxy, downloads, and the services Portal connects to.</source>
-        <translation>Proxy, mga download, at mga serbisyong kinokonektahan ng Portal.</translation>
+        <translation>Proxy, mga download at mga serbisyong kinokonektahan ng Portal.</translation>
     </message>
     <message>
         <source>Internet</source>
@@ -49674,7 +49674,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Checks each service Portal needs and tells you what&apos;s wrong if one can&apos;t be reached. Takes a few seconds.</source>
-        <translation>Tinitingnan ang bawat serbisyong kailangan ng Portal at sinasabi kung ano ang problema kapag may hindi maabot. Ilang segundo lang ito.</translation>
+        <translation>Tinitingnan ang bawat serbisyong kailangan ng Portal at sinasabi kung ano ang problema kapag may hindi sumasagot. Ilang segundo lang ito.</translation>
     </message>
     <message>
         <source>why do downloads fail; no internet; portal cannot connect; test my connection; why is it offline</source>
@@ -49826,7 +49826,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Limits how fast Portal downloads the game, Java, mods and packs. Portal&apos;s own updates aren&apos;t limited. A change applies from the next file.</source>
-        <translation>Nililimitahan ang bilis ng pag-download ng Portal sa laro, Java, mga mod, at mga pack. Hindi nililimitahan ang mga update ng Portal mismo. Gagana ang pagbabago simula sa susunod na file.</translation>
+        <translation>Nililimitahan ang bilis ng pag-download ng Portal sa laro, Java, mga mod at mga pack. Hindi nililimitahan ang mga update ng Portal mismo. Gagana ang pagbabago simula sa susunod na file.</translation>
     </message>
     <message>
         <source>limit downloads; use less internet; lag while downloading; slow down downloads</source>
@@ -49846,7 +49846,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Jobs at once</source>
-        <translation>Sabay-sabay na gawain</translation>
+        <translation>Sabay-sabay na task</translation>
     </message>
     <message>
         <source>How many other jobs, such as checking and unpacking files, run at the same time.</source>
@@ -49854,7 +49854,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>jobs</source>
-        <translation>gawain</translation>
+        <translation>task</translation>
     </message>
     <message>
         <source>Retries for a failed download</source>
@@ -49918,7 +49918,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Where Portal gets the lists of Minecraft, loader and Java versions.</source>
-        <translation>Kung saan kinukuha ng Portal ang mga listahan ng bersyon ng Minecraft, loader, at Java.</translation>
+        <translation>Kung saan kinukuha ng Portal ang mga listahan ng bersyon ng Minecraft, loader at Java.</translation>
     </message>
     <message>
         <source>Portal&apos;s own</source>
@@ -49942,7 +49942,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Where Minecraft&apos;s sounds, languages and other assets are downloaded from.</source>
-        <translation>Kung saan dina-download ang mga tunog, wika, at iba pang asset ng Minecraft.</translation>
+        <translation>Kung saan dina-download ang mga tunog, wika at iba pang asset ng Minecraft.</translation>
     </message>
     <message>
         <source>Mojang&apos;s own</source>
@@ -50009,7 +50009,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Applies the tuning below every time you press Play. It never touches your worlds, your game settings or your mods folder.</source>
-        <translation>Ginagamit ang mga pag-tune sa ibaba tuwing pipindutin mo ang Maglaro. Hindi nito ginagalaw ang mga world, mga setting ng laro, o folder ng mga mod mo.</translation>
+        <translation>Ginagamit ang mga pag-tune sa ibaba tuwing pipindutin mo ang “Maglaro”. Hindi nito ginagalaw ang mga world, mga setting ng laro o folder ng mga mod mo.</translation>
     </message>
     <message>
         <source>Keep the game ready</source>
@@ -50017,7 +50017,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal keeps a copy of the game started and waiting at the title screen, so Play opens it straight away.</source>
-        <translation>May nakahandang kopya ng laro ang Portal na naghihintay na sa title screen, kaya bubukas ito agad pagpindot mo ng Maglaro.</translation>
+        <translation>May nakahandang kopya ng laro ang Portal na naghihintay na sa title screen, kaya bubukas ito agad pagpindot mo ng “Maglaro”.</translation>
     </message>
     <message>
         <source>Uses about %1 while waiting</source>
@@ -50041,7 +50041,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Off. Play starts the game from scratch each time.</source>
-        <translation>Naka-off. Mula sa simula ang pagbukas ng laro tuwing pipindutin ang Maglaro.</translation>
+        <translation>Naka-off. Mula sa simula ang pagbukas ng laro tuwing pipindutin ang “Maglaro”.</translation>
     </message>
     <message>
         <source>Each instance can switch this on or off in its own settings.</source>
@@ -50272,11 +50272,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Your friends list, what you saved to the account and your statistics are deleted from Portal. This can&apos;t be undone. Nothing is deleted from this PC, and your Minecraft account isn&apos;t affected. Type %1 to confirm.</source>
-        <translation>Made-delete sa Portal ang listahan mo ng kaibigan, ang mga na-save mo sa account, at ang mga statistic mo. Hindi na ito mababawi. Walang made-delete sa PC na ito, at hindi apektado ang Minecraft account mo. I-type ang %1 para kumpirmahin.</translation>
+        <translation>Made-delete sa Portal ang listahan mo ng kaibigan, ang mga na-save mo sa account, at ang mga statistic mo. Hindi na ito maa-undo. Walang made-delete sa PC na ito, at hindi apektado ang Minecraft account mo. I-type ang %1 para kumpirmahin.</translation>
     </message>
     <message>
         <source>Your Minecraft name</source>
-        <translation>Ang pangalan mo sa Minecraft</translation>
+        <translation>Ang Minecraft username mo</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -50472,7 +50472,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.</source>
-        <translation>Hindi mabuksan ng Windows ang Modrinth sign-in, isang API key, o ang proxy password na naka-save dito. Nakatabi pa rin ito. Mag-sign in o ilagay ito ulit kung saan mo ito kailangan.</translation>
+        <translation>Hindi mabuksan ng Windows ang Modrinth sign-in, isang API key o ang proxy password na naka-save dito. Nakatabi pa rin ito. Mag-sign in o ilagay ito ulit kung saan mo ito kailangan.</translation>
     </message>
     <message>
         <source>Your sign-ins are saved in Portal&apos;s folder on this PC. Windows hasn&apos;t encrypted all of them yet. Portal tries again automatically.</source>
@@ -50500,7 +50500,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Connected as %1. Packs you share are stored on Modrinth. Portal checked your Modrinth friends once, when you connected.</source>
-        <translation>Naka-connect bilang %1. Sa Modrinth naka-store ang mga pack na sine-share mo. Isang beses tiningnan ng Portal ang mga kaibigan mo sa Modrinth, noong nag-connect ka.</translation>
+        <translation>Naka-connect bilang %1. Sa Modrinth naka-store ang mga pack na shine-share mo. Isang beses tiningnan ng Portal ang mga kaibigan mo sa Modrinth, noong nag-connect ka.</translation>
     </message>
     <message>
         <source>Connected as %1, but not signed in on this PC. Sign in here to share packs from it.</source>
@@ -50520,7 +50520,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
-        <translation>Naka-sign in bilang %1. Ito ang pangalang nakikita ng mga kaibigan mo, at doon naka-store ang mga pack na sine-share mo.</translation>
+        <translation>Naka-sign in bilang %1. Ito ang pangalang nakikita ng mga kaibigan mo, at doon naka-store ang mga pack na shine-share mo.</translation>
     </message>
     <message>
         <source>Optional. You need it to share packs, which are stored on Modrinth. Sign in now, and connect it after you add a Minecraft account.</source>
@@ -50536,7 +50536,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Sign in to see friends, join their packs and share your own. Your friends can use any launcher that supports Modrinth.</source>
-        <translation>Mag-sign in para makita ang mga kaibigan, sumali sa mga pack nila, at i-share ang sa iyo. Puwedeng gumamit ang mga kaibigan mo ng anumang launcher na suportado ang Modrinth.</translation>
+        <translation>Mag-sign in para makita ang mga kaibigan, sumali sa mga pack nila at i-share ang sa iyo. Puwedeng gumamit ang mga kaibigan mo ng anumang launcher na suportado ang Modrinth.</translation>
     </message>
     <message>
         <source>Sign in here</source>
@@ -50544,7 +50544,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Connect</source>
-        <translation>Ikonekta</translation>
+        <translation>I-connect</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -50600,7 +50600,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>A name without a sign-in, for playing alone, on a LAN, or on a test server that doesn&apos;t check accounts. It can&apos;t join normal servers.</source>
-        <translation>Pangalang walang sign-in, para sa paglalaro nang mag-isa, sa LAN, o sa test server na hindi nagche-check ng account. Hindi ito makakasali sa mga karaniwang server.</translation>
+        <translation>Pangalang walang sign-in, para sa paglalaro nang mag-isa, sa LAN o sa test server na hindi nagche-check ng account. Hindi ito makakasali sa mga karaniwang server.</translation>
     </message>
     <message>
         <source>Player name</source>
@@ -50620,7 +50620,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>A personal access token made on Modrinth&apos;s site, for when the browser sign-in cannot be used. Emptying the field signs you out.</source>
-        <translation>Isang personal access token na ginawa sa site ng Modrinth, para kapag hindi magamit ang sign-in sa browser. Masa-sign out ka kapag binura mo ang laman ng field.</translation>
+        <translation>Isang personal access token na ginawa sa site ng Modrinth, para kapag hindi magamit ang sign-in sa browser. Masa-sign out ka kapag inalisan mo ng laman ang field.</translation>
     </message>
     <message>
         <source>No token</source>
@@ -50636,7 +50636,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Friends can find you by your Minecraft name, and your settings and saved instances are available on your other PCs. Portal stores your name, your ID and, unless you turn them off below, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. When this is off, nothing about you is sent and friends see you as offline.</source>
-        <translation>Mahahanap ka ng mga kaibigan gamit ang pangalan mo sa Minecraft, at magagamit mo sa iba mong PC ang mga setting at naka-save mong instance. Itinatabi ng Portal ang pangalan mo, ang ID mo, at, maliban kung i-off mo sa ibaba, ang mga play statistic mo, na nakikita ng admin ng Portal. Hindi umaalis sa PC na ito ang Microsoft sign-in mo. Kapag naka-off ito, walang ipinapadala tungkol sa iyo at offline ka sa paningin ng mga kaibigan mo.</translation>
+        <translation>Mahahanap ka ng mga kaibigan gamit ang Minecraft username mo, at magagamit mo sa iba mong PC ang mga setting at naka-save mong instance. Itinatabi ng Portal ang pangalan mo, ang ID mo, at, maliban kung i-off mo sa ibaba, ang mga play statistic mo, na nakikita ng admin ng Portal. Hindi umaalis sa PC na ito ang Microsoft sign-in mo. Kapag naka-off ito, walang ipinapadala tungkol sa iyo at offline ka sa paningin ng mga kaibigan mo.</translation>
     </message>
     <message>
         <source>Add a Minecraft account first, above.</source>
@@ -50660,11 +50660,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal could not be reached.</source>
-        <translation>Hindi maabot ang Portal.</translation>
+        <translation>Hindi makakonekta sa Portal.</translation>
     </message>
     <message>
         <source>Signed in as %1.</source>
-        <translation>Naka-sign in bilang si %1.</translation>
+        <translation>Naka-sign in bilang %1.</translation>
     </message>
     <message>
         <source>Signed in as %1. Reconnecting, so friends see you as offline for now.</source>
@@ -50688,7 +50688,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>See what Portal keeps about you, download all of it, and manage it away from this PC. Opens signed in, without a password.</source>
-        <translation>Tingnan kung ano ang hawak ng Portal tungkol sa iyo, i-download ang lahat, at i-manage ito kahit wala sa PC na ito. Naka-sign in na pagbukas, walang password.</translation>
+        <translation>Tingnan kung ano ang hawak ng Portal tungkol sa iyo, i-download ang lahat at i-manage ito kahit wala sa PC na ito. Naka-sign in na pagbukas, walang password.</translation>
     </message>
     <message>
         <source>Open</source>
@@ -50728,7 +50728,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Description</source>
-        <translation>Paglalarawan</translation>
+        <translation>Description</translation>
     </message>
     <message>
         <source>What you wrote about yourself.</source>
@@ -50740,7 +50740,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Your Minecraft name always shows.</source>
-        <translation>Laging nakikita ang pangalan mo sa Minecraft.</translation>
+        <translation>Laging nakikita ang Minecraft username mo.</translation>
     </message>
     <message>
         <source>Location</source>
@@ -50760,7 +50760,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Hours of Minecraft</source>
-        <translation>Oras sa Minecraft</translation>
+        <translation>Mga oras sa Minecraft</translation>
     </message>
     <message>
         <source>How long you have played, year by year.</source>
@@ -50788,7 +50788,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.</source>
-        <translation>Puwedeng mag-comment ang mga kaibigan sa profile mo, at puwede mong i-delete ang anumang comment. Piliin ang Ikaw lang para i-off ang mga comment.</translation>
+        <translation>Puwedeng mag-comment ang mga kaibigan sa profile mo, at puwede mong i-delete ang anumang comment. Piliin ang “Ikaw lang” para i-off ang mga comment.</translation>
     </message>
     <message>
         <source>Who your friends are, and how many you have.</source>
@@ -50808,7 +50808,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Whether people you follow show you in their list of followers. Your profile never says who you follow.</source>
-        <translation>Kung puwede kang ipakita ng mga fina-follow mo sa listahan nila ng followers. Hindi kailanman sinasabi ng profile mo kung sino ang fina-follow mo.</translation>
+        <translation>Kung lalabas ka sa listahan ng mga follower ng mga fina-follow mo. Hindi kailanman sinasabi ng profile mo kung sino ang fina-follow mo.</translation>
     </message>
     <message>
         <source>When you joined Minecraft and Portal</source>
@@ -50828,7 +50828,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
-        <translation>Wala pang nakakakita sa profile mo, maliban sa mga pangalan, badge, skin, at cape mo. Piliin kung sino ang puwede, saka pindutin ang Ipakita ang profile ko.</translation>
+        <translation>Wala pang nakakakita sa profile mo, maliban sa mga pangalan, badge, skin at cape mo. Piliin kung sino ang puwede, saka pindutin ang “Ipakita ang profile ko”.</translation>
     </message>
     <message>
         <source>Everyone with a Portal account can see your profile, except your statistics.</source>
@@ -50840,11 +50840,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Only your friends on Portal can see your profile. Your names, badges, skins and capes are always public.</source>
-        <translation>Mga kaibigan mo lang sa Portal ang makakakita sa profile mo. Laging public ang mga pangalan, badge, skin, at cape mo.</translation>
+        <translation>Mga kaibigan mo lang sa Portal ang makakakita sa profile mo. Laging public ang mga pangalan, badge, skin at cape mo.</translation>
     </message>
     <message>
         <source>Only you can see your profile. Your names, badges, skins and capes are always public, and so is how many people follow you.</source>
-        <translation>Ikaw lang ang makakakita sa profile mo. Laging public ang mga pangalan, badge, skin, at cape mo, pati kung ilan ang nagfa-follow sa iyo.</translation>
+        <translation>Ikaw lang ang makakakita sa profile mo. Laging public ang mga pangalan, badge, skin at cape mo, pati kung ilan ang nagfa-follow sa iyo.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -50892,11 +50892,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Only you see your hours, blocks mined and other numbers. Friends can&apos;t compare with you.</source>
-        <translation>Ikaw lang ang nakakakita ng mga oras mo, mga naminang block, at iba pang numero. Hindi makakapagkumpara sa iyo ang mga kaibigan.</translation>
+        <translation>Ikaw lang ang nakakakita ng mga oras mo, mga naminang block at iba pang numero. Hindi makakapagkumpara sa iyo ang mga kaibigan.</translation>
     </message>
     <message>
         <source>Your hours, blocks mined and other numbers. Friends can compare theirs with yours.</source>
-        <translation>Mga oras mo, mga naminang block, at iba pang numero. Puwedeng ikumpara ng mga kaibigan ang sa kanila.</translation>
+        <translation>Mga oras mo, mga naminang block at iba pang numero. Puwedeng ikumpara ng mga kaibigan ang sa kanila.</translation>
     </message>
     <message>
         <source>your statistics</source>
@@ -50908,11 +50908,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Names, skins and capes</source>
-        <translation>Mga pangalan, skin, at cape</translation>
+        <translation>Mga pangalan, skin at cape</translation>
     </message>
     <message>
         <source>Everyone can always see your previous names, skins and capes. You can hide any previous name or skin in the wardrobe on your profile.</source>
-        <translation>Laging nakikita ng lahat ang mga dati mong pangalan, skin, at cape. Puwede mong itago ang anumang dating pangalan o skin sa Wardrobe sa profile mo.</translation>
+        <translation>Laging nakikita ng lahat ang mga dati mong pangalan, skin at cape. Puwede mong itago ang anumang dating pangalan o skin sa Wardrobe sa profile mo.</translation>
     </message>
     <message>
         <source>Open your wardrobe</source>
@@ -50940,7 +50940,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Your name, description, location and links. You can also edit them on portallauncher.com.</source>
-        <translation>Ang pangalan, description, lokasyon, at mga link mo. Puwede mo ring i-edit ang mga ito sa portallauncher.com.</translation>
+        <translation>Ang pangalan, description, lokasyon at mga link mo. Puwede mo ring i-edit ang mga ito sa portallauncher.com.</translation>
     </message>
     <message>
         <source>Edit profile</source>
@@ -50972,7 +50972,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Your language, theme and accent, library layout, and what friends and Discord see are saved to your account and used on your other PCs. Folders, memory, Java and window size stay separate on each PC. If two PCs change different settings, both changes are kept.</source>
-        <translation>Sine-save sa account mo at ginagamit sa iba mong PC ang wika, tema at accent, layout ng Library, at kung ano ang nakikita ng mga kaibigan at ng Discord. Hiwalay sa bawat PC ang mga folder, memory, Java, at laki ng window. Kapag magkaibang setting ang binago sa dalawang PC, parehong mananatili ang mga pagbabago.</translation>
+        <translation>Sine-save sa account mo at ginagamit sa iba mong PC ang wika, tema at accent, layout ng Library at kung ano ang nakikita ng mga kaibigan at ng Discord. Hiwalay sa bawat PC ang mga folder, memory, Java at laki ng window. Kapag magkaibang setting ang binago sa dalawang PC, parehong mananatili ang mga pagbabago.</translation>
     </message>
     <message>
         <source>Your instances on your other PCs</source>
@@ -51035,8 +51035,8 @@ Sigurado ka ba?</numerusform>
     <message numerus="yes">
         <source>Not included: %1, and %n more</source>
         <translation>
-            <numerusform>Hindi kasama: %1, at %n pa</numerusform>
-            <numerusform>Hindi kasama: %1, at %n pa</numerusform>
+            <numerusform>Hindi kasama: %1 at %n pa</numerusform>
+            <numerusform>Hindi kasama: %1 at %n pa</numerusform>
         </translation>
     </message>
     <message>
@@ -51077,7 +51077,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>If you choose Nobody, new requests are hidden and the people who send them aren&apos;t told. The requests show up if you change this back.</source>
-        <translation>Kapag pinili mo ang Walang sinuman, nakatago ang mga bagong request at hindi ito sinasabi sa mga nagpadala. Lalabas ang mga request kapag ibinalik mo ito sa dati.</translation>
+        <translation>Kapag pinili mo ang “Walang sinuman”, nakatago ang mga bagong request at hindi ito sinasabi sa mga nagpadala. Lalabas ang mga request kapag ibinalik mo ito sa dati.</translation>
     </message>
     <message>
         <source>Let friends see when I am online</source>
@@ -51089,7 +51089,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>Nakikita ng mga kaibigan kung online ka, naka-idle, o naglalaro. Kapag naka-off, offline ka sa paningin ng lahat at walang makakahiling na sumali sa world mo. Nasa Pag-share at privacy ang mga ipinapakita tungkol sa laro mismo.</translation>
+        <translation>Nakikita ng mga kaibigan kung online ka, naka-idle o naglalaro. Kapag naka-off, offline ka sa paningin ng lahat at walang makakahiling na sumali sa world mo. Nasa Pag-share at privacy ang mga ipinapakita tungkol sa laro mismo.</translation>
     </message>
     <message>
         <source>Your friends see</source>
@@ -51125,7 +51125,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>They cannot send you requests, see when you are online or ask to join your world. They are not told.</source>
-        <translation>Hindi ka nila mapapadalhan ng request, hindi nila makikita kung online ka, at hindi sila makakahiling na sumali sa world mo. Hindi ito sinasabi sa kanila.</translation>
+        <translation>Hindi ka nila mapapadalhan ng request, hindi nila makikita kung online ka at hindi sila makakahiling na sumali sa world mo. Hindi ito sinasabi sa kanila.</translation>
     </message>
     <message>
         <source>Unblock</source>
@@ -51153,11 +51153,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Friends can join without asking. The world opens when the first friend joins, and only friends can reach it.</source>
-        <translation>Makakasali ang mga kaibigan nang hindi nagtatanong. Bubukas ang world kapag may unang sumaling kaibigan, at mga kaibigan lang ang makakapasok dito.</translation>
+        <translation>Makakasali ang mga kaibigan nang hindi nagpapaalam. Bubukas ang world kapag may unang sumaling kaibigan, at mga kaibigan lang ang makakapasok dito.</translation>
     </message>
     <message>
         <source>Friends can ask to join, and you answer in Portal. If you say yes, it counts until you leave that world. The world isn&apos;t open until you let someone in.</source>
-        <translation>Puwedeng magtanong ang mga kaibigan kung puwede silang sumali, at sa Portal ka sasagot. Kapag pumayag ka, may bisa ito hanggang umalis ka sa world na iyon. Hindi bukas ang world hangga’t wala kang pinapapasok.</translation>
+        <translation>Puwedeng humiling na sumali ang mga kaibigan, at sa Portal ka sasagot. Kapag pumayag ka, may bisa ito hanggang umalis ka sa world na iyon. Hindi bukas ang world hangga’t wala kang pinapapasok.</translation>
     </message>
     <message>
         <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game. A world with a friend in it no longer pauses when you open the menu.</source>
@@ -51177,7 +51177,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>On by default with a Portal account. Saves each session to your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. The hours and numbers on your profile come from this, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was saved.</source>
-        <translation>Naka-on ito bilang default kapag may Portal account. Sine-save sa account mo ang bawat session: kailan at gaano katagal, ang pack at mga mod nito, gaano katagal bago nagbukas, ang mga public na server na sinalihan mo at mga kaibigang nakalaro mo, at ang sariling mga bilang ng Minecraft tulad ng mga naminang block at nakuhang advancement. Hindi kailanman kasama ang mga pangalan ng world, seed, coordinates, o chat. Dito nanggagaling ang mga oras at numero sa profile mo, at nakikita ito ng admin ng Portal. Kapag in-off mo ito, hihinto ang pagtatala, at ang Alisin ang magde-delete ng mga na-save na.</translation>
+        <translation>Naka-on ito bilang default kapag may Portal account. Sine-save sa account mo ang bawat session: kailan at gaano katagal, ang pack at mga mod nito, gaano katagal bago nagbukas, ang mga public na server na sinalihan mo at mga kaibigang nakalaro mo, at ang sariling mga bilang ng Minecraft tulad ng mga naminang block at nakuhang advancement. Hindi kailanman kasama ang mga pangalan ng world, seed, coordinates o chat. Dito nanggagaling ang mga oras at numero sa profile mo, at nakikita ito ng admin ng Portal. Kapag in-off mo ito, titigil ang pagtatala, at ang “Alisin” ang magde-delete ng mga na-save na.</translation>
     </message>
     <message>
         <source>Sessions played offline are saved on this PC and sent later.</source>
@@ -51189,11 +51189,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Deletes every session, all world and server counts, and what Help make Portal better sent. New data is still saved if the switches stay on.</source>
-        <translation>Dine-delete ang bawat session, lahat ng bilang sa mga world at server, at ang mga ipinadala ng Tumulong na pagandahin ang Portal. May mase-save pa ring bagong data kung mananatiling naka-on ang mga switch.</translation>
+        <translation>Dine-delete ang bawat session, lahat ng bilang sa mga world at server, at ang mga ipinadala ng “Tumulong na pagandahin ang Portal”. May mase-save pa ring bagong data kung mananatiling naka-on ang mga switch.</translation>
     </message>
     <message>
         <source>Making Portal better</source>
-        <translation>Pagpapaganda sa Portal</translation>
+        <translation>Pagpapaganda ng Portal</translation>
     </message>
     <message>
         <source>Help make Portal better</source>
@@ -51205,7 +51205,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>Naka-on ito maliban kung i-off mo. Ipinapadala nito kung gaano kadalas mong ginagamit ang mga feature ng Portal, kung saan sa Tuklasin ka may in-install, kung gaano kadalas walang nahanap ang isang paghahanap (hindi kailanman kung ano ang hinanap mo), kung anong klase ng PC ang mayroon ka (system, memory at kung gaano karami ang nakukuha ng laro, mga core ng processor, brand ng graphics, mga screen, Java, bersyon ng Portal, at bansa mo), kung kailan ka unang nagkaroon ng instance, pumindot ng Maglaro, at nakapasok sa laro, kung kumusta ang bawat pagbukas ng laro, gaano ito katagal, at ano ang pumigil dito, ang FPS, kung ilan ang mod, kung aling pack iyon habang naka-on ang mga play statistic mo, mga pumalyang pag-install, update, import, sign-in, at pagsali sa kaibigan at kung bakit, kung namatay ang PC o nagsara ang Portal habang naglalaro ka, kung nabilang ang mga statistic ng isang server, kung paano natapos ang bawat session, at kapag nag-crash ang laro, kung kailan iyon, anong klase ng crash, ang bersyon ng Minecraft at loader, ang exit code, ang mod na sanhi nito, at kung gumana ang Ayusin. Nakikita ito ng admin ng Portal. Hindi kailanman kasama ang mga file, log, o chat. Hiwalay ito sa mga play statistic mo. Kapag in-off mo ito, hihinto ang pagpapadala at made-delete ang mga naipadala na.</translation>
+        <translation>Naka-on ito maliban kung i-off mo. Ipinapadala nito kung gaano kadalas mong ginagamit ang mga feature ng Portal, kung saan sa Tuklasin ka may in-install, kung gaano kadalas walang nahanap ang isang paghahanap (hindi kailanman kung ano ang hinanap mo), kung anong klase ng PC ang mayroon ka (system, memory at kung gaano karami ang nakukuha ng laro, mga core ng processor, brand ng graphics, mga screen, Java, bersyon ng Portal at bansa mo), kung kailan ka unang nagkaroon ng instance, pumindot ng “Maglaro” at nakapasok sa laro, kung kumusta ang bawat pagbukas ng laro, gaano ito katagal at ano ang pumigil dito, ang FPS, kung ilan ang mod, kung aling pack iyon habang naka-on ang mga play statistic mo, mga pumalyang pag-install, update, import, sign-in at pagsali sa kaibigan at kung bakit, kung namatay ang PC o nagsara ang Portal habang naglalaro ka, kung nabilang ang mga statistic ng isang server, kung paano natapos ang bawat session, at kapag nag-crash ang laro, kung kailan iyon, anong klase ng crash, ang bersyon ng Minecraft at loader, ang exit code, ang mod na sanhi nito at kung gumana ang “Ayusin”. Nakikita ito ng admin ng Portal. Hindi kailanman kasama ang mga file, log o chat. Hiwalay ito sa mga play statistic mo. Kapag in-off mo ito, titigil ang pagpapadala at made-delete ang mga naipadala na.</translation>
     </message>
     <message>
         <source>Keep it off</source>
@@ -51213,7 +51213,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>This turns on once the message about it has been on your screen. Nothing has been sent yet.</source>
-        <translation>Mag-o-on ito kapag lumabas na sa screen mo ang mensahe tungkol dito. Wala pang naipapadala.</translation>
+        <translation>Mag-o-on ito kapag lumabas na sa screen mo ang message tungkol dito. Wala pang naipapadala.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
@@ -51229,11 +51229,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again. This PC has already stopped sending.</source>
-        <translation>Hindi pa ito ma-save sa account mo. Susubok ulit ang Portal. Huminto na sa pagpapadala ang PC na ito.</translation>
+        <translation>Hindi pa ito ma-save sa account mo. Susubok ulit ang Portal. Tumigil na sa pagpapadala ang PC na ito.</translation>
     </message>
     <message>
         <source>This will be saved to your account when you&apos;re connected. This PC has already stopped sending.</source>
-        <translation>Mase-save ito sa account mo kapag naka-connect ka na. Huminto na sa pagpapadala ang PC na ito.</translation>
+        <translation>Mase-save ito sa account mo kapag naka-connect ka na. Tumigil na sa pagpapadala ang PC na ito.</translation>
     </message>
     <message>
         <source>Name my processor and graphics card</source>
@@ -51253,7 +51253,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>What Portal has right now</source>
-        <translation>Kung ano ang hawak ng Portal ngayon</translation>
+        <translation>Ano ang hawak ng Portal ngayon</translation>
     </message>
     <message>
         <source>what does portal know about me; what data is stored; my data; gdpr</source>
@@ -51281,7 +51281,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>This deletes every session, all world and server counts, and what Help make Portal better sent from your account. This can&apos;t be undone. Your worlds and the play time shown on this PC stay.</source>
-        <translation>Ide-delete nito sa account mo ang bawat session, lahat ng bilang sa mga world at server, at ang mga ipinadala ng Tumulong na pagandahin ang Portal. Hindi na ito mababawi. Mananatili ang mga world mo at ang oras ng paglalaro na ipinapakita sa PC na ito.</translation>
+        <translation>Ide-delete nito sa account mo ang bawat session, lahat ng bilang sa mga world at server, at ang mga ipinadala ng “Tumulong na pagandahin ang Portal”. Hindi na ito maa-undo. Mananatili ang mga world mo at ang oras ng paglalaro na ipinapakita sa PC na ito.</translation>
     </message>
     <message>
         <source>Delete account</source>
@@ -51293,7 +51293,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Deletes your profile, statistics and everything else Portal stores for you. You disappear from your friends&apos; lists. Reports that are still open are kept until they&apos;re decided. Your Minecraft account and everything on this PC stay.</source>
-        <translation>Dine-delete ang profile, mga statistic, at lahat ng iba pang itinatabi ng Portal para sa iyo. Mawawala ka sa listahan ng mga kaibigan mo. Mananatili ang mga bukas pang report hanggang mapagpasyahan ang mga ito. Mananatili ang Minecraft account mo at ang lahat ng nasa PC na ito.</translation>
+        <translation>Dine-delete ang profile, mga statistic at lahat ng iba pang itinatabi ng Portal para sa iyo. Mawawala ka sa listahan ng mga kaibigan mo. Mananatili ang mga bukas pang report hanggang mapagpasyahan ang mga ito. Mananatili ang Minecraft account mo at ang lahat ng nasa PC na ito.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -51400,7 +51400,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Just Minecraft only shows that you&apos;re playing Minecraft, without the instance&apos;s name, picture or link, or your own text.</source>
-        <translation>Sa Minecraft lang, makikita lang na naglalaro ka ng Minecraft, nang walang pangalan, larawan, o link ng instance, at wala rin ang sarili mong text.</translation>
+        <translation>Sa “Minecraft lang”, makikita lang na naglalaro ka ng Minecraft, nang walang pangalan, larawan o link ng instance, at wala rin ang sarili mong text.</translation>
     </message>
     <message>
         <source>What&apos;s turned on below</source>
@@ -51444,7 +51444,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Not used while Just Minecraft is selected.</source>
-        <translation>Hindi ginagamit habang napili ang Minecraft lang.</translation>
+        <translation>Hindi ginagamit habang napili ang “Minecraft lang”.</translation>
     </message>
     <message>
         <source>The example above updates as you change these. You can hide a single instance in its own Settings tab.</source>
@@ -51488,7 +51488,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Fabric, Quilt, Forge or NeoForge. Nothing is shown for Minecraft without one.</source>
-        <translation>Fabric, Quilt, Forge, o NeoForge. Walang ipapakita kung walang ganito ang Minecraft.</translation>
+        <translation>Fabric, Quilt, Forge o NeoForge. Walang ipapakita kung walang ganito ang Minecraft.</translation>
     </message>
     <message>
         <source>Time since the game started</source>
@@ -51536,7 +51536,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Leave it empty to use Portal&apos;s text. You can use {name}, {version}, {loader} and {playtime}.</source>
-        <translation>Iwanang walang laman para gamitin ang text ng Portal. Puwede mong gamitin ang {name}, {version}, {loader}, at {playtime}.</translation>
+        <translation>Iwanang walang laman para gamitin ang text ng Portal. Puwede mong gamitin ang {name}, {version}, {loader} at {playtime}.</translation>
     </message>
     <message>
         <source>Custom second line</source>
@@ -51620,11 +51620,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in Settings, under Account.</source>
-        <translation>Kumokonekta ito sa Microsoft para ma-sign in ka, sa Modrinth at CurseForge para maghanap at mag-download ng content, at sa Discord habang naka-on lang ang switch sa itaas. Itinatabi ng Portal account mo ang pangalan mo sa Minecraft, ang mga kaibigan mo, at kung online ka at ano ang nilalaro mo. Itinatabi rin nito ang mga play statistic mo: mga session, pack, at mod mo, at ang mga bilang ng Minecraft sa mga world mo at sa mga server. Ikaw at ang admin ng Portal ang makakakita nito. Puwede mo itong i-off o alisin sa Mga Setting, sa ilalim ng Account.</translation>
+        <translation>Kumokonekta ito sa Microsoft para ma-sign in ka, sa Modrinth at CurseForge para maghanap at mag-download ng content, at sa Discord habang naka-on lang ang switch sa itaas. Itinatabi ng Portal account mo ang Minecraft username mo, ang mga kaibigan mo at kung online ka at ano ang nilalaro mo. Itinatabi rin nito ang mga play statistic mo: mga session, pack at mod mo at ang mga bilang ng Minecraft sa mga world mo at sa mga server. Ikaw at ang admin ng Portal ang makakakita nito. Puwede mo itong i-off o alisin sa Mga Setting, sa ilalim ng Account.</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so what you play is not recorded.</source>
-        <translation>Kumokonekta ito sa Microsoft para ma-sign in ka, sa Modrinth at CurseForge para maghanap at mag-download ng content, at sa Discord habang naka-on lang ang switch sa itaas. Itinatabi ng Portal account mo ang pangalan mo sa Minecraft, ang mga kaibigan mo, at kung online ka at ano ang nilalaro mo, hangga’t naka-on ang account. Naka-off ang mga play statistic mo, kaya hindi itinatala ang nilalaro mo.</translation>
+        <translation>Kumokonekta ito sa Microsoft para ma-sign in ka, sa Modrinth at CurseForge para maghanap at mag-download ng content, at sa Discord habang naka-on lang ang switch sa itaas. Itinatabi ng Portal account mo ang Minecraft username mo, ang mga kaibigan mo at kung online ka at ano ang nilalaro mo, hangga’t naka-on ang account. Naka-off ang mga play statistic mo, kaya hindi itinatala ang nilalaro mo.</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.</source>
@@ -51842,7 +51842,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Your worlds, mods, resource packs and settings</source>
-        <translation>Mga world, mod, resource pack, at setting mo</translation>
+        <translation>Mga world, mod, resource pack at setting mo</translation>
     </message>
     <message>
         <source>Shared files</source>
@@ -51996,7 +51996,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>that drive doesn&apos;t support shared files (FAT, exFAT and network drives don&apos;t)</source>
-        <translation>hindi suportado ng drive na iyon ang mga pinaghahatiang file (ganoon ang FAT, exFAT, at mga network drive)</translation>
+        <translation>hindi suportado ng drive na iyon ang mga pinaghahatiang file (ganoon ang FAT, exFAT at mga network drive)</translation>
     </message>
     <message>
         <source>some of its files, or the drive, are read-only</source>
@@ -52020,7 +52020,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Every mod, resource pack and shader pack is stored once on disk, however many instances use it. A change in one instance never affects another.</source>
-        <translation>Isang beses lang naka-store sa disk ang bawat mod, resource pack, at shader pack, ilang instance man ang gumagamit. Hindi kailanman naaapektuhan ng pagbabago sa isang instance ang iba.</translation>
+        <translation>Isang beses lang naka-store sa disk ang bawat mod, resource pack at shader pack, ilang instance man ang gumagamit. Hindi kailanman naaapektuhan ng pagbabago sa isang instance ang iba.</translation>
     </message>
     <message>
         <source>Sharing the files of your instances</source>
@@ -52228,7 +52228,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Deletes old downloads, and Minecraft versions, their sounds and Java versions that none of your instances has needed for two weeks. They&apos;re downloaded again if needed. Worlds, screenshots, settings, backups and files you added are never touched.</source>
-        <translation>Dine-delete ang mga lumang download, at ang mga bersyon ng Minecraft, mga tunog nito, at mga bersyon ng Java na dalawang linggo nang hindi kailangan ng kahit anong instance mo. Dina-download ulit ang mga ito kapag kinailangan. Hindi kailanman ginagalaw ang mga world, screenshot, setting, backup, at mga file na idinagdag mo.</translation>
+        <translation>Dine-delete ang mga lumang download, at ang mga bersyon ng Minecraft, mga tunog nito at mga bersyon ng Java na dalawang linggo nang hindi kailangan ng kahit anong instance mo. Dina-download ulit ang mga ito kapag kinailangan. Hindi kailanman ginagalaw ang mga world, screenshot, setting, backup at mga file na idinagdag mo.</translation>
     </message>
     <message>
         <source>Last cleaned %1</source>
@@ -52310,7 +52310,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal&apos;s logs, game logs and crash reports older than 30 days. Recent ones are kept.</source>
-        <translation>Mga log ng Portal, log ng laro, at crash report na lampas 30 araw na. Itinatabi ang mga bago.</translation>
+        <translation>Mga log ng Portal, log ng laro at crash report na lampas 30 araw na. Itinatabi ang mga bago.</translation>
     </message>
     <message>
         <source>Clear every cache</source>
@@ -52410,7 +52410,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Before anything is copied you see every change, and can skip any of them.</source>
-        <translation>Bago may kopyahin, makikita mo ang bawat pagbabago, at puwede mong laktawan ang alinman.</translation>
+        <translation>Bago may kopyahin, makikita mo ang bawat pagbabago at puwede mong laktawan ang alinman.</translation>
     </message>
     <message>
         <source>The files being replaced are backed up first, so every sync can be undone.</source>
@@ -52442,7 +52442,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal only copies the kinds of settings switched on here. World saves, mods and anything else are never touched.</source>
-        <translation>Mga uri lang ng setting na naka-on dito ang kinokopya ng Portal. Hindi kailanman ginagalaw ang mga save ng world, mod, at iba pa.</translation>
+        <translation>Mga uri lang ng setting na naka-on dito ang kinokopya ng Portal. Hindi kailanman ginagalaw ang mga save ng world, mod at iba pa.</translation>
     </message>
     <message>
         <source>Where it applies</source>
@@ -52502,7 +52502,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Instance to always copy from</source>
-        <translation>Instance na palaging pagkokopyahan</translation>
+        <translation>Instance na laging pagkokopyahan</translation>
     </message>
     <message>
         <source>Sync automatically</source>
@@ -52769,11 +52769,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Archived %1. %2 freed.</source>
-        <translation>Na-archive ang %1. %2 ang nabawi.</translation>
+        <translation>Na-archive ang %1. %2 ang nabakante.</translation>
     </message>
     <message>
         <source>%1 is back in your library.</source>
-        <translation>Nasa library mo na ulit ang %1.</translation>
+        <translation>Nasa Library mo na ulit ang %1.</translation>
     </message>
     <message>
         <source>%1 is back.</source>
@@ -52797,11 +52797,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1 using %2. Archiving packs each into one smaller file and takes it out of your library.</source>
-        <translation>%1, gumagamit ng %2. Kapag in-archive, isinisiksik ang bawat isa sa iisang mas maliit na file at inaalis sa library mo.</translation>
+        <translation>%1, gumagamit ng %2. Kapag in-archive, isinisiksik ang bawat isa sa iisang mas maliit na file at inaalis sa Library mo.</translation>
     </message>
     <message>
         <source>Stored as one file each in %1. Restore one to put it back in your library.</source>
-        <translation>Naka-store sa %1 bilang tig-iisang file. I-restore ang isa para ibalik ito sa library mo.</translation>
+        <translation>Naka-store sa %1 bilang tig-iisang file. I-restore ang isa para ibalik ito sa Library mo.</translation>
     </message>
     <message>
         <source>No results for &quot;%1&quot;</source>
@@ -52852,7 +52852,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>, uses %1 of shared mods</source>
-        <translation>, gumagamit ng %1 ng mga shared na mod</translation>
+        <translation>, gumagamit ng %1 ng mga pinaghahatiang mod</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -52872,11 +52872,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Unpack it back into your library</source>
-        <translation>I-unpack ito pabalik sa library mo</translation>
+        <translation>I-extract ito pabalik sa Library mo</translation>
     </message>
     <message>
         <source>Pack it into one file and take it out of your library</source>
-        <translation>Isiksik sa iisang file at alisin sa library mo</translation>
+        <translation>Isiksik sa iisang file at alisin sa Library mo</translation>
     </message>
     <message>
         <source>Move this archive to the recycle bin</source>
@@ -52931,11 +52931,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Deselect all shown</source>
-        <translation>Alisin sa pili ang lahat ng nakikita</translation>
+        <translation>I-deselect ang lahat ng nakikita</translation>
     </message>
     <message>
         <source>Deselect all</source>
-        <translation>Alisin ang lahat ng pinili</translation>
+        <translation>I-deselect lahat</translation>
     </message>
     <message>
         <source>Changes sync will make</source>
@@ -53240,7 +53240,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>By %1</source>
-        <translation>Ni %1</translation>
+        <translation>Gawa ni %1</translation>
     </message>
     <message>
         <source>Nothing changes until you choose to use it.</source>
@@ -53248,7 +53248,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>One small file with the look, the accent color and a name. Anyone with Portal can open it.</source>
-        <translation>Isang maliit na file na may tema, accent color, at pangalan. Mabubuksan ito ng kahit sinong may Portal.</translation>
+        <translation>Isang maliit na file na may tema, accent color at pangalan. Mabubuksan ito ng kahit sinong may Portal.</translation>
     </message>
     <message>
         <source>Look</source>
@@ -53329,7 +53329,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Skins folder</source>
-        <translation>Skins folder</translation>
+        <translation>Folder ng mga skin</translation>
     </message>
     <message>
         <source>Title bar</source>
@@ -53481,7 +53481,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Portal opens with your choices so far and the defaults for the rest. You can sign in, import instances and change everything else later in Settings.</source>
-        <translation>Magbubukas ang Portal gamit ang mga napili mo na at ang mga default para sa iba. Puwede kang mag-sign in, mag-import ng mga instance, at magbago ng iba pa sa Mga Setting mamaya.</translation>
+        <translation>Magbubukas ang Portal gamit ang mga napili mo na at ang mga default para sa iba. Puwede kang mag-sign in, mag-import ng mga instance at magbago ng iba pa sa Mga Setting mamaya.</translation>
     </message>
     <message>
         <source>Continue setup</source>
@@ -53580,19 +53580,19 @@ Sigurado ka bang gusto mo itong gawin?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>Pinakabago na ang “%1”.</translation>
+        <translation>Updated na ang “%1”.</translation>
     </message>
     <message>
         <source>All shader packs are up-to-date! :)</source>
-        <translation>Updated ang lahat ng shader pack.</translation>
+        <translation>Updated na ang lahat ng shader pack.</translation>
     </message>
     <message>
         <source>All selected shader packs are up-to-date! :)</source>
-        <translation>Updated ang lahat ng piniling shader pack.</translation>
+        <translation>Updated na ang lahat ng piniling shader pack.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>Pagtingin ng update</translation>
+        <translation>Pag-check ng update</translation>
     </message>
     <message>
         <source>Confirm Removal</source>
@@ -53637,7 +53637,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Friends get the same Minecraft version, mods and settings, and your changes after that.</source>
-        <translation>Makukuha ng mga kaibigan ang parehong bersyon ng Minecraft, mga mod, at mga setting, pati ang mga babaguhin mo pagkatapos.</translation>
+        <translation>Makukuha ng mga kaibigan ang parehong bersyon ng Minecraft, mga mod at mga setting, pati ang mga babaguhin mo pagkatapos.</translation>
     </message>
     <message>
         <source>Friends get this instance, and every update you push later. It works for friends on the Modrinth App too.</source>
@@ -53773,7 +53773,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Copied</source>
-        <translation>Nakopya</translation>
+        <translation>Nakopya na</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -54024,8 +54024,8 @@ Sigurado ka ba?</numerusform>
     <message numerus="yes">
         <source>All %Ln members get it the next time they start the pack.</source>
         <translation>
-            <numerusform>Makukuha ito ng lahat ng %Ln miyembro sa susunod na i-start nila ang pack.</numerusform>
-            <numerusform>Makukuha ito ng lahat ng %Ln miyembro sa susunod na i-start nila ang pack.</numerusform>
+            <numerusform>Makukuha ito ng lahat ng %Ln miyembro sa susunod na buksan nila ang pack.</numerusform>
+            <numerusform>Makukuha ito ng lahat ng %Ln miyembro sa susunod na buksan nila ang pack.</numerusform>
         </translation>
     </message>
     <message>
@@ -54171,15 +54171,15 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Your unpushed changes already move %1 from %2 to %3. Push them, then ask %4 to start the pack again.</source>
-        <translation>Sa mga pagbabago mong hindi pa napa-publish, mula %2 ay magiging %3 na ang %1. I-publish ang mga iyon, saka sabihan si %4 na i-start ulit ang pack.</translation>
+        <translation>Sa mga pagbabago mong hindi pa napa-publish, mula %2 ay magiging %3 na ang %1. I-publish ang mga iyon, saka sabihan si %4 na buksan ulit ang pack.</translation>
     </message>
     <message>
         <source>Try %1 in your own instance. If it runs for you, ask %2 to send the crash report from the Logs tab of their instance.</source>
-        <translation>Subukan ang %1 sa sarili mong instance. Kung gumana sa iyo, sabihan si %2 na ipadala ang crash report mula sa tab na Mga Log ng instance niya.</translation>
+        <translation>Subukan ang %1 sa sarili mong instance. Kung gumana sa iyo, sabihan si %2 na ipadala ang crash report mula sa tab na Mga log ng instance niya.</translation>
     </message>
     <message>
         <source>Nothing points at one mod. Ask %1 to send the crash report from the Logs tab of their instance, and check how much memory their copy has.</source>
-        <translation>Walang iisang mod na itinuturong sanhi. Sabihan si %1 na ipadala ang crash report mula sa tab na Mga Log ng instance niya, at i-check kung gaano kalaki ang memory ng kopya niya.</translation>
+        <translation>Walang iisang mod na itinuturong sanhi. Sabihan si %1 na ipadala ang crash report mula sa tab na Mga log ng instance niya, at tingnan kung gaano kalaki ang memory ng kopya niya.</translation>
     </message>
     <message>
         <source>%1&apos;s game crashed on version %2</source>
@@ -54187,7 +54187,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1, %2 after it started</source>
-        <translation>%1, %2 matapos itong mag-start</translation>
+        <translation>%1, %2 pagkatapos nitong magsimula</translation>
     </message>
     <message>
         <source>What happened</source>
@@ -54215,7 +54215,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1 chose to share crash summaries with you. You see the version, the time, the likely mod and this explanation. Logs and files stay on their PC.</source>
-        <translation>Pinili ni %1 na i-share sa iyo ang mga buod ng crash. Makikita mo ang bersyon, ang oras, ang malamang na mod, at ang paliwanag na ito. Nananatili sa PC niya ang mga log at file.</translation>
+        <translation>Pinili ni %1 na i-share sa iyo ang mga buod ng crash. Makikita mo ang bersyon, ang oras, ang malamang na mod at ang paliwanag na ito. Nananatili sa PC niya ang mga log at file.</translation>
     </message>
     <message>
         <source>Open your instance</source>
@@ -54268,7 +54268,7 @@ Sigurado ka ba?</numerusform>
     <name>SharePrivateAsk</name>
     <message>
         <source>Your pack may still list a private server</source>
-        <translation>Baka may private na server pa sa listahan ng pack mo</translation>
+        <translation>Baka may pribadong server pa sa listahan ng pack mo</translation>
     </message>
     <message>
         <source>%1 is private now, but it wasn&apos;t when you last sent %2. Send your changes first to leave it out.</source>
@@ -54512,7 +54512,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Upload stopped</source>
-        <translation>Huminto ang upload</translation>
+        <translation>Natigil ang upload</translation>
     </message>
     <message>
         <source>Upload cancelled</source>
@@ -54625,7 +54625,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>By %1</source>
-        <translation>Ni %1</translation>
+        <translation>Gawa ni %1</translation>
     </message>
     <message>
         <source>Joined</source>
@@ -54714,11 +54714,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Someone has %1 open, or their PC disconnected while they were playing.</source>
-        <translation>Nakabukas sa iba ang %1, o nadiskonekta ang PC niya habang naglalaro.</translation>
+        <translation>Nakabukas sa iba ang %1, o na-disconnect ang PC niya habang naglalaro.</translation>
     </message>
     <message>
         <source>%1&apos;s PC disconnected while they had %2 open. Anything built since then is only on their PC.</source>
-        <translation>Nadiskonekta ang PC ni %1 habang bukas sa kanya ang %2. Nasa PC lang niya ang anumang ginawa mula noon.</translation>
+        <translation>Na-disconnect ang PC ni %1 habang bukas sa kanya ang %2. Nasa PC lang niya ang anumang ginawa mula noon.</translation>
     </message>
     <message>
         <source>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %3 older.</source>
@@ -54750,7 +54750,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Play anyway</source>
@@ -54829,7 +54829,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
-        <translation>Tuloy ang laro ng iba kahit wala ka. Puwede mong itago ang kopya mo bilang sarili mong world, o i-delete ito.</translation>
+        <translation>Tuloy ang laro ng iba kahit wala ka. Puwede mong i-save ang kopya mo bilang sarili mong world, o i-delete ito.</translation>
     </message>
     <message>
         <source>The others keep playing without you. %1 can add you again.</source>
@@ -54845,7 +54845,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can&apos;t be undone.</source>
-        <translation>Puwede mong itago ang kopya sa PC na ito bilang sarili mong world sa Singleplayer, o i-delete ito. Hindi maa-undo ang pag-delete.</translation>
+        <translation>Puwede mong i-save ang kopya sa PC na ito bilang sarili mong world sa Singleplayer, o i-delete ito. Hindi maa-undo ang pag-delete.</translation>
     </message>
     <message>
         <source>Delete it</source>
@@ -54853,7 +54853,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Keep as my own world</source>
-        <translation>Itago bilang sarili kong world</translation>
+        <translation>I-save bilang sarili kong world</translation>
     </message>
     <message>
         <source>OK</source>
@@ -55006,7 +55006,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Connect Google Drive so they can play while your PC is off.</source>
-        <translation>Ikonekta ang Google Drive para makapaglaro sila kahit naka-off ang PC mo.</translation>
+        <translation>I-connect ang Google Drive para makapaglaro sila kahit naka-off ang PC mo.</translation>
     </message>
     <message>
         <source>Connect again</source>
@@ -55014,11 +55014,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Connect</source>
-        <translation>Ikonekta</translation>
+        <translation>I-connect</translation>
     </message>
     <message>
         <source>%1 hasn&apos;t connected Google Drive yet. Until then the world only syncs while both PCs are on.</source>
-        <translation>Hindi pa naikokonekta ni %1 ang Google Drive. Hangga’t wala pa, nagsi-sync lang ang world habang parehong bukas ang mga PC ninyo.</translation>
+        <translation>Hindi pa naka-connect ang Google Drive ni %1. Hangga’t hindi pa, nagsi-sync lang ang world habang parehong bukas ang mga PC ninyo.</translation>
     </message>
     <message>
         <source>Saves that were left out</source>
@@ -55140,7 +55140,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Create an instance</source>
@@ -55163,7 +55163,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Delete the copy in Google Drive for good?</source>
-        <translation>I-delete nang tuluyan ang kopya sa Google Drive?</translation>
+        <translation>Permanenteng i-delete ang kopya sa Google Drive?</translation>
     </message>
     <message>
         <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
@@ -55171,15 +55171,15 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Connect Google Drive first</source>
-        <translation>Ikonekta muna ang Google Drive</translation>
+        <translation>I-connect muna ang Google Drive</translation>
     </message>
     <message>
         <source>%1 is stored in the Google Drive of %2. Portal can only delete it while that account is connected.</source>
-        <translation>Nasa Google Drive ni %2 ang %1. Made-delete lang ito ng Portal habang nakakonekta ang account na iyon.</translation>
+        <translation>Nasa Google Drive ni %2 ang %1. Made-delete lang ito ng Portal habang naka-connect ang account na iyon.</translation>
     </message>
     <message>
         <source>Connect</source>
-        <translation>Ikonekta</translation>
+        <translation>I-connect</translation>
     </message>
     <message>
         <source>Stop and delete</source>
@@ -55187,7 +55187,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Stop getting %1 back?</source>
-        <translation>Itigil ang pagbawi sa %1?</translation>
+        <translation>Itigil ang pagbabalik ng %1?</translation>
     </message>
     <message>
         <source>Google Drive also has the save from %1. Both saves stay there until %2, and you can get them back until then.</source>
@@ -55341,7 +55341,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Accounts</source>
-        <translation>Mga Account</translation>
+        <translation>Mga account</translation>
     </message>
     <message>
         <source>Pinned instance. Enter opens it.</source>
@@ -55408,7 +55408,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Copied</source>
-        <translation>Nakopya</translation>
+        <translation>Nakopya na</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -55448,11 +55448,11 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Your Minecraft account is also your Portal account. Friends can add you by your Minecraft name, see what you play and join your worlds.</source>
-        <translation>Portal account mo na rin ang Minecraft account mo. Puwede kang idagdag ng mga kaibigan gamit ang pangalan mo sa Minecraft, makita kung ano ang nilalaro mo, at sumali sa mga world mo.</translation>
+        <translation>Portal account mo na rin ang Minecraft account mo. Puwede kang idagdag ng mga kaibigan gamit ang Minecraft username mo, makita kung ano ang nilalaro mo at sumali sa mga world mo.</translation>
     </message>
     <message>
         <source>Portal&apos;s service knows your Minecraft name and ID and keeps your play statistics, which you and Portal&apos;s admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.</source>
-        <translation>Alam ng serbisyo ng Portal ang pangalan at ID mo sa Minecraft at itinatago nito ang mga play statistic mo, na nakikita mo at ng admin ng Portal. Puwede mo itong i-off kahit kailan sa Mga Setting. Nananatili sa PC na ito ang pag-sign in mo sa Microsoft. I-off ang account at walang ipapadala.</translation>
+        <translation>Alam ng serbisyo ng Portal ang Minecraft username at ID mo at sine-save nito ang mga play statistic mo, na nakikita mo at ng admin ng Portal. Puwede mo itong i-off kahit kailan sa Mga Setting. Nananatili sa PC na ito ang pag-sign in mo sa Microsoft. Kapag in-off mo ang account, walang ipapadala.</translation>
     </message>
     <message>
         <source>More accounts can be added later from the account button in the sidebar.</source>
@@ -55623,7 +55623,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Your current skin</source>
-        <translation>Ang kasalukuyang skin mo</translation>
+        <translation>Ang skin mo ngayon</translation>
     </message>
     <message>
         <source>No account signed in</source>
@@ -55826,7 +55826,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Clear the overlay layer</source>
-        <translation>Burahin ang overlay layer</translation>
+        <translation>I-clear ang overlay layer</translation>
     </message>
     <message>
         <source>Export a copy as PNG</source>
@@ -55930,7 +55930,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>The outer layer: hat, jacket, sleeves, trousers</source>
-        <translation>Ang panlabas na layer: sombrero, jacket, manggas, pantalon</translation>
+        <translation>Ang panlabas na layer: sumbrero, jacket, manggas, pantalon</translation>
     </message>
     <message>
         <source>Mirror left and right</source>
@@ -55981,7 +55981,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Drag off the model to turn it</source>
-        <translation>Mag-drag sa labas ng model para iikot ito</translation>
+        <translation>Mag-drag sa labas ng model para paikutin ito</translation>
     </message>
     <message>
         <source>Reset the view</source>
@@ -56440,7 +56440,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Drag to turn. Scroll to zoom.</source>
-        <translation>Mag-drag para iikot. Mag-scroll para mag-zoom.</translation>
+        <translation>Mag-drag para paikutin. Mag-scroll para mag-zoom.</translation>
     </message>
     <message>
         <source>More</source>
@@ -56456,7 +56456,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Turn slowly</source>
-        <translation>Dahan-dahang iikot</translation>
+        <translation>Dahan-dahang paikutin</translation>
     </message>
 </context>
 <context>
@@ -56628,8 +56628,8 @@ Sigurado ka ba?</translation>
     <message numerus="yes">
         <source>%1, %2 and %Ln others</source>
         <translation>
-            <numerusform>%1, %2, at %Ln iba pa</numerusform>
-            <numerusform>%1, %2, at %Ln iba pa</numerusform>
+            <numerusform>%1, %2 at %Ln iba pa</numerusform>
+            <numerusform>%1, %2 at %Ln iba pa</numerusform>
         </translation>
     </message>
     <message>
@@ -56638,15 +56638,15 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>In your library, ready to start</source>
-        <translation>Nasa library mo, puwede nang laruin</translation>
+        <translation>Nasa Library mo, puwede nang laruin</translation>
     </message>
     <message>
         <source>In your library, played %1</source>
-        <translation>Nasa library mo, nilaro %1</translation>
+        <translation>Nasa Library mo, nilaro %1</translation>
     </message>
     <message>
         <source>In your library, not played yet</source>
-        <translation>Nasa library mo, hindi pa nalalaro</translation>
+        <translation>Nasa Library mo, hindi pa nalalaro</translation>
     </message>
     <message>
         <source>You were invited</source>
@@ -56654,7 +56654,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Not in your library</source>
-        <translation>Wala sa library mo</translation>
+        <translation>Wala sa Library mo</translation>
     </message>
 </context>
 <context>
@@ -56689,7 +56689,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>From %1. It is in your library.</source>
-        <translation>Mula kay %1. Nasa library mo na ito.</translation>
+        <translation>Mula kay %1. Nasa Library mo na ito.</translation>
     </message>
     <message>
         <source>It is in your library.</source>
@@ -56709,7 +56709,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Dismiss</source>
@@ -56728,7 +56728,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Hat</source>
-        <translation>Sombrero</translation>
+        <translation>Sumbrero</translation>
     </message>
     <message>
         <source>Jacket</source>
@@ -56888,7 +56888,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>No statistics yet</source>
-        <translation>Wala pang statistics</translation>
+        <translation>Wala pang stats</translation>
     </message>
     <message>
         <source>Minecraft may have been saving them. They are read again when the game closes.</source>
@@ -56896,7 +56896,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
-        <translation>Binibilang ng Minecraft ang mga minina, ginawa, at nilabanan mo sa bawat world. Lalabas ito rito kapag naglaro ka na.</translation>
+        <translation>Binibilang ng Minecraft ang mga minina, ginawa at nilabanan mo sa bawat world. Lalabas ito rito kapag naglaro ka na.</translation>
     </message>
     <message>
         <source>Time in game</source>
@@ -56916,7 +56916,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Never</source>
-        <translation>Hindi kailanman</translation>
+        <translation>Hindi pa</translation>
     </message>
     <message>
         <source>Most often by %1, %2 times</source>
@@ -57065,7 +57065,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Opens the statistics of %1</source>
-        <translation>Bubuksan ang statistics ng %1</translation>
+        <translation>Bubuksan ang stats ng %1</translation>
     </message>
     <message>
         <source>Total time played</source>
@@ -57073,7 +57073,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Played in your library</source>
-        <translation>Nalaro sa library mo</translation>
+        <translation>Nalaro sa Library mo</translation>
     </message>
     <message>
         <source>Most this week</source>
@@ -57100,7 +57100,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Usual time to start</source>
-        <translation>Karaniwang tagal bago mag-start</translation>
+        <translation>Karaniwang tagal bago magbukas</translation>
     </message>
     <message>
         <source>Faster than before</source>
@@ -57190,7 +57190,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>No statistics yet</source>
-        <translation>Wala pang statistics</translation>
+        <translation>Wala pang stats</translation>
     </message>
     <message>
         <source>Nothing matches</source>
@@ -57244,7 +57244,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>No statistics yet</source>
-        <translation>Wala pang statistics</translation>
+        <translation>Wala pang stats</translation>
     </message>
     <message>
         <source>How much and when you play, and what you do in each world, show up here.</source>
@@ -57252,7 +57252,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Go to your library</source>
-        <translation>Pumunta sa library mo</translation>
+        <translation>Pumunta sa Library mo</translation>
     </message>
     <message>
         <source>Make an instance</source>
@@ -57409,11 +57409,11 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Statistics too big to read</source>
-        <translation>Masyadong malaki ang statistics para mabasa</translation>
+        <translation>Masyadong malaki ang stats para mabasa</translation>
     </message>
     <message>
         <source>Statistics could not be read</source>
-        <translation>Hindi mabasa ang mga statistic</translation>
+        <translation>Hindi mabasa ang stats</translation>
     </message>
     <message>
         <source>Nothing counted for your players yet</source>
@@ -57876,11 +57876,11 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Damage dealt</source>
-        <translation>Naibigay na damage</translation>
+        <translation>Damage na naibigay</translation>
     </message>
     <message>
         <source>Damage taken</source>
-        <translation>Natanggap na damage</translation>
+        <translation>Damage na natanggap</translation>
     </message>
     <message>
         <source>Nights slept</source>
@@ -58045,7 +58045,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Servers are not counted: this instance starts without the Portal agent.</source>
-        <translation>Hindi binibilang ang mga server: nag-i-start ang instance na ito nang walang Portal agent.</translation>
+        <translation>Hindi binibilang ang mga server: nagbubukas ang instance na ito nang walang Portal agent.</translation>
     </message>
     <message>
         <source>To count servers, use a Portal account with Keep my play statistics turned on.</source>
@@ -58440,7 +58440,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Portal staff will check its name, text and cover. The person who made it isn&apos;t told who reported it.</source>
-        <translation>Titingnan ng staff ng Portal ang pangalan, text, at cover nito. Hindi sasabihin sa gumawa nito kung sino ang nag-report.</translation>
+        <translation>Titingnan ng staff ng Portal ang pangalan, text at cover nito. Hindi sasabihin sa gumawa nito kung sino ang nag-report.</translation>
     </message>
     <message>
         <source>Thanks. Portal staff will check it</source>
@@ -58480,7 +58480,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Open a pack or mod you like, select its author and follow them. Their new releases show up here.</source>
-        <translation>Magbukas ng pack o mod na gusto mo, piliin ang gumawa nito, at i-follow. Lalabas dito ang mga bago nilang release.</translation>
+        <translation>Magbukas ng pack o mod na gusto mo, piliin ang gumawa nito at i-follow. Lalabas dito ang mga bago nilang release.</translation>
     </message>
     <message>
         <source>They may have closed their account on the site.</source>
@@ -58530,7 +58530,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Sub Task Status...</source>
-        <translation>Status ng mas maliit na gawain...</translation>
+        <translation>Status ng subtask…</translation>
     </message>
     <message>
         <source>Status Details</source>
@@ -58733,7 +58733,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Command suggestions</source>
-        <translation>Mga mungkahing command</translation>
+        <translation>Mga command suggestion</translation>
     </message>
     <message>
         <source>Reduced debug info</source>
@@ -58837,7 +58837,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Hat layer</source>
-        <translation>Layer ng sombrero</translation>
+        <translation>Layer ng sumbrero</translation>
     </message>
     <message>
         <source>Attack/Destroy</source>
@@ -59209,11 +59209,11 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>English (US)</source>
-        <translation>Ingles (US)</translation>
+        <translation>English (US)</translation>
     </message>
     <message>
         <source>English (UK)</source>
-        <translation>Ingles (UK)</translation>
+        <translation>English (UK)</translation>
     </message>
     <message>
         <source>German</source>
@@ -59351,7 +59351,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Portal copies every file, compares the copy with the original, and only then starts using it. Nothing is removed from the old folder.</source>
-        <translation>Kinokopya ng Portal ang bawat file, ikinukumpara ang kopya sa orihinal, at saka lang ito ginagamit. Walang inaalis sa lumang folder.</translation>
+        <translation>Kinokopya ng Portal ang bawat file, ikinukumpara ang kopya sa orihinal at saka lang ito ginagamit. Walang inaalis sa lumang folder.</translation>
     </message>
     <message>
         <source>Portal uses the new folder from now on. The old copy is still there: remove it once you have seen that everything is in place.</source>
@@ -59447,7 +59447,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -59477,7 +59477,7 @@ Sigurado ka ba?</translation>
     <name>TaskStepWrapper</name>
     <message>
         <source>Task aborted.</source>
-        <translation>Itinigil ang gawain.</translation>
+        <translation>Itinigil ang task.</translation>
     </message>
     <message>
         <source>Instance update failed because: %1
@@ -59593,7 +59593,7 @@ walang inheritsFrom</translation>
     <name>TechnicPage</name>
     <message>
         <source>Search and filter...</source>
-        <translation>Maghanap at mag-filter...</translation>
+        <translation>Maghanap at mag-filter…</translation>
     </message>
     <message>
         <source>Version selected:</source>
@@ -59624,7 +59624,7 @@ walang inheritsFrom</translation>
     </message>
     <message>
         <source>Nothing is different here from the test. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation>Walang pinagkaiba rito sa test. Magdagdag, mag-update, o mag-off ng mod sa instance na ito, saka bumalik.</translation>
+        <translation>Walang pinagkaiba rito sa test. Magdagdag, mag-update o mag-off ng mod sa instance na ito, saka bumalik.</translation>
     </message>
     <message>
         <source>Not on Modrinth, so it can&apos;t be added: %1</source>
@@ -59666,7 +59666,7 @@ walang inheritsFrom</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Update</source>
@@ -59776,19 +59776,19 @@ Sigurado ka bang gusto mo itong gawin?</translation>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>Pinakabago na ang “%1”.</translation>
+        <translation>Updated na ang “%1”.</translation>
     </message>
     <message>
         <source>All texture packs are up-to-date! :)</source>
-        <translation>Updated ang lahat ng texture pack.</translation>
+        <translation>Updated na ang lahat ng texture pack.</translation>
     </message>
     <message>
         <source>All selected texture packs are up-to-date! :)</source>
-        <translation>Updated ang lahat ng piniling texture pack.</translation>
+        <translation>Updated na ang lahat ng piniling texture pack.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>Pagtingin ng update</translation>
+        <translation>Pag-check ng update</translation>
     </message>
     <message>
         <source>Confirm Removal</source>
@@ -59832,7 +59832,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1 more messages waiting</source>
-        <translation>%1 pang mensahe ang naghihintay</translation>
+        <translation>%1 pang message ang naghihintay</translation>
     </message>
     <message>
         <source>Dismiss</source>
@@ -59876,7 +59876,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>You haven&apos;t added them on this PC, so Portal asks you once. If you let them in, they can join without asking from then on.</source>
-        <translation>Hindi mo pa siya naidaragdag sa PC na ito, kaya isang beses kang tatanungin ng Portal. Kapag pinapasok mo siya, makakasali na siya nang hindi nagpapaalam mula noon.</translation>
+        <translation>Hindi mo pa siya naidadagdag sa PC na ito, kaya isang beses kang tatanungin ng Portal. Kapag pinapasok mo siya, makakasali na siya nang hindi nagpapaalam mula noon.</translation>
     </message>
     <message>
         <source>They&apos;ll join the world you&apos;re playing now. You can remove them at any time.</source>
@@ -59888,7 +59888,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Not now</source>
-        <translation>Huwag muna</translation>
+        <translation>Hindi muna</translation>
     </message>
     <message>
         <source>Tells %1 that now isn&apos;t a good time</source>
@@ -59988,7 +59988,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Disconnect</source>
-        <translation>Idiskonekta</translation>
+        <translation>I-disconnect</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -59996,7 +59996,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Disconnects you from %1&apos;s world.</source>
-        <translation>Ididiskonekta ka sa world ni %1.</translation>
+        <translation>Idi-disconnect ka sa world ni %1.</translation>
     </message>
     <message>
         <source>Save for later</source>
@@ -60012,7 +60012,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>%1. It is added to your library as a new instance.</source>
-        <translation>%1. Idadagdag ito sa library mo bilang bagong instance.</translation>
+        <translation>%1. Idadagdag ito sa Library mo bilang bagong instance.</translation>
     </message>
     <message>
         <source>A pack they share</source>
@@ -60115,7 +60115,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Disconnects %1. They can ask to join again.</source>
-        <translation>Ididiskonekta si %1. Puwede siyang humiling ulit na sumali.</translation>
+        <translation>Idi-disconnect si %1. Puwede siyang humiling ulit na sumali.</translation>
     </message>
     <message>
         <source>Remove %1 from your world</source>
@@ -60131,7 +60131,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>The Portal file that lets friends join is missing or was changed, so your game starts without it. You can still join friends.</source>
-        <translation>Nawawala o nabago ang file ng Portal na nagpapasok sa mga kaibigan, kaya mag-i-start ang laro mo nang wala ito. Puwede ka pa ring sumali sa mga kaibigan.</translation>
+        <translation>Nawawala o nabago ang file ng Portal na nagpapasok sa mga kaibigan, kaya bubukas ang laro mo nang wala ito. Puwede ka pa ring sumali sa mga kaibigan.</translation>
     </message>
     <message>
         <source>Reinstall Portal to fix it.</source>
@@ -60139,15 +60139,15 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>When you&apos;re done playing, close Minecraft and repair Portal to fix it.</source>
-        <translation>Kapag tapos ka nang maglaro, isara ang Minecraft at i-repair ang Portal para maayos ito.</translation>
+        <translation>Kapag tapos ka nang maglaro, isara ang Minecraft at ayusin ang Portal para mawala ang problema.</translation>
     </message>
     <message>
         <source>Repair Portal to fix it. Portal closes while it&apos;s being repaired.</source>
-        <translation>I-repair ang Portal para maayos ito. Magsasara ang Portal habang inaayos ito.</translation>
+        <translation>Ayusin ang Portal para mawala ang problema. Magsasara ang Portal habang inaayos ito.</translation>
     </message>
     <message>
         <source>Repair Portal</source>
-        <translation>I-repair ang Portal</translation>
+        <translation>Ayusin ang Portal</translation>
     </message>
 </context>
 <context>
@@ -60211,15 +60211,15 @@ Sigurado ka ba?</numerusform>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
-            <numerusform>%Ln gawain ang pumalya</numerusform>
-            <numerusform>%Ln gawain ang pumalya</numerusform>
+            <numerusform>%Ln task ang pumalya</numerusform>
+            <numerusform>%Ln task ang pumalya</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln jobs running</source>
         <translation>
-            <numerusform>%Ln gawain ang tumatakbo</numerusform>
-            <numerusform>%Ln gawain ang tumatakbo</numerusform>
+            <numerusform>%Ln task ang tumatakbo</numerusform>
+            <numerusform>%Ln task ang tumatakbo</numerusform>
         </translation>
     </message>
     <message>
@@ -60399,7 +60399,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Its author took this version down.</source>
-        <translation>Inalis ng gumawa nito ang bersyong ito.</translation>
+        <translation>Inalis ng gumawa ang bersyong ito.</translation>
     </message>
 </context>
 <context>
@@ -60426,9 +60426,9 @@ Sigurado ka ba?</numerusform>
         <source>Max memory allocation exceeds the supported value.
 The selected installation of Java is 32-bit and doesn&apos;t support more than 2048MiB of RAM.
 The instance may not start due to this.</source>
-        <translation>Lampas sa suportadong value ang pinakamataas na memory na inilaan.
+        <translation>Lampas sa suportadong value ang maximum na memory na itinakda.
 32-bit ang piniling Java at hanggang 2048MiB na RAM lang ang kaya nito.
-Baka hindi mag-start ang instance dahil dito.</translation>
+Baka hindi magbukas ang instance dahil dito.</translation>
     </message>
     <message>
         <source>Java major version is incompatible. Things might break.
@@ -60444,7 +60444,7 @@ Lumipat sa isa sa mga bersyong ito ng Java para sa instance na ito:</translation
     </message>
     <message>
         <source>Java version %1</source>
-        <translation>Java bersyon %1</translation>
+        <translation>Bersyon %1 ng Java</translation>
     </message>
     <message>
         <source>Go to instance Java settings to change your Java version or disable the Java compatibility check if you know what you&apos;re doing.</source>
@@ -60482,7 +60482,7 @@ Lumipat sa isa sa mga bersyong ito ng Java para sa instance na ito:</translation
     </message>
     <message>
         <source>Move Up</source>
-        <translation>Iakyat</translation>
+        <translation>Itaas</translation>
     </message>
     <message>
         <source>Make the selected component apply sooner.</source>
@@ -60908,7 +60908,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>That link could not be reached. Check the address and your connection.</source>
-        <translation>Hindi mabuksan ang link na iyon. I-check ang address at ang koneksyon mo.</translation>
+        <translation>Hindi mabuksan ang link na iyon. Tingnan ang address at ang koneksyon mo.</translation>
     </message>
     <message>
         <source>link</source>
@@ -60983,7 +60983,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Minecraft did not accept your sign-in. Open Settings, Account, sign in again and try once more.</source>
-        <translation>Hindi tinanggap ng Minecraft ang pag-sign in mo. Buksan ang Mga Setting, Account, mag-sign in ulit, at subukan ulit.</translation>
+        <translation>Hindi tinanggap ng Minecraft ang pag-sign in mo. Buksan ang Mga Setting, Account, mag-sign in ulit at subukan ulit.</translation>
     </message>
     <message>
         <source>Minecraft asked for a pause between skin changes. Wait a minute and try again.</source>
@@ -61003,7 +61003,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Your Microsoft sign-in could not be renewed. Open Settings, Account, sign in again and try once more.</source>
-        <translation>Hindi na-renew ang pag-sign in mo sa Microsoft. Buksan ang Mga Setting, Account, mag-sign in ulit, at subukan ulit.</translation>
+        <translation>Hindi na-renew ang pag-sign in mo sa Microsoft. Buksan ang Mga Setting, Account, mag-sign in ulit at subukan ulit.</translation>
     </message>
     <message>
         <source>The sign-in check was cancelled.</source>
@@ -61027,7 +61027,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Minecraft&apos;s skin service could not be reached. Check your connection. Your skin was not changed.</source>
-        <translation>Hindi makakonekta sa skin service ng Minecraft. I-check ang koneksyon mo. Hindi nagbago ang skin mo.</translation>
+        <translation>Hindi makakonekta sa skin service ng Minecraft. Tingnan ang koneksyon mo. Hindi nagbago ang skin mo.</translation>
     </message>
     <message>
         <source>The skin change was cancelled.</source>
@@ -61039,7 +61039,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Minecraft&apos;s skin service did not answer. Check your connection and try again.</source>
-        <translation>Hindi sumagot ang skin service ng Minecraft. I-check ang koneksyon mo at subukan ulit.</translation>
+        <translation>Hindi sumagot ang skin service ng Minecraft. Tingnan ang koneksyon mo at subukan ulit.</translation>
     </message>
     <message>
         <source>Your skin was changed, but the cape was not.</source>
@@ -61102,7 +61102,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Copy a 64 by 64 PNG, a link to one, or a player name first.</source>
-        <translation>Kumopya muna ng 64 x 64 na PNG, ng link papunta rito, o ng pangalan ng player.</translation>
+        <translation>Kumopya muna ng 64 x 64 na PNG, ng link papunta rito o ng pangalan ng player.</translation>
     </message>
     <message>
         <source>Saved to your skins as %1</source>
@@ -61332,7 +61332,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Clear the history</source>
-        <translation>Burahin ang history</translation>
+        <translation>I-clear ang history</translation>
     </message>
     <message>
         <source>Filter skins</source>
@@ -61399,7 +61399,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>A picture, a link or a name</source>
-        <translation>Larawan, link, o pangalan</translation>
+        <translation>Larawan, link o pangalan</translation>
     </message>
     <message>
         <source>Skins saved by other launchers</source>
@@ -61431,7 +61431,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Clear the filter</source>
-        <translation>Alisin ang filter</translation>
+        <translation>I-clear ang filter</translation>
     </message>
     <message>
         <source>Save as a new skin</source>
@@ -61527,7 +61527,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Clear the skin history?</source>
-        <translation>Burahin ang history ng skin?</translation>
+        <translation>I-clear ang history ng skin?</translation>
     </message>
     <message numerus="yes">
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
@@ -61546,7 +61546,7 @@ Sigurado ka ba?</translation>
     </message>
     <message>
         <source>Skin PNG files, a link to one, or a player name</source>
-        <translation>Mga PNG file ng skin, link papunta rito, o pangalan ng player</translation>
+        <translation>Mga PNG file ng skin, link papunta rito o pangalan ng player</translation>
     </message>
 </context>
 <context>
@@ -62060,12 +62060,12 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Tool failed to start!</source>
-        <translation>Hindi nag-start ang tool.</translation>
+        <translation>Hindi nagsimula ang tool.</translation>
     </message>
     <message>
         <source>The tool could not be started.
 Error: %1</source>
-        <translation>Hindi ma-start ang tool.
+        <translation>Hindi masimulan ang tool.
 Error: %1</translation>
     </message>
     <message>
@@ -62290,11 +62290,11 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>Animals, monsters and items</source>
-        <translation>Mga hayop, halimaw, at item</translation>
+        <translation>Mga hayop, halimaw at item</translation>
     </message>
     <message>
         <source>Beds, bells and portals</source>
-        <translation>Mga bed, bell, at portal</translation>
+        <translation>Mga bed, bell at portal</translation>
     </message>
     <message>
         <source>Players</source>
@@ -62635,11 +62635,11 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>Portal found nothing from there in the blocks, chests and creatures of your world. Biomes can&apos;t be told in a world this old.</source>
-        <translation>Walang nakita ang Portal na galing doon sa mga block, chest, at mob ng world mo. Hindi matukoy ang mga biome sa ganito kalumang world.</translation>
+        <translation>Walang nakita ang Portal na galing doon sa mga block, chest at mob ng world mo. Hindi matukoy ang mga biome sa ganito kalumang world.</translation>
     </message>
     <message>
         <source>Portal found nothing from there in the blocks, chests, creatures and places of your world. What a mod keeps in files of its own, like a map&apos;s markers, it did not look at.</source>
-        <translation>Walang nakita ang Portal na galing doon sa mga block, chest, mob, at lugar ng world mo. Hindi nito tiningnan ang mga itinatago ng mod sa sarili nitong mga file, gaya ng mga marker sa mapa.</translation>
+        <translation>Walang nakita ang Portal na galing doon sa mga block, chest, mob at lugar ng world mo. Hindi nito tiningnan ang mga sine-save ng mod sa sarili nitong mga file, gaya ng mga marker sa mapa.</translation>
     </message>
     <message>
         <source>The game did not finish saving</source>
@@ -62722,7 +62722,7 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>How machines, farms and other mods behave over time only shows when you play there.</source>
-        <translation>Makikita lang kung paano tatakbo sa katagalan ang mga makina, farm, at iba pang mod kapag naglaro ka na roon.</translation>
+        <translation>Makikita lang kung paano tatakbo sa katagalan ang mga makina, farm at iba pang mod kapag naglaro ka na roon.</translation>
     </message>
     <message>
         <source>Some of your world belongs to no mod Portal knows</source>
@@ -62784,11 +62784,11 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>It opens, and then the game stops</source>
-        <translation>Nabubuksan ito, tapos humihinto ang laro</translation>
+        <translation>Nabubuksan ito, tapos tumitigil ang laro</translation>
     </message>
     <message>
         <source>%1 stops before you are in the world</source>
-        <translation>Humihinto ang %1 bago ka makapasok sa world</translation>
+        <translation>Tumitigil ang %1 bago ka makapasok sa world</translation>
     </message>
     <message>
         <source>The game closed without saying why.</source>
@@ -62843,11 +62843,11 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>Only you can download it for this version, and your world has something from it. Get it, leave it in your downloads, and try again.</source>
-        <translation>Ikaw lang ang makakapag-download nito para sa bersyong ito, at may galing dito sa world mo. Kunin ito, iwan sa Downloads mo, at subukan ulit.</translation>
+        <translation>Ikaw lang ang makakapag-download nito para sa bersyong ito, at may galing dito sa world mo. Kunin ito, iwan sa Downloads mo at subukan ulit.</translation>
     </message>
     <message>
         <source>Only you can download them for this version, and your world has something from them. Get them, leave them in your downloads, and try again.</source>
-        <translation>Ikaw lang ang makakapag-download ng mga ito para sa bersyong ito, at may galing sa mga ito sa world mo. Kunin ang mga ito, iwan sa Downloads mo, at subukan ulit.</translation>
+        <translation>Ikaw lang ang makakapag-download ng mga ito para sa bersyong ito, at may galing sa mga ito sa world mo. Kunin ang mga ito, iwan sa Downloads mo at subukan ulit.</translation>
     </message>
 </context>
 <context>
@@ -62897,7 +62897,7 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>Sign in first. Minecraft only starts for someone who has it.</source>
-        <translation>Mag-sign in muna. Nag-i-start lang ang Minecraft para sa mga mayroon nito.</translation>
+        <translation>Mag-sign in muna. Nagbubukas lang ang Minecraft para sa mga mayroon nito.</translation>
     </message>
     <message>
         <source>The world is open. Close it first.</source>
@@ -62933,7 +62933,7 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>The details of %1 could not be fetched. Check the connection.</source>
-        <translation>Hindi makuha ang detalye ng %1. I-check ang koneksyon.</translation>
+        <translation>Hindi makuha ang detalye ng %1. Tingnan ang koneksyon.</translation>
     </message>
     <message>
         <source>The instance is gone.</source>
@@ -62949,7 +62949,7 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>The game could not be started.</source>
-        <translation>Hindi ma-start ang laro.</translation>
+        <translation>Hindi masimulan ang laro.</translation>
     </message>
     <message>
         <source>%1 could not be tried</source>
@@ -63053,7 +63053,7 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>Portal copies the world and your mods, opens the copy in the new version for half a minute and shows what still works. Your own world isn&apos;t changed.</source>
-        <translation>Kinokopya ng Portal ang world at ang mga mod mo, binubuksan ang kopya sa bagong bersyon nang kalahating minuto, at ipinapakita kung ano ang gumagana pa. Hindi ginagalaw ang mismong world mo.</translation>
+        <translation>Kinokopya ng Portal ang world at ang mga mod mo, binubuksan ang kopya sa bagong bersyon nang kalahating minuto at ipinapakita kung ano ang gumagana pa. Hindi ginagalaw ang mismong world mo.</translation>
     </message>
     <message>
         <source>This is a copy. You can close this and keep using Portal. You&apos;ll get a notification when it&apos;s done.</source>
@@ -63089,7 +63089,7 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>The versions of the pack could not be fetched. Check the connection.</source>
-        <translation>Hindi makuha ang mga bersyon ng pack. I-check ang koneksyon.</translation>
+        <translation>Hindi makuha ang mga bersyon ng pack. Tingnan ang koneksyon.</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -63356,7 +63356,7 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>%1&apos;s PC disconnected while playing</source>
-        <translation>Nadiskonekta ang PC ni %1 habang naglalaro</translation>
+        <translation>Na-disconnect ang PC ni %1 habang naglalaro</translation>
     </message>
     <message>
         <source>Open on your other PC</source>
@@ -63488,7 +63488,7 @@ Gusto mo bang magpatuloy?</translation>
     </message>
     <message>
         <source>Connect Google Drive</source>
-        <translation>Ikonekta ang Google Drive</translation>
+        <translation>I-connect ang Google Drive</translation>
     </message>
     <message>
         <source>Choose an instance</source>
@@ -63635,11 +63635,11 @@ I-set up ang account mo ayon sa %1.</translation>
     </message>
     <message>
         <source>This Microsoft account requires proof of age to play. Please login to %1 to provide proof of age.</source>
-        <translation>Kailangan ng patunay ng edad ang Microsoft account na ito para makapaglaro. Mag-login sa %1 para magbigay ng patunay.</translation>
+        <translation>Kailangan ng patunay ng edad ang Microsoft account na ito para makapaglaro. Mag-sign in sa %1 para magbigay ng patunay.</translation>
     </message>
     <message>
         <source>This Microsoft account has reached its limit for playtime. This Microsoft account has been blocked from logging in.</source>
-        <translation>Naabot na ng Microsoft account na ito ang limit nito sa oras ng paglalaro. Na-block ito sa pag-login.</translation>
+        <translation>Naabot na ng Microsoft account na ito ang limit nito sa oras ng paglalaro. Na-block ito sa pag-sign in.</translation>
     </message>
     <message>
         <source>This Microsoft account was banned by Xbox for violating one or more Community Standards for Xbox and is unable to be used.</source>
@@ -63647,11 +63647,11 @@ I-set up ang account mo ayon sa %1.</translation>
     </message>
     <message>
         <source>This Microsoft account is currently restricted and your guardian has not given you permission to play online. Login to %1 and have your guardian change your permissions.</source>
-        <translation>May restriction ngayon ang Microsoft account na ito at hindi ka pa pinapayagan ng guardian mo na maglaro online. Mag-login sa %1 at ipabago sa guardian mo ang mga permission mo.</translation>
+        <translation>May restriction ngayon ang Microsoft account na ito at hindi ka pa pinapayagan ng guardian mo na maglaro online. Mag-sign in sa %1 at ipabago sa guardian mo ang mga permission mo.</translation>
     </message>
     <message>
         <source>This Microsoft account has not accepted Xbox&apos;s Terms of Service. Please login and accept them.</source>
-        <translation>Hindi pa tinatanggap ng Microsoft account na ito ang Terms of Service ng Xbox. Mag-login at tanggapin ang mga iyon.</translation>
+        <translation>Hindi pa tinatanggap ng Microsoft account na ito ang Terms of Service ng Xbox. Mag-sign in at tanggapin ang mga iyon.</translation>
     </message>
     <message>
         <source>XSTS authentication ended with unrecognized error(s):
@@ -63666,7 +63666,7 @@ I-set up ang account mo ayon sa %1.</translation>
     <name>XboxUserStep</name>
     <message>
         <source>Logging in as an Xbox user.</source>
-        <translation>Nagla-login bilang Xbox user.</translation>
+        <translation>Nagsa-sign in bilang Xbox user.</translation>
     </message>
     <message>
         <source>Xbox user authentication failed: %1</source>
