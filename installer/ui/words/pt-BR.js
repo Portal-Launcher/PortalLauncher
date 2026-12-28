@@ -25,7 +25,7 @@
   welcomeLead: "O Portal é um launcher gratuito para Minecraft: Java Edition e se mantém atualizado sozinho.",
   welcomeMeta: (size) => (size ? `${size} · sua pasta de usuário · sem precisar de administrador` : "Sua pasta de usuário · sem precisar de administrador"),
   install: "Instalar o Portal",
-  welcomeStats: "Com uma conta do Portal, o launcher guarda estatísticas de jogo para mostrar o seu ano. Você pode desligá-las em Opções.",
+  welcomeStats: "Com uma conta do Portal, o launcher guarda estatísticas de jogo para mostrar como foi seu ano. Você pode desligá-las em Opções.",
   whatsSent: "O que é enviado",
 
   // options
@@ -38,7 +38,7 @@
   folderFree: (free, need) => (need ? `${free} livres · o Portal ocupa ${need}` : `${free} livres`),
   folderChecking: "Verificando o espaço disponível",
   autoUpdate: "Atualizar automaticamente",
-  autoUpdateOn: "As novas versões entram sozinhas quando você fecha o Portal.",
+  autoUpdateOn: "Novas versões se instalam sozinhas quando você fecha o Portal.",
   autoUpdatePinned: (v) => `Pausado enquanto você ficar na ${v}.`,
   shortcuts: "Atalhos",
   desktop: "Área de trabalho",
@@ -47,7 +47,7 @@
   startMenu: "Menu Iniciar",
   launchAfter: "Abrir o Portal ao terminar",
   statistics: "Estatísticas de jogo",
-  statisticsOn: "Guardadas com a sua conta do Portal: quando e o que você joga, nunca chat, sementes ou nomes de mundos.",
+  statisticsOn: "Guardadas com a sua conta do Portal: quando e o que você joga, nunca o chat, as sementes ou os nomes dos mundos.",
   statisticsOff: "Desligadas desde o início. Você pode ligá-las depois em Configurações.",
 
   // versions
@@ -85,7 +85,7 @@
   },
   phase: {
     resolving: "Preparando",
-    scanning: "Vendo o que já está aqui",
+    scanning: "Vendo o que já está instalado",
     scanningRepair: "Verificando cada arquivo",
     downloading: "Baixando",
     verifying: "Verificando os arquivos",
@@ -96,13 +96,13 @@
   ofBytes: (a, b) => `${a} de ${b}`,
   ofFiles: (a, b) => `${N(a)} de ${N(b)} ${P(b, { one: "arquivo", other: "arquivos" })}`,
   filesLeft: (n) => P(n, { one: `Falta ${N(n)} arquivo`, other: `Faltam ${N(n)} arquivos` }),
-  filesLeftWord: (n, total) => `de ${N(total)} ${P(total, { one: "arquivo restante", other: "arquivos restantes" })}`,
+  filesLeftWord: (n, total) => `${P(n, { one: "restante", other: "restantes" })} de ${N(total)} ${P(total, { one: "arquivo", other: "arquivos" })}`,
   // the quiet line under the work, until there's something to say
   untouched: {
-    install: "Seus outros arquivos e apps não são tocados.",
-    update: "Seus mundos, instâncias e contas não são tocados.",
-    version: "Seus mundos, instâncias e contas não são tocados.",
-    repair: "Seus mundos, instâncias e contas não são tocados.",
+    install: "Nada muda nos seus outros arquivos e apps.",
+    update: "Nada muda nos seus mundos, instâncias e contas.",
+    version: "Nada muda nos seus mundos, instâncias e contas.",
+    repair: "Nada muda nos seus mundos, instâncias e contas.",
     uninstall: "Seus mundos e instâncias ficam na sua pasta de dados.",
   },
   leftPct: (n) => `Faltam ${n}%`,
@@ -146,18 +146,18 @@
   done: {
     install: { title: "Pronto.", body: (v, o) => `O Portal está instalado${o.where}. ${o.auto ? "Ele se mantém atualizado sozinho." : "Ele avisa quando sai uma versão nova."}` },
     update: { title: "Atualizado.", body: (v, o) => (o.changed ? `${o.changed[0].toUpperCase()}${o.changed.slice(1)}.` : `O Portal está na ${v}.`) },
-    version: { title: "Alterado.", body: (v, o) => (o.pinned ? `O Portal está na ${v} e fica nela até você escolher a mais recente de novo.` : `O Portal está na ${v}, a mais recente.`) },
+    version: { title: "Pronto.", body: (v, o) => (o.pinned ? `O Portal está na ${v} e fica nela até você escolher a mais recente de novo.` : `O Portal está na ${v}, a mais recente.`) },
     repair: {
       title: "Reparado.",
       body: (v, o) =>
         `Todos os ${N(o.files)} arquivos verificados e ${N(o.fixed)} ${P(o.fixed, { one: "arquivo danificado substituído", other: "arquivos danificados substituídos" })}.`,
     },
     repairClean: { title: "Tudo certo.", body: (v, o) => `Todos os ${N(o.files)} arquivos verificados. Nada precisou de reparo.` },
-    uninstall: { title: "Removido.", body: () => "O Portal saiu deste PC. Seus mundos e instâncias continuam na sua pasta de dados, se você voltar." },
+    uninstall: { title: "Removido.", body: () => "O Portal não está mais neste PC. Seus mundos e instâncias continuam na sua pasta de dados, caso você volte." },
   },
   whereBoth: " com atalhos na área de trabalho e no menu Iniciar",
   whereDesktop: " com um atalho na área de trabalho",
-  whereStart: " e no menu Iniciar",
+  whereStart: " com um atalho no menu Iniciar",
   doneEyebrow: (v, verb, secs) => `Portal ${v} · ${verb} em ${secs}`,
   doneVerb: { install: "instalado", update: "atualizado", version: "alterado", repair: "reparado", repairClean: "verificado", uninstall: "removido" },
   newerAbove: (n) => `${N(n)} ${P(n, { one: "mais recente", other: "mais recentes" })}`,
@@ -177,14 +177,14 @@
   updateLeadWait: "Vendo o que mudou.",
   whatsNew: "Novidades",
   allNotes: "Todas as notas",
-  moreNotes: (n) => `+${N(n)} outras`,
+  moreNotes: (n) => `mais ${N(n)}`,
   update: "Atualizar",
-  runningNote: "O Portal está aberto. A atualização é baixada agora e entra quando você fechar o Portal.",
+  runningNote: "O Portal está aberto. A atualização é baixada agora e instalada quando você fechar o Portal.",
 
   // up to date
   currentEyebrow: (v) => `Portal ${v}`,
   currentTitle: "Tudo\natualizado.",
-  currentLead: (auto) => `Você tem o Portal mais recente. ${auto ? "As novas versões entram sozinhas." : "O Portal avisa quando sair uma nova."}`,
+  currentLead: (auto) => `Você tem o Portal mais recente. ${auto ? "As novas versões se instalam sozinhas." : "O Portal avisa quando sair uma nova."}`,
   checking: "Verificando atualizações",
 
   // modify
@@ -195,14 +195,14 @@
     update: (v, size) => ({ title: `Atualizar para a ${v}`, sub: size ? `Só o que mudou: ${size}.` : "Só o que mudou." }),
     version: { title: "Mudar de versão", sub: "Mais nova ou mais antiga. Só o que é diferente é baixado." },
     repair: { title: "Reparar", sub: "Verifica cada arquivo e substitui os danificados." },
-    remove: { title: "Remover", sub: "Tira o Portal deste PC. Seus mundos ficam." },
+    remove: { title: "Remover", sub: "Tira o Portal deste PC. Seus mundos continuam." },
   },
 
   // uninstall
   removeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
   removeTitle: "Remover o Portal?",
   removeLead: (v) => `Isso tira o Portal ${v} deste PC, com os atalhos e a entrada em Configurações.`,
-  removeKeep: { head: "Seus mundos, instâncias e configurações ficam", body: "Eles estão na sua pasta de dados, prontos se você voltar." },
+  removeKeep: { head: "Seus mundos, instâncias e configurações ficam", body: "Tudo continua na sua pasta de dados, caso você volte." },
   keepPortal: "Manter o Portal",
   holdRemove: "Segure para remover",
   holdHelp: "Pressione e segure por um segundo para remover o Portal.",
@@ -228,16 +228,16 @@
   running: {
     eyebrow: "O Portal está aberto",
     title: "Feche o Portal",
-    leadUpdate: "Tudo foi baixado e verificado. A atualização entra assim que o Portal fechar, ou na próxima vez que você abrir isto.",
+    leadUpdate: "Tudo foi baixado e verificado. A atualização é instalada assim que o Portal fechar, ou na próxima vez que você abrir este instalador.",
     leadRemove: "A remoção continua assim que o Portal fechar.",
     lead: "Isso continua assim que o Portal fechar.",
-    waiting: "Esperando o Portal fechar",
+    waiting: "Aguardando o Portal fechar",
     closed: "O Portal fechou. Continuando.",
   },
   failed: {
     title: "Não deu certo",
     still: (v) => (v ? `Nada mudou neste PC. O Portal ${v} continua funcionando.` : "Nada mudou neste PC."),
-    checksum: "Um arquivo continuou chegando danificado, então não foi usado.",
+    checksum: "Um arquivo chegou danificado várias vezes, então não foi usado.",
     server: "Não foi possível acessar a lista de versões no GitHub nem no portallauncher.com.",
     folder: "O Portal não conseguiu gravar nessa pasta.",
   },
@@ -264,8 +264,8 @@
       title: "O Portal não abriu",
       stuck: (d) => `Ele parou de responder${while_(d)}.`,
       crashed: (d) => `Ele fechou${while_(d)}.`,
-      starting: (d) => `Um minuto depois, ainda estava ${stages[d] ? stages[d][1] : "iniciando"}.`,
-      after: "A instalação em si está bem. O modo de segurança inicia o Portal só com o necessário.",
+      starting: (d) => `Um minuto depois, ele ainda estava ${stages[d] ? stages[d][1] : "iniciando"}.`,
+      after: "A instalação em si deu certo. O modo de segurança inicia o Portal só com o necessário.",
       safe: "Abrir no modo de segurança",
       help: "Buscar ajuda",
       details: "Detalhes",

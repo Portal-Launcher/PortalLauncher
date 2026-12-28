@@ -2293,6 +2293,16 @@ foreach(index RANGE ${PORTAL_LANGUAGE_LAST})
         if(EXISTS "${PORTAL_QT_TRANSLATIONS}/${module}_${code}.qm")
             string(APPEND PORTAL_I18N_QRC "        <file alias=\"qt/${module}_${code}.qm\">${PORTAL_QT_TRANSLATIONS}/${module}_${code}.qm</file>\n")
             math(EXPR PORTAL_QT_QM_COUNT "${PORTAL_QT_QM_COUNT} + 1")
+        elseif(EXISTS "${PORTAL_I18N_DIR}/qt/${module}_${code}.ts")
+            # Qt does not speak this language: the words of it players meet come from i18n/qt instead.
+            set(qm "${PORTAL_QM_DIR}/qt/${module}_${code}.qm")
+            add_custom_command(OUTPUT "${qm}"
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${PORTAL_QM_DIR}/qt"
+                COMMAND Qt6::lrelease -silent "${PORTAL_I18N_DIR}/qt/${module}_${code}.ts" -qm "${qm}"
+                DEPENDS "${PORTAL_I18N_DIR}/qt/${module}_${code}.ts" Qt6::lrelease
+                COMMENT "Compiling Qt's own words in ${code}"
+                VERBATIM)
+            string(APPEND PORTAL_I18N_QRC "        <file alias=\"qt/${module}_${code}.qm\">${qm}</file>\n")
         endif()
     endforeach()
 endforeach()

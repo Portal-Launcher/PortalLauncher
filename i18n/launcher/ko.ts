@@ -9,7 +9,7 @@
     </message>
     <message>
         <source>Paste Service &amp;Type</source>
-        <translation>Pastebin 서비스 종류(&amp;T)</translation>
+        <translation>로그 공유 서비스 종류(&amp;T)</translation>
     </message>
     <message>
         <source>Base &amp;URL</source>
@@ -21,7 +21,7 @@
     </message>
     <message>
         <source>Note: you probably want to change or clear the Base URL after changing the paste service type.</source>
-        <translation>참고: Pastebin 서비스 종류를 바꾼 뒤에는 기본 URL도 바꾸거나 지워야 할 수 있어요.</translation>
+        <translation>참고: 로그 공유 서비스 종류를 바꾼 뒤에는 기본 URL도 바꾸거나 지워야 할 수 있어요.</translation>
     </message>
     <message>
         <source>Meta&amp;data Server</source>
@@ -93,7 +93,7 @@
     </message>
     <message>
         <source>Enable fallback to Modrinth for blocked mods</source>
-        <translation>차단된 모드를 Modrinth로 대체하도록 허용</translation>
+        <translation>차단된 모드는 Modrinth에서 대신 받기</translation>
     </message>
     <message>
         <source>&amp;Technic</source>
@@ -116,11 +116,11 @@
     </message>
     <message>
         <source>Failed to get local metadata index for &apos;%1&apos; v%2</source>
-        <translation>다음 로컬 메타데이터 인덱스를 가져오지 못함: &apos;%1&apos; v%2</translation>
+        <translation>&apos;%1&apos; v%2의 로컬 메타데이터 인덱스를 가져오지 못했어요</translation>
     </message>
     <message>
         <source>Deleting existing files...</source>
-        <translation>기존 파일을 삭제하는 중...</translation>
+        <translation>기존 파일을 삭제하는 중…</translation>
     </message>
     <message>
         <source>Unknown mod type: %1</source>
@@ -136,7 +136,7 @@
     </message>
     <message>
         <source>No loader version set for modpack!</source>
-        <translation>모드 팩의 로더 버전이 정해지지 않았어요</translation>
+        <translation>모드팩에 로더 버전이 정해져 있지 않아요.</translation>
     </message>
     <message>
         <source>Unknown or unsupported download type: %1</source>
@@ -144,27 +144,27 @@
     </message>
     <message>
         <source>Downloading configs...</source>
-        <translation>설정을 다운로드하는 중...</translation>
+        <translation>설정 파일을 다운로드하는 중…</translation>
     </message>
     <message>
         <source>Config download</source>
-        <translation>설정 다운로드</translation>
+        <translation>설정 파일 다운로드</translation>
     </message>
     <message>
         <source>Extracting configs...</source>
-        <translation>설정 내보내는 중...</translation>
+        <translation>설정 파일 압축을 푸는 중…</translation>
     </message>
     <message>
         <source>Failed to extract configs: %1</source>
-        <translation>설정 파일을 풀지 못했어요: %1</translation>
+        <translation>설정 파일 압축을 풀지 못했어요: %1</translation>
     </message>
     <message>
         <source>Selecting optional mods...</source>
-        <translation>선택적 모드 선택 중...</translation>
+        <translation>선택 사항 모드를 고르는 중…</translation>
     </message>
     <message>
         <source>Downloading mods...</source>
-        <translation>모드를 다운로드하는 중...</translation>
+        <translation>모드를 다운로드하는 중…</translation>
     </message>
     <message>
         <source>Mod download</source>
@@ -176,7 +176,7 @@
     </message>
     <message>
         <source>Blocked path traversal in %1</source>
-        <translation>%1에서의 경로 탐색이 차단됨</translation>
+        <translation>%1에서 허용되지 않은 경로 접근을 차단했어요</translation>
     </message>
     <message>
         <source>Blocked mods found</source>
@@ -184,7 +184,7 @@
     </message>
     <message>
         <source>The following files are not available for download in third party launchers.&lt;br/&gt;You will need to manually download them and add them to the instance.</source>
-        <translation>다음 파일은 다른 런처에서 다운로드할 수 없어요.&lt;br/&gt;직접 다운로드해서 인스턴스에 추가해야 해요.</translation>
+        <translation>다음 파일은 서드파티 런처로 다운로드할 수 없어요.&lt;br/&gt;직접 다운로드해서 인스턴스에 추가해야 해요.</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -192,11 +192,11 @@
     </message>
     <message>
         <source>Failed to extract mods: %1</source>
-        <translation>모드를 추출하지 못했어요: %1</translation>
+        <translation>모드 압축을 풀지 못했어요: %1</translation>
     </message>
     <message>
         <source>Extracting mods...</source>
-        <translation>모드 추출 중...</translation>
+        <translation>모드 압축을 푸는 중…</translation>
     </message>
     <message>
         <source>Failed to copy %1 to %2. Check the launcher logs for details.</source>
@@ -204,23 +204,23 @@
     </message>
     <message>
         <source>Installing modpack</source>
-        <translation>모드 팩 설치 중</translation>
+        <translation>모드팩 설치 중</translation>
     </message>
     <message>
         <source>Failed to create libraries component</source>
-        <translation>라이브러리 구성 요소를 만들지 못함</translation>
+        <translation>라이브러리 구성 요소를 만들지 못했어요</translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>지원되지 않는 로더를 설치할 수 없음: %1</translation>
+        <translation>지원하지 않는 로더라서 설치할 수 없어요: %1</translation>
     </message>
     <message>
         <source>Failed to get local metadata index for %1</source>
-        <translation>다음 로컬 메타데이터 인덱스를 가져오지 못함: %1</translation>
+        <translation>%1의 로컬 메타데이터 인덱스를 가져오지 못했어요</translation>
     </message>
     <message>
         <source>Loading mod loader metadata...</source>
-        <translation>모드 로더 메타데이터 로딩 하는 중...</translation>
+        <translation>모드 로더 메타데이터를 불러오는 중…</translation>
     </message>
     <message>
         <source>Failed to find version for %1 loader: %2</source>
@@ -228,7 +228,7 @@
     </message>
     <message>
         <source>Failed to create pack component</source>
-        <translation>팩 구성 요소를 만들지 못함</translation>
+        <translation>팩 구성 요소를 만들지 못했어요</translation>
     </message>
 </context>
 <context>
@@ -298,7 +298,7 @@
     <name>AccountList</name>
     <message>
         <source>Your accounts are safe in it, and Portal keeps trying. Until it opens, a new sign-in lasts only while Portal is open. Another program may be using it, or your PC does not let Portal read it.</source>
-        <translation>계정은 이 파일에 안전하게 있고, Portal이 계속 열어 볼게요. 열릴 때까지 새 로그인은 Portal이 켜져 있는 동안만 유지돼요. 다른 프로그램이 쓰고 있거나, PC에서 Portal이 읽지 못하게 막고 있을 수 있어요.</translation>
+        <translation>계정은 이 파일에 안전하게 보관돼 있고, Portal이 계속 다시 열어 볼게요. 파일이 열릴 때까지는 새로 로그인해도 Portal이 켜져 있는 동안만 유지돼요. 다른 프로그램이 파일을 쓰고 있거나, PC에서 Portal이 파일을 읽지 못하게 막고 있을 수 있어요.</translation>
     </message>
     <message>
         <source>MSA</source>
@@ -317,7 +317,7 @@
     </message>
     <message>
         <source>Username</source>
-        <translation>아이디</translation>
+        <translation>사용자 이름</translation>
     </message>
     <message>
         <source>Type</source>
@@ -345,7 +345,7 @@
     </message>
     <message>
         <source>It couldn&apos;t be read, so you&apos;re signed out. Sign in again to continue.</source>
-        <translation>계정 정보를 읽을 수 없어서 로그아웃됐어요. 계속하려면 다시 로그인하세요.</translation>
+        <translation>계정 정보를 읽지 못해서 로그아웃됐어요. 계속하려면 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>Aborted</source>
@@ -430,7 +430,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>Do you really want to delete this account?</source>
-        <translation>이 계정을 정말 삭제할까요?</translation>
+        <translation>이 계정을 정말 제거할까요?</translation>
     </message>
     <message>
         <source>Accounts</source>
@@ -528,7 +528,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>Request sent to %1. If they do not use Portal yet, it waits for them.</source>
-        <translation>%1 님에게 요청을 보냈어요. 아직 Portal을 쓰지 않으면 쓰기 시작할 때까지 요청이 기다려요.</translation>
+        <translation>%1 님에게 요청을 보냈어요. 아직 Portal을 쓰지 않는다면, 쓰기 시작할 때 요청이 표시돼요.</translation>
     </message>
     <message>
         <source>Request sent to %1. They show up in your list once they accept.</source>
@@ -568,11 +568,11 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>Could not reach Portal. Try again in a moment.</source>
-        <translation>Portal에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>Portal에 연결하지 못했어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Could not reach Modrinth. Try again in a moment.</source>
-        <translation>Modrinth에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>Modrinth에 연결하지 못했어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Minecraft name</source>
@@ -603,7 +603,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>They get a request in Portal. If they do not use Portal yet, it waits for them under their Minecraft name.</source>
-        <translation>상대방은 Portal에서 요청을 받아요. 아직 Portal을 쓰지 않으면 요청은 Minecraft 이름으로 기다려요.</translation>
+        <translation>상대방은 Portal에서 요청을 받아요. 아직 Portal을 쓰지 않는다면, 그 Minecraft 이름으로 쓰기 시작할 때 요청이 표시돼요.</translation>
     </message>
     <message>
         <source>They get a friend request on Modrinth. It works whether they use Portal or the Modrinth App.</source>
@@ -681,7 +681,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>You get a copy. It stays the same if they change theirs later.</source>
-        <translation>사본을 받아요. 나중에 상대방이 스킨을 바꿔도 그대로 남아요.</translation>
+        <translation>스킨의 사본이 저장돼요. 나중에 상대방이 스킨을 바꿔도 그대로 남아요.</translation>
     </message>
     <message>
         <source>No player is called %1</source>
@@ -756,7 +756,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>Stay</source>
-        <translation>머무르기</translation>
+        <translation>닫지 않기</translation>
     </message>
     <message>
         <source>Close when it&apos;s done</source>
@@ -798,11 +798,11 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>dark</source>
-        <translation>어두운 테마</translation>
+        <translation>다크</translation>
     </message>
     <message>
         <source>light</source>
-        <translation>밝은 테마</translation>
+        <translation>라이트</translation>
     </message>
     <message>
         <source>Covers and artwork keep their own colors. The accent color is used for buttons and selections.</source>
@@ -865,7 +865,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>Cat Scaling</source>
-        <translation>카테고리 확장</translation>
+        <translation>고양이 크기 조절</translation>
     </message>
     <message>
         <source>Fit</source>
@@ -877,7 +877,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>Stretch</source>
-        <translation>확대</translation>
+        <translation>늘이기</translation>
     </message>
     <message>
         <source>Preview</source>
@@ -893,7 +893,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>[INFO] A harmless message...</source>
-        <translation>[INFO] 무해한 메시지...</translation>
+        <translation>[INFO] 무해한 메시지…</translation>
     </message>
     <message>
         <source>[WARN] A not so spooky warning.</source>
@@ -901,7 +901,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>[DEBUG] A secret debugging message...</source>
-        <translation>[DEBUG] 비밀스러운 디버그 메시지...</translation>
+        <translation>[DEBUG] 비밀스러운 디버그 메시지…</translation>
     </message>
     <message>
         <source>[FATAL] A terrifying fatal error!</source>
@@ -939,16 +939,16 @@ Check the launcher updater log at:
 for details on the last update attempt.
 
 To delete this lock and proceed select &quot;Ignore&quot; below.</source>
-        <translation>이 설치에 업데이트 잠금 파일이 있어요: %1
+        <translation>설치 폴더에 업데이트 잠금 파일이 있어요: %1
 
 타임스탬프: %2
 버전 %3에서 %4(으)로 업데이트 중
 대상 설치 경로: %5
 데이터 경로: %6
-업데이트 시도가 실패했을 가능성이 높아요. 계속하기 전에 설치가 정상적으로 작동하는지 확인해 주세요.
-런처 업데이터 로그 위치: 
+지난 업데이트가 실패했을 가능성이 높아요. 계속하기 전에 런처가 정상적으로 작동하는지 확인하세요.
+런처 업데이트 프로그램 로그 위치: 
 %7
-마지막 업데이트 시도의 자세한 내용은 이 로그에서 볼 수 있어요.
+마지막 업데이트의 자세한 내용은 이 로그에서 볼 수 있어요.
 
 이 잠금을 삭제하고 계속하려면 아래에서 &quot;무시&quot;를 선택하세요.</translation>
     </message>
@@ -963,12 +963,12 @@ Please ensure your installation is in working order before proceeding.
 Check the launcher updater log at: 
 %1
 for details on the last update attempt.</source>
-        <translation>업데이트 시도가 실패했어요
+        <translation>업데이트하지 못했어요
 
-계속하기 전에 설치가 정상적으로 작동하는지 확인해 주세요.
-런처 업데이터 로그 위치: 
+계속하기 전에 런처가 정상적으로 작동하는지 확인하세요.
+런처 업데이트 프로그램 로그 위치: 
 %1
-마지막 업데이트 시도의 자세한 내용은 이 로그에서 볼 수 있어요.</translation>
+마지막 업데이트의 자세한 내용은 이 로그에서 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Update Failed</source>
@@ -984,7 +984,7 @@ for details.</source>
         <translation>업데이트 완료
 
 이제 %1 버전을 실행하고 있어요.
-런처 업데이터 로그 위치: 
+런처 업데이트 프로그램 로그 위치: 
 %2
 자세한 내용은 이 로그에서 볼 수 있어요.</translation>
     </message>
@@ -1022,7 +1022,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>no launch of this instance is waiting</source>
-        <translation>대기 중인 이 인스턴스의 실행이 없어요</translation>
+        <translation>이 인스턴스는 실행 대기 중이 아니에요</translation>
     </message>
     <message>
         <source>The game did not start</source>
@@ -1086,7 +1086,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Open without it</source>
-        <translation>없이 열기</translation>
+        <translation>복사하지 않고 열기</translation>
     </message>
     <message>
         <source>Portal is updating itself. Play once that is done.</source>
@@ -1106,7 +1106,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>An open settings window for this instance could not save its changes.</source>
-        <translation>이 인스턴스의 열린 설정 창에서 변경 사항을 저장하지 못했어요.</translation>
+        <translation>열려 있는 이 인스턴스의 설정 창에서 변경 사항을 저장하지 못했어요.</translation>
     </message>
     <message>
         <source>%1 cannot read its settings right now.</source>
@@ -1134,7 +1134,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>It could not be read, so Portal started with new settings.</source>
-        <translation>읽을 수 없어서 Portal이 새 설정으로 시작했어요.</translation>
+        <translation>읽지 못해서 Portal이 새 설정으로 시작했어요.</translation>
     </message>
     <message>
         <source>Another %1 is using this folder.</source>
@@ -1193,7 +1193,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>AssetUpdateTask</name>
     <message>
         <source>Updating assets index...</source>
-        <translation>애셋 인덱스를 업데이트하는 중...</translation>
+        <translation>애셋 인덱스를 업데이트하는 중…</translation>
     </message>
     <message>
         <source>Asset index for %1</source>
@@ -1201,7 +1201,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Checking the sounds and languages...</source>
-        <translation>소리와 언어 파일을 확인하는 중...</translation>
+        <translation>소리와 언어 파일을 확인하는 중…</translation>
     </message>
     <message>
         <source>Failed to read the assets index!</source>
@@ -1217,18 +1217,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Getting the asset files from %1...</source>
-        <translation>%1에서 애셋 파일을 가져오는 중...</translation>
+        <translation>%1에서 애셋 파일을 가져오는 중…</translation>
     </message>
     <message>
         <source>Failed to download the assets index:
 %1</source>
-        <translation>애셋 인덱스를 다운로드하지 못함:
+        <translation>애셋 인덱스를 다운로드하지 못했어요:
 %1</translation>
     </message>
     <message>
         <source>Failed to download assets:
 %1</source>
-        <translation>애셋을 다운로드하지 못함:
+        <translation>애셋을 다운로드하지 못했어요:
 %1</translation>
     </message>
 </context>
@@ -1244,7 +1244,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Sort by Game Version</source>
-        <translation>게임 버전으로 정렬</translation>
+        <translation>게임 버전순 정렬</translation>
     </message>
 </context>
 <context>
@@ -1263,15 +1263,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Select Recommended</source>
-        <translation>권장 선택</translation>
+        <translation>권장 모드 선택</translation>
     </message>
     <message>
         <source>Clear All</source>
-        <translation>모두 지우기</translation>
+        <translation>모두 선택 해제</translation>
     </message>
     <message>
         <source>Select a share code</source>
-        <translation>공유할 코드 선택</translation>
+        <translation>공유 코드 선택</translation>
     </message>
     <message>
         <source>Share code:</source>
@@ -1297,11 +1297,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>AtlPage</name>
     <message>
         <source>Warning: This is still a work in progress. If you run into issues with the imported modpack, it may be a bug.</source>
-        <translation>경고: 아직 개발 중인 기능이에요. 가져온 모드 팩에 문제가 생기면 버그일 수 있어요.</translation>
+        <translation>경고: 아직 개발 중인 기능이에요. 가져온 모드팩에 문제가 생기면 버그일 수 있어요.</translation>
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>검색 및 필터...</translation>
+        <translation>검색 및 필터…</translation>
     </message>
     <message>
         <source>Version selected:</source>
@@ -1320,15 +1320,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Waiting...</source>
-        <translation>대기 중...</translation>
+        <translation>대기 중…</translation>
     </message>
     <message>
         <source>Preparing to log in...</source>
-        <translation>로그인 준비 중...</translation>
+        <translation>로그인 준비 중…</translation>
     </message>
     <message>
         <source>Authentication task succeeded.</source>
-        <translation>인증 작업 성공함.</translation>
+        <translation>인증을 마쳤어요.</translation>
     </message>
     <message>
         <source>Failed to contact the authentication server.</source>
@@ -1387,7 +1387,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Could not determine Java download type!</source>
-        <translation>Java 다운로드 유형을 알 수 없어요.</translation>
+        <translation>Java 다운로드 유형을 확인하지 못했어요.</translation>
     </message>
     <message>
         <source>Install Java</source>
@@ -1443,7 +1443,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>The fixed Java could not be put in place, so the game starts with the one that is here. Portal tries again next time.</source>
-        <translation>수정된 Java를 설치할 수 없어서 지금 있는 Java로 게임을 시작해요. 다음에 Portal이 다시 시도해요.</translation>
+        <translation>수정된 Java를 설치하지 못해서 지금 있는 Java로 게임을 시작해요. 다음에 Portal이 다시 시도해요.</translation>
     </message>
     <message>
         <source>The replacement failed: %1</source>
@@ -1463,7 +1463,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Unable to determine which build of Java %1 is installed. Updating to the latest one.</source>
-        <translation>설치된 Java %1의 빌드를 확인할 수 없어요. 최신 빌드로 업데이트하는 중이에요.</translation>
+        <translation>설치된 Java %1의 빌드를 확인하지 못했어요. 최신 빌드로 업데이트하는 중이에요.</translation>
     </message>
     <message>
         <source>Updating to the latest build of Java version %1</source>
@@ -1471,7 +1471,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Java could not be updated: %1. The game starts with the Java that is here.</source>
-        <translation>Java를 업데이트할 수 없어요: %1. 지금 있는 Java로 게임을 시작해요.</translation>
+        <translation>Java를 업데이트하지 못했어요: %1. 지금 있는 Java로 게임을 시작해요.</translation>
     </message>
 </context>
 <context>
@@ -1541,7 +1541,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Portal staff, always shown</source>
-        <translation>Portal 스태프, 항상 표시</translation>
+        <translation>Portal 운영진, 항상 표시</translation>
     </message>
     <message>
         <source>%1, place %2 of %3</source>
@@ -1589,7 +1589,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Show %1 on your profile</source>
-        <translation>프로필에 %1 보여 주기</translation>
+        <translation>프로필에 %1 표시</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -1663,7 +1663,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Watched Folders</source>
-        <translation>본 폴더</translation>
+        <translation>지켜보는 폴더</translation>
     </message>
     <message>
         <source>Add Download Folder</source>
@@ -1687,7 +1687,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>&lt;span style=&quot;color:red&quot;&gt; &amp;#x2718; Not Found &lt;/span&gt;</source>
-        <translation>&lt;span style=&quot;color:red&quot;&gt; &amp;#x2718;찾을 수 없음 &lt;/span&gt;</translation>
+        <translation>&lt;span style=&quot;color:red&quot;&gt; &amp;#x2718; 찾을 수 없음 &lt;/span&gt;</translation>
     </message>
     <message>
         <source>%1: &lt;a href=&apos;%2&apos;&gt;%2&lt;/a&gt; &lt;p&gt;Hash: %3 %4&lt;/p&gt; &lt;br/&gt;</source>
@@ -1838,7 +1838,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>For the best players of Scrolls, another game by Mojang.</source>
-        <translation>Mojang의 다른 게임 Scrolls의 최고 플레이어에게 줬어요.</translation>
+        <translation>Mojang의 다른 게임인 Scrolls에서 최고의 플레이어에게 줬어요.</translation>
     </message>
     <message>
         <source>For people whose maps are on Minecraft Realms.</source>
@@ -1862,7 +1862,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>For moving a Mojang account to a Microsoft account.</source>
-        <translation>Mojang 계정을 Microsoft 계정으로 옮기면 받았어요.</translation>
+        <translation>Mojang 계정을 Microsoft 계정으로 옮기면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For owning both Java and Bedrock Edition before June 2022.</source>
@@ -1870,23 +1870,23 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>For voting in the 2023 Mob Vote.</source>
-        <translation>2023년 몹 투표에 참여하면 받았어요.</translation>
+        <translation>2023년 몹 투표에 참여하면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>Free in 2024, for Minecraft&apos;s 15th anniversary.</source>
-        <translation>2024년 Minecraft 15주년 기념으로 무료로 줬어요.</translation>
+        <translation>2024년 Minecraft 15주년 기념으로 무료로 나눠 줬어요.</translation>
     </message>
     <message>
         <source>For watching Minecraft on Twitch in 2024.</source>
-        <translation>2024년 Twitch에서 Minecraft 방송을 보면 받았어요.</translation>
+        <translation>2024년 Twitch에서 Minecraft 방송을 보면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For watching Minecraft on TikTok in 2024.</source>
-        <translation>2024년 TikTok에서 Minecraft 방송을 보면 받았어요.</translation>
+        <translation>2024년 TikTok에서 Minecraft 방송을 보면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For finishing the challenges at the MCC 15th anniversary party in 2024.</source>
-        <translation>2024년 MCC 15주년 파티의 도전 과제를 완료하면 받았어요.</translation>
+        <translation>2024년 MCC 15주년 파티의 도전 과제를 완료하면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For visiting Minecraft Experience: Villager Rescue.</source>
@@ -1894,19 +1894,19 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>For a challenge in the Eerie Mojang Office Party event.</source>
-        <translation>Eerie Mojang Office Party 이벤트의 도전 과제를 완료하면 받았어요.</translation>
+        <translation>Eerie Mojang Office Party 이벤트의 도전 과제를 완료하면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For watching Minecraft on Twitch in 2025, for A Minecraft Movie.</source>
-        <translation>2025년 A Minecraft Movie 기념으로 Twitch에서 Minecraft 방송을 보면 받았어요.</translation>
+        <translation>2025년 &apos;마인크래프트 무비&apos; 개봉 기념으로 Twitch에서 Minecraft 방송을 보면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For watching Minecraft on TikTok in 2025, for A Minecraft Movie.</source>
-        <translation>2025년 A Minecraft Movie 기념으로 TikTok에서 Minecraft 방송을 보면 받았어요.</translation>
+        <translation>2025년 &apos;마인크래프트 무비&apos; 개봉 기념으로 TikTok에서 Minecraft 방송을 보면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For finishing the challenges in the A Minecraft Movie event in 2025.</source>
-        <translation>2025년 A Minecraft Movie 이벤트의 도전 과제를 완료하면 받았어요.</translation>
+        <translation>2025년 &apos;마인크래프트 무비&apos; 이벤트의 도전 과제를 완료하면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For playing Bedrock Edition with a Microsoft account.</source>
@@ -1922,11 +1922,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>From the Copper Age promotions in 2025.</source>
-        <translation>2025년 Copper Age 프로모션에서 받았어요.</translation>
+        <translation>2025년 Copper Age 프로모션에서 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For the Spear Mayhem challenge in 2025.</source>
-        <translation>2025년 Spear Mayhem 도전 과제로 받았어요.</translation>
+        <translation>2025년 Spear Mayhem 도전 과제를 완료하면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For visiting Minecraft Experience: Moonlight Trail.</source>
@@ -1934,31 +1934,31 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>For a quest at TwitchCon Rotterdam in 2026.</source>
-        <translation>2026년 TwitchCon 로테르담의 퀘스트로 받았어요.</translation>
+        <translation>2026년 TwitchCon 로테르담에서 퀘스트를 완료하면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For watching Minecraft on Twitch or TikTok in 2026.</source>
-        <translation>2026년 Twitch나 TikTok에서 Minecraft 방송을 보면 받았어요.</translation>
+        <translation>2026년 Twitch나 TikTok에서 Minecraft 방송을 보면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For pre-ordering Minecraft Dungeons II.</source>
-        <translation>Minecraft Dungeons II를 예약 구매하면 받았어요.</translation>
+        <translation>Minecraft Dungeons II를 예약 구매하면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For playing both Minecraft Dungeons games.</source>
-        <translation>두 Minecraft Dungeons 게임을 모두 플레이하면 받아요.</translation>
+        <translation>Minecraft Dungeons 1편과 2편을 모두 플레이하면 받아요.</translation>
     </message>
     <message>
         <source>For watching the launch of Minecraft Dungeons II in 2026.</source>
-        <translation>2026년 Minecraft Dungeons II 출시 방송을 보면 받았어요.</translation>
+        <translation>2026년 Minecraft Dungeons II 출시 방송을 보면 받을 수 있었어요.</translation>
     </message>
     <message>
         <source>For a code in Minecraft Dungeons II in December 2026.</source>
-        <translation>2026년 12월 Minecraft Dungeons II에서 코드로 받았어요.</translation>
+        <translation>2026년 12월 Minecraft Dungeons II에서 코드로 받는 망토예요.</translation>
     </message>
     <message>
         <source>From the Snowball Showdown event in December 2026.</source>
-        <translation>2026년 12월 Snowball Showdown 이벤트에서 받았어요.</translation>
+        <translation>2026년 12월 Snowball Showdown 이벤트 망토예요.</translation>
     </message>
     <message>
         <source>Unknown cape</source>
@@ -1973,7 +1973,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Portal does not know yet what %1 is made of. It will after its next start.</source>
-        <translation>%1에 무엇이 들어 있는지 Portal이 아직 몰라요. 다음에 한 번 시작하고 나면 알 수 있어요.</translation>
+        <translation>%1에 무엇이 들어 있는지 Portal이 아직 몰라요. 다음에 한 번 실행하면 알 수 있어요.</translation>
     </message>
     <message>
         <source>Sounds and languages of Minecraft %1</source>
@@ -1981,7 +1981,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Portal tidied up</source>
-        <translation>Portal이 정리했어요</translation>
+        <translation>Portal이 파일을 정리했어요</translation>
     </message>
     <message>
         <source>%1 of game files that no instance had used for two weeks are gone. They come back when something needs them.</source>
@@ -2000,11 +2000,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Java checker library could not be found. Please check your installation.</source>
-        <translation>Java 검사기 라이브러리를 찾을 수 없어요. 설치 상태를 확인하세요.</translation>
+        <translation>Java 검사기 라이브러리를 찾지 못했어요. 설치 상태를 확인하세요.</translation>
     </message>
     <message>
         <source>Could not start java!</source>
-        <translation>Java를 시작할 수 없어요.</translation>
+        <translation>Java를 시작하지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -2019,7 +2019,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Same version and %1</source>
-        <translation>같은 버전과 %1</translation>
+        <translation>버전과 로더(%1)가 같음</translation>
     </message>
     <message>
         <source>Same version, no mod loader</source>
@@ -2035,15 +2035,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Which instance joins %1?</source>
-        <translation>어떤 인스턴스로 %1 님에게 참가할까요?</translation>
+        <translation>어떤 인스턴스로 %1 님의 게임에 참가할까요?</translation>
     </message>
     <message>
         <source>Nothing here can join %1 yet</source>
-        <translation>아직 %1 님에게 참가할 수 있는 인스턴스가 없어요</translation>
+        <translation>아직 %1 님의 게임에 참가할 수 있는 인스턴스가 없어요</translation>
     </message>
     <message>
         <source>%1 is playing %2. The game has to be the same on both sides, mods included.</source>
-        <translation>%1 님이 %2을(를) 플레이하고 있어요. 모드까지 양쪽 게임이 같아야 해요.</translation>
+        <translation>%1 님이 %2을(를) 플레이하고 있어요. 양쪽 게임이 모드까지 같아야 해요.</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
@@ -2106,7 +2106,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Allow invalid usernames</source>
-        <translation>유효하지 않은 사용자 이름 허용</translation>
+        <translation>올바르지 않은 사용자 이름 허용</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2121,7 +2121,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>ChooseProviderDialog</name>
     <message>
         <source>Choose a mod provider</source>
-        <translation>모드 공급자 선택</translation>
+        <translation>모드 제공처 선택</translation>
     </message>
     <message>
         <source>Skip this mod</source>
@@ -2141,7 +2141,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Try to automatically use other providers if the chosen one fails</source>
-        <translation>선택한 공급자가 실패했을 때 다른 공급자 사용</translation>
+        <translation>선택한 제공처가 실패하면 자동으로 다른 제공처 사용</translation>
     </message>
 </context>
 <context>
@@ -2163,7 +2163,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Browse modpacks</source>
-        <translation>모드 팩 둘러보기</translation>
+        <translation>모드팩 둘러보기</translation>
     </message>
     <message>
         <source>Modrinth and CurseForge</source>
@@ -2243,7 +2243,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
-        <translation>친구의 공유 팩 참가</translation>
+        <translation>친구의 공유 팩에 참가</translation>
     </message>
     <message>
         <source>Paste the invite link they sent</source>
@@ -2279,7 +2279,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Show or hide the sidebar</source>
-        <translation>사이드바 표시/숨기기</translation>
+        <translation>사이드바 보이기 또는 숨기기</translation>
     </message>
     <message>
         <source>Go back</source>
@@ -2371,7 +2371,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Run first-time setup again</source>
-        <translation>처음 설정 다시 실행</translation>
+        <translation>초기 설정 다시 실행</translation>
     </message>
     <message>
         <source>Sign in, import instances, appearance</source>
@@ -2599,7 +2599,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>No longer listed, in Favorites</source>
@@ -2623,7 +2623,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Stop %1</source>
-        <translation>%1 중지</translation>
+        <translation>%1 종료</translation>
     </message>
     <message>
         <source>Playing now</source>
@@ -2635,7 +2635,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Stop</source>
-        <translation>중지</translation>
+        <translation>종료</translation>
     </message>
     <message>
         <source>Actions</source>
@@ -2675,7 +2675,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Find modpacks called &quot;%1&quot;</source>
-        <translation>&quot;%1&quot; 모드 팩 찾기</translation>
+        <translation>&quot;%1&quot; 모드팩 찾기</translation>
     </message>
     <message>
         <source>Search or run a command</source>
@@ -2762,27 +2762,27 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Blocks mined</source>
-        <translation>캔 블록</translation>
+        <translation>채굴한 블록</translation>
     </message>
     <message>
         <source>You mined %1.</source>
-        <translation>내가 캔 블록이 %1.</translation>
+        <translation>내가 채굴한 블록이 %1.</translation>
     </message>
     <message>
         <source>%1 mined %2.</source>
-        <translation>%1 님이 캔 블록이 %2.</translation>
+        <translation>%1 님이 채굴한 블록이 %2.</translation>
     </message>
     <message>
         <source>Blocks placed</source>
-        <translation>놓은 블록</translation>
+        <translation>설치한 블록</translation>
     </message>
     <message>
         <source>You placed %1.</source>
-        <translation>내가 놓은 블록이 %1.</translation>
+        <translation>내가 설치한 블록이 %1.</translation>
     </message>
     <message>
         <source>%1 placed %2.</source>
-        <translation>%1 님이 놓은 블록이 %2.</translation>
+        <translation>%1 님이 설치한 블록이 %2.</translation>
     </message>
     <message>
         <source>You made %1.</source>
@@ -2802,15 +2802,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Nights slept</source>
-        <translation>잠든 밤</translation>
+        <translation>잠을 잔 횟수</translation>
     </message>
     <message>
         <source>You slept through %1.</source>
-        <translation>내가 잠든 밤이 %1.</translation>
+        <translation>내가 잠을 잔 횟수가 %1.</translation>
     </message>
     <message>
         <source>%1 slept through %2.</source>
-        <translation>%1 님이 잠든 밤이 %2.</translation>
+        <translation>%1 님이 잠을 잔 횟수가 %2.</translation>
     </message>
     <message>
         <source>Advancements</source>
@@ -2838,11 +2838,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 m</source>
-        <translation>%1m</translation>
+        <translation>%1 m</translation>
     </message>
     <message>
         <source>%1 km</source>
-        <translation>%1km</translation>
+        <translation>%1 km</translation>
     </message>
     <message>
         <source>Hours in this pack</source>
@@ -2930,15 +2930,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Animals bred</source>
-        <translation>번식시킨 동물</translation>
+        <translation>교배한 동물</translation>
     </message>
     <message>
         <source>You bred %1.</source>
-        <translation>내가 번식시킨 동물이 %1.</translation>
+        <translation>내가 교배한 동물이 %1.</translation>
     </message>
     <message>
         <source>%1 bred %2.</source>
-        <translation>%1 님이 번식시킨 동물이 %2.</translation>
+        <translation>%1 님이 교배한 동물이 %2.</translation>
     </message>
     <message>
         <source>Villager trades</source>
@@ -3035,7 +3035,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Only %1</source>
-        <translation>%1만</translation>
+        <translation>%1 님만</translation>
     </message>
     <message>
         <source>you</source>
@@ -3212,15 +3212,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Only your hours can be compared so far. Blocks mined and other numbers come from worlds you each play on your own PC.</source>
-        <translation>아직은 플레이 시간만 비교할 수 있어요. 캔 블록 같은 수치는 각자 자기 PC에서 플레이한 세계에서 가져와요.</translation>
+        <translation>아직은 플레이 시간만 비교할 수 있어요. 채굴한 블록 같은 수치는 각자 자기 PC에서 플레이한 세계에서 가져와요.</translation>
     </message>
     <message>
         <source>Only your hours are here so far. Blocks mined and other numbers come from worlds on your PC.</source>
-        <translation>내 쪽은 아직 플레이 시간만 있어요. 캔 블록 같은 수치는 내 PC에 있는 세계에서 가져와요.</translation>
+        <translation>내 쪽은 아직 플레이 시간만 있어요. 채굴한 블록 같은 수치는 내 PC에 있는 세계에서 가져와요.</translation>
     </message>
     <message>
         <source>Only %1&apos;s hours are here so far. Blocks mined and other numbers come from worlds on their PC.</source>
-        <translation>%1 님은 아직 플레이 시간만 있어요. 캔 블록 같은 수치는 %1 님 PC에 있는 세계에서 가져와요.</translation>
+        <translation>%1 님은 아직 플레이 시간만 있어요. 채굴한 블록 같은 수치는 %1 님 PC에 있는 세계에서 가져와요.</translation>
     </message>
 </context>
 <context>
@@ -3258,7 +3258,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Downloading metadata for %1 components</source>
-        <translation>%1개 구성 요소에 대한 메타데이터 다운로드 중</translation>
+        <translation>구성 요소 %1개의 메타데이터 다운로드 중</translation>
     </message>
     <message>
         <source>Conflicting requirements detected during dependency checking!</source>
@@ -3274,7 +3274,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Could not download metadata for %1 %2. Please change the version or try again later.</source>
-        <translation>%1 %2의 메타데이터를 다운로드할 수 없어요. 버전을 바꾸거나 나중에 다시 시도하세요.</translation>
+        <translation>%1 %2의 메타데이터를 다운로드하지 못했어요. 버전을 바꾸거나 나중에 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Component metadata update task failed while downloading from remote server:
@@ -3305,15 +3305,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Executing %1 task(s) (%2 out of %3 are done)</source>
-        <translation>%1개의 작업 실행 중(%2/%3 완료)</translation>
+        <translation>작업 %1개 실행 중(%2/%3 완료)</translation>
     </message>
     <message>
         <source>Please wait...</source>
-        <translation>잠시 기다려 주세요...</translation>
+        <translation>잠시 기다리세요…</translation>
     </message>
     <message>
         <source>Waiting for a task to start...</source>
-        <translation>작업 시작을 기다리는 중...</translation>
+        <translation>작업 시작을 기다리는 중…</translation>
     </message>
     <message>
         <source>Executing 1 task:</source>
@@ -3328,7 +3328,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>ContentCache::CopyTask</name>
     <message>
         <source>The stored copy could not be installed to %1. Try the download again.</source>
-        <translation>저장된 사본을 %1에 설치할 수 없어요. 다시 다운로드해 보세요.</translation>
+        <translation>저장된 사본을 %1에 설치하지 못했어요. 다시 다운로드해 보세요.</translation>
     </message>
     <message>
         <source>Installing from the shared store…</source>
@@ -3339,7 +3339,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>ContentPoolDedupTask</name>
     <message>
         <source>Sharing the mods and packs of every instance…</source>
-        <translation>모든 인스턴스의 모드와 팩을 공유하는 중…</translation>
+        <translation>모든 인스턴스의 모드와 팩에서 중복된 파일을 하나로 합치는 중…</translation>
     </message>
 </context>
 <context>
@@ -3378,7 +3378,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Copy the in-game options like FOV, max framerate, etc.</source>
-        <translation>시야, 최대 프레임률 같은 게임 내 설정을 복사해요.</translation>
+        <translation>시야 범위, 최대 프레임률 같은 게임 내 설정을 복사해요.</translation>
     </message>
     <message>
         <source>Copy game options</source>
@@ -3422,7 +3422,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Link each resource individually instead of linking whole folders at once</source>
-        <translation>전체 폴더를 한 번에 링크하는 대신 모든 파일을 각자 링크하기</translation>
+        <translation>폴더를 통째로 링크하지 않고 파일을 하나씩 링크해요</translation>
     </message>
     <message>
         <source>Link files recursively</source>
@@ -3454,7 +3454,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>CoW (Copy-on-Write) Options</source>
-        <translation>복사/붙여넣기 옵션</translation>
+        <translation>쓰기 시 복사(CoW) 옵션</translation>
     </message>
     <message>
         <source>Files cloned with reflinks take up no extra space until they are modified.</source>
@@ -3462,11 +3462,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Clone instead of copying</source>
-        <translation>복사하는 대신 복제하기</translation>
+        <translation>복사하지 않고 복제하기</translation>
     </message>
     <message>
         <source>Your filesystem and/or OS doesn&apos;t support reflinks</source>
-        <translation>파일 시스템 및/또는 운영체제가 참조 링크를 지원하지 않음</translation>
+        <translation>파일 시스템이나 운영 체제가 reflink를 지원하지 않아요</translation>
     </message>
     <message>
         <source>No group</source>
@@ -3474,11 +3474,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Reflinks are supported on %1</source>
-        <translation>참조 링크는 %1에서 지원됨</translation>
+        <translation>%1에서는 reflink를 쓸 수 있어요</translation>
     </message>
     <message>
         <source>Reflinks aren&apos;t supported on %1</source>
-        <translation>참조 링크는 %1에서 지원되지 않음</translation>
+        <translation>%1에서는 reflink를 쓸 수 없어요</translation>
     </message>
     <message>
         <source>On Windows, symbolic links may require admin permission to create.</source>
@@ -3501,7 +3501,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>CopyWorldTask</name>
     <message>
         <source>Copying world...</source>
-        <translation>세계 복사 중...</translation>
+        <translation>세계 복사 중…</translation>
     </message>
     <message>
         <source>Failed to copy world.</source>
@@ -3512,7 +3512,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>CoreModFolderPage</name>
     <message>
         <source>Core Mods</source>
-        <translation>핵심 모드</translation>
+        <translation>코어 모드</translation>
     </message>
 </context>
 <context>
@@ -3556,7 +3556,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Closing other programs, or giving the game less memory in its settings, leaves Portal more room.</source>
-        <translation>다른 프로그램을 닫거나 게임 설정에서 메모리를 줄이면 Portal이 쓸 공간이 늘어나요.</translation>
+        <translation>다른 프로그램을 닫거나 게임 설정에서 게임에 줄 메모리를 줄이면 Portal이 쓸 메모리가 늘어나요.</translation>
     </message>
     <message>
         <source>The graphics driver stopped while drawing Portal&apos;s window.</source>
@@ -3576,7 +3576,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1, which draws over other programs, was inside Portal when it stopped.</source>
-        <translation>다른 프로그램 위에 화면을 그리는 %1이(가) Portal이 멈출 때 Portal 안에 있었어요.</translation>
+        <translation>Portal이 멈췄을 때, 다른 프로그램 위에 화면을 띄우는 %1이(가) Portal 안에서 실행되고 있었어요.</translation>
     </message>
     <message>
         <source>Turning its overlay off for Portal, or updating it, usually fixes this.</source>
@@ -3604,7 +3604,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Portal went in circles until it had no room left.</source>
-        <translation>Portal이 같은 동작을 반복하다가 공간이 바닥났어요.</translation>
+        <translation>Portal이 같은 동작을 끝없이 반복하다가 쓸 수 있는 메모리가 바닥났어요.</translation>
     </message>
     <message>
         <source>Portal&apos;s memory got into a state it could not go on from.</source>
@@ -3620,14 +3620,14 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>This is Portal&apos;s to fix, not yours. Sharing the report helps get it fixed.</source>
-        <translation>직접 고칠 문제가 아니라 Portal이 고칠 문제예요. 리포트를 공유하면 고치는 데 도움이 돼요.</translation>
+        <translation>직접 고칠 필요 없어요. Portal 쪽에서 고쳐야 할 문제예요. 리포트를 공유하면 고치는 데 도움이 돼요.</translation>
     </message>
 </context>
 <context>
     <name>CreateGameFolders</name>
     <message>
         <source>Couldn&apos;t create the main game folder</source>
-        <translation>주요 게임 폴더를 만들 수 없음</translation>
+        <translation>기본 게임 폴더를 만들지 못했어요</translation>
     </message>
     <message>
         <source>Finishing a world restore…</source>
@@ -3682,7 +3682,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>One copy of Minecraft with its own version, mods and worlds.</source>
-        <translation>버전, 모드, 세계를 따로 가진 Minecraft 사본 하나예요.</translation>
+        <translation>버전, 모드, 세계가 따로 있는 별개의 Minecraft예요.</translation>
     </message>
     <message>
         <source>%1 goes into it as soon as it is made.</source>
@@ -3722,7 +3722,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Could not load versions</source>
-        <translation>버전을 불러올 수 없어요</translation>
+        <translation>버전을 불러오지 못했어요</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -3738,7 +3738,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Show snapshots and old versions</source>
-        <translation>스냅샷과 이전 버전 표시</translation>
+        <translation>스냅샷과 구버전 표시</translation>
     </message>
     <message>
         <source>Mod loader</source>
@@ -3754,7 +3754,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>No mods. The mod loader lists could not be loaded, so only Vanilla can be created right now.</source>
-        <translation>모드 없음. 모드 로더 목록을 불러올 수 없어서 지금은 바닐라만 만들 수 있어요.</translation>
+        <translation>모드 없음. 모드 로더 목록을 불러오지 못해서 지금은 바닐라만 만들 수 있어요.</translation>
     </message>
     <message>
         <source>No mods. You can add a loader later.</source>
@@ -3866,7 +3866,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>It follows the launcher&apos;s setting, %1 MB now.</source>
-        <translation>런처 설정을 따라요. 지금은 %1 MB예요.</translation>
+        <translation>전체 설정을 따라요. 지금은 %1 MB예요.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -3905,7 +3905,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Override the default account</source>
-        <translation>기본 계정 덮어쓰기</translation>
+        <translation>기본 계정 대신 다른 계정 사용</translation>
     </message>
     <message>
         <source>Specify a world or server to automatically join on launch.</source>
@@ -3913,7 +3913,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Select a target to join on launch</source>
-        <translation>실행 시 참여할 대상 선택</translation>
+        <translation>실행할 때 들어갈 곳 선택</translation>
     </message>
     <message>
         <source>World:</source>
@@ -3945,7 +3945,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Other...</source>
-        <translation>기타...</translation>
+        <translation>기타…</translation>
     </message>
     <message>
         <source>%1 [%2] - Last Played: %3</source>
@@ -3953,7 +3953,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 (in use)</source>
-        <translation>%1(계정 이용 중)</translation>
+        <translation>%1(사용 중)</translation>
     </message>
     <message>
         <source>%1 - %2</source>
@@ -4027,7 +4027,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Experiments</source>
-        <translation>실험적</translation>
+        <translation>실험 버전</translation>
     </message>
     <message>
         <source>Refresh</source>
@@ -4055,18 +4055,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Custom</source>
-        <translation>사용자 정의</translation>
+        <translation>사용자 지정</translation>
     </message>
 </context>
 <context>
     <name>DataMigrationTask</name>
     <message>
         <source>Scanning files...</source>
-        <translation>파일 스캔 중...</translation>
+        <translation>파일 스캔 중…</translation>
     </message>
     <message>
         <source>Failed to scan source path.</source>
-        <translation>원본 경로를 검사하지 못했어요.</translation>
+        <translation>원본 경로를 스캔하지 못했어요.</translation>
     </message>
     <message>
         <source>This needs %1 free on %2, and it has %3. Free up some space, then start Portal again: it asks again.</source>
@@ -4078,7 +4078,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Some files could not be copied.</source>
-        <translation>일부 파일을 복사할 수 없었어요.</translation>
+        <translation>일부 파일을 복사하지 못했어요.</translation>
     </message>
     <message>
         <source>%1 files could not be copied, the first being %2.</source>
@@ -4177,7 +4177,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Confirm Update</source>
-        <translation>업데이트 확인</translation>
+        <translation>업데이트할까요?</translation>
     </message>
     <message>
         <source>Updating data packs while the game is running may cause pack duplication and game crashes.
@@ -4189,19 +4189,19 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>&apos;%1&apos;은(는) 최신 상태예요 :)</translation>
+        <translation>&apos;%1&apos;은(는) 최신 상태예요.</translation>
     </message>
     <message>
         <source>All data packs are up-to-date! :)</source>
-        <translation>모든 데이터 팩이 최신 상태예요 :)</translation>
+        <translation>모든 데이터 팩이 최신 상태예요.</translation>
     </message>
     <message>
         <source>All selected data packs are up-to-date! :)</source>
-        <translation>선택한 데이터 팩이 모두 최신 상태예요 :)</translation>
+        <translation>선택한 데이터 팩이 모두 최신 상태예요.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>업데이트 검사기</translation>
+        <translation>업데이트 확인</translation>
     </message>
     <message>
         <source>Confirm Removal</source>
@@ -4258,19 +4258,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>They couldn&apos;t be moved to the recycle bin, so this can&apos;t be undone. Their worlds, mods and settings are deleted too.</source>
-        <translation>휴지통으로 옮길 수 없어서 되돌릴 수 없어요. 각 인스턴스의 세계, 모드, 설정도 함께 삭제돼요.</translation>
+        <translation>휴지통으로 옮기지 못해서 되돌릴 수 없어요. 각 인스턴스의 세계, 모드, 설정도 함께 삭제돼요.</translation>
     </message>
     <message>
         <source>They couldn&apos;t be moved to the trash, so this can&apos;t be undone. Their worlds, mods and settings are deleted too.</source>
-        <translation>휴지통으로 옮길 수 없어서 되돌릴 수 없어요. 각 인스턴스의 세계, 모드, 설정도 함께 삭제돼요.</translation>
+        <translation>휴지통으로 옮기지 못해서 되돌릴 수 없어요. 각 인스턴스의 세계, 모드, 설정도 함께 삭제돼요.</translation>
     </message>
     <message>
         <source>It couldn&apos;t be moved to the recycle bin, so this can&apos;t be undone. Its worlds, mods and settings are deleted too.</source>
-        <translation>휴지통으로 옮길 수 없어서 되돌릴 수 없어요. 세계, 모드, 설정도 함께 삭제돼요.</translation>
+        <translation>휴지통으로 옮기지 못해서 되돌릴 수 없어요. 세계, 모드, 설정도 함께 삭제돼요.</translation>
     </message>
     <message>
         <source>It couldn&apos;t be moved to the trash, so this can&apos;t be undone. Its worlds, mods and settings are deleted too.</source>
-        <translation>휴지통으로 옮길 수 없어서 되돌릴 수 없어요. 세계, 모드, 설정도 함께 삭제돼요.</translation>
+        <translation>휴지통으로 옮기지 못해서 되돌릴 수 없어요. 세계, 모드, 설정도 함께 삭제돼요.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -4285,7 +4285,7 @@ Are you sure?</source>
     <name>DeleteWorldTask</name>
     <message>
         <source>Deleting world...</source>
-        <translation>세계 삭제 중...</translation>
+        <translation>세계 삭제 중…</translation>
     </message>
     <message>
         <source>Failed to delete world.</source>
@@ -4303,11 +4303,11 @@ Are you sure?</source>
     <name>Discover</name>
     <message>
         <source>An earlier change to this instance stopped halfway, and a file that has to go back is held by another program. Close the game, then try again.</source>
-        <translation>이 인스턴스의 이전 변경이 도중에 멈췄고, 되돌려야 할 파일을 다른 프로그램이 쓰고 있어요. 게임을 종료하고 다시 시도하세요.</translation>
+        <translation>이 인스턴스의 지난 변경 작업이 도중에 멈췄어요. 되돌려야 할 파일을 다른 프로그램이 쓰고 있어요. 게임을 종료하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 is in use, most likely by the game. Close the game, then try again. Nothing was changed.</source>
-        <translation>%1이(가) 사용 중이에요. 아마 게임이 쓰고 있을 거예요. 게임을 닫은 다음 다시 시도하세요. 바뀐 건 없어요.</translation>
+        <translation>%1이(가) 사용 중이에요. 아마 게임이 쓰고 있을 거예요. 게임을 종료하고 다시 시도하세요. 바뀐 건 없어요.</translation>
     </message>
     <message>
         <source>%1 was taken away right after it arrived, most likely by a virus scanner. Nothing was changed.</source>
@@ -4335,7 +4335,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be downloaded. Check your connection.</source>
-        <translation>%1을(를) 다운로드할 수 없어요. 연결을 확인하세요.</translation>
+        <translation>%1을(를) 다운로드하지 못했어요. 연결을 확인하세요.</translation>
     </message>
     <message>
         <source>The download of %1 broke off before all of it was here. Check your connection, then try again.</source>
@@ -4343,7 +4343,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be downloaded (error %2).</source>
-        <translation>%1을(를) 다운로드할 수 없어요(오류 %2).</translation>
+        <translation>%1을(를) 다운로드하지 못했어요(오류 %2).</translation>
     </message>
     <message>
         <source> and </source>
@@ -4351,7 +4351,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance</source>
-        <translation>모드 팩은 별도 인스턴스로 설치돼요</translation>
+        <translation>모드팩은 별도 인스턴스로 설치돼요</translation>
     </message>
     <message>
         <source>No %1 version</source>
@@ -4375,7 +4375,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 only</source>
-        <translation>%1만</translation>
+        <translation>%1 전용</translation>
     </message>
     <message>
         <source>No %1 build for %2</source>
@@ -4477,7 +4477,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Optional</source>
-        <translation>선택</translation>
+        <translation>선택 사항</translation>
     </message>
     <message>
         <source>Required</source>
@@ -4582,7 +4582,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Continues when you&apos;re back online</source>
-        <translation>다시 온라인이 되면 이어져요</translation>
+        <translation>인터넷에 다시 연결되면 이어져요</translation>
     </message>
     <message>
         <source>For %1</source>
@@ -4661,7 +4661,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The versions could not be loaded.</source>
-        <translation>버전을 불러올 수 없어요.</translation>
+        <translation>버전을 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>No versions to show</source>
@@ -4681,7 +4681,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What changed could not be loaded.</source>
-        <translation>변경 사항을 불러올 수 없어요.</translation>
+        <translation>변경 사항을 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>The author didn&apos;t say what changed.</source>
@@ -4787,7 +4787,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>No longer listed</source>
@@ -4911,7 +4911,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your favorites file could not be read. It is kept as %1.</source>
-        <translation>즐겨찾기 파일을 읽을 수 없어요. %1(으)로 보관해 뒀어요.</translation>
+        <translation>즐겨찾기 파일을 읽지 못했어요. %1(으)로 보관해 뒀어요.</translation>
     </message>
     <message>
         <source>Show file</source>
@@ -4951,7 +4951,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing in %1 matches &quot;%2&quot;</source>
-        <translation>%1에서 &quot;%2&quot;와(과) 일치하는 항목이 없어요</translation>
+        <translation>%1에서 &quot;%2&quot;과(와) 일치하는 항목이 없어요</translation>
     </message>
     <message>
         <source>%1 has all of these</source>
@@ -5150,7 +5150,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Any</source>
-        <translation>모든 버전</translation>
+        <translation>전체</translation>
     </message>
     <message>
         <source>Open source only</source>
@@ -5182,7 +5182,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Search modpacks</source>
-        <translation>모드 팩 검색</translation>
+        <translation>모드팩 검색</translation>
     </message>
     <message>
         <source>Search resource packs</source>
@@ -5254,7 +5254,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Updating</source>
-        <translation>업데이트하는 중</translation>
+        <translation>업데이트 중</translation>
     </message>
     <message>
         <source>Showing everything</source>
@@ -5407,15 +5407,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Relevance</source>
-        <translation>관련성</translation>
+        <translation>관련성순</translation>
     </message>
     <message>
         <source>Downloads</source>
-        <translation>다운로드</translation>
+        <translation>다운로드순</translation>
     </message>
     <message>
         <source>Follows</source>
-        <translation>팔로워</translation>
+        <translation>팔로워순</translation>
     </message>
     <message>
         <source>Newest</source>
@@ -5423,7 +5423,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Recently updated</source>
-        <translation>최근 업데이트</translation>
+        <translation>최근 업데이트순</translation>
     </message>
     <message>
         <source>Modrinth and CurseForge</source>
@@ -5483,7 +5483,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 only</source>
-        <translation>%1만</translation>
+        <translation>%1 전용</translation>
     </message>
     <message>
         <source>Open its page</source>
@@ -5573,7 +5573,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The description could not be loaded.</source>
-        <translation>설명을 불러올 수 없어요.</translation>
+        <translation>설명을 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>Open picture</source>
@@ -5596,7 +5596,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The sites could not be reached; this is the copy kept from an earlier visit. </source>
-        <translation>사이트에 연결할 수 없어서 이전에 방문했을 때 저장한 사본을 보여 줘요. </translation>
+        <translation>사이트에 연결하지 못해서 이전에 방문했을 때 저장한 사본을 보여 줘요. </translation>
     </message>
     <message>
         <source>Esc closes.</source>
@@ -5628,7 +5628,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Details</source>
-        <translation>자세히</translation>
+        <translation>세부 정보</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5652,7 +5652,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Saved copy: the sites could not be reached</source>
-        <translation>저장된 사본: 사이트에 연결할 수 없어요</translation>
+        <translation>저장된 사본: 사이트에 연결하지 못했어요</translation>
     </message>
     <message>
         <source>Saved copy</source>
@@ -5753,7 +5753,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Optional</source>
-        <translation>선택</translation>
+        <translation>선택 사항</translation>
     </message>
     <message>
         <source>Not used</source>
@@ -5789,7 +5789,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Details</source>
-        <translation>자세히</translation>
+        <translation>세부 정보</translation>
     </message>
     <message>
         <source>License</source>
@@ -5809,7 +5809,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Updated</source>
-        <translation>업데이트됨</translation>
+        <translation>업데이트일</translation>
     </message>
     <message>
         <source>Made by</source>
@@ -6031,7 +6031,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Waits for %1 to close</source>
-        <translation>%1이(가) 닫히기를 기다려요</translation>
+        <translation>%1이(가) 종료되기를 기다리는 중</translation>
     </message>
     <message>
         <source>%1 of %2 ready, in %3</source>
@@ -6233,7 +6233,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing matches &quot;%1&quot;</source>
-        <translation>&quot;%1&quot;와(과) 일치하는 항목이 없어요</translation>
+        <translation>&quot;%1&quot;과(와) 일치하는 항목이 없어요</translation>
     </message>
     <message>
         <source>Nothing fits these filters</source>
@@ -6289,7 +6289,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Results for “%1”</source>
-        <translation>“%1” 검색 결과</translation>
+        <translation>&quot;%1&quot; 검색 결과</translation>
     </message>
     <message>
         <source>%1, installed</source>
@@ -6339,7 +6339,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Each modpack installs as its own instance.</source>
-        <translation>모드 팩은 각각 별도의 인스턴스로 설치돼요.</translation>
+        <translation>모드팩은 각각 별도의 인스턴스로 설치돼요.</translation>
     </message>
     <message>
         <source>Sort by</source>
@@ -6394,7 +6394,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Yours is kept</source>
-        <translation>내 것을 유지</translation>
+        <translation>내 파일 유지</translation>
     </message>
     <message>
         <source>Update %1</source>
@@ -6446,7 +6446,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What changes</source>
-        <translation>바뀌는 것</translation>
+        <translation>바뀌는 항목</translation>
     </message>
     <message>
         <source>Modrinth did not answer, so what changes is not known</source>
@@ -6466,7 +6466,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What stays</source>
-        <translation>그대로인 것</translation>
+        <translation>그대로인 항목</translation>
     </message>
     <message>
         <source>%1%</source>
@@ -6612,7 +6612,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The versions could not be loaded.</source>
-        <translation>버전을 불러올 수 없어요.</translation>
+        <translation>버전을 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>No versions match</source>
@@ -6673,7 +6673,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The description could not be loaded.</source>
-        <translation>설명을 불러올 수 없어요.</translation>
+        <translation>설명을 불러오지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -6688,7 +6688,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The instance this was going into is no longer in the library.</source>
-        <translation>넣으려던 인스턴스가 이제 라이브러리에 없어요.</translation>
+        <translation>설치하려던 인스턴스가 더 이상 라이브러리에 없어요.</translation>
     </message>
     <message>
         <source>The world this was going into is no longer there.</source>
@@ -6696,7 +6696,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The folder %1 could not be created.</source>
-        <translation>%1 폴더를 만들 수 없어요.</translation>
+        <translation>%1 폴더를 만들지 못했어요.</translation>
     </message>
     <message>
         <source>%1 could not be saved in %2.</source>
@@ -6747,7 +6747,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farming modpacks</source>
-        <translation>농사 모드 팩</translation>
+        <translation>농사 모드팩</translation>
     </message>
     <message>
         <source>Grow crops, cook and keep animals at your own speed.</source>
@@ -6775,7 +6775,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure modpacks</source>
-        <translation>모험 모드 팩</translation>
+        <translation>모험 모드팩</translation>
     </message>
     <message>
         <source>Big worlds with quests, bosses and gear to earn.</source>
@@ -6815,7 +6815,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Create modpacks</source>
-        <translation>Create 모드 팩</translation>
+        <translation>Create 모드팩</translation>
     </message>
     <message>
         <source>Machines, trains and factories built with the Create mod.</source>
@@ -6847,7 +6847,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Horror modpacks</source>
-        <translation>공포 모드 팩</translation>
+        <translation>공포 모드팩</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6915,7 +6915,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Hard survival modpacks</source>
-        <translation>어려운 서바이벌 모드 팩</translation>
+        <translation>어려운 서바이벌 모드팩</translation>
     </message>
     <message>
         <source>For players who find normal survival too easy.</source>
@@ -6923,7 +6923,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>RLCraft remade for a newer Minecraft</source>
-        <translation>더 최신 Minecraft로 다시 만든 RLCraft</translation>
+        <translation>더 새로운 Minecraft 버전에 맞춰 다시 만든 RLCraft</translation>
     </message>
     <message>
         <source>Realistic survival with thirst, warmth and new combat</source>
@@ -6951,7 +6951,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Cobblemon modpacks</source>
-        <translation>Cobblemon 모드 팩</translation>
+        <translation>Cobblemon 모드팩</translation>
     </message>
     <message>
         <source>Catch, train and battle Pokémon in Minecraft.</source>
@@ -6987,7 +6987,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks for more FPS</source>
-        <translation>FPS를 높이는 모드 팩</translation>
+        <translation>FPS를 높이는 모드팩</translation>
     </message>
     <message>
         <source>Normal Minecraft that runs faster.</source>
@@ -7119,7 +7119,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Hard dungeons with big boss fights</source>
-        <translation>큰 보스전이 있는 어려운 던전</translation>
+        <translation>대규모 보스전이 있는 어려운 던전</translation>
     </message>
     <message>
         <source>Huge buildings full of enemies and loot</source>
@@ -7131,7 +7131,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Five bosses, each with its own arena</source>
-        <translation>저마다 전용 전투장이 있는 보스 다섯</translation>
+        <translation>저마다 전용 전투장이 있는 보스 5종</translation>
     </message>
     <message>
         <source>Strange creatures and a few bosses</source>
@@ -8031,7 +8031,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The shader made for the Fear Nightfall modpack</source>
-        <translation>Fear Nightfall 모드 팩용으로 만든 셰이더</translation>
+        <translation>Fear Nightfall 모드팩용으로 만든 셰이더</translation>
     </message>
     <message>
         <source>A newer shader by the maker of Insanity</source>
@@ -8555,7 +8555,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>How Minecraft looked before version 1.14. Pick one of the first four, then add the small ones.</source>
-        <translation>1.14가 나오기 전의 Minecraft 모습이에요. 처음 네 개 중 하나를 고르고 작은 것들을 더하세요.</translation>
+        <translation>1.14가 나오기 전의 Minecraft 모습이에요. 처음 네 개 중 하나를 고르고 나머지 작은 팩을 더하세요.</translation>
     </message>
     <message>
         <source>Fills the gaps in Programmer Art. Turn that pack on too</source>
@@ -8587,7 +8587,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation>처음 네 개 중 하나를 고르고 작은 것들을 더하세요. 대부분 1.21.1부터 1.21.11까지 쓸 수 있어요.</translation>
+        <translation>처음 네 개 중 하나를 고르고 나머지 작은 팩을 더하세요. 대부분 1.21.1부터 1.21.11까지 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8627,7 +8627,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
-        <translation>처음 세 개 중 하나를 고르고 작은 것들을 더하세요. 1.21부터 1.21.11까지 쓸 수 있어요.</translation>
+        <translation>처음 세 개 중 하나를 고르고 나머지 작은 팩을 더하세요. 1.21부터 1.21.11까지 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Covers everything in snow. With Sodium it needs one more mod</source>
@@ -8647,7 +8647,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Snow on your hotbar</source>
-        <translation>핫바에 쌓인 눈</translation>
+        <translation>단축 바에 쌓인 눈</translation>
     </message>
     <message>
         <source>Snowy menus and inventories</source>
@@ -8655,7 +8655,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A new world without mods</source>
-        <translation>모드 없이 새로운 세계</translation>
+        <translation>모드 없이 즐기는 새로운 세계</translation>
     </message>
     <message>
         <source>Biomes, villages and dungeons that also work on a vanilla server. Made to be used together.</source>
@@ -8751,7 +8751,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Tech and magic modpacks</source>
-        <translation>기술과 마법 모드 팩</translation>
+        <translation>기술과 마법 모드팩</translation>
     </message>
     <message>
         <source>Machines and spells, from light packs to very big ones.</source>
@@ -9191,7 +9191,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Only friends who can host a world can open it. Portal&apos;s servers can&apos;t. Google could, because the key is in your Drive too.</source>
-        <translation>세계를 호스트할 수 있는 친구만 열 수 있어요. Portal 서버는 열 수 없어요. 열쇠가 내 Drive에도 있어서 Google은 열 수도 있어요.</translation>
+        <translation>세계를 호스트할 수 있는 친구만 열 수 있어요. Portal 서버는 열 수 없어요. 암호화 키가 내 Drive에도 있어서 Google은 열 수도 있어요.</translation>
     </message>
     <message>
         <source>What friends may see</source>
@@ -9354,7 +9354,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You have the save from %1. The newer ones are gone. In Google Drive until %2, %3</source>
-        <translation>%1의 저장본이 있어요. 더 새로운 저장본은 없어졌어요. %2까지 Google Drive에 있음, %3</translation>
+        <translation>%1의 저장본이 있어요. 더 새로운 저장본은 없어졌어요. %2까지 Google Drive에 있어요, %3</translation>
     </message>
     <message>
         <source>In Google Drive until %1, %2</source>
@@ -9386,7 +9386,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Get the save of %1 from before the newest one</source>
-        <translation>%1의 최신 바로 전 저장본 되찾기</translation>
+        <translation>%1의 그 전 저장본 되찾기</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -9457,7 +9457,7 @@ Launch anyway?</source>
     </message>
     <message>
         <source>The system is under high memory pressure</source>
-        <translation>시스템의 메모리 사용량이 매우 높음</translation>
+        <translation>시스템의 메모리 사용량이 매우 높아요</translation>
     </message>
     <message>
         <source>Low free memory</source>
@@ -9479,37 +9479,37 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>Not enough RAM available to launch this instance</source>
-        <translation>이 인스턴스를 실행할 수 있는 RAM 용량 부족</translation>
+        <translation>이 인스턴스를 실행할 RAM이 부족해요</translation>
     </message>
 </context>
 <context>
     <name>EnsureMetadataTask</name>
     <message>
         <source>Checking if resources have metadata...</source>
-        <translation>리소스에 메타데이터가 있는지 확인하는 중...</translation>
+        <translation>리소스에 메타데이터가 있는지 확인하는 중…</translation>
     </message>
     <message>
         <source>Requesting metadata information from %1...</source>
-        <translation>%1에서 메타데이터 정보 요청 중...</translation>
+        <translation>%1에서 메타데이터 정보 요청 중…</translation>
     </message>
     <message>
         <source>Requesting metadata information from %1 for &apos;%2&apos;...</source>
-        <translation>%1에서 &apos;%2&apos;의 메타데이터 요청 중...</translation>
+        <translation>%1에서 &apos;%2&apos;의 메타데이터 요청 중…</translation>
     </message>
     <message>
         <source>Parsing API response from Modrinth for &apos;%1&apos;...</source>
-        <translation>&apos;%1&apos;에 대한 Modrinth의 API 응답을 파싱하는 중...</translation>
+        <translation>Modrinth에서 받은 &apos;%1&apos; 정보를 분석하는 중…</translation>
     </message>
     <message>
         <source>Parsing API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>&apos;%1&apos;에 대한 CurseForge의 API 응답을 파싱하는 중...</translation>
+        <translation>CurseForge에서 받은 &apos;%1&apos; 정보를 분석하는 중…</translation>
     </message>
 </context>
 <context>
     <name>EnsureOfflineLibraries</name>
     <message>
         <source>Checking the game files...</source>
-        <translation>게임 파일을 확인하는 중...</translation>
+        <translation>게임 파일 확인 중…</translation>
     </message>
     <message>
         <source>These files are missing or damaged:</source>
@@ -9525,18 +9525,18 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>The game starts without them. Play once with a connection and they are downloaded.</source>
-        <translation>이 파일 없이 게임을 시작해요. 연결된 상태로 한 번 플레이하면 다운로드돼요.</translation>
+        <translation>이 파일 없이 게임을 시작해요. 인터넷에 연결된 상태로 한 번 플레이하면 다운로드돼요.</translation>
     </message>
 </context>
 <context>
     <name>EntitlementsStep</name>
     <message>
         <source>Determining game ownership.</source>
-        <translation>게임 소유권을 알아내는 중.</translation>
+        <translation>게임 소유 여부를 확인하는 중이에요.</translation>
     </message>
     <message>
         <source>Got entitlements</source>
-        <translation>자격 가져옴</translation>
+        <translation>게임 소유 여부 확인함</translation>
     </message>
 </context>
 <context>
@@ -9650,7 +9650,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
-        <translation>꺼 둔 모드를 선택 모드로 표시</translation>
+        <translation>꺼 둔 모드를 선택 사항으로 표시</translation>
     </message>
     <message>
         <source>Mods, resource packs, shaders and configs are included too. Logs, crash reports and caches aren&apos;t.</source>
@@ -9732,7 +9732,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation>%1의 설정(instance.cfg)을 읽을 수 없어서 아무것도 내보내지 않았어요.</translation>
+        <translation>%1의 설정(instance.cfg)을 읽지 못해서 아무것도 내보내지 않았어요.</translation>
     </message>
 </context>
 <context>
@@ -9779,7 +9779,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>&amp;Mark disabled files as optional</source>
-        <translation>비활성화된 파일을 선택적으로 표시(&amp;M)</translation>
+        <translation>비활성화된 파일을 선택 항목으로 표시(&amp;M)</translation>
     </message>
     <message>
         <source>Export Modrinth Pack</source>
@@ -9946,14 +9946,14 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>The instance folder could not be read.</source>
-        <translation>인스턴스 폴더를 읽을 수 없어요.</translation>
+        <translation>인스턴스 폴더를 읽지 못했어요.</translation>
     </message>
 </context>
 <context>
     <name>ExportToModListDialog</name>
     <message>
         <source>Export Pack to ModList</source>
-        <translation>ModList에 팩 내보내기</translation>
+        <translation>팩을 모드 목록으로 내보내기</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -9969,7 +9969,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>Plaintext</source>
-        <translation>플레인 텍스트</translation>
+        <translation>일반 텍스트</translation>
     </message>
     <message>
         <source>JSON</source>
@@ -9981,7 +9981,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>Custom</source>
-        <translation>사용자 정의</translation>
+        <translation>사용자 지정</translation>
     </message>
     <message>
         <source>Template</source>
@@ -10003,7 +10003,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>Optional Info</source>
-        <translation>선택적 정보</translation>
+        <translation>추가 정보</translation>
     </message>
     <message>
         <source>Version</source>
@@ -10023,7 +10023,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>Format</source>
-        <translation>포맷</translation>
+        <translation>형식</translation>
     </message>
     <message>
         <source>Result</source>
@@ -10031,7 +10031,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>This depends on the mods&apos; metadata. To ensure it is available, run an update on the instance. Installing the updates isn&apos;t necessary.</source>
-        <translation>모드의 메타데이터에 따라 달라요. 메타데이터가 있는지 확인하려면 인스턴스에서 업데이트 확인을 실행하세요. 업데이트를 설치할 필요는 없어요.</translation>
+        <translation>모드의 메타데이터가 필요해요. 메타데이터가 빠지지 않게 하려면 인스턴스에서 업데이트 확인을 실행하세요. 업데이트를 설치할 필요는 없어요.</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -10098,7 +10098,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>View &amp;Configs</source>
-        <translation>설정 보기(&amp;C)</translation>
+        <translation>설정 파일 보기(&amp;C)</translation>
     </message>
     <message>
         <source>Open the &apos;config&apos; folder in the system file manager.</source>
@@ -10130,7 +10130,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>Reset Update Metadata</source>
-        <translation>업데이트 메타데이터 초기회</translation>
+        <translation>업데이트 메타데이터 초기화</translation>
     </message>
     <message>
         <source>Verify Dependencies</source>
@@ -10239,7 +10239,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1 installed, %2 enabled</source>
-        <translation>%1개 설치됨, %2 활성화됨</translation>
+        <translation>%1개 설치됨, %2개 활성화됨</translation>
     </message>
 </context>
 <context>
@@ -10286,7 +10286,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Custom tools launchable on worlds from the instance Worlds menu. Command supports the ${WORLD_PATH} placeholder.</source>
-        <translation>인스턴스의 세계 메뉴에서 세계에 대해 실행할 수 있는 사용자 지정 도구예요. 명령어에 ${WORLD_PATH} 자리 표시자를 쓸 수 있어요.</translation>
+        <translation>인스턴스의 세계 메뉴에서 실행할 수 있는 사용자 지정 도구예요. 명령어에 ${WORLD_PATH} 자리 표시자를 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>&amp;Add</source>
@@ -10302,7 +10302,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Command</source>
-        <translation>명령</translation>
+        <translation>명령어</translation>
     </message>
     <message>
         <source>Executables (*.exe *.bat);;All Files (*)</source>
@@ -10318,11 +10318,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Invalid command</source>
-        <translation>유효하지 않은 명령어</translation>
+        <translation>올바르지 않은 명령어</translation>
     </message>
     <message>
         <source>The selected file is not executable</source>
-        <translation>선택한 파일은 실행 파일이 아님</translation>
+        <translation>선택한 파일은 실행 파일이 아니에요</translation>
     </message>
     <message>
         <source>JProfiler Folder</source>
@@ -10335,7 +10335,7 @@ Are you sure you want to do this?</source>
     <message>
         <source>Error while checking JProfiler install:
 %1</source>
-        <translation>JProfiler 설치 확인 중 오류 발생:
+        <translation>JProfiler 설치를 확인하는 중에 오류가 생겼어요:
 %1</translation>
     </message>
     <message>
@@ -10344,7 +10344,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>JProfiler setup seems to be OK</source>
-        <translation>JProfiler 설치가 정상으로 보임</translation>
+        <translation>JProfiler가 제대로 설치된 것 같아요</translation>
     </message>
     <message>
         <source>VisualVM Executable</source>
@@ -10353,12 +10353,12 @@ Are you sure you want to do this?</source>
     <message>
         <source>Error while checking VisualVM install:
 %1</source>
-        <translation>VisualVM 설치 확인 중 오류 발생:
+        <translation>VisualVM 설치를 확인하는 중에 오류가 생겼어요:
 %1</translation>
     </message>
     <message>
         <source>VisualVM setup seems to be OK</source>
-        <translation>VisualVM 설치가 정상으로 보임</translation>
+        <translation>VisualVM이 제대로 설치된 것 같아요</translation>
     </message>
     <message>
         <source>Text Editor</source>
@@ -10370,7 +10370,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The file chosen does not seem to be an executable</source>
-        <translation>선택한 파일이 실행 가능한 파일이 아닌 듯함</translation>
+        <translation>선택한 파일이 실행 파일이 아닌 것 같아요</translation>
     </message>
     <message>
         <source>Tools</source>
@@ -10381,28 +10381,28 @@ Are you sure you want to do this?</source>
     <name>ExtractNatives</name>
     <message>
         <source>Couldn&apos;t extract native jar &apos;%1&apos; to destination &apos;%2&apos;: %3</source>
-        <translation>네이티브 JAR &apos;%1&apos;을(를) 대상 위치 &apos;%2&apos;(으)로 추출할 수 없음: %3</translation>
+        <translation>네이티브 JAR &apos;%1&apos;을(를) &apos;%2&apos;(으)로 추출하지 못했어요: %3</translation>
     </message>
 </context>
 <context>
     <name>FTB::PackInstallTask</name>
     <message>
         <source>Getting the manifest...</source>
-        <translation>매니페스트 가져오는 중...</translation>
+        <translation>매니페스트 가져오는 중…</translation>
     </message>
     <message>
         <source>Failed to find pack version %1</source>
-        <translation>팩 버전 %1을(를) 찾지 못함</translation>
+        <translation>팩 버전 %1을(를) 찾지 못했어요</translation>
     </message>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>팩 매니페스트를 해석할 수 없음:
+        <translation>팩 매니페스트를 해석하지 못했어요:
 </translation>
     </message>
     <message>
         <source>Resolving mods...</source>
-        <translation>모드 처리하는 중...</translation>
+        <translation>모드 처리하는 중…</translation>
     </message>
     <message>
         <source>Invalid manifest: There&apos;s no information available to download the file &apos;%1&apos;!</source>
@@ -10414,11 +10414,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The following files are not available for download in third party launchers.&lt;br/&gt;You will need to manually download them and add them to the instance.</source>
-        <translation>다음 파일은 다른 런처에서 다운로드할 수 없어요.&lt;br/&gt;직접 다운로드해서 인스턴스에 추가해야 해요.</translation>
+        <translation>다음 파일은 서드파티 런처로 다운로드할 수 없어요.&lt;br/&gt;직접 다운로드해서 인스턴스에 추가해야 해요.</translation>
     </message>
     <message>
         <source>Creating the instance...</source>
-        <translation>인스턴스 생성 중...</translation>
+        <translation>인스턴스 만드는 중…</translation>
     </message>
     <message>
         <source>Unknown loader: %1</source>
@@ -10426,11 +10426,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>지원되지 않는 로더를 설치할 수 없음: %1</translation>
+        <translation>지원하지 않는 로더라서 설치할 수 없어요: %1</translation>
     </message>
     <message>
         <source>Downloading mods...</source>
-        <translation>모드를 다운로드하는 중...</translation>
+        <translation>모드를 다운로드하는 중…</translation>
     </message>
     <message>
         <source>Mod download</source>
@@ -10438,37 +10438,37 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Blocked path traversal in %1</source>
-        <translation>%1에서의 경로 탐색이 차단됨</translation>
+        <translation>%1에서 허용되지 않은 경로 접근을 차단했어요</translation>
     </message>
     <message>
         <source>Copying Blocked Mods...</source>
-        <translation>차단된 모드 복사 중...</translation>
+        <translation>차단된 모드 복사 중…</translation>
     </message>
     <message>
         <source>Copying Blocked Mods (%1 out of %2 are done)</source>
-        <translation>차단된 모드 복사 중(%2 중 %1 완료)</translation>
+        <translation>차단된 모드 복사 중(%1/%2)</translation>
     </message>
 </context>
 <context>
     <name>FTBImportAPP::FilterModel</name>
     <message>
         <source>Sort by Name</source>
-        <translation>이름으로 정렬</translation>
+        <translation>이름순 정렬</translation>
     </message>
     <message>
         <source>Sort by Game Version</source>
-        <translation>게임 버전으로 정렬</translation>
+        <translation>게임 버전순 정렬</translation>
     </message>
 </context>
 <context>
     <name>FTBImportAPP::ImportFTBPage</name>
     <message>
         <source>Note: Many recent FTB modpacks are also available from CurseForge! Also, if your FTB instances are not in the default location, select it using the button next to search.</source>
-        <translation>참고: 최근 FTB 모드 팩은 대부분 CurseForge에서도 받을 수 있어요. FTB 인스턴스가 기본 위치에 없다면 검색 옆의 버튼으로 위치를 고르세요.</translation>
+        <translation>참고: 최근 FTB 모드팩은 대부분 CurseForge에서도 받을 수 있어요. FTB 인스턴스가 기본 위치에 없다면 검색 옆의 버튼으로 위치를 고르세요.</translation>
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>검색 및 필터...</translation>
+        <translation>검색 및 필터…</translation>
     </message>
     <message>
         <source>Select FTBApp instances directory</source>
@@ -10490,15 +10490,15 @@ Are you sure you want to do this?</source>
     <name>FTBImportAPP::PackInstallTask</name>
     <message>
         <source>Copying files...</source>
-        <translation>파일을 복사하는 중...</translation>
+        <translation>파일을 복사하는 중…</translation>
     </message>
     <message>
         <source>Copying settings...</source>
-        <translation>설정을 복사하는 중...</translation>
+        <translation>설정 복사 중…</translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>지원되지 않는 로더를 설치할 수 없음: %1</translation>
+        <translation>지원하지 않는 로더라서 설치할 수 없어요: %1</translation>
     </message>
 </context>
 <context>
@@ -10575,7 +10575,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Not in any instance</source>
@@ -10754,7 +10754,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance: %1</source>
-        <translation>모드 팩은 별도의 인스턴스로 설치돼요: %1</translation>
+        <translation>모드팩은 별도의 인스턴스로 설치돼요: %1</translation>
     </message>
     <message>
         <source>Will be added, with anything they need</source>
@@ -10863,7 +10863,7 @@ Are you sure you want to do this?</source>
     <message numerus="yes">
         <source>%Ln are modpacks</source>
         <translation>
-            <numerusform>%Ln개는 모드 팩이에요</numerusform>
+            <numerusform>%Ln개는 모드팩이에요</numerusform>
         </translation>
     </message>
 </context>
@@ -10887,7 +10887,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1 could not be read.</source>
-        <translation>%1을(를) 읽을 수 없어요.</translation>
+        <translation>%1을(를) 읽지 못했어요.</translation>
     </message>
     <message>
         <source>1 project from %1.</source>
@@ -10995,7 +10995,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Pick one and Portal sets it up now. Each setup like this is called an instance; you can have as many as you like.</source>
-        <translation>하나를 고르면 Portal이 바로 설정해요. 이렇게 설정한 것 하나하나를 인스턴스라고 하고, 원하는 만큼 만들 수 있어요.</translation>
+        <translation>하나를 고르면 Portal이 바로 설치해요. 이렇게 설치한 것 하나하나를 인스턴스라고 하고, 원하는 만큼 만들 수 있어요.</translation>
     </message>
     <message>
         <source>%1 is in your library. Sign in from the sidebar when you want to play it.</source>
@@ -11007,11 +11007,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1 couldn&apos;t be set up. Pick something else, or continue and try again later.</source>
-        <translation>%1을(를) 설정할 수 없었어요. 다른 것을 고르거나, 계속 진행하고 나중에 다시 시도하세요.</translation>
+        <translation>%1을(를) 설치하지 못했어요. 다른 것을 고르거나, 계속 진행하고 나중에 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Setting up %1. No need to wait here; it finishes on its own.</source>
-        <translation>%1을(를) 설정하는 중이에요. 여기서 기다리지 않아도 알아서 끝나요.</translation>
+        <translation>%1을(를) 설치하는 중이에요. 여기서 기다리지 않아도 알아서 끝나요.</translation>
     </message>
     <message>
         <source>Play</source>
@@ -11031,7 +11031,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Set up Minecraft %1 now</source>
-        <translation>지금 Minecraft %1 설정</translation>
+        <translation>지금 Minecraft %1 설치</translation>
     </message>
     <message>
         <source>Minecraft</source>
@@ -11043,7 +11043,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The newest release with nothing added, in one click.</source>
-        <translation>아무것도 추가하지 않은 최신 정식 버전을 클릭 한 번으로.</translation>
+        <translation>아무것도 추가하지 않은 최신 정식 버전이에요. 클릭 한 번이면 돼요.</translation>
     </message>
     <message>
         <source>Fetching the list of versions.</source>
@@ -11051,11 +11051,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The list of versions could not be fetched. Check the connection; you can create an instance later from the library.</source>
-        <translation>버전 목록을 가져올 수 없어요. 연결을 확인하세요. 나중에 라이브러리에서 인스턴스를 만들 수 있어요.</translation>
+        <translation>버전 목록을 가져오지 못했어요. 연결을 확인하세요. 나중에 라이브러리에서 인스턴스를 만들 수 있어요.</translation>
     </message>
     <message>
         <source>A popular modpack</source>
-        <translation>인기 모드 팩</translation>
+        <translation>인기 모드팩</translation>
     </message>
     <message>
         <source>The most downloaded right now. Its mods and settings come with it.</source>
@@ -11067,7 +11067,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Couldn&apos;t load modpacks. You can find them in Discover when you&apos;re online.</source>
-        <translation>모드 팩을 불러오지 못했어요. 온라인이 되면 탐색에서 찾을 수 있어요.</translation>
+        <translation>모드팩을 불러오지 못했어요. 온라인이 되면 탐색에서 찾을 수 있어요.</translation>
     </message>
     <message>
         <source>%1, Minecraft %2, %3</source>
@@ -11091,7 +11091,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>That did not work</source>
-        <translation>잘 되지 않았어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>%1 percent</source>
@@ -11114,7 +11114,7 @@ Are you sure you want to do this?</source>
     <name>Flame::FileResolvingTask</name>
     <message>
         <source>Resolving mod IDs...</source>
-        <translation>모드 ID를 처리하는 중...</translation>
+        <translation>모드 ID를 처리하는 중…</translation>
     </message>
     <message>
         <source>Invalid data returned from the API.</source>
@@ -11122,18 +11122,18 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Parsing API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>&apos;%1&apos;에 대한 CurseForge의 API 응답을 파싱하는 중...</translation>
+        <translation>CurseForge에서 받은 &apos;%1&apos; 정보를 분석하는 중…</translation>
     </message>
 </context>
 <context>
     <name>FlameCheckUpdate</name>
     <message>
         <source>Preparing resources for CurseForge...</source>
-        <translation>CurseForge 리소스를 준비하는 중...</translation>
+        <translation>CurseForge 리소스를 준비하는 중…</translation>
     </message>
     <message>
         <source>Parsing the API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>CurseForge에서 &apos;%1&apos;에 대한 API 응답을 파싱하는 중...</translation>
+        <translation>CurseForge에서 받은 &apos;%1&apos; 정보를 분석하는 중…</translation>
     </message>
     <message>
         <source>No valid version found for this resource. It&apos;s probably unavailable for the current game version / mod loader.</source>
@@ -11153,7 +11153,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Parsing API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>&apos;%1&apos;에 대한 CurseForge의 API 응답을 파싱하는 중...</translation>
+        <translation>CurseForge에서 받은 &apos;%1&apos; 정보를 분석하는 중…</translation>
     </message>
     <message>
         <source>Resource has a new update available, but is not downloadable using CurseForge.</source>
@@ -11168,11 +11168,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Failed to parse fetched old files: %1</source>
-        <translation>가져온 이전 파일을 파싱하지 못함: %1</translation>
+        <translation>가져온 이전 파일을 파싱하지 못했어요: %1</translation>
     </message>
     <message>
         <source>No index file.</source>
-        <translation>인덱스 파일이 없음.</translation>
+        <translation>인덱스 파일이 없어요.</translation>
     </message>
     <message>
         <source>We couldn&apos;t find a suitable index file for the older version. This may cause some of the files to be duplicated. Do you want to continue?</source>
@@ -11185,7 +11185,7 @@ Are you sure you want to do this?</source>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>팩 매니페스트를 해석할 수 없음:
+        <translation>팩 매니페스트를 해석하지 못했어요:
 </translation>
     </message>
     <message>
@@ -11195,36 +11195,36 @@ Are you sure you want to do this?</source>
     <message>
         <source>Could not rename the overrides folder:
 </source>
-        <translation>덮어쓰는 폴더의 이름을 바꾸지 못함:
+        <translation>덮어쓰기(overrides) 폴더의 이름을 바꾸지 못했어요:
 </translation>
     </message>
     <message>
         <source>The specified overrides folder (%1) is missing. Maybe the modpack was already used before?</source>
-        <translation>지정된 덮어쓰기 폴더(%1)가 없어요. 모드 팩을 이미 쓴 적이 있나요?</translation>
+        <translation>지정된 덮어쓰기 폴더(%1)가 없어요. 모드팩을 이미 쓴 적이 있나요?</translation>
     </message>
     <message>
         <source>Unknown mod loader in manifest: %1</source>
-        <translation>매니페스트에 알 수 없는 모드 로더가 있음: %1</translation>
+        <translation>매니페스트에 알 수 없는 모드 로더가 있어요: %1</translation>
     </message>
     <message>
         <source>Mysterious trailing dots removed from Minecraft version while importing pack.</source>
-        <translation>팩을 가져오는 중에 Minecraft 버전 끝에 붙은 수상한 점들을 지웠어요.</translation>
+        <translation>팩을 가져오면서 Minecraft 버전 끝에 잘못 붙은 점을 지웠어요.</translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>지원되지 않는 로더를 설치할 수 없음: %1</translation>
+        <translation>지원하지 않는 로더라서 설치할 수 없어요: %1</translation>
     </message>
     <message>
         <source>No loader version set for modpack!</source>
-        <translation>모드 팩의 로더 버전이 정해지지 않았어요</translation>
+        <translation>모드팩에 로더 버전이 정해져 있지 않아요.</translation>
     </message>
     <message>
         <source>Failed to get local metadata index for %1</source>
-        <translation>다음 로컬 메타데이터 인덱스를 가져오지 못함: %1</translation>
+        <translation>%1의 로컬 메타데이터 인덱스를 가져오지 못했어요</translation>
     </message>
     <message>
         <source>Loading mod loader metadata...</source>
-        <translation>모드 로더 메타데이터 로딩 하는 중...</translation>
+        <translation>모드 로더 메타데이터를 불러오는 중…</translation>
     </message>
     <message>
         <source>Failed to find version for %1 loader: %2</source>
@@ -11232,12 +11232,12 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The recommended memory of the modpack exceeds 90% of your system RAM—reducing it from %1 MiB to %2 MiB!</source>
-        <translation>모드 팩의 권장 메모리가 시스템 RAM의 90%를 넘어서 %1 MiB에서 %2 MiB로 줄였어요.</translation>
+        <translation>모드팩의 권장 메모리가 시스템 RAM의 90%를 넘어서 %1 MiB에서 %2 MiB로 줄였어요.</translation>
     </message>
     <message>
         <source>Unable to resolve mod IDs:
 </source>
-        <translation>모드 ID 처리 실패:
+        <translation>모드 ID를 확인하지 못했어요:
 </translation>
     </message>
     <message>
@@ -11246,15 +11246,15 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The following files are not available for download in third party launchers.&lt;br/&gt;You will need to manually download them and add them to the instance.</source>
-        <translation>다음 파일은 다른 런처에서 다운로드할 수 없어요.&lt;br/&gt;직접 다운로드해서 인스턴스에 추가해야 해요.</translation>
+        <translation>다음 파일은 서드파티 런처로 다운로드할 수 없어요.&lt;br/&gt;직접 다운로드해서 인스턴스에 추가해야 해요.</translation>
     </message>
     <message>
         <source>Mod Download Flame</source>
-        <translation>Flame 모드 다운로드</translation>
+        <translation>CurseForge 모드 다운로드</translation>
     </message>
     <message>
         <source>The modpack is trying to download a file outside of the instance folder (%1). This is a security risk and isn&apos;t allowed.</source>
-        <translation>모드 팩이 인스턴스 폴더 밖(%1)에 파일을 다운로드하려고 해요. 보안상 위험해서 허용하지 않아요.</translation>
+        <translation>모드팩이 인스턴스 폴더 밖(%1)에 파일을 다운로드하려고 해요. 보안상 위험해서 허용하지 않아요.</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -11262,7 +11262,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Downloading mods...</source>
-        <translation>모드를 다운로드하는 중...</translation>
+        <translation>모드를 다운로드하는 중…</translation>
     </message>
     <message>
         <source>The instance was removed while its update was being prepared.</source>
@@ -11276,7 +11276,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Copying Blocked Mods...</source>
-        <translation>차단된 모드 복사 중...</translation>
+        <translation>차단된 모드 복사 중…</translation>
     </message>
     <message>
         <source>Copying Blocked Mods (%1 out of %2 are done)</source>
@@ -11287,7 +11287,7 @@ Are you sure you want to do this?</source>
     <name>FlameManagedPackPage</name>
     <message>
         <source>&lt;h1&gt;Hey there!&lt;/h1&gt;&lt;h4&gt;It seems like your Pack ID is null. This is because of a bug in older versions of the launcher.&lt;br/&gt;Unfortunately, we can&apos;t do the proper API requests without this information.&lt;br/&gt;&lt;br/&gt;So, in order for this feature to work, you will need to re-download the modpack from the built-in downloader.&lt;br/&gt;&lt;br/&gt;Don&apos;t worry though, it will ask you to update this instance instead, so you&apos;ll not lose this instance!&lt;/h4&gt;</source>
-        <translation>&lt;h1&gt;안녕하세요.&lt;/h1&gt;&lt;h4&gt;팩 ID가 비어 있는 것 같아요. 예전 버전 런처의 버그 때문이에요.&lt;br/&gt;아쉽지만 이 정보가 없으면 API 요청을 제대로 보낼 수 없어요.&lt;br/&gt;&lt;br/&gt;이 기능을 쓰려면 내장 다운로더에서 모드 팩을 다시 다운로드해야 해요.&lt;br/&gt;&lt;br/&gt;걱정하지 마세요. 새로 만들지 않고 이 인스턴스를 업데이트할지 물어보니, 인스턴스를 잃지 않아요.&lt;/h4&gt;</translation>
+        <translation>&lt;h1&gt;안녕하세요.&lt;/h1&gt;&lt;h4&gt;팩 ID가 비어 있는 것 같아요. 예전 버전 런처의 버그 때문이에요.&lt;br/&gt;아쉽지만 이 정보가 없으면 API 요청을 제대로 보낼 수 없어요.&lt;br/&gt;&lt;br/&gt;이 기능을 쓰려면 내장 다운로더에서 모드팩을 다시 다운로드해야 해요.&lt;br/&gt;&lt;br/&gt;걱정하지 마세요. 새로 만들지 않고 이 인스턴스를 업데이트할지 물어보니, 인스턴스를 잃지 않아요.&lt;/h4&gt;</translation>
     </message>
     <message>
         <source>%1 (Current)</source>
@@ -11306,35 +11306,35 @@ Are you sure you want to do this?</source>
     <name>FlamePackExportTask</name>
     <message>
         <source>Searching for files...</source>
-        <translation>파일 검색 중...</translation>
+        <translation>파일 검색 중…</translation>
     </message>
     <message>
         <source>The instance&apos;s components could not be read: %1</source>
-        <translation>인스턴스 구성 요소를 읽을 수 없어요: %1</translation>
+        <translation>인스턴스 구성 요소를 읽지 못했어요: %1</translation>
     </message>
     <message>
         <source>Could not search for files</source>
-        <translation>파일을 검색할 수 없어요</translation>
+        <translation>파일을 검색하지 못했어요</translation>
     </message>
     <message>
         <source>Finding file hashes...</source>
-        <translation>파일 해시를 찾는 중...</translation>
+        <translation>파일 해시를 찾는 중…</translation>
     </message>
     <message>
         <source>Finding versions for hashes...</source>
-        <translation>해시 버전을 찾는 중...</translation>
+        <translation>해시에 맞는 버전을 찾는 중…</translation>
     </message>
     <message>
         <source>Parsing API response from CurseForge for &apos;%1&apos;...</source>
-        <translation>&apos;%1&apos;에 대한 CurseForge의 API 응답을 파싱하는 중...</translation>
+        <translation>CurseForge에서 받은 &apos;%1&apos; 정보를 분석하는 중…</translation>
     </message>
     <message>
         <source>Finding project info from CurseForge...</source>
-        <translation>CurseForge에서 프로젝트 정보를 찾는 중...</translation>
+        <translation>CurseForge에서 프로젝트 정보를 찾는 중…</translation>
     </message>
     <message>
         <source>Adding files...</source>
-        <translation>파일 추가 중...</translation>
+        <translation>파일 추가 중…</translation>
     </message>
     <message>
         <source>CurseForge packs do not support %1</source>
@@ -11345,7 +11345,7 @@ Are you sure you want to do this?</source>
     <name>FlamePage</name>
     <message>
         <source>Note: CurseForge allows creators to block access to third-party launchers like this one. As such, you may need to manually download some mods to be able to install a modpack.</source>
-        <translation>참고: CurseForge에서는 제작자가 이런 서드파티 런처의 접근을 막을 수 있어요. 그래서 모드 팩을 설치하려면 일부 모드를 직접 다운로드해야 할 수도 있어요.</translation>
+        <translation>참고: CurseForge에서는 제작자가 이런 서드파티 런처의 접근을 막을 수 있어요. 그래서 모드팩을 설치하려면 일부 모드를 직접 다운로드해야 할 수도 있어요.</translation>
     </message>
     <message>
         <source>Filter options</source>
@@ -11353,11 +11353,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>검색 및 필터...</translation>
+        <translation>검색 및 필터…</translation>
     </message>
     <message>
         <source>Version selected:</source>
-        <translation>선택된 버전:</translation>
+        <translation>선택한 버전:</translation>
     </message>
     <message>
         <source>Sort by Featured</source>
@@ -11381,7 +11381,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Sort by Total Downloads</source>
-        <translation>다운로드 수순 정렬</translation>
+        <translation>다운로드순 정렬</translation>
     </message>
     <message>
         <source>No version is available!</source>
@@ -11416,23 +11416,23 @@ Are you sure you want to do this?</source>
     <name>FolderMove</name>
     <message>
         <source>%1 could not be read: %2</source>
-        <translation>%1을(를) 읽을 수 없어요: %2</translation>
+        <translation>%1을(를) 읽지 못했어요: %2</translation>
     </message>
     <message>
         <source>%1 could not be replaced</source>
-        <translation>%1을(를) 바꿀 수 없어요</translation>
+        <translation>%1을(를) 바꾸지 못했어요</translation>
     </message>
     <message>
         <source>%1 could not be written: %2</source>
-        <translation>%1에 쓸 수 없어요: %2</translation>
+        <translation>%1에 쓰지 못했어요: %2</translation>
     </message>
     <message>
         <source>%1 is a link to another folder, and Windows does not let Portal make it again in the new place</source>
-        <translation>%1은(는) 다른 폴더로 연결된 링크인데, Windows에서 Portal이 새 위치에 다시 만들 수 없게 해요</translation>
+        <translation>%1은(는) 다른 폴더로 연결된 링크인데, Windows가 새 위치에 링크를 다시 만들지 못하게 막았어요</translation>
     </message>
     <message>
         <source>%1 is a link to another folder, and it could not be made again in the new place</source>
-        <translation>%1은(는) 다른 폴더로 연결된 링크인데, 새 위치에 다시 만들 수 없었어요</translation>
+        <translation>%1은(는) 다른 폴더로 연결된 링크인데, 새 위치에 링크를 다시 만들지 못했어요</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
@@ -11464,11 +11464,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Portal could not write to its own folder, %1</source>
-        <translation>Portal이 자체 폴더 %1에 쓸 수 없었어요</translation>
+        <translation>Portal이 자체 폴더 %1에 쓰지 못했어요</translation>
     </message>
     <message>
         <source>%1 could not be made</source>
-        <translation>%1을(를) 만들 수 없어요</translation>
+        <translation>%1을(를) 만들지 못했어요</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 any more.</source>
@@ -11484,7 +11484,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1 could not be removed</source>
-        <translation>%1을(를) 제거할 수 없어요</translation>
+        <translation>%1을(를) 제거하지 못했어요</translation>
     </message>
     <message>
         <source>The copy of %1 is not the same as the original. The drive may be failing.</source>
@@ -11492,7 +11492,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The copy could not be given its name, %1</source>
-        <translation>사본의 이름을 %1(으)로 바꿀 수 없었어요</translation>
+        <translation>사본의 이름을 %1(으)로 바꾸지 못했어요</translation>
     </message>
     <message>
         <source>Portal no longer knows which files it copied, so it removed nothing.</source>
@@ -11558,7 +11558,7 @@ Are you sure you want to do this?</source>
     <name>FoldersTask</name>
     <message>
         <source>Failed to create folder for Minecraft binaries.</source>
-        <translation>Minecraft 바이너리 폴더를 만들 수 없어요.</translation>
+        <translation>Minecraft 바이너리 폴더를 만들지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -11793,7 +11793,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Only %1</source>
-        <translation>%1만</translation>
+        <translation>%1 님만</translation>
     </message>
     <message>
         <source>All friends</source>
@@ -11817,7 +11817,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1 doesn&apos;t recommend %2</source>
-        <translation>%1 님이 %2을(를) 추천하지 않아요</translation>
+        <translation>%1 님이 %2을(를) 비추천해요</translation>
     </message>
     <message>
         <source>%1 commented on your profile</source>
@@ -11829,11 +11829,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Recommends %1</source>
-        <translation>추천 %1개</translation>
+        <translation>%1 추천</translation>
     </message>
     <message>
         <source>Doesn&apos;t recommend %1</source>
-        <translation>비추천 %1개</translation>
+        <translation>%1 비추천</translation>
     </message>
     <message>
         <source>Commented on your profile</source>
@@ -11845,7 +11845,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Packs you both have</source>
-        <translation>둘 다 가지고 있는 팩</translation>
+        <translation>서로 겹치는 팩</translation>
     </message>
     <message>
         <source>Compare</source>
@@ -11885,7 +11885,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Their world is open. If you need their mods, Portal offers to install them.</source>
-        <translation>월드가 열려 있어요. 필요한 모드가 있으면 Portal이 설치를 제안해요.</translation>
+        <translation>세계가 열려 있어요. 필요한 모드가 있으면 Portal이 설치를 제안해요.</translation>
     </message>
     <message>
         <source>In their own world. You can ask to join.</source>
@@ -11897,7 +11897,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>You last played %1 together.</source>
-        <translation>마지막으로 함께 플레이한 것은 %1이에요.</translation>
+        <translation>마지막으로 함께 플레이한 인스턴스는 %1이에요.</translation>
     </message>
     <message>
         <source>%1 is playing %2</source>
@@ -11913,7 +11913,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>In Portal</source>
-        <translation>Portal에서</translation>
+        <translation>Portal 접속 중</translation>
     </message>
     <message>
         <source>Last online %1</source>
@@ -12023,7 +12023,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>In Portal</source>
-        <translation>Portal에서</translation>
+        <translation>Portal 접속 중</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -12190,7 +12190,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>It couldn&apos;t be read, so it was renamed to %1 and a new one was started.</source>
-        <translation>읽을 수 없어서 %1(으)로 이름을 바꾸고 새로 시작했어요.</translation>
+        <translation>읽지 못해서 %1(으)로 이름을 바꾸고 새로 시작했어요.</translation>
     </message>
     <message>
         <source>The player history was saved by a newer version of Portal</source>
@@ -12206,7 +12206,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>It couldn&apos;t be written to the data folder. Portal tries again with the next change.</source>
-        <translation>데이터 폴더에 저장할 수 없었어요. 다음에 바뀔 때 Portal이 다시 시도해요.</translation>
+        <translation>데이터 폴더에 저장하지 못했어요. 다음에 바뀔 때 Portal이 다시 시도해요.</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -12282,7 +12282,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Minecraft asked Portal to slow down</source>
-        <translation>Minecraft에서 Portal에 요청 속도를 줄여 달라고 했어요</translation>
+        <translation>Minecraft에 보낸 요청이 너무 많아요</translation>
     </message>
     <message>
         <source>Minecraft has no player with this UUID now</source>
@@ -12302,7 +12302,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Minecraft&apos;s answer could not be used</source>
-        <translation>Minecraft의 응답을 사용할 수 없었어요</translation>
+        <translation>Minecraft의 응답을 사용하지 못했어요</translation>
     </message>
     <message>
         <source>Portal asks again in a few minutes.</source>
@@ -12342,7 +12342,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>In %1. %2 times since %3</source>
-        <translation>%1에서. %3 이후 %2번</translation>
+        <translation>%1에서, %3부터 %2번</translation>
     </message>
     <message>
         <source>Packs you share</source>
@@ -12402,7 +12402,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Name and labels...</source>
-        <translation>이름과 라벨...</translation>
+        <translation>이름과 라벨…</translation>
     </message>
     <message>
         <source>Ask Minecraft again</source>
@@ -12414,7 +12414,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Invite to a pack...</source>
-        <translation>팩에 초대...</translation>
+        <translation>팩에 초대…</translation>
     </message>
     <message>
         <source>Open their Modrinth profile</source>
@@ -12422,7 +12422,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Link a different Minecraft account...</source>
-        <translation>다른 Minecraft 계정 연결...</translation>
+        <translation>다른 Minecraft 계정 연결…</translation>
     </message>
     <message>
         <source>Link a Minecraft account</source>
@@ -12434,11 +12434,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Block...</source>
-        <translation>차단...</translation>
+        <translation>차단…</translation>
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>친구 삭제...</translation>
+        <translation>친구 삭제…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -12484,7 +12484,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1 wants to be friends</source>
-        <translation>%1 님이 친구가 되고 싶어 해요</translation>
+        <translation>%1 님이 친구 요청을 보냈어요</translation>
     </message>
     <message>
         <source>Invites you to %1</source>
@@ -12529,7 +12529,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add someone by their Minecraft name. If they don&apos;t use Portal yet, your request waits for them.</source>
-        <translation>Minecraft 이름으로 추가하세요. 아직 Portal을 쓰지 않는 사람이라면 요청이 기다리고 있을 거예요.</translation>
+        <translation>Minecraft 이름으로 추가하세요. 아직 Portal을 쓰지 않는 친구라면, 쓰기 시작할 때 요청이 표시돼요.</translation>
     </message>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
@@ -12545,7 +12545,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Join their world</source>
-        <translation>친구의 월드에 참가</translation>
+        <translation>친구의 세계에 참가</translation>
     </message>
     <message>
         <source>One click, no server needed.</source>
@@ -12572,7 +12572,7 @@ Are you sure you want to do this?</source>
     <name>FriendsOverlay</name>
     <message>
         <source>Friends, without a second account</source>
-        <translation>두 번째 계정 없이 친구와 함께</translation>
+        <translation>계정을 따로 만들지 않고 친구와 함께</translation>
     </message>
     <message>
         <source>Portal can show your Minecraft friends and let you play in each other&apos;s worlds. It is off, and nothing is sent, until you switch it on.</source>
@@ -12664,7 +12664,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>That didn&apos;t work</source>
-        <translation>잘되지 않았어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>Asked</source>
@@ -12688,7 +12688,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
-        <translation>직접 연결에서는 다른 게임 서버에 접속할 때처럼 서로의 인터넷 주소를 볼 수 있어요. 아는 사람과 이렇게 플레이하세요. 세계 소유자가 들여보내지 않으면 아무도 들어올 수 없고, Minecraft가 게임 소유 여부도 확인해요.</translation>
+        <translation>직접 연결에서는 다른 게임 서버에 접속할 때처럼 서로의 IP 주소를 볼 수 있어요. 아는 사람과만 이렇게 플레이하세요. 세계 소유자가 들여보내지 않으면 아무도 들어올 수 없고, Minecraft가 게임 소유 여부도 확인해요.</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -12708,7 +12708,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
-        <translation>이제 Portal은 프레임 속도, 튕김 종류, 실패한 작업, 어디에서 설치했는지도 보내요. 설정에서 전체 내용을 보거나 끌 수 있어요.</translation>
+        <translation>이제 Portal은 프레임 속도, 크래시 종류, 실패한 작업, 어디에서 설치했는지도 보내요. 설정에서 전체 내용을 보거나 끌 수 있어요.</translation>
     </message>
 </context>
 <context>
@@ -12719,7 +12719,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Name and labels...</source>
-        <translation>이름과 라벨...</translation>
+        <translation>이름과 라벨…</translation>
     </message>
     <message>
         <source>Stop telling me about their world</source>
@@ -12731,7 +12731,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Invite to a pack...</source>
-        <translation>팩에 초대...</translation>
+        <translation>팩에 초대…</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -12743,11 +12743,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Change linked Minecraft account...</source>
-        <translation>연결된 Minecraft 계정 변경...</translation>
+        <translation>연결된 Minecraft 계정 변경…</translation>
     </message>
     <message>
         <source>Link Minecraft account...</source>
-        <translation>Minecraft 계정 연결...</translation>
+        <translation>Minecraft 계정 연결…</translation>
     </message>
     <message>
         <source>Unlink Minecraft account</source>
@@ -12755,11 +12755,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Block...</source>
-        <translation>차단...</translation>
+        <translation>차단…</translation>
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>친구 삭제...</translation>
+        <translation>친구 삭제…</translation>
     </message>
     <message>
         <source>Don&apos;t show this player</source>
@@ -12811,7 +12811,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>You stop seeing each other online. Packs you share with them stay shared. You can undo this in the message that appears. After that, you have to send a new request.</source>
-        <translation>서로 온라인 상태를 볼 수 없게 돼요. 함께 공유한 팩은 계속 공유돼요. 나타나는 메시지에서 실행 취소할 수 있어요. 그 뒤에는 새 요청을 보내야 해요.</translation>
+        <translation>서로 온라인 상태를 볼 수 없게 돼요. 함께 공유한 팩은 계속 공유돼요. 삭제한 뒤 뜨는 메시지에서 실행 취소할 수 있고, 메시지가 사라지면 요청을 새로 보내야 해요.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -12879,7 +12879,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Connect Modrinth for shared packs</source>
-        <translation>공유 팩을 위해 Modrinth 연결</translation>
+        <translation>공유 팩용 Modrinth 연결</translation>
     </message>
     <message>
         <source>Disconnect Modrinth</source>
@@ -12895,11 +12895,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>No friends here match &quot;%1&quot;</source>
-        <translation>&quot;%1&quot;와(과) 일치하는 친구가 여기에 없어요</translation>
+        <translation>&quot;%1&quot;과(와) 일치하는 친구가 여기에 없어요</translation>
     </message>
     <message>
         <source>No friends match &quot;%1&quot;</source>
-        <translation>&quot;%1&quot;와(과) 일치하는 친구가 없어요</translation>
+        <translation>&quot;%1&quot;과(와) 일치하는 친구가 없어요</translation>
     </message>
     <message>
         <source>Turn on</source>
@@ -12919,7 +12919,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Loading your friends</source>
-        <translation>친구 불러오는 중</translation>
+        <translation>친구 목록 불러오는 중</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached</source>
@@ -12927,7 +12927,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>From Modrinth</source>
-        <translation>Modrinth에서</translation>
+        <translation>Modrinth 친구</translation>
     </message>
     <message>
         <source>Remove %1. Nothing changes on Modrinth.</source>
@@ -12987,7 +12987,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Portal could not sign you in</source>
-        <translation>Portal에 로그인할 수 없었어요</translation>
+        <translation>Portal에 로그인하지 못했어요</translation>
     </message>
     <message>
         <source>Play with friends on Portal</source>
@@ -13107,7 +13107,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Seen %1</source>
-        <translation>%1 봄</translation>
+        <translation>마지막으로 만남: %1</translation>
     </message>
     <message>
         <source>Add</source>
@@ -13131,11 +13131,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>People who open it have to sign in, and only see what your profile shows them.</source>
-        <translation>링크를 연 사람은 로그인해야 하고, 내 프로필이 보여 주는 것만 볼 수 있어요.</translation>
+        <translation>링크를 연 사람은 로그인해야 하고, 내 프로필에 공개된 내용만 볼 수 있어요.</translation>
     </message>
     <message>
         <source>No longer shared</source>
-        <translation>더 이상 공유하지 않음</translation>
+        <translation>더 이상 공유되지 않음</translation>
     </message>
     <message>
         <source>The file that links this instance to its shared pack is damaged, so it gets no updates. The instance and your worlds are fine. Unlink the pack to share it again, or to join again with a new invite.</source>
@@ -13175,7 +13175,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>You need it for friends, joining each other&apos;s worlds and syncing to your other PCs. Switch it on to sign in with your Minecraft account.</source>
-        <translation>친구, 서로의 세계에 참가하기, 다른 PC와 동기화하기에 필요해요. 켜면 Minecraft 계정으로 로그인돼요.</translation>
+        <translation>친구 기능, 서로의 세계 참가, 다른 PC와의 동기화에 필요해요. 켜면 Minecraft 계정으로 로그인돼요.</translation>
     </message>
     <message>
         <source>Signing in</source>
@@ -13254,11 +13254,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpack invites</source>
-        <translation>모드 팩 초대</translation>
+        <translation>모드팩 초대</translation>
     </message>
     <message>
         <source>%1 (double-click to join)</source>
-        <translation>%1 (더블클릭해 참가)</translation>
+        <translation>%1 (더블클릭해서 참가)</translation>
     </message>
     <message>
         <source>Friend requests</source>
@@ -13286,11 +13286,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1 - playing %2 (double-click to play too)</source>
-        <translation>%1 - %2 플레이 중 (더블클릭해 같이 플레이)</translation>
+        <translation>%1 - %2 플레이 중 (더블클릭해서 같이 플레이)</translation>
     </message>
     <message>
         <source>%1 - playing %2 (double-click to join)</source>
-        <translation>%1 - %2 플레이 중 (더블클릭해 참가)</translation>
+        <translation>%1 - %2 플레이 중 (더블클릭해서 참가)</translation>
     </message>
     <message>
         <source>Offline</source>
@@ -13421,11 +13421,11 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>Ftb::FilterModel</name>
     <message>
         <source>Sort by Plays</source>
-        <translation>플레이 수로 정렬</translation>
+        <translation>플레이순 정렬</translation>
     </message>
     <message>
         <source>Sort by Installs</source>
-        <translation>설치 수로 정렬</translation>
+        <translation>설치순 정렬</translation>
     </message>
     <message>
         <source>Sort by Name</source>
@@ -13436,15 +13436,15 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>FtbPage</name>
     <message>
         <source>Version selected:</source>
-        <translation>선택된 버전:</translation>
+        <translation>선택한 버전:</translation>
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>검색 및 필터...</translation>
+        <translation>검색 및 필터…</translation>
     </message>
     <message>
         <source>Note: Many recent FTB modpacks are also available from CurseForge!</source>
-        <translation>참고: 최근 FTB 모드 팩은 대부분 CurseForge에서도 받을 수 있어요.</translation>
+        <translation>참고: 최근 FTB 모드팩은 대부분 CurseForge에서도 받을 수 있어요.</translation>
     </message>
 </context>
 <context>
@@ -13498,7 +13498,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Key bindings</source>
-        <translation>키 설정</translation>
+        <translation>키 지정</translation>
     </message>
     <message>
         <source>Chat and multiplayer</source>
@@ -13616,7 +13616,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Spectator</source>
-        <translation>관전자</translation>
+        <translation>관전</translation>
     </message>
     <message>
         <source>Unknown (%1)</source>
@@ -13631,7 +13631,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>GenericProfiler</name>
     <message>
         <source>Started process: %1</source>
-        <translation>작업 시작함: %1</translation>
+        <translation>프로세스 시작됨: %1</translation>
     </message>
 </context>
 <context>
@@ -13646,7 +13646,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>A network error occurred. Could not load project dependencies:%1</source>
-        <translation>네트워크 오류가 생겼어요. 프로젝트 종속성을 불러올 수 없어요:%1</translation>
+        <translation>네트워크 오류가 생겼어요. 프로젝트 종속성을 불러오지 못했어요:%1</translation>
     </message>
     <message>
         <source>Dependency %1 could not be resolved to a valid project, it will not be installed.</source>
@@ -13684,7 +13684,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Testing</source>
@@ -13760,7 +13760,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Spooky</source>
-        <translation>으스스</translation>
+        <translation>공포</translation>
     </message>
     <message>
         <source>Quick</source>
@@ -13958,7 +13958,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Withdraw</source>
-        <translation>철회</translation>
+        <translation>보내기 취소</translation>
     </message>
     <message>
         <source>This pack is not on this PC, so there is nothing to show.</source>
@@ -14133,7 +14133,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>HelpNotes</name>
     <message>
         <source>%1 could not be read.</source>
-        <translation>%1 파일을 읽을 수 없어요.</translation>
+        <translation>%1 파일을 읽지 못했어요.</translation>
     </message>
     <message>
         <source>It was changed again since then, so it can&apos;t be undone.</source>
@@ -14141,7 +14141,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>%1 could not be written.</source>
-        <translation>%1 파일에 쓸 수 없어요.</translation>
+        <translation>%1 파일에 쓰지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -14248,7 +14248,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>VSync is on</source>
-        <translation>VSync 켜짐</translation>
+        <translation>수직 동기화 켜짐</translation>
     </message>
     <message>
         <source>%1 seconds</source>
@@ -14316,7 +14316,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>VSync is off</source>
-        <translation>VSync 꺼짐</translation>
+        <translation>수직 동기화 꺼짐</translation>
     </message>
     <message>
         <source>No limit on frames</source>
@@ -14528,7 +14528,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>%1 of %2. Windows then moves memory to the drive, which makes everything stutter.</source>
-        <translation>%2 중 %1까지 쓸 수 있어요. 이러면 Windows가 메모리를 드라이브로 옮겨서 모든 것이 끊겨요.</translation>
+        <translation>%2 중 %1까지 쓸 수 있어요. 이러면 Windows가 메모리를 드라이브로 옮겨서 PC 전체가 버벅거려요.</translation>
     </message>
     <message>
         <source>The game is slow on their PC</source>
@@ -14547,7 +14547,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>When a game crashes or runs badly, this helps find out why and fix it for everyone.</source>
-        <translation>게임이 튕기거나 잘 돌아가지 않을 때, 원인을 찾아 모두를 위해 고치는 데 도움이 돼요.</translation>
+        <translation>게임이 튕기거나 잘 돌아가지 않을 때, 원인을 찾아 모든 플레이어의 문제를 고치는 데 도움이 돼요.</translation>
     </message>
     <message>
         <source>Which features you use</source>
@@ -14579,7 +14579,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
-        <translation>게임이 튕겼다면 그 시각, 어떤 종류였는지, 종료 코드, 원인으로 보이는 모드, 고치기가 통했는지도 보내요. 실패한 설치, 업데이트, 가져오기, 로그인, 친구 게임 참가와 그 이유도 보내요.</translation>
+        <translation>게임이 튕겼다면 그 시각, 어떤 종류였는지, 종료 코드, 원인으로 보이는 모드, 고치기가 통했는지도 보내요. 실패한 설치, 업데이트, 가져오기, 로그인, 친구 세계 참가와 그 이유도 보내요.</translation>
     </message>
     <message>
         <source>Once enough people help, Portal also shows you how fast your packs start compared with PCs like yours.</source>
@@ -14780,7 +14780,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>HomeFriendRow</name>
     <message>
         <source>just started</source>
-        <translation>방금 시작</translation>
+        <translation>방금 시작함</translation>
     </message>
     <message>
         <source>%1 min</source>
@@ -14864,7 +14864,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>That did not work. Try again.</source>
-        <translation>잘 안 됐어요. 다시 시도하세요.</translation>
+        <translation>처리하지 못했어요. 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Copies the address of %1&apos;s world for Direct Connection in Multiplayer</source>
@@ -14872,7 +14872,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>%1 has been asked. They answer in their Portal.</source>
-        <translation>%1 님에게 요청했어요. 친구의 Portal에서 답해 줄 거예요.</translation>
+        <translation>%1 님에게 요청했어요. 친구가 Portal에서 답할 수 있어요.</translation>
     </message>
     <message>
         <source>%1&apos;s world is open to friends</source>
@@ -15198,7 +15198,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>HomePlayButton</name>
     <message>
         <source>Stop</source>
-        <translation>중지</translation>
+        <translation>종료</translation>
     </message>
     <message>
         <source>Cancel launch</source>
@@ -15250,7 +15250,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Spectator</source>
-        <translation>관전자</translation>
+        <translation>관전</translation>
     </message>
     <message>
         <source>Survival</source>
@@ -15394,15 +15394,15 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>About the same as the week before</source>
-        <translation>지난주와 비슷함</translation>
+        <translation>그 전 7일과 비슷함</translation>
     </message>
     <message>
         <source>%1 more than the week before</source>
-        <translation>지난주보다 %1 많음</translation>
+        <translation>그 전 7일보다 %1 많음</translation>
     </message>
     <message>
         <source>%1 less than the week before</source>
-        <translation>지난주보다 %1 적음</translation>
+        <translation>그 전 7일보다 %1 적음</translation>
     </message>
     <message>
         <source>Nothing played</source>
@@ -15425,7 +15425,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>HomeWelcome</name>
     <message>
         <source>Browse modpacks</source>
-        <translation>모드 팩 둘러보기</translation>
+        <translation>모드팩 둘러보기</translation>
     </message>
     <message>
         <source>Ready-made packs from Modrinth and CurseForge</source>
@@ -15485,7 +15485,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>INISettingsObject</name>
     <message>
         <source>Another program may have it open. Portal keeps trying, and what you change waits until then.</source>
-        <translation>다른 프로그램이 열고 있을 수 있어요. Portal이 계속 시도하고, 바꾼 내용은 그때까지 기다려요.</translation>
+        <translation>다른 프로그램에서 이 파일을 열어 두었을 수 있어요. Portal이 계속 다시 시도하고, 바꾼 내용은 파일을 쓸 수 있게 되면 저장해요.</translation>
     </message>
 </context>
 <context>
@@ -15500,7 +15500,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Search Icons...</source>
-        <translation>아이콘 검색...</translation>
+        <translation>아이콘 검색…</translation>
     </message>
     <message>
         <source>All</source>
@@ -15512,11 +15512,11 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Custom</source>
-        <translation>사용자 정의</translation>
+        <translation>사용자 지정</translation>
     </message>
     <message>
         <source>Add Icon</source>
@@ -15545,7 +15545,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Icons %1</source>
-        <translation>아이콘(들) %1</translation>
+        <translation>아이콘 %1</translation>
     </message>
 </context>
 <context>
@@ -15610,31 +15610,31 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>The following file types are implemented (both for local files and URLs):</source>
-        <translation>지원하는 파일 형식이에요 (로컬 파일과 URL 모두):</translation>
+        <translation>지원하는 파일 형식(로컬 파일과 URL 모두):</translation>
     </message>
     <message>
         <source>- CurseForge modpacks (ZIP / curseforge:// URL)</source>
-        <translation>- Curseforge 모드 팩(ZIP 또는 curseforge:// URL)</translation>
+        <translation>- CurseForge 모드팩(ZIP 또는 curseforge:// URL)</translation>
     </message>
     <message>
         <source>- CurseForge shared profiles (paste the share code)</source>
-        <translation>- CurseForge 공유 프로필 (공유 코드 붙여 넣기)</translation>
+        <translation>- CurseForge 공유 프로필(공유 코드 붙여 넣기)</translation>
     </message>
     <message>
         <source>- Modrinth modpacks (ZIP and mrpack)</source>
-        <translation>- Modrinth 모드 팩(ZIP 및 mrpack)</translation>
+        <translation>- Modrinth 모드팩(ZIP 및 mrpack)</translation>
     </message>
     <message>
         <source>- Modrinth shared pack invites (modrinth.com/share links)</source>
-        <translation>- Modrinth 공유 팩 초대 (modrinth.com/share 링크)</translation>
+        <translation>- Modrinth 공유 팩 초대(modrinth.com/share 링크)</translation>
     </message>
     <message>
         <source>- Portal Launcher, Prism Launcher, PolyMC or MultiMC exported instances (ZIP)</source>
-        <translation>- Portal Launcher, Prism Launcher, PolyMC, MultiMC에서 내보낸 인스턴스 (ZIP)</translation>
+        <translation>- Portal Launcher, Prism Launcher, PolyMC, MultiMC에서 내보낸 인스턴스(ZIP)</translation>
     </message>
     <message>
         <source>- Technic modpacks (ZIP)</source>
-        <translation>- Technic 모드 팩(ZIP)</translation>
+        <translation>- Technic 모드팩(ZIP)</translation>
     </message>
     <message>
         <source>Local file, direct download link, or CurseForge share code:</source>
@@ -15646,19 +15646,19 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>The modpack %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>모드 팩 %1은(는) 다른 런처에서 받을 수 없게 막혀 있어요. 직접 다운로드하세요.</translation>
+        <translation>모드팩 %1은(는) 다른 런처에서 받을 수 없게 막혀 있어요. 직접 다운로드하세요.</translation>
     </message>
     <message>
         <source>This url isn&apos;t a valid modpack !</source>
-        <translation>이 URL은 올바른 모드 팩이 아니에요.</translation>
+        <translation>이 URL은 올바른 모드팩이 아니에요.</translation>
     </message>
     <message>
         <source>CurseForge modpack</source>
-        <translation>CurseForge 모드 팩</translation>
+        <translation>CurseForge 모드팩</translation>
     </message>
     <message>
         <source>%1&apos;s modpack</source>
-        <translation>%1의 모드 팩</translation>
+        <translation>%1의 모드팩</translation>
     </message>
     <message>
         <source>Supported files</source>
@@ -15671,7 +15671,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Choose modpack</source>
-        <translation>모드 팩 선택</translation>
+        <translation>모드팩 선택</translation>
     </message>
     <message>
         <source>Import</source>
@@ -15770,15 +15770,15 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Uses %1 of space. Another %2 is linked instead of copied.</source>
-        <translation>%1의 공간을 사용해요. %2은(는) 복사하지 않고 연결했어요.</translation>
+        <translation>공간을 %1 차지해요. 그 밖의 %2은(는) 복사하지 않고 연결했어요.</translation>
     </message>
     <message>
         <source>Uses %1 of space.</source>
-        <translation>%1의 공간을 사용해요.</translation>
+        <translation>공간을 %1 차지해요.</translation>
     </message>
     <message>
         <source>Select a launcher, or open it to pick instances.</source>
-        <translation>런처를 선택하거나, 열어서 인스턴스를 고르세요.</translation>
+        <translation>런처를 선택하거나, 펼쳐서 인스턴스를 고르세요.</translation>
     </message>
     <message>
         <source>Current size: %1</source>
@@ -15873,15 +15873,15 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>ImportResourceDialog</name>
     <message>
         <source>Choose instance to import to</source>
-        <translation>불러올 인스턴스 선택</translation>
+        <translation>넣을 인스턴스 선택</translation>
     </message>
     <message>
         <source>Choose the instance you would like to import this resource pack to.</source>
-        <translation>이 리소스 팩을 가져올 인스턴스를 고르세요.</translation>
+        <translation>이 리소스 팩을 넣을 인스턴스를 고르세요.</translation>
     </message>
     <message>
         <source>Search instances...</source>
-        <translation>인스턴스 검색...</translation>
+        <translation>인스턴스 검색…</translation>
     </message>
     <message>
         <source>Show all instances</source>
@@ -15889,7 +15889,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Choose the instance you would like to import this %1 to.</source>
-        <translation>이 %1을(를) 가져올 인스턴스를 고르세요.</translation>
+        <translation>이 %1을(를) 넣을 인스턴스를 고르세요.</translation>
     </message>
     <message>
         <source>File: %1</source>
@@ -15930,7 +15930,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Couldn&apos;t load or download the Java version lists!</source>
-        <translation>Java 버전 목록을 불러오거나 다운로드할 수 없어요.</translation>
+        <translation>Java 버전 목록을 불러오거나 다운로드하지 못했어요.</translation>
     </message>
     <message>
         <source>No Java versions are currently available for your OS.</source>
@@ -15963,7 +15963,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
         <source>%1 is known to conflict with %2, which is enabled on this instance. Having both enabled at the same time will likely break the instance.
 
 What would you like to do with %2?</source>
-        <translation>%1은(는) 이 인스턴스에서 켜져 있는 %2와(과) 함께 쓸 수 없는 것으로 알려져 있어요. 둘 다 켜 두면 인스턴스가 망가질 가능성이 커요.
+        <translation>%1은(는) 이 인스턴스에 켜져 있는 %2과(와) 충돌한다고 알려져 있어요. 둘 다 켜 두면 인스턴스가 망가질 가능성이 커요.
 
 %2을(를) 어떻게 할까요?</translation>
     </message>
@@ -15973,11 +15973,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Disable it</source>
-        <translation>비활성화하기</translation>
+        <translation>비활성화</translation>
     </message>
     <message>
         <source>Uninstall it</source>
-        <translation>제거하기</translation>
+        <translation>제거</translation>
     </message>
 </context>
 <context>
@@ -15991,7 +15991,7 @@ What would you like to do with %2?</source>
     <name>InstallWorldTask</name>
     <message>
         <source>Importing world...</source>
-        <translation>세계 가져오는 중...</translation>
+        <translation>세계 가져오는 중…</translation>
     </message>
     <message>
         <source>Failed to import world.</source>
@@ -16147,7 +16147,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Turn this one off</source>
-        <translation>이것 끄기</translation>
+        <translation>이 파일 끄기</translation>
     </message>
     <message>
         <source>In the folder, but not selected in the game.</source>
@@ -16183,7 +16183,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Also needs %1. No file here has that name, but another mod may include it.</source>
-        <translation>%1도 필요해요. 그런 이름의 파일은 여기에 없지만, 다른 모드에 포함되어 있을 수 있어요.</translation>
+        <translation>%1도 필요해요. 여기에는 그 이름의 파일이 없지만, 다른 모드에 들어 있을 수 있어요.</translation>
     </message>
     <message>
         <source>and %1 more</source>
@@ -16300,7 +16300,7 @@ What would you like to do with %2?</source>
     <message numerus="yes">
         <source>Needed by %Ln mods</source>
         <translation>
-            <numerusform>모드 %Ln개가 필요로 함</numerusform>
+            <numerusform>모드 %Ln개에 필요함</numerusform>
         </translation>
     </message>
 </context>
@@ -16352,7 +16352,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>&quot;%1&quot;, pinned %2.</source>
-        <translation>&quot;%1&quot;, %2에 고정함.</translation>
+        <translation>&quot;%1&quot;, %2 고정함.</translation>
     </message>
     <message>
         <source>Update all skips it. No reason was given.</source>
@@ -16372,7 +16372,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>The modpack sets this version. If you update it here, the pack&apos;s next update changes it back.</source>
-        <translation>이 버전은 모드 팩이 정해요. 여기서 업데이트해도 팩의 다음 업데이트 때 다시 바뀌어요.</translation>
+        <translation>이 버전은 모드팩이 정해요. 여기서 업데이트해도 팩의 다음 업데이트 때 다시 바뀌어요.</translation>
     </message>
     <message>
         <source>Also installs %1, which it now needs.</source>
@@ -16380,7 +16380,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>No longer needs %1. Nothing else here uses it, but it stays until you remove it.</source>
-        <translation>이제 %1이(가) 필요 없어요. 여기서 쓰는 다른 항목도 없지만, 직접 제거할 때까지 남아 있어요.</translation>
+        <translation>이제 %1이(가) 필요 없어요. 다른 데서도 쓰지 않지만, 직접 제거할 때까지 남아 있어요.</translation>
     </message>
     <message>
         <source>Loading changes</source>
@@ -16392,7 +16392,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Read more</source>
-        <translation>더 읽기</translation>
+        <translation>더 보기</translation>
     </message>
     <message>
         <source>Pin at %1</source>
@@ -16451,7 +16451,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>On twice</source>
-        <translation>두 번 켜짐</translation>
+        <translation>중복으로 켜짐</translation>
     </message>
     <message>
         <source>Missing a mod it needs</source>
@@ -16515,7 +16515,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Stored once on disk and shared, so it takes no extra room here</source>
-        <translation>디스크에 한 번만 저장해 공유하므로 여기서 추가 공간을 차지하지 않음</translation>
+        <translation>디스크에 한 번만 저장해 함께 쓰므로 추가 공간을 차지하지 않음</translation>
     </message>
     <message>
         <source>Local file</source>
@@ -16544,7 +16544,7 @@ What would you like to do with %2?</source>
     <message numerus="yes">
         <source>%Ln other mods here need it</source>
         <translation>
-            <numerusform>여기 있는 다른 모드 %Ln개가 필요로 해요</numerusform>
+            <numerusform>여기 있는 다른 모드 %Ln개에 필요해요</numerusform>
         </translation>
     </message>
     <message>
@@ -16574,11 +16574,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Waiting for files from your browser</source>
-        <translation>브라우저에서 파일을 기다리는 중</translation>
+        <translation>브라우저에서 받을 파일을 기다리는 중</translation>
     </message>
     <message>
         <source>Waiting for %1 to close</source>
-        <translation>%1이(가) 닫히기를 기다리는 중</translation>
+        <translation>%1 종료를 기다리는 중</translation>
     </message>
     <message>
         <source>Waiting for the internet</source>
@@ -16590,11 +16590,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>The new files are downloaded and will be installed when the game closes.</source>
-        <translation>새 파일을 다운로드했어요. 게임을 닫으면 설치돼요.</translation>
+        <translation>새 파일을 다운로드했어요. 게임을 종료하면 설치돼요.</translation>
     </message>
     <message>
         <source>Files already downloaded are kept, and the rest download when you&apos;re back online. Nothing in the instance has changed yet.</source>
-        <translation>이미 다운로드한 파일은 그대로 있고, 나머지는 다시 온라인이 되면 다운로드해요. 인스턴스는 아직 아무것도 바뀌지 않았어요.</translation>
+        <translation>이미 다운로드한 파일은 그대로 있고, 나머지는 인터넷에 다시 연결되면 다운로드해요. 인스턴스는 아직 아무것도 바뀌지 않았어요.</translation>
     </message>
     <message>
         <source>You can undo this from History on the Content tab.</source>
@@ -16669,7 +16669,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Removed %1</source>
-        <translation>%1을(를) 삭제했어요</translation>
+        <translation>%1을(를) 제거했어요</translation>
     </message>
     <message>
         <source>From the pack</source>
@@ -16761,7 +16761,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Add your favorites</source>
-        <translation>즐겨찾기 추가하기</translation>
+        <translation>즐겨찾기에서 추가</translation>
     </message>
     <message>
         <source>Install a mod loader</source>
@@ -16769,7 +16769,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Nothing matches &quot;%1&quot;</source>
-        <translation>&quot;%1&quot;와(과) 일치하는 항목이 없어요</translation>
+        <translation>&quot;%1&quot;과(와) 일치하는 항목이 없어요</translation>
     </message>
     <message>
         <source>Nothing fits this filter</source>
@@ -16815,11 +16815,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Downloaded and checked. They&apos;ll be installed when the game closes.</source>
-        <translation>다운로드하고 확인했어요. 게임을 닫으면 설치돼요.</translation>
+        <translation>다운로드하고 확인했어요. 게임을 종료하면 설치돼요.</translation>
     </message>
     <message>
         <source>They continue when you&apos;re back online.</source>
-        <translation>다시 온라인이 되면 이어져요.</translation>
+        <translation>인터넷에 다시 연결되면 이어서 진행해요.</translation>
     </message>
     <message>
         <source>Portal closed before they were installed.</source>
@@ -16929,15 +16929,15 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Save what is on now as a loadout</source>
-        <translation>지금 켜진 것을 로드아웃으로 저장</translation>
+        <translation>지금 켜진 모드를 로드아웃으로 저장</translation>
     </message>
     <message>
         <source>Add favorites</source>
-        <translation>즐겨찾기 추가</translation>
+        <translation>즐겨찾기에서 추가</translation>
     </message>
     <message>
         <source>Add favorites to this instance in one go</source>
-        <translation>이 인스턴스에 즐겨찾기를 한 번에 추가</translation>
+        <translation>즐겨찾기한 항목을 이 인스턴스에 한 번에 추가</translation>
     </message>
     <message>
         <source>Add content</source>
@@ -16965,7 +16965,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>That did not work</source>
-        <translation>잘되지 않았어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>Browse Modrinth and CurseForge for this instance</source>
@@ -16981,7 +16981,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Disabled</source>
-        <translation>비활성화</translation>
+        <translation>비활성화됨</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -17005,7 +17005,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Game order</source>
-        <translation>게임 순서</translation>
+        <translation>게임 내 순서</translation>
     </message>
     <message>
         <source>Recently added</source>
@@ -17089,7 +17089,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Waiting for a file from your browser</source>
-        <translation>브라우저에서 파일을 기다리는 중</translation>
+        <translation>브라우저에서 받을 파일을 기다리는 중</translation>
     </message>
     <message>
         <source>Updates paused</source>
@@ -17189,7 +17189,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>New tag...</source>
-        <translation>새 태그...</translation>
+        <translation>새 태그…</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -17269,7 +17269,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Remove %1 files</source>
-        <translation>파일 %1개 삭제</translation>
+        <translation>파일 %1개 제거</translation>
     </message>
     <message>
         <source>New tag</source>
@@ -17289,11 +17289,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Save a loadout</source>
-        <translation>로드아웃 저장하기</translation>
+        <translation>로드아웃 저장</translation>
     </message>
     <message>
         <source>Name, for example Building night</source>
-        <translation>이름 (예: 건축의 밤)</translation>
+        <translation>이름 (예: 건축용)</translation>
     </message>
     <message>
         <source>Save loadout</source>
@@ -17384,7 +17384,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>%1 is running. The new files download now and are installed when it closes.</source>
-        <translation>%1이(가) 실행 중이에요. 새 파일은 지금 다운로드하고, 게임을 닫으면 설치해요.</translation>
+        <translation>%1이(가) 실행 중이에요. 새 파일은 지금 다운로드하고, 게임을 종료하면 설치해요.</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -17481,11 +17481,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
-        <translation>새 인스턴스에 쓸 수 없어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
+        <translation>새 인스턴스에 쓰지 못했어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The settings of the copy could not be read. Another program may have them open; try again in a moment.</source>
-        <translation>사본의 설정을 읽을 수 없어요. 다른 프로그램이 열고 있을 수 있으니 잠시 후 다시 시도하세요.</translation>
+        <translation>사본의 설정을 읽지 못했어요. 다른 프로그램이 열고 있을 수 있으니 잠시 후 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -17559,7 +17559,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Could not load versions</source>
-        <translation>버전을 불러올 수 없어요</translation>
+        <translation>버전을 불러오지 못했어요</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -17587,7 +17587,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Replaces %1. Mods built for it will not load on %2.</source>
-        <translation>%1을(를) 대체해요. 그에 맞춘 모드는 %2에서 로드되지 않아요.</translation>
+        <translation>%1을(를) 대체해요. 기존 로더용 모드는 %2에서 불러오지 못해요.</translation>
     </message>
     <message>
         <source>%1 version</source>
@@ -17626,11 +17626,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Saved %1, the last time the game closed without crashing. It changes %2.</source>
-        <translation>게임이 튕기지 않고 마지막으로 종료된 %1에 저장했어요. %2을(를) 바꿔요.</translation>
+        <translation>%1 저장됨. 게임이 튕기지 않고 종료된 마지막 시점이에요. %2이(가) 바뀌어요.</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation>뒤로</translation>
+        <translation>되돌리기</translation>
     </message>
     <message>
         <source>Turned on</source>
@@ -17687,7 +17687,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Modpack versions and updates</source>
-        <translation>모드 팩 버전과 업데이트</translation>
+        <translation>모드팩 버전과 업데이트</translation>
     </message>
     <message>
         <source>Shared</source>
@@ -17790,7 +17790,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Everything here can be undone</source>
-        <translation>여기 있는 건 모두 실행 취소할 수 있어요</translation>
+        <translation>여기 있는 변경은 모두 되돌릴 수 있어요</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -17806,7 +17806,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Go back</source>
-        <translation>뒤로</translation>
+        <translation>되돌리기</translation>
     </message>
     <message>
         <source>Same as now</source>
@@ -17818,7 +17818,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Nothing to undo. Updates stay listed here, other changes until you open another instance.</source>
-        <translation>실행 취소할 게 없어요. 업데이트는 여기에 계속 남고, 다른 변경은 다른 인스턴스를 열 때까지 남아요.</translation>
+        <translation>되돌릴 변경이 없어요. 업데이트는 여기에 계속 남고, 다른 변경은 다른 인스턴스를 열 때까지 남아요.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -17831,7 +17831,7 @@ What would you like to do with %2?</source>
     <name>InstanceHuntDialog</name>
     <message>
         <source>Find the mod that breaks the game</source>
-        <translation>게임을 망가뜨리는 모드 찾기</translation>
+        <translation>문제 모드 찾기</translation>
     </message>
     <message>
         <source>Found them</source>
@@ -17859,11 +17859,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Tests never get the owner&apos;s latest version or push anything to your friends.</source>
-        <translation>테스트는 소유자의 최신 버전을 받지 않고, 친구에게 아무것도 배포하지 않아요.</translation>
+        <translation>테스트 중에는 소유자의 최신 버전을 받거나 친구에게 배포하지 않아요.</translation>
     </message>
     <message>
         <source>Every test so far worked, so this one has every mod on</source>
-        <translation>지금까지 테스트가 모두 잘 됐으니, 이번에는 모든 모드를 켜요</translation>
+        <translation>지금까지 테스트에서 한 번도 튕기지 않아서, 이번에는 모든 모드를 켜요</translation>
     </message>
     <message>
         <source>%1 of %2 mods on</source>
@@ -17879,7 +17879,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Reading how it went.</source>
-        <translation>결과를 읽는 중이에요.</translation>
+        <translation>결과를 확인하는 중이에요.</translation>
     </message>
     <message>
         <source>The game is starting with this set.</source>
@@ -17887,15 +17887,15 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>It got past where it crashed before. Close the game and the next test is set up.</source>
-        <translation>전에 튕겼던 곳을 지나갔어요. 게임을 닫으면 다음 테스트를 준비해요.</translation>
+        <translation>전에 튕겼던 곳을 지나갔어요. 게임을 종료하면 다음 테스트를 준비해요.</translation>
     </message>
     <message>
         <source>Play to where it crashed before, then close the game. If it crashes, Portal sees it.</source>
-        <translation>전에 튕겼던 곳까지 플레이한 뒤 게임을 닫으세요. 튕기면 Portal이 알아차려요.</translation>
+        <translation>전에 튕겼던 곳까지 플레이한 뒤 게임을 종료하세요. 튕기면 Portal이 감지해요.</translation>
     </message>
     <message>
         <source>Press Play and go to where it crashed before, then close the game and say how it went.</source>
-        <translation>플레이를 누르고 전에 튕겼던 곳으로 간 다음, 게임을 닫고 어땠는지 알려 주세요.</translation>
+        <translation>플레이를 누르고 전에 튕겼던 곳으로 간 다음, 게임을 종료하고 어땠는지 알려 주세요.</translation>
     </message>
     <message>
         <source>Tested it already?</source>
@@ -17907,7 +17907,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>It worked</source>
-        <translation>잘 됐어요</translation>
+        <translation>문제없었어요</translation>
     </message>
     <message>
         <source>Version %1</source>
@@ -17943,7 +17943,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Test %1 worked, so the problem is one of the mods that were off.</source>
-        <translation>테스트 %1에서는 잘 됐으니, 그때 꺼져 있던 모드 중 하나가 문제예요.</translation>
+        <translation>테스트 %1에서는 튕기지 않았으니, 그때 꺼져 있던 모드 중 하나가 문제예요.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -17967,7 +17967,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Press Play. Portal can tell if it crashes or gets past where it crashed before. Close the game to set up the next test.</source>
-        <translation>플레이를 누르세요. 게임이 튕기거나 전에 튕겼던 곳을 지나가면 Portal이 알 수 있어요. 게임을 닫으면 다음 테스트를 준비해요.</translation>
+        <translation>플레이를 누르세요. 게임이 튕기거나 전에 튕겼던 곳을 지나가면 Portal이 알 수 있어요. 게임을 종료하면 다음 테스트를 준비해요.</translation>
     </message>
     <message>
         <source>The game runs with this mod off. All your mods are back on for now. If you keep this one off, nothing else changes.</source>
@@ -18027,11 +18027,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Keep %1 off</source>
-        <translation>%1 계속 끄기</translation>
+        <translation>%1 꺼 두기</translation>
     </message>
     <message>
         <source>Keep it off</source>
-        <translation>계속 끄기</translation>
+        <translation>꺼 두기</translation>
     </message>
     <message>
         <source>Start again</source>
@@ -18047,32 +18047,32 @@ What would you like to do with %2?</source>
     <message>
         <source>Downloading modpack:
 %1</source>
-        <translation>모드 팩을 다운로드하는 중:
+        <translation>모드팩을 다운로드하는 중:
 %1</translation>
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>모드 팩 다운로드</translation>
+        <translation>모드팩 다운로드</translation>
     </message>
     <message>
         <source>Attempting to determine instance type</source>
-        <translation>인스턴스 유형을 확인하려고 시도하는 중</translation>
+        <translation>인스턴스 유형 확인 중</translation>
     </message>
     <message>
         <source>Unable to open supplied modpack zip file.</source>
-        <translation>받은 모드 팩 ZIP 파일을 열 수 없어요.</translation>
+        <translation>받은 모드팩 ZIP 파일을 열지 못했어요.</translation>
     </message>
     <message>
         <source>Archive does not contain a recognized modpack type.</source>
-        <translation>압축 파일에 알아볼 수 있는 모드 팩 형식이 없어요.</translation>
+        <translation>압축 파일에서 지원하는 모드팩 형식을 찾지 못했어요.</translation>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>모드 팩 추출 중</translation>
+        <translation>모드팩 압축 푸는 중</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
-        <translation>%1에 대한 권한을 수정할 수 없음</translation>
+        <translation>%1의 권한을 수정하지 못했어요</translation>
     </message>
     <message>
         <source>This pack contains files from another launcher that couldn&apos;t be removed, so nothing was imported.</source>
@@ -18088,14 +18088,14 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
-        <translation>이 zip의 설정(instance.cfg)을 읽지 못해서 아무것도 가져오지 않았어요.</translation>
+        <translation>이 ZIP 파일의 설정(instance.cfg)을 읽지 못해서 아무것도 가져오지 않았어요.</translation>
     </message>
 </context>
 <context>
     <name>InstanceLaunchButton</name>
     <message>
         <source>Stop</source>
-        <translation>중지</translation>
+        <translation>종료</translation>
     </message>
     <message>
         <source>Cancel launch, %1</source>
@@ -18289,7 +18289,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Your groups are in it. Another program may have it open; Portal keeps trying.</source>
-        <translation>그룹은 이 파일에 있어요. 다른 프로그램이 열고 있을 수 있어요. Portal이 계속 시도할게요.</translation>
+        <translation>그룹 정보가 이 파일에 들어 있어요. 다른 프로그램이 열고 있을 수 있어요. Portal이 계속 시도할게요.</translation>
     </message>
     <message>
         <source>It is no longer in the library.</source>
@@ -18368,7 +18368,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>Other ways</source>
@@ -18436,7 +18436,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Following new output</source>
-        <translation>새 출력 따라가는 중</translation>
+        <translation>새 로그 따라가는 중</translation>
     </message>
     <message>
         <source>Jump to the end and follow</source>
@@ -18480,7 +18480,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>New output below</source>
-        <translation>아래에 새 출력</translation>
+        <translation>아래에 새 로그 있음</translation>
     </message>
     <message>
         <source>Upload this log to %1?</source>
@@ -18637,7 +18637,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Stop</source>
-        <translation>중지</translation>
+        <translation>종료</translation>
     </message>
     <message>
         <source>Play</source>
@@ -18649,7 +18649,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Modpack versions and updates</source>
-        <translation>모드 팩 버전과 업데이트</translation>
+        <translation>모드팩 버전과 업데이트</translation>
     </message>
     <message>
         <source>Select</source>
@@ -18724,7 +18724,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Also used by %1</source>
-        <translation>%1에도 쓰임</translation>
+        <translation>%1에도 지정됨</translation>
     </message>
     <message>
         <source>Settings for %1, saved in options.txt. Changes save automatically.</source>
@@ -18732,7 +18732,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Close the game to change these settings. It overwrites this file when it closes.</source>
-        <translation>이 설정을 바꾸려면 게임을 닫으세요. 게임이 닫힐 때 이 파일을 덮어써요.</translation>
+        <translation>이 설정을 바꾸려면 게임을 종료하세요. 게임이 종료될 때 이 파일을 덮어써요.</translation>
     </message>
     <message>
         <source>No settings match your search.</source>
@@ -18799,7 +18799,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Mods cannot be changed until the game closes. An update started now waits for it.</source>
-        <translation>게임을 닫을 때까지 모드를 바꿀 수 없어요. 지금 시작한 업데이트는 게임이 닫히길 기다려요.</translation>
+        <translation>게임을 종료할 때까지 모드를 바꿀 수 없어요. 지금 시작한 업데이트는 게임이 종료되기를 기다려요.</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -18823,7 +18823,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Every mod is up to date, checked %1</source>
-        <translation>모든 모드가 최신이에요, %1 확인함</translation>
+        <translation>모든 모드가 최신 상태예요. %1 확인함</translation>
     </message>
     <message>
         <source>Mods are checked for updates every %1 hours</source>
@@ -18851,11 +18851,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>Ask a friend</source>
-        <translation>친구에게 요청</translation>
+        <translation>친구에게 도움 요청</translation>
     </message>
     <message>
         <source>Other ways</source>
@@ -18871,7 +18871,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>This is the test %1</source>
-        <translation>이것은 테스트 %1이에요</translation>
+        <translation>테스트 %1의 인스턴스예요</translation>
     </message>
     <message>
         <source>Add to the test</source>
@@ -19011,11 +19011,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Modpack from %1</source>
-        <translation>%1의 모드 팩</translation>
+        <translation>%1의 모드팩</translation>
     </message>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Open the pack on %1</source>
@@ -19191,7 +19191,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>This is separate from %1. Nothing you do here affects the pack or its worlds.</source>
-        <translation>%1와(과) 별개예요. 여기서 하는 일은 팩이나 팩의 세계에 영향을 주지 않아요.</translation>
+        <translation>%1과(와) 별개예요. 여기서 하는 일은 팩이나 팩의 세계에 영향을 주지 않아요.</translation>
     </message>
     <message>
         <source>See what&apos;s new</source>
@@ -19244,7 +19244,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>The version of %1 can be changed while it is not running.</source>
@@ -19402,7 +19402,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Never</source>
-        <translation>바꾸지 않음</translation>
+        <translation>없음</translation>
     </message>
     <message numerus="yes">
         <source>%Ln updates</source>
@@ -19631,7 +19631,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Asked again once you are back online.</source>
-        <translation>다시 온라인이 되면 또 확인해요.</translation>
+        <translation>인터넷에 다시 연결되면 또 확인해요.</translation>
     </message>
     <message>
         <source>The server may be offline, or the address may be wrong.</source>
@@ -19712,12 +19712,12 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Removed %1</source>
-        <translation>%1을(를) 삭제했어요</translation>
+        <translation>%1을(를) 제거했어요</translation>
     </message>
     <message numerus="yes">
         <source>Removed %Ln servers</source>
         <translation>
-            <numerusform>서버 %Ln개를 삭제했어요</numerusform>
+            <numerusform>서버 %Ln개를 제거했어요</numerusform>
         </translation>
     </message>
     <message>
@@ -19732,7 +19732,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Ping again</source>
-        <translation>다시 핑</translation>
+        <translation>핑 다시 확인</translation>
     </message>
     <message>
         <source>Add server</source>
@@ -19851,7 +19851,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Follows Settings again</source>
-        <translation>다시 설정을 따라요</translation>
+        <translation>다시 전체 설정을 따라요</translation>
     </message>
     <message>
         <source>Saved, was %1</source>
@@ -19859,7 +19859,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Own value, Settings has %1</source>
-        <translation>직접 지정, 설정은 %1</translation>
+        <translation>직접 지정, 전체 설정은 %1</translation>
     </message>
     <message>
         <source>Own value</source>
@@ -19867,23 +19867,23 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>From Settings</source>
-        <translation>설정에서</translation>
+        <translation>전체 설정 사용</translation>
     </message>
     <message>
         <source>From Settings, %1</source>
-        <translation>설정에서 가져옴, %1</translation>
+        <translation>전체 설정 사용, %1</translation>
     </message>
     <message>
         <source>Follow Settings again: %1</source>
-        <translation>다시 설정 따르기: %1</translation>
+        <translation>다시 전체 설정 따르기: %1</translation>
     </message>
     <message>
         <source>Follow Settings again</source>
-        <translation>다시 설정 따르기</translation>
+        <translation>다시 전체 설정 따르기</translation>
     </message>
     <message>
         <source>Follow Settings again for %1</source>
-        <translation>%1: 다시 설정 따르기</translation>
+        <translation>%1: 다시 전체 설정 따르기</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -19929,7 +19929,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>From Settings</source>
-        <translation>설정에서</translation>
+        <translation>전체 설정 사용</translation>
     </message>
     <message>
         <source>Java</source>
@@ -19945,19 +19945,19 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Every row follows Settings</source>
-        <translation>모든 항목이 설정을 따라요</translation>
+        <translation>모든 항목이 전체 설정을 따라요</translation>
     </message>
     <message>
         <source>One row is set here; the rest follow Settings</source>
-        <translation>한 항목만 여기서 설정했고, 나머지는 설정을 따라요</translation>
+        <translation>한 항목만 여기서 설정했고, 나머지는 전체 설정을 따라요</translation>
     </message>
     <message>
         <source>Set here; the rest follow Settings</source>
-        <translation>여기서 설정했고, 나머지는 설정을 따라요</translation>
+        <translation>여기서 설정했고, 나머지는 전체 설정을 따라요</translation>
     </message>
     <message>
         <source>mmc-pack.json cannot be read, so the launcher does not know which game this instance runs. These settings are kept and apply once a version is chosen.</source>
-        <translation>mmc-pack.json을 읽을 수 없어서 런처가 이 인스턴스가 어떤 게임을 실행하는지 몰라요. 이 설정은 유지되고 버전을 고르면 적용돼요.</translation>
+        <translation>mmc-pack.json을 읽을 수 없어서 이 인스턴스가 어떤 게임을 실행하는지 알 수 없어요. 이 설정은 그대로 남아 있고, 버전을 고르면 적용돼요.</translation>
     </message>
     <message>
         <source>Choose a version</source>
@@ -20017,15 +20017,15 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Changing either keeps your mods and worlds; the Health panel then lists the mods that no longer fit.</source>
-        <translation>어느 쪽을 바꿔도 모드와 세계는 그대로예요. 그다음 상태 패널에 더 이상 맞지 않는 모드가 표시돼요.</translation>
+        <translation>어느 쪽을 바꿔도 모드와 세계는 그대로예요. 바꾼 뒤 맞지 않게 된 모드는 상태 패널에 표시돼요.</translation>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>Which versions count as newest</source>
-        <translation>최신으로 칠 버전</translation>
+        <translation>최신 버전 기준</translation>
     </message>
     <message>
         <source>Snapshots and pre-releases count too.</source>
@@ -20065,7 +20065,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>More for %1</source>
-        <translation>%1 더 보기</translation>
+        <translation>%1의 다른 작업</translation>
     </message>
     <message>
         <source>Move up</source>
@@ -20113,7 +20113,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>It is a customized component: its file is deleted with it and cannot be brought back.</source>
-        <translation>사용자 지정 구성 요소라서 파일도 함께 삭제되고 되살릴 수 없어요.</translation>
+        <translation>사용자 지정 구성 요소라서 파일도 함께 삭제되고 복구할 수 없어요.</translation>
     </message>
     <message>
         <source>This instance has no component list the launcher can read.</source>
@@ -20145,7 +20145,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Playing</source>
-        <translation>플레이 중</translation>
+        <translation>플레이</translation>
     </message>
     <message>
         <source>When the game starts</source>
@@ -20197,11 +20197,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Default (%1)</source>
-        <translation>기본값 (%1)</translation>
+        <translation>기본 계정 (%1)</translation>
     </message>
     <message>
         <source>Default</source>
-        <translation>기본값</translation>
+        <translation>기본 계정</translation>
     </message>
     <message>
         <source>Account to play with</source>
@@ -20217,7 +20217,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Video, sound, controls and key bindings, changed here without starting the game.</source>
-        <translation>비디오, 소리, 조작, 키 설정을 게임을 시작하지 않고 여기서 바꿔요.</translation>
+        <translation>비디오, 소리, 조작, 키 지정을 게임을 시작하지 않고 여기서 바꿔요.</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -20265,11 +20265,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>About right for %1 mods on a PC with %2</source>
-        <translation>%2 PC에서 모드 %1개에 알맞은 값</translation>
+        <translation>메모리 %2인 PC에서 모드 %1개에 알맞은 값</translation>
     </message>
     <message>
         <source>Leaves only %1 for everything else</source>
-        <translation>나머지에는 %1만 남아요</translation>
+        <translation>다른 프로그램이 쓸 메모리는 %1만 남아요</translation>
     </message>
     <message>
         <source>MB</source>
@@ -20285,7 +20285,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Set for this instance. Settings has %1.</source>
-        <translation>이 인스턴스에만 지정했어요. 설정 값은 %1이에요.</translation>
+        <translation>이 인스턴스에만 지정했어요. 전체 설정 값: %1.</translation>
     </message>
     <message>
         <source>Changes here only apply to this instance. The arrow beside a setting goes back to the one in Settings.</source>
@@ -20305,7 +20305,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The parts of this instance, in the order they load. Changing a version here skips the checks that Change above makes.</source>
-        <translation>이 인스턴스의 구성 요소를 불러오는 순서대로 보여 줘요. 여기서 버전을 바꾸면 위의 &apos;변경&apos;이 하는 확인을 건너뛰어요.</translation>
+        <translation>이 인스턴스의 구성 요소를 불러오는 순서대로 보여 줘요. 여기서 버전을 바꾸면 위의 &apos;변경&apos;에서 하는 확인을 건너뛰어요.</translation>
     </message>
     <message>
         <source>Your changes to its file are deleted and replaced with the original. This can&apos;t be undone.</source>
@@ -20317,7 +20317,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Includes this instance in the total under Settings, General. Turn it off for a test or a server instance you leave running.</source>
-        <translation>이 인스턴스를 설정의 &apos;일반&apos;에 있는 합계에 포함해요. 테스트용이나 계속 켜 두는 서버 인스턴스라면 끄세요.</translation>
+        <translation>이 인스턴스를 전체 설정의 &apos;일반&apos;에 있는 합계에 포함해요. 테스트용이나 계속 켜 두는 서버 인스턴스라면 끄세요.</translation>
     </message>
     <message>
         <source>Friends on Discord won&apos;t see that you&apos;re playing this instance or that Portal is open.</source>
@@ -20345,11 +20345,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The Java chosen here is missing, so the game can&apos;t start. Choose another, or use the arrow to go back to the one in Settings.</source>
-        <translation>여기서 고른 Java가 없어서 게임을 시작할 수 없어요. 다른 Java를 고르거나, 화살표를 눌러 설정의 Java로 돌아가세요.</translation>
+        <translation>여기서 고른 Java가 없어서 게임을 시작할 수 없어요. 다른 Java를 고르거나, 화살표를 눌러 전체 설정의 Java로 돌아가세요.</translation>
     </message>
     <message>
         <source>No Java was found on this PC. Browse for one, or use the arrow to go back to the one in Settings.</source>
-        <translation>이 PC에서 Java를 찾지 못했어요. 직접 찾아 지정하거나, 화살표를 눌러 설정의 Java로 돌아가세요.</translation>
+        <translation>이 PC에서 Java를 찾지 못했어요. 직접 찾아 지정하거나, 화살표를 눌러 전체 설정의 Java로 돌아가세요.</translation>
     </message>
     <message>
         <source>This instance always starts with the Java picked here. Portal will not update or replace it.</source>
@@ -20365,7 +20365,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Uses the Java chosen in Settings.</source>
-        <translation>설정에서 고른 Java를 사용해요.</translation>
+        <translation>전체 설정에서 고른 Java를 사용해요.</translation>
     </message>
     <message>
         <source>Not found: %1</source>
@@ -20381,7 +20381,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Java installation</source>
-        <translation>Java 설치</translation>
+        <translation>사용할 Java</translation>
     </message>
     <message>
         <source>Browse</source>
@@ -20453,7 +20453,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>if it crashes</source>
-        <translation>튕기면</translation>
+        <translation>게임이 튕기면</translation>
     </message>
     <message>
         <source>Show the game log window</source>
@@ -20465,7 +20465,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Never</source>
-        <translation>바꾸지 않음</translation>
+        <translation>안 함</translation>
     </message>
     <message>
         <source>If it crashes</source>
@@ -20493,7 +20493,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>In game options</source>
-        <translation>게임 설정에서</translation>
+        <translation>게임 설정에 저장됨</translation>
     </message>
     <message>
         <source>Start the game once, then you can choose between OpenGL and Vulkan here.</source>
@@ -20501,7 +20501,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Close the game to change this.</source>
-        <translation>바꾸려면 게임을 닫으세요.</translation>
+        <translation>바꾸려면 게임을 종료하세요.</translation>
     </message>
     <message>
         <source>What Minecraft uses to draw the game. Vulkan is newer. Try OpenGL if the picture looks wrong or a mod needs it.</source>
@@ -20517,7 +20517,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Settings sync keeps Minecraft&apos;s settings the same across your instances. Choose what to sync in Settings.</source>
-        <translation>설정 동기화는 Minecraft 설정을 모든 인스턴스에서 같게 유지해요. 무엇을 동기화할지는 설정에서 고르세요.</translation>
+        <translation>설정 동기화는 Minecraft 설정을 모든 인스턴스에서 같게 유지해요. 무엇을 동기화할지는 전체 설정에서 고르세요.</translation>
     </message>
     <message>
         <source>Sync game settings</source>
@@ -20617,7 +20617,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Open Settings</source>
-        <translation>설정 열기</translation>
+        <translation>전체 설정 열기</translation>
     </message>
     <message>
         <source>Share %1</source>
@@ -20625,7 +20625,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Off for every instance. Turn it on in Settings to use it here.</source>
-        <translation>모든 인스턴스에서 꺼져 있어요. 여기서 쓰려면 설정에서 켜세요.</translation>
+        <translation>모든 인스턴스에서 꺼져 있어요. 여기서 쓰려면 전체 설정에서 켜세요.</translation>
     </message>
     <message>
         <source>Commands and environment</source>
@@ -20669,7 +20669,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>%1 from Settings</source>
-        <translation>설정에서 %1개</translation>
+        <translation>전체 설정에서 %1개</translation>
     </message>
     <message>
         <source>Environment variables</source>
@@ -20689,7 +20689,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Fix skins and sounds in very old versions</source>
-        <translation>아주 옛 버전의 스킨과 소리 고치기</translation>
+        <translation>아주 오래된 버전의 스킨과 소리 고치기</translation>
     </message>
     <message>
         <source>Data packs for every world</source>
@@ -20713,7 +20713,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Found by the system</source>
-        <translation>시스템이 찾은 것</translation>
+        <translation>시스템에서 자동으로 찾음</translation>
     </message>
     <message>
         <source>Path to GLFW</source>
@@ -20725,7 +20725,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The same for the sound library.</source>
-        <translation>소리 라이브러리도 마찬가지예요.</translation>
+        <translation>소리 라이브러리도 같은 방식으로 바꿔요.</translation>
     </message>
     <message>
         <source>Path to OpenAL</source>
@@ -20737,7 +20737,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The same for the input library of the newest Minecraft versions.</source>
-        <translation>최신 Minecraft 버전의 입력 라이브러리도 마찬가지예요.</translation>
+        <translation>최신 Minecraft 버전의 입력 라이브러리도 같은 방식으로 바꿔요.</translation>
     </message>
     <message>
         <source>Path to SDL</source>
@@ -20876,7 +20876,7 @@ Pack update available: %1</source>
     <name>InstanceStaging</name>
     <message>
         <source>Could not create staging folder</source>
-        <translation>스테이징 폴더를 만들 수 없음</translation>
+        <translation>임시 폴더를 만들지 못했어요</translation>
     </message>
     <message>
         <source>Held before it goes into the library</source>
@@ -20900,7 +20900,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Waiting for a copy of the instance to finish</source>
-        <translation>인스턴스 복사가 끝나길 기다리는 중</translation>
+        <translation>인스턴스 복사가 끝나기를 기다리는 중</translation>
     </message>
     <message>
         <source>Waiting for another change to this instance</source>
@@ -20912,11 +20912,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Putting the new version in place</source>
-        <translation>새 버전을 넣는 중</translation>
+        <translation>새 버전 적용 중</translation>
     </message>
     <message>
         <source>The new version could not be put in place, so the instance stays as it was. %1</source>
-        <translation>새 버전을 넣지 못해서 인스턴스는 그대로예요. %1</translation>
+        <translation>새 버전을 적용하지 못해서 인스턴스는 그대로예요. %1</translation>
     </message>
     <message>
         <source>Failed to commit instance, even after multiple retries. It is being blocked by something.</source>
@@ -20939,7 +20939,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Sessions, streaks and charts start with your next game.</source>
-        <translation>세션, 연속 플레이, 차트는 다음 게임부터 시작돼요.</translation>
+        <translation>세션, 연속 플레이, 차트는 다음 플레이부터 기록돼요.</translation>
     </message>
     <message>
         <source>Sessions</source>
@@ -20955,7 +20955,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>About %1 each, active %2% of the time</source>
-        <translation>한 번에 약 %1, 그중 %2%는 활동</translation>
+        <translation>한 번에 약 %1, 그중 %2%는 활동 시간</translation>
     </message>
     <message>
         <source>About %1 each</source>
@@ -21005,11 +21005,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Best %1</source>
-        <translation>최고 %1</translation>
+        <translation>최장 %1</translation>
     </message>
     <message>
         <source>Your best streak</source>
-        <translation>최고 연속 기록</translation>
+        <translation>내 최장 연속 기록</translation>
     </message>
     <message>
         <source>Longest session</source>
@@ -21024,7 +21024,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Could not download game files: %1</source>
-        <translation>게임 파일을 다운로드할 수 없어요: %1</translation>
+        <translation>게임 파일을 다운로드하지 못했어요: %1</translation>
     </message>
     <message>
         <source>Error</source>
@@ -21130,7 +21130,7 @@ Pack update available: %1</source>
     <name>InstanceWindow</name>
     <message>
         <source>Console window for </source>
-        <translation>콘솔 창 </translation>
+        <translation>콘솔 창: </translation>
     </message>
     <message>
         <source>Help</source>
@@ -21209,7 +21209,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Spectator</source>
-        <translation>관전자</translation>
+        <translation>관전</translation>
     </message>
     <message>
         <source>Survival</source>
@@ -21355,7 +21355,7 @@ Pack update available: %1</source>
     <name>InstanceWorldCard</name>
     <message>
         <source>%1 in the game, %2 blocks mined, %3 advancements</source>
-        <translation>게임 시간 %1, 캔 블록 %2개, 발전 과제 %3개</translation>
+        <translation>게임 시간 %1, 채굴한 블록 %2개, 발전 과제 %3개</translation>
     </message>
     <message>
         <source>No statistics yet</source>
@@ -21371,7 +21371,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Statistics could not be read</source>
-        <translation>통계를 읽을 수 없어요</translation>
+        <translation>통계를 읽지 못했어요</translation>
     </message>
     <message>
         <source>Playing it here can lose blocks and items this version does not know. Back it up first.</source>
@@ -21389,7 +21389,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Saved by %1, newer than this instance</source>
-        <translation>%1에서 저장됨, 이 인스턴스보다 새로움</translation>
+        <translation>%1에서 저장됨, 이 인스턴스보다 새 버전</translation>
     </message>
     <message>
         <source>another version</source>
@@ -21405,7 +21405,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
-        <translation>Minecraft가 저장하던 중이었을 수 있어요. 게임을 닫으면 다시 읽어요.</translation>
+        <translation>Minecraft가 저장하던 중이었을 수 있어요. 게임을 종료하면 다시 읽어요.</translation>
     </message>
     <message>
         <source>Time in this world</source>
@@ -21413,7 +21413,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Blocks mined</source>
-        <translation>캔 블록</translation>
+        <translation>채굴한 블록</translation>
     </message>
     <message>
         <source>Advancements</source>
@@ -21541,7 +21541,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>%1, newer than this instance</source>
-        <translation>%1 (이 인스턴스보다 새로움)</translation>
+        <translation>%1 (이 인스턴스보다 새 버전)</translation>
     </message>
     <message>
         <source>Minecraft %1</source>
@@ -21561,7 +21561,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Blocks mined</source>
-        <translation>캔 블록</translation>
+        <translation>채굴한 블록</translation>
     </message>
     <message>
         <source>Size</source>
@@ -21653,7 +21653,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Deleted %1</source>
-        <translation>%1을(를) 삭제했어요</translation>
+        <translation>삭제된 세계 %1</translation>
     </message>
     <message>
         <source>Worlds you deleted are kept in backups</source>
@@ -21751,7 +21751,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>This world has no backups yet. Portal makes one before each launch when World backups is on in Settings, or you can make one now.</source>
-        <translation>이 세계는 아직 백업이 없어요. 설정에서 세계 백업을 켜면 Portal이 실행할 때마다 백업을 만들어요. 지금 직접 만들 수도 있어요.</translation>
+        <translation>이 세계는 아직 백업이 없어요. 전체 설정에서 세계 백업을 켜면 Portal이 실행할 때마다 백업을 만들어요. 지금 직접 만들 수도 있어요.</translation>
     </message>
     <message>
         <source>Close</source>
@@ -21780,11 +21780,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Could not reach Modrinth. Try again in a moment.</source>
-        <translation>Modrinth에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>Modrinth에 연결하지 못했어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Paste an invite link</source>
-        <translation>초대 링크 붙여넣기</translation>
+        <translation>초대 링크 붙여 넣기</translation>
     </message>
     <message>
         <source>Invite link</source>
@@ -21837,7 +21837,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>This Java build is listed without a checksum Portal can check, so there would be no telling whether it arrived whole and unchanged. It was not installed. Pick another build, or try again later.</source>
-        <translation>이 Java 빌드에는 Portal이 확인할 수 있는 체크섬이 없어서, 손상되거나 바뀌지 않고 온전히 받았는지 알 방법이 없어요. 설치하지 않았어요. 다른 빌드를 고르거나 나중에 다시 시도하세요.</translation>
+        <translation>이 Java 빌드에는 Portal이 확인할 수 있는 체크섬이 없어요. 손상되거나 바뀌지 않고 제대로 받았는지 알 수 없어서 설치하지 않았어요. 다른 빌드를 고르거나 나중에 다시 시도하세요.</translation>
     </message>
     <message>
         <source>This Java build is listed without a checksum Portal can check, so it was not installed.</source>
@@ -21845,7 +21845,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The downloaded Java could not be read to check it, so it was not installed. Another program, such as a virus scanner, may be holding it: try again in a moment.</source>
-        <translation>다운로드한 Java를 읽을 수 없어 확인하지 못했기 때문에 설치하지 않았어요. 바이러스 백신 같은 다른 프로그램이 파일을 붙잡고 있을 수 있어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>다운로드한 Java를 읽지 못해서 확인하지 못했고, 설치도 하지 않았어요. 바이러스 백신 같은 다른 프로그램이 파일을 쓰고 있을 수 있어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>What arrived is not the Java that was published. Try again later.</source>
@@ -21853,11 +21853,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Extracting Java</source>
-        <translation>Java를 추출하는 중</translation>
+        <translation>Java 압축 푸는 중</translation>
     </message>
     <message>
         <source>Unable to open supplied zip file: %1</source>
-        <translation>받은 ZIP 파일을 열 수 없어요: %1</translation>
+        <translation>받은 ZIP 파일을 열지 못했어요: %1</translation>
     </message>
     <message>
         <source>No files were found in the supplied zip file.</source>
@@ -21904,7 +21904,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Could not determine Java download type!</source>
-        <translation>Java 다운로드 유형을 알 수 없어요.</translation>
+        <translation>Java 다운로드 유형을 확인하지 못했어요.</translation>
     </message>
     <message>
         <source>Error</source>
@@ -21969,14 +21969,14 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Java could not be moved to %1</source>
-        <translation>Java를 %1(으)로 옮길 수 없어요</translation>
+        <translation>Java를 %1(으)로 옮기지 못했어요</translation>
     </message>
 </context>
 <context>
     <name>JavaListLoadTask</name>
     <message>
         <source>Detecting Java installations...</source>
-        <translation>설치된 Java를 찾는 중...</translation>
+        <translation>설치된 Java를 찾는 중…</translation>
     </message>
 </context>
 <context>
@@ -21987,7 +21987,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Installations</source>
-        <translation>설치</translation>
+        <translation>설치된 Java</translation>
     </message>
     <message>
         <source>Download</source>
@@ -22003,11 +22003,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>No managed Java versions are installed</source>
-        <translation>관리되는 Java 버전이 설치되어 있지 않음</translation>
+        <translation>런처가 관리하는 Java가 설치되어 있지 않아요</translation>
     </message>
     <message>
         <source>Couldn&apos;t load the managed Java list!</source>
-        <translation>관리되는 Java 목록을 불러올 수 없어요.</translation>
+        <translation>런처가 관리하는 Java 목록을 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>Confirm Deletion</source>
@@ -22016,7 +22016,7 @@ Pack update available: %1</source>
     <message>
         <source>You are about to remove  the Java installation named &quot;%1&quot;.
 Are you sure?</source>
-        <translation>&quot;%1&quot; Java 설치를 제거하려고 해요.
+        <translation>Java &quot;%1&quot;을(를) 제거하려고 해요.
 계속할까요?</translation>
     </message>
     <message>
@@ -22032,7 +22032,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Java Insta&amp;llation</source>
-        <translation>Java 설치(&amp;L)</translation>
+        <translation>사용할 Java(&amp;L)</translation>
     </message>
     <message>
         <source>Auto-&amp;detect Java version</source>
@@ -22048,11 +22048,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pin specific Java installations to a major version. When the launcher picks Java for an instance automatically, a pinned installation matching the required version is used before anything else gets detected or downloaded.</source>
-        <translation>특정 Java 설치를 주 버전에 고정해요. 런처가 인스턴스에 쓸 Java를 자동으로 고를 때, 필요한 버전에 맞는 고정된 설치를 다른 Java를 찾거나 다운로드하기 전에 먼저 써요.</translation>
+        <translation>Java 주 버전마다 쓸 Java를 고정해 둬요. 런처가 인스턴스에 쓸 Java를 자동으로 고를 때, 새로 찾거나 다운로드하기 전에 필요한 버전에 맞는 고정된 Java부터 써요.</translation>
     </message>
     <message>
         <source>Pinned Java Installations</source>
-        <translation>고정된 Java 설치</translation>
+        <translation>고정된 Java</translation>
     </message>
     <message>
         <source>&amp;Detect</source>
@@ -22072,7 +22072,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Skip Java compatibility checks</source>
-        <translation>Java 호환성 검사 무시</translation>
+        <translation>Java 호환성 검사 건너뛰기</translation>
     </message>
     <message>
         <source>Test S&amp;ettings</source>
@@ -22088,7 +22088,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Skip Java setup prompt on startup</source>
-        <translation>시작 시 Java 설정 프롬프트 건너뛰기</translation>
+        <translation>시작할 때 Java 설정 묻지 않기</translation>
     </message>
     <message>
         <source>Auto-update Mojang Java</source>
@@ -22176,7 +22176,7 @@ Hover a preset to see the exact flags.</source>
     </message>
     <message>
         <source>Pick a detected Java %1 installation.</source>
-        <translation>찾은 Java %1 설치 중 하나를 고르세요.</translation>
+        <translation>찾은 Java %1 중 하나를 고르세요.</translation>
     </message>
     <message>
         <source>Java %1: %2</source>
@@ -22200,11 +22200,11 @@ Hover a preset to see the exact flags.</source>
     </message>
     <message>
         <source>Select a Java %1 installation</source>
-        <translation>Java %1 설치 선택</translation>
+        <translation>사용할 Java %1 선택</translation>
     </message>
     <message>
         <source>No Java %1 installations were detected on this system.</source>
-        <translation>이 시스템에서 Java %1 설치를 찾지 못했어요.</translation>
+        <translation>이 시스템에서 Java %1을(를) 찾지 못했어요.</translation>
     </message>
     <message>
         <source>Select a Java version</source>
@@ -22219,20 +22219,20 @@ Hover a preset to see the exact flags.</source>
 This installation does not support more than 2048MiB of RAM.
 Please make sure that the maximum memory value is lower.</source>
         <translation>32비트 Java를 골랐어요.
-이 설치는 2048MiB가 넘는 RAM을 지원하지 않아요.
-최대 메모리 값을 그보다 낮게 설정하세요.</translation>
+이 Java는 RAM을 2048MiB까지만 지원해요.
+최대 메모리를 그보다 낮게 설정하세요.</translation>
     </message>
     <message>
         <source>Your maximum memory allocation exceeds your system memory capacity.</source>
-        <translation>최대 메모리 할당이 시스템 메모리 용량보다 커요.</translation>
+        <translation>최대 메모리 할당량이 시스템 메모리 용량보다 커요.</translation>
     </message>
     <message>
         <source>Your maximum memory allocation is close to your system memory capacity.</source>
-        <translation>최대 메모리 할당이 시스템 메모리 용량에 가까워요.</translation>
+        <translation>최대 메모리 할당량이 시스템 메모리 용량에 가까워요.</translation>
     </message>
     <message>
         <source>Your maximum memory allocation is below the minimum memory allocation.</source>
-        <translation>최대 메모리 할당이 최소 메모리 할당보다 작아요.</translation>
+        <translation>최대 메모리 할당량이 최소 메모리 할당량보다 작아요.</translation>
     </message>
 </context>
 <context>
@@ -22243,7 +22243,7 @@ Please make sure that the maximum memory value is lower.</source>
     </message>
     <message>
         <source>Please select how much memory to allocate to instances and if %1 should manage Java automatically or manually.</source>
-        <translation>인스턴스에 할당할 메모리 양과 %1이(가) Java를 자동으로 관리할지 직접 관리할지 선택해 주세요.</translation>
+        <translation>인스턴스에 할당할 메모리 양을 정하고, Java 관리를 %1에 맡길지 직접 할지 고르세요.</translation>
     </message>
 </context>
 <context>
@@ -22330,15 +22330,15 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>Your maximum memory allocation exceeds your system memory capacity.</source>
-        <translation>최대 메모리 할당이 시스템 메모리 용량보다 커요.</translation>
+        <translation>최대 메모리 할당량이 시스템 메모리 용량보다 커요.</translation>
     </message>
     <message>
         <source>Your maximum memory allocation approaches your system memory capacity.</source>
-        <translation>최대 메모리 할당이 시스템 메모리 용량에 가까워요.</translation>
+        <translation>최대 메모리 할당량이 시스템 메모리 용량에 가까워요.</translation>
     </message>
     <message>
         <source>Your maximum memory allocation is smaller than the minimum value</source>
-        <translation>최대 메모리 할당량이 최소 할당량보다 작음</translation>
+        <translation>최대 메모리 할당량이 최소 할당량보다 작아요</translation>
     </message>
     <message>
         <source>You are exceeding the maximum allocation supported by 32-bit installations of Java.</source>
@@ -22389,7 +22389,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>Installing</source>
-        <translation>설치하는 중</translation>
+        <translation>설치 중</translation>
     </message>
     <message>
         <source>Didn&apos;t start</source>
@@ -22421,7 +22421,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>%1 has been asked. They answer in their Portal.</source>
-        <translation>%1 님에게 요청했어요. 친구의 Portal에서 답해 줄 거예요.</translation>
+        <translation>%1 님에게 요청했어요. 친구가 Portal에서 답할 수 있어요.</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -22433,11 +22433,11 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>Portal starts the game. Your two PCs connect directly, so each can see the other&apos;s internet address.</source>
-        <translation>Portal이 게임을 시작해요. 두 PC가 직접 연결되므로 서로의 인터넷 주소를 볼 수 있어요.</translation>
+        <translation>Portal이 게임을 시작해요. 두 PC가 직접 연결되므로 서로의 IP 주소를 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Asks %1 to let you into their world. Once in, your two PCs connect directly, so each can see the other&apos;s internet address.</source>
-        <translation>%1 님에게 세계에 들여보내 달라고 요청해요. 들어가면 두 PC가 직접 연결되므로 서로의 인터넷 주소를 볼 수 있어요.</translation>
+        <translation>%1 님에게 세계에 들여보내 달라고 요청해요. 들어가면 두 PC가 직접 연결되므로 서로의 IP 주소를 볼 수 있어요.</translation>
     </message>
     <message>
         <source>You are in %1</source>
@@ -22536,7 +22536,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>It runs %1. Portal makes an instance for it, &quot;%2&quot;, and takes you there.</source>
-        <translation>%1(으)로 실행되는 세계예요. Portal이 이 세계용 인스턴스 &quot;%2&quot;을(를) 만들고 세계로 데려다줘요.</translation>
+        <translation>%1(으)로 실행되는 세계예요. Portal이 이 세계용 인스턴스 &quot;%2&quot;을(를) 만든 뒤 바로 들어가요.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln of them could not be looked up, because a mod site did not answer.</source>
@@ -22608,7 +22608,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>Joining without them uses &quot;%1&quot; as it is, and the world may not let you in.</source>
-        <translation>모드 없이 참가하면 &quot;%1&quot;을(를) 그대로 써요. 세계에 들어가지 못할 수도 있어요.</translation>
+        <translation>이 모드 없이 참가하면 &quot;%1&quot;을(를) 그대로 써요. 세계에 들어가지 못할 수도 있어요.</translation>
     </message>
     <message>
         <source>Mods of %1</source>
@@ -22632,7 +22632,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>optional</source>
-        <translation>선택</translation>
+        <translation>선택 사항</translation>
     </message>
     <message>
         <source>Open page</source>
@@ -22645,7 +22645,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     <message numerus="yes">
         <source>Also the %Ln optional mods</source>
         <translation>
-            <numerusform>선택 모드 %Ln개도 받기</numerusform>
+            <numerusform>선택 사항 모드 %Ln개도 받기</numerusform>
         </translation>
     </message>
     <message>
@@ -22658,7 +22658,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>Also get the optional mods</source>
-        <translation>선택 모드도 받기</translation>
+        <translation>선택 사항 모드도 받기</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -22674,7 +22674,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>Join without them</source>
-        <translation>모드 없이 참가</translation>
+        <translation>이 모드 없이 참가</translation>
     </message>
     <message>
         <source>Play as it is</source>
@@ -22682,7 +22682,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>Play without them</source>
-        <translation>빼고 플레이</translation>
+        <translation>이 모드 없이 플레이</translation>
     </message>
     <message>
         <source>With &quot;%1&quot; as it is now</source>
@@ -22733,7 +22733,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     <name>KeptFile</name>
     <message>
         <source>Portal is not able to read it and started a new one.</source>
-        <translation>Portal에서 읽을 수 없어서 새로 시작했어요.</translation>
+        <translation>Portal이 읽을 수 없어서 새 파일로 시작했어요.</translation>
     </message>
     <message>
         <source>The folder could not be made.</source>
@@ -22851,7 +22851,7 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>Invalid Java arguments specified. Please fix this first.</source>
-        <translation>Java 인수가 잘못됐어요. 먼저 고쳐 주세요.</translation>
+        <translation>Java 인수가 잘못됐어요. 먼저 고치세요.</translation>
     </message>
     <message>
         <source>No Accounts</source>
@@ -22899,11 +22899,11 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>The sign-in for &apos;%1&apos; could not be checked. Press Play to try again.</source>
-        <translation>&apos;%1&apos;의 로그인을 확인할 수 없어요. 플레이를 눌러 다시 시도하세요.</translation>
+        <translation>&apos;%1&apos;의 로그인을 확인하지 못했어요. 플레이를 눌러 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Play demo?</source>
-        <translation>데모를 플레이할까요?</translation>
+        <translation>체험판을 플레이할까요?</translation>
     </message>
     <message>
         <source>This account does not own Minecraft.
@@ -22921,11 +22921,11 @@ You need to purchase the game first to play the full version.</source>
 Do you want to play the demo?</source>
         <translation>
 
-데모를 플레이할까요?</translation>
+체험판을 플레이할까요?</translation>
     </message>
     <message>
         <source>Play Demo</source>
-        <translation>데모 플레이</translation>
+        <translation>체험판 플레이</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -22941,7 +22941,7 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>Auth servers offline</source>
-        <translation>인증 서버가 오프라인 상태임</translation>
+        <translation>인증 서버 오프라인</translation>
     </message>
     <message>
         <source>The Minecraft authentication servers are currently unavailable, launching in offline mode.
@@ -23001,7 +23001,7 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>Couldn&apos;t instantiate a launcher.</source>
-        <translation>런처를 만들지 못했어요.</translation>
+        <translation>게임 실행을 준비하지 못했어요.</translation>
     </message>
     <message>
         <source>Profiler check for %1 failed: %2</source>
@@ -23013,13 +23013,13 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>Couldn&apos;t start the profiler: %1</source>
-        <translation>프로파일러를 시작할 수 없어요: %1</translation>
+        <translation>프로파일러를 시작하지 못했어요: %1</translation>
     </message>
     <message>
         <source>The game launch is delayed until you press the button. This is the right time to setup the profiler, as the profiler server is running now.
 
 %1</source>
-        <translation>버튼을 누를 때까지 게임 실행을 미뤄 둘게요. 지금 프로파일러 서버가 실행 중이니 프로파일러를 설정하기 좋은 때예요.
+        <translation>버튼을 누를 때까지 게임을 실행하지 않고 기다려요. 지금 프로파일러 서버가 실행 중이니 이때 프로파일러를 설정하세요.
 
 %1</translation>
     </message>
@@ -23045,7 +23045,7 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>This can cause the instance to get corrupted and should only be used if Minecraft is frozen for some reason</source>
-        <translation>인스턴스가 손상될 수 있으니, Minecraft가 어떤 이유로 멈췄을 때만 쓰세요</translation>
+        <translation>인스턴스가 손상될 수 있으니, Minecraft가 멈춰서 응답하지 않을 때만 쓰세요</translation>
     </message>
 </context>
 <context>
@@ -23139,7 +23139,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>Sort by Game Version</source>
-        <translation>게임 버전으로 정렬</translation>
+        <translation>게임 버전순 정렬</translation>
     </message>
 </context>
 <context>
@@ -23150,7 +23150,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>검색 및 필터...</translation>
+        <translation>검색 및 필터…</translation>
     </message>
     <message>
         <source>Look again</source>
@@ -23309,7 +23309,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>Never rename the folder</source>
-        <translation>절대 폴더 이름 바꾸지 않기</translation>
+        <translation>폴더 이름 바꾸지 않기</translation>
     </message>
     <message>
         <source>The menubar is more friendly for keyboard-driven interaction.</source>
@@ -23325,11 +23325,11 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>&amp;Open Edit window on instance double-click</source>
-        <translation>인스턴스를 더블 클릭하면 편집 창 열기(&amp;O)</translation>
+        <translation>인스턴스를 더블클릭하면 편집 창 열기(&amp;O)</translation>
     </message>
     <message>
         <source>Updater</source>
-        <translation>업데이터</translation>
+        <translation>업데이트 프로그램</translation>
     </message>
     <message>
         <source>How Often?</source>
@@ -23345,7 +23345,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source> hours</source>
-        <translation> 시간마다</translation>
+        <translation> 시간</translation>
     </message>
     <message>
         <source>Every </source>
@@ -23421,7 +23421,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>Mods and Modpacks</source>
-        <translation>모드 및 모드 팩</translation>
+        <translation>모드 및 모드팩</translation>
     </message>
     <message>
         <source>When enabled, in addition to the downloads folder, its sub folders will also be searched when looking for resources (e.g. when looking for blocked mods on CurseForge).</source>
@@ -23469,19 +23469,19 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>When creating a new modpack instance, suggest updating an existing instance instead.</source>
-        <translation>새 모드 팩 인스턴스를 만들 때, 대신 기존 인스턴스를 업데이트하도록 제안해요.</translation>
+        <translation>새 모드팩 인스턴스를 만들 때, 대신 기존 인스턴스를 업데이트하도록 제안해요.</translation>
     </message>
     <message>
         <source>Suggest to update an existing instance during modpack installation</source>
-        <translation>모드 팩 설치 중 기존 인스턴스 업데이트 제안하기</translation>
+        <translation>모드팩 설치 중 기존 인스턴스 업데이트 제안하기</translation>
     </message>
     <message>
         <source>Check installed Modrinth and CurseForge modpacks for new versions after starting the launcher, and mark instances that have an update.</source>
-        <translation>런처를 시작한 뒤 설치된 Modrinth와 CurseForge 모드 팩의 새 버전을 확인하고, 업데이트가 있는 인스턴스에 표시해요.</translation>
+        <translation>런처를 시작한 뒤 설치된 Modrinth와 CurseForge 모드팩의 새 버전을 확인하고, 업데이트가 있는 인스턴스에 표시해요.</translation>
     </message>
     <message>
         <source>Check for modpack updates on launch</source>
-        <translation>실행할 때 모드 팩 업데이트 확인</translation>
+        <translation>런처를 시작할 때 모드팩 업데이트 확인</translation>
     </message>
     <message>
         <source>Select the preferred release channel when checking for mod updates.</source>
@@ -23529,7 +23529,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>&amp;Stop logging when log overflows</source>
-        <translation>로그가 오버플로될 때 로깅 멈추기(&amp;S)</translation>
+        <translation>로그가 줄 수 제한을 넘으면 기록 멈추기(&amp;S)</translation>
     </message>
     <message>
         <source>Tasks</source>
@@ -23574,8 +23574,8 @@ You may have to fix your mods because the game is still logging to files and lik
     <message>
         <source>Access to the selected folder was granted temporarily via Flatpak and will be lost upon restarting %1.
 Grant access to the folder via Flatseal to keep using it after restart</source>
-        <translation>선택한 폴더의 접근 권한은 Flatpak을 통해 임시로 주어졌으며 %1을(를) 다시 시작하면 사라져요.
-다시 시작한 뒤에도 계속 쓰려면 Flatseal에서 폴더 접근 권한을 주세요</translation>
+        <translation>선택한 폴더의 접근 권한은 Flatpak을 통해 임시로 받은 것이라 %1을(를) 다시 시작하면 사라져요.
+다시 시작한 뒤에도 계속 쓰려면 Flatseal에서 폴더 접근을 허용하세요</translation>
     </message>
     <message>
         <source>Instance Folder</source>
@@ -23587,15 +23587,15 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
     </message>
     <message>
         <source>Duplicate directory</source>
-        <translation>중복된 디렉터리</translation>
+        <translation>중복된 폴더</translation>
     </message>
     <message>
         <source>This is already your primary instance directory.</source>
-        <translation>이미 기본 인스턴스 디렉터리예요.</translation>
+        <translation>이미 기본 인스턴스 폴더예요.</translation>
     </message>
     <message>
         <source>This directory has already been added.</source>
-        <translation>이미 추가된 디렉터리예요.</translation>
+        <translation>이미 추가한 폴더예요.</translation>
     </message>
     <message>
         <source>Icons Folder</source>
@@ -23630,20 +23630,20 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
     <name>LauncherPartLaunch</name>
     <message>
         <source>Launcher library could not be found. Please check your installation.</source>
-        <translation>런처 라이브러리를 찾을 수 없어요. 설치 상태를 확인하세요.</translation>
+        <translation>런처 라이브러리를 찾지 못했어요. 설치 상태를 확인하세요.</translation>
     </message>
     <message>
         <source>Legacy launcher library could not be found. Please check your installation.</source>
-        <translation>레거시 런처 라이브러리를 찾을 수 없어요. 설치 상태를 확인하세요.</translation>
+        <translation>레거시 런처 라이브러리를 찾지 못했어요. 설치 상태를 확인하세요.</translation>
     </message>
     <message>
         <source>The wrapper command &quot;%1&quot; couldn&apos;t be found.</source>
-        <translation>래퍼 명령어 &quot;%1&quot;을(를) 찾을 수 없어요.</translation>
+        <translation>래퍼 명령어 &quot;%1&quot;을(를) 찾지 못했어요.</translation>
     </message>
     <message>
         <source>Could not launch Minecraft: %1</source>
         <extracomment>Error message displayed if instace can&apos;t start</extracomment>
-        <translation>Minecraft를 실행할 수 없어요: %1</translation>
+        <translation>Minecraft를 실행하지 못했어요: %1</translation>
     </message>
     <message>
         <source>Game crashed.</source>
@@ -23705,15 +23705,15 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
     <name>LegacyFMLLibrariesTask</name>
     <message>
         <source>Checking for FML libraries...</source>
-        <translation>FML 라이브러리를 확인하는 중...</translation>
+        <translation>FML 라이브러리를 확인하는 중…</translation>
     </message>
     <message>
         <source>Downloading FML libraries...</source>
-        <translation>FML 라이브러리를 다운로드하는 중...</translation>
+        <translation>FML 라이브러리를 다운로드하는 중…</translation>
     </message>
     <message>
         <source>Copying FML libraries into the instance...</source>
-        <translation>FML 라이브러리를 인스턴스에 복사하는 중...</translation>
+        <translation>FML 라이브러리를 인스턴스에 복사하는 중…</translation>
     </message>
     <message>
         <source>Failed creating FML library folder inside the instance.</source>
@@ -23733,7 +23733,7 @@ Please try again.</source>
 %1
 
 이유:%2
-다시 시도해 주세요.</translation>
+다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -23755,11 +23755,11 @@ Please try again.</source>
     </message>
     <message>
         <source>Third Party Packs</source>
-        <translation>제삼자 팩</translation>
+        <translation>서드파티 팩</translation>
     </message>
     <message>
         <source>Failed to download some pack lists: %1</source>
-        <translation>몇몇 팩을 다운로드하지 못함: %1</translation>
+        <translation>일부 팩 목록을 다운로드하지 못했어요: %1</translation>
     </message>
 </context>
 <context>
@@ -23770,15 +23770,15 @@ Please try again.</source>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>모드 팩 추출 중</translation>
+        <translation>모드팩 압축 푸는 중</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>모드 팩 압축을 풀지 못했어요: %1</translation>
+        <translation>모드팩 압축을 풀지 못했어요: %1</translation>
     </message>
     <message>
         <source>Installing modpack</source>
-        <translation>모드 팩 설치 중</translation>
+        <translation>모드팩 설치 중</translation>
     </message>
     <message>
         <source>Failed to move unpacked Minecraft!</source>
@@ -23793,7 +23793,7 @@ Please try again.</source>
     <name>LegacyFTB::Page</name>
     <message>
         <source>Search and filter...</source>
-        <translation>검색 및 필터...</translation>
+        <translation>검색 및 필터…</translation>
     </message>
     <message>
         <source>Public</source>
@@ -23817,7 +23817,7 @@ Please try again.</source>
     </message>
     <message>
         <source>Version selected:</source>
-        <translation>선택된 버전:</translation>
+        <translation>선택한 버전:</translation>
     </message>
     <message>
         <source>Error</source>
@@ -23870,15 +23870,15 @@ Should it be removed now?</source>
     </message>
     <message>
         <source>Checking the game files...</source>
-        <translation>게임 파일을 확인하는 중...</translation>
+        <translation>게임 파일 확인 중…</translation>
     </message>
     <message>
         <source>Downloading required library files...</source>
-        <translation>필요한 라이브러리 파일들을 가져오는 중...</translation>
+        <translation>필요한 라이브러리 파일 다운로드 중…</translation>
     </message>
     <message>
         <source>Libraries for instance %1</source>
-        <translation>인스턴스 %1을(를) 위한 라이브러리</translation>
+        <translation>인스턴스 %1의 라이브러리</translation>
     </message>
     <message>
         <source>Null jar is specified in the metadata, aborting.</source>
@@ -23900,7 +23900,7 @@ You&apos;ll have to correct this problem manually.</source>
         <source>Game update failed: it was impossible to fetch the required libraries.
 Reason:
 %1</source>
-        <translation>게임 업데이트 실패: 필요한 라이브러리를 가져올 수 없어요.
+        <translation>게임 업데이트 실패: 필요한 라이브러리를 가져오지 못했어요.
 이유:
 %1</translation>
     </message>
@@ -23933,11 +23933,11 @@ Reason:
     </message>
     <message>
         <source>Moves them to the recycle bin. You can undo this.</source>
-        <translation>휴지통으로 이동해요. 실행 취소할 수 있어요.</translation>
+        <translation>휴지통으로 옮겨요. 실행 취소할 수 있어요.</translation>
     </message>
     <message>
         <source>Moves them to the trash. You can undo this.</source>
-        <translation>휴지통으로 이동해요. 실행 취소할 수 있어요.</translation>
+        <translation>휴지통으로 옮겨요. 실행 취소할 수 있어요.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -24047,7 +24047,7 @@ Reason:
     </message>
     <message>
         <source>No instance has an update waiting</source>
-        <translation>업데이트를 기다리는 인스턴스가 없어요</translation>
+        <translation>업데이트할 인스턴스가 없어요</translation>
     </message>
     <message>
         <source>No instance is shared</source>
@@ -24157,7 +24157,7 @@ Reason:
     </message>
     <message>
         <source>Browse modpacks</source>
-        <translation>모드 팩 둘러보기</translation>
+        <translation>모드팩 둘러보기</translation>
     </message>
     <message>
         <source>Import a file or link</source>
@@ -24169,7 +24169,7 @@ Reason:
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
-        <translation>친구의 공유 팩 참가</translation>
+        <translation>친구의 공유 팩에 참가</translation>
     </message>
     <message>
         <source>Filter instances</source>
@@ -24261,7 +24261,7 @@ Reason:
     </message>
     <message>
         <source>Nothing matches &quot;%1&quot;</source>
-        <translation>&quot;%1&quot;와(과) 일치하는 항목이 없어요</translation>
+        <translation>&quot;%1&quot;과(와) 일치하는 항목이 없어요</translation>
     </message>
     <message>
         <source>No instance fits all %1 filters</source>
@@ -24371,7 +24371,7 @@ Reason:
     </message>
     <message>
         <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
-        <translation>인스턴스의 플레이 시간에서 가져왔어요. 날짜가 없어서 어느 해에도 포함되지 않아요. 복사한 인스턴스는 한 번만 세요.</translation>
+        <translation>인스턴스의 플레이 시간에서 가져왔어요. 날짜가 없어서 어느 해에도 포함되지 않아요. 복사한 인스턴스는 한 번만 집계해요.</translation>
     </message>
     <message>
         <source>From imported worlds</source>
@@ -24379,7 +24379,7 @@ Reason:
     </message>
     <message>
         <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>일부 세계는 Portal에 추가할 때 이미 플레이 시간이 있었어요. 세계마다 한 번만 세요.</translation>
+        <translation>일부 세계는 Portal에 추가할 때 이미 플레이 시간이 있었어요. 세계마다 한 번만 집계해요.</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -24387,7 +24387,7 @@ Reason:
     </message>
     <message>
         <source>Away starts five minutes after your last input, or when another window is in front. If Portal can&apos;t read your controller, long stretches without input count as neither. All of it counts as play time, and other players can&apos;t see this.</source>
-        <translation>마지막 입력 후 5분이 지나거나 다른 창이 앞에 있으면 자리 비움이 시작돼요. Portal이 컨트롤러를 읽을 수 없으면 오랫동안 입력이 없는 시간은 어느 쪽으로도 세지 않아요. 모두 플레이 시간에는 포함되고, 다른 플레이어는 볼 수 없어요.</translation>
+        <translation>마지막 입력 후 5분이 지나거나 다른 창이 앞에 있으면 자리 비움으로 기록돼요. Portal이 컨트롤러를 읽을 수 없으면 오랫동안 입력이 없는 시간은 활동에도 자리 비움에도 넣지 않아요. 모두 플레이 시간에는 포함되고, 이 내용은 다른 플레이어에게 보이지 않아요.</translation>
     </message>
     <message>
         <source>Are %1 of older play time yours?</source>
@@ -24403,7 +24403,7 @@ Reason:
     </message>
     <message>
         <source>Its %1 are not counted, so that none count twice.</source>
-        <translation>두 번 세지 않도록 사본의 %1은(는) 포함하지 않았어요.</translation>
+        <translation>중복으로 집계하지 않도록 사본의 %1은(는) 포함하지 않았어요.</translation>
     </message>
     <message>
         <source>Its file does not say who played those %1, so they are not counted.</source>
@@ -24419,7 +24419,7 @@ Reason:
     </message>
     <message>
         <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
-        <translation>어떤 세계는 지금 있는 인스턴스보다 더 오래 플레이됐어요. 그 시간은 이미 다른 인스턴스에서 셌을 수 있어서 지금은 빼 두었어요.</translation>
+        <translation>일부 세계는 지금 들어 있는 인스턴스보다 플레이 시간이 더 길어요. 그 시간은 이미 다른 인스턴스에서 집계됐을 수 있어서 지금은 빼 두었어요.</translation>
     </message>
     <message>
         <source>Played in Minecraft&apos;s own launcher too?</source>
@@ -24478,11 +24478,11 @@ Reason:
     </message>
     <message>
         <source>The relay is far away, so the world may lag.</source>
-        <translation>중계 서버가 멀어서 세계가 느리게 반응할 수 있어요.</translation>
+        <translation>중계 서버가 멀어서 렉이 생길 수 있어요.</translation>
     </message>
     <message>
         <source>%1 is far away, so the world may lag.</source>
-        <translation>%1 님과 거리가 멀어서 세계가 느리게 반응할 수 있어요.</translation>
+        <translation>%1 님과 거리가 멀어서 렉이 생길 수 있어요.</translation>
     </message>
 </context>
 <context>
@@ -24524,17 +24524,17 @@ Reason:
     <name>LocalResourceUpdateTask</name>
     <message>
         <source>Unable to create index directory at %1!</source>
-        <translation>%1에 인덱스 폴더를 만들 수 없어요.</translation>
+        <translation>%1에 인덱스 폴더를 만들지 못했어요.</translation>
     </message>
     <message>
         <source>Updating index for resource:
 %1</source>
-        <translation>리소스에 대한 인덱스를 업데이트하는 중:
+        <translation>리소스 인덱스를 업데이트하는 중:
 %1</translation>
     </message>
     <message>
         <source>Could not save the resource&apos;s download source</source>
-        <translation>리소스의 다운로드 출처를 저장할 수 없어요</translation>
+        <translation>리소스의 다운로드 출처를 저장하지 못했어요</translation>
     </message>
     <message>
         <source>Invalid metadata</source>
@@ -24549,7 +24549,7 @@ Reason:
     </message>
     <message>
         <source>Stopped watching the game log because it got too large to keep. The game is still writing to its log files.</source>
-        <translation>게임 로그가 너무 커져서 더 이상 지켜보지 않아요. 게임은 계속 로그 파일에 기록하고 있어요.</translation>
+        <translation>게임 로그가 너무 커져서 더 이상 표시하지 않아요. 게임은 계속 로그 파일에 기록하고 있어요.</translation>
     </message>
 </context>
 <context>
@@ -24564,11 +24564,11 @@ Reason:
     </message>
     <message>
         <source>Color lines</source>
-        <translation>줄 색상</translation>
+        <translation>줄 색상 표시</translation>
     </message>
     <message>
         <source>Copy the whole log into the clipboard</source>
-        <translation>로그 전체를 클립보드로 복사</translation>
+        <translation>로그 전체를 클립보드에 복사</translation>
     </message>
     <message>
         <source>&amp;Copy</source>
@@ -24576,7 +24576,7 @@ Reason:
     </message>
     <message>
         <source>Upload the log to the paste service configured in preferences</source>
-        <translation>설정에서 고른 Pastebin 서비스에 로그를 업로드해요</translation>
+        <translation>설정에서 고른 로그 공유 서비스에 로그를 업로드해요</translation>
     </message>
     <message>
         <source>Upload</source>
@@ -24612,7 +24612,7 @@ Reason:
     </message>
     <message>
         <source>Could not disable %1 - the file may be in use.</source>
-        <translation>%1을(를) 비활성화할 수 없어요. 파일이 사용 중일 수 있어요.</translation>
+        <translation>%1을(를) 비활성화하지 못했어요. 파일이 사용 중일 수 있어요.</translation>
     </message>
     <message>
         <source>Minecraft Log</source>
@@ -24629,11 +24629,11 @@ Reason:
     <message>
         <source>Process crashed.</source>
         <extracomment>Message displayed on instance crashed</extracomment>
-        <translation>프로세스가 튕겼어요.</translation>
+        <translation>프로세스가 비정상 종료됐어요.</translation>
     </message>
     <message>
         <source>Process crashed with exitcode %1.</source>
-        <translation>프로세스가 종료 코드 %1(으)로 튕겼어요.</translation>
+        <translation>프로세스가 종료 코드 %1(으)로 비정상 종료됐어요.</translation>
     </message>
     <message>
         <source>Process was killed by user.</source>
@@ -24706,7 +24706,7 @@ Reason:
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
-        <translation>파일 추가 중...</translation>
+        <translation>파일 추가 중…</translation>
     </message>
     <message>
         <source>Folder doesn&apos;t exist</source>
@@ -24718,7 +24718,7 @@ Reason:
     </message>
     <message>
         <source>Could not add %1: %2</source>
-        <translation>%1을(를) 추가할 수 없음: %2</translation>
+        <translation>%1을(를) 추가하지 못함: %2</translation>
     </message>
     <message>
         <source>Compressing: %1</source>
@@ -24726,7 +24726,7 @@ Reason:
     </message>
     <message>
         <source>Could not read and compress %1: %2</source>
-        <translation>%1을(를) 읽거나 압축할 수 없음: %2</translation>
+        <translation>%1을(를) 읽거나 압축하지 못함: %2</translation>
     </message>
     <message>
         <source>Failed to close output file: %1</source>
@@ -24745,7 +24745,7 @@ Reason:
     <name>MMCZip::ExtractZipTask</name>
     <message>
         <source>Extracting files...</source>
-        <translation>파일 압축 푸는 중...</translation>
+        <translation>파일 압축 푸는 중…</translation>
     </message>
     <message>
         <source>Unpacking: %1</source>
@@ -24764,7 +24764,7 @@ Reason:
     <name>MSADeviceCodeStep</name>
     <message>
         <source>Logging in with Microsoft account(device code).</source>
-        <translation>Microsoft 계정으로 로그인하기(기기 코드).</translation>
+        <translation>Microsoft 계정으로 로그인 중(기기 코드).</translation>
     </message>
     <message>
         <source>Device authorization failed: %1</source>
@@ -24791,7 +24791,7 @@ Reason:
     </message>
     <message>
         <source>Please wait...</source>
-        <translation>잠시 기다려 주세요...</translation>
+        <translation>잠시 기다리세요…</translation>
     </message>
     <message>
         <source>Status</source>
@@ -24885,7 +24885,7 @@ Reason:
     </message>
     <message>
         <source>%1 could not be deleted</source>
-        <translation>%1을(를) 삭제할 수 없어요</translation>
+        <translation>%1을(를) 삭제하지 못했어요</translation>
     </message>
     <message>
         <source>Some of its files are still there. Close anything using them and try again.</source>
@@ -24893,7 +24893,7 @@ Reason:
     </message>
     <message>
         <source>%1 could not be restored</source>
-        <translation>%1을(를) 복원할 수 없어요</translation>
+        <translation>%1을(를) 복원하지 못했어요</translation>
     </message>
     <message>
         <source>It is still in the recycle bin. Restore it from there.</source>
@@ -24909,7 +24909,7 @@ Reason:
     </message>
     <message>
         <source>The update changed the same files, so yours were copied first.</source>
-        <translation>업데이트가 같은 파일을 바꿔서, 원래 파일을 먼저 복사해 두었어요.</translation>
+        <translation>업데이트로 같은 파일이 바뀌어서, 쓰던 파일을 먼저 복사해 두었어요.</translation>
     </message>
     <message>
         <source>%1 was exported</source>
@@ -24969,7 +24969,7 @@ Reason:
     </message>
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
-        <translation>먼저 Portal을 종료하세요. 그런 다음 디스크 이미지를 열고 Portal Launcher를 응용 프로그램으로 끌어다 놓으면 이 버전이 바뀌어요.</translation>
+        <translation>먼저 Portal을 종료하세요. 그런 다음 디스크 이미지를 열고 Portal Launcher를 응용 프로그램으로 끌어다 놓아 지금 버전과 바꾸세요.</translation>
     </message>
 </context>
 <context>
@@ -25012,7 +25012,7 @@ Reason:
     </message>
     <message>
         <source>More News...</source>
-        <translation>소식 더 보기...</translation>
+        <translation>소식 더 보기…</translation>
     </message>
     <message>
         <source>Open the development blog to read more news about %1.</source>
@@ -25024,7 +25024,7 @@ Reason:
     </message>
     <message>
         <source>It&apos;s a fluffy kitty :3</source>
-        <translation>솜털로 뒤덮인 아기 고양이예요 (^&gt;ω&lt;^)</translation>
+        <translation>복슬복슬한 고양이예요</translation>
     </message>
     <message>
         <source>Status Bar</source>
@@ -25040,7 +25040,7 @@ Reason:
     </message>
     <message>
         <source>Add Instanc&amp;e...</source>
-        <translation>인스턴스 추가(&amp;E)...</translation>
+        <translation>인스턴스 추가(&amp;E)…</translation>
     </message>
     <message>
         <source>Add a new instance.</source>
@@ -25048,11 +25048,11 @@ Reason:
     </message>
     <message>
         <source>&amp;Join Shared Pack...</source>
-        <translation>공유 팩 참가(&amp;J)...</translation>
+        <translation>공유 팩 참가(&amp;J)…</translation>
     </message>
     <message>
         <source>Join a modpack a friend shared with you via a modrinth.com/share link.</source>
-        <translation>친구가 modrinth.com/share 링크로 공유한 모드 팩에 참가해요.</translation>
+        <translation>친구가 modrinth.com/share 링크로 공유한 모드팩에 참가해요.</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -25064,15 +25064,15 @@ Reason:
     </message>
     <message>
         <source>Update Pac&amp;k...</source>
-        <translation>팩 업데이트(&amp;K)...</translation>
+        <translation>팩 업데이트(&amp;K)…</translation>
     </message>
     <message>
         <source>A newer version of this modpack is available. Open the pack page to update.</source>
-        <translation>이 모드 팩의 새 버전이 있어요. 팩 페이지를 열어 업데이트하세요.</translation>
+        <translation>이 모드팩의 새 버전이 있어요. 팩 페이지를 열어 업데이트하세요.</translation>
     </message>
     <message>
         <source>S&amp;haring...</source>
-        <translation>공유(&amp;H)...</translation>
+        <translation>공유(&amp;H)…</translation>
     </message>
     <message>
         <source>Share this instance with friends and push updates to them via Modrinth shared instances.</source>
@@ -25088,7 +25088,7 @@ Reason:
     </message>
     <message>
         <source>Invite a &amp;Friend...</source>
-        <translation>친구 초대하기(&amp;F)...</translation>
+        <translation>친구 초대하기(&amp;F)…</translation>
     </message>
     <message>
         <source>Send one of your Modrinth friends an invite to this shared instance.</source>
@@ -25096,7 +25096,7 @@ Reason:
     </message>
     <message>
         <source>&amp;Update...</source>
-        <translation>업데이트(&amp;U)...</translation>
+        <translation>업데이트(&amp;U)…</translation>
     </message>
     <message>
         <source>Check for new updates for %1.</source>
@@ -25104,7 +25104,7 @@ Reason:
     </message>
     <message>
         <source>Setti&amp;ngs...</source>
-        <translation>설정(&amp;N)...</translation>
+        <translation>설정(&amp;N)…</translation>
     </message>
     <message>
         <source>Change settings.</source>
@@ -25112,11 +25112,11 @@ Reason:
     </message>
     <message>
         <source>Manage &amp;Skins...</source>
-        <translation>스킨 관리(&amp;S)...</translation>
+        <translation>스킨 관리(&amp;S)…</translation>
     </message>
     <message>
         <source>&amp;Manage Accounts...</source>
-        <translation>계정 관리(&amp;M)...</translation>
+        <translation>계정 관리(&amp;M)…</translation>
     </message>
     <message>
         <source>&amp;Launch</source>
@@ -25148,7 +25148,7 @@ Reason:
     </message>
     <message>
         <source>&amp;Change Group...</source>
-        <translation>그룹 변경(&amp;C)...</translation>
+        <translation>그룹 변경(&amp;C)…</translation>
     </message>
     <message>
         <source>Change the selected instance&apos;s group.</source>
@@ -25168,7 +25168,7 @@ Reason:
     </message>
     <message>
         <source>&amp;Edit...</source>
-        <translation>편집(&amp;E)...</translation>
+        <translation>편집(&amp;E)…</translation>
     </message>
     <message>
         <source>Change the instance settings, mods and versions.</source>
@@ -25196,7 +25196,7 @@ Reason:
     </message>
     <message>
         <source>Cop&amp;y...</source>
-        <translation>복사(&amp;Y)...</translation>
+        <translation>복사(&amp;Y)…</translation>
     </message>
     <message>
         <source>Copy the selected instance.</source>
@@ -25208,7 +25208,7 @@ Reason:
     </message>
     <message>
         <source>E&amp;xport...</source>
-        <translation>내보내기(&amp;X)...</translation>
+        <translation>내보내기(&amp;X)…</translation>
     </message>
     <message>
         <source>Export the selected instance to supported formats.</source>
@@ -25368,7 +25368,7 @@ Reason:
     </message>
     <message>
         <source>Clear cached metadata</source>
-        <translation>캐시된 Meta 데이터 지우기</translation>
+        <translation>캐시된 메타데이터 지우기</translation>
     </message>
     <message>
         <source>View logs</source>
@@ -25400,7 +25400,7 @@ Reason:
     </message>
     <message>
         <source>Get help with %1 or Minecraft.</source>
-        <translation>%1이나 Minecraft에 관한 도움을 받아요.</translation>
+        <translation>%1 또는 Minecraft 관련 도움을 받아요.</translation>
     </message>
     <message>
         <source>Accounts</source>
@@ -25436,7 +25436,7 @@ Reason:
     </message>
     <message>
         <source>Open the Java folder in a file browser. Only available if the built-in Java downloader is used.</source>
-        <translation>파일 관리자에서 Java 폴더를 열어요. 내장 Java 다운로더를 쓸 때만 쓸 수 있어요.</translation>
+        <translation>파일 관리자에서 Java 폴더를 열어요. 내장 Java 다운로더를 사용할 때만 열 수 있어요.</translation>
     </message>
     <message>
         <source>Instance &amp;Template</source>
@@ -25452,7 +25452,7 @@ Reason:
     </message>
     <message>
         <source>Open the selected instance&apos;s .minecraft folder in a file browser.</source>
-        <translation>파일 탐색기에서 선택한 인스턴스의 .minecraft 폴더를 열어요.</translation>
+        <translation>파일 관리자에서 선택한 인스턴스의 .minecraft 폴더를 열어요.</translation>
     </message>
     <message>
         <source>Mod Configs</source>
@@ -25460,7 +25460,7 @@ Reason:
     </message>
     <message>
         <source>Open the instance&apos;s config folder in a file browser.</source>
-        <translation>파일 탐색기에서 인스턴스의 config 폴더를 열어요.</translation>
+        <translation>파일 관리자에서 인스턴스의 config 폴더를 열어요.</translation>
     </message>
     <message>
         <source>Instance Data</source>
@@ -25472,7 +25472,7 @@ Reason:
     </message>
     <message>
         <source>Open the instance&apos;s mods folder in a file browser.</source>
-        <translation>파일 탐색기에서 인스턴스의 mods 폴더를 열어요.</translation>
+        <translation>파일 관리자에서 인스턴스의 mods 폴더를 열어요.</translation>
     </message>
     <message>
         <source>Screenshots</source>
@@ -25480,7 +25480,7 @@ Reason:
     </message>
     <message>
         <source>Open the instance&apos;s screenshots folder in a file browser.</source>
-        <translation>파일 탐색기에서 인스턴스의 screenshots 폴더를 열어요.</translation>
+        <translation>파일 관리자에서 인스턴스의 screenshots 폴더를 열어요.</translation>
     </message>
     <message>
         <source>No Instance Selected</source>
@@ -25512,7 +25512,7 @@ Reason:
     </message>
     <message>
         <source>You received a modpack invite - open Friends to join it.</source>
-        <translation>모드 팩 초대를 받았어요. 친구를 열어 참가하세요.</translation>
+        <translation>모드팩 초대를 받았어요. 친구 페이지에서 참가하세요.</translation>
     </message>
     <message>
         <source>&amp;Create instance</source>
@@ -25552,7 +25552,7 @@ Reason:
     </message>
     <message>
         <source>Loading news...</source>
-        <translation>소식을 불러오는 중...</translation>
+        <translation>소식을 불러오는 중…</translation>
     </message>
     <message>
         <source>No news available.</source>
@@ -25572,11 +25572,11 @@ Reason:
 %1 currently only supports modpack links such as modrinth://modpack/fabulously-optimized.</source>
         <translation>지원하지 않는 Modrinth 링크예요.
 
-%1은(는) 현재 modrinth://modpack/fabulously-optimized 같은 모드 팩 링크만 지원해요.</translation>
+%1은(는) 현재 modrinth://modpack/fabulously-optimized 같은 모드팩 링크만 지원해요.</translation>
     </message>
     <message>
         <source>The modpack, mod, or resource %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>모드 팩, 모드 또는 리소스 %1은(는) 다른 런처에서 받을 수 없게 막혀 있어요. 직접 다운로드하세요.</translation>
+        <translation>모드팩, 모드 또는 리소스 %1은(는) 다른 런처에서 받을 수 없게 막혀 있어요. 직접 다운로드하세요.</translation>
     </message>
     <message>
         <source>Invalid import link: missing &apos;url&apos; parameter.</source>
@@ -25588,7 +25588,7 @@ Reason:
     </message>
     <message>
         <source>Install modpack</source>
-        <translation>모드 팩 설치</translation>
+        <translation>모드팩 설치</translation>
     </message>
     <message>
         <source>Do you want to download and import a modpack from:
@@ -25596,7 +25596,7 @@ Reason:
 
 URL:
 %2</source>
-        <translation>다음 위치에서 모드 팩을 다운로드해서 가져올까요?
+        <translation>다음 위치에서 모드팩을 다운로드해서 가져올까요?
 %1
 
 URL:
@@ -25604,7 +25604,7 @@ URL:
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>모드 팩 다운로드</translation>
+        <translation>모드팩 다운로드</translation>
     </message>
     <message>
         <source>No instance!</source>
@@ -25614,7 +25614,7 @@ URL:
         <source>No instance available to add the resource to.
 Please create a new instance before attempting to install this resource again.</source>
         <translation>리소스를 추가할 인스턴스가 없어요.
-새 인스턴스를 만든 뒤 이 리소스를 다시 설치해 주세요.</translation>
+새 인스턴스를 만든 뒤 이 리소스를 다시 설치하세요.</translation>
     </message>
     <message>
         <source>Group name</source>
@@ -25638,7 +25638,7 @@ Please create a new instance before attempting to install this resource again.</
     </message>
     <message>
         <source>Cannot rename group</source>
-        <translation>그룹의 이름을 바꾸지 못함</translation>
+        <translation>그룹 이름을 바꿀 수 없음</translation>
     </message>
     <message>
         <source>Cannot set empty name.</source>
@@ -25646,7 +25646,7 @@ Please create a new instance before attempting to install this resource again.</
     </message>
     <message>
         <source>Group already exists. :/</source>
-        <translation>이미 있는 그룹이에요. :/</translation>
+        <translation>이미 있는 그룹이에요.</translation>
     </message>
     <message>
         <source>Failed to undo trashing instance</source>
@@ -25655,12 +25655,12 @@ Please create a new instance before attempting to install this resource again.</
     <message>
         <source>Some instances and shortcuts could not be restored.
 Please check your trashbin to manually restore them.</source>
-        <translation>일부 인스턴스와 바로 가기를 복원할 수 없어요.
+        <translation>일부 인스턴스와 바로 가기를 복원하지 못했어요.
 휴지통에서 직접 복원하세요.</translation>
     </message>
     <message>
         <source>Instance not editable</source>
-        <translation>인스턴스를 수정할 수 없음</translation>
+        <translation>인스턴스를 편집할 수 없음</translation>
     </message>
     <message>
         <source>This instance is not editable. It may be broken, invalid, or too old. Check logs for details.</source>
@@ -25672,7 +25672,7 @@ Please check your trashbin to manually restore them.</source>
     </message>
     <message>
         <source>Could not create an invite link: %1</source>
-        <translation>초대 링크를 만들 수 없어요: %1</translation>
+        <translation>초대 링크를 만들지 못했어요: %1</translation>
     </message>
     <message>
         <source>Invite link copied to clipboard (7 days, 10 uses)</source>
@@ -25704,7 +25704,7 @@ To clear the metadata cache manually, press Folders -&gt; Launcher Data, and aft
     </message>
     <message>
         <source>Files a running game had open were left as they were. They are shared once it closes.</source>
-        <translation>실행 중인 게임이 열고 있던 파일은 그대로 두었어요. 게임을 닫으면 공유돼요.</translation>
+        <translation>실행 중인 게임이 열고 있던 파일은 그대로 두었어요. 게임을 종료하면 공유돼요.</translation>
     </message>
     <message>
         <source>Reclaim Disk Space</source>
@@ -25724,7 +25724,7 @@ To clear the metadata cache manually, press Folders -&gt; Launcher Data, and aft
     </message>
     <message>
         <source>An error occurred while trying to add %1 to PATH</source>
-        <translation>%1을(를) PATH에 추가하는 동안 오류가 발생함</translation>
+        <translation>%1을(를) PATH에 추가하지 못함</translation>
     </message>
     <message>
         <source>Cannot Delete Running Instance</source>
@@ -25750,7 +25750,7 @@ The instance will be sent to your %3 if possible. If this fails the instance wil
 
 Are you sure?</source>
         <translation>&quot;%1&quot;%2을(를) 삭제하려고 해요.
-가능하면 인스턴스를 %3(으)로 보내지만, 실패하면 영구히 삭제돼요.
+가능하면 인스턴스를 %3(으)로 보내지만, 실패하면 완전히 삭제돼요.
 
 계속할까요?</translation>
     </message>
@@ -25772,7 +25772,7 @@ If you choose No, friends keep the last pushed version, but nobody will be able 
     </message>
     <message>
         <source>Could not stop sharing</source>
-        <translation>공유를 중지할 수 없어요</translation>
+        <translation>공유를 중지하지 못했어요</translation>
     </message>
     <message>
         <source>The shared pack behind &quot;%1&quot; could not be deleted on Modrinth right now.</source>
@@ -25780,7 +25780,7 @@ If you choose No, friends keep the last pushed version, but nobody will be able 
     </message>
     <message>
         <source>If you delete the instance anyway, the shared pack stays up on Modrinth and this launcher loses its record of it - you would have to delete it from the Modrinth app. You can also cancel and try again later.</source>
-        <translation>그래도 인스턴스를 삭제하면 공유 팩은 Modrinth에 그대로 남고 이 런처는 그 기록을 잃어요. Modrinth 앱에서 직접 삭제해야 해요. 취소하고 나중에 다시 시도할 수도 있어요.</translation>
+        <translation>그래도 인스턴스를 삭제하면 공유 팩은 Modrinth에 그대로 남고, 이 런처에서는 더 이상 관리할 수 없어서 Modrinth 앱에서 직접 삭제해야 해요. 취소하고 나중에 다시 시도할 수도 있어요.</translation>
     </message>
     <message>
         <source>Delete anyway</source>
@@ -25788,19 +25788,19 @@ If you choose No, friends keep the last pushed version, but nobody will be able 
     </message>
     <message>
         <source>Snapshots are currently not supported by CurseForge modpacks.</source>
-        <translation>CurseForge 모드 팩은 현재 스냅샷을 지원하지 않아요.</translation>
+        <translation>CurseForge 모드팩은 현재 스냅샷을 지원하지 않아요.</translation>
     </message>
     <message>
         <source>Your instance folder contains &apos;!&apos; and this is known to cause Java problems!</source>
-        <translation>인스턴스 폴더 경로에 &apos;!&apos;가 있어요. Java에 문제를 일으키는 것으로 알려져 있어요.</translation>
+        <translation>인스턴스 폴더 경로에 &apos;!&apos;가 있어요. &apos;!&apos;는 Java에서 문제를 일으킨다고 알려져 있어요.</translation>
     </message>
     <message>
         <source>You have now two options: &lt;br/&gt; - change the instance folder in the settings &lt;br/&gt; - move this installation of %1 to a different folder</source>
-        <translation>두 가지 방법이 있어요: &lt;br/&gt; - 설정에서 인스턴스 폴더 바꾸기 &lt;br/&gt; - 이 %1 설치를 다른 폴더로 옮기기</translation>
+        <translation>두 가지 방법이 있어요: &lt;br/&gt; - 설정에서 인스턴스 폴더 바꾸기 &lt;br/&gt; - %1을(를) 다른 폴더로 옮기기</translation>
     </message>
     <message>
         <source>This is a problem: &lt;br/&gt; - The launcher will likely be deleted without warning by the operating system &lt;br/&gt; - close the launcher now and extract it to a real location, not a temporary folder</source>
-        <translation>문제가 있어요: &lt;br/&gt; - 운영 체제가 경고 없이 런처를 삭제할 수 있어요 &lt;br/&gt; - 지금 런처를 닫고, 임시 폴더가 아닌 실제 위치에 압축을 푸세요</translation>
+        <translation>문제가 있어요: &lt;br/&gt; - 운영 체제가 경고 없이 런처를 삭제할 수 있어요 &lt;br/&gt; - 지금 런처를 닫고, 임시 폴더가 아닌 일반 폴더에 압축을 푸세요</translation>
     </message>
     <message>
         <source>Your instance folder contains &apos;Rar$&apos; - that means you haven&apos;t extracted the launcher archive!</source>
@@ -25831,15 +25831,15 @@ If you choose No, friends keep the last pushed version, but nobody will be able 
     </message>
     <message>
         <source>Provider information:</source>
-        <translation>공급자 정보:</translation>
+        <translation>제공처 정보:</translation>
     </message>
     <message>
         <source>Update to version:</source>
-        <translation>버전으로 업데이트:</translation>
+        <translation>업데이트할 버전:</translation>
     </message>
     <message>
         <source>Fetching versions...</source>
-        <translation>버전 불러오는 중...</translation>
+        <translation>버전 불러오는 중…</translation>
     </message>
     <message>
         <source>Update From File</source>
@@ -25863,7 +25863,7 @@ If you choose No, friends keep the last pushed version, but nobody will be able 
     </message>
     <message>
         <source>No changelog available for this version!</source>
-        <translation>이 버전에는 변경 사항이 없어요.</translation>
+        <translation>이 버전의 변경 사항 정보가 없어요.</translation>
     </message>
     <message>
         <source>Reload page</source>
@@ -25875,7 +25875,7 @@ If you choose No, friends keep the last pushed version, but nobody will be able 
     </message>
     <message>
         <source>Stop tracking this instance as a managed modpack. The instance and its files stay; platform updates stop.</source>
-        <translation>이 인스턴스를 더 이상 관리형 모드 팩으로 추적하지 않아요. 인스턴스와 파일은 남고 플랫폼 업데이트만 멈춰요.</translation>
+        <translation>이 인스턴스를 더 이상 관리형 모드팩으로 추적하지 않아요. 인스턴스와 파일은 남고 플랫폼 업데이트만 멈춰요.</translation>
     </message>
     <message>
         <source>URL:</source>
@@ -25891,7 +25891,7 @@ This can be updated either using a file in %1 format or an URL.
 Do not use a different format than the one mentioned as it may break the instance.
 Make sure you also trust the URL.
 </source>
-        <translation>로컬 모드 팩이에요.
+        <translation>로컬 모드팩이에요.
 %1 형식 파일이나 URL로 업데이트할 수 있어요.
 다른 형식을 쓰면 인스턴스가 망가질 수 있으니 쓰지 마세요.
 URL을 믿을 수 있는지도 꼭 확인하세요.
@@ -25923,7 +25923,7 @@ URL을 믿을 수 있는지도 꼭 확인하세요.
 The instance and all of its files stay exactly as they are, but the launcher will no longer offer pack updates for it, and the link cannot be restored from inside the launcher.
 
 Unlink it?</source>
-        <translation>더 이상 &quot;%1&quot;을(를) %2의 모드 팩으로 추적하지 않아요.
+        <translation>더 이상 &quot;%1&quot;을(를) %2의 모드팩으로 추적하지 않아요.
 
 인스턴스와 모든 파일은 그대로 남지만 런처가 더 이상 팩 업데이트를 제안하지 않으며, 런처 안에서는 연결을 되돌릴 수 없어요.
 
@@ -25943,7 +25943,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>Failed to request changelog data for this modpack.</source>
-        <translation>이 모드 팩의 변경 사항을 불러오지 못했어요.</translation>
+        <translation>이 모드팩의 변경 사항을 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>Cannot update!</source>
@@ -25951,7 +25951,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>Update Successful</source>
-        <translation>업데이트 성공</translation>
+        <translation>업데이트 완료</translation>
     </message>
     <message>
         <source>The instance updated to pack version %1 successfully.</source>
@@ -25971,11 +25971,11 @@ Unlink it?</source>
     </message>
     <message>
         <source>Enter the download URL of the modpack file:</source>
-        <translation>모드 팩 파일의 다운로드 URL을 입력하세요:</translation>
+        <translation>모드팩 파일의 다운로드 URL을 입력하세요:</translation>
     </message>
     <message>
         <source>Invalid URL</source>
-        <translation>유효하지 않은 URL</translation>
+        <translation>잘못된 URL</translation>
     </message>
     <message>
         <source>Please enter a valid HTTP(S) URL.</source>
@@ -25987,7 +25987,7 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>모드 팩을 새 버전으로 업데이트하려고 해요.
+        <translation>모드팩을 새 버전으로 업데이트하려고 해요.
 인스턴스 파일이 되돌릴 수 없게 바뀔 수 있어요.
 그러니 인스턴스를 꼭 백업해 두는 걸 권장해요.
 
@@ -25999,7 +25999,7 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>모드 팩을 &quot;%1&quot; 버전으로 업데이트하려고 해요.
+        <translation>모드팩을 &quot;%1&quot; 버전으로 업데이트하려고 해요.
 인스턴스 파일이 되돌릴 수 없게 바뀔 수 있어요.
 그러니 인스턴스를 꼭 백업해 두는 걸 권장해요.
 
@@ -26007,14 +26007,14 @@ Are you sure?</source>
     </message>
     <message>
         <source>Confirm Update</source>
-        <translation>업데이트 확인</translation>
+        <translation>업데이트할까요?</translation>
     </message>
 </context>
 <context>
     <name>ManagedPackUpdateTask</name>
     <message>
         <source>This instance is not a managed modpack.</source>
-        <translation>이 인스턴스는 관리형 모드 팩이 아니에요.</translation>
+        <translation>이 인스턴스는 관리형 모드팩이 아니에요.</translation>
     </message>
     <message>
         <source>Only Modrinth and CurseForge packs can update automatically.</source>
@@ -26095,7 +26095,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Launch &amp;As</source>
-        <translation>다음으로 실행(&amp;A)</translation>
+        <translation>다른 계정으로 실행(&amp;A)</translation>
     </message>
     <message>
         <source>Profilers</source>
@@ -26173,7 +26173,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft Java profile response could not be parsed</source>
-        <translation>Minecraft Java 프로필 응답을 분석할 수 없어요</translation>
+        <translation>Minecraft Java 프로필 응답을 분석하지 못했어요</translation>
     </message>
     <message>
         <source>Got Minecraft profile</source>
@@ -26184,11 +26184,11 @@ Are you sure?</source>
     <name>MinecraftSettingsWidget</name>
     <message>
         <source>Open &amp;Global Settings</source>
-        <translation>전역 설정 열기(&amp;G)</translation>
+        <translation>전체 설정 열기(&amp;G)</translation>
     </message>
     <message>
         <source>The settings here are overrides for global settings.</source>
-        <translation>여기 설정은 전역 설정보다 우선해요.</translation>
+        <translation>여기서 정한 값이 전체 설정보다 우선해요.</translation>
     </message>
     <message>
         <source>General</source>
@@ -26262,7 +26262,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>datapacks</source>
-        <translation>데이터 팩</translation>
+        <translation>datapacks</translation>
     </message>
     <message>
         <source>Browse</source>
@@ -26290,7 +26290,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Always show durations in &amp;hours</source>
-        <translation>항상 기간을 시간 단위로 표시(&amp;H)</translation>
+        <translation>플레이 시간을 항상 시간 단위로 표시(&amp;H)</translation>
     </message>
     <message>
         <source>Discord</source>
@@ -26314,11 +26314,11 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Paste a Discord Application ID</source>
-        <translation>Discord 애플리케이션 ID 붙여넣기</translation>
+        <translation>Discord 애플리케이션 ID 붙여 넣기</translation>
     </message>
     <message>
         <source>Override &amp;Default Account</source>
-        <translation>기본 계정 덮어쓰기(&amp;D)</translation>
+        <translation>기본 계정 대신 다른 계정 사용(&amp;D)</translation>
     </message>
     <message>
         <source>Account:</source>
@@ -26326,7 +26326,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Enable Auto-&amp;join</source>
-        <translation>자동 참여 사용(&amp;J)</translation>
+        <translation>자동 참가 사용(&amp;J)</translation>
     </message>
     <message>
         <source>Singleplayer world:</source>
@@ -26338,11 +26338,11 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Override Mod Download &amp;Loaders</source>
-        <translation>모드 다운로드 로더 덮어쓰기</translation>
+        <translation>모드 다운로드에 쓸 로더 직접 지정(&amp;L)</translation>
     </message>
     <message>
         <source>Always use the latest minecraft version</source>
-        <translation>항상 가장 최신 Minecraft 버전 사용</translation>
+        <translation>항상 최신 Minecraft 버전 사용</translation>
     </message>
     <message>
         <source>Release</source>
@@ -26358,7 +26358,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Tweaks</source>
-        <translation>트윅</translation>
+        <translation>세부 조정</translation>
     </message>
     <message>
         <source>&amp;Legacy Versions</source>
@@ -26370,7 +26370,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Enable online fixes (experimental)</source>
-        <translation>온라인 수정 활성화(실험적)</translation>
+        <translation>온라인 기능 복구 사용(실험적)</translation>
     </message>
     <message>
         <source>&amp;Native Libraries</source>
@@ -26378,7 +26378,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Use system installation of GLFW</source>
-        <translation>시스템에 설치되어 있는 GLFW 사용하기</translation>
+        <translation>시스템에 설치된 GLFW 사용</translation>
     </message>
     <message>
         <source>&amp;GLFW library path:</source>
@@ -26386,7 +26386,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Use system installation of OpenAL</source>
-        <translation>시스템에 설치되어 있는 OpenAL 사용하기</translation>
+        <translation>시스템에 설치된 OpenAL 사용</translation>
     </message>
     <message>
         <source>&amp;OpenAL library path:</source>
@@ -26394,7 +26394,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Use system installation of SDL</source>
-        <translation>시스템에 설치되어 있는 SDL 사용하기</translation>
+        <translation>시스템에 설치된 SDL 사용</translation>
     </message>
     <message>
         <source>&amp;SDL library path:</source>
@@ -26426,7 +26426,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Use discrete GPU</source>
-        <translation>개별 GPU 사용</translation>
+        <translation>외장 GPU 사용</translation>
     </message>
     <message>
         <source>Use Zink, a Mesa OpenGL driver that implements OpenGL on top of Vulkan. Performance may vary depending on the situation. Note: If no suitable Vulkan driver is found, software rendering will be used.</source>
@@ -26450,7 +26450,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Portal&apos;s own</source>
-        <translation>Portal 자체</translation>
+        <translation>Portal 기본 ID</translation>
     </message>
     <message>
         <source>Your status appears under Portal&apos;s own application. Paste the ID of one you made to use its name instead.</source>
@@ -26470,11 +26470,11 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Feral Interactive&apos;s GameMode could not be found on your system.</source>
-        <translation>이 시스템에서 Feral Interactive의 GameMode를 찾을 수 없어요.</translation>
+        <translation>이 시스템에서 Feral Interactive의 GameMode를 찾지 못했어요.</translation>
     </message>
     <message>
         <source>MangoHud could not be found on your system.</source>
-        <translation>이 시스템에서 MangoHud를 찾을 수 없어요.</translation>
+        <translation>이 시스템에서 MangoHud를 찾지 못했어요.</translation>
     </message>
     <message>
         <source>Path to %1 library file</source>
@@ -26544,7 +26544,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Disabled</source>
-        <translation>비활성화</translation>
+        <translation>비활성화됨</translation>
     </message>
     <message>
         <source>Keep (newest)</source>
@@ -26675,7 +26675,7 @@ This may be permanent.</source>
     </message>
     <message>
         <source>Epilepsy triggers</source>
-        <translation>간질 유발 요소</translation>
+        <translation>광과민성 발작 유발 요소</translation>
     </message>
     <message>
         <source>System interactions</source>
@@ -26687,11 +26687,11 @@ This may be permanent.</source>
     </message>
     <message>
         <source>Telemetry (opt-in)</source>
-        <translation>원격 측정(사용자 동의)</translation>
+        <translation>원격 측정(동의 시에만)</translation>
     </message>
     <message>
         <source>Telemetry (opt-out)</source>
-        <translation>원격 측정(사용자 거부)</translation>
+        <translation>원격 측정(거부 가능)</translation>
     </message>
     <message>
         <source>Telemetry (always active)</source>
@@ -26730,7 +26730,7 @@ This may be permanent.</source>
     </message>
     <message>
         <source>Provider</source>
-        <translation>공급자</translation>
+        <translation>제공처</translation>
     </message>
     <message>
         <source>Size</source>
@@ -26754,11 +26754,11 @@ This may be permanent.</source>
     </message>
     <message>
         <source>Requires</source>
-        <translation>종속성</translation>
+        <translation>필요한 모드</translation>
     </message>
     <message>
         <source>Required By</source>
-        <translation>피종속성</translation>
+        <translation>이 모드가 필요한 모드</translation>
     </message>
     <message>
         <source>File Name</source>
@@ -27013,7 +27013,7 @@ Ignoring them may break the game.</source>
     </message>
     <message>
         <source>Could not write mod-loadouts.json in the instance folder.</source>
-        <translation>인스턴스 폴더에 mod-loadouts.json을 쓸 수 없어요.</translation>
+        <translation>인스턴스 폴더에 mod-loadouts.json을 쓰지 못했어요.</translation>
     </message>
     <message>
         <source>Confirm Delete</source>
@@ -27032,8 +27032,8 @@ Are you sure you want to do this?</source>
     <message>
         <source>The mods you are trying to delete are required by %1 mods.
 Do you want to disable them?</source>
-        <translation>삭제하려는 모드를 모드 %1개가 필요로 해요.
-그 모드들을 비활성화할까요?</translation>
+        <translation>삭제하려는 모드는 다른 모드 %1개에 필요해요.
+그 모드들도 비활성화할까요?</translation>
     </message>
     <message>
         <source>The following mods depend on the mod(s) you want to remove:</source>
@@ -27053,7 +27053,7 @@ Do you want to disable them?</source>
     </message>
     <message>
         <source>Confirm Update</source>
-        <translation>업데이트 확인</translation>
+        <translation>업데이트할까요?</translation>
     </message>
     <message>
         <source>Updating mods while the game is running may cause mod duplication and game crashes.
@@ -27065,23 +27065,23 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>&apos;%1&apos;은(는) 최신 상태예요 :)</translation>
+        <translation>&apos;%1&apos;은(는) 최신 상태예요.</translation>
     </message>
     <message>
         <source>All mods are up-to-date! :)</source>
-        <translation>모든 모드가 최신 상태예요 :)</translation>
+        <translation>모든 모드가 최신 상태예요.</translation>
     </message>
     <message>
         <source>All selected mods are up-to-date! :)</source>
-        <translation>선택한 모드가 모두 최신 상태예요 :)</translation>
+        <translation>선택한 모드가 모두 최신 상태예요.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>업데이트 검사기</translation>
+        <translation>업데이트 확인</translation>
     </message>
     <message>
         <source>No duplicate mods were found. Nice and tidy.</source>
-        <translation>중복된 모드가 없어요. 깔끔해요.</translation>
+        <translation>중복된 모드가 없어요.</translation>
     </message>
     <message>
         <source>Revert Mod Update</source>
@@ -27093,7 +27093,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The most recent mod update snapshot could not be read. It may be incomplete or corrupted.</source>
-        <translation>가장 최근 모드 업데이트 스냅샷을 읽을 수 없어요. 불완전하거나 손상됐을 수 있어요.</translation>
+        <translation>가장 최근 모드 업데이트 스냅샷을 읽지 못했어요. 불완전하거나 손상됐을 수 있어요.</translation>
     </message>
     <message>
         <source>an unknown time</source>
@@ -27180,11 +27180,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The search for the broken mod has some mods switched off. Close the game first.</source>
-        <translation>문제 모드를 찾느라 일부 모드가 꺼져 있어요. 먼저 게임을 닫으세요.</translation>
+        <translation>문제 모드를 찾느라 일부 모드가 꺼져 있어요. 먼저 게임을 종료하세요.</translation>
     </message>
     <message>
         <source>What a search for a broken mod left to put back could not be read. Close whatever has .portal-hunt.json open, then try again.</source>
-        <translation>문제 모드를 찾은 뒤 되돌릴 내용의 기록을 읽을 수 없어요. .portal-hunt.json을 열고 있는 프로그램을 닫고 다시 시도하세요.</translation>
+        <translation>문제 모드를 찾은 뒤 되돌릴 내용의 기록을 읽지 못했어요. .portal-hunt.json을 열고 있는 프로그램을 닫고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 off, and it could not be switched back on. Close whatever has the file open, then try again.</source>
@@ -27199,7 +27199,7 @@ Are you sure you want to do this?</source>
     <name>ModMinecraftJar</name>
     <message>
         <source>Couldn&apos;t create the bin folder for Minecraft.jar</source>
-        <translation>Minecraft.jar를 위한 바이너리 폴더 생성 불가</translation>
+        <translation>Minecraft.jar를 넣을 bin 폴더를 만들지 못했어요</translation>
     </message>
     <message>
         <source>Couldn&apos;t remove stale jar file: %1</source>
@@ -27234,11 +27234,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>%1: could not copy &apos;%2&apos; back into the mods folder</source>
-        <translation>%1: &apos;%2&apos;을(를) mods 폴더로 다시 복사할 수 없어요</translation>
+        <translation>%1: &apos;%2&apos;을(를) mods 폴더로 다시 복사하지 못했어요</translation>
     </message>
     <message>
         <source>%1: could not restore the update metadata</source>
-        <translation>%1: 업데이트 메타데이터를 복원할 수 없어요</translation>
+        <translation>%1: 업데이트 메타데이터를 복원하지 못했어요</translation>
     </message>
     <message>
         <source>%1: the backup of the update metadata is missing from the snapshot</source>
@@ -27253,29 +27253,29 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>A network error occurred. Could not load modpacks.</source>
-        <translation>네트워크 오류가 생겼어요. 모드 팩을 불러올 수 없어요.</translation>
+        <translation>네트워크 오류가 생겼어요. 모드팩을 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>API version too old!
 Please update %1!</source>
         <extracomment>%1 refers to the launcher itself</extracomment>
         <translation>API 버전이 너무 오래됐어요.
-%1을(를) 업데이트해 주세요.</translation>
+%1을(를) 업데이트하세요.</translation>
     </message>
 </context>
 <context>
     <name>ModrinthCheckUpdate</name>
     <message>
         <source>Preparing resources for Modrinth...</source>
-        <translation>Modrinth 모드를 준비하는 중...</translation>
+        <translation>Modrinth 모드를 준비하는 중…</translation>
     </message>
     <message>
         <source>Waiting for the API response from Modrinth...</source>
-        <translation>Modrinth의 API 응답을 기다리는 중이에요...</translation>
+        <translation>Modrinth의 API 응답을 기다리는 중…</translation>
     </message>
     <message>
         <source>Parsing the API response from Modrinth...</source>
-        <translation>Modrinth의 API 반환 값을 파싱하는 중...</translation>
+        <translation>Modrinth의 API 응답을 분석하는 중…</translation>
     </message>
     <message>
         <source>Not installed</source>
@@ -27302,7 +27302,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>No index file.</source>
-        <translation>인덱스 파일이 없음.</translation>
+        <translation>인덱스 파일이 없어요.</translation>
     </message>
     <message>
         <source>We couldn&apos;t find a suitable index file for the older version. This may cause some of the files to be duplicated. Do you want to continue?</source>
@@ -27311,18 +27311,18 @@ Please update %1!</source>
     <message>
         <source>Could not rename the overrides folder:
 </source>
-        <translation>덮어쓰는 폴더의 이름을 바꾸지 못함:
+        <translation>덮어쓰기(overrides) 폴더의 이름을 바꾸지 못했어요:
 </translation>
     </message>
     <message>
         <source>Could not rename the client overrides folder:
 </source>
-        <translation>클라이언트 덮어쓰기(overrides) 폴더의 이름을 바꿀 수 없어요:
+        <translation>클라이언트 덮어쓰기(overrides) 폴더의 이름을 바꾸지 못했어요:
 </translation>
     </message>
     <message>
         <source>Cannot install unsupported loader: %1</source>
-        <translation>지원되지 않는 로더를 설치할 수 없음: %1</translation>
+        <translation>지원하지 않는 로더라서 설치할 수 없어요: %1</translation>
     </message>
     <message>
         <source>Mod Download Modrinth</source>
@@ -27342,7 +27342,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Downloading mods...</source>
-        <translation>모드를 다운로드하는 중...</translation>
+        <translation>모드를 다운로드하는 중…</translation>
     </message>
     <message>
         <source>The instance was removed while its update was being prepared.</source>
@@ -27354,12 +27354,12 @@ Please update %1!</source>
     </message>
     <message>
         <source>Dependency &apos;%1&apos; is not recognized</source>
-        <translation>의존성 &apos;%1&apos;을(를) 인식할 수 없어요</translation>
+        <translation>종속성 &apos;%1&apos;을(를) 인식할 수 없어요</translation>
     </message>
     <message>
         <source>Could not understand pack index:
 </source>
-        <translation>팩 인덱스를 분석할 수 없음:
+        <translation>팩 인덱스를 분석하지 못함:
 </translation>
     </message>
 </context>
@@ -27402,7 +27402,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Could not check who already has access - inviting may report an error.</source>
-        <translation>이미 접근 권한이 있는 사람을 확인할 수 없어요. 초대할 때 오류가 날 수 있어요.</translation>
+        <translation>이미 접근 권한이 있는 사람을 확인하지 못했어요. 초대할 때 오류가 날 수 있어요.</translation>
     </message>
     <message>
         <source>%1 (invited)</source>
@@ -27426,7 +27426,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Loading your friends…</source>
-        <translation>친구 목록을 불러오는 중…</translation>
+        <translation>친구 목록 불러오는 중…</translation>
     </message>
     <message>
         <source>Select a friend from the list first.</source>
@@ -27446,7 +27446,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Could not create an invite link: %1</source>
-        <translation>초대 링크를 만들 수 없어요: %1</translation>
+        <translation>초대 링크를 만들지 못했어요: %1</translation>
     </message>
     <message>
         <source>&lt;b&gt;Invite link copied to your clipboard&lt;/b&gt; (lasts 7 days or 10 uses) - send it to anyone, friend list or not.</source>
@@ -27461,7 +27461,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Paste the invite link a friend sent you (it looks like &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;The modpack appears as a normal instance and updates itself whenever they push changes.</source>
-        <translation>친구가 보낸 초대 링크를 붙여 넣으세요(&lt;i&gt;modrinth.com/share/…&lt;/i&gt; 형태예요).&lt;br&gt;모드 팩은 일반 인스턴스로 나타나고, 친구가 변경 사항을 배포할 때마다 스스로 업데이트돼요.</translation>
+        <translation>친구가 보낸 초대 링크를 붙여 넣으세요(&lt;i&gt;modrinth.com/share/…&lt;/i&gt; 형태예요).&lt;br&gt;모드팩은 일반 인스턴스로 나타나고, 친구가 변경 사항을 배포할 때마다 자동으로 업데이트돼요.</translation>
     </message>
     <message>
         <source>https://modrinth.com/share/…</source>
@@ -27501,7 +27501,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Please paste an invite link first.</source>
-        <translation>먼저 초대 링크를 붙여 넣어 주세요.</translation>
+        <translation>먼저 초대 링크를 붙여 넣으세요.</translation>
     </message>
     <message>
         <source>Looking up the invite…</source>
@@ -27536,7 +27536,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Fetching changelogs...</source>
-        <translation>변경 사항 불러오는 중...</translation>
+        <translation>변경 사항 불러오는 중…</translation>
     </message>
     <message>
         <source>Choose update file</source>
@@ -27551,12 +27551,12 @@ Please update %1!</source>
     <name>ModrinthOptionalModsDialog</name>
     <message>
         <source>Optional Mods</source>
-        <translation>선택 모드</translation>
+        <translation>선택 사항 모드</translation>
     </message>
     <message>
         <source>Checked mods are optional: members can disable them on their Mods page and updates will keep them disabled instead of turning them back on.
 Takes effect with your next push.</source>
-        <translation>체크한 모드는 선택 모드예요. 멤버가 모드 페이지에서 비활성화할 수 있고, 업데이트해도 다시 켜지지 않고 비활성화 상태로 유지돼요.
+        <translation>체크한 모드는 선택 사항이에요. 멤버가 모드 페이지에서 비활성화할 수 있고, 업데이트해도 다시 켜지지 않고 비활성화 상태로 유지돼요.
 다음 배포부터 적용돼요.</translation>
     </message>
     <message>
@@ -27572,31 +27572,31 @@ Takes effect with your next push.</source>
     <name>ModrinthPackExportTask</name>
     <message>
         <source>Searching for files...</source>
-        <translation>파일 검색 중...</translation>
+        <translation>파일 검색 중…</translation>
     </message>
     <message>
         <source>The instance&apos;s components could not be read: %1</source>
-        <translation>인스턴스 구성 요소를 읽을 수 없어요: %1</translation>
+        <translation>인스턴스 구성 요소를 읽지 못했어요: %1</translation>
     </message>
     <message>
         <source>Could not search for files</source>
-        <translation>파일을 검색할 수 없어요</translation>
+        <translation>파일을 검색하지 못했어요</translation>
     </message>
     <message>
         <source>Finding file hashes...</source>
-        <translation>파일 해시를 찾는 중...</translation>
+        <translation>파일 해시를 찾는 중…</translation>
     </message>
     <message>
         <source>Finding versions for hashes...</source>
-        <translation>해시 버전을 찾는 중...</translation>
+        <translation>해시에 맞는 버전을 찾는 중…</translation>
     </message>
     <message>
         <source>Failed to parse versions response: %1</source>
-        <translation>버전 응답을 파싱하지 못함: %1</translation>
+        <translation>버전 응답을 분석하지 못했어요: %1</translation>
     </message>
     <message>
         <source>Adding files...</source>
-        <translation>파일 추가 중...</translation>
+        <translation>파일 추가 중…</translation>
     </message>
     <message>
         <source>Modrinth packs do not support %1</source>
@@ -27611,11 +27611,11 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Search and filter...</source>
-        <translation>검색 및 필터...</translation>
+        <translation>검색 및 필터…</translation>
     </message>
     <message>
         <source>Version selected:</source>
-        <translation>선택된 버전:</translation>
+        <translation>선택한 버전:</translation>
     </message>
     <message>
         <source>Sort by Relevance</source>
@@ -27623,11 +27623,11 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Sort by Total Downloads</source>
-        <translation>총 다운로드순 정렬</translation>
+        <translation>다운로드순 정렬</translation>
     </message>
     <message>
         <source>Sort by Follows</source>
-        <translation>팔로우순 정렬</translation>
+        <translation>팔로워순 정렬</translation>
     </message>
     <message>
         <source>Sort by Newest</source>
@@ -27686,7 +27686,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Modrinth could not be reached. Check your connection.</source>
-        <translation>Modrinth에 연결할 수 없어요. 연결을 확인하세요.</translation>
+        <translation>Modrinth에 연결하지 못했어요. 연결을 확인하세요.</translation>
     </message>
     <message>
         <source>Your Modrinth sign-in has run out. Sign in again on the Friends page.</source>
@@ -27722,11 +27722,11 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Could not hash %1 for upload</source>
-        <translation>업로드할 %1의 해시를 계산할 수 없어요</translation>
+        <translation>업로드할 %1의 해시를 계산하지 못했어요</translation>
     </message>
     <message>
         <source>Could not open %1 for upload</source>
-        <translation>업로드할 %1을(를) 열 수 없어요</translation>
+        <translation>업로드할 %1을(를) 열지 못했어요</translation>
     </message>
 </context>
 <context>
@@ -27805,7 +27805,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Not from Modrinth</source>
-        <translation>Modrinth에서 온 파일이 아님</translation>
+        <translation>Modrinth에서 온 파일 아님</translation>
     </message>
     <message>
         <source>Yours, replaced</source>
@@ -27836,7 +27836,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Could not write the shared-instance link file.</source>
-        <translation>공유 인스턴스 연결 파일을 쓸 수 없어요.</translation>
+        <translation>공유 인스턴스 연결 파일을 쓰지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -27859,7 +27859,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The file that says which shared pack this is could not be read, so nothing was sent. Try again in a moment; if it stays that way, the Friends page has a way out.</source>
-        <translation>어떤 공유 팩인지 적힌 파일을 읽을 수 없어서 아무것도 보내지 않았어요. 잠시 후 다시 시도하세요. 계속 이러면 친구 페이지에서 해결할 수 있어요.</translation>
+        <translation>어떤 공유 팩인지 적힌 파일을 읽지 못해서 아무것도 보내지 않았어요. 잠시 후 다시 시도하세요. 계속 이러면 친구 페이지에서 해결할 수 있어요.</translation>
     </message>
     <message>
         <source>Only the owner of a shared instance can push updates.</source>
@@ -27867,11 +27867,11 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The instance&apos;s components could not be read: %1</source>
-        <translation>인스턴스 구성 요소를 읽을 수 없어요: %1</translation>
+        <translation>인스턴스 구성 요소를 읽지 못했어요: %1</translation>
     </message>
     <message>
         <source>Could not determine the Minecraft version of this instance.</source>
-        <translation>이 인스턴스의 Minecraft 버전을 알 수 없어요.</translation>
+        <translation>이 인스턴스의 Minecraft 버전을 확인하지 못했어요.</translation>
     </message>
     <message>
         <source>Everything is already up to date.</source>
@@ -27883,7 +27883,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>%1 could not be read, so nothing was sent. Another program may be using it; try again in a moment.</source>
-        <translation>%1을(를) 읽을 수 없어서 아무것도 보내지 않았어요. 다른 프로그램이 쓰고 있을 수 있으니 잠시 후 다시 시도하세요.</translation>
+        <translation>%1을(를) 읽지 못해서 아무것도 보내지 않았어요. 다른 프로그램이 쓰고 있을 수 있으니 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Matching files against Modrinth…</source>
@@ -27899,7 +27899,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Could not save the shared-instance link file in the instance folder.</source>
-        <translation>인스턴스 폴더에 공유 인스턴스 연결 파일을 저장할 수 없어요.</translation>
+        <translation>인스턴스 폴더에 공유 인스턴스 연결 파일을 저장하지 못했어요.</translation>
     </message>
     <message>
         <source>Publishing content list…</source>
@@ -27915,7 +27915,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Could not build the config bundle.</source>
-        <translation>설정 파일 묶음을 만들 수 없어요.</translation>
+        <translation>설정 파일 묶음을 만들지 못했어요.</translation>
     </message>
     <message>
         <source>Uploading %1 of %2 files…</source>
@@ -27964,7 +27964,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The instance&apos;s components could not be read, so the shared pack was not updated: %1</source>
-        <translation>인스턴스 구성 요소를 읽을 수 없어 공유 팩을 업데이트하지 못했어요: %1</translation>
+        <translation>인스턴스 구성 요소를 읽지 못해 공유 팩을 업데이트하지 못했어요: %1</translation>
     </message>
     <message>
         <source>Checking for shared pack updates…</source>
@@ -28024,11 +28024,11 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The owner&apos;s list of optional mods arrived damaged.</source>
-        <translation>소유자의 선택 모드 목록이 손상된 채로 왔어요.</translation>
+        <translation>소유자가 보낸 선택 사항 모드 목록이 손상돼 있어요.</translation>
     </message>
     <message>
         <source>The instance&apos;s components could not be read, so the shared pack was not updated.</source>
-        <translation>인스턴스 구성 요소를 읽을 수 없어 공유 팩을 업데이트하지 못했어요.</translation>
+        <translation>인스턴스 구성 요소를 읽지 못해 공유 팩을 업데이트하지 못했어요.</translation>
     </message>
     <message>
         <source>Refusing to download %1 from an untrusted address (%2).</source>
@@ -28076,7 +28076,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The shared config files could not be read.</source>
-        <translation>공유 설정 파일을 읽을 수 없어요.</translation>
+        <translation>공유 설정 파일을 읽지 못했어요.</translation>
     </message>
     <message>
         <source>Still off: %1, which you switched off</source>
@@ -28120,7 +28120,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The shared config files could not be written.</source>
-        <translation>공유 설정 파일을 쓸 수 없어요.</translation>
+        <translation>공유 설정 파일을 쓰지 못했어요.</translation>
     </message>
     <message>
         <source>%1 is in use by another program, so nothing was changed.</source>
@@ -28170,7 +28170,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>The instance&apos;s components could not be read.</source>
-        <translation>인스턴스의 구성 요소를 읽을 수 없어요.</translation>
+        <translation>인스턴스의 구성 요소를 읽지 못했어요.</translation>
     </message>
     <message>
         <source>Mod loader removed: the pack has no mods any more</source>
@@ -28186,7 +28186,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>A change to this instance&apos;s files stopped halfway, and a file that has to go back is held by another program. Close what may be using it and try again: the files are put right first.</source>
-        <translation>이 인스턴스의 파일 변경이 도중에 멈췄고, 되돌려야 할 파일을 다른 프로그램이 쓰고 있어요. 그 파일을 쓰는 프로그램을 닫고 다시 시도하세요. 파일부터 바로잡아요.</translation>
+        <translation>이 인스턴스의 파일 변경이 도중에 멈췄고, 되돌려야 할 파일을 다른 프로그램이 쓰고 있어요. 그 프로그램을 닫고 다시 시도하면 파일부터 바로잡아요.</translation>
     </message>
     <message>
         <source>There is a newer version of this pack. Friends changed mods in the one you have, and you have to be signed in to Portal to see whether those stay. Sign in, or update by hand.</source>
@@ -28210,7 +28210,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Could not create a temporary folder for the shared config files.</source>
-        <translation>공유 설정 파일용 임시 폴더를 만들 수 없어요.</translation>
+        <translation>공유 설정 파일용 임시 폴더를 만들지 못했어요.</translation>
     </message>
     <message>
         <source>Your own version of %1 couldn&apos;t be backed up first.</source>
@@ -28281,7 +28281,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Optional mods…</source>
-        <translation>선택 모드…</translation>
+        <translation>선택 사항 모드…</translation>
     </message>
     <message>
         <source>Pick mods that members may disable; updates then keep their choice instead of re-enabling them.</source>
@@ -28410,16 +28410,16 @@ Your own files are never modified.</source>
     <message numerus="yes">
         <source>The owner marked %n mod(s) as optional: disable them on the Mods page and updates will keep your choice.</source>
         <translation>
-            <numerusform>소유자가 모드 %n개를 선택 모드로 지정했어요. 모드 페이지에서 비활성화하면 업데이트해도 선택이 유지돼요.</numerusform>
+            <numerusform>소유자가 모드 %n개를 선택 사항으로 정했어요. 모드 페이지에서 비활성화하면 업데이트해도 선택이 유지돼요.</numerusform>
         </translation>
     </message>
     <message>
         <source>Loading members…</source>
-        <translation>멤버를 불러오는 중…</translation>
+        <translation>멤버 불러오는 중…</translation>
     </message>
     <message>
         <source>Could not load members.</source>
-        <translation>멤버를 불러올 수 없어요.</translation>
+        <translation>멤버를 불러오지 못했어요.</translation>
     </message>
     <message>
         <source> (you - owner)</source>
@@ -28557,11 +28557,11 @@ Your own files are never modified.</source>
     <name>ModrinthSignInTask</name>
     <message>
         <source>Could not open a local port for the Modrinth sign-in: %1</source>
-        <translation>Modrinth 로그인용 로컬 포트를 열 수 없어요: %1</translation>
+        <translation>Modrinth 로그인용 로컬 포트를 열지 못했어요: %1</translation>
     </message>
     <message>
         <source>The Modrinth sign-in timed out. Please try again.</source>
-        <translation>Modrinth 로그인 시간이 초과됐어요. 다시 시도해 주세요.</translation>
+        <translation>Modrinth 로그인 시간이 초과됐어요. 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Waiting for you to sign in to Modrinth in your browser…</source>
@@ -28570,7 +28570,7 @@ Your own files are never modified.</source>
     <message>
         <source>Could not open your browser. Visit this URL manually:
 %1</source>
-        <translation>브라우저를 열 수 없어요. 이 URL에 직접 접속하세요:
+        <translation>브라우저를 열지 못했어요. 이 URL에 직접 접속하세요:
 %1</translation>
     </message>
     <message>
@@ -28579,7 +28579,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
-        <translation>Modrinth가 잘못된 세션을 돌려줬어요. 다시 로그인해 주세요.</translation>
+        <translation>Modrinth가 잘못된 세션을 돌려줬어요. 다시 로그인하세요.</translation>
     </message>
 </context>
 <context>
@@ -28590,7 +28590,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Attempting task %1 out of %2</source>
-        <translation>%1/%2개의 작업 시도 중</translation>
+        <translation>작업 시도 중(%1/%2)</translation>
     </message>
 </context>
 <context>
@@ -28624,7 +28624,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
-        <translation>%1에 파일을 저장할 수 없어요(%2). 드라이브가 연결돼 있고 공간이 있는지 확인한 뒤 다시 시도하세요.</translation>
+        <translation>%1에 파일을 저장하지 못했어요(%2). 드라이브가 연결돼 있고 공간이 있는지 확인한 뒤 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -28688,7 +28688,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Too many redirects</source>
-        <translation>너무 많은 리디렉션</translation>
+        <translation>리디렉션이 너무 많아요</translation>
     </message>
     <message numerus="yes">
         <source>Request Rate Limited for %n second(s): Retry After %1</source>
@@ -28730,7 +28730,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Executing %1 task(s) (%2 out of %3 are done)</source>
-        <translation>%1개의 작업 실행 중(%2/%3 완료)</translation>
+        <translation>작업 %1개 실행 중(%2/%3 완료)</translation>
     </message>
 </context>
 <context>
@@ -28757,15 +28757,15 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>All %1 requests have failed after %2 attempts</source>
-        <translation>%2번의 시도 후 모든 %1 요청 실패</translation>
+        <translation>요청 %1개가 %2번 시도 끝에 모두 실패했어요</translation>
     </message>
     <message>
         <source>Out of %1 requests, %2 have failed after %3 attempts</source>
-        <translation>총 %1건의 요청 중 %3번의 시도 끝에 %2건 실패</translation>
+        <translation>요청 %1개 중 %2개가 %3번 시도 끝에 실패했어요</translation>
     </message>
     <message>
         <source>Out of %1 requests, only %2 succeeded after %3 attempts</source>
-        <translation>총 %1건의 요청 중 %3번의 시도 끝에 %2건만 성공</translation>
+        <translation>요청 %1개 중 %2개만 %3번 시도 끝에 성공했어요</translation>
     </message>
     <message>
         <source>Copy URL</source>
@@ -28823,7 +28823,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Template directory does not exist.</source>
-        <translation>템플릿 디렉터리가 없어요.</translation>
+        <translation>템플릿 폴더가 없어요.</translation>
     </message>
     <message>
         <source>On Windows, symbolic links may require admin permission to create.</source>
@@ -28843,11 +28843,11 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Directory unavailable</source>
-        <translation>디렉터리를 사용할 수 없음</translation>
+        <translation>폴더를 사용할 수 없음</translation>
     </message>
     <message>
         <source>The instance directory &quot;%1&quot; is no longer accessible. Please choose another location.</source>
-        <translation>인스턴스 디렉터리 &quot;%1&quot;에 더 이상 접근할 수 없어요. 다른 위치를 고르세요.</translation>
+        <translation>인스턴스 폴더 &quot;%1&quot;에 더 이상 접근할 수 없어요. 다른 위치를 고르세요.</translation>
     </message>
     <message>
         <source>Default (%1)</source>
@@ -28890,7 +28890,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>No content.</source>
-        <translation>콘텐츠 없음.</translation>
+        <translation>내용 없음.</translation>
     </message>
 </context>
 <context>
@@ -28915,7 +28915,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>%1 invites you to their world</source>
-        <translation>%1 님이 자기 세계로 초대했어요</translation>
+        <translation>%1 님이 세계에 초대했어요</translation>
     </message>
     <message>
         <source>Answer</source>
@@ -29058,7 +29058,7 @@ Your own files are never modified.</source>
     <name>Notices</name>
     <message>
         <source>Waiting for your answer</source>
-        <translation>응답을 기다리는 중</translation>
+        <translation>내 응답을 기다리는 중</translation>
     </message>
     <message>
         <source>Needs a look</source>
@@ -29213,7 +29213,7 @@ Your own files are never modified.</source>
     <name>OptionalModDialog</name>
     <message>
         <source>Select Optional Mods</source>
-        <translation>선택 모드 고르기</translation>
+        <translation>선택 사항 모드 고르기</translation>
     </message>
     <message>
         <source>Select All</source>
@@ -29276,11 +29276,11 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Color lines</source>
-        <translation>줄 색상</translation>
+        <translation>줄 색상 표시</translation>
     </message>
     <message>
         <source>Copy the whole log into the clipboard</source>
-        <translation>클립보드로 로그 전체 복사</translation>
+        <translation>로그 전체를 클립보드에 복사</translation>
     </message>
     <message>
         <source>&amp;Copy</source>
@@ -29288,7 +29288,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Upload the log to the paste service configured in preferences</source>
-        <translation>설정에서 고른 Pastebin 서비스에 로그를 업로드해요</translation>
+        <translation>설정에서 고른 로그 공유 서비스에 로그를 업로드해요</translation>
     </message>
     <message>
         <source>&amp;Upload</source>
@@ -29320,7 +29320,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Unable to open %1 for reading: %2</source>
-        <translation>%1을(를) 읽으려고 열 수 없어요: %2</translation>
+        <translation>%1 파일을 열지 못했어요: %2</translation>
     </message>
     <message>
         <source>The file (%1) is too big. You may want to open it in a viewer optimized for large files.</source>
@@ -29340,13 +29340,13 @@ This log will be sent to your %2 if possible - if not it will be permanently gon
 
 Are you sure?</source>
         <translation>&quot;%1&quot;을(를) 삭제하려고 해요.
-가능하면 이 로그를 %2(으)로 보내지만, 그렇지 않으면 영구히 삭제돼요.
+가능하면 이 로그를 %2(으)로 보내지만, 안 되면 완전히 삭제돼요.
 
 계속할까요?</translation>
     </message>
     <message>
         <source>Unable to delete %1: %2</source>
-        <translation>%1을(를) 삭제할 수 없어요: %2</translation>
+        <translation>%1을(를) 삭제하지 못했어요: %2</translation>
     </message>
     <message>
         <source>Confirm Cleanup</source>
@@ -29369,7 +29369,7 @@ Are you sure?</source>
     <message>
         <source>Couldn&apos;t delete some files:
 %1</source>
-        <translation>일부 파일 제거 실패:
+        <translation>일부 파일을 삭제하지 못했어요:
 %1</translation>
     </message>
     <message>
@@ -29401,11 +29401,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>You changed this too. Publishing uses this one.</source>
-        <translation>나도 이것을 바꿨어요. 배포하면 이쪽을 써요.</translation>
+        <translation>이 항목은 나도 바꿨어요. 배포하면 이 변경 사항이 적용돼요.</translation>
     </message>
     <message>
         <source>This was changed in the meantime too. Accepting uses this one.</source>
-        <translation>그사이 이것도 바뀌었어요. 수락하면 이쪽을 써요.</translation>
+        <translation>그사이 이 항목이 또 바뀌었어요. 수락하면 이 변경 사항이 적용돼요.</translation>
     </message>
 </context>
 <context>
@@ -29488,7 +29488,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Everything your friends do to this pack is here, and you can undo it.</source>
-        <translation>친구들이 이 팩에서 바꾼 것이 모두 여기 있고, 실행 취소할 수 있어요.</translation>
+        <translation>친구들이 이 팩에서 바꾼 내용이 모두 여기에 표시되고, 되돌릴 수도 있어요.</translation>
     </message>
     <message>
         <source>Change the pack in your own instance, then send it. Everybody gets it the next time they play, with your name on it.</source>
@@ -29520,7 +29520,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That didn&apos;t work</source>
-        <translation>잘되지 않았어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>Whether the pack still starts with this could not be checked, so your friends don&apos;t have it yet</source>
@@ -29572,7 +29572,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That version also had files that are not on Modrinth. Portal can&apos;t bring them back: %1</source>
-        <translation>그 버전에는 Modrinth에 없는 파일도 있었어요. Portal이 되살릴 수 없는 파일: %1</translation>
+        <translation>그 버전에는 Modrinth에 없는 파일도 있었어요. Portal이 복구할 수 없는 파일: %1</translation>
     </message>
     <message>
         <source>Files that are not on Modrinth are not part of this.</source>
@@ -30138,7 +30138,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading. Version %1 is the newest.</source>
-        <translation>팩은 라이브러리에 있지만 파일 다운로드가 끝나지 않았어요. 최신 버전은 %1이에요.</translation>
+        <translation>팩은 라이브러리에 있지만 파일 다운로드가 끝나지 않았어요. 최신 버전: %1.</translation>
     </message>
     <message>
         <source>A friend</source>
@@ -30150,7 +30150,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Shared by %1. You are on version %2.</source>
-        <translation>%1이(가) 공유했어요. 현재 버전 %2을(를) 쓰고 있어요.</translation>
+        <translation>%1 님이 공유했어요. 버전 %2을(를) 쓰고 있어요.</translation>
     </message>
     <message>
         <source>You are on version %1.</source>
@@ -30158,7 +30158,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What changes</source>
-        <translation>바뀌는 것</translation>
+        <translation>바뀌는 항목</translation>
     </message>
     <message>
         <source>What the last update changed on this PC</source>
@@ -30170,7 +30170,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Optional mods</source>
-        <translation>선택 모드</translation>
+        <translation>선택 사항 모드</translation>
     </message>
     <message>
         <source>New choice</source>
@@ -30182,11 +30182,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Share crash summaries with %1</source>
-        <translation>%1에게 크래시 요약 공유</translation>
+        <translation>%1 님에게 크래시 요약 공유</translation>
     </message>
     <message>
         <source>%1 sees which mod likely crashed the game. Never logs or files.</source>
-        <translation>%1은(는) 어떤 모드 때문에 게임이 튕겼을 가능성이 높은지만 알 수 있어요. 로그나 파일은 절대 공유되지 않아요.</translation>
+        <translation>%1 님은 어떤 모드 때문에 게임이 튕겼을 가능성이 높은지만 알 수 있어요. 로그나 파일은 절대 공유되지 않아요.</translation>
     </message>
     <message>
         <source>Leave pack</source>
@@ -30236,7 +30236,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>To come back you need a new invite from %1.</source>
-        <translation>다시 들어오려면 %1의 새 초대가 필요해요.</translation>
+        <translation>다시 들어오려면 %1 님의 새 초대가 필요해요.</translation>
     </message>
     <message>
         <source>To come back you need a new invite from the owner.</source>
@@ -30244,7 +30244,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Stay</source>
-        <translation>머무르기</translation>
+        <translation>나가지 않기</translation>
     </message>
     <message>
         <source>You left %1</source>
@@ -30440,7 +30440,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Double-clicking an instance</source>
-        <translation>인스턴스를 두 번 클릭하면</translation>
+        <translation>인스턴스를 더블클릭하면</translation>
     </message>
     <message>
         <source>Close Portal when the game starts</source>
@@ -30567,7 +30567,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The default paste service has changed to mclo.gs, please choose what you want to do with your settings.</source>
-        <translation>기본 Pastebin 서비스가 mclo.gs로 바뀌었어요. 지금 설정을 어떻게 할지 고르세요.</translation>
+        <translation>기본 로그 공유 서비스가 mclo.gs로 바뀌었어요. 지금 설정을 어떻게 할지 고르세요.</translation>
     </message>
     <message>
         <source>Use new default service</source>
@@ -30614,7 +30614,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farther than from London to Paris</source>
-        <translation>런던에서 파리보다 먼 거리</translation>
+        <translation>런던에서 파리까지보다 먼 거리</translation>
     </message>
     <message>
         <source>From Paris to Berlin</source>
@@ -30630,7 +30630,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farther than from Paris to Berlin</source>
-        <translation>파리에서 베를린보다 먼 거리</translation>
+        <translation>파리에서 베를린까지보다 먼 거리</translation>
     </message>
     <message>
         <source>From Berlin to Rome</source>
@@ -30646,7 +30646,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farther than from Berlin to Rome</source>
-        <translation>베를린에서 로마보다 먼 거리</translation>
+        <translation>베를린에서 로마까지보다 먼 거리</translation>
     </message>
     <message>
         <source>From New York to Los Angeles</source>
@@ -30662,7 +30662,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farther than from New York to Los Angeles</source>
-        <translation>뉴욕에서 로스앤젤레스보다 먼 거리</translation>
+        <translation>뉴욕에서 로스앤젤레스까지보다 먼 거리</translation>
     </message>
     <message>
         <source>From London to Tokyo</source>
@@ -30678,7 +30678,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farther than from London to Tokyo</source>
-        <translation>런던에서 도쿄보다 먼 거리</translation>
+        <translation>런던에서 도쿄까지보다 먼 거리</translation>
     </message>
     <message>
         <source>Once around the Earth</source>
@@ -30702,11 +30702,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farther than from here to the Moon</source>
-        <translation>여기서 달보다 먼 거리</translation>
+        <translation>여기서 달까지보다 먼 거리</translation>
     </message>
     <message>
         <source>blocks mined</source>
-        <translation>캔 블록</translation>
+        <translation>채굴한 블록</translation>
     </message>
     <message>
         <source>Given automatically</source>
@@ -30714,7 +30714,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>blocks placed</source>
-        <translation>놓은 블록</translation>
+        <translation>설치한 블록</translation>
     </message>
     <message>
         <source>More than the Great Pyramid</source>
@@ -30734,7 +30734,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>nights slept through</source>
-        <translation>잠든 밤</translation>
+        <translation>잠을 잔 횟수</translation>
     </message>
     <message>
         <source>jumps</source>
@@ -30754,7 +30754,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal staff</source>
-        <translation>Portal 스태프</translation>
+        <translation>Portal 운영진</translation>
     </message>
     <message>
         <source>On the team since %1</source>
@@ -30770,7 +30770,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>One of the first players on Portal.</source>
-        <translation>Portal의 첫 플레이어 중 한 명이에요.</translation>
+        <translation>초창기부터 Portal을 쓴 플레이어예요.</translation>
     </message>
     <message>
         <source>For the first players to join Portal. Only available for a limited time.</source>
@@ -30886,7 +30886,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>animals bred</source>
-        <translation>번식시킨 동물</translation>
+        <translation>교배한 동물</translation>
     </message>
     <message>
         <source>villager trades</source>
@@ -30946,11 +30946,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Make something that becomes a part of Portal.</source>
-        <translation>Portal의 한 부분이 될 무언가를 만들어 주세요.</translation>
+        <translation>Portal에 들어갈 것을 만들어 주세요.</translation>
     </message>
     <message>
         <source>Bug hunter</source>
-        <translation>버그 사냥꾼</translation>
+        <translation>버그 헌터</translation>
     </message>
     <message>
         <source>Found a bug and helped get it fixed.</source>
@@ -30970,7 +30970,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Locksmith</source>
-        <translation>자물쇠 장인</translation>
+        <translation>열쇠공</translation>
     </message>
     <message>
         <source>1 year on Portal</source>
@@ -31139,7 +31139,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Starts the game with tuned memory and garbage collection settings, which cuts stutter and load times in modded packs.</source>
-        <translation>조정된 메모리와 가비지 컬렉션 설정으로 게임을 시작해서, 모드 팩의 끊김과 로딩 시간을 줄여요.</translation>
+        <translation>조정된 메모리와 가비지 컬렉션 설정으로 게임을 시작해서, 모드팩의 끊김과 로딩 시간을 줄여요.</translation>
     </message>
     <message>
         <source>On</source>
@@ -31172,7 +31172,7 @@ Are you sure?</source>
     <name>PersonRecommends</name>
     <message>
         <source>Recommends</source>
-        <translation>추천하는 것</translation>
+        <translation>추천한 항목</translation>
     </message>
 </context>
 <context>
@@ -31195,7 +31195,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That did not work</source>
-        <translation>잘되지 않았어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>Edit your review</source>
@@ -31203,11 +31203,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Remove your review</source>
-        <translation>리뷰 제거</translation>
+        <translation>리뷰 삭제</translation>
     </message>
     <message>
         <source>Remove your review?</source>
-        <translation>리뷰를 제거할까요?</translation>
+        <translation>리뷰를 삭제할까요?</translation>
     </message>
     <message>
         <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
@@ -31254,7 +31254,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>From a screenshot</source>
-        <translation>스크린샷에서</translation>
+        <translation>스크린샷에서 선택</translation>
     </message>
     <message>
         <source>Your own picture.</source>
@@ -31285,7 +31285,7 @@ Are you sure?</source>
     <name>PlayButton</name>
     <message>
         <source>Stop</source>
-        <translation>중지</translation>
+        <translation>종료</translation>
     </message>
     <message>
         <source>Cancel launch</source>
@@ -31297,7 +31297,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1. Cancel launch</source>
-        <translation>%1. 실행 취소</translation>
+        <translation>%1. 실행 중단</translation>
     </message>
 </context>
 <context>
@@ -31428,7 +31428,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This instance may take up to %1 GB and %2 GB of %3 GB is free right now. The game can stutter or close; closing other programs helps, or give it less.</source>
-        <translation>이 인스턴스는 최대 %1GB를 쓸 수 있는데 지금 여유 메모리는 %3GB 중 %2GB예요. 게임이 끊기거나 꺼질 수 있어요. 다른 프로그램을 닫으면 도움이 되고, 덜 할당할 수도 있어요.</translation>
+        <translation>이 인스턴스는 최대 %1GB를 쓸 수 있는데 지금 여유 메모리는 %3GB 중 %2GB예요. 게임이 끊기거나 꺼질 수 있어요. 다른 프로그램을 닫거나 메모리를 덜 할당해 보세요.</translation>
     </message>
     <message>
         <source>Give it less</source>
@@ -31436,7 +31436,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A pack update is waiting</source>
-        <translation>팩 업데이트가 기다리고 있어요</translation>
+        <translation>받을 팩 업데이트가 있어요</translation>
     </message>
     <message>
         <source>Version %1 is out. Update first, or play the version you have.</source>
@@ -31513,7 +31513,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That did not work</source>
-        <translation>잘 안 됐어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>Nothing was left half installed.</source>
@@ -31560,7 +31560,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Microsoft could not be reached</source>
-        <translation>Microsoft에 연결할 수 없어요</translation>
+        <translation>Microsoft에 연결하지 못했어요</translation>
     </message>
     <message>
         <source>%1 can still play offline. Check your connection and try again.</source>
@@ -31568,7 +31568,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be checked just now</source>
-        <translation>지금은 %1을(를) 확인하지 못했어요</translation>
+        <translation>지금은 %1을(를) 확인할 수 없어요</translation>
     </message>
     <message>
         <source>Something went wrong at Microsoft. Your saved sign-in is kept. Try again in a few minutes.</source>
@@ -31584,11 +31584,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Microsoft could not be reached. Check your connection and try again.</source>
-        <translation>Microsoft에 연결할 수 없어요. 연결을 확인하고 다시 시도하세요.</translation>
+        <translation>Microsoft에 연결하지 못했어요. 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Could not sign in to Modrinth</source>
-        <translation>Modrinth에 로그인할 수 없어요</translation>
+        <translation>Modrinth에 로그인하지 못했어요</translation>
     </message>
     <message>
         <source>Signed in to Modrinth as %1</source>
@@ -31718,7 +31718,7 @@ Are you sure?</source>
     <name>Portal::Catalog</name>
     <message>
         <source>The list of Minecraft versions could not be loaded. Check your connection and try again.</source>
-        <translation>Minecraft 버전 목록을 불러올 수 없어요. 연결을 확인하고 다시 시도하세요.</translation>
+        <translation>Minecraft 버전 목록을 불러오지 못했어요. 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Still loading the %1 versions</source>
@@ -31726,7 +31726,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not load the %1 versions</source>
-        <translation>%1 버전 목록을 불러올 수 없어요</translation>
+        <translation>%1 버전 목록을 불러오지 못했어요</translation>
     </message>
     <message>
         <source>%1 starts at 1.14</source>
@@ -31859,7 +31859,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No server&apos;s address can be found</source>
-        <translation>어떤 서버의 주소도 찾을 수 없어요</translation>
+        <translation>서버 주소를 하나도 찾을 수 없어요</translation>
     </message>
     <message>
         <source>The DNS server does not answer. Restart your router, or choose another DNS server in your system&apos;s network settings.</source>
@@ -31899,7 +31899,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not reach the list of Java builds. Check the connection and try again.</source>
-        <translation>Portal이 Java 빌드 목록에 연결할 수 없어요. 연결을 확인하고 다시 시도하세요.</translation>
+        <translation>Portal이 Java 빌드 목록에 연결하지 못했어요. 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>No one publishes %1 for this kind of PC.</source>
@@ -31911,7 +31911,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not read the builds of %1. Check the connection and try again.</source>
-        <translation>Portal이 %1 빌드 정보를 읽을 수 없어요. 연결을 확인하고 다시 시도하세요.</translation>
+        <translation>Portal이 %1 빌드 정보를 읽지 못했어요. 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The build names a folder Portal will not unpack into.</source>
@@ -32052,7 +32052,7 @@ Are you sure?</source>
     <name>Portal::Discover</name>
     <message>
         <source>Modpacks</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Mods</source>
@@ -32236,7 +32236,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Tweaks</source>
-        <translation>트윅</translation>
+        <translation>세부 조정</translation>
     </message>
     <message>
         <source>Vanilla-like</source>
@@ -32256,7 +32256,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Colored lighting</source>
-        <translation>색상 조명</translation>
+        <translation>컬러 조명</translation>
     </message>
     <message>
         <source>Fantasy</source>
@@ -32264,7 +32264,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Foliage</source>
-        <translation>나뭇잎</translation>
+        <translation>초목</translation>
     </message>
     <message>
         <source>Path tracing</source>
@@ -32368,7 +32368,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be reached. Check your connection.</source>
-        <translation>%1에 연결할 수 없어요. 연결을 확인하세요.</translation>
+        <translation>%1에 연결하지 못했어요. 연결을 확인하세요.</translation>
     </message>
     <message>
         <source>%1 no longer has this.</source>
@@ -32598,11 +32598,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Installing</source>
-        <translation>설치하는 중</translation>
+        <translation>설치 중</translation>
     </message>
     <message>
         <source>The download was stopped.</source>
-        <translation>다운로드를 멈췄어요.</translation>
+        <translation>다운로드가 중지됐어요.</translation>
     </message>
     <message>
         <source>Waiting for files</source>
@@ -32622,7 +32622,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The pack could not be installed.</source>
-        <translation>팩을 설치할 수 없어요.</translation>
+        <translation>팩을 설치하지 못했어요.</translation>
     </message>
     <message>
         <source>The install was stopped.</source>
@@ -32634,7 +32634,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Waiting for your answer</source>
-        <translation>응답을 기다리는 중</translation>
+        <translation>내 응답을 기다리는 중</translation>
     </message>
     <message>
         <source>%1 cannot be stopped right now</source>
@@ -32642,7 +32642,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>It is at a step that has to finish. Try again in a moment.</source>
-        <translation>끝나야 하는 단계에 있어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>중간에 멈출 수 없는 단계예요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Download preview</source>
@@ -32680,7 +32680,7 @@ Are you sure?</source>
     <name>Portal::FavoritesBackend</name>
     <message>
         <source>Removed %1 from Favorites</source>
-        <translation>즐겨찾기에서 %1을(를) 삭제했어요</translation>
+        <translation>즐겨찾기에서 %1을(를) 제거했어요</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -32720,7 +32720,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Couldn&apos;t save %1</source>
-        <translation>%1을(를) 저장할 수 없어요</translation>
+        <translation>%1을(를) 저장하지 못했어요</translation>
     </message>
     <message>
         <source>Checking them on Modrinth and CurseForge</source>
@@ -32733,7 +32733,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>Its %Ln favorites stay in Favorites</source>
         <translation>
-            <numerusform>즐겨찾기 %Ln개는 즐겨찾기에 남아요</numerusform>
+            <numerusform>담긴 항목 %Ln개는 즐겨찾기에 그대로 있어요</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -32745,13 +32745,13 @@ Are you sure?</source>
     <message numerus="yes">
         <source>Removed %Ln favorites that are no longer listed</source>
         <translation>
-            <numerusform>더 이상 목록에 없는 즐겨찾기 %Ln개를 삭제했어요</numerusform>
+            <numerusform>더 이상 등록돼 있지 않은 즐겨찾기 %Ln개를 삭제했어요</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Got %Ln favorites back</source>
         <translation>
-            <numerusform>즐겨찾기 %Ln개를 되찾았어요</numerusform>
+            <numerusform>즐겨찾기 %Ln개를 복원했어요</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -32798,7 +32798,7 @@ Are you sure?</source>
     <name>Portal::Friends</name>
     <message>
         <source>%1 stays on your list</source>
-        <translation>%1은(는) 목록에 그대로 있어요</translation>
+        <translation>%1 님은 목록에 그대로 있어요</translation>
     </message>
     <message>
         <source>Your friend</source>
@@ -32826,7 +32826,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sent %1 a new friend request</source>
-        <translation>%1에게 새 친구 요청을 보냈어요</translation>
+        <translation>%1 님에게 새 친구 요청을 보냈어요</translation>
     </message>
     <message>
         <source>them</source>
@@ -32846,7 +32846,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What Portal saw of them stays on this PC.</source>
-        <translation>Portal이 본 그 친구의 정보는 이 PC에 남아요.</translation>
+        <translation>Portal에 기록된 이 친구의 정보는 이 PC에 남아요.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -32870,7 +32870,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft could not be reached</source>
-        <translation>Minecraft에 연결할 수 없어요</translation>
+        <translation>Minecraft에 연결하지 못했어요</translation>
     </message>
     <message>
         <source>Check your connection, then try again.</source>
@@ -32886,7 +32886,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not sign in to Modrinth</source>
-        <translation>Modrinth에 로그인할 수 없어요</translation>
+        <translation>Modrinth에 로그인하지 못했어요</translation>
     </message>
     <message>
         <source>Signed out of Modrinth</source>
@@ -32906,7 +32906,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your Modrinth session ended</source>
-        <translation>Modrinth 세션이 끝났어요</translation>
+        <translation>Modrinth 세션이 만료됐어요</translation>
     </message>
     <message>
         <source>Sign in again to keep shared packs up to date.</source>
@@ -32918,7 +32918,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>It expired or was used up. Ask your friend for a new link.</source>
-        <translation>만료됐거나 이미 다 사용했어요. 친구에게 새 링크를 요청하세요.</translation>
+        <translation>만료됐거나 사용 횟수를 다 채운 링크예요. 친구에게 새 링크를 요청하세요.</translation>
     </message>
     <message>
         <source>Modrinth rejected your token</source>
@@ -32938,7 +32938,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
-        <translation>Modrinth에 연결할 수 없어요</translation>
+        <translation>Modrinth에 연결하지 못했어요</translation>
     </message>
     <message>
         <source>Check it under Settings, APIs.</source>
@@ -32946,7 +32946,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not load your friends</source>
-        <translation>친구 목록을 불러올 수 없어요</translation>
+        <translation>친구 목록을 불러오지 못했어요</translation>
     </message>
     <message>
         <source>Showing the last list. Check your connection.</source>
@@ -32954,7 +32954,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not accept %1</source>
-        <translation>%1을(를) 수락할 수 없어요</translation>
+        <translation>%1을(를) 수락하지 못했어요</translation>
     </message>
     <message>
         <source>the request</source>
@@ -32974,7 +32974,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not decline the request</source>
-        <translation>요청을 거절할 수 없어요</translation>
+        <translation>요청을 거절하지 못했어요</translation>
     </message>
     <message>
         <source>It is back in your list. Try again.</source>
@@ -32994,15 +32994,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not cancel the request</source>
-        <translation>요청을 취소할 수 없어요</translation>
+        <translation>요청을 취소하지 못했어요</translation>
     </message>
     <message>
         <source>Cancelled your request to %1</source>
-        <translation>%1에게 보낸 요청을 취소했어요</translation>
+        <translation>%1 님에게 보낸 요청을 취소했어요</translation>
     </message>
     <message>
         <source>Removed %1 from your friends</source>
-        <translation>%1을(를) 친구에서 삭제했어요</translation>
+        <translation>%1 님을 친구에서 삭제했어요</translation>
     </message>
     <message>
         <source>Portal could not be reached just now</source>
@@ -33010,7 +33010,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not remove the friend</source>
-        <translation>친구를 삭제할 수 없어요</translation>
+        <translation>친구를 삭제하지 못했어요</translation>
     </message>
     <message>
         <source>They are back in your list. Try again.</source>
@@ -33030,11 +33030,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not install %1</source>
-        <translation>%1을(를) 설치할 수 없어요</translation>
+        <translation>%1을(를) 설치하지 못했어요</translation>
     </message>
     <message>
         <source>The link still works if you open it again.</source>
-        <translation>링크를 다시 열면 여전히 쓸 수 있어요.</translation>
+        <translation>링크는 아직 쓸 수 있으니 다시 열어 보세요.</translation>
     </message>
     <message>
         <source>Dismissed the invite to %1</source>
@@ -33046,7 +33046,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not decline the invite</source>
-        <translation>초대를 거절할 수 없어요</translation>
+        <translation>초대를 거절하지 못했어요</translation>
     </message>
     <message>
         <source>Sign in with Modrinth to open this invite</source>
@@ -33066,7 +33066,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not open the invite</source>
-        <translation>초대를 열 수 없어요</translation>
+        <translation>초대를 열지 못했어요</translation>
     </message>
     <message>
         <source>Modrinth did not answer. Check your connection and open the link again.</source>
@@ -33131,7 +33131,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>a mod</source>
-        <translation>모드 하나</translation>
+        <translation>모드</translation>
     </message>
     <message>
         <source>a pack</source>
@@ -33159,7 +33159,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 would like to help with %2</source>
-        <translation>%1 님이 %2 문제를 돕고 싶어 해요</translation>
+        <translation>%1 님이 %2 문제 해결을 돕고 싶어 해요</translation>
     </message>
     <message>
         <source>You choose what they see about how it runs on your PC.</source>
@@ -33211,7 +33211,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not read this instance&apos;s Minecraft version and loader.</source>
-        <translation>이 인스턴스의 Minecraft 버전과 로더를 읽을 수 없어요.</translation>
+        <translation>이 인스턴스의 Minecraft 버전과 로더를 읽지 못했어요.</translation>
     </message>
     <message>
         <source>Nothing was changed, because Portal could not save how to undo it.</source>
@@ -33223,7 +33223,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal already asks for the faster chip. Your Windows or graphics driver settings override it.</source>
-        <translation>Portal은 이미 더 빠른 칩을 요청하고 있어요. Windows나 그래픽 드라이버 설정이 이를 무시하고 있어요.</translation>
+        <translation>Portal은 이미 더 빠른 칩을 요청하고 있지만, Windows나 그래픽 드라이버 설정이 먼저 적용되고 있어요.</translation>
     </message>
     <message>
         <source>Portal already chooses the Java version. See the instance&apos;s page for help with the crash.</source>
@@ -33235,7 +33235,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This Minecraft version doesn&apos;t have that setting.</source>
-        <translation>이 Minecraft 버전에는 그런 설정이 없어요.</translation>
+        <translation>이 Minecraft 버전에는 이 설정이 없어요.</translation>
     </message>
     <message>
         <source>It&apos;s already set that way.</source>
@@ -33267,7 +33267,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation>Portal에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>Portal에 연결하지 못했어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -33283,7 +33283,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be read. The game writes it when it is first played.</source>
-        <translation>%1 파일을 읽을 수 없어요. 게임을 처음 플레이할 때 만들어지는 파일이에요.</translation>
+        <translation>%1 파일을 읽지 못했어요. 게임을 처음 플레이할 때 만들어지는 파일이에요.</translation>
     </message>
     <message>
         <source>There is no shader to switch off here.</source>
@@ -33291,7 +33291,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation>Modrinth에 연결할 수 없어서 아무것도 바꾸지 않았어요.</translation>
+        <translation>Modrinth에 연결하지 못해서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>It isn&apos;t in this instance any more.</source>
@@ -33310,7 +33310,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>The components cannot change while Minecraft is open.</source>
@@ -33326,7 +33326,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be removed</source>
-        <translation>%1을(를) 제거할 수 없어요</translation>
+        <translation>%1을(를) 제거하지 못했어요</translation>
     </message>
     <message>
         <source>Its file is still in the instance folder.</source>
@@ -33342,7 +33342,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be reverted</source>
-        <translation>%1을(를) 되돌릴 수 없어요</translation>
+        <translation>%1을(를) 되돌리지 못했어요</translation>
     </message>
     <message>
         <source>The file of %1 is missing</source>
@@ -33422,7 +33422,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The component&apos;s file could not be written.</source>
-        <translation>구성 요소 파일을 쓸 수 없어요.</translation>
+        <translation>구성 요소 파일을 쓰지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -33441,7 +33441,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The file is empty: its download did not finish. Remove it and add it again.</source>
-        <translation>파일이 비어 있어요. 다운로드가 끝나지 않았어요. 제거하고 다시 추가하세요.</translation>
+        <translation>다운로드가 끝나지 않아서 파일이 비어 있어요. 제거하고 다시 추가하세요.</translation>
     </message>
     <message>
         <source>The same mod as %1, and both are on.</source>
@@ -33449,11 +33449,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Needs %1, which is switched off.</source>
-        <translation>꺼져 있는 %1이(가) 필요해요.</translation>
+        <translation>%1이(가) 필요한데 꺼져 있어요.</translation>
     </message>
     <message>
         <source>Needs %1, which are switched off.</source>
-        <translation>꺼져 있는 %1이(가) 필요해요.</translation>
+        <translation>%1이(가) 필요한데 꺼져 있어요.</translation>
     </message>
     <message>
         <source>Added %1</source>
@@ -33473,15 +33473,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not change the resource packs</source>
-        <translation>리소스 팩을 바꿀 수 없어요</translation>
+        <translation>리소스 팩을 바꾸지 못했어요</translation>
     </message>
     <message>
         <source>The game&apos;s options file could not be written.</source>
-        <translation>게임 설정 파일을 쓸 수 없어요.</translation>
+        <translation>게임 설정 파일을 쓰지 못했어요.</translation>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>Changing files while Minecraft is open can crash it.</source>
@@ -33501,7 +33501,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not remove %1</source>
-        <translation>%1을(를) 제거할 수 없어요</translation>
+        <translation>%1을(를) 제거하지 못했어요</translation>
     </message>
     <message>
         <source>The file is in use or the recycle bin is not available.</source>
@@ -33513,7 +33513,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Removed %1</source>
-        <translation>%1을(를) 삭제했어요</translation>
+        <translation>%1을(를) 제거했어요</translation>
     </message>
     <message>
         <source>%1 files</source>
@@ -33537,7 +33537,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 files could not be switched</source>
-        <translation>파일 %1개를 전환하지 못했어요</translation>
+        <translation>파일 %1개를 켜거나 끄지 못했어요</translation>
     </message>
     <message>
         <source>Switched to %1</source>
@@ -33549,7 +33549,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not save the loadout</source>
-        <translation>로드아웃을 저장할 수 없어요</translation>
+        <translation>로드아웃을 저장하지 못했어요</translation>
     </message>
     <message>
         <source>The instance folder is not writable.</source>
@@ -33601,7 +33601,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not save the pin</source>
-        <translation>고정을 저장할 수 없어요</translation>
+        <translation>고정 상태를 저장하지 못했어요</translation>
     </message>
     <message>
         <source>Pinned %1 to %2</source>
@@ -33641,7 +33641,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 files could not be put back</source>
-        <translation>파일 %1개를 되돌려 놓을 수 없어요</translation>
+        <translation>파일 %1개를 되돌려 놓지 못했어요</translation>
     </message>
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
@@ -33660,7 +33660,7 @@ Are you sure?</source>
     <name>Portal::InstanceGame</name>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>The version cannot change while Minecraft is open.</source>
@@ -33688,7 +33688,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is customized</source>
-        <translation>%1은(는) 사용자 지정됐어요</translation>
+        <translation>%1은(는) 사용자 지정된 상태예요</translation>
     </message>
     <message>
         <source>Its version cannot change while its description is edited by hand. Revert it in the component list under Settings first.</source>
@@ -33771,7 +33771,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Including %1.</source>
-        <translation>%1 등이에요.</translation>
+        <translation>%1 등이 해당돼요.</translation>
     </message>
     <message>
         <source>Continue the search at test %1</source>
@@ -33803,7 +33803,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Copies what crashed and the pack version, so you can send it to them.</source>
-        <translation>무엇 때문에 튕겼는지와 팩 버전을 복사해요. 소유자에게 보낼 수 있어요.</translation>
+        <translation>크래시 원인과 팩 버전을 복사해요. 소유자에게 보낼 수 있어요.</translation>
     </message>
     <message>
         <source>The game now gets %1 of memory</source>
@@ -33875,7 +33875,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Two copies of %1</source>
-        <translation>%1 사본 2개</translation>
+        <translation>%1이(가) 2개 있어요</translation>
     </message>
     <message>
         <source>%1 are all in the mods folder.</source>
@@ -33883,7 +33883,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Keep the newer one</source>
-        <translation>더 새로운 것 유지</translation>
+        <translation>새 버전만 남기기</translation>
     </message>
     <message>
         <source>%1 may not match this instance</source>
@@ -33971,7 +33971,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Copy a note for %1</source>
-        <translation>%1에게 보낼 메모 복사</translation>
+        <translation>%1 님에게 보낼 메모 복사</translation>
     </message>
     <message>
         <source>The newest %1 Portal knows of is %2, and %3 needs %4 or later.</source>
@@ -34007,7 +34007,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal found it runs without %1 %2.</source>
-        <translation>Portal이 확인해 보니 %1 %2 없이는 실행돼요.</translation>
+        <translation>Portal이 확인해 보니 %1 %2을(를) 빼면 게임이 실행돼요.</translation>
     </message>
     <message>
         <source>The log: %1</source>
@@ -34023,7 +34023,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Paste it to %1.</source>
-        <translation>%1에게 붙여 넣어 보내세요.</translation>
+        <translation>%1 님에게 붙여 넣어 보내세요.</translation>
     </message>
     <message>
         <source>The search did not start</source>
@@ -34046,7 +34046,7 @@ Are you sure?</source>
     <name>Portal::InstanceHunt</name>
     <message>
         <source>The mods of this instance could not be read.</source>
-        <translation>이 인스턴스의 모드를 읽을 수 없어요.</translation>
+        <translation>이 인스턴스의 모드를 읽지 못했어요.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -34054,7 +34054,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Some files could not be renamed. They may be open in another program.</source>
-        <translation>일부 파일의 이름을 바꿀 수 없어요. 다른 프로그램에서 열려 있을 수 있어요.</translation>
+        <translation>일부 파일의 이름을 바꾸지 못했어요. 다른 프로그램에서 열려 있을 수 있어요.</translation>
     </message>
     <message>
         <source>%1 was added</source>
@@ -34094,7 +34094,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The unfinished search could not be read. Start a new one.</source>
-        <translation>끝나지 않은 찾기를 읽을 수 없어요. 새로 시작하세요.</translation>
+        <translation>끝내지 못한 찾기 기록을 읽지 못했어요. 처음부터 다시 시작하세요.</translation>
     </message>
     <message>
         <source>The mods have changed since the search stopped. Start a new search.</source>
@@ -34222,11 +34222,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The game did not answer within 20 seconds. It may be too stuck to reply. Try again, or close it.</source>
-        <translation>게임이 20초 안에 응답하지 않았어요. 응답하지 못할 만큼 멈춰 있을 수 있어요. 다시 시도하거나 게임을 닫으세요.</translation>
+        <translation>게임이 20초 안에 응답하지 않았어요. 완전히 멈춘 상태일 수 있어요. 다시 시도하거나 게임을 종료하세요.</translation>
     </message>
     <message>
         <source>The game did not answer. It may have closed, or be too stuck to reply.</source>
-        <translation>게임이 응답하지 않았어요. 닫혔거나 응답하지 못할 만큼 멈춰 있을 수 있어요.</translation>
+        <translation>게임이 응답하지 않았어요. 종료됐거나 완전히 멈춘 상태일 수 있어요.</translation>
     </message>
     <message>
         <source>Thread dump at %1</source>
@@ -34245,7 +34245,7 @@ Are you sure?</source>
     <name>Portal::InstanceOptions</name>
     <message>
         <source>Close the game first. Minecraft writes this file when it closes.</source>
-        <translation>먼저 게임을 닫으세요. Minecraft는 닫힐 때 이 파일을 기록해요.</translation>
+        <translation>먼저 게임을 종료하세요. Minecraft는 종료될 때 이 파일을 저장해요.</translation>
     </message>
     <message>
         <source>This setting is not in options.txt.</source>
@@ -34575,11 +34575,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>A world cannot be replaced while Minecraft has it open.</source>
-        <translation>Minecraft에서 열려 있는 세계는 바꿀 수 없어요.</translation>
+        <translation>Minecraft에서 열려 있는 세계는 덮어쓸 수 없어요.</translation>
     </message>
     <message>
         <source>%1 was not restored</source>
@@ -34657,7 +34657,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
-        <translation>저장하는 동안 Minecraft가 세계를 열었어요. 게임을 닫고 다시 시도하세요.</translation>
+        <translation>저장하는 동안 Minecraft가 세계를 열었어요. 게임을 종료하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The file could not be written.</source>
@@ -34725,7 +34725,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A world is a folder with a level.dat in it, or a .zip of one.</source>
-        <translation>세계는 level.dat이 들어 있는 폴더나 그 폴더의 .zip 파일이에요.</translation>
+        <translation>세계는 level.dat이 들어 있는 폴더나 그 폴더를 압축한 .zip 파일이에요.</translation>
     </message>
     <message>
         <source>A world cannot be deleted while Minecraft has it open.</source>
@@ -34749,7 +34749,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>There is no backup of this world to restore.</source>
-        <translation>복원할 이 세계의 백업이 없어요.</translation>
+        <translation>이 세계는 복원할 백업이 없어요.</translation>
     </message>
 </context>
 <context>
@@ -34772,7 +34772,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is not published for this kind of PC. Try another version or maker.</source>
-        <translation>%1은(는) 이 종류의 PC용으로 나오지 않아요. 다른 버전이나 제작사를 골라 보세요.</translation>
+        <translation>이 PC에 맞는 %1은(는) 배포되지 않아요. 다른 버전이나 제작사를 골라 보세요.</translation>
     </message>
     <message>
         <source>The builds of %1 could not be read. Check your connection and try again.</source>
@@ -34804,7 +34804,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The download did not finish: %1. Try again to go on where it stopped, or pick another maker.</source>
-        <translation>다운로드가 끝나지 않았어요: %1. 다시 시도하면 멈춘 곳부터 이어서 받거나, 다른 제작사를 고르세요.</translation>
+        <translation>다운로드가 끝나지 않았어요: %1. 다시 시도하면 멈춘 곳부터 이어서 받아요. 다른 제작사를 골라도 돼요.</translation>
     </message>
 </context>
 <context>
@@ -34831,7 +34831,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is running. Close it, then try again.</source>
-        <translation>%1이(가) 실행 중이에요. 닫은 다음 다시 시도하세요.</translation>
+        <translation>%1이(가) 실행 중이에요. 종료한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 could not be moved to %2 %3.</source>
@@ -34863,7 +34863,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not write to %1. Check that the drive has room, then try again.</source>
-        <translation>%1에 쓸 수 없어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
+        <translation>%1에 쓰지 못했어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The mods of %1</source>
@@ -35002,11 +35002,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft %1 is not in the version list. Wait for the list to load and try again.</source>
-        <translation>Minecraft %1이(가) 버전 목록에 없어요. 목록이 다 불러와지면 다시 시도하세요.</translation>
+        <translation>Minecraft %1이(가) 버전 목록에 없어요. 목록을 다 불러오면 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 %2 is not in the version list. Wait for the list to load and try again.</source>
-        <translation>%1 %2이(가) 버전 목록에 없어요. 목록이 다 불러와지면 다시 시도하세요.</translation>
+        <translation>%1 %2이(가) 버전 목록에 없어요. 목록을 다 불러오면 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The instance was created but could not be found in the library.</source>
@@ -35152,7 +35152,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Fix what Portal can</source>
-        <translation>Portal이 할 수 있는 것 고치기</translation>
+        <translation>고칠 수 있는 문제 고치기</translation>
     </message>
     <message>
         <source>Don&apos;t install</source>
@@ -35270,7 +35270,7 @@ Are you sure?</source>
     <name>Portal::PackCrew</name>
     <message>
         <source>Portal could not be reached. Try again in a moment.</source>
-        <translation>Portal에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>Portal에 연결하지 못했어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Sign in to Portal first.</source>
@@ -35282,7 +35282,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not write to the pack&apos;s folder. Check that the drive has room, then try again.</source>
-        <translation>팩 폴더에 쓸 수 없어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
+        <translation>팩 폴더에 쓰지 못했어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>A mod</source>
@@ -35306,7 +35306,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Change it in your own instance, then suggest what you changed.</source>
-        <translation>내 인스턴스에서 바꾼 다음 바꾼 것을 제안하세요.</translation>
+        <translation>내 인스턴스에서 먼저 바꾼 다음 그 변경 사항을 제안하세요.</translation>
     </message>
     <message>
         <source>Only this instance changes. The pack stays as it is.</source>
@@ -35318,7 +35318,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is different here.</source>
-        <translation>Modrinth에 연결할 수 없어서 여기서 무엇이 다른지 알 수 없어요.</translation>
+        <translation>Modrinth에 연결하지 못해서 여기서 무엇이 다른지 알 수 없어요.</translation>
     </message>
     <message>
         <source>Close the game first.</source>
@@ -35338,11 +35338,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is running. Close it, then try again.</source>
-        <translation>%1 인스턴스가 실행 중이에요. 닫은 다음 다시 시도하세요.</translation>
+        <translation>%1 인스턴스가 실행 중이에요. 종료한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so nothing was changed.</source>
-        <translation>Modrinth에 연결할 수 없어서 아무것도 바꾸지 않았어요.</translation>
+        <translation>Modrinth에 연결하지 못해서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>you</source>
@@ -35384,7 +35384,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not be reached. Nothing was sent.</source>
-        <translation>Portal에 연결할 수 없어요. 아무것도 보내지 않았어요.</translation>
+        <translation>Portal에 연결하지 못했어요. 아무것도 보내지 않았어요.</translation>
     </message>
     <message>
         <source>Not all of the pack&apos;s files are here, or Modrinth did not answer just now.</source>
@@ -35392,7 +35392,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth could not be reached. Try again in a moment.</source>
-        <translation>Modrinth에 연결할 수 없어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>Modrinth에 연결하지 못했어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Modrinth does not have version %1 any more.</source>
@@ -35404,7 +35404,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is in the pack.</source>
-        <translation>Modrinth에 연결할 수 없어서 팩에 무엇이 들어 있는지 알 수 없어요.</translation>
+        <translation>Modrinth에 연결하지 못해서 팩에 무엇이 들어 있는지 알 수 없어요.</translation>
     </message>
     <message>
         <source>The changes are in your own instance, but the new version wasn&apos;t sent. Your friends still have the previous one.</source>
@@ -35416,11 +35416,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your friends get them once you approve.</source>
-        <translation>승인하면 친구들이 받아요.</translation>
+        <translation>승인하면 친구들에게 전달돼요.</translation>
     </message>
     <message>
         <source>Your friends get them. Your own copy isn&apos;t updated yet.</source>
-        <translation>친구들이 받아요. 내 인스턴스는 아직 업데이트되지 않았어요.</translation>
+        <translation>친구들에게 전달돼요. 내 인스턴스는 아직 업데이트되지 않았어요.</translation>
     </message>
     <message>
         <source>%2 lets you suggest changes to %1</source>
@@ -35488,7 +35488,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not read Modrinth&apos;s answer about version %1.</source>
-        <translation>버전 %1에 대한 Modrinth의 응답을 읽을 수 없었어요.</translation>
+        <translation>버전 %1에 대한 Modrinth의 응답을 읽지 못했어요.</translation>
     </message>
     <message>
         <source>Some mods in version %1 are no longer on Modrinth, or Modrinth didn&apos;t list them all.</source>
@@ -35496,7 +35496,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not read this pack&apos;s Minecraft version and loader, so nothing was changed.</source>
-        <translation>이 팩의 Minecraft 버전과 로더를 읽을 수 없어서 아무것도 바꾸지 않았어요.</translation>
+        <translation>이 팩의 Minecraft 버전과 로더를 읽지 못해서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>Version %1 was for Minecraft %2. Portal can&apos;t take a pack back to another Minecraft version.</source>
@@ -35516,7 +35516,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>More than 100 things are different. That is too much for one suggestion.</source>
-        <translation>다른 것이 100개가 넘어요. 제안 하나로는 너무 많아요.</translation>
+        <translation>달라진 항목이 100개가 넘어서 한 번에 제안하기에는 너무 많아요.</translation>
     </message>
     <message>
         <source>Checking the current files</source>
@@ -35568,7 +35568,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Checking that it still starts</source>
-        <translation>여전히 시작되는지 확인하는 중</translation>
+        <translation>문제없이 시작되는지 확인하는 중</translation>
     </message>
     <message>
         <source>This pack is not shared any more.</source>
@@ -35604,7 +35604,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing is different in this test yet.</source>
-        <translation>이 테스트에는 아직 다른 점이 없어요.</translation>
+        <translation>이 테스트에는 아직 달라진 게 없어요.</translation>
     </message>
 </context>
 <context>
@@ -35651,7 +35651,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Waiting for your answer</source>
-        <translation>응답을 기다리는 중</translation>
+        <translation>내 응답을 기다리는 중</translation>
     </message>
     <message>
         <source>Getting the files</source>
@@ -35690,7 +35690,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Following %1</source>
-        <translation>%1 팔로우 중</translation>
+        <translation>%1 님 팔로우 중</translation>
     </message>
     <message>
         <source>Report sent</source>
@@ -35698,7 +35698,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal staff will check it. The player isn&apos;t told who reported them.</source>
-        <translation>Portal 스태프가 확인해요. 누가 신고했는지 플레이어에게 알리지 않아요.</translation>
+        <translation>Portal 운영진이 확인해요. 누가 신고했는지는 상대방에게 알리지 않아요.</translation>
     </message>
     <message>
         <source>Could not follow %1</source>
@@ -35710,7 +35710,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You&apos;ll see what they make public first, such as reviews in Discover. They can see that you follow them.</source>
-        <translation>상대방이 공개한 것(예: 탐색의 리뷰)이 먼저 보여요. 내가 팔로우하는 것은 상대방도 볼 수 있어요.</translation>
+        <translation>상대방이 공개한 활동(예: 탐색의 리뷰)이 먼저 보여요. 내가 팔로우한다는 사실은 상대방도 알 수 있어요.</translation>
     </message>
     <message>
         <source>The rest of the list could not be loaded</source>
@@ -35726,7 +35726,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That did not work. Try again in a moment.</source>
-        <translation>잘되지 않았어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>처리하지 못했어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The account is still connected</source>
@@ -35738,7 +35738,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not be reached. Your comment was not posted.</source>
-        <translation>Portal에 연결할 수 없어서 댓글을 게시하지 못했어요.</translation>
+        <translation>Portal에 연결하지 못해서 댓글을 게시하지 못했어요.</translation>
     </message>
     <message>
         <source>The comment was not deleted</source>
@@ -35746,11 +35746,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The comment is hidden from your profile, and Portal staff will check it. The person who wrote it isn&apos;t told.</source>
-        <translation>댓글을 내 프로필에서 숨겼고, Portal 스태프가 확인해요. 글쓴이에게는 알리지 않아요.</translation>
+        <translation>댓글을 내 프로필에서 숨겼고, Portal 운영진이 확인해요. 글쓴이에게는 알리지 않아요.</translation>
     </message>
     <message>
         <source>Portal staff will check it. The person who wrote it isn&apos;t told.</source>
-        <translation>Portal 스태프가 확인해요. 글쓴이에게는 알리지 않아요.</translation>
+        <translation>Portal 운영진이 확인해요. 글쓴이에게는 알리지 않아요.</translation>
     </message>
     <message>
         <source>Portal did not answer. This setting will update when it does.</source>
@@ -35785,7 +35785,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>One of the files has to be downloaded by hand, because its author only allows downloads from the site. It&apos;s waiting in the install queue.</source>
-        <translation>파일 하나는 직접 다운로드해야 해요. 제작자가 사이트에서만 다운로드하도록 했어요. 설치 대기열에서 기다리고 있어요.</translation>
+        <translation>제작자가 사이트에서만 받을 수 있게 해서, 파일 하나는 직접 다운로드해야 해요. 설치 대기열에서 기다리고 있어요.</translation>
     </message>
     <message>
         <source>Portal couldn&apos;t find a fix. The mod&apos;s page may have more information.</source>
@@ -35927,7 +35927,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 and %2 don&apos;t run together</source>
-        <translation>%1, %2은(는) 함께 실행할 수 없어요</translation>
+        <translation>%1과(와) %2은(는) 함께 실행할 수 없어요</translation>
     </message>
     <message>
         <source>According to %1, the game won&apos;t start with both turned on.</source>
@@ -35944,7 +35944,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln problems will stop the game from starting</source>
         <translation>
-            <numerusform>게임 시작을 막는 문제가 %Ln개 있어요</numerusform>
+            <numerusform>문제 %Ln개 때문에 게임이 실행되지 않아요</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -36004,11 +36004,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The mod&apos;s page asks for %1.</source>
-        <translation>모드 페이지에 따르면 %1이(가) 필요해요.</translation>
+        <translation>모드 페이지에 %1이(가) 필요하다고 적혀 있어요.</translation>
     </message>
     <message>
         <source>Fix what Portal can</source>
-        <translation>Portal이 할 수 있는 것 고치기</translation>
+        <translation>고칠 수 있는 문제 고치기</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -36047,7 +36047,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal stays on it until you go back to updates.</source>
-        <translation>업데이트로 돌아갈 때까지 Portal은 이 버전으로 유지돼요.</translation>
+        <translation>다시 업데이트를 받기로 할 때까지 Portal은 이 버전으로 유지돼요.</translation>
     </message>
     <message>
         <source>You&apos;re on Portal %1</source>
@@ -36142,7 +36142,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not do that just now. Try again in a moment.</source>
-        <translation>Portal이 지금은 처리하지 못했어요. 잠시 후 다시 시도하세요.</translation>
+        <translation>지금은 Portal이 처리할 수 없어요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Play it for half an hour first.</source>
@@ -36165,11 +36165,11 @@ Are you sure?</source>
     <name>Portal::ServerCopies</name>
     <message>
         <source>%1: waiting for the game to close</source>
-        <translation>%1: 게임이 닫히기를 기다리는 중</translation>
+        <translation>%1: 게임이 종료되기를 기다리는 중</translation>
     </message>
     <message>
         <source>Minecraft uses its server list while it runs. Portal will remove the server when the game closes.</source>
-        <translation>Minecraft는 실행 중에 서버 목록을 사용해요. 게임을 닫으면 Portal이 서버를 제거해요.</translation>
+        <translation>Minecraft는 실행 중에 서버 목록을 사용해요. 게임을 종료하면 Portal이 서버를 제거해요.</translation>
     </message>
     <message numerus="yes">
         <source>Removed from %n server list(s)</source>
@@ -36266,7 +36266,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>The instance folders cannot change while a game is running.</source>
@@ -36294,7 +36294,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Its path has a &quot;!&quot; in it. Pick a folder without one.</source>
-        <translation>경로에 &quot;!&quot;가 들어 있어요. 없는 폴더를 고르세요.</translation>
+        <translation>경로에 &quot;!&quot;가 들어 있어요. &quot;!&quot;가 없는 폴더를 고르세요.</translation>
     </message>
     <message>
         <source>Instance folder</source>
@@ -36346,7 +36346,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>With special thanks to</source>
-        <translation>다음 사람들에게 고마움을 표하며</translation>
+        <translation>특별히 감사한 분들</translation>
     </message>
     <message>
         <source>Same as this PC (%1)</source>
@@ -36357,7 +36357,7 @@ Are you sure?</source>
     <name>Portal::SettingsDiscord</name>
     <message>
         <source>My modpack</source>
-        <translation>내 모드 팩</translation>
+        <translation>내 모드팩</translation>
     </message>
 </context>
 <context>
@@ -36664,7 +36664,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Getting %1 back from Google Drive</source>
-        <translation>Google Drive에서 %1 되찾는 중</translation>
+        <translation>Google Drive에서 %1 복원 중</translation>
     </message>
     <message>
         <source>This instance is a test version of a pack. Share a world from the pack itself.</source>
@@ -36704,15 +36704,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is back on this PC</source>
-        <translation>%1이(가) 이 PC로 돌아왔어요</translation>
+        <translation>%1이(가) 이 PC에 복원됐어요</translation>
     </message>
     <message>
         <source>An older save of %1 is back on this PC</source>
-        <translation>%1의 이전 저장본이 이 PC로 돌아왔어요</translation>
+        <translation>%1의 이전 저장본이 이 PC에 복원됐어요</translation>
     </message>
     <message>
         <source>It&apos;s the save from %1. Google Drive doesn&apos;t have the newer ones any more.</source>
-        <translation>%1의 저장본이에요. 그보다 새로운 저장본은 이제 Google Drive에 없어요.</translation>
+        <translation>%1 저장본이에요. 그보다 새로운 저장본은 이제 Google Drive에 없어요.</translation>
     </message>
     <message>
         <source>Google Drive doesn&apos;t have the newer ones any more.</source>
@@ -36720,7 +36720,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>It&apos;s the save from %1. The newest one couldn&apos;t be read, and Portal keeps trying.</source>
-        <translation>%1의 저장본이에요. 최신 저장본은 읽지 못했고, Portal이 계속 시도해요.</translation>
+        <translation>%1 저장본이에요. 최신 저장본은 읽지 못했고, Portal이 계속 시도해요.</translation>
     </message>
     <message>
         <source>The newest one couldn&apos;t be read, and Portal keeps trying.</source>
@@ -36859,7 +36859,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 wasn&apos;t shared</source>
-        <translation>%1을(를) 공유하지 않았어요</translation>
+        <translation>%1을(를) 공유하지 못했어요</translation>
     </message>
     <message numerus="yes">
         <source>%Ln config files of %1 weren&apos;t shared</source>
@@ -37008,7 +37008,7 @@ Are you sure?</source>
     <name>Portal::Storage</name>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>An instance that is running cannot be archived.</source>
@@ -37123,7 +37123,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>These settings come from a newer Portal</source>
-        <translation>이 설정은 더 새로운 Portal에서 왔어요</translation>
+        <translation>더 새로운 버전의 Portal에서 저장한 설정이에요</translation>
     </message>
     <message>
         <source>Some of it may not show up here. A copy is kept next to the file.</source>
@@ -37139,7 +37139,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal will keep trying. Check that the data folder can be written to.</source>
-        <translation>Portal이 계속 시도할게요. 데이터 폴더에 쓸 수 있는지 확인하세요.</translation>
+        <translation>Portal이 계속 시도해요. 데이터 폴더에 쓸 수 있는지 확인하세요.</translation>
     </message>
 </context>
 <context>
@@ -37174,7 +37174,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Also %1 and %2</source>
-        <translation>%1, %2 종류도</translation>
+        <translation>똑같이 %1, %2 카테고리</translation>
     </message>
     <message>
         <source>Often played with it</source>
@@ -37222,7 +37222,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Growing far faster than others their size</source>
-        <translation>비슷한 규모보다 훨씬 빠르게 성장 중</translation>
+        <translation>비슷한 규모의 다른 항목보다 훨씬 빠르게 성장 중</translation>
     </message>
     <message>
         <source>Growing %1 times as fast as packs its size</source>
@@ -37242,7 +37242,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Goes with %1</source>
-        <translation>%1와(과) 잘 어울려요</translation>
+        <translation>%1과(와) 잘 어울려요</translation>
     </message>
     <message>
         <source>New and popular</source>
@@ -37254,7 +37254,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Small, with more followers than most their size</source>
-        <translation>작지만 비슷한 규모보다 팔로워가 많아요</translation>
+        <translation>작지만 비슷한 규모 중에서는 팔로워가 많아요</translation>
     </message>
     <message>
         <source>Browse by category</source>
@@ -37302,7 +37302,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>New ones every Monday</source>
-        <translation>매주 월요일마다 새로 바뀌어요</translation>
+        <translation>매주 월요일에 새로 바뀌어요</translation>
     </message>
     <message>
         <source>Picked for this week</source>
@@ -37325,7 +37325,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>Instances cannot move while a game is running.</source>
@@ -37361,7 +37361,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Part of the copy is still in %1. Portal asks about it at the next start.</source>
-        <translation>복사본의 일부가 아직 %1에 있어요. 다음에 시작할 때 Portal이 물어볼게요.</translation>
+        <translation>복사본의 일부가 아직 %1에 있어요. 다음에 시작할 때 Portal이 물어봐요.</translation>
     </message>
     <message>
         <source>The old copy is still there</source>
@@ -37402,18 +37402,18 @@ Are you sure?</source>
     </message>
     <message>
         <source>Save this look</source>
-        <translation>이 모습 저장</translation>
+        <translation>이 테마 저장</translation>
     </message>
     <message>
         <source>The theme could not be saved there.</source>
-        <translation>테마를 거기에 저장하지 못했어요.</translation>
+        <translation>테마를 그 위치에 저장하지 못했어요.</translation>
     </message>
 </context>
 <context>
     <name>Portal::Together</name>
     <message>
         <source>Your Portal account was deleted</source>
-        <translation>Portal 계정을 삭제했어요</translation>
+        <translation>Portal 계정이 삭제됐어요</translation>
     </message>
     <message>
         <source>It was deleted on another PC or the website. Turning it on again in Settings makes a new one.</source>
@@ -37429,7 +37429,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 wants to be friends</source>
-        <translation>%1 님이 친구가 되고 싶어 해요</translation>
+        <translation>%1 님이 친구 요청을 보냈어요</translation>
     </message>
     <message>
         <source>Answer on the Friends page in Portal.</source>
@@ -37465,7 +37465,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Its contents could not be read.</source>
-        <translation>내용을 읽을 수 없었어요.</translation>
+        <translation>내용을 읽지 못했어요.</translation>
     </message>
     <message>
         <source>%1 was saved to your account</source>
@@ -37491,7 +37491,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The saved copy could not be read.</source>
-        <translation>저장된 사본을 읽을 수 없었어요.</translation>
+        <translation>저장된 사본을 읽지 못했어요.</translation>
     </message>
     <message>
         <source>Other PCs sign in again automatically the next time Portal opens there with your Minecraft account.</source>
@@ -37519,7 +37519,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You can add friends in Minecraft itself.</source>
-        <translation>Minecraft에서 친구를 추가할 수 있어요.</translation>
+        <translation>Minecraft 게임 안에서 친구를 추가할 수 있어요.</translation>
     </message>
     <message>
         <source>You already have all your Minecraft friends here</source>
@@ -37585,7 +37585,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That was not changed</source>
-        <translation>바뀌지 않았어요</translation>
+        <translation>변경하지 못했어요</translation>
     </message>
     <message>
         <source>Signed out everywhere else</source>
@@ -37727,7 +37727,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>They closed it or stopped playing. Join shows on their name when it is open again.</source>
-        <translation>세계를 닫았거나 플레이를 그만뒀어요. 다시 열리면 이름 옆에 참가가 나타나요.</translation>
+        <translation>세계를 닫았거나 플레이를 그만뒀어요. 다시 열리면 이름 옆에 참가 버튼이 나타나요.</translation>
     </message>
     <message>
         <source>The pack could not be opened</source>
@@ -37743,7 +37743,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>One question before you join %1</source>
-        <translation>%1 님에게 참가하기 전에 확인할 게 있어요</translation>
+        <translation>%1 님의 세계에 참가하기 전에 확인할 게 있어요</translation>
     </message>
     <message>
         <source>Open Portal to answer it.</source>
@@ -37759,7 +37759,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>In Minecraft: Multiplayer, Direct Connection, paste, Join Server.</source>
-        <translation>Minecraft에서 멀티플레이 &gt; 직접 연결로 가서 붙여 넣고 서버 접속을 누르세요.</translation>
+        <translation>Minecraft에서 멀티플레이 &gt; 직접 연결로 가서 붙여 넣고 &apos;서버 참여&apos;를 누르세요.</translation>
     </message>
 </context>
 <context>
@@ -37778,7 +37778,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>it arrived damaged</source>
-        <translation>손상된 채로 도착함</translation>
+        <translation>받은 파일이 손상됨</translation>
     </message>
     <message>
         <source>the disk is full</source>
@@ -37798,7 +37798,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal isn&apos;t allowed to write to the folder</source>
-        <translation>Portal이 폴더에 쓸 권한이 없어요</translation>
+        <translation>Portal에 폴더 쓰기 권한이 없음</translation>
     </message>
     <message>
         <source>it could not be installed</source>
@@ -37822,7 +37822,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close the program that has it open, usually the game, then try again.</source>
-        <translation>파일을 열고 있는 프로그램(보통 게임)을 닫은 다음 다시 시도하세요.</translation>
+        <translation>파일을 열고 있는 프로그램(대개 게임)을 종료한 다음 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Check again for the newest version.</source>
@@ -37858,11 +37858,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Waiting for files from your browser</source>
-        <translation>브라우저에서 파일을 기다리는 중</translation>
+        <translation>브라우저에서 받을 파일을 기다리는 중</translation>
     </message>
     <message>
         <source>Waits for %1 to close</source>
-        <translation>%1이(가) 닫히기를 기다려요</translation>
+        <translation>%1이(가) 종료되기를 기다리는 중</translation>
     </message>
     <message>
         <source>Waits until %1 has been copied</source>
@@ -37870,7 +37870,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Waits for another change to %1</source>
-        <translation>%1의 다른 변경을 기다리는 중</translation>
+        <translation>%1의 다른 변경 작업이 끝나기를 기다리는 중</translation>
     </message>
     <message>
         <source>Paused</source>
@@ -37894,7 +37894,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The site asked Portal to slow down</source>
-        <translation>사이트가 Portal에 속도를 줄여 달라고 요청했어요</translation>
+        <translation>사이트에서 요청을 잠시 제한했어요</translation>
     </message>
     <message>
         <source>It usually clears up within minutes.</source>
@@ -37910,7 +37910,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The file arrived damaged</source>
-        <translation>파일이 손상된 채로 도착했어요</translation>
+        <translation>받은 파일이 손상됐어요</translation>
     </message>
     <message>
         <source>Free some space on this disk, then try again.</source>
@@ -37971,7 +37971,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked Portal to slow down.</source>
-        <translation>%1에서 Portal에 속도를 줄여 달라고 요청했어요.</translation>
+        <translation>%1에서 요청을 잠시 제한했어요.</translation>
     </message>
     <message>
         <source>%1 is having trouble.</source>
@@ -38027,7 +38027,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is now on %2</source>
-        <translation>%1이(가) 이제 %2 버전이에요</translation>
+        <translation>%1은(는) 이제 %2 버전이에요</translation>
     </message>
     <message>
         <source>%1 updated to %2</source>
@@ -38129,11 +38129,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close %1 first</source>
-        <translation>먼저 %1을(를) 닫으세요</translation>
+        <translation>먼저 %1을(를) 종료하세요</translation>
     </message>
     <message>
         <source>The game has these files open. Undo works once it is closed.</source>
-        <translation>게임이 이 파일들을 열고 있어요. 게임을 닫으면 실행 취소할 수 있어요.</translation>
+        <translation>게임이 이 파일들을 열고 있어요. 게임을 종료하면 실행 취소할 수 있어요.</translation>
     </message>
     <message>
         <source>Undo works once it has finished.</source>
@@ -38228,7 +38228,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be restored</source>
-        <translation>%1을(를) 복원할 수 없어요</translation>
+        <translation>%1을(를) 복원하지 못했어요</translation>
     </message>
     <message>
         <source>The picture on the clipboard</source>
@@ -38339,7 +38339,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal hasn&apos;t seen it in use</source>
-        <translation>Portal이 사용된 것을 본 적 없음</translation>
+        <translation>Portal에서 확인한 사용 기록 없음</translation>
     </message>
     <message>
         <source>Worn %1 times</source>
@@ -38379,7 +38379,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>From Portal&apos;s skins folder on this PC. An account wore it at some point; which one and when is not known.</source>
-        <translation>이 PC의 Portal skins 폴더에서 가져왔어요. 어떤 계정이 언젠가 입었지만 어느 계정이 언제 입었는지는 몰라요.</translation>
+        <translation>이 PC의 Portal skins 폴더에서 가져왔어요. 한 번은 착용한 스킨이지만, 어느 계정이 언제 입었는지는 알 수 없어요.</translation>
     </message>
     <message>
         <source>Official launcher</source>
@@ -38450,7 +38450,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The modpack %1</source>
-        <translation>모드 팩 %1</translation>
+        <translation>모드팩 %1</translation>
     </message>
     <message>
         <source>Open %1 in Discover</source>
@@ -38458,7 +38458,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth modpack</source>
-        <translation>Modrinth 모드 팩</translation>
+        <translation>Modrinth 모드팩</translation>
     </message>
     <message>
         <source>%1 on Modrinth</source>
@@ -38608,7 +38608,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close %1 first</source>
-        <translation>먼저 %1을(를) 닫으세요</translation>
+        <translation>먼저 %1을(를) 종료하세요</translation>
     </message>
     <message>
         <source>The game has its mods open.</source>
@@ -38626,7 +38626,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>It&apos;s on Minecraft %1 now. Update them before you open a world in it, or you&apos;ll lose what those mods added to your worlds.</source>
-        <translation>이제 Minecraft %1이에요. 세계를 열기 전에 모드를 업데이트하세요. 그러지 않으면 그 모드로 세계에 추가된 것이 사라져요.</translation>
+        <translation>이제 Minecraft %1 버전이에요. 세계를 열기 전에 모드를 업데이트하세요. 그러지 않으면 그 모드가 세계에 추가한 것들이 사라져요.</translation>
     </message>
     <message>
         <source>Update them</source>
@@ -38693,11 +38693,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Far view of your mods</source>
-        <translation>모드의 먼 풍경</translation>
+        <translation>모드의 원거리 지형 데이터</translation>
     </message>
     <message>
         <source>Far view of %1</source>
-        <translation>%1의 먼 풍경</translation>
+        <translation>%1의 원거리 지형 데이터</translation>
     </message>
     <message numerus="yes">
         <source>%Ln chunks cannot be read</source>
@@ -38735,7 +38735,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation>먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 종료하세요</translation>
     </message>
     <message>
         <source>Worlds can only be packed while no game is running.</source>
@@ -38764,7 +38764,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln files could not be written and were not changed.</source>
         <translation>
-            <numerusform>파일 %Ln개는 쓸 수 없어서 바뀌지 않았어요.</numerusform>
+            <numerusform>파일 %Ln개는 쓰지 못해서 바뀌지 않았어요.</numerusform>
         </translation>
     </message>
     <message>
@@ -38801,7 +38801,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pack tighter</source>
-        <translation>빈틈 정리</translation>
+        <translation>빈 공간 정리</translation>
     </message>
     <message>
         <source>%1 from before an update</source>
@@ -38837,7 +38837,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close the world first</source>
-        <translation>먼저 세계를 닫으세요</translation>
+        <translation>먼저 세계에서 나가세요</translation>
     </message>
     <message>
         <source>Minecraft has it open. Nothing was changed.</source>
@@ -38849,7 +38849,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Stopped for the game</source>
-        <translation>게임을 위해 멈췄어요</translation>
+        <translation>게임이 시작돼서 멈췄어요</translation>
     </message>
     <message>
         <source>%1 is %2 smaller so far. The rest can be done later.</source>
@@ -38905,11 +38905,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Empty the bin to get the space back.</source>
-        <translation>공간을 되찾으려면 휴지통을 비우세요.</translation>
+        <translation>공간을 확보하려면 휴지통을 비우세요.</translation>
     </message>
     <message>
         <source>Empty the trash to get the space back.</source>
-        <translation>공간을 되찾으려면 휴지통을 비우세요.</translation>
+        <translation>공간을 확보하려면 휴지통을 비우세요.</translation>
     </message>
 </context>
 <context>
@@ -38940,7 +38940,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is open in Minecraft. Close it first.</source>
-        <translation>%1이(가) Minecraft에서 열려 있어요. 먼저 닫으세요.</translation>
+        <translation>%1이(가) Minecraft에서 열려 있어요. 먼저 세계에서 나가세요.</translation>
     </message>
     <message>
         <source>%1 has a linked folder (%2) that a backup can&apos;t include.</source>
@@ -38948,7 +38948,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal is closing.</source>
-        <translation>Portal이 닫히는 중이에요.</translation>
+        <translation>Portal을 종료하는 중이에요.</translation>
     </message>
 </context>
 <context>
@@ -39107,7 +39107,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>how your sessions ended</source>
-        <translation>세션이 끝난 상황</translation>
+        <translation>세션이 어떻게 끝났는지</translation>
     </message>
     <message>
         <source>1 config file</source>
@@ -39162,7 +39162,7 @@ Are you sure?</source>
     <name>PortalAccount::AccountStore</name>
     <message>
         <source>Your Portal sign-in was in it. It is made again by itself the next time you are online.</source>
-        <translation>Portal 로그인 정보가 들어 있었어요. 다음에 온라인 상태가 되면 자동으로 다시 만들어져요.</translation>
+        <translation>Portal 로그인 정보가 들어 있었어요. 다음에 인터넷에 연결되면 자동으로 다시 만들어져요.</translation>
     </message>
     <message>
         <source>Your Portal sign-in is safe in it, and Portal keeps trying. Another program may be using it, or your PC does not let Portal read it.</source>
@@ -39281,11 +39281,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your inventory in this world is from another Minecraft version. Join once while someone else hosts it to update it.</source>
-        <translation>이 세계의 보관함이 다른 Minecraft 버전의 것이에요. 다른 사람이 호스트할 때 한 번 참가하면 업데이트돼요.</translation>
+        <translation>이 세계에 있는 내 보관함이 다른 Minecraft 버전에서 저장됐어요. 다른 사람이 호스트할 때 한 번 참가하면 업데이트돼요.</translation>
     </message>
     <message>
         <source>Portal can&apos;t read who hosted this world last, so it wasn&apos;t opened. Opening it could have given players each other&apos;s items.</source>
-        <translation>이 세계의 마지막 호스트가 누구였는지 Portal이 읽을 수 없어서 열지 않았어요. 열었다면 플레이어의 아이템이 서로 뒤바뀔 수 있었어요.</translation>
+        <translation>이 세계의 마지막 호스트가 누구였는지 Portal이 읽을 수 없어서 열지 않았어요. 열었다면 플레이어끼리 아이템이 뒤바뀌었을 수도 있어요.</translation>
     </message>
     <message>
         <source>That save of the world isn&apos;t on this PC.</source>
@@ -39297,7 +39297,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>There isn&apos;t enough space on this drive for the latest save. Free up %1 more.</source>
-        <translation>이 드라이브에 최신 저장본을 저장할 공간이 부족해요. %1을(를) 더 비우세요.</translation>
+        <translation>이 드라이브에 최신 저장본을 저장할 공간이 부족해요. %1 더 확보하세요.</translation>
     </message>
     <message>
         <source>The latest save of this world couldn&apos;t be written to the drive.</source>
@@ -39313,7 +39313,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Another Portal on this PC is already getting this world.</source>
-        <translation>이 PC의 다른 Portal이 이미 이 세계를 되찾고 있어요.</translation>
+        <translation>이 PC의 다른 Portal이 이미 이 세계를 가져오고 있어요.</translation>
     </message>
     <message>
         <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
@@ -39321,7 +39321,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Google Drive doesn&apos;t give this world out by its link any more. Connect %1 so that Portal can look for it there.</source>
-        <translation>이제 링크로는 Google Drive에서 이 세계를 받을 수 없어요. Portal이 찾아볼 수 있게 %1을(를) 연결해 주세요.</translation>
+        <translation>이제 링크로는 Google Drive에서 이 세계를 받을 수 없어요. Portal이 찾아볼 수 있게 %1을(를) 연결하세요.</translation>
     </message>
     <message>
         <source>The copy in Google Drive couldn&apos;t be read. Portal keeps trying.</source>
@@ -39329,7 +39329,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>There isn&apos;t enough space on this drive for it. Free up %1 more.</source>
-        <translation>이 드라이브에 공간이 부족해요. %1 더 비워 주세요.</translation>
+        <translation>이 드라이브에 공간이 부족해요. %1 더 확보하세요.</translation>
     </message>
     <message>
         <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
@@ -39392,11 +39392,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your network blocks direct connections. School, work and hotel networks often do, and some VPNs. Turning the VPN off or using your phone&apos;s hotspot usually works.</source>
-        <translation>지금 쓰는 네트워크가 직접 연결을 막고 있어요. 학교, 회사, 호텔 네트워크와 일부 VPN에서 자주 그래요. VPN을 끄거나 휴대폰 핫스팟을 쓰면 대개 돼요.</translation>
+        <translation>지금 쓰는 네트워크가 직접 연결을 막고 있어요. 학교, 회사, 호텔 네트워크와 일부 VPN에서 자주 그래요. VPN을 끄거나 휴대폰 핫스팟을 쓰면 대개 해결돼요.</translation>
     </message>
     <message>
         <source>%1&apos;s network blocks direct connections. It usually works when they turn off their VPN or use a phone&apos;s hotspot.</source>
-        <translation>%1 님의 네트워크가 직접 연결을 막고 있어요. 상대방이 VPN을 끄거나 휴대폰 핫스팟을 쓰면 대개 돼요.</translation>
+        <translation>%1 님의 네트워크가 직접 연결을 막고 있어요. 상대방이 VPN을 끄거나 휴대폰 핫스팟을 쓰면 대개 해결돼요.</translation>
     </message>
     <message>
         <source>Your router and %1&apos;s are blocking the connection. It usually works if one of you uses a phone&apos;s hotspot or another network.</source>
@@ -39422,15 +39422,15 @@ Are you sure?</source>
     <name>PortalAccount::Service</name>
     <message>
         <source>Minecraft&apos;s sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself.</source>
-        <translation>Minecraft 로그인에 연결하지 못해서 Portal이 아직 누구인지 알 수 없어요. 자동으로 다시 시도해요.</translation>
+        <translation>Minecraft 로그인 서버에 연결하지 못해서 아직 어떤 계정인지 확인할 수 없어요. 자동으로 다시 시도해요.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in could not be checked just now, so Portal cannot tell who you are yet. It tries again by itself.</source>
-        <translation>지금은 Minecraft 로그인을 확인하지 못해서 Portal이 아직 누구인지 알 수 없어요. 자동으로 다시 시도해요.</translation>
+        <translation>지금은 Minecraft 로그인을 확인하지 못해서 아직 어떤 계정인지 알 수 없어요. 자동으로 다시 시도해요.</translation>
     </message>
     <message>
         <source>Sign in to your Minecraft account again. Portal uses it to know who you are.</source>
-        <translation>Minecraft 계정에 다시 로그인하세요. Portal은 이 계정으로 누구인지 확인해요.</translation>
+        <translation>Minecraft 계정에 다시 로그인하세요. Portal은 이 계정으로 본인을 확인해요.</translation>
     </message>
     <message>
         <source>Portal&apos;s account service could not be reached.</source>
@@ -39438,7 +39438,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The account service did not identify itself correctly.</source>
-        <translation>계정 서비스가 올바르게 신원을 밝히지 않았어요.</translation>
+        <translation>계정 서비스가 진짜인지 확인하지 못했어요.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s services did not answer. Portal tries again by itself.</source>
@@ -39446,11 +39446,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal couldn&apos;t read the answer from Minecraft&apos;s services.</source>
-        <translation>Portal이 Minecraft 서비스의 응답을 읽을 수 없었어요.</translation>
+        <translation>Portal이 Minecraft 서비스의 응답을 읽지 못했어요.</translation>
     </message>
     <message>
         <source>This version of Portal is too old for Portal accounts. Update Portal, and your friends, worlds and sync are back.</source>
-        <translation>이 Portal 버전은 Portal 계정을 쓰기에 너무 오래됐어요. Portal을 업데이트하면 친구, 세계, 동기화가 돌아와요.</translation>
+        <translation>이 Portal 버전은 Portal 계정을 쓰기에 너무 오래됐어요. Portal을 업데이트하면 친구, 세계, 동기화를 다시 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Update Portal to use your Portal account.</source>
@@ -39533,11 +39533,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft opened it to every PC on your network instead of to this one only, and Portal could not close it again. Nobody was let in through Portal. Leave the world and enter it again to close it.</source>
-        <translation>Minecraft가 세계를 이 PC에만이 아니라 네트워크의 모든 PC에 열었고, Portal이 다시 닫지 못했어요. Portal을 통해 들어온 사람은 없어요. 닫으려면 세계에서 나갔다가 다시 들어가세요.</translation>
+        <translation>Minecraft가 이 PC뿐만 아니라 네트워크의 모든 PC에 세계를 열었는데, Portal이 다시 닫지 못했어요. Portal을 통해 들어온 사람은 없어요. 닫으려면 세계에서 나갔다가 다시 들어가세요.</translation>
     </message>
     <message>
         <source>Minecraft opened it to every PC on your network instead of to this one only, so Portal closed it again. %1</source>
-        <translation>Minecraft가 세계를 이 PC에만이 아니라 네트워크의 모든 PC에 열어서 Portal이 다시 닫았어요. %1</translation>
+        <translation>Minecraft가 이 PC뿐만 아니라 네트워크의 모든 PC에 세계를 열어서 Portal이 다시 닫았어요. %1</translation>
     </message>
     <message>
         <source>Minecraft started to announce your world to every PC on your network, so Portal closed it again. A mod that changes Open to LAN can do this. %1</source>
@@ -39545,7 +39545,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not make sure that only your friends get in, so your world was not opened. %1</source>
-        <translation>친구만 들어오도록 확인하지 못해서 세계를 열지 않았어요. %1</translation>
+        <translation>친구만 들어올 수 있는지 확인하지 못해서 세계를 열지 않았어요. %1</translation>
     </message>
     <message>
         <source>Your world is open to your network already</source>
@@ -39557,11 +39557,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends can join the world you have open there. Close it to let them join this one.</source>
-        <translation>친구는 그곳에서 열려 있는 세계에 참가할 수 있어요. 이 세계에 참가하게 하려면 그 세계를 닫으세요.</translation>
+        <translation>친구는 다른 PC에 열려 있는 세계에 참가할 수 있어요. 이 세계에 참가하게 하려면 그 세계를 닫으세요.</translation>
     </message>
     <message>
         <source>&quot;What I am playing&quot; is off, so friends can&apos;t see that you&apos;re playing. Switch it on under Settings, Sharing and privacy, to let them join.</source>
-        <translation>&apos;플레이 중인 게임&apos;이 꺼져 있어서 친구에게 플레이 중인 것이 보이지 않아요. 친구가 참가할 수 있게 하려면 설정의 &apos;공유 및 개인정보 보호&apos;에서 켜세요.</translation>
+        <translation>&apos;플레이 중인 게임&apos;이 꺼져 있어서 친구는 내가 플레이 중인지 알 수 없어요. 친구가 참가할 수 있게 하려면 설정의 &apos;공유 및 개인정보 보호&apos;에서 켜세요.</translation>
     </message>
     <message>
         <source>Someone else tried to join as %1</source>
@@ -39637,7 +39637,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The instance that was chosen is not in your library any more.</source>
-        <translation>선택한 인스턴스가 이제 라이브러리에 없어요.</translation>
+        <translation>선택한 인스턴스가 더 이상 라이브러리에 없어요.</translation>
     </message>
     <message>
         <source>Minecraft could not be started.</source>
@@ -39656,7 +39656,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>See the modpack</source>
-        <translation>모드 팩 보기</translation>
+        <translation>모드팩 보기</translation>
     </message>
     <message>
         <source>Get Portal Launcher</source>
@@ -39676,7 +39676,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Away from the launcher</source>
-        <translation>런처를 비움</translation>
+        <translation>잠시 자리 비움</translation>
     </message>
     <message>
         <source>%1 h played</source>
@@ -39828,7 +39828,7 @@ Are you sure?</source>
     <name>PortalSettings::ThemeFile</name>
     <message>
         <source>This file is too big to be a theme.</source>
-        <translation>테마라고 하기엔 파일이 너무 커요.</translation>
+        <translation>파일이 너무 커서 테마로 쓸 수 없어요.</translation>
     </message>
     <message>
         <source>This is not a Portal theme file.</source>
@@ -39960,11 +39960,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>You stay on it until you choose to go back to updates.</source>
-        <translation>업데이트로 돌아가기를 선택할 때까지 이 버전으로 유지돼요.</translation>
+        <translation>다시 업데이트를 받기로 할 때까지 이 버전으로 유지돼요.</translation>
     </message>
     <message>
         <source>You chose to stay on this version, so Portal does not update. Go back to updates to get the newest one again.</source>
-        <translation>이 버전에 머무르기로 해서 Portal이 업데이트되지 않아요. 최신 버전을 다시 받으려면 업데이트로 돌아가세요.</translation>
+        <translation>이 버전을 유지하기로 해서 Portal이 업데이트되지 않아요. 최신 버전을 받으려면 다시 업데이트를 받으세요.</translation>
     </message>
     <message>
         <source>A newer version of Portal.</source>
@@ -39980,7 +39980,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Downloading Portal %1 to go back</source>
-        <translation>돌아가기 위해 Portal %1 다운로드 중</translation>
+        <translation>이전 버전 Portal %1 다운로드 중</translation>
     </message>
     <message>
         <source>Staying on %1</source>
@@ -40020,7 +40020,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Paused while you play. It continues when the game closes.</source>
-        <translation>플레이하는 동안 일시 정지돼요. 게임을 닫으면 이어져요.</translation>
+        <translation>플레이하는 동안 일시 정지돼요. 게임을 종료하면 이어서 진행돼요.</translation>
     </message>
     <message>
         <source>Preparing the download</source>
@@ -40100,7 +40100,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Go back to updates</source>
-        <translation>업데이트로 돌아가기</translation>
+        <translation>다시 업데이트 받기</translation>
     </message>
     <message>
         <source>Update</source>
@@ -40147,7 +40147,7 @@ Are you sure?</source>
     <name>PrismExternalUpdater</name>
     <message>
         <source>Checking for updates...</source>
-        <translation>업데이트 확인 중...</translation>
+        <translation>업데이트 확인 중…</translation>
     </message>
     <message>
         <source>Update Check Failed</source>
@@ -40157,15 +40157,15 @@ Are you sure?</source>
         <source>The updater could not be started to check for updates: %1
 
 Nothing was changed. Try again later, or reinstall Portal if this keeps happening.</source>
-        <translation>업데이트를 확인하려고 업데이트 프로그램을 시작하지 못했어요: %1
+        <translation>업데이트를 확인할 업데이트 프로그램을 시작하지 못했어요: %1
 
-바뀐 건 없어요. 나중에 다시 시도하고, 계속 이러면 Portal을 다시 설치하세요.</translation>
+바뀐 건 없어요. 나중에 다시 시도하세요. 문제가 계속되면 Portal을 다시 설치하세요.</translation>
     </message>
     <message>
         <source>The check for updates got no answer within %1 seconds, so it was stopped. Nothing was changed.
 
 Check your connection and try again later.</source>
-        <translation>업데이트 확인이 %1초 안에 응답을 받지 못해서 중지됐어요. 바뀐 건 없어요.
+        <translation>%1초 동안 응답이 없어서 업데이트 확인을 중지했어요. 바뀐 건 없어요.
 
 연결을 확인하고 나중에 다시 시도하세요.</translation>
     </message>
@@ -40192,7 +40192,7 @@ Check your connection and try again later.</source>
     <message>
         <source>The updater exited with an unknown condition.
 Exit Code: %1</source>
-        <translation>업데이터가 알 수 없는 상태로 종료됐어요.
+        <translation>업데이트 프로그램이 알 수 없는 상태로 종료됐어요.
 종료 코드: %1</translation>
     </message>
     <message>
@@ -40222,7 +40222,7 @@ Nothing was changed. Try again, or download the update from the releases page.</
     <name>PrismUpdaterApp</name>
     <message>
         <source>Use a custom path as application root (use &apos;.&apos; for current directory).</source>
-        <translation>앱 상위 폴더를 사용자 경로로 사용(&apos;.&apos;으로 현재 디렉터리 사용).</translation>
+        <translation>앱 루트로 쓸 경로를 직접 지정해요(&apos;.&apos;은 현재 디렉터리).</translation>
     </message>
     <message>
         <source>directory</source>
@@ -40230,7 +40230,7 @@ Nothing was changed. Try again, or download the update from the releases page.</
     </message>
     <message>
         <source>Use this version as the installed launcher version. (provided because stdout can not be reliably captured on windows)</source>
-        <translation>이 버전을 설치된 런처 버전으로 사용해요. (Windows에서는 stdout을 확실히 읽을 수 없어서 제공돼요)</translation>
+        <translation>이 버전을 설치된 런처 버전으로 사용해요. (Windows에서는 stdout을 안정적으로 읽을 수 없어서 있는 옵션이에요)</translation>
     </message>
     <message>
         <source>installed launcher version</source>
@@ -40274,7 +40274,7 @@ Nothing was changed. Try again, or download the update from the releases page.</
     </message>
     <message>
         <source>Allow the updater to downgrade to previous versions.</source>
-        <translation>업데이터가 이전 버전으로 다운그레이드하도록 허용해요.</translation>
+        <translation>이전 버전으로 다운그레이드하는 것을 허용해요.</translation>
     </message>
     <message>
         <source>The launcher data folder is not writable!</source>
@@ -40287,12 +40287,12 @@ Make sure you have write permissions to the data folder.
 (%2)
 
 The updater cannot continue until you fix this problem.</source>
-        <translation>업데이터가 로그 파일을 만들 수 없어요 - %1.
+        <translation>업데이트 프로그램이 로그 파일을 만들지 못했어요: %1.
 
 데이터 폴더에 쓰기 권한이 있는지 확인하세요.
 (%2)
 
-이 문제를 해결하기 전까지 업데이터를 계속할 수 없어요.</translation>
+이 문제를 해결하기 전에는 업데이트를 계속할 수 없어요.</translation>
     </message>
     <message>
         <source>MacOS Not Supported</source>
@@ -40300,7 +40300,7 @@ The updater cannot continue until you fix this problem.</source>
     </message>
     <message>
         <source>The updater does not support installations on MacOS</source>
-        <translation>업데이터는 macOS 설치를 지원하지 않아요</translation>
+        <translation>업데이트 프로그램은 macOS 설치를 지원하지 않아요</translation>
     </message>
     <message>
         <source>Unsupported Installation</source>
@@ -40308,11 +40308,11 @@ The updater cannot continue until you fix this problem.</source>
     </message>
     <message>
         <source>Updater is running as misconfigured AppImage? ($APPIMAGE environment variable is missing)</source>
-        <translation>업데이터가 잘못 구성된 AppImage로 실행 중인가요? ($APPIMAGE 환경 변수가 없어요)</translation>
+        <translation>업데이트 프로그램이 잘못 구성된 AppImage로 실행 중인가요? ($APPIMAGE 환경 변수가 없어요)</translation>
     </message>
     <message>
         <source>The updater can not find the main executable.</source>
-        <translation>업데이터가 주 실행 파일을 찾을 수 없어요.</translation>
+        <translation>업데이트 프로그램이 주 실행 파일을 찾을 수 없어요.</translation>
     </message>
     <message>
         <source>Updating flatpack not supported</source>
@@ -40328,13 +40328,13 @@ The updater cannot continue until you fix this problem.</source>
     </message>
     <message>
         <source>Manifest empty, making best guess of the directory contents of %1</source>
-        <translation>매니페스트가 비어 있어, %1의 디렉터리 내용을 최대한 추측하여 표시함</translation>
+        <translation>매니페스트가 비어 있어서 %1의 디렉터리 내용을 추정함</translation>
     </message>
     <message>
         <source>Installing the following to %1 :
  %2</source>
-        <translation>%2을(를) 다음 위치에 설치 중 :
-%1</translation>
+        <translation>다음 항목을 %1에 설치 중:
+ %2</translation>
     </message>
     <message>
         <source>Installing from %1</source>
@@ -40350,11 +40350,11 @@ The updater cannot continue until you fix this problem.</source>
     </message>
     <message>
         <source>File doesn&apos;t exist, ignoring: %1</source>
-        <translation>파일이 존재하지 않음, 다음 파일 무시: %1</translation>
+        <translation>파일이 없어서 건너뜀: %1</translation>
     </message>
     <message>
         <source>The update did not install required file %1.</source>
-        <translation>업데이트가 필요한 파일 %1을(를) 설치하지 않았어요.</translation>
+        <translation>업데이트에서 필수 파일 %1이(가) 설치되지 않았어요.</translation>
     </message>
     <message>
         <source>Removing %1, which the new version no longer ships</source>
@@ -40386,7 +40386,7 @@ The updater cannot continue until you fix this problem.</source>
     </message>
     <message>
         <source>No Valid Release Assets</source>
-        <translation>유효한 릴리스 애셋이 없음</translation>
+        <translation>쓸 수 있는 릴리스 파일 없음</translation>
     </message>
     <message>
         <source>Github release %1 has no valid assets for this platform: %2</source>
@@ -40450,7 +40450,7 @@ Download the update from the releases page instead.</source>
     </message>
     <message>
         <source>Could not open the downloaded update for verification.</source>
-        <translation>확인하려고 다운로드한 업데이트를 열지 못했어요.</translation>
+        <translation>검증할 업데이트 파일을 열지 못했어요.</translation>
     </message>
     <message>
         <source>Update Rejected</source>
@@ -40476,7 +40476,7 @@ Nothing was installed. This can mean a corrupted download or a tampered release.
     </message>
     <message>
         <source>Part of the update could not be read, so nothing was installed. Your launcher is unchanged. Check your connection and try again.</source>
-        <translation>업데이트의 일부를 읽을 수 없어서 아무것도 설치하지 않았어요. 런처는 그대로예요. 연결을 확인하고 다시 시도하세요.</translation>
+        <translation>업데이트의 일부를 읽지 못해서 아무것도 설치하지 않았어요. 런처는 그대로예요. 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 is signed by Portal.</source>
@@ -40532,11 +40532,11 @@ You can get Portal from its releases page: %1</source>
     </message>
     <message>
         <source>Portal was not updated</source>
-        <translation>Portal을 업데이트하지 않았어요</translation>
+        <translation>Portal을 업데이트하지 못했어요</translation>
     </message>
     <message>
         <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
-        <translation>Portal에 %1의 파일을 바꿀 권한이 없어서 거기서는 업데이트할 수 없었어요. Portal 파일을 내 폴더로 옮긴 다음 다시 업데이트하세요.</translation>
+        <translation>Portal에 %1의 파일을 바꿀 권한이 없어서 업데이트하지 못했어요. Portal 파일을 내 폴더로 옮긴 다음 다시 업데이트하세요.</translation>
     </message>
     <message>
         <source>Portal %1 has no download for this computer yet. Try again later.</source>
@@ -40544,7 +40544,7 @@ You can get Portal from its releases page: %1</source>
     </message>
     <message>
         <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
-        <translation>Portal %1에 다운로드가 올바른지 확인할 정보가 없어서 확인할 수 없어요. 아무것도 바꾸지 않았어요.</translation>
+        <translation>Portal %1에는 다운로드를 검증할 정보가 없어서 확인할 수 없어요. 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -40583,10 +40583,9 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
 %3에서 %4(으)로 업데이트
 설치 대상 경로: %5
 데이터 경로: %6
-이전 업데이트 시도가 실패했다는 뜻일 가능성이 커요. 계속하기 전에 설치가 정상인지 확인하세요.
-마지막 업데이트 시도에 대한 자세한 내용은 다음 Prism Launcher 업데이터 로그에서 확인하세요: 
+이전 업데이트 시도가 실패했을 가능성이 커요. 계속하기 전에 설치가 정상인지 확인하세요.
+마지막 업데이트 시도에 대한 자세한 내용은 다음 Prism Launcher 업데이트 로그에서 확인하세요: 
 %7
-
 
 이 잠금을 무시하고 그래도 업데이트하려면 아래의 &quot;무시&quot;를 고르세요.</translation>
     </message>
@@ -40632,7 +40631,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Starting new updater at &apos;%1&apos;</source>
-        <translation>&apos;%1&apos;에서 새 업데이터 시작 중</translation>
+        <translation>&apos;%1&apos;에서 새 업데이트 프로그램 시작 중</translation>
     </message>
     <message>
         <source>Failed to launch &apos;%1&apos; %2</source>
@@ -40640,7 +40639,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>The updater could not hand over to the downloaded copy, so nothing was installed. Your launcher is unchanged; try again or reinstall from the releases page.</source>
-        <translation>업데이트 프로그램이 다운로드한 사본으로 넘기지 못해서 아무것도 설치하지 않았어요. 런처는 그대로예요. 다시 시도하거나 릴리스 페이지에서 다시 설치하세요.</translation>
+        <translation>다운로드한 새 업데이트 프로그램으로 이어서 진행하지 못해서 아무것도 설치하지 않았어요. 런처는 그대로예요. 다시 시도하거나 릴리스 페이지에서 다시 설치하세요.</translation>
     </message>
     <message>
         <source>Backing up:
@@ -40708,7 +40707,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
-        <translation>업데이트를 확인하려고 GitHub에 연결하지 못했어요. 보통 일시적인 문제예요. 연결을 확인하고 몇 분 후 다시 시도하세요. (요청: %1, 이유: %2)</translation>
+        <translation>GitHub에 연결하지 못해서 업데이트를 확인하지 못했어요. 보통 일시적인 문제예요. 연결을 확인하고 몇 분 후 다시 시도하세요. (요청: %1, 이유: %2)</translation>
     </message>
     <message>
         <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
@@ -40728,14 +40727,14 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Portal could not be opened again: %1</source>
-        <translation>Portal을 다시 열 수 없었어요: %1</translation>
+        <translation>Portal을 다시 열지 못했어요: %1</translation>
     </message>
 </context>
 <context>
     <name>PrivateServers::Store</name>
     <message>
         <source>The list of servers you keep private could not be read (%1). Until it can be, no server leaves this PC.</source>
-        <translation>비공개로 둔 서버 목록을 읽을 수 없어요(%1). 읽을 수 있을 때까지 어떤 서버도 이 PC 밖으로 나가지 않아요.</translation>
+        <translation>비공개로 둔 서버 목록을 읽지 못했어요(%1). 읽을 수 있을 때까지 어떤 서버도 이 PC 밖으로 나가지 않아요.</translation>
     </message>
     <message>
         <source>The list of servers you keep private is damaged. No server leaves this PC until you choose again which ones to keep private.</source>
@@ -40747,18 +40746,18 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>The damaged list could not be set aside, so nothing was changed.</source>
-        <translation>손상된 목록을 따로 치워 두지 못해서 아무것도 바꾸지 않았어요.</translation>
+        <translation>손상된 목록을 따로 옮겨 두지 못해서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>Its server list could not be read.</source>
-        <translation>서버 목록을 읽을 수 없어요.</translation>
+        <translation>서버 목록을 읽지 못했어요.</translation>
     </message>
 </context>
 <context>
     <name>ProfileAccounts</name>
     <message>
         <source>%1 and %2</source>
-        <translation>%1 및 %2</translation>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>%1, place %2 of %3</source>
@@ -40778,7 +40777,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Finds %1, if you connected them on %2.</source>
-        <translation>%2에 연결해 두었다면 %1도 찾아요.</translation>
+        <translation>%2에 %1 계정도 연결해 뒀다면 함께 찾아요.</translation>
     </message>
     <message>
         <source>Show %1 on your profile</source>
@@ -40806,11 +40805,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Sign in to YouTube, and your profile shows your @name. Others can use the same title.</source>
-        <translation>YouTube에 로그인하면 프로필에 @이름이 보여요. 같은 제목은 다른 사람도 쓸 수 있어요.</translation>
+        <translation>YouTube에 로그인하면 프로필에 @이름이 보여요. 채널 이름은 다른 사람도 똑같이 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Also brings %1, if you connected them there.</source>
-        <translation>그곳에 연결해 두었다면 %1도 함께 가져와요.</translation>
+        <translation>거기에 %1 계정도 연결해 뒀다면 함께 가져와요.</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -40849,7 +40848,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Add pronouns</source>
-        <translation>대명사 추가</translation>
+        <translation>성별 대명사 추가</translation>
     </message>
     <message>
         <source>Pronouns</source>
@@ -40947,7 +40946,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Portal staff removed it from your profile. You can still change your background and your cape.</source>
-        <translation>Portal 스태프가 프로필에서 삭제했어요. 배경과 망토는 계속 바꿀 수 있어요.</translation>
+        <translation>Portal 운영진이 프로필에서 삭제했어요. 배경과 망토는 계속 바꿀 수 있어요.</translation>
     </message>
     <message>
         <source>Everyone can see your previous names, except the ones you hide.</source>
@@ -40995,7 +40994,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Accounts you signed in to, so people know they&apos;re yours.</source>
-        <translation>직접 로그인한 계정이라 내 계정이라는 것을 다른 사람이 알 수 있어요.</translation>
+        <translation>직접 로그인해서 연결한 계정이라, 다른 사람도 내 계정인지 확인할 수 있어요.</translation>
     </message>
     <message>
         <source>Background</source>
@@ -41252,15 +41251,15 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Changed from %1 between %2 and %3.</source>
-        <translation>%2에서 %3 사이에 %1에서 바뀌었어요.</translation>
+        <translation>%2~%3 사이에 %1에서 바뀌었어요.</translation>
     </message>
     <message>
         <source>No names seen yet. Mojang doesn&apos;t share old names, so Portal saves each one it sees from now on.</source>
-        <translation>아직 본 이름이 없어요. Mojang이 예전 이름을 알려 주지 않아서, 이제부터 Portal이 보는 이름을 저장해요.</translation>
+        <translation>아직 확인된 이름이 없어요. Mojang이 예전 이름을 알려 주지 않아서, 이제부터 Portal이 확인한 이름을 저장해요.</translation>
     </message>
     <message>
         <source>Only one name so far. Mojang doesn&apos;t share old names, so Portal saves each new one it sees from %1.</source>
-        <translation>지금까지 이름 하나예요. Mojang이 예전 이름을 알려 주지 않아서, %1부터 Portal이 보는 새 이름을 저장해요.</translation>
+        <translation>지금까지 확인된 이름은 하나예요. Mojang이 예전 이름을 알려 주지 않아서, %1부터 Portal이 새로 확인한 이름을 저장해요.</translation>
     </message>
     <message>
         <source>No skins seen yet. Skins Portal sees on %1 are saved here.</source>
@@ -41327,7 +41326,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>This is the channel&apos;s title. Others can use the same one.</source>
-        <translation>이건 채널 제목이에요. 다른 사람도 같은 제목을 쓸 수 있어요.</translation>
+        <translation>채널 이름이에요. 다른 사람도 같은 이름을 쓸 수 있어요.</translation>
     </message>
 </context>
 <context>
@@ -41405,7 +41404,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
-        <translation>Mojang은 더 이상 예전 이름을 알려 주지 않아요. Portal은 플레이어가 이름을 바꾸는 것을 볼 때 추가하므로, 더 오래된 이름은 빠져 있을 수 있고 날짜가 실제보다 늦을 수 있어요.</translation>
+        <translation>Mojang은 더 이상 예전 이름을 알려 주지 않아요. Portal은 이름이 바뀐 것을 확인하면 추가하기 때문에, 더 오래된 이름은 빠져 있을 수 있고 날짜가 실제보다 늦을 수 있어요.</translation>
     </message>
     <message>
         <source>Seen on this PC %1</source>
@@ -41491,7 +41490,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Several players reported it. It stays hidden until Portal staff have checked it, even if you change it.</source>
-        <translation>여러 플레이어가 신고했어요. 내용을 바꿔도 Portal 스태프가 확인할 때까지 숨겨져요.</translation>
+        <translation>여러 플레이어가 신고했어요. 내용을 바꿔도 Portal 운영진이 확인할 때까지 숨겨져요.</translation>
     </message>
     <message>
         <source>Statistics</source>
@@ -41695,7 +41694,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
-        <translation>친구는 내가 쓴 글, 플레이 시간, 통계, 팩과 함께 배지와 함께 아는 친구를 볼 수 있게 돼요.</translation>
+        <translation>친구는 내가 쓴 글, 플레이 시간, 통계, 팩, 배지, 함께 아는 친구를 볼 수 있게 돼요.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -41791,11 +41790,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Report what they wrote...</source>
-        <translation>상대방이 쓴 글 신고...</translation>
+        <translation>상대방이 쓴 글 신고…</translation>
     </message>
     <message>
         <source>Block...</source>
-        <translation>차단...</translation>
+        <translation>차단…</translation>
     </message>
     <message>
         <source>Unblock</source>
@@ -41803,7 +41802,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>친구 삭제...</translation>
+        <translation>친구 삭제…</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -41815,7 +41814,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>This is what a friend sees</source>
-        <translation>친구에게 보이는 모습이에요</translation>
+        <translation>친구에게는 이렇게 보여요</translation>
     </message>
     <message>
         <source>This is what everyone on Portal sees</source>
@@ -41827,7 +41826,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>You hear about what they make public. They can see that you follow them.</source>
-        <translation>상대방이 모두에게 공개한 소식을 받아 봐요. 내가 팔로우하는 것은 상대방도 볼 수 있어요.</translation>
+        <translation>상대방이 모두에게 공개한 소식을 받아 봐요. 내가 팔로우한다는 사실은 상대방도 알 수 있어요.</translation>
     </message>
     <message>
         <source>Choose who sees it</source>
@@ -41871,7 +41870,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>It is mean or hateful</source>
-        <translation>못되거나 혐오스러운 내용이에요</translation>
+        <translation>괴롭힘이나 혐오가 담긴 내용이에요</translation>
     </message>
     <message>
         <source>It is sexual</source>
@@ -41879,7 +41878,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>It gives away something private</source>
-        <translation>사적인 내용을 드러내요</translation>
+        <translation>개인 정보를 노출해요</translation>
     </message>
     <message>
         <source>Something else</source>
@@ -41903,7 +41902,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>You&apos;ll stop seeing each other online and can&apos;t compare anymore. Packs you share with them stay shared. Comments you left on each other&apos;s profiles are deleted. You can press Undo on the message that appears. After that, you&apos;d have to send them a new friend request.</source>
-        <translation>서로 온라인 상태를 볼 수 없고 더 이상 비교할 수 없어요. 함께 공유한 팩은 계속 공유돼요. 서로의 프로필에 남긴 댓글은 삭제돼요. 나타나는 메시지에서 실행 취소를 누를 수 있어요. 그 뒤에는 새 친구 요청을 보내야 해요.</translation>
+        <translation>서로 온라인 상태를 볼 수 없고 더 이상 비교할 수 없어요. 함께 공유한 팩은 계속 공유돼요. 서로의 프로필에 남긴 댓글은 삭제돼요. 바로 뜨는 메시지에서 실행 취소를 누르면 되돌릴 수 있어요. 그 뒤에는 친구 요청을 새로 보내야 해요.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -41985,7 +41984,7 @@ Choose your name carefully:</source>
     </message>
     <message>
         <source>Name is too short - must be between 3 and 16 characters long.</source>
-        <translation>이름이 너무 짧아요 - 3~16자여야 해요.</translation>
+        <translation>이름이 너무 짧아요. 3~16자여야 해요.</translation>
     </message>
     <message>
         <source>Unhandled profile name status: %1</source>
@@ -42011,7 +42010,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>The server responded with the following error:</source>
-        <translation>서버가 다음 오류로 응답했어요:</translation>
+        <translation>서버에서 다음 오류를 보냈어요:</translation>
     </message>
 </context>
 <context>
@@ -42066,7 +42065,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
-        <translation>이미지로 저장...</translation>
+        <translation>이미지로 저장…</translation>
     </message>
     <message>
         <source>Already in your wardrobe</source>
@@ -42078,7 +42077,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>The skin was not changed</source>
-        <translation>스킨이 바뀌지 않았어요</translation>
+        <translation>스킨을 바꾸지 못했어요</translation>
     </message>
     <message>
         <source>Cape</source>
@@ -42103,12 +42102,12 @@ HTTP 상태: %2</translation>
     <message numerus="yes">
         <source>Portal has seen this cape on %Ln players.</source>
         <translation>
-            <numerusform>Portal이 이 망토를 플레이어 %Ln명에게서 봤어요.</numerusform>
+            <numerusform>Portal에서 이 망토를 가진 플레이어가 %Ln명 확인됐어요.</numerusform>
         </translation>
     </message>
     <message>
         <source>You&apos;re wearing this skin. Rejoin your world to see it in the game.</source>
-        <translation>이 스킨을 착용했어요. 게임에서 보려면 세계에 다시 참가하세요.</translation>
+        <translation>이 스킨을 착용했어요. 게임에서 보려면 세계에 다시 들어가세요.</translation>
     </message>
     <message>
         <source>Only you can see this skin here.</source>
@@ -42144,7 +42143,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>Report this skin...</source>
-        <translation>이 스킨 신고...</translation>
+        <translation>이 스킨 신고…</translation>
     </message>
     <message>
         <source>Wear this skin again?</source>
@@ -42160,7 +42159,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>Portal staff will check it. The player isn&apos;t told who reported them.</source>
-        <translation>Portal 스태프가 확인해요. 누가 신고했는지 플레이어에게 알리지 않아요.</translation>
+        <translation>Portal 운영진이 확인해요. 누가 신고했는지는 상대방에게 알리지 않아요.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -42205,15 +42204,15 @@ HTTP 상태: %2</translation>
     <name>ProgressDialog</name>
     <message>
         <source>Please wait...</source>
-        <translation>잠시 기다려 주세요...</translation>
+        <translation>잠시 기다리세요…</translation>
     </message>
     <message>
         <source>Global Task Status...</source>
-        <translation>전역 작업 상태...</translation>
+        <translation>전체 작업 상태…</translation>
     </message>
     <message>
         <source>Global Status Details...</source>
-        <translation>전역 상태 세부 정보...</translation>
+        <translation>전체 상태 세부 정보…</translation>
     </message>
     <message>
         <source>Skip</source>
@@ -42252,7 +42251,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>Released</source>
-        <translation>릴리스 시기</translation>
+        <translation>출시일</translation>
     </message>
     <message>
         <source>Downloads</source>
@@ -42337,7 +42336,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>&lt;i&gt;Loading changelog...&lt;/i&gt;</source>
-        <translation>&lt;i&gt;변경 사항 불러오는 중...&lt;/i&gt;</translation>
+        <translation>&lt;i&gt;변경 사항 불러오는 중…&lt;/i&gt;</translation>
     </message>
     <message>
         <source>&lt;i&gt;No changelog was provided.&lt;/i&gt;</source>
@@ -42403,11 +42402,11 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>&amp;Username:</source>
-        <translation>아이디(&amp;U):</translation>
+        <translation>사용자 이름(&amp;U):</translation>
     </message>
     <message>
         <source>&amp;Password:</source>
-        <translation>암호(&amp;P):</translation>
+        <translation>비밀번호(&amp;P):</translation>
     </message>
     <message>
         <source>Note: Proxy username and password are stored in plain text inside the launcher&apos;s configuration file!</source>
@@ -42426,7 +42425,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>error handling file</source>
-        <translation>파일 처리 중 오류 발생</translation>
+        <translation>파일 처리 오류</translation>
     </message>
     <message>
         <source>invalid compression level</source>
@@ -42434,7 +42433,7 @@ HTTP 상태: %2</translation>
     </message>
     <message>
         <source>invalid or incomplete deflate data</source>
-        <translation>유효하지 않거나 불완전한 Deflate 데이터</translation>
+        <translation>올바르지 않거나 불완전한 Deflate 데이터</translation>
     </message>
     <message>
         <source>out of memory</source>
@@ -42528,13 +42527,13 @@ New name: %2</source>
     </message>
     <message>
         <source>Similar modpack was found!</source>
-        <translation>비슷한 모드 팩을 찾았어요</translation>
+        <translation>비슷한 모드팩을 찾았어요</translation>
     </message>
     <message>
         <source>One or more of your instances are from this same modpack%1. Do you want to create a separate instance, or update the existing one?
 
 NOTE: Make sure you made a backup of your important instance data before updating, as worlds can be corrupted and some configuration may be lost (due to pack overrides).</source>
-        <translation>인스턴스 중 하나 이상이 같은 모드 팩%1에서 왔어요. 인스턴스를 따로 만들까요, 아니면 기존 인스턴스를 업데이트할까요?
+        <translation>같은 모드팩%1(으)로 만든 인스턴스가 이미 있어요. 인스턴스를 따로 만들까요, 아니면 기존 인스턴스를 업데이트할까요?
 
 참고: 업데이트하면 세계가 손상되거나 (팩 덮어쓰기 때문에) 일부 설정이 사라질 수 있으니, 먼저 중요한 인스턴스 데이터를 백업했는지 확인하세요.</translation>
     </message>
@@ -42548,12 +42547,12 @@ NOTE: Make sure you made a backup of your important instance data before updatin
     </message>
     <message>
         <source>Delete Existing Save Files</source>
-        <translation>기존 저장 파일 삭제</translation>
+        <translation>기존 세계 저장 파일 삭제</translation>
     </message>
     <message>
         <source>An earlier version of this mod pack installed save files.
 Would you like to remove those existing saves as part of this update?</source>
-        <translation>이 모드 팩의 이전 버전이 저장 파일을 설치했어요.
+        <translation>이 모드팩의 이전 버전이 세계 저장 파일을 설치했어요.
 이번 업데이트에서 기존 저장 파일을 제거할까요?</translation>
     </message>
     <message>
@@ -42562,7 +42561,7 @@ Would you like to remove those existing saves as part of this update?</source>
     </message>
     <message>
         <source>The Java arguments ask for a Java version (-version:), which is not allowed. Take it out of the instance&apos;s settings.</source>
-        <translation>Java 인수가 Java 버전(-version:)을 요구하는데, 이는 허용되지 않아요. 인스턴스 설정에서 빼 주세요.</translation>
+        <translation>Java 인수에서 Java 버전(-version:)을 지정하고 있는데, 허용되지 않아요. 인스턴스 설정에서 빼세요.</translation>
     </message>
     <message>
         <source>You tried to manually set a JVM memory option (using &quot;-XX:PermSize&quot;, &quot;-XX-MaxHeapSize&quot;, &quot;-XX:InitialHeapSize&quot;, &quot;-Xmx&quot; or &quot;-Xms&quot;).
@@ -42608,7 +42607,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Java checker library could not be found. Please check your installation.</source>
-        <translation>Java 검사기 라이브러리를 찾을 수 없어요. 설치 상태를 확인하세요.</translation>
+        <translation>Java 검사기 라이브러리를 찾지 못했어요. 설치 상태를 확인하세요.</translation>
     </message>
     <message>
         <source>%1 or newer</source>
@@ -42720,7 +42719,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>%1 was not made for the Minecraft version of this instance.</source>
-        <translation>%1은(는) 이 인스턴스의 Minecraft 버전용으로 만들어지지 않았어요.</translation>
+        <translation>%1은(는) 이 인스턴스의 Minecraft 버전용이 아니에요.</translation>
     </message>
     <message>
         <source>%1 does not run on Minecraft %2.</source>
@@ -42748,7 +42747,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>This instance does not use %1, so the mod cannot start here.</source>
-        <translation>이 인스턴스는 %1을(를) 쓰지 않아서 이 모드가 시작될 수 없어요.</translation>
+        <translation>이 인스턴스는 %1을(를) 쓰지 않아서 이 모드를 시작할 수 없어요.</translation>
     </message>
     <message>
         <source>Get the version of %1 made for this instance&apos;s mod loader, or play without it.</source>
@@ -42764,7 +42763,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>It does not work with version %1.</source>
-        <translation>버전 %1와(과) 함께 쓸 수 없어요.</translation>
+        <translation>버전 %1과(와) 함께 쓸 수 없어요.</translation>
     </message>
     <message>
         <source>It asks for version %1.</source>
@@ -42808,15 +42807,15 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>%1 and %2 do not work together</source>
-        <translation>%1, %2은(는) 함께 쓸 수 없어요</translation>
+        <translation>%1과(와) %2은(는) 함께 쓸 수 없어요</translation>
     </message>
     <message>
         <source>%1 says it is incompatible with %2.</source>
-        <translation>%1은(는) %2와(과) 호환되지 않는다고 해요.</translation>
+        <translation>%1은(는) %2과(와) 호환되지 않는다고 해요.</translation>
     </message>
     <message>
         <source>%1 says it is incompatible with %2, and this instance has %3.</source>
-        <translation>%1은(는) %2와(과) 호환되지 않는다고 하는데, 이 인스턴스에는 %3이(가) 있어요.</translation>
+        <translation>%1은(는) %2과(와) 호환되지 않는다고 하는데, 이 인스턴스에는 %3이(가) 있어요.</translation>
     </message>
     <message>
         <source>Update both. If that does not help, play without one of them.</source>
@@ -42824,11 +42823,11 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Windows ran out of memory to give Java</source>
-        <translation>Windows에 Java에 줄 메모리가 부족했어요</translation>
+        <translation>Windows에서 Java에 할당할 메모리가 부족했어요</translation>
     </message>
     <message>
         <source>The computer ran out of memory to give Java</source>
-        <translation>컴퓨터에 Java에 줄 메모리가 부족했어요</translation>
+        <translation>컴퓨터에서 Java에 할당할 메모리가 부족했어요</translation>
     </message>
     <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
@@ -42836,7 +42835,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Give the game less memory, or close other programs before you play.</source>
-        <translation>게임에 메모리를 덜 주거나, 플레이하기 전에 다른 프로그램을 닫으세요.</translation>
+        <translation>게임에 할당하는 메모리를 줄이거나, 플레이하기 전에 다른 프로그램을 종료하세요.</translation>
     </message>
     <message>
         <source>The graphics driver crashed the game</source>
@@ -42848,7 +42847,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Java itself stopped inside %1, which belongs to the graphics driver. No mod setting changes that.</source>
-        <translation>그래픽 드라이버에 속한 %1 안에서 Java 자체가 멈췄어요. 모드 설정으로는 바뀌지 않아요.</translation>
+        <translation>그래픽 드라이버의 일부인 %1 안에서 Java 자체가 멈췄어요. 모드 설정으로는 해결되지 않아요.</translation>
     </message>
     <message>
         <source>Update the graphics driver from the maker&apos;s site, then restart the PC.</source>
@@ -42880,11 +42879,11 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Java hit its memory limit and the game could not continue. Big modpacks and high render distances need more memory than the default.</source>
-        <translation>Java가 메모리 한도에 도달해서 게임을 계속할 수 없었어요. 큰 모드 팩과 높은 렌더 거리에는 기본값보다 많은 메모리가 필요해요.</translation>
+        <translation>Java가 메모리 한도에 도달해서 게임을 계속하지 못했어요. 큰 모드팩과 높은 렌더 거리에는 기본값보다 많은 메모리가 필요해요.</translation>
     </message>
     <message>
         <source>Raise the maximum memory in Settings &gt; Java &gt; Memory (or this instance&apos;s Settings &gt; Java). 6-8 GB is a good range for large packs; avoid giving Java more than half your RAM.</source>
-        <translation>설정 &gt; Java &gt; 메모리(또는 이 인스턴스의 설정 &gt; Java)에서 최대 메모리를 높이세요. 큰 팩에는 6-8 GB가 적당해요. RAM의 절반 넘게 Java에 주지는 마세요.</translation>
+        <translation>설정 &gt; Java &gt; 메모리(또는 이 인스턴스의 설정 &gt; Java)에서 최대 메모리를 높이세요. 큰 팩에는 6~8 GB가 적당해요. Java에 RAM의 절반 넘게 할당하지는 마세요.</translation>
     </message>
     <message>
         <source>This pack needs Java 8</source>
@@ -42904,7 +42903,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Something in this instance was built for Java %1, but the instance launched with an older Java, so the game refused to start.</source>
-        <translation>이 인스턴스의 무언가가 Java %1용으로 만들어졌는데 더 오래된 Java로 실행돼서 게임이 시작을 거부했어요.</translation>
+        <translation>이 인스턴스에 Java %1용으로 만들어진 파일이 있는데, 더 오래된 Java로 실행해서 게임이 시작되지 않았어요.</translation>
     </message>
     <message>
         <source>Install Java %1 (Settings &gt; Java &gt; Management &gt; Download) and select it for this instance, or turn auto-detection back on so the launcher picks the right one.</source>
@@ -42912,7 +42911,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Something in this instance was built for a newer Java than the one it launched with, so the game refused to start.</source>
-        <translation>이 인스턴스의 무언가가 실행에 쓴 Java보다 새로운 Java용으로 만들어져서 게임이 시작을 거부했어요.</translation>
+        <translation>이 인스턴스에 실행에 쓴 Java보다 새로운 Java용으로 만들어진 파일이 있어서 게임이 시작되지 않았어요.</translation>
     </message>
     <message>
         <source>Install a newer Java (Settings &gt; Java &gt; Management &gt; Download) and select it for this instance.</source>
@@ -42968,7 +42967,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>The mod loader refused to start because one or more mods need other mods that are not installed.</source>
-        <translation>하나 이상의 모드에 설치되지 않은 다른 모드가 필요해서 모드 로더가 시작을 거부했어요.</translation>
+        <translation>하나 이상의 모드에 필요한 다른 모드가 설치되어 있지 않아서 모드 로더가 시작되지 않았어요.</translation>
     </message>
     <message>
         <source>Scroll the log for the words &quot;requires&quot; or &quot;depends&quot; to see which ones.</source>
@@ -42980,7 +42979,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Two copies of one mod (usually an old version next to a new one) are in the mods folder, and the loader refuses to pick one.</source>
-        <translation>mods 폴더에 같은 모드가 두 개(보통 이전 버전과 새 버전) 있어서 로더가 하나를 고르지 않아요.</translation>
+        <translation>mods 폴더에 같은 모드가 두 개(보통 이전 버전과 새 버전) 있어서 로더가 어느 쪽도 고르지 못해요.</translation>
     </message>
     <message>
         <source>Use Find Duplicates on the Mods page to clean this up in one click.</source>
@@ -43016,7 +43015,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Update all mods to versions for this exact Minecraft and loader version. If it started after adding or updating one mod, put that one back.</source>
-        <translation>모든 모드를 이 Minecraft와 로더 버전에 정확히 맞는 버전으로 업데이트하세요. 모드 하나를 추가하거나 업데이트한 뒤에 시작됐다면 그 모드를 되돌리세요.</translation>
+        <translation>모든 모드를 이 Minecraft와 로더 버전에 정확히 맞는 버전으로 업데이트하세요. 모드 하나를 추가하거나 업데이트한 뒤에 문제가 생겼다면 그 모드를 되돌리세요.</translation>
     </message>
     <message>
         <source>%1 failed while the game loaded it</source>
@@ -43024,7 +43023,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>The loader could not start this mod, so it stopped the game before the title screen.</source>
-        <translation>로더가 이 모드를 시작하지 못해서 타이틀 화면 전에 게임을 멈췄어요.</translation>
+        <translation>로더가 이 모드를 시작하지 못해서 타이틀 화면이 나오기 전에 게임을 멈췄어요.</translation>
     </message>
     <message>
         <source>Update %1 first; if there is no update, try without it.</source>
@@ -43064,7 +43063,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Nothing in the log names a mod, so the way to find one is to switch mods off until it stops.</source>
-        <translation>로그에 모드 이름이 없어서, 멈출 때까지 모드를 하나씩 꺼 보며 찾아야 해요.</translation>
+        <translation>로그에 모드 이름이 없어서, 크래시가 멈출 때까지 모드를 꺼 보며 찾아야 해요.</translation>
     </message>
     <message>
         <source>Watch video</source>
@@ -43081,7 +43080,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     <message>
         <source>Unchecked</source>
         <comment>Account status</comment>
-        <translation>선택 해제됨</translation>
+        <translation>확인 안 됨</translation>
     </message>
     <message>
         <source>Offline</source>
@@ -43096,7 +43095,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     <message>
         <source>Working</source>
         <comment>Account status</comment>
-        <translation>작동됨</translation>
+        <translation>처리 중</translation>
     </message>
     <message>
         <source>Errored</source>
@@ -43111,12 +43110,12 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     <message>
         <source>Disabled</source>
         <comment>Account status</comment>
-        <translation>비활성화</translation>
+        <translation>비활성화됨</translation>
     </message>
     <message>
         <source>Gone</source>
         <comment>Account status</comment>
-        <translation>사라짐</translation>
+        <translation>더 이상 없음</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -43129,7 +43128,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>No compatible version of %1 found for %2 %3</source>
-        <translation>%2 %3와(과) 호환되는 %1 버전을 찾을 수 없음</translation>
+        <translation>%2 %3과(와) 호환되는 %1 버전을 찾을 수 없음</translation>
     </message>
     <message>
         <source>No version list in metadata index for %1</source>
@@ -43137,23 +43136,23 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>%1 is missing requirement %2 %3</source>
-        <translation>%1의 요구 사양 %2 %3을(를) 찾을 수 없음</translation>
+        <translation>%1에 필요한 %2 %3이(가) 없음</translation>
     </message>
     <message>
         <source>%1, a dependency of this component, has reported issues</source>
-        <translation>이 구성 요소의 종속성인 %1에서 문제가 보고됨</translation>
+        <translation>이 구성 요소에 필요한 %1에서 문제가 보고됨</translation>
     </message>
     <message>
         <source>%1, a dependency of this component, is not the required version %2</source>
-        <translation>이 구성 요소의 종속성인 %1이(가) 최소 버전 %2이(가) 아님</translation>
+        <translation>이 구성 요소에 필요한 %1이(가) 필수 버전 %2이(가) 아님</translation>
     </message>
     <message>
         <source>%1, a dependency of this component, is not the suggested version %2</source>
-        <translation>이 구성 요소의 종속성인 %1이(가) 권장 버전 %2이(가) 아님</translation>
+        <translation>이 구성 요소에 필요한 %1이(가) 권장 버전 %2이(가) 아님</translation>
     </message>
     <message>
         <source>%1 and %2 are known to not work together. It is recommended to remove one of them.</source>
-        <translation>%1와(과) %2은(는) 함께 작동하지 않는 것으로 알려져 있어요. 둘 중 하나를 제거하는 게 좋아요.</translation>
+        <translation>%1과(와) %2은(는) 함께 작동하지 않는 것으로 알려져 있어요. 둘 중 하나를 제거하는 게 좋아요.</translation>
     </message>
     <message>
         <source>Unrecognized</source>
@@ -43189,7 +43188,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>URL for the main jar could not be determined - Mojang removed the server that we used as fallback.</source>
-        <translation>주 jar의 URL을 알 수 없어요 - 대체용으로 쓰던 서버를 Mojang이 없앴어요.</translation>
+        <translation>주 jar의 URL을 확인하지 못했어요. 대체용으로 쓰던 서버를 Mojang이 없앴어요.</translation>
     </message>
     <message>
         <source>Version file contains unsupported element &apos;tweakers&apos;</source>
@@ -43217,23 +43216,23 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Couldn&apos;t parse file: %1</source>
-        <translation>파일을 파싱할 수 없음: %1</translation>
+        <translation>파일을 파싱하지 못함: %1</translation>
     </message>
     <message>
         <source>Invalid component file version, expected %1</source>
-        <translation>구성 요소 파일 버전이 올바르지 않아요. %1이어야 해요</translation>
+        <translation>구성 요소 파일 버전이 올바르지 않아요. 필요한 버전: %1</translation>
     </message>
     <message>
         <source>Couldn&apos;t parse %1 : bad file format</source>
-        <translation>%1을(를) 파싱할 수 없음: 잘못된 파일 형식</translation>
+        <translation>%1을(를) 파싱하지 못함: 잘못된 파일 형식</translation>
     </message>
     <message>
         <source>Unable to open the version file %1: %2.</source>
-        <translation>버전 파일 %1을(를) 열 수 없음: %2.</translation>
+        <translation>버전 파일 %1을(를) 열지 못함: %2.</translation>
     </message>
     <message>
         <source>Unable to process the version file %1: %2 at line %3 column %4.</source>
-        <translation>버전 파일 %1을(를) 처리할 수 없음: %3줄 %4칸, %2.</translation>
+        <translation>버전 파일 %1을(를) 처리하지 못함: %3줄 %4칸, %2.</translation>
     </message>
     <message>
         <source>Create Shortcut</source>
@@ -43269,7 +43268,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Couldn&apos;t find desktop?!</source>
-        <translation>바탕 화면을 찾을 수 없어요.</translation>
+        <translation>바탕 화면을 찾지 못했어요.</translation>
     </message>
     <message>
         <source>Created a shortcut to this %1 on your desktop!</source>
@@ -43277,7 +43276,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Couldn&apos;t find applications folder?!</source>
-        <translation>응용 프로그램 폴더를 찾을 수 없어요.</translation>
+        <translation>응용 프로그램 폴더를 찾지 못했어요.</translation>
     </message>
     <message>
         <source>Failed to create instances folder in applications folder!</source>
@@ -43289,7 +43288,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Desktop Entries</source>
-        <translation>바탕 화면 항목</translation>
+        <translation>데스크톱 항목</translation>
     </message>
     <message>
         <source>Created a shortcut to this %1!</source>
@@ -43297,7 +43296,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Could not open file %1 for reading: %2</source>
-        <translation>파일 %1을(를) 읽기 모드로 열 수 없음: %2</translation>
+        <translation>파일 %1을(를) 읽기 모드로 열지 못함: %2</translation>
     </message>
     <message>
         <source>Not bound</source>
@@ -43321,7 +43320,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Default</source>
-        <translation>기본값</translation>
+        <translation>기본</translation>
     </message>
     <message>
         <source> and %1 more</source>
@@ -43365,11 +43364,11 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Hotbar Slot %1</source>
-        <translation>핫바 슬롯 %1</translation>
+        <translation>단축 바 슬롯 %1</translation>
     </message>
     <message>
         <source>Moody</source>
-        <translation>어두움</translation>
+        <translation>어둡게</translation>
     </message>
     <message>
         <source>Bright</source>
@@ -43401,11 +43400,11 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>%1 could not be read: %2</source>
-        <translation>%1을(를) 읽을 수 없어요: %2</translation>
+        <translation>%1을(를) 읽지 못했어요: %2</translation>
     </message>
     <message>
         <source>What it had after the last sync could not be read. Another program may have the file open.</source>
-        <translation>마지막 동기화 이후의 상태를 읽을 수 없어요. 다른 프로그램이 파일을 열고 있을 수 있어요.</translation>
+        <translation>마지막 동기화 이후의 상태를 읽지 못했어요. 다른 프로그램이 파일을 열고 있을 수 있어요.</translation>
     </message>
     <message>
         <source>This instance has no %1, so there is nothing to change there.</source>
@@ -43449,7 +43448,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>This instance&apos;s server list could not be read, so it was left alone.</source>
-        <translation>이 인스턴스의 서버 목록을 읽을 수 없어서 그대로 두었어요.</translation>
+        <translation>이 인스턴스의 서버 목록을 읽지 못해서 그대로 두었어요.</translation>
     </message>
     <message>
         <source>This instance has no game folder.</source>
@@ -43473,7 +43472,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>%1 changed after the plan was made. Nothing was written; plan again.</source>
-        <translation>계획을 세운 뒤에 %1이(가) 바뀌었어요. 아무것도 쓰지 않았어요. 다시 계획하세요.</translation>
+        <translation>변경할 내용을 정한 뒤에 %1이(가) 바뀌었어요. 아무것도 쓰지 않았어요. 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The launcher gave no way to merge server lists.</source>
@@ -43481,7 +43480,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>%1 no longer has the value this change started from. Nothing was written; plan again.</source>
-        <translation>%1의 값이 이 변경을 시작했을 때와 달라요. 아무것도 쓰지 않았어요. 다시 계획하세요.</translation>
+        <translation>%1의 값이 이 변경을 시작했을 때와 달라요. 아무것도 쓰지 않았어요. 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 could not be given the new value.</source>
@@ -43537,7 +43536,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Key binds, mouse settings and the toggles for sneaking, sprinting and attacking.</source>
-        <translation>키 설정, 마우스 설정, 웅크리기·달리기·공격 전환.</translation>
+        <translation>키 지정, 마우스 설정, 웅크리기·달리기·공격 전환.</translation>
     </message>
     <message>
         <source>Video</source>
@@ -43545,7 +43544,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Field of view, brightness, render distance, graphics quality and frame rate.</source>
-        <translation>시야, 밝기, 렌더 거리, 그래픽 품질, 프레임 속도.</translation>
+        <translation>시야 범위, 밝기, 렌더 거리, 그래픽 품질, 최대 프레임률.</translation>
     </message>
     <message>
         <source>Audio</source>
@@ -43553,7 +43552,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Master volume, the volume of each sound group and directional audio.</source>
-        <translation>주 음량, 소리 그룹별 음량, 방향성 오디오.</translation>
+        <translation>전체 음량, 소리 그룹별 음량, 방향성 오디오.</translation>
     </message>
     <message>
         <source>Accessibility and language</source>
@@ -43573,11 +43572,11 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Skin layers and main hand</source>
-        <translation>스킨 레이어 및 주로 쓰는 손</translation>
+        <translation>스킨 레이어 및 주로 사용하는 손</translation>
     </message>
     <message>
         <source>Which parts of your skin show, and which hand is your main one.</source>
-        <translation>스킨에서 보이는 부분과 주로 쓰는 손.</translation>
+        <translation>스킨에서 보이는 부분과 주로 사용하는 손.</translation>
     </message>
     <message>
         <source>Resource pack order</source>
@@ -43613,7 +43612,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Settings sync did nothing: the instance it copies from is no longer there. Choose another one in Settings.</source>
-        <translation>설정 동기화가 아무것도 하지 않았어요. 복사해 올 인스턴스가 더 이상 없어요. 설정에서 다른 인스턴스를 고르세요.</translation>
+        <translation>설정을 동기화하지 않았어요. 복사해 올 인스턴스가 더 이상 없어요. 설정에서 다른 인스턴스를 고르세요.</translation>
     </message>
     <message>
         <source>Settings sync is busy copying from the settings page, so it skipped this launch.</source>
@@ -43625,7 +43624,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Settings sync did not change this instance: %1</source>
-        <translation>설정 동기화가 이 인스턴스를 바꾸지 않았어요: %1</translation>
+        <translation>이 인스턴스에는 설정을 동기화하지 않았어요: %1</translation>
     </message>
     <message>
         <source>1 setting</source>
@@ -43677,7 +43676,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Close the game first, then undo.</source>
-        <translation>먼저 게임을 닫고 실행 취소하세요.</translation>
+        <translation>먼저 게임을 종료하고 실행 취소하세요.</translation>
     </message>
     <message>
         <source>1 setting was changed again since and stays as it is.</source>
@@ -43697,7 +43696,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Close the game first, then sync again.</source>
-        <translation>먼저 게임을 닫고 다시 동기화하세요.</translation>
+        <translation>먼저 게임을 종료하고 다시 동기화하세요.</translation>
     </message>
     <message>
         <source>That sync is no longer in the history.</source>
@@ -43837,7 +43836,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Sort by Category</source>
-        <translation>범주순 정렬</translation>
+        <translation>카테고리순 정렬</translation>
     </message>
     <message>
         <source>Sort by Game Version</source>
@@ -43853,7 +43852,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Sort by Follows</source>
-        <translation>팔로우순 정렬</translation>
+        <translation>팔로워순 정렬</translation>
     </message>
     <message>
         <source>Sort by Newest</source>
@@ -43957,7 +43956,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>world save</source>
-        <translation>세계 저장</translation>
+        <translation>세계 저장 파일</translation>
     </message>
     <message>
         <source>mod</source>
@@ -43970,7 +43969,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Failed to parse response from hastebin server: expected JSON but got an invalid response. Error: %1</source>
-        <translation>hastebin 서버의 응답을 분석하지 못했어요: JSON을 기대했지만 올바르지 않은 응답이 왔어요. 오류: %1</translation>
+        <translation>hastebin 서버의 응답을 분석하지 못했어요: JSON이 와야 하는데 올바르지 않은 응답이 왔어요. 오류: %1</translation>
     </message>
     <message>
         <source>Error: %1 returned a malformed response body</source>
@@ -43978,7 +43977,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Failed to parse response from mclogs server: expected JSON but got an invalid response. Error: %1</source>
-        <translation>mclo.gs 서버의 응답을 분석하지 못했어요: JSON을 기대했지만 올바르지 않은 응답이 왔어요. 오류: %1</translation>
+        <translation>mclo.gs 서버의 응답을 분석하지 못했어요: JSON이 와야 하는데 올바르지 않은 응답이 왔어요. 오류: %1</translation>
     </message>
     <message>
         <source>Error: %1 returned an error: %2</source>
@@ -43986,7 +43985,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Failed to parse response from pasteGG server: expected JSON but got an invalid response. Error: %1</source>
-        <translation>paste.gg 서버의 응답을 분석하지 못했어요: JSON을 기대했지만 올바르지 않은 응답이 왔어요. 오류: %1</translation>
+        <translation>paste.gg 서버의 응답을 분석하지 못했어요: JSON이 와야 하는데 올바르지 않은 응답이 왔어요. 오류: %1</translation>
     </message>
     <message>
         <source>Error: %1 returned an error code: %2
@@ -43996,7 +43995,7 @@ Error message: %3</source>
     </message>
     <message>
         <source>Unknown paste type</source>
-        <translation>알 수 없는 붙여넣기 유형</translation>
+        <translation>알 수 없는 업로드 서비스 유형</translation>
     </message>
     <message>
         <source>The folder %1 is not there any more.</source>
@@ -44008,11 +44007,11 @@ Error message: %3</source>
     </message>
     <message>
         <source>It has links to other folders in it (%1), which an archive cannot keep. Nothing was changed.</source>
-        <translation>보관 파일에 담을 수 없는 다른 폴더로의 링크(%1)가 들어 있어요. 아무것도 바꾸지 않았어요.</translation>
+        <translation>다른 폴더로 연결된 링크(%1)가 들어 있는데, 링크는 보관 파일에 담을 수 없어요. 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>The folder of the instance could not be read. Is its drive connected?</source>
-        <translation>인스턴스 폴더를 읽을 수 없어요. 드라이브가 연결돼 있나요?</translation>
+        <translation>인스턴스 폴더를 읽지 못했어요. 드라이브가 연결돼 있나요?</translation>
     </message>
     <message>
         <source>Could not create the archive folder</source>
@@ -44040,7 +44039,7 @@ Error message: %3</source>
     </message>
     <message>
         <source>The instance is not in this archive. The archive was left as it is.</source>
-        <translation>인스턴스가 이 압축 파일에 없어요. 압축 파일은 그대로 두었어요.</translation>
+        <translation>인스턴스가 이 보관 파일에 없어요. 보관 파일은 그대로 두었어요.</translation>
     </message>
     <message>
         <source>The archive does not say where the instance belongs</source>
@@ -44110,7 +44109,7 @@ Error message: %3</source>
     </message>
     <message>
         <source>Invalid JProfiler install</source>
-        <translation>유효하지 않은 JProfiler 설치</translation>
+        <translation>올바르지 않은 JProfiler 설치</translation>
     </message>
     <message>
         <source>Invalid path to VisualVM</source>
@@ -44126,7 +44125,7 @@ Error message: %3</source>
     </message>
     <message>
         <source>With special thanks to</source>
-        <translation>다음 사람들에게 고마움을 표하며</translation>
+        <translation>특별히 감사한 분들</translation>
     </message>
     <message>
         <source>Confirm Upload</source>
@@ -44170,7 +44169,7 @@ Proceed with truncation?</source>
     </message>
     <message>
         <source>Upload finished</source>
-        <translation>업로드 완료됨</translation>
+        <translation>업로드 완료</translation>
     </message>
     <message>
         <source>The &lt;a href=&quot;%1&quot;&gt;link to the uploaded log&lt;/a&gt; has been placed in your clipboard.</source>
@@ -44190,7 +44189,7 @@ Proceed with truncation?</source>
     </message>
     <message>
         <source>%1 (in use)</source>
-        <translation>%1(계정 이용 중)</translation>
+        <translation>%1(사용 중)</translation>
     </message>
     <message>
         <source>Data Packs</source>
@@ -44214,11 +44213,11 @@ Proceed with truncation?</source>
     </message>
     <message>
         <source>Couldn&apos;t load or download the version lists!</source>
-        <translation>버전 목록을 불러오거나 다운로드할 수 없어요.</translation>
+        <translation>버전 목록을 불러오거나 다운로드하지 못했어요.</translation>
     </message>
     <message>
         <source>Installing</source>
-        <translation>설치하는 중</translation>
+        <translation>설치 중</translation>
     </message>
     <message>
         <source>data packs</source>
@@ -44293,7 +44292,7 @@ Proceed with truncation?</source>
     </message>
     <message>
         <source>Dark</source>
-        <translation>어둡게</translation>
+        <translation>다크</translation>
     </message>
     <message>
         <source>Portal</source>
@@ -44321,15 +44320,15 @@ Proceed with truncation?</source>
     </message>
     <message>
         <source>Widget style trying to look like your win32 theme</source>
-        <translation>Win32 테마처럼 보이려는 위젯 스타일</translation>
+        <translation>Win32 테마와 비슷하게 만든 위젯 스타일</translation>
     </message>
     <message>
         <source>Windows 9x inspired widget style</source>
-        <translation>Windows 9x에서 영감을 얻은 위젯 스타일</translation>
+        <translation>Windows 9x풍 위젯 스타일</translation>
     </message>
     <message>
         <source>WinUI 3 inspired Qt widget style</source>
-        <translation>WinUI 3에서 영감을 얻은 Qt 위젯 스타일</translation>
+        <translation>WinUI 3풍 Qt 위젯 스타일</translation>
     </message>
     <message>
         <source>The default Qt widget style</source>
@@ -44424,7 +44423,7 @@ Proceed with truncation?</source>
     <message>
         <source>Could not reach GitHub to check for new releases:
 %1</source>
-        <translation>새 릴리스를 확인하려고 GitHub에 연결하지 못했어요:
+        <translation>GitHub에 연결하지 못해서 새 릴리스를 확인하지 못했어요:
 %1</translation>
     </message>
     <message>
@@ -44451,7 +44450,7 @@ Updating rebuilds the launcher from source with all of its features included. Th
 Update now?</source>
         <translation>%1 %2을(를) 쓰고 있어요. %3 버전을 쓸 수 있어요.
 
-업데이트하면 모든 기능을 포함해 소스에서 런처를 다시 빌드해요. 5-20분 정도 걸려요. 런처가 지금 닫히고 업데이트가 끝나면 자동으로 다시 열려요.
+업데이트하면 모든 기능을 포함해 소스에서 런처를 다시 빌드해요. 5~20분 정도 걸려요. 런처가 지금 종료되고 업데이트가 끝나면 자동으로 다시 열려요.
 
 지금 업데이트할까요?</translation>
     </message>
@@ -44573,11 +44572,11 @@ Update now?</source>
     </message>
     <message>
         <source>It could not be read, so the mods show without their groups.</source>
-        <translation>읽을 수 없어서 모드가 그룹 없이 표시돼요.</translation>
+        <translation>읽지 못해서 모드가 그룹 없이 표시돼요.</translation>
     </message>
     <message>
         <source>It could not be read, so the saved mod sets are not there.</source>
-        <translation>읽을 수 없어서 저장한 로드아웃이 없어요.</translation>
+        <translation>읽지 못해서 저장한 로드아웃이 보이지 않아요.</translation>
     </message>
     <message>
         <source>%1 was written by a newer version of Portal.</source>
@@ -44585,7 +44584,7 @@ Update now?</source>
     </message>
     <message>
         <source>%1 could not be read. Another program may have it open.</source>
-        <translation>%1을(를) 읽을 수 없어요. 다른 프로그램이 열고 있을 수 있어요.</translation>
+        <translation>%1을(를) 읽지 못했어요. 다른 프로그램이 열고 있을 수 있어요.</translation>
     </message>
     <message>
         <source>%1 is not in this archive.</source>
@@ -44629,7 +44628,7 @@ Update now?</source>
     </message>
     <message>
         <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
-        <translation>복사하는 동안 Minecraft가 세계를 열었어요. 게임을 닫고 다시 시도하세요.</translation>
+        <translation>복사하는 동안 Minecraft가 세계를 열었어요. 게임을 종료하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The copy could not be put with the other worlds.</source>
@@ -44653,7 +44652,7 @@ Update now?</source>
     </message>
     <message>
         <source>It could not be read, so pinned mods are no longer pinned.</source>
-        <translation>읽을 수 없어서 고정된 모드의 고정이 해제됐어요.</translation>
+        <translation>읽지 못해서 고정된 모드의 고정이 해제됐어요.</translation>
     </message>
 </context>
 <context>
@@ -44672,7 +44671,7 @@ Update now?</source>
     </message>
     <message>
         <source>Remove your review?</source>
-        <translation>리뷰를 제거할까요?</translation>
+        <translation>리뷰를 삭제할까요?</translation>
     </message>
     <message>
         <source>This also deletes the review you wrote. This can&apos;t be undone.</source>
@@ -44734,7 +44733,7 @@ Update now?</source>
     <name>ReportDialog</name>
     <message>
         <source>It is mean or hateful</source>
-        <translation>못되거나 혐오스러운 내용이에요</translation>
+        <translation>괴롭힘이나 혐오가 담긴 내용이에요</translation>
     </message>
     <message>
         <source>It is sexual</source>
@@ -44742,7 +44741,7 @@ Update now?</source>
     </message>
     <message>
         <source>It gives away something private</source>
-        <translation>사적인 내용을 드러내요</translation>
+        <translation>개인 정보를 노출해요</translation>
     </message>
     <message>
         <source>Something else</source>
@@ -44769,7 +44768,7 @@ Update now?</source>
     <name>Resource</name>
     <message>
         <source>Not marked as compatible with the instance&apos;s game version.</source>
-        <translation>해당 인스턴스의 게임 버전과 호환되지 않음으로 표시됨.</translation>
+        <translation>이 인스턴스의 게임 버전과 호환된다고 표시되어 있지 않아요.</translation>
     </message>
 </context>
 <context>
@@ -44816,7 +44815,7 @@ Are you sure you want to close this dialog?</source>
     </message>
     <message>
         <source>Checking for dependencies...</source>
-        <translation>종속성 확인 중...</translation>
+        <translation>종속성 확인 중…</translation>
     </message>
     <message>
         <source>Change %1 version</source>
@@ -44867,11 +44866,11 @@ Are you sure you want to close this dialog?</source>
     </message>
     <message>
         <source>A network error occurred. Could not load project versions: %1</source>
-        <translation>네트워크 오류가 생겼어요. 프로젝트 버전을 불러올 수 없어요: %1</translation>
+        <translation>네트워크 오류가 생겼어요. 프로젝트 버전을 불러오지 못했어요: %1</translation>
     </message>
     <message>
         <source>A network error occurred. Could not load project info: %1</source>
-        <translation>네트워크 오류가 생겼어요. 프로젝트 정보를 불러올 수 없어요: %1</translation>
+        <translation>네트워크 오류가 생겼어요. 프로젝트 정보를 불러오지 못했어요: %1</translation>
     </message>
     <message>
         <source>The request was aborted for an unknown reason</source>
@@ -44879,13 +44878,13 @@ Are you sure you want to close this dialog?</source>
     </message>
     <message>
         <source>A network error occurred. Could not load mods.</source>
-        <translation>네트워크 오류가 생겼어요. 모드를 불러올 수 없어요.</translation>
+        <translation>네트워크 오류가 생겼어요. 모드를 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>API version too old!
 Please update %1!</source>
         <translation>API 버전이 너무 오래됐어요.
-%1을(를) 업데이트해 주세요.</translation>
+%1을(를) 업데이트하세요.</translation>
     </message>
 </context>
 <context>
@@ -44903,15 +44902,15 @@ Please update %1!</source>
     <message>
         <source>Search for %1...</source>
         <extracomment>String in the search bar of the mod downloading dialog</extracomment>
-        <translation>%1 찾아보기...</translation>
+        <translation>%1 검색…</translation>
     </message>
     <message>
         <source>Select %1 for download</source>
-        <translation>다운로드에서 %1 선택하기</translation>
+        <translation>다운로드할 %1 선택</translation>
     </message>
     <message>
         <source>Cannot select invalid version :(</source>
-        <translation>올바르지 않은 버전은 고를 수 없어요 :(</translation>
+        <translation>올바르지 않은 버전은 고를 수 없어요.</translation>
     </message>
     <message>
         <source>No version available for the selected pack</source>
@@ -44919,7 +44918,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Deselect %1 for download</source>
-        <translation>다운로드에서 %1 선택 해제</translation>
+        <translation>다운로드할 %1 선택 해제</translation>
     </message>
     <message>
         <source>No valid version found.</source>
@@ -44927,7 +44926,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Loading versions...</source>
-        <translation>버전을 불러오는 중...</translation>
+        <translation>버전 불러오는 중…</translation>
     </message>
     <message>
         <source>No versions available</source>
@@ -44953,7 +44952,7 @@ The author likely blocked third-party launchers.</source>
     </message>
     <message>
         <source>The resource was not found</source>
-        <translation>리소스 팩을 찾을 수 없음</translation>
+        <translation>리소스를 찾을 수 없음</translation>
     </message>
 </context>
 <context>
@@ -44970,7 +44969,7 @@ The author likely blocked third-party launchers.</source>
     </message>
     <message>
         <source>Failed to rename shader config from &apos;%1&apos; to &apos;%2&apos;</source>
-        <translation>셰이더 구성 이름을 &apos;%1&apos;에서 &apos;%2&apos;로 바꾸지 못함</translation>
+        <translation>셰이더 설정 파일의 이름을 &apos;%1&apos;에서 &apos;%2&apos;(으)로 바꾸지 못함</translation>
     </message>
 </context>
 <context>
@@ -45054,7 +45053,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>Provider</source>
-        <translation>공급자</translation>
+        <translation>제공처</translation>
     </message>
     <message>
         <source>Size</source>
@@ -45085,7 +45084,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>Provider</source>
-        <translation>공급자</translation>
+        <translation>제공처</translation>
     </message>
     <message>
         <source>Size</source>
@@ -45098,7 +45097,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     <message>
         <source>The resource pack format ID, as well as the Minecraft versions it was designed for.</source>
         <extracomment>The string being explained by this is in the format: ID (Lower version - Upper version)</extracomment>
-        <translation>리소스 팩 형식 ID와, 이 리소스 팩이 만들어진 대상 Minecraft 버전이에요.</translation>
+        <translation>리소스 팩 형식 ID와 이 리소스 팩이 지원하는 Minecraft 버전이에요.</translation>
     </message>
     <message>
         <source>Is the resource pack enabled?</source>
@@ -45110,7 +45109,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>The version of the resource pack.</source>
-        <translation>리소스 팩 버전.</translation>
+        <translation>리소스 팩의 버전이에요.</translation>
     </message>
     <message>
         <source>The date and time this resource pack was last changed (or added).</source>
@@ -45141,7 +45140,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>Try to check or update all selected resource packs (all resource packs if none are selected)</source>
-        <translation>선택한 모든 리소스 팩(선택한 항목이 없는 경우 모든 리소스 팩)의 업데이트를 확인하거나 설치</translation>
+        <translation>선택한 리소스 팩(선택하지 않으면 전체)의 업데이트를 확인하고 설치</translation>
     </message>
     <message>
         <source>Change a mod&apos;s version.</source>
@@ -45161,7 +45160,7 @@ This resource is hard linked elsewhere. Editing it will also change the original
     </message>
     <message>
         <source>Confirm Update</source>
-        <translation>업데이트 확인</translation>
+        <translation>업데이트할까요?</translation>
     </message>
     <message>
         <source>Updating resource packs while the game is running may cause pack duplication and game crashes.
@@ -45173,19 +45172,19 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>&apos;%1&apos;은(는) 최신 상태예요 :)</translation>
+        <translation>&apos;%1&apos;은(는) 최신 상태예요.</translation>
     </message>
     <message>
         <source>All resource packs are up-to-date! :)</source>
-        <translation>모든 리소스 팩이 최신 상태예요 :)</translation>
+        <translation>모든 리소스 팩이 최신 상태예요.</translation>
     </message>
     <message>
         <source>All selected resource packs are up-to-date! :)</source>
-        <translation>선택한 리소스 팩이 모두 최신 상태예요 :)</translation>
+        <translation>선택한 리소스 팩이 모두 최신 상태예요.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>업데이트 검사기</translation>
+        <translation>업데이트 확인</translation>
     </message>
     <message>
         <source>Confirm Removal</source>
@@ -45212,7 +45211,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Version selected:</source>
-        <translation>선택된 버전:</translation>
+        <translation>선택한 버전:</translation>
     </message>
 </context>
 <context>
@@ -45239,7 +45238,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Checking the other mod provider...</source>
-        <translation>다른 모드 제공처 확인 중...</translation>
+        <translation>다른 모드 제공처 확인 중…</translation>
     </message>
     <message>
         <source>no usable version on either Modrinth or CurseForge for this game version and loader</source>
@@ -45247,7 +45246,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1: now tracked on %2, which has it for this game version</source>
-        <translation>%1: 이 게임 버전용이 있는 %2에서 이제 추적함</translation>
+        <translation>%1: 이 게임 버전용이 있어서 이제 %2에서 추적함</translation>
     </message>
     <message>
         <source>%1: could not check for updates</source>
@@ -45263,7 +45262,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Missing dependencies</source>
-        <translation>없는 종속 모드</translation>
+        <translation>빠진 종속 모드</translation>
     </message>
     <message>
         <source>The new versions of some mods require dependencies that are neither installed nor part of this update:
@@ -45271,11 +45270,11 @@ Are you sure?</source>
 %1
 
 Do you want to look up the missing dependencies and add them to this update?</source>
-        <translation>일부 모드의 새 버전에 설치되어 있지도 않고 이번 업데이트에도 없는 종속 모드가 필요해요:
+        <translation>일부 모드의 새 버전에 필요한 종속 모드가 설치되어 있지도 않고 이번 업데이트에도 없어요:
 
 %1
 
-없는 종속 모드를 찾아서 이번 업데이트에 추가할까요?</translation>
+빠진 종속 모드를 찾아서 이번 업데이트에 추가할까요?</translation>
     </message>
     <message>
         <source>Error</source>
@@ -45291,7 +45290,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Checking for dependencies...</source>
-        <translation>종속성 확인 중...</translation>
+        <translation>종속성 확인 중…</translation>
     </message>
     <message>
         <source>Not installed</source>
@@ -45299,7 +45298,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Warning: Some of the new versions had missing required dependencies. Any that could be resolved were added to the list above.</source>
-        <translation>경고: 일부 새 버전에 필요한 종속 모드가 없었어요. 해결할 수 있는 것은 위 목록에 추가했어요.</translation>
+        <translation>경고: 일부 새 버전에 필요한 종속 모드가 빠져 있었어요. 찾은 것은 위 목록에 추가했어요.</translation>
     </message>
     <message>
         <source>Warning: The following required dependencies are missing:
@@ -45342,7 +45341,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Generating metadata...</source>
-        <translation>메타데이터를 생성하는 중...</translation>
+        <translation>메타데이터를 생성하는 중…</translation>
     </message>
     <message>
         <source>Checking for updates</source>
@@ -45350,11 +45349,11 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Checking for updates...</source>
-        <translation>업데이트 확인 중...</translation>
+        <translation>업데이트 확인 중…</translation>
     </message>
     <message>
         <source>Couldn&apos;t find a valid version on the selected mod provider(s)</source>
-        <translation>선택한 모드 제공자에서 유효한 버전을 찾을 수 없음</translation>
+        <translation>선택한 모드 제공처에서 맞는 버전을 찾지 못함</translation>
     </message>
     <message>
         <source>Mod was disabled as it may be already installed.</source>
@@ -45362,7 +45361,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Provider: %1</source>
-        <translation>공급자: %1</translation>
+        <translation>제공처: %1</translation>
     </message>
     <message>
         <source>Old version: %1</source>
@@ -45378,11 +45377,11 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Required by: %1</source>
-        <translation>다음에 의해 요구됨: %1</translation>
+        <translation>필요로 하는 모드: %1</translation>
     </message>
     <message>
         <source>Required by:</source>
-        <translation>다음에 의해 요구됨:</translation>
+        <translation>이 모드가 필요한 모드:</translation>
     </message>
     <message>
         <source>Changelog of the latest version</source>
@@ -45420,15 +45419,15 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Everything you had is here: %1 and %2, untouched.</source>
-        <translation>가지고 있던 건 모두 그대로 있어요: %1와(과) %2.</translation>
+        <translation>쓰던 건 모두 그대로 있어요: %1, %2.</translation>
     </message>
     <message>
         <source>dark</source>
-        <translation>어두운 테마</translation>
+        <translation>다크</translation>
     </message>
     <message>
         <source>light</source>
-        <translation>밝은 테마</translation>
+        <translation>라이트</translation>
     </message>
     <message>
         <source>The library, instance pages and settings are new. Starting the game works the same as before.</source>
@@ -45483,11 +45482,11 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>1 version ago</source>
-        <translation>1개 버전 전</translation>
+        <translation>한 버전 전</translation>
     </message>
     <message>
         <source>%1 versions ago</source>
-        <translation>%1개 버전 전</translation>
+        <translation>%1버전 전</translation>
     </message>
     <message>
         <source>More</source>
@@ -45499,7 +45498,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Read more</source>
-        <translation>더 읽기</translation>
+        <translation>더 보기</translation>
     </message>
     <message>
         <source>The author replied %1</source>
@@ -45507,7 +45506,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Your reply is hidden while Portal staff check a report about it.</source>
-        <translation>Portal 스태프가 신고를 확인하는 동안 내 답변이 숨겨져요.</translation>
+        <translation>Portal 운영진이 신고를 확인하는 동안 내 답변이 숨겨져요.</translation>
     </message>
     <message>
         <source>Edit your reply</source>
@@ -45527,7 +45526,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Like this review</source>
-        <translation>이 리뷰가 좋아요</translation>
+        <translation>이 리뷰에 좋아요 누르기</translation>
     </message>
     <message>
         <source>You like this review. Press to undo</source>
@@ -45555,7 +45554,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Dislike this review</source>
-        <translation>이 리뷰가 싫어요</translation>
+        <translation>이 리뷰에 싫어요 누르기</translation>
     </message>
     <message>
         <source>Report this review</source>
@@ -45582,7 +45581,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Portal staff check every report. The person who wrote it isn&apos;t told who sent it.</source>
-        <translation>Portal 스태프가 모든 신고를 확인해요. 누가 신고했는지 글쓴이에게 알리지 않아요.</translation>
+        <translation>Portal 운영진이 모든 신고를 확인해요. 누가 신고했는지 글쓴이에게 알리지 않아요.</translation>
     </message>
     <message>
         <source>Reply as the author</source>
@@ -45613,7 +45612,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Toggle Dependencies</source>
-        <translation>종속성 전환</translation>
+        <translation>종속 항목 켜기/끄기</translation>
     </message>
     <message>
         <source>Back</source>
@@ -45633,19 +45632,19 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Filename: %1</source>
-        <translation>파일명: %1</translation>
+        <translation>파일 이름: %1</translation>
     </message>
     <message>
         <source>Provider: %1</source>
-        <translation>공급자: %1</translation>
+        <translation>제공처: %1</translation>
     </message>
     <message>
         <source>Required by: %1</source>
-        <translation>다음에 의해 요구됨: %1</translation>
+        <translation>필요로 하는 모드: %1</translation>
     </message>
     <message>
         <source>Required by:</source>
-        <translation>다음에 의해 요구됨:</translation>
+        <translation>이 모드가 필요한 모드:</translation>
     </message>
     <message>
         <source>Version Type: %1</source>
@@ -45846,7 +45845,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Can&apos;t play without it</source>
-        <translation>없으면 못 해요</translation>
+        <translation>필수</translation>
     </message>
     <message>
         <source>Feels unfinished</source>
@@ -45886,7 +45885,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Rude or hateful</source>
-        <translation>무례하거나 혐오스러운 내용</translation>
+        <translation>무례한 내용이나 혐오 표현</translation>
     </message>
     <message>
         <source>About a person, not the project</source>
@@ -45979,7 +45978,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Your review is hidden while Portal staff check a report about it. Your rating still counts.</source>
-        <translation>Portal 스태프가 신고를 확인하는 동안 내 리뷰가 숨겨져요. 평가는 그대로 포함돼요.</translation>
+        <translation>Portal 운영진이 신고를 확인하는 동안 내 리뷰가 숨겨져요. 평가는 그대로 포함돼요.</translation>
     </message>
     <message>
         <source>The author replied: %1</source>
@@ -46019,7 +46018,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Remove your review</source>
-        <translation>리뷰 제거</translation>
+        <translation>리뷰 삭제</translation>
     </message>
     <message>
         <source>Would you recommend it?</source>
@@ -46047,7 +46046,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Remove your review?</source>
-        <translation>리뷰를 제거할까요?</translation>
+        <translation>리뷰를 삭제할까요?</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -46058,7 +46057,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <name>ReviewsTab</name>
     <message>
         <source>That did not work</source>
-        <translation>잘되지 않았어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>All</source>
@@ -46074,7 +46073,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Thanks. Portal staff will check it</source>
-        <translation>고마워요. Portal 스태프가 확인할게요</translation>
+        <translation>고마워요. Portal 운영진이 확인할 거예요</translation>
     </message>
     <message>
         <source>Reviews need a Portal account</source>
@@ -46094,7 +46093,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Go to Friends to sign in</source>
-        <translation>친구로 가서 로그인</translation>
+        <translation>친구 페이지에서 로그인</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -46133,7 +46132,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>A village in the evening</source>
-        <translation>저녁의 마을</translation>
+        <translation>저녁 무렵의 마을</translation>
     </message>
     <message>
         <source>A hall in the Nether</source>
@@ -46228,7 +46227,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Upload finished</source>
-        <translation>업로드 완료함</translation>
+        <translation>업로드 완료</translation>
     </message>
     <message>
         <source>The &lt;a href=&quot;%1&quot;&gt;link  to the uploaded screenshot&lt;/a&gt; has been placed in your clipboard.</source>
@@ -46288,7 +46287,7 @@ Are you sure?</source>
     <name>SealedStore</name>
     <message>
         <source>The sign-ins saved in it could not be read. Sign in again to carry on.</source>
-        <translation>저장된 로그인 정보를 읽을 수 없어요. 계속하려면 다시 로그인하세요.</translation>
+        <translation>저장된 로그인 정보를 읽지 못했어요. 계속하려면 다시 로그인하세요.</translation>
     </message>
 </context>
 <context>
@@ -46404,7 +46403,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Please select the release you wish to update to.</source>
-        <translation>업데이트할 릴리스를 골라 주세요.</translation>
+        <translation>업데이트할 릴리스를 고르세요.</translation>
     </message>
     <message>
         <source>Version</source>
@@ -46435,7 +46434,7 @@ Currently installed version: %1</source>
     <name>SelfUpdate::EnginePort</name>
     <message>
         <source>Portal updates through this system&apos;s own packages.</source>
-        <translation>Portal은 이 시스템의 패키지로 업데이트돼요.</translation>
+        <translation>이 시스템에서는 시스템 패키지로 Portal을 업데이트해요.</translation>
     </message>
     <message>
         <source>A check is already running.</source>
@@ -46481,11 +46480,11 @@ Currently installed version: %1</source>
     </message>
     <message>
         <source>Portal {version} · putting files in place</source>
-        <translation>Portal {version} · 파일을 제자리에 넣는 중</translation>
+        <translation>Portal {version} · 파일 적용 중</translation>
     </message>
     <message>
         <source>Still putting files in place. This can take a while on a slow disk.</source>
-        <translation>아직 파일을 제자리에 넣는 중이에요. 느린 디스크에서는 시간이 걸릴 수 있어요.</translation>
+        <translation>아직 파일을 적용하는 중이에요. 디스크가 느리면 시간이 걸릴 수 있어요.</translation>
     </message>
     <message>
         <source>Opening Portal</source>
@@ -46497,11 +46496,11 @@ Currently installed version: %1</source>
     </message>
     <message>
         <source>Waiting for {holder} to close</source>
-        <translation>{holder}이(가) 닫히기를 기다리는 중</translation>
+        <translation>{holder}이(가) 종료되기를 기다리는 중</translation>
     </message>
     <message>
         <source>Close {holder} to finish, or cancel to update Portal later</source>
-        <translation>마치려면 {holder}을(를) 닫거나, 취소하고 나중에 Portal을 업데이트하세요</translation>
+        <translation>마치려면 {holder}을(를) 종료하세요. 취소하면 나중에 Portal을 업데이트할 수 있어요</translation>
     </message>
     <message>
         <source>Nothing changed.</source>
@@ -46540,14 +46539,14 @@ Currently installed version: %1</source>
     </message>
     <message>
         <source>Let the downloads finish first: Portal closes for the repair.</source>
-        <translation>먼저 다운로드가 끝날 때까지 기다려 주세요. 복구하려면 Portal이 닫혀야 해요.</translation>
+        <translation>먼저 다운로드가 끝날 때까지 기다리세요. 복구하려면 Portal이 닫혀야 해요.</translation>
     </message>
 </context>
 <context>
     <name>SequentialTask</name>
     <message>
         <source>Executing task %1 out of %2</source>
-        <translation>%1/%2개의 작업 실행 중</translation>
+        <translation>작업 %2개 중 %1번째 실행 중</translation>
     </message>
 </context>
 <context>
@@ -46561,7 +46560,7 @@ Currently installed version: %1</source>
     <name>ServersDat</name>
     <message>
         <source>The game&apos;s server list could not be read, so a new one was started.</source>
-        <translation>게임의 서버 목록을 읽을 수 없어서 새로 만들었어요.</translation>
+        <translation>게임의 서버 목록을 읽지 못해서 새로 만들었어요.</translation>
     </message>
     <message>
         <source>The server list is open in another program.</source>
@@ -46619,7 +46618,7 @@ Currently installed version: %1</source>
     </message>
     <message>
         <source>Ask to download</source>
-        <translation>다운로드 요청</translation>
+        <translation>다운로드 전에 묻기</translation>
     </message>
     <message>
         <source>Always download</source>
@@ -46627,7 +46626,7 @@ Currently installed version: %1</source>
     </message>
     <message>
         <source>Never download</source>
-        <translation>다운로드 금지</translation>
+        <translation>다운로드 안 함</translation>
     </message>
     <message>
         <source>Actions</source>
@@ -46750,7 +46749,7 @@ Are you sure?</source>
     <name>SettingsAccentPicker</name>
     <message>
         <source>Custom</source>
-        <translation>사용자 정의</translation>
+        <translation>사용자 지정</translation>
     </message>
     <message>
         <source>Custom color</source>
@@ -46873,7 +46872,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1: %2 without the boost, %3 with it. %4.</source>
-        <translation>%1: 부스트 없이 %2, 부스트로 %3. %4.</translation>
+        <translation>%1: 부스트 미사용 시 %2, 사용 시 %3. %4.</translation>
     </message>
     <message>
         <source>Without boost</source>
@@ -46912,7 +46911,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>Connected as %1. %Ln worlds from this PC are stored there, %2.</source>
         <translation>
-            <numerusform>%1(으)로 연결됨. 이 PC의 세계 %Ln개가 거기 있어요, %2.</numerusform>
+            <numerusform>%1(으)로 연결됨. 이 PC의 세계 %Ln개가 저장되어 있어요, %2.</numerusform>
         </translation>
     </message>
     <message>
@@ -47181,7 +47180,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A number is needed here, from %1 to %2. It stays at %3.</source>
-        <translation>여기에는 %1~%2 사이의 숫자가 필요해요. 값은 %3 그대로예요.</translation>
+        <translation>%1~%2 사이의 숫자를 입력하세요. 값은 %3 그대로예요.</translation>
     </message>
     <message>
         <source>%1 is not a whole number from %2 to %3. It stays at %4.</source>
@@ -47327,7 +47326,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>For pasting into a bug report</source>
-        <translation>버그 리포트에 붙여 넣기용</translation>
+        <translation>버그 신고에 붙여 넣기용</translation>
     </message>
     <message>
         <source>Version details copied</source>
@@ -47415,7 +47414,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>One zip with Portal&apos;s logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it wherever you ask for help.</source>
-        <translation>Portal의 로그와 최근 세션 5개의 크래시 리포트를 담은 zip 파일 하나예요. 이름과 로그인 정보는 빠져 있어요. 다운로드 폴더에 저장되고 아무것도 전송되지 않으니, 도움을 요청하는 곳에 첨부하세요.</translation>
+        <translation>최근 세션 5개의 Portal 로그와 크래시 리포트를 이름과 로그인 정보를 뺀 채 zip 하나로 묶어요. 다운로드 폴더에 저장될 뿐 아무것도 보내지 않아요. 도움을 요청하는 곳에 첨부하세요.</translation>
     </message>
     <message>
         <source>Saved: %1</source>
@@ -47504,7 +47503,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Dark</source>
-        <translation>어둡게</translation>
+        <translation>다크</translation>
     </message>
     <message>
         <source>How Portal looks. Changes apply right away.</source>
@@ -47552,7 +47551,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Off, Portal&apos;s top bar is the title bar and has its own window buttons. On, Windows draws its usual title bar above it, which some window tools and themes expect.</source>
-        <translation>끄면 Portal의 상단 바가 제목 표시줄이 되고 자체 창 버튼을 써요. 켜면 그 위에 Windows 기본 제목 표시줄이 그려져요. 일부 창 관리 도구와 테마는 이걸 필요로 해요.</translation>
+        <translation>끄면 Portal의 상단 바가 제목 표시줄이 되고 자체 창 버튼을 써요. 켜면 그 위에 Windows 기본 제목 표시줄이 그려져요. 일부 창 관리 도구와 테마는 이렇게 해야 제대로 작동해요.</translation>
     </message>
     <message>
         <source>Reduce motion</source>
@@ -47616,7 +47615,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Share this look</source>
-        <translation>이 모양 공유</translation>
+        <translation>이 테마 공유</translation>
     </message>
     <message>
         <source>export my theme; save my theme; send my theme to a friend</source>
@@ -47675,7 +47674,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
-        <translation>이 시스템에서는 Portal이 아직 컨트롤러를 읽지 못해요. Minecraft에서는 컨트롤러 모드를 넣으면 쓸 수 있어요.</translation>
+        <translation>이 시스템에서는 아직 Portal이 컨트롤러를 인식하지 못해요. Minecraft에서는 컨트롤러 모드를 넣으면 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Move</source>
@@ -47683,11 +47682,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Works with Xbox controllers, the Steam Deck&apos;s controls, and any controller that Steam presents as an Xbox controller. You can switch between the controller and the mouse or keyboard at any time.</source>
-        <translation>Xbox 컨트롤러, Steam Deck 컨트롤, 그리고 Steam이 Xbox 컨트롤러로 인식시키는 모든 컨트롤러에서 작동해요. 언제든 컨트롤러와 마우스, 키보드를 바꿔 가며 쓸 수 있어요.</translation>
+        <translation>Xbox 컨트롤러, Steam Deck 내장 컨트롤러, 그리고 Steam에서 Xbox 컨트롤러로 잡히는 모든 컨트롤러를 쓸 수 있어요. 언제든 컨트롤러와 마우스, 키보드를 바꿔 가며 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Navigation</source>
-        <translation>탐색 이동</translation>
+        <translation>기본 조작</translation>
     </message>
     <message>
         <source>Left stick or D-pad</source>
@@ -47850,7 +47849,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal reads instances from all of these. New ones go to the default folder.</source>
-        <translation>Portal은 이 모든 폴더에서 인스턴스를 읽어요. 새 인스턴스는 기본 폴더에 저장돼요.</translation>
+        <translation>Portal은 이 폴더들에 있는 인스턴스를 모두 불러와요. 새 인스턴스는 기본 폴더에 저장돼요.</translation>
     </message>
     <message>
         <source>Every instance is in this folder. Add a second one for another drive; instances already in it show up in your library.</source>
@@ -47902,7 +47901,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The Java versions Portal downloads are unpacked here.</source>
-        <translation>Portal이 다운로드한 Java가 여기에 압축 해제돼요.</translation>
+        <translation>Portal이 다운로드한 Java의 압축을 여기에 풀어요.</translation>
     </message>
     <message>
         <source>Skins folder</source>
@@ -47973,11 +47972,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
-        <translation>끄면 위에서 고른 언어를 따라요. 켜면 24시간제 시계나 소수점 앞 쉼표처럼 Windows의 지역 설정을 따라요.</translation>
+        <translation>끄면 위에서 고른 언어를 따라요. 켜면 24시간제 시계나 소수점 대신 쓰는 쉼표처럼 Windows의 지역 설정을 따라요.</translation>
     </message>
     <message>
         <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
-        <translation>끄면 위에서 고른 언어를 따라요. 켜면 24시간제 시계나 소수점 앞 쉼표처럼 시스템의 지역 설정을 따라요.</translation>
+        <translation>끄면 위에서 고른 언어를 따라요. 켜면 24시간제 시계나 소수점 대신 쓰는 쉼표처럼 시스템의 지역 설정을 따라요.</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -48017,11 +48016,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>You stay on it until you choose to go back to updates.</source>
-        <translation>업데이트로 돌아가기를 선택할 때까지 이 버전으로 유지돼요.</translation>
+        <translation>다시 업데이트를 받기로 할 때까지 이 버전으로 유지돼요.</translation>
     </message>
     <message>
         <source>You chose to stay on this version, so Portal does not update.</source>
-        <translation>이 버전에 머무르기로 해서 Portal이 업데이트하지 않아요.</translation>
+        <translation>이 버전을 계속 쓰기로 해서 Portal이 업데이트되지 않아요.</translation>
     </message>
     <message>
         <source>Nothing on this PC was changed. Try again now, or Portal tries by itself at its next check.</source>
@@ -48037,7 +48036,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The version of Portal on this PC.</source>
-        <translation>이 PC에 있는 Portal 버전이에요.</translation>
+        <translation>이 PC에 설치된 Portal 버전이에요.</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -48065,7 +48064,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Go back to updates</source>
-        <translation>업데이트로 돌아가기</translation>
+        <translation>다시 업데이트 받기</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -48109,7 +48108,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You are up to date. Checked %1.</source>
-        <translation>최신 버전이에요. %1에 확인했어요.</translation>
+        <translation>최신 버전이에요. 마지막 확인: %1.</translation>
     </message>
     <message>
         <source>You are up to date.</source>
@@ -48125,7 +48124,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You have Portal %1. Checked %2.</source>
-        <translation>현재 Portal %1 버전이에요. %2에 확인했어요.</translation>
+        <translation>현재 Portal %1 버전이에요. 마지막 확인: %2.</translation>
     </message>
     <message>
         <source>You have Portal %1.</source>
@@ -48161,11 +48160,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Waits while you stay on %1 by choice, and turns back on when you go back to updates.</source>
-        <translation>직접 %1에 머무르기로 한 동안은 대기하고, 업데이트로 돌아가면 다시 켜져요.</translation>
+        <translation>%1을(를) 계속 쓰기로 한 동안에는 멈춰 있고, 다시 업데이트를 받으면 켜져요.</translation>
     </message>
     <message>
         <source>Off, Portal still looks every few hours and tells you when a new version is out, then waits for you.</source>
-        <translation>끄더라도 Portal은 몇 시간마다 확인해서 새 버전이 나오면 알려 주고, 업데이트는 기다려요.</translation>
+        <translation>꺼도 Portal이 몇 시간마다 새 버전이 나왔는지 확인해서 알려 줘요. 업데이트는 직접 시작할 때까지 하지 않아요.</translation>
     </message>
     <message>
         <source>Check for a newer release</source>
@@ -48177,7 +48176,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This Portal was built from source on this PC, from version %1. Updating runs your upgrade script, which builds it again from the newest release.</source>
-        <translation>이 Portal은 이 PC에서 %1 버전 소스로 빌드됐어요. 업데이트하면 업그레이드 스크립트가 실행되어 최신 릴리스로 다시 빌드해요.</translation>
+        <translation>이 PC에서 %1 버전 소스로 직접 빌드한 Portal이에요. 업데이트하면 업그레이드 스크립트가 최신 버전으로 다시 빌드해요.</translation>
     </message>
     <message>
         <source>Download</source>
@@ -48233,7 +48232,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
-        <translation>이 테스트의 새 버전은 아직 없어요. 완성된 버전이 나오면 받게 돼요.</translation>
+        <translation>이 테스트의 새 버전은 아직 없어요. 정식 버전이 나오면 그 버전을 받아요.</translation>
     </message>
     <message>
         <source>Choose another version</source>
@@ -48257,7 +48256,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Downloading Portal %1 to go back</source>
-        <translation>돌아가기 위해 Portal %1 다운로드 중</translation>
+        <translation>이전 버전 Portal %1 다운로드 중</translation>
     </message>
     <message>
         <source>Downloading Portal %1</source>
@@ -48285,7 +48284,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Downloaded and ready to install.</source>
-        <translation>다운로드했고 설치할 준비가 됐어요.</translation>
+        <translation>다운로드를 마쳤어요. 이제 설치할 수 있어요.</translation>
     </message>
     <message>
         <source>Try installing Portal %1 again</source>
@@ -48305,7 +48304,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Paused while you play. It continues when the game closes.</source>
-        <translation>플레이하는 동안 일시 정지돼요. 게임을 닫으면 이어져요.</translation>
+        <translation>플레이하는 동안 일시 정지돼요. 게임을 종료하면 이어서 진행돼요.</translation>
     </message>
     <message>
         <source>Downloaded %1 of %2.</source>
@@ -48369,7 +48368,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Close Minecraft first: a repair closes Portal.</source>
-        <translation>먼저 Minecraft를 닫으세요. 복구하는 동안 Portal이 닫혀요.</translation>
+        <translation>먼저 Minecraft를 종료하세요. 복구하는 동안 Portal이 닫혀요.</translation>
     </message>
     <message>
         <source>No test is running right now.</source>
@@ -48377,7 +48376,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You&apos;re on %1, an early version, and stay on it until a newer finished one is out. To leave it now, choose another version above.</source>
-        <translation>지금 미리 보기 버전인 %1을(를) 쓰고 있고, 더 새로운 완성 버전이 나올 때까지 그대로 써요. 지금 그만두려면 위에서 다른 버전을 고르세요.</translation>
+        <translation>지금 쓰는 %1은(는) 미리 보기 버전이에요. 더 새로운 정식 버전이 나올 때까지 이 버전을 써요. 지금 바로 그만두려면 위에서 다른 버전을 고르세요.</translation>
     </message>
     <message>
         <source>Tests of Portal</source>
@@ -48393,11 +48392,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Double-clicking an instance</source>
-        <translation>인스턴스를 두 번 클릭하면</translation>
+        <translation>인스턴스를 더블클릭하면</translation>
     </message>
     <message>
         <source>Play starts the game straight away. Open shows the instance page first.</source>
-        <translation>플레이는 바로 게임을 시작해요. 열기는 먼저 인스턴스 페이지를 보여 줘요.</translation>
+        <translation>&apos;플레이&apos;는 게임을 바로 시작하고, &apos;열기&apos;는 인스턴스 페이지를 먼저 보여 줘요.</translation>
     </message>
     <message>
         <source>Play</source>
@@ -48433,11 +48432,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 hours so far, across every instance that counts. </source>
-        <translation>지금까지 기록된 모든 인스턴스에서 %1시간 플레이했어요. </translation>
+        <translation>지금까지 기록 대상인 인스턴스를 모두 합쳐 %1시간 플레이했어요. </translation>
     </message>
     <message>
         <source>Portal counts the hours you play each instance and shows them on its page. Off, the counters stop where they are.</source>
-        <translation>Portal이 인스턴스마다 플레이한 시간을 세어 페이지에 보여 줘요. 끄면 카운터가 그 자리에서 멈춰요.</translation>
+        <translation>인스턴스마다 플레이한 시간을 기록해서 인스턴스 페이지에 보여 줘요. 끄면 지금까지의 기록에서 멈춰요.</translation>
     </message>
 </context>
 <context>
@@ -48513,7 +48512,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>instances set some of their own</source>
         <translation>
-            <numerusform>인스턴스가 일부 값을 직접 정해요</numerusform>
+            <numerusform>일부 값을 따로 정한 인스턴스</numerusform>
         </translation>
     </message>
     <message>
@@ -48526,19 +48525,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>The most memory Minecraft may use. Big modpacks need more. Giving it far more than it needs does not make it faster.</source>
-        <translation>Minecraft가 쓸 수 있는 최대 메모리예요. 큰 모드 팩일수록 더 필요해요. 필요보다 훨씬 많이 줘도 빨라지지 않아요.</translation>
+        <translation>Minecraft가 쓸 수 있는 최대 메모리예요. 큰 모드팩일수록 더 필요해요. 필요보다 훨씬 많이 줘도 빨라지지 않아요.</translation>
     </message>
     <message>
         <source>Most modpacks will not start with less than %1.</source>
-        <translation>대부분의 모드 팩은 %1 미만으로는 시작되지 않아요.</translation>
+        <translation>대부분의 모드팩은 %1 미만으로는 시작되지 않아요.</translation>
     </message>
     <message>
         <source>This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.</source>
-        <translation>Windows와 다른 모든 것에 %1만 남아요. PC 메모리가 부족해지면 게임이 끊길 수 있어요.</translation>
+        <translation>Windows와 다른 프로그램이 쓸 메모리가 %1밖에 남지 않아요. PC 메모리가 부족해지면 게임이 끊길 수 있어요.</translation>
     </message>
     <message>
         <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
-        <translation>시스템과 다른 모든 것에 %1만 남아요. PC 메모리가 부족해지면 게임이 끊길 수 있어요.</translation>
+        <translation>시스템과 다른 프로그램이 쓸 메모리가 %1밖에 남지 않아요. PC 메모리가 부족해지면 게임이 끊길 수 있어요.</translation>
     </message>
     <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
@@ -48550,7 +48549,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A good fit for most modpacks. This PC has %1.</source>
-        <translation>대부분의 모드 팩에 알맞아요. 이 PC 메모리: %1.</translation>
+        <translation>대부분의 모드팩에 알맞아요. 이 PC 메모리: %1.</translation>
     </message>
     <message>
         <source>Starting memory</source>
@@ -48614,7 +48613,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal downloads the right Java for each Minecraft version and keeps it updated. Recommended unless you know you need something else.</source>
-        <translation>Portal이 Minecraft 버전마다 맞는 Java를 다운로드하고 최신으로 유지해요. 다른 게 꼭 필요한 게 아니라면 이 설정을 권해요.</translation>
+        <translation>Portal이 Minecraft 버전마다 맞는 Java를 다운로드하고 최신으로 유지해요. 다른 Java가 꼭 필요한 경우가 아니면 켜 두는 걸 권장해요.</translation>
     </message>
     <message>
         <source>Ready on this PC: %1.</source>
@@ -48662,7 +48661,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Not chosen</source>
-        <translation>선택되지 않음</translation>
+        <translation>선택 안 됨</translation>
     </message>
     <message>
         <source>No Java is chosen, so instances cannot start. Pick one, or let Portal manage Java.</source>
@@ -48722,7 +48721,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft before 1.6 gets skins, capes and sounds from servers that no longer exist. This sends those requests to a server that still works.</source>
-        <translation>1.6 이전 Minecraft는 이제 없는 서버에서 스킨, 망토, 소리를 받아요. 이 설정은 그 요청을 아직 작동하는 서버로 보내요.</translation>
+        <translation>1.6 이전 Minecraft는 지금은 사라진 서버에서 스킨, 망토, 소리를 받아요. 이 설정은 그 요청을 아직 작동하는 서버로 돌려요.</translation>
     </message>
     <message>
         <source>Choose one</source>
@@ -48734,7 +48733,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Reading what is available.</source>
-        <translation>사용 가능한 항목을 읽는 중이에요.</translation>
+        <translation>받을 수 있는 버전을 불러오는 중이에요.</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -48818,7 +48817,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Lets a game start on a Java that its Minecraft version says it does not support. It usually crashes; some old modpacks need it.</source>
-        <translation>Minecraft 버전이 지원하지 않는다고 하는 Java로도 게임을 시작할 수 있게 해요. 대개 튕기지만, 일부 오래된 모드 팩에는 필요해요.</translation>
+        <translation>Minecraft 버전에서 지원하지 않는다고 하는 Java로도 게임을 시작할 수 있게 해요. 대개 튕기지만, 일부 오래된 모드팩에는 필요해요.</translation>
     </message>
     <message>
         <source>Game log</source>
@@ -48830,7 +48829,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Never</source>
-        <translation>바꾸지 않음</translation>
+        <translation>안 함</translation>
     </message>
     <message>
         <source>If the game crashes</source>
@@ -48846,7 +48845,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Only after a clean exit. After a crash the window stays, so you can read what went wrong.</source>
-        <translation>정상적으로 종료됐을 때만이에요. 게임이 튕기면 무엇이 잘못됐는지 읽을 수 있게 창이 남아요.</translation>
+        <translation>정상적으로 종료됐을 때만 닫혀요. 게임이 튕기면 무엇이 잘못됐는지 읽을 수 있게 창이 남아요.</translation>
     </message>
     <message>
         <source>Log font</source>
@@ -48898,7 +48897,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Run for every instance that has none of its own. $INST_NAME, $INST_ID, $INST_DIR, $INST_MC_DIR, $INST_JAVA and $INST_JAVA_ARGS are filled in.</source>
-        <translation>자체 명령이 없는 모든 인스턴스에 실행돼요. $INST_NAME, $INST_ID, $INST_DIR, $INST_MC_DIR, $INST_JAVA, $INST_JAVA_ARGS가 채워져요.</translation>
+        <translation>자체 명령이 없는 모든 인스턴스에서 실행돼요. $INST_NAME, $INST_ID, $INST_DIR, $INST_MC_DIR, $INST_JAVA, $INST_JAVA_ARGS는 실제 값으로 바뀌어요.</translation>
     </message>
     <message>
         <source>Before the instance is read</source>
@@ -48906,7 +48905,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Runs first of all, before Portal looks at the instance&apos;s files. For scripts that put those files in place.</source>
-        <translation>Portal이 인스턴스 파일을 살펴보기 전, 가장 먼저 실행돼요. 그 파일들을 준비해 두는 스크립트용이에요.</translation>
+        <translation>Portal이 인스턴스 파일을 살펴보기 전, 가장 먼저 실행돼요. 인스턴스 파일을 미리 준비해 두는 스크립트용이에요.</translation>
     </message>
     <message>
         <source>Before the game starts</source>
@@ -48954,7 +48953,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Fix skins and sounds in very old versions</source>
-        <translation>아주 옛 버전의 스킨과 소리 고치기</translation>
+        <translation>아주 오래된 버전의 스킨과 소리 고치기</translation>
     </message>
     <message>
         <source>Use the system&apos;s GLFW</source>
@@ -48982,7 +48981,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The same for the sound library. Helps when the game has no sound with the one it ships.</source>
-        <translation>사운드 라이브러리도 마찬가지예요. 게임에 포함된 것으로 소리가 나지 않을 때 도움이 돼요.</translation>
+        <translation>사운드 라이브러리도 같은 방식으로 바꿔요. 게임에 포함된 것으로 소리가 나지 않을 때 도움이 돼요.</translation>
     </message>
     <message>
         <source>Path to OpenAL</source>
@@ -48994,7 +48993,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The same for the input library the newest Minecraft versions use.</source>
-        <translation>최신 Minecraft 버전이 쓰는 입력 라이브러리도 마찬가지예요.</translation>
+        <translation>최신 Minecraft 버전이 쓰는 입력 라이브러리도 같은 방식으로 바꿔요.</translation>
     </message>
     <message>
         <source>Path to SDL</source>
@@ -49049,19 +49048,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>How Portal installs and updates mods and modpacks, and what it does with a mod you have to fetch yourself.</source>
-        <translation>Portal이 모드와 모드 팩을 설치하고 업데이트하는 방식, 그리고 직접 받아야 하는 모드를 처리하는 방식이에요.</translation>
+        <translation>Portal이 모드와 모드팩을 설치하고 업데이트하는 방식, 그리고 직접 받아야 하는 모드를 처리하는 방식이에요.</translation>
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Look for modpack updates</source>
-        <translation>모드 팩 업데이트 확인</translation>
+        <translation>모드팩 업데이트 확인</translation>
     </message>
     <message>
         <source>Check Modrinth and CurseForge for newer modpack versions. Open an instance and choose Pack versions to see available versions and updates.</source>
-        <translation>Modrinth와 CurseForge에서 새 모드 팩 버전을 확인해요. 인스턴스를 열고 &apos;팩 버전&apos;을 고르면 사용 가능한 버전과 업데이트를 볼 수 있어요.</translation>
+        <translation>Modrinth와 CurseForge에서 새 모드팩 버전을 확인해요. 인스턴스를 열고 &apos;팩 버전&apos;을 고르면 사용 가능한 버전과 업데이트를 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Offer to update a pack I already have</source>
@@ -49069,7 +49068,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>When you install a modpack that is already in your library, Portal offers to update that instance instead of making a second one.</source>
-        <translation>라이브러리에 이미 있는 모드 팩을 설치하면 Portal이 인스턴스를 하나 더 만드는 대신 기존 인스턴스를 업데이트하자고 제안해요.</translation>
+        <translation>라이브러리에 이미 있는 모드팩을 설치하면 Portal이 인스턴스를 하나 더 만드는 대신 기존 인스턴스를 업데이트하자고 제안해요.</translation>
     </message>
     <message>
         <source>Download game files when an instance is made</source>
@@ -49085,11 +49084,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Only finished releases of a mod count as an update.</source>
-        <translation>모드의 정식 버전만 업데이트로 쳐요.</translation>
+        <translation>모드의 정식 버전만 업데이트로 표시해요.</translation>
     </message>
     <message>
         <source>Every version a mod author publishes counts, alpha builds included.</source>
-        <translation>모드 제작자가 올리는 모든 버전이 해당돼요. 알파 빌드도 포함돼요.</translation>
+        <translation>모드 제작자가 올리는 모든 버전을 업데이트로 표시해요. 알파 빌드도 포함돼요.</translation>
     </message>
     <message>
         <source>Releases</source>
@@ -49121,7 +49120,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Never</source>
-        <translation>바꾸지 않음</translation>
+        <translation>안 함</translation>
     </message>
     <message>
         <source>Hourly</source>
@@ -49316,7 +49315,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>files, limited to %1</source>
-        <translation>파일, %1(으)로 제한</translation>
+        <translation>동시에 받는 파일 수, 속도 제한 %1</translation>
     </message>
     <message>
         <source>files downloading</source>
@@ -49408,7 +49407,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Password</source>
-        <translation>암호</translation>
+        <translation>비밀번호</translation>
     </message>
     <message>
         <source>Proxy password</source>
@@ -49428,7 +49427,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Limits how fast Portal downloads the game, Java, mods and packs. Portal&apos;s own updates aren&apos;t limited. A change applies from the next file.</source>
-        <translation>Portal이 게임, Java, 모드, 팩을 다운로드하는 속도를 제한해요. Portal 자체 업데이트는 제한하지 않아요. 변경은 다음 파일부터 적용돼요.</translation>
+        <translation>Portal이 게임, Java, 모드, 팩을 다운로드하는 속도를 제한해요. Portal 자체 업데이트는 제한하지 않아요. 바꾸면 다음 파일부터 적용돼요.</translation>
     </message>
     <message>
         <source>When to limit downloads</source>
@@ -49524,7 +49523,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>For a copy of that service you host yourself.</source>
-        <translation>직접 호스팅하는 해당 서비스의 사본용이에요.</translation>
+        <translation>이 서비스를 직접 호스팅할 때 써요.</translation>
     </message>
     <message>
         <source>That is not a web address. It starts with http:// or https://.</source>
@@ -49536,7 +49535,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal&apos;s own</source>
-        <translation>Portal 자체</translation>
+        <translation>Portal 기본 ID</translation>
     </message>
     <message>
         <source>That is not a web address. It starts with https:// and names a server.</source>
@@ -49556,7 +49555,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Where Minecraft&apos;s sounds, languages and other assets are downloaded from.</source>
-        <translation>Minecraft의 소리, 언어 및 기타 에셋을 다운로드하는 곳이에요.</translation>
+        <translation>Minecraft의 소리, 언어 같은 에셋을 다운로드하는 곳이에요.</translation>
     </message>
     <message>
         <source>Mojang&apos;s own</source>
@@ -49600,7 +49599,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sent along when Portal asks the Technic platform for a modpack.</source>
-        <translation>Portal이 Technic 플랫폼에 모드 팩을 요청할 때 함께 보내요.</translation>
+        <translation>Portal이 Technic 플랫폼에 모드팩을 요청할 때 함께 보내요.</translation>
     </message>
 </context>
 <context>
@@ -49687,7 +49686,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 on Minecraft %2 gets %3 with %4.</source>
-        <translation>Minecraft %2의 %1은(는) %3과(와) %4을(를) 사용해요.</translation>
+        <translation>%1(Minecraft %2)에서 쓰는 조합: %3, %4.</translation>
     </message>
     <message>
         <source>Keep a launch cache</source>
@@ -49707,7 +49706,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This PC has two graphics chips, and Windows sometimes starts Minecraft on the weaker one. Portal asks Windows for the faster one.</source>
-        <translation>이 PC에는 그래픽 칩이 두 개 있고, Windows가 가끔 Minecraft를 약한 쪽에서 시작해요. Portal이 Windows에 빠른 쪽을 요청해요.</translation>
+        <translation>이 PC에는 그래픽 칩이 두 개 있는데, Windows가 가끔 Minecraft를 느린 쪽에서 실행해요. Portal이 Windows에 빠른 쪽을 쓰라고 요청해요.</translation>
     </message>
     <message>
         <source>This PC has one graphics chip, so there is nothing to choose. The switch does nothing here.</source>
@@ -49719,7 +49718,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No game is ready yet. Play one and Portal keeps it ready for next time.</source>
-        <translation>아직 준비된 게임이 없어요. 게임을 플레이하면 Portal이 다음을 위해 준비해 둬요.</translation>
+        <translation>아직 준비된 게임이 없어요. 게임을 한 번 플레이하면 Portal이 다음 실행을 위해 준비해 둬요.</translation>
     </message>
     <message>
         <source>Using about %1 of memory.</source>
@@ -49739,7 +49738,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Runs the game on your processor&apos;s performance cores and gives it a higher priority in Windows. Other apps may slow down a little until you close the game.</source>
-        <translation>게임을 프로세서의 성능 코어에서 실행하고 Windows에서 더 높은 우선순위를 줘요. 게임을 닫을 때까지 다른 앱이 조금 느려질 수 있어요.</translation>
+        <translation>게임을 프로세서의 성능 코어에서 실행하고 Windows에서 더 높은 우선순위를 줘요. 게임을 종료할 때까지 다른 앱이 조금 느려질 수 있어요.</translation>
     </message>
     <message>
         <source>%1: the game gets the %2 performance cores, not the %3 efficiency cores.</source>
@@ -49759,7 +49758,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal starts %1 twice in a test world, once without the boost and once with it, and compares. It takes about three minutes, and the game window opens and closes by itself.</source>
-        <translation>Portal이 테스트 세계에서 %1을(를) 부스트 없이 한 번, 부스트와 함께 한 번, 모두 두 번 실행해 비교해요. 약 3분 걸리고, 게임 창이 저절로 열렸다 닫혀요.</translation>
+        <translation>Portal이 테스트 세계에서 %1을(를) 부스트를 끄고 한 번, 켜고 한 번 실행해 비교해요. 약 3분 걸리고, 게임 창이 저절로 열렸다 닫혀요.</translation>
     </message>
     <message>
         <source>Make an instance first, then Portal can measure what the boost does for it.</source>
@@ -49787,11 +49786,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Step 3 of 4: starting the game with the boost</source>
-        <translation>3/4단계: 부스트와 함께 게임 시작 중</translation>
+        <translation>3/4단계: 부스트를 켜고 게임 시작 중</translation>
     </message>
     <message>
         <source>Step 4 of 4: flying through the test world with the boost</source>
-        <translation>4/4단계: 부스트와 함께 테스트 세계 비행 중</translation>
+        <translation>4/4단계: 부스트를 켜고 테스트 세계 비행 중</translation>
     </message>
     <message>
         <source>Measured on this PC %1, with %2. Other packs and other PCs will give other numbers.</source>
@@ -49846,7 +49845,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nobody</source>
-        <translation>아무도 안 됨</translation>
+        <translation>허용 안 함</translation>
     </message>
     <message>
         <source>Friends</source>
@@ -49870,15 +49869,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sign in the browser showing %1?</source>
-        <translation>%1이(가) 표시된 브라우저를 로그인할까요?</translation>
+        <translation>%1 코드가 표시된 브라우저에서 로그인할까요?</translation>
     </message>
     <message>
         <source>That browser can then see and download what Portal keeps about you, and delete your account. Only go on if the code is on portallauncher.com, on a screen in front of you. Nobody from Portal will ever ask you to type a code.</source>
-        <translation>그러면 그 브라우저에서 Portal이 나에 대해 보관하는 내용을 보고 다운로드하고, 계정을 삭제할 수 있어요. 코드가 눈앞의 화면에 열린 portallauncher.com에 표시된 경우에만 계속하세요. Portal은 절대 코드를 입력해 달라고 요청하지 않아요.</translation>
+        <translation>그러면 그 브라우저에서 Portal이 나에 대해 보관하는 내용을 보고 다운로드하고, 계정을 삭제할 수 있어요. 눈앞의 화면에 띄운 portallauncher.com에 코드가 보일 때만 계속하세요. Portal 팀이 코드를 입력해 달라고 하는 일은 절대 없어요.</translation>
     </message>
     <message>
         <source>Sign that browser in</source>
-        <translation>그 브라우저 로그인</translation>
+        <translation>그 브라우저에서 로그인</translation>
     </message>
     <message>
         <source>Account</source>
@@ -49898,7 +49897,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal could not be reached.</source>
-        <translation>Portal에 연결할 수 없었어요.</translation>
+        <translation>Portal에 연결하지 못했어요.</translation>
     </message>
     <message>
         <source>Signed in as %1.</source>
@@ -49934,7 +49933,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your sign-ins are encrypted by Windows. Only your own Windows user on this PC can open them.</source>
-        <translation>로그인 정보는 Windows가 암호화해요. 이 PC의 내 Windows 사용자만 열 수 있어요.</translation>
+        <translation>로그인 정보는 Windows가 암호화해요. 이 PC의 내 Windows 계정으로만 열 수 있어요.</translation>
     </message>
     <message>
         <source>Your sign-ins are saved in Portal&apos;s folder on this PC. Windows hasn&apos;t encrypted all of them yet. Portal tries again automatically.</source>
@@ -49958,7 +49957,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Signed in on this PC as %1. Connect it to Portal, and Modrinth friends who connect theirs become your friends here.</source>
-        <translation>이 PC에서 %1(으)로 로그인됨. Portal에 연결하면, 마찬가지로 연결한 Modrinth 친구가 여기서도 친구가 돼요.</translation>
+        <translation>이 PC에서 %1(으)로 로그인됨. Portal에 연결하면, 똑같이 계정을 연결한 Modrinth 친구와 여기서도 친구가 돼요.</translation>
     </message>
     <message>
         <source>Signed in on this PC as %1. You can connect it when Portal is online again.</source>
@@ -49974,7 +49973,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Optional. You need it to share packs, which are stored on Modrinth. Connecting also checks your Modrinth friends once and adds the ones who connected theirs too.</source>
-        <translation>선택 사항이에요. 팩을 공유하려면 필요해요. 공유 팩은 Modrinth에 저장돼요. 연결하면 Modrinth 친구도 한 번 확인해서, 마찬가지로 연결한 친구를 추가해요.</translation>
+        <translation>선택 사항이에요. 팩을 공유하려면 필요해요. 공유 팩은 Modrinth에 저장돼요. 연결할 때 Modrinth 친구도 한 번 확인해서, 똑같이 계정을 연결한 친구를 추가해요.</translation>
     </message>
     <message>
         <source>Sign in to see friends, join their packs and share your own. Your friends can use any launcher that supports Modrinth.</source>
@@ -49986,7 +49985,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A name without a sign-in, for playing alone, on a LAN, or on a test server that doesn&apos;t check accounts. It can&apos;t join normal servers.</source>
-        <translation>로그인 없이 쓰는 이름이에요. 혼자 플레이하거나, LAN에서, 또는 계정을 확인하지 않는 테스트 서버에서 쓰세요. 일반 서버에는 참가할 수 없어요.</translation>
+        <translation>로그인 없이 쓰는 이름이에요. 혼자 플레이할 때, LAN에서, 또는 계정을 확인하지 않는 테스트 서버에서 쓸 수 있어요. 일반 서버에는 참가할 수 없어요.</translation>
     </message>
     <message>
         <source>Friends can find you by your Minecraft name, and your settings and saved instances are available on your other PCs. Portal stores your name, your ID and, unless you turn them off below, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. When this is off, nothing about you is sent and friends see you as offline.</source>
@@ -50090,7 +50089,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Set default</source>
-        <translation>기본으로 설정</translation>
+        <translation>기본 계정으로 설정</translation>
     </message>
     <message>
         <source>Sign out</source>
@@ -50102,7 +50101,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>More for %1</source>
-        <translation>%1 더 보기</translation>
+        <translation>%1의 다른 작업</translation>
     </message>
     <message>
         <source>Check sign-in now</source>
@@ -50214,7 +50213,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your sign-ins are kept in a file that only your own user on this computer can read.</source>
-        <translation>로그인 정보는 이 컴퓨터의 내 사용자만 읽을 수 있는 파일에 보관돼요.</translation>
+        <translation>로그인 정보는 이 컴퓨터의 내 사용자 계정만 읽을 수 있는 파일에 보관돼요.</translation>
     </message>
     <message>
         <source>sign out of modrinth; connect modrinth; modrinth friends</source>
@@ -50458,7 +50457,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>move my modpack to another computer; same instance on laptop; copy pack to new pc</source>
-        <translation>모드 팩을 다른 컴퓨터로 옮기기; 노트북에서 같은 인스턴스; 새 pc로 팩 복사</translation>
+        <translation>모드팩을 다른 컴퓨터로 옮기기; 노트북에서 같은 인스턴스; 새 pc로 팩 복사</translation>
     </message>
     <message>
         <source>Save an instance to your account and fetch it on another PC. Portal saves the list of what to download, not the files, so worlds and configs stay on this PC.</source>
@@ -50578,7 +50577,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What you did in the game, such as blocks mined and monsters killed.</source>
-        <translation>캔 블록이나 처치한 몬스터처럼 게임에서 한 일이에요.</translation>
+        <translation>채굴한 블록이나 처치한 몬스터처럼 게임에서 한 일이에요.</translation>
     </message>
     <message>
         <source>Comments</source>
@@ -50590,7 +50589,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Who your friends are, and how many you have.</source>
-        <translation>내 친구가 누구인지, 몇 명인지예요.</translation>
+        <translation>내 친구 목록과 친구 수예요.</translation>
     </message>
     <message>
         <source>Followers</source>
@@ -50684,7 +50683,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>If you choose Nobody, new requests are hidden and the people who send them aren&apos;t told. The requests show up if you change this back.</source>
-        <translation>&apos;아무도 안 됨&apos;을 고르면 새 요청이 숨겨지고, 보낸 사람에게는 알리지 않아요. 설정을 되돌리면 요청이 표시돼요.</translation>
+        <translation>&apos;허용 안 함&apos;을 고르면 새 요청이 숨겨지고, 보낸 사람에게는 알리지 않아요. 설정을 되돌리면 요청이 표시돼요.</translation>
     </message>
     <message>
         <source>Your friends see</source>
@@ -50720,7 +50719,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Unblock %1</source>
-        <translation>%1 차단 해제</translation>
+        <translation>%1 님 차단 해제</translation>
     </message>
     <message>
         <source>Your world</source>
@@ -50736,7 +50735,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On by default with a Portal account. Saves each session to your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. The hours and numbers on your profile come from this, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was saved.</source>
-        <translation>Portal 계정에서는 기본으로 켜져 있어요. 각 세션을 계정에 저장해요. 언제 얼마나 플레이했는지, 팩과 그 모드, 시작하는 데 걸린 시간, 접속한 공개 서버, 함께 플레이한 친구, 그리고 캔 블록이나 달성한 발전 과제 같은 Minecraft 자체 집계가 들어가요. 세계 이름, 시드, 좌표, 채팅은 절대 저장하지 않아요. 내 프로필의 시간과 숫자가 여기에서 나오고, Portal 관리자도 볼 수 있어요. 끄면 기록을 멈추고, &apos;제거&apos;를 누르면 저장된 기록을 삭제해요.</translation>
+        <translation>Portal 계정에서는 기본으로 켜져 있어요. 각 세션을 계정에 저장해요. 언제 얼마나 플레이했는지, 팩과 그 모드, 시작하는 데 걸린 시간, 접속한 공개 서버, 함께 플레이한 친구, 그리고 채굴한 블록이나 달성한 발전 과제 같은 Minecraft 자체 집계가 들어가요. 세계 이름, 시드, 좌표, 채팅은 절대 저장하지 않아요. 내 프로필의 시간과 숫자가 여기에서 나오고, Portal 관리자도 볼 수 있어요. 끄면 기록을 멈추고, &apos;제거&apos;를 누르면 저장된 기록을 삭제해요.</translation>
     </message>
     <message>
         <source>Sessions played offline are saved on this PC and sent later.</source>
@@ -50748,7 +50747,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>직접 끄기 전까지는 켜져 있어요. Portal 기능을 얼마나 자주 쓰는지, 탐색의 어디에서 설치했는지, 검색에서 아무것도 나오지 않은 횟수(무엇을 검색했는지는 절대 보내지 않아요), PC 종류(시스템, 메모리와 게임에 할당된 양, 프로세서 코어 수, 그래픽 제조사, 화면, Java, Portal 버전, 국가), 처음으로 인스턴스를 만들고 플레이를 누르고 게임에 들어간 시점, 게임을 시작할 때마다 어떻게 됐는지와 걸린 시간, 시작을 막은 원인, 프레임 속도, 모드 수, 플레이 통계를 기록하는 동안에는 어떤 팩이었는지, 실패한 설치, 업데이트, 가져오기, 로그인, 친구 게임 참가와 그 이유, 플레이 중에 PC나 Portal이 꺼졌는지, 서버 통계가 집계됐는지, 각 세션이 어떻게 끝났는지를 보내요. 게임이 튕기면 그 시각, 어떤 종류였는지, Minecraft 버전과 로더, 종료 코드, 원인이 된 모드, 고치기가 통했는지도 보내요. Portal 관리자가 볼 수 있어요. 파일, 로그, 채팅은 절대 보내지 않아요. 플레이 통계와는 별개예요. 끄면 더 이상 보내지 않고 이미 보낸 것도 삭제돼요.</translation>
+        <translation>직접 끄기 전까지는 켜져 있어요. Portal 기능을 얼마나 자주 쓰는지, 탐색의 어디에서 설치했는지, 검색에서 아무것도 나오지 않은 횟수(무엇을 검색했는지는 절대 보내지 않아요), PC 종류(시스템, 메모리와 게임에 할당된 양, 프로세서 코어 수, 그래픽 제조사, 화면, Java, Portal 버전, 국가), 처음으로 인스턴스를 만들고 플레이를 누르고 게임에 들어간 시점, 게임을 시작할 때마다 어떻게 됐는지와 걸린 시간, 시작을 막은 원인, 프레임 속도, 모드 수, 플레이 통계를 기록하는 동안에는 어떤 팩이었는지, 실패한 설치, 업데이트, 가져오기, 로그인, 친구 세계 참가와 그 이유, 플레이 중에 PC나 Portal이 꺼졌는지, 서버 통계가 집계됐는지, 각 세션이 어떻게 끝났는지를 보내요. 게임이 튕기면 그 시각, 어떤 종류였는지, Minecraft 버전과 로더, 종료 코드, 원인이 된 모드, 고치기가 통했는지도 보내요. Portal 관리자가 볼 수 있어요. 파일, 로그, 채팅은 절대 보내지 않아요. 플레이 통계와는 별개예요. 끄면 더 이상 보내지 않고 이미 보낸 것도 삭제돼요.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
@@ -50760,7 +50759,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Keep it off</source>
-        <translation>꺼진 상태로 두기</translation>
+        <translation>꺼 두기</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>
@@ -50772,11 +50771,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again. This PC has already stopped sending.</source>
-        <translation>아직 계정에 저장하지 못했어요. Portal이 다시 시도해요. 이 PC는 이미 보내기를 멈췄어요.</translation>
+        <translation>아직 계정에 저장하지 못했어요. Portal이 다시 시도해요. 이 PC에서는 이미 보내지 않고 있어요.</translation>
     </message>
     <message>
         <source>This will be saved to your account when you&apos;re connected. This PC has already stopped sending.</source>
-        <translation>연결되면 계정에 저장돼요. 이 PC는 이미 보내기를 멈췄어요.</translation>
+        <translation>연결되면 계정에 저장돼요. 이 PC에서는 이미 보내지 않고 있어요.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so no names are sent.</source>
@@ -50796,7 +50795,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game. A world with a friend in it no longer pauses when you open the menu.</source>
-        <translation>참가한 친구는 이 PC에 직접 연결되므로, 서로의 인터넷 주소를 볼 수 있어요. Minecraft는 여전히 친구가 게임을 소유했는지 확인해요. 친구가 들어와 있는 세계는 메뉴를 열어도 더 이상 일시 정지되지 않아요.</translation>
+        <translation>참가한 친구는 이 PC에 직접 연결되므로, 서로의 IP 주소를 볼 수 있어요. Minecraft는 여전히 친구가 게임을 소유했는지 확인해요. 친구가 들어와 있는 세계는 메뉴를 열어도 더 이상 일시 정지되지 않아요.</translation>
     </message>
     <message>
         <source>Keep my play statistics</source>
@@ -50824,7 +50823,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>What Portal has right now</source>
-        <translation>지금 Portal에 있는 정보</translation>
+        <translation>지금 Portal에 저장된 정보</translation>
     </message>
     <message>
         <source>what does portal know about me; what data is stored; my data; gdpr</source>
@@ -50896,11 +50895,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Only you see your hours, blocks mined and other numbers. Friends can&apos;t compare with you.</source>
-        <translation>플레이 시간, 캔 블록 같은 수치는 나만 볼 수 있어요. 친구는 나와 비교할 수 없어요.</translation>
+        <translation>플레이 시간, 채굴한 블록 같은 수치는 나만 볼 수 있어요. 친구는 나와 비교할 수 없어요.</translation>
     </message>
     <message>
         <source>Your hours, blocks mined and other numbers. Friends can compare theirs with yours.</source>
-        <translation>플레이 시간, 캔 블록 같은 수치예요. 친구가 자기 기록과 비교할 수 있어요.</translation>
+        <translation>플레이 시간, 채굴한 블록 같은 수치예요. 친구가 자기 기록과 비교할 수 있어요.</translation>
     </message>
     <message>
         <source>your statistics</source>
@@ -50963,7 +50962,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Discord does not know this application ID. Check the number below.</source>
-        <translation>Discord가 이 애플리케이션 ID를 모르고 있어요. 아래 숫자를 확인하세요.</translation>
+        <translation>Discord에 없는 애플리케이션 ID예요. 아래 숫자를 확인하세요.</translation>
     </message>
     <message>
         <source>Connected to Discord.</source>
@@ -50971,7 +50970,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>How it looks</source>
-        <translation>표시 모습</translation>
+        <translation>표시 방식</translation>
     </message>
     <message>
         <source>Playing</source>
@@ -51035,7 +51034,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Picture of the modpack</source>
-        <translation>모드 팩 그림</translation>
+        <translation>모드팩 이미지</translation>
     </message>
     <message>
         <source>The square logo it has on Modrinth or CurseForge. Other instances show Portal&apos;s logo.</source>
@@ -51043,7 +51042,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The square logo it has on Modrinth or CurseForge. Other instances go without a picture.</source>
-        <translation>Modrinth나 CurseForge에 있는 정사각형 로고예요. 다른 인스턴스는 그림 없이 표시돼요.</translation>
+        <translation>Modrinth나 CurseForge에 있는 정사각형 로고예요. 다른 인스턴스는 이미지 없이 표시돼요.</translation>
     </message>
     <message>
         <source>Version of Minecraft</source>
@@ -51063,7 +51062,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Button to the modpack&apos;s page</source>
-        <translation>모드 팩 페이지로 가는 버튼</translation>
+        <translation>모드팩 페이지로 가는 버튼</translation>
     </message>
     <message>
         <source>Friends can open the pack on Modrinth or CurseForge. Only for instances made from a pack there.</source>
@@ -51095,7 +51094,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This applies once you have friends: on Portal with your Minecraft account, or on Modrinth.</source>
-        <translation>친구가 생기면 적용돼요: Minecraft 계정으로 쓰는 Portal에서든, Modrinth에서든요.</translation>
+        <translation>Portal(Minecraft 계정 사용)이나 Modrinth에 친구가 생기면 적용돼요.</translation>
     </message>
     <message>
         <source>What I am playing</source>
@@ -51111,7 +51110,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Only for a friend you let into your world: their Portal compares its mods with theirs and can get the missing ones. It sees each mod&apos;s file name and version. Off, they have to find out what is missing themselves.</source>
-        <translation>내 세계에 들여보낸 친구에게만 알려요. 친구의 Portal이 서로의 모드를 비교해서 없는 모드를 받을 수 있어요. 각 모드의 파일 이름과 버전이 보여요. 끄면 친구가 무엇이 없는지 직접 알아내야 해요.</translation>
+        <translation>내 세계에 들여보낸 친구에게만 알려요. 친구의 Portal이 서로의 모드를 비교해서 없는 모드를 받을 수 있어요. 각 모드의 파일 이름과 버전이 보여요. 끄면 어떤 모드가 없는지 친구가 직접 알아내야 해요.</translation>
     </message>
     <message>
         <source>Sharing packs</source>
@@ -51123,7 +51122,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal compresses the textures and sounds in a copy of each resource pack, so friends download less. Your own files stay exactly as they are.</source>
-        <translation>Portal이 각 리소스 팩의 사본에서 텍스처와 소리를 압축해서, 친구가 덜 다운로드하게 해요. 내 파일은 그대로 남아요.</translation>
+        <translation>Portal이 각 리소스 팩의 사본에서 텍스처와 소리를 압축해서, 친구가 다운로드할 용량이 줄어요. 내 파일은 그대로 남아요.</translation>
     </message>
     <message>
         <source>What leaves this PC</source>
@@ -51171,7 +51170,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Just Minecraft only shows that you&apos;re playing Minecraft, without the instance&apos;s name, picture or link, or your own text.</source>
-        <translation>&apos;Minecraft만&apos;을 고르면 Minecraft를 플레이 중이라는 것만 보여요. 인스턴스의 이름, 그림, 링크와 직접 쓴 문구는 표시되지 않아요.</translation>
+        <translation>&apos;Minecraft만&apos;을 고르면 Minecraft를 플레이 중이라는 것만 보여요. 인스턴스의 이름, 이미지, 링크와 직접 쓴 문구는 표시되지 않아요.</translation>
     </message>
     <message>
         <source>What&apos;s turned on below</source>
@@ -51187,7 +51186,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The picture and the button still show which modpack it is.</source>
-        <translation>그림과 버튼에는 여전히 어떤 모드 팩인지 표시돼요.</translation>
+        <translation>이미지와 버튼에는 여전히 어떤 모드팩인지 표시돼요.</translation>
     </message>
     <message>
         <source>Not shown if the instance&apos;s name already includes it.</source>
@@ -51199,7 +51198,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Counts up while you play.</source>
-        <translation>플레이하는 동안 시간이 올라가요.</translation>
+        <translation>플레이하는 동안 시간이 계속 늘어나요.</translation>
     </message>
     <message>
         <source>Your hours in this instance before this session. Shown once there&apos;s at least one.</source>
@@ -51215,7 +51214,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Custom first line</source>
-        <translation>직접 쓴 첫째 줄</translation>
+        <translation>첫째 줄 직접 쓰기</translation>
     </message>
     <message>
         <source>Leave it empty to use Portal&apos;s text. You can use {name}, {version}, {loader} and {playtime}.</source>
@@ -51223,7 +51222,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Custom second line</source>
-        <translation>직접 쓴 둘째 줄</translation>
+        <translation>둘째 줄 직접 쓰기</translation>
     </message>
     <message>
         <source>Works the same way. Anything turned off above isn&apos;t shown here either.</source>
@@ -51231,11 +51230,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong.</source>
-        <translation>Portal 개선에 참여 중이라서, 사용하는 Portal 기능, PC 종류와 프로세서, 그래픽 카드 이름, 게임이 어떻게 돌아가는지와 무엇이 잘못됐는지도 보내요.</translation>
+        <translation>Portal 개선에 참여 중이라서, 사용하는 Portal 기능, PC 종류와 프로세서, 그래픽 카드 이름, 게임이 잘 돌아가는지, 무엇이 잘못됐는지도 보내요.</translation>
     </message>
     <message>
         <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have, how your games run and what goes wrong.</source>
-        <translation>Portal 개선에 참여 중이라서, 사용하는 Portal 기능, PC 종류, 게임이 어떻게 돌아가는지와 무엇이 잘못됐는지도 보내요.</translation>
+        <translation>Portal 개선에 참여 중이라서, 사용하는 Portal 기능, PC 종류, 게임이 잘 돌아가는지, 무엇이 잘못됐는지도 보내요.</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in Settings, under Account.</source>
@@ -51258,7 +51257,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Navigation</source>
-        <translation>탐색 이동</translation>
+        <translation>페이지 이동</translation>
     </message>
     <message>
         <source>Search or jump to anything</source>
@@ -51573,7 +51572,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>that drive doesn&apos;t support shared files (FAT, exFAT and network drives don&apos;t)</source>
-        <translation>그 드라이브는 공유 파일을 지원하지 않아요(FAT, exFAT, 네트워크 드라이브는 지원하지 않음)</translation>
+        <translation>그 드라이브에서는 파일을 공유할 수 없어요(FAT, exFAT, 네트워크 드라이브는 지원하지 않음)</translation>
     </message>
     <message>
         <source>Portal checks your library shortly after it starts, and again when files are added to an instance.</source>
@@ -51601,11 +51600,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Paused while a game is running. It continues when the game closes.</source>
-        <translation>게임이 실행되는 동안 일시 정지돼요. 게임을 닫으면 이어져요.</translation>
+        <translation>게임이 실행 중이라 일시 정지했어요. 게임을 종료하면 이어서 진행해요.</translation>
     </message>
     <message>
         <source>%1 running. Files are shared after the game closes.</source>
-        <translation>%1 실행 중이에요. 게임을 닫으면 파일을 공유해요.</translation>
+        <translation>%1 실행 중이에요. 게임을 종료하면 파일을 공유해요.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln instances are</source>
@@ -51749,11 +51748,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>the files could not be shared there</source>
-        <translation>그곳에서는 파일을 공유할 수 없었어요</translation>
+        <translation>그곳에서는 파일을 공유하지 못했어요</translation>
     </message>
     <message>
         <source>One copy of each mod</source>
-        <translation>모드마다 사본 하나</translation>
+        <translation>같은 모드는 한 번만 저장</translation>
     </message>
     <message>
         <source>Every mod, resource pack and shader pack is stored once on disk, however many instances use it. A change in one instance never affects another.</source>
@@ -51769,7 +51768,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 stored once</source>
-        <translation>%1 한 번만 저장됨</translation>
+        <translation>%1, 한 번만 저장됨</translation>
     </message>
     <message>
         <source>No two instances use the same file yet. When they do, it is stored once.</source>
@@ -51825,11 +51824,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Downloaded packs and pictures</source>
-        <translation>다운로드한 팩과 그림</translation>
+        <translation>다운로드한 팩과 이미지</translation>
     </message>
     <message>
         <source>Downloaded modpack files, pictures and pages from browsing, and maps of your worlds. They&apos;re downloaded or drawn again when needed. A big world&apos;s map takes a few minutes.</source>
-        <translation>다운로드한 모드 팩 파일, 둘러볼 때 받은 그림과 페이지, 세계의 지도예요. 필요할 때 다시 다운로드하거나 그려요. 큰 세계의 지도는 몇 분 걸려요.</translation>
+        <translation>다운로드한 모드팩 파일, 둘러볼 때 받은 이미지와 페이지, 세계의 지도예요. 필요할 때 다시 다운로드하거나 그려요. 큰 세계의 지도는 몇 분 걸려요.</translation>
     </message>
     <message>
         <source>Version lists</source>
@@ -51861,7 +51860,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Counting the backups.</source>
-        <translation>백업을 세는 중이에요.</translation>
+        <translation>백업 수를 집계하는 중이에요.</translation>
     </message>
     <message>
         <source>%1 on disk right now, using %2.</source>
@@ -52010,7 +52009,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Instance to start from</source>
-        <translation>시작할 인스턴스</translation>
+        <translation>기준이 될 인스턴스</translation>
     </message>
     <message>
         <source>Turn on sync</source>
@@ -52022,7 +52021,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal only copies the kinds of settings switched on here. World saves, mods and anything else are never touched.</source>
-        <translation>Portal은 여기서 켠 종류의 설정만 복사해요. 세계 저장, 모드, 그 밖의 것은 절대 건드리지 않아요.</translation>
+        <translation>Portal은 여기서 켠 종류의 설정만 복사해요. 세계나 모드 같은 다른 것은 절대 건드리지 않아요.</translation>
     </message>
     <message>
         <source>Where it applies</source>
@@ -52078,15 +52077,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Always copy from</source>
-        <translation>항상 복사할 인스턴스</translation>
+        <translation>항상 복사해 올 인스턴스</translation>
     </message>
     <message>
         <source>Instance to always copy from</source>
-        <translation>항상 복사할 인스턴스</translation>
+        <translation>항상 복사해 올 인스턴스</translation>
     </message>
     <message>
         <source>When you close the game, Portal copies what you changed to the other instances. Turn this off to sync only when you press Sync now.</source>
-        <translation>게임을 닫으면 Portal이 바뀐 내용을 다른 인스턴스에 복사해요. 끄면 &apos;지금 동기화&apos;를 누를 때만 동기화해요.</translation>
+        <translation>게임을 종료하면 Portal이 바뀐 내용을 다른 인스턴스에 복사해요. 끄면 &apos;지금 동기화&apos;를 누를 때만 동기화해요.</translation>
     </message>
     <message>
         <source>History</source>
@@ -52170,7 +52169,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pick the instance whose settings you like. Portal copies the kinds of settings you choose to your other instances, and copies them again whenever you change something in the game.</source>
-        <translation>설정이 마음에 드는 인스턴스를 고르세요. Portal이 고른 종류의 설정을 다른 인스턴스에 복사하고, 게임에서 무언가 바꿀 때마다 다시 복사해요.</translation>
+        <translation>설정이 마음에 드는 인스턴스를 고르세요. 선택한 종류의 설정을 Portal이 다른 인스턴스에 복사하고, 게임에서 무언가 바꿀 때마다 다시 복사해요.</translation>
     </message>
     <message>
         <source>Sync automatically</source>
@@ -52191,11 +52190,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Best match</source>
-        <translation>가장 알맞은 결과</translation>
+        <translation>가장 일치하는 결과</translation>
     </message>
     <message>
         <source>Best</source>
-        <translation>최적</translation>
+        <translation>1순위</translation>
     </message>
     <message numerus="yes">
         <source>%Ln settings changed from their defaults</source>
@@ -52682,7 +52681,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Copied from</source>
-        <translation>복사한 곳</translation>
+        <translation>복사해 온 곳</translation>
     </message>
     <message>
         <source>Changed</source>
@@ -52811,15 +52810,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Dark</source>
-        <translation>어둡게</translation>
+        <translation>다크</translation>
     </message>
     <message>
         <source>My look</source>
-        <translation>내 모양</translation>
+        <translation>내 테마</translation>
     </message>
     <message>
         <source>Save this look</source>
-        <translation>이 모습 저장</translation>
+        <translation>이 테마 저장</translation>
     </message>
     <message>
         <source>By %1</source>
@@ -52863,7 +52862,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Optional</source>
-        <translation>선택</translation>
+        <translation>선택 사항</translation>
     </message>
     <message>
         <source>Include the interface size (%1%)</source>
@@ -52977,7 +52976,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Dark</source>
-        <translation>어둡게</translation>
+        <translation>다크</translation>
     </message>
     <message>
         <source>Light</source>
@@ -53105,7 +53104,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 Quick Setup</source>
-        <translation>%1 빠른 설치</translation>
+        <translation>%1 빠른 설정</translation>
     </message>
 </context>
 <context>
@@ -53151,7 +53150,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Confirm Update</source>
-        <translation>업데이트 확인</translation>
+        <translation>업데이트할까요?</translation>
     </message>
     <message>
         <source>Updating shader packs while the game is running may pack duplication and game crashes.
@@ -53163,19 +53162,19 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>&apos;%1&apos;은(는) 최신 상태예요 :)</translation>
+        <translation>&apos;%1&apos;은(는) 최신 상태예요.</translation>
     </message>
     <message>
         <source>All shader packs are up-to-date! :)</source>
-        <translation>모든 셰이더 팩이 최신 상태예요 :)</translation>
+        <translation>모든 셰이더 팩이 최신 상태예요.</translation>
     </message>
     <message>
         <source>All selected shader packs are up-to-date! :)</source>
-        <translation>선택한 셰이더 팩이 모두 최신 상태예요 :)</translation>
+        <translation>선택한 셰이더 팩이 모두 최신 상태예요.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>업데이트 검사기</translation>
+        <translation>업데이트 확인</translation>
     </message>
     <message>
         <source>Confirm Removal</source>
@@ -53354,7 +53353,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Expires after</source>
-        <translation>만료 기간</translation>
+        <translation>유효 기간</translation>
     </message>
     <message>
         <source>1 day</source>
@@ -53444,7 +53443,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No link yet. Choose how long it should last to create one.</source>
-        <translation>아직 링크가 없어요. 사용 기간을 고르면 링크가 만들어져요.</translation>
+        <translation>아직 링크가 없어요. 유효 기간을 고르면 링크가 만들어져요.</translation>
     </message>
     <message>
         <source>This is a new link. Your old link works until it expires.</source>
@@ -53470,7 +53469,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No friends match &quot;%1&quot;</source>
-        <translation>&quot;%1&quot;와(과) 일치하는 친구가 없어요</translation>
+        <translation>&quot;%1&quot;과(와) 일치하는 친구가 없어요</translation>
     </message>
     <message numerus="yes">
         <source>Send %Ln invites</source>
@@ -53507,7 +53506,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing to report</source>
-        <translation>보고할 내용 없음</translation>
+        <translation>특이 사항 없음</translation>
     </message>
     <message>
         <source>No crash</source>
@@ -53573,7 +53572,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Version %1 is out</source>
-        <translation>버전 %1 출시</translation>
+        <translation>버전 %1 배포 완료</translation>
     </message>
     <message>
         <source>Nothing has changed since version %1, pushed %2. Change the mods in this instance, then come back here to send them out.</source>
@@ -53593,7 +53592,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Crash summaries only come from members who turned them on in their update window.</source>
-        <translation>크래시 요약은 업데이트 창에서 이 기능을 켠 멤버에게서만 와요.</translation>
+        <translation>크래시 요약은 업데이트 창에서 공유를 켠 멤버에게서만 받을 수 있어요.</translation>
     </message>
     <message>
         <source>you</source>
@@ -53653,7 +53652,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>More for %1</source>
-        <translation>%1 더 보기</translation>
+        <translation>%1의 다른 작업</translation>
     </message>
     <message>
         <source>Cancel invite</source>
@@ -53753,7 +53752,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This instance has changed since the last push. Portal has no list of what was in that push, so it can&apos;t show the changes. Pushing sends the instance as it is now.</source>
-        <translation>마지막 배포 뒤로 이 인스턴스가 바뀌었어요. 그 배포에 무엇이 있었는지 목록이 없어서 변경 사항을 보여 줄 수 없어요. 배포하면 인스턴스의 현재 상태를 보내요.</translation>
+        <translation>마지막 배포 뒤로 이 인스턴스가 바뀌었어요. 그때 무엇을 배포했는지 목록이 없어서 변경 사항을 보여 줄 수 없어요. 배포하면 인스턴스의 현재 상태를 보내요.</translation>
     </message>
     <message>
         <source>Nothing new to push</source>
@@ -53812,7 +53811,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing matches &quot;%1&quot;</source>
-        <translation>&quot;%1&quot;와(과) 일치하는 항목이 없어요</translation>
+        <translation>&quot;%1&quot;과(와) 일치하는 항목이 없어요</translation>
     </message>
     <message>
         <source>Everything is already shared</source>
@@ -53841,7 +53840,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is private now, but it wasn&apos;t when you last sent %2. Send your changes first to leave it out.</source>
-        <translation>%1은(는) 지금 비공개지만, 마지막으로 %2을(를) 보냈을 때는 아니었어요. 빼려면 먼저 변경 사항을 보내세요.</translation>
+        <translation>%1은(는) 지금 비공개지만, 마지막으로 %2을(를) 배포했을 때는 아니었어요. 팩에서 빼려면 먼저 변경 사항을 배포하세요.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -53864,7 +53863,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 of %2 mods come from Modrinth</source>
-        <translation>모드 %2개 중 %1개가 Modrinth에서 와요</translation>
+        <translation>모드 %2개 중 %1개가 Modrinth에 있어요</translation>
     </message>
     <message>
         <source>No mods in this instance</source>
@@ -53960,7 +53959,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Optional</source>
-        <translation>선택</translation>
+        <translation>선택 사항</translation>
     </message>
     <message>
         <source>Modrinth</source>
@@ -53972,7 +53971,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing matches &quot;%1&quot;</source>
-        <translation>&quot;%1&quot;와(과) 일치하는 항목이 없어요</translation>
+        <translation>&quot;%1&quot;과(와) 일치하는 항목이 없어요</translation>
     </message>
     <message>
         <source>Nothing here</source>
@@ -54041,7 +54040,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln mods are optional.</source>
         <translation>
-            <numerusform>모드 %Ln개는 선택 모드예요.</numerusform>
+            <numerusform>모드 %Ln개는 선택 사항이에요.</numerusform>
         </translation>
     </message>
 </context>
@@ -54185,7 +54184,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>An update is waiting</source>
-        <translation>업데이트가 기다리고 있어요</translation>
+        <translation>새 업데이트가 있어요</translation>
     </message>
     <message>
         <source>No longer shared with you</source>
@@ -54286,7 +54285,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %3 older.</source>
-        <translation>%1의 최신 저장본이 %2 님의 PC에만 있어요. 이 PC에 있는 것은 %3 더 오래됐어요.</translation>
+        <translation>%1의 최신 저장본이 %2 님의 PC에만 있어요. 이 PC에 있는 것은 그보다 %3만큼 이전 것이에요.</translation>
     </message>
     <message>
         <source>If you continue now, everyone continues from the save on this PC. Theirs isn&apos;t lost. It becomes a separate world.</source>
@@ -54306,7 +54305,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal can&apos;t check if someone else is playing it. If no one is, your progress syncs when Portal is back online. If someone is, yours becomes a separate world.</source>
-        <translation>다른 사람이 플레이 중인지 Portal이 확인할 수 없어요. 아무도 없다면 Portal이 다시 온라인이 될 때 진행 상황이 동기화돼요. 누군가 플레이 중이라면 내 것은 별도의 세계가 돼요.</translation>
+        <translation>다른 사람이 플레이 중인지 Portal이 확인할 수 없어요. 아무도 없다면 Portal이 다시 온라인이 될 때 진행 상황이 동기화돼요. 누군가 플레이 중이라면 내가 플레이한 내용은 별도의 세계가 돼요.</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -54338,7 +54337,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 goes back to how it was %2, for everyone. The newer saves stay on this PC for now, so you can undo this.</source>
-        <translation>모두의 %1이(가) %2 상태로 돌아가요. 그 뒤의 저장본은 당분간 이 PC에 남아 있어서 실행 취소할 수 있어요.</translation>
+        <translation>%1을(를) %2 상태로 되돌려요. 함께 쓰는 모두에게 적용돼요. 그 뒤의 저장본은 당분간 이 PC에 남아 있어서 실행 취소할 수 있어요.</translation>
     </message>
     <message>
         <source>Restore</source>
@@ -54356,7 +54355,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 goes back to where it was before someone continued without it, for everyone. What was played since is kept too, so you can undo this.</source>
-        <translation>모두의 %1이(가) 누군가 그 저장본 없이 계속하기 전의 상태로 돌아가요. 그 뒤에 플레이한 내용도 보관돼서 실행 취소할 수 있어요.</translation>
+        <translation>누군가 그 저장본 없이 계속하기 전의 상태로 %1을(를) 되돌려요. 함께 쓰는 모두에게 적용돼요. 그 뒤에 플레이한 내용도 보관돼서 실행 취소할 수 있어요.</translation>
     </message>
     <message>
         <source>It stays on your PC as your own world. Friends who can host keep their copy, and Portal can&apos;t delete it from their PCs.</source>
@@ -54388,7 +54387,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal checked this save and found:</source>
-        <translation>Portal이 이 저장본을 확인하고 찾은 것:</translation>
+        <translation>Portal이 이 저장본을 확인한 결과:</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -54452,11 +54451,11 @@ Are you sure?</source>
     <name>SharedWorldDialog</name>
     <message>
         <source>You get a copy of the world. It takes about %1 here.</source>
-        <translation>세계의 사본을 받아요. 여기서 약 %1을(를) 차지해요.</translation>
+        <translation>세계의 사본을 받아요. 이 PC에서 약 %1을(를) 차지해요.</translation>
     </message>
     <message>
         <source>You get a copy of the world. It takes about twice its size here.</source>
-        <translation>세계의 사본을 받아요. 여기서 세계 크기의 약 두 배를 차지해요.</translation>
+        <translation>세계의 사본을 받아요. 이 PC에서 세계 크기의 약 두 배를 차지해요.</translation>
     </message>
     <message>
         <source>%1 is now a shared world</source>
@@ -54472,7 +54471,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Share %1</source>
-        <translation>%1 공유하기</translation>
+        <translation>%1 공유</translation>
     </message>
     <message>
         <source>%1 wants to share %2 with you</source>
@@ -54626,7 +54625,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No thanks</source>
-        <translation>괜찮아요</translation>
+        <translation>거절</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -54653,11 +54652,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>It ran %1. It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
-        <translation>이 세계는 %1에서 실행됐어요. 그곳의 내 세계에 추가되고, 이미 있는 것은 바뀌지 않아요.</translation>
+        <translation>이 세계는 %1에서 실행됐어요. 고른 인스턴스에 내 세계로 추가되고, 이미 있는 것은 바뀌지 않아요.</translation>
     </message>
     <message>
         <source>It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
-        <translation>그곳의 내 세계에 추가되고, 이미 있는 것은 바뀌지 않아요.</translation>
+        <translation>고른 인스턴스에 내 세계로 추가되고, 이미 있는 것은 바뀌지 않아요.</translation>
     </message>
     <message>
         <source>It runs %1. The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
@@ -54665,7 +54664,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>It runs %1, and none of your instances has that version. Portal can make one for it.</source>
-        <translation>%1에서 돌아가는데, 그 버전의 인스턴스가 없어요. Portal이 하나 만들어 줄 수 있어요.</translation>
+        <translation>이 세계는 %1에서 실행되는데, 그 버전의 인스턴스가 없어요. Portal이 하나 만들어 줄 수 있어요.</translation>
     </message>
     <message>
         <source>The same pack</source>
@@ -54792,16 +54791,16 @@ Are you sure?</source>
     </message>
     <message>
         <source>That didn&apos;t work</source>
-        <translation>잘되지 않았어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>Delete %1 and the latest save of %2?</source>
-        <translation>%1 및 %2의 최신 저장본을 삭제할까요?</translation>
+        <translation>%1, 그리고 %2의 최신 저장본을 삭제할까요?</translation>
     </message>
     <message numerus="yes">
         <source>Delete %1 and the latest save of %Ln worlds?</source>
         <translation>
-            <numerusform>%1 및 세계 %Ln개의 최신 저장본을 삭제할까요?</numerusform>
+            <numerusform>%1, 그리고 세계 %Ln개의 최신 저장본을 삭제할까요?</numerusform>
         </translation>
     </message>
     <message>
@@ -54976,7 +54975,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Waiting for you in the browser.</source>
-        <translation>브라우저에서 기다리고 있어요.</translation>
+        <translation>브라우저에서 로그인을 마칠 때까지 기다리고 있어요.</translation>
     </message>
     <message>
         <source>Open the page again</source>
@@ -55016,7 +55015,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal&apos;s service knows your Minecraft name and ID and keeps your play statistics, which you and Portal&apos;s admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.</source>
-        <translation>Portal 서비스는 Minecraft 이름과 ID를 알고 플레이 통계를 보관해요. 통계는 나와 Portal 관리자가 볼 수 있고, 설정에서 언제든 끌 수 있어요. Microsoft 로그인 정보는 이 PC에만 남아요. 계정을 끄면 아무것도 보내지 않아요.</translation>
+        <translation>Portal 서비스에는 Minecraft 이름과 ID, 플레이 통계가 저장돼요. 통계는 나와 Portal 관리자가 볼 수 있고, 설정에서 언제든 끌 수 있어요. Microsoft 로그인 정보는 이 PC에만 남아요. 계정을 끄면 아무것도 보내지 않아요.</translation>
     </message>
     <message>
         <source>More accounts can be added later from the account button in the sidebar.</source>
@@ -55083,7 +55082,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That file could not be opened.</source>
-        <translation>그 파일을 열 수 없어요.</translation>
+        <translation>그 파일을 열지 못했어요.</translation>
     </message>
     <message>
         <source>That is not a PNG image. Skins are PNG files.</source>
@@ -55323,11 +55322,11 @@ Are you sure?</source>
     <name>SkinDocument</name>
     <message>
         <source>That file could not be read.</source>
-        <translation>그 파일을 읽을 수 없어요.</translation>
+        <translation>그 파일을 읽지 못했어요.</translation>
     </message>
     <message>
         <source>The skin could not be saved to %1.</source>
-        <translation>스킨을 %1에 저장할 수 없어요.</translation>
+        <translation>스킨을 %1에 저장하지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -55567,15 +55566,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>The history file was damaged and could not be read, so a new one was started. The old one is kept beside it as %1.</source>
-        <translation>기록 파일이 손상되어 읽을 수 없어서 새로 시작했어요. 예전 파일은 옆에 %1(이)라는 이름으로 남아 있어요.</translation>
+        <translation>기록 파일이 손상되어 읽지 못해서 새로 시작했어요. 예전 파일은 같은 폴더에 %1(이)라는 이름으로 남아 있어요.</translation>
     </message>
     <message>
         <source>Skins %1 has worn</source>
-        <translation>%1이(가) 착용한 스킨</translation>
+        <translation>%1 님이 착용한 스킨</translation>
     </message>
     <message>
         <source>This list stays on this PC. Portal adds a skin each time it sees %1 wearing one. The skins on your profile are a list of their own.</source>
-        <translation>이 목록은 이 PC에만 있어요. Portal은 %1 님이 입은 스킨을 볼 때마다 추가해요. 프로필에 있는 스킨은 별개의 목록이에요.</translation>
+        <translation>이 목록은 이 PC에만 있어요. Portal은 %1 님이 착용한 스킨을 볼 때마다 추가해요. 프로필에 있는 스킨은 별개의 목록이에요.</translation>
     </message>
     <message>
         <source>Look on this PC</source>
@@ -55639,7 +55638,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>From now on Portal adds each skin it sees %1 wearing. You can also add older ones from Portal&apos;s skins folder and other launchers on this PC.</source>
-        <translation>이제부터 %1이(가) 착용한 스킨을 볼 때마다 Portal이 추가해요. Portal의 스킨 폴더와 이 PC의 다른 런처에서 예전 스킨을 추가할 수도 있어요.</translation>
+        <translation>이제부터 %1 님이 착용한 스킨을 볼 때마다 Portal이 추가해요. Portal의 스킨 폴더와 이 PC의 다른 런처에서 예전 스킨을 추가할 수도 있어요.</translation>
     </message>
     <message>
         <source>Portal saves the skins your Microsoft account wears in a list on this PC.</source>
@@ -55654,7 +55653,7 @@ Are you sure?</source>
     <name>SkinList</name>
     <message>
         <source>It could not be read, so your saved skins have classic arms and no cape until you set them again.</source>
-        <translation>읽을 수 없어서, 저장한 스킨은 다시 설정할 때까지 클래식 팔에 망토 없음으로 표시돼요.</translation>
+        <translation>읽지 못해서, 저장한 스킨은 다시 설정할 때까지 클래식 팔에 망토 없음으로 표시돼요.</translation>
     </message>
     <message>
         <source>Path is empty.</source>
@@ -55678,7 +55677,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Unable to copy file</source>
-        <translation>파일을 복사할 수 없음</translation>
+        <translation>파일을 복사하지 못함</translation>
     </message>
 </context>
 <context>
@@ -55705,7 +55704,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Preview Elytra</source>
-        <translation>미리 보기 겉날개</translation>
+        <translation>겉날개 미리 보기</translation>
     </message>
     <message>
         <source>Open Folder</source>
@@ -55721,11 +55720,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Import user</source>
-        <translation>사용자 가져오기</translation>
+        <translation>사용자 이름으로 가져오기</translation>
     </message>
     <message>
         <source>Import File</source>
-        <translation>파일 가져오기</translation>
+        <translation>파일에서 가져오기</translation>
     </message>
     <message>
         <source>&amp;Delete Skin</source>
@@ -55823,7 +55822,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Invalid url</source>
-        <translation>잘못된 url</translation>
+        <translation>잘못된 URL</translation>
     </message>
     <message>
         <source>Download skin</source>
@@ -55839,7 +55838,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Unable to download the skin: &apos;%1&apos;.</source>
-        <translation>스킨을 다운로드할 수 없어요: &apos;%1&apos;.</translation>
+        <translation>스킨을 다운로드하지 못했어요: &apos;%1&apos;.</translation>
     </message>
     <message>
         <source>Download user skin</source>
@@ -55863,7 +55862,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>the skin is invalid</source>
-        <translation>스킨이 유효하지 않음</translation>
+        <translation>스킨이 올바르지 않음</translation>
     </message>
     <message>
         <source>Username not found</source>
@@ -55872,7 +55871,7 @@ Are you sure?</source>
     <message>
         <source>Unable to find the skin for &apos;%1&apos;
  because: %2.</source>
-        <translation>&apos;%1&apos;용 스킨을 찾을 수 없음
+        <translation>&apos;%1&apos;의 스킨을 찾지 못함
  이유: %2.</translation>
     </message>
 </context>
@@ -55931,11 +55930,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>3D preview of %1</source>
-        <translation>%1 3D 미리보기</translation>
+        <translation>%1 3D 미리 보기</translation>
     </message>
     <message>
         <source>3D preview</source>
-        <translation>3D 미리보기</translation>
+        <translation>3D 미리 보기</translation>
     </message>
     <message>
         <source>Arrow keys turn the model, plus and minus zoom, Home resets the view, F shows it on the full page.</source>
@@ -55955,7 +55954,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This skin&apos;s file could not be read</source>
-        <translation>이 스킨의 파일을 읽을 수 없어요</translation>
+        <translation>이 스킨의 파일을 읽지 못했어요</translation>
     </message>
     <message>
         <source>Take a photo</source>
@@ -56211,7 +56210,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 started playing</source>
-        <translation>%1이(가) 플레이를 시작했어요</translation>
+        <translation>%1 님이 플레이를 시작했어요</translation>
     </message>
     <message>
         <source>%1 is installed</source>
@@ -56418,7 +56417,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The worlds here could not be read</source>
-        <translation>이곳의 세계를 읽을 수 없어요</translation>
+        <translation>여기 있는 세계를 읽지 못했어요</translation>
     </message>
     <message>
         <source>Minecraft may have been saving them. They are read again when the game closes.</source>
@@ -56426,7 +56425,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
-        <translation>Minecraft는 세계마다 채굴, 건축, 전투 기록을 세요. 플레이하면 여기에 보여요.</translation>
+        <translation>Minecraft는 세계마다 채굴, 건축, 전투 기록을 집계해요. 플레이하면 여기에 보여요.</translation>
     </message>
     <message>
         <source>Time in game</source>
@@ -56486,7 +56485,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Each counted once, from %1 places</source>
-        <translation>%1곳에서, 각각 한 번씩 셈</translation>
+        <translation>%1곳 합산, 중복은 한 번만 셈</translation>
     </message>
     <message>
         <source>Since %1</source>
@@ -56594,7 +56593,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 of it from before %2</source>
-        <translation>그중 %2 이전 %1</translation>
+        <translation>그중 %1은(는) %2 이전 기록</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -56618,11 +56617,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Most this week</source>
-        <translation>이번 주 가장 많이 한 것</translation>
+        <translation>이번 주 가장 많이 플레이</translation>
     </message>
     <message>
         <source>Most of all</source>
-        <translation>가장 많이 한 것</translation>
+        <translation>가장 많이 플레이</translation>
     </message>
 </context>
 <context>
@@ -56663,7 +56662,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The game ran normally after each one</source>
-        <translation>매번 이후 정상 실행됨</translation>
+        <translation>튕긴 뒤에도 매번 정상 실행됨</translation>
     </message>
     <message>
         <source>The game ran normally after %1 of %2</source>
@@ -56818,7 +56817,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Best %1</source>
-        <translation>최고 %1</translation>
+        <translation>최장 %1</translation>
     </message>
     <message>
         <source>Longest session</source>
@@ -56826,7 +56825,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your best streak</source>
-        <translation>최고 연속 기록</translation>
+        <translation>내 최장 연속 기록</translation>
     </message>
     <message>
         <source>Overview</source>
@@ -56948,7 +56947,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Statistics could not be read</source>
-        <translation>통계를 읽을 수 없어요</translation>
+        <translation>통계를 읽지 못했어요</translation>
     </message>
     <message>
         <source>Nothing counted for your players yet</source>
@@ -56999,7 +56998,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>About the same as %1</source>
-        <translation>%1 대비 비슷함</translation>
+        <translation>%1 수준과 비슷함</translation>
     </message>
     <message>
         <source>%1 more than %2</source>
@@ -57314,7 +57313,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Dropped</source>
-        <translation>버림</translation>
+        <translation>떨어뜨림</translation>
     </message>
     <message>
         <source>Mobs killed</source>
@@ -57342,7 +57341,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Broken</source>
-        <translation>부서짐</translation>
+        <translation>망가뜨림</translation>
     </message>
     <message>
         <source>Flying</source>
@@ -57374,7 +57373,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>By minecart</source>
-        <translation>마인카트</translation>
+        <translation>광산 수레 타고</translation>
     </message>
     <message>
         <source>Climbing</source>
@@ -57382,7 +57381,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On a ghast</source>
-        <translation>가스트 타고</translation>
+        <translation>행복한 가스트 타고</translation>
     </message>
     <message>
         <source>On a nautilus</source>
@@ -57398,7 +57397,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Damage dealt</source>
-        <translation>가한 피해</translation>
+        <translation>입힌 피해</translation>
     </message>
     <message>
         <source>Damage taken</source>
@@ -57406,7 +57405,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nights slept</source>
-        <translation>잠든 밤</translation>
+        <translation>잠을 잔 횟수</translation>
     </message>
     <message>
         <source>Fish caught</source>
@@ -57414,7 +57413,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Animals bred</source>
-        <translation>번식시킨 동물</translation>
+        <translation>교배한 동물</translation>
     </message>
     <message>
         <source>Trades</source>
@@ -57426,7 +57425,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Chests opened</source>
-        <translation>상자를 연 횟수</translation>
+        <translation>상자를 열어본 횟수</translation>
     </message>
     <message>
         <source>Cake slices</source>
@@ -57471,7 +57470,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Spectator</source>
-        <translation>관전자</translation>
+        <translation>관전</translation>
     </message>
     <message>
         <source>Minecraft</source>
@@ -57483,7 +57482,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The End</source>
-        <translation>디 엔드</translation>
+        <translation>엔드</translation>
     </message>
     <message>
         <source>Husbandry</source>
@@ -57563,7 +57562,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal can&apos;t count in-game statistics on servers for this version. Worlds on this PC still count.</source>
-        <translation>이 버전에서는 Portal이 서버의 게임 내 통계를 셀 수 없어요. 이 PC의 세계는 계속 세요.</translation>
+        <translation>이 버전에서는 Portal이 서버의 게임 내 통계를 집계할 수 없어요. 이 PC의 세계는 계속 집계해요.</translation>
     </message>
     <message>
         <source>To count servers, use a Portal account with Keep my play statistics turned on.</source>
@@ -57632,7 +57631,7 @@ Are you sure?</source>
     <name>StoreCard</name>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Mod</source>
@@ -57667,7 +57666,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln modpacks</source>
         <translation>
-            <numerusform>모드 팩 %Ln개</numerusform>
+            <numerusform>모드팩 %Ln개</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -57724,7 +57723,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Following %1</source>
-        <translation>%1 팔로우 중</translation>
+        <translation>%1 님 팔로우 중</translation>
     </message>
     <message>
         <source>Follow %1</source>
@@ -57765,7 +57764,7 @@ Are you sure?</source>
     <name>StoreItem</name>
     <message>
         <source>Goes with %1</source>
-        <translation>%1와(과) 잘 어울려요</translation>
+        <translation>%1과(와) 잘 어울려요</translation>
     </message>
     <message>
         <source>Because you play %1</source>
@@ -57884,7 +57883,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance</source>
-        <translation>모드 팩은 별도의 인스턴스로 설치돼요</translation>
+        <translation>모드팩은 별도 인스턴스로 설치돼요</translation>
     </message>
     <message>
         <source>Make an instance</source>
@@ -57908,7 +57907,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>They become a list called %1</source>
-        <translation>%1 목록으로 만들어져요</translation>
+        <translation>%1(이)라는 목록으로 추가돼요</translation>
     </message>
     <message>
         <source>Take them out again</source>
@@ -57956,11 +57955,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal staff will check its name, text and cover. The person who made it isn&apos;t told who reported it.</source>
-        <translation>Portal 스태프가 이름, 글, 커버를 확인해요. 누가 신고했는지 만든 사람에게 알리지 않아요.</translation>
+        <translation>Portal 운영진이 이름, 글, 커버를 확인해요. 누가 신고했는지 만든 사람에게 알리지 않아요.</translation>
     </message>
     <message>
         <source>Thanks. Portal staff will check it</source>
-        <translation>고마워요. Portal 스태프가 확인할게요</translation>
+        <translation>고마워요. Portal 운영진이 확인할 거예요</translation>
     </message>
     <message>
         <source>You don&apos;t follow anyone yet</source>
@@ -57984,11 +57983,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>That did not work</source>
-        <translation>잘 되지 않았어요</translation>
+        <translation>처리하지 못했어요</translation>
     </message>
     <message>
         <source>Nothing published yet</source>
-        <translation>아직 출시한 것이 없어요</translation>
+        <translation>아직 게시한 항목이 없어요</translation>
     </message>
     <message>
         <source>This creator is no longer there</source>
@@ -58046,7 +58045,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sub Task Status...</source>
-        <translation>하위 작업 상태...</translation>
+        <translation>하위 작업 상태…</translation>
     </message>
     <message>
         <source>Status Details</source>
@@ -58057,7 +58056,7 @@ Are you sure?</source>
     <name>Sync::Display</name>
     <message>
         <source>FOV</source>
-        <translation>시야</translation>
+        <translation>시야 범위</translation>
     </message>
     <message>
         <source>Brightness</source>
@@ -58077,7 +58076,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>GUI scale</source>
-        <translation>GUI 크기</translation>
+        <translation>GUI 비율</translation>
     </message>
     <message>
         <source>Max framerate</source>
@@ -58105,7 +58104,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Smooth lighting</source>
-        <translation>부드러운 조명</translation>
+        <translation>부드러운 조명 효과</translation>
     </message>
     <message>
         <source>Clouds</source>
@@ -58133,7 +58132,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Attack indicator</source>
-        <translation>공격 표시기</translation>
+        <translation>공격 지표</translation>
     </message>
     <message>
         <source>Biome blend</source>
@@ -58153,7 +58152,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Raw input</source>
-        <translation>원시 입력</translation>
+        <translation>무보정 입력</translation>
     </message>
     <message>
         <source>Touchscreen mode</source>
@@ -58181,7 +58180,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Discrete scrolling</source>
-        <translation>불연속 스크롤</translation>
+        <translation>별도 스크롤</translation>
     </message>
     <message>
         <source>Directional audio</source>
@@ -58209,7 +58208,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Text background opacity</source>
-        <translation>텍스트 배경 불투명도</translation>
+        <translation>문자 배경 불투명도</translation>
     </message>
     <message>
         <source>FOV effects</source>
@@ -58221,15 +58220,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Damage tilt</source>
-        <translation>피해 기울기</translation>
+        <translation>피해 흔들림</translation>
     </message>
     <message>
         <source>Chat</source>
-        <translation>채팅</translation>
+        <translation>대화</translation>
     </message>
     <message>
         <source>Chat colors</source>
-        <translation>채팅 색상</translation>
+        <translation>대화 색</translation>
     </message>
     <message>
         <source>Web links</source>
@@ -58237,15 +58236,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Chat opacity</source>
-        <translation>채팅 불투명도</translation>
+        <translation>대화 문자 불투명도</translation>
     </message>
     <message>
         <source>Chat text size</source>
-        <translation>채팅 글자 크기</translation>
+        <translation>대화 문자 크기</translation>
     </message>
     <message>
         <source>Chat width</source>
-        <translation>채팅 너비</translation>
+        <translation>대화 폭</translation>
     </message>
     <message>
         <source>Command suggestions</source>
@@ -58285,7 +58284,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Master volume</source>
-        <translation>주 음량</translation>
+        <translation>전체 음량</translation>
     </message>
     <message>
         <source>Music volume</source>
@@ -58305,11 +58304,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Hostile creatures volume</source>
-        <translation>적대적 생물 음량</translation>
+        <translation>적대적 몹 음량</translation>
     </message>
     <message>
         <source>Friendly creatures volume</source>
-        <translation>우호적 생물 음량</translation>
+        <translation>친화적 몹 음량</translation>
     </message>
     <message>
         <source>Players volume</source>
@@ -58317,7 +58316,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Ambient volume</source>
-        <translation>환경 음량</translation>
+        <translation>분위기/환경 음량</translation>
     </message>
     <message>
         <source>Voice volume</source>
@@ -58325,7 +58324,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Interface volume</source>
-        <translation>인터페이스 음량</translation>
+        <translation>UI 음량</translation>
     </message>
     <message>
         <source>Cape</source>
@@ -58345,11 +58344,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Left pants layer</source>
-        <translation>왼쪽 바지</translation>
+        <translation>왼쪽 바지 다리</translation>
     </message>
     <message>
         <source>Right pants layer</source>
-        <translation>오른쪽 바지</translation>
+        <translation>오른쪽 바지 다리</translation>
     </message>
     <message>
         <source>Hat layer</source>
@@ -58361,7 +58360,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Use Item/Place Block</source>
-        <translation>아이템 사용/블록 설치</translation>
+        <translation>아이템 사용/블록 놓기</translation>
     </message>
     <message>
         <source>Walk Forwards</source>
@@ -58369,7 +58368,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Strafe Left</source>
-        <translation>왼쪽으로 이동</translation>
+        <translation>왼쪽으로 걷기</translation>
     </message>
     <message>
         <source>Walk Backwards</source>
@@ -58377,7 +58376,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Strafe Right</source>
-        <translation>오른쪽으로 이동</translation>
+        <translation>오른쪽으로 걷기</translation>
     </message>
     <message>
         <source>Jump</source>
@@ -58393,7 +58392,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Drop Selected Item</source>
-        <translation>선택한 아이템 버리기</translation>
+        <translation>선택한 아이템 떨어뜨리기</translation>
     </message>
     <message>
         <source>Open/Close Inventory</source>
@@ -58401,11 +58400,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Open Chat</source>
-        <translation>채팅 열기</translation>
+        <translation>대화 열기</translation>
     </message>
     <message>
         <source>List Players</source>
-        <translation>플레이어 목록</translation>
+        <translation>플레이어 목록 보기</translation>
     </message>
     <message>
         <source>Pick Block</source>
@@ -58417,7 +58416,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Social Interactions Screen</source>
-        <translation>소셜 상호 작용 화면</translation>
+        <translation>사회적 상호 작용 화면</translation>
     </message>
     <message>
         <source>Take Screenshot</source>
@@ -58437,19 +58436,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Spectator Outlines</source>
-        <translation>관전자 윤곽선</translation>
+        <translation>플레이어 강조 (관전)</translation>
     </message>
     <message>
         <source>Swap Item With Offhand</source>
-        <translation>보조 손과 아이템 교체</translation>
+        <translation>다른 손과 아이템 맞바꾸기</translation>
     </message>
     <message>
         <source>Save Hotbar Activator</source>
-        <translation>핫바 저장 활성화</translation>
+        <translation>단축 바 저장</translation>
     </message>
     <message>
         <source>Load Hotbar Activator</source>
-        <translation>핫바 불러오기 활성화</translation>
+        <translation>단축 바 불러오기</translation>
     </message>
     <message>
         <source>Advancements</source>
@@ -58673,7 +58672,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Fabulous</source>
-        <translation>매우 화려하게</translation>
+        <translation>기막히게</translation>
     </message>
     <message>
         <source>All</source>
@@ -58681,7 +58680,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Decreased</source>
-        <translation>감소</translation>
+        <translation>적게</translation>
     </message>
     <message>
         <source>Minimal</source>
@@ -58697,7 +58696,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Hotbar</source>
-        <translation>핫바</translation>
+        <translation>단축 바</translation>
     </message>
     <message>
         <source>System</source>
@@ -58824,7 +58823,7 @@ Are you sure?</source>
     <name>Sync::Service</name>
     <message>
         <source>It could not be read, so settings you kept out of the sync are not kept out anymore.</source>
-        <translation>읽을 수 없어서, 동기화에서 뺀 설정이 이제 빠지지 않아요.</translation>
+        <translation>읽지 못해서, 동기화에서 제외했던 설정도 이제 제외되지 않아요.</translation>
     </message>
 </context>
 <context>
@@ -58859,7 +58858,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal copies every file, compares the copy with the original, and only then starts using it. Nothing is removed from the old folder.</source>
-        <translation>Portal은 모든 파일을 복사하고 사본을 원본과 비교한 다음에야 사용을 시작해요. 예전 폴더에서는 아무것도 삭제되지 않아요.</translation>
+        <translation>Portal은 모든 파일을 복사해 원본과 비교한 다음에야 새 폴더를 쓰기 시작해요. 예전 폴더에서는 아무것도 삭제되지 않아요.</translation>
     </message>
     <message>
         <source>Portal uses the new folder from now on. The old copy is still there: remove it once you have seen that everything is in place.</source>
@@ -58923,7 +58922,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Counting files</source>
-        <translation>파일 수 세는 중</translation>
+        <translation>파일 수 집계 중</translation>
     </message>
     <message>
         <source>Copying, %1 of %2</source>
@@ -59009,24 +59008,24 @@ Are you sure?</source>
     <message>
         <source>Downloading modpack:
 %1</source>
-        <translation>모드 팩을 다운로드하는 중:
+        <translation>모드팩을 다운로드하는 중:
 %1</translation>
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>모드 팩 다운로드</translation>
+        <translation>모드팩 다운로드</translation>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>모드 팩을 압축 해제하는 중</translation>
+        <translation>모드팩 압축 푸는 중</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>모드 팩을 압축 해제하지 못함: %1</translation>
+        <translation>모드팩 압축을 풀지 못했어요: %1</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
-        <translation>%1에 대한 권한을 수정할 수 없음</translation>
+        <translation>%1의 권한을 수정하지 못했어요</translation>
     </message>
     <message>
         <source>Instance import has been aborted.</source>
@@ -59037,29 +59036,29 @@ Are you sure?</source>
     <name>Technic::SolderPackInstallTask</name>
     <message>
         <source>Resolving modpack files</source>
-        <translation>모드 팩 파일을 처리하는 중</translation>
+        <translation>모드팩 파일을 처리하는 중</translation>
     </message>
     <message>
         <source>Downloading modpack</source>
-        <translation>모드 팩을 다운로드하는 중</translation>
+        <translation>모드팩을 다운로드하는 중</translation>
     </message>
     <message>
         <source>Could not understand pack manifest:
 </source>
-        <translation>팩 매니페스트를 해석할 수 없음:
+        <translation>팩 매니페스트를 해석하지 못했어요:
 </translation>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>모드 팩을 압축 해제하는 중</translation>
+        <translation>모드팩 압축 푸는 중</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>모드 팩을 압축 해제하지 못함: %1</translation>
+        <translation>모드팩 압축을 풀지 못했어요: %1</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
-        <translation>%1에 대한 권한을 수정할 수 없음</translation>
+        <translation>%1의 권한을 수정하지 못했어요</translation>
     </message>
     <message>
         <source>Instance import has been aborted.</source>
@@ -59070,27 +59069,27 @@ Are you sure?</source>
     <name>Technic::TechnicPackProcessor</name>
     <message>
         <source>Unable to open &quot;bin/modpack.jar&quot; file: %1</source>
-        <translation>&quot;bin/modpack.jar&quot; 파일을 열 수 없어요: %1</translation>
+        <translation>&quot;bin/modpack.jar&quot; 파일을 열지 못했어요: %1</translation>
     </message>
     <message>
         <source>Unable to open &quot;fmlversion.properties&quot;: %1</source>
-        <translation>&quot;fmlversion.properties&quot;를 열 수 없어요: %1</translation>
+        <translation>&quot;fmlversion.properties&quot;를 열지 못했어요: %1</translation>
     </message>
     <message>
         <source>Unable to open &quot;version.json&quot;: %1</source>
-        <translation>&quot;version.json&quot;을 열 수 없음: %1</translation>
+        <translation>&quot;version.json&quot;을 열지 못함: %1</translation>
     </message>
     <message>
         <source>Could not find &quot;version.json&quot; inside &quot;bin/modpack.jar&quot;, but Minecraft version is unknown</source>
-        <translation>&quot;bin/modpack.jar&quot; 안에서 &quot;version.json&quot;을 찾지 못했고, Minecraft 버전도 알 수 없어요</translation>
+        <translation>&quot;bin/modpack.jar&quot; 안에서 &quot;version.json&quot;을 찾지 못했고, Minecraft 버전도 확인하지 못했어요</translation>
     </message>
     <message>
         <source>Unable to open &quot;forgeversion.properties&quot;: %1</source>
-        <translation>&quot;forgeversion.properties&quot;를 열 수 없음: %1</translation>
+        <translation>&quot;forgeversion.properties&quot;를 열지 못함: %1</translation>
     </message>
     <message>
         <source>Invalid &quot;forgeversion.properties&quot;!</source>
-        <translation>유효하지 않은 &quot;forgeversion.properties&quot;</translation>
+        <translation>올바르지 않은 &quot;forgeversion.properties&quot;</translation>
     </message>
     <message>
         <source>Could not understand &quot;version.json&quot;:
@@ -59109,11 +59108,11 @@ inheritsFrom 누락됨</translation>
     <name>TechnicPage</name>
     <message>
         <source>Search and filter...</source>
-        <translation>검색 및 필터...</translation>
+        <translation>검색 및 필터…</translation>
     </message>
     <message>
         <source>Version selected:</source>
-        <translation>선택된 버전:</translation>
+        <translation>선택한 버전:</translation>
     </message>
     <message>
         <source>Error</source>
@@ -59169,7 +59168,7 @@ inheritsFrom 누락됨</translation>
     </message>
     <message>
         <source>From you</source>
-        <translation>내 변경</translation>
+        <translation>내 변경 사항</translation>
     </message>
     <message>
         <source>From %1</source>
@@ -59204,7 +59203,7 @@ inheritsFrom 누락됨</translation>
     </message>
     <message>
         <source>Provider</source>
-        <translation>공급자</translation>
+        <translation>제공처</translation>
     </message>
     <message>
         <source>Size</source>
@@ -59224,7 +59223,7 @@ inheritsFrom 누락됨</translation>
     </message>
     <message>
         <source>The version of the texture pack.</source>
-        <translation>텍스처 팩 버전.</translation>
+        <translation>텍스처 팩의 버전이에요.</translation>
     </message>
     <message>
         <source>The date and time this texture pack was last changed (or added).</source>
@@ -59236,7 +59235,7 @@ inheritsFrom 누락됨</translation>
     </message>
     <message>
         <source>The size of the texture pack.</source>
-        <translation>텍스처 팩의 크기.</translation>
+        <translation>텍스처 팩의 크기예요.</translation>
     </message>
     <message>
         <source>The file name of the texture pack.</source>
@@ -59279,7 +59278,7 @@ inheritsFrom 누락됨</translation>
     </message>
     <message>
         <source>Confirm Update</source>
-        <translation>업데이트 확인</translation>
+        <translation>업데이트할까요?</translation>
     </message>
     <message>
         <source>Updating texture packs while the game is running may cause pack duplication and game crashes.
@@ -59291,19 +59290,19 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>&apos;%1&apos; is up-to-date! :)</source>
-        <translation>&apos;%1&apos;은(는) 최신 상태예요 :)</translation>
+        <translation>&apos;%1&apos;은(는) 최신 상태예요.</translation>
     </message>
     <message>
         <source>All texture packs are up-to-date! :)</source>
-        <translation>모든 텍스처 팩이 최신 상태예요 :)</translation>
+        <translation>모든 텍스처 팩이 최신 상태예요.</translation>
     </message>
     <message>
         <source>All selected texture packs are up-to-date! :)</source>
-        <translation>선택한 텍스처 팩이 모두 최신 상태예요 :)</translation>
+        <translation>선택한 텍스처 팩이 모두 최신 상태예요.</translation>
     </message>
     <message>
         <source>Update checker</source>
-        <translation>업데이트 검사기</translation>
+        <translation>업데이트 확인</translation>
     </message>
     <message>
         <source>Confirm Removal</source>
@@ -59382,7 +59381,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 wants to join your world</source>
-        <translation>%1이(가) 내 세계에 참가하고 싶어 해요</translation>
+        <translation>%1 님이 내 세계에 참가하고 싶어 해요</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -59394,7 +59393,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Asking %1</source>
-        <translation>%1에게 요청 중</translation>
+        <translation>%1 님에게 요청 중</translation>
     </message>
     <message>
         <source>Waiting for %1</source>
@@ -59402,7 +59401,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Connecting to %1</source>
-        <translation>%1에 연결하는 중</translation>
+        <translation>%1 님에게 연결하는 중</translation>
     </message>
     <message>
         <source>Matching mods with %1</source>
@@ -59410,7 +59409,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Ready to join %1</source>
-        <translation>%1에 참가할 준비가 됐어요</translation>
+        <translation>%1 님에게 참가할 준비가 됐어요</translation>
     </message>
     <message>
         <source>Starting %1</source>
@@ -59426,7 +59425,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not join %1</source>
-        <translation>%1에 참가할 수 없어요</translation>
+        <translation>%1 님에게 참가하지 못했어요</translation>
     </message>
     <message>
         <source>Looking for their world.</source>
@@ -59550,7 +59549,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Connecting your two PCs directly. Each of you can see the other&apos;s internet address.</source>
-        <translation>두 PC를 직접 연결하는 중이에요. 서로의 인터넷 주소를 볼 수 있어요.</translation>
+        <translation>두 PC를 직접 연결하는 중이에요. 서로의 IP 주소를 볼 수 있어요.</translation>
     </message>
     <message>
         <source>You need the same mods to join, so Portal checks them first. You have half an hour to join.</source>
@@ -59574,7 +59573,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Save for later</source>
-        <translation>나중을 위해 저장</translation>
+        <translation>나중에 보기</translation>
     </message>
     <message>
         <source>%1. Shared packs use Modrinth, so you need to sign in there to get it.</source>
@@ -59604,7 +59603,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nobody</source>
-        <translation>아무도 안 됨</translation>
+        <translation>허용 안 함</translation>
     </message>
     <message>
         <source>Ask me</source>
@@ -59636,7 +59635,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends who join connect directly to this PC, so you can see each other&apos;s internet address.</source>
-        <translation>참가하는 친구는 이 PC에 직접 연결되므로, 서로의 인터넷 주소를 볼 수 있어요.</translation>
+        <translation>참가하는 친구는 이 PC에 직접 연결되므로, 서로의 IP 주소를 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Friends can&apos;t join your worlds right now</source>
@@ -59788,15 +59787,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Completeness</source>
-        <translation>완료됨</translation>
+        <translation>완성도</translation>
     </message>
     <message>
         <source>The native language name.</source>
-        <translation>언어의 이름.</translation>
+        <translation>해당 언어로 쓴 언어 이름이에요.</translation>
     </message>
     <message>
         <source>Completeness is the percentage of fully translated strings, not counting automatically guessed ones.</source>
-        <translation>완성도는 자동으로 추측한 번역을 빼고, 완전히 번역된 문장의 비율이에요.</translation>
+        <translation>완전히 번역된 문장의 비율이에요. 자동으로 추측한 번역은 빼고 집계해요.</translation>
     </message>
 </context>
 <context>
@@ -59826,22 +59825,22 @@ Are you sure?</source>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The modpack you are installing includes mods which are not hosted on Modrinth or CurseForge:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;설치하려는 모드 팩에 Modrinth나 CurseForge에 올라와 있지 않은 모드가 있어요:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;설치하려는 모드팩에 Modrinth나 CurseForge에 올라와 있지 않은 모드가 있어요:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Malicious mods are often distributed through links sent on platforms such as Discord.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;We strongly recommend only importing modpacks from trusted sources.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;악성 모드는 Discord 같은 플랫폼에서 보낸 링크로 퍼지는 경우가 많아요.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;믿을 수 있는 곳의 모드 팩만 가져오는 것을 강력히 권장해요.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;악성 모드는 Discord 같은 플랫폼에서 보낸 링크로 퍼지는 경우가 많아요.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;믿을 수 있는 곳의 모드팩만 가져오는 것을 강력히 권장해요.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>I trust this modpack and wish to proceed regardless</source>
-        <translation>이 모드 팩을 믿고 그래도 계속하기</translation>
+        <translation>이 모드팩을 믿고 그래도 계속하기</translation>
     </message>
 </context>
 <context>
     <name>UpdateAvailableDialog</name>
     <message>
         <source>Update Available</source>
-        <translation>업데이트 사용 가능</translation>
+        <translation>업데이트가 있어요</translation>
     </message>
     <message>
         <source>A new version is available!</source>
@@ -59849,7 +59848,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Version %1 is now available - you have %2 . Would you like to download it now?</source>
-        <translation>버전 %1이(가) 나왔어요 - 지금은 %2을(를) 쓰고 있어요. 지금 다운로드할까요?</translation>
+        <translation>버전 %1이(가) 나왔어요(현재 버전: %2). 지금 다운로드할까요?</translation>
     </message>
     <message>
         <source>Release Notes:</source>
@@ -59861,7 +59860,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Remind Me Later</source>
-        <translation>나중에 하기</translation>
+        <translation>나중에 알림</translation>
     </message>
     <message>
         <source>Install Update</source>
@@ -59876,7 +59875,7 @@ Are you sure?</source>
     <name>Updates</name>
     <message>
         <source>The modpack sets this version. The next pack update puts its own back.</source>
-        <translation>모드 팩이 정한 버전이에요. 다음 팩 업데이트 때 팩의 버전으로 되돌아가요.</translation>
+        <translation>모드팩이 정한 버전이에요. 다음 팩 업데이트 때 팩의 버전으로 되돌아가요.</translation>
     </message>
     <message>
         <source>%1 needs the version you have now.</source>
@@ -59888,11 +59887,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>A beta: newer, and not yet called finished by its author.</source>
-        <translation>베타: 더 새롭지만, 제작자가 아직 완성되었다고 보지 않은 버전이에요.</translation>
+        <translation>베타: 더 새롭지만, 제작자가 아직 정식으로 내놓지 않은 버전이에요.</translation>
     </message>
     <message>
         <source>An alpha: an early build its author expects to have problems.</source>
-        <translation>알파: 제작자가 문제가 있을 거라고 예상하는 초기 빌드예요.</translation>
+        <translation>알파: 문제가 있을 수 있다고 제작자가 예상하는 초기 빌드예요.</translation>
     </message>
     <message>
         <source>Made for Minecraft %1, and this instance runs %2.</source>
@@ -59922,7 +59921,7 @@ Are you sure?</source>
     <name>VanillaCreationTask</name>
     <message>
         <source>Creating instance from version %1</source>
-        <translation>버전 %1(으)로부터 인스턴스 생성 중</translation>
+        <translation>버전 %1(으)로 인스턴스 만드는 중</translation>
     </message>
 </context>
 <context>
@@ -59944,8 +59943,8 @@ The instance may not start due to this.</source>
     <message>
         <source>This instance is not compatible with Java version %1.
 Please switch to one of the following Java versions for this instance:</source>
-        <translation>이 인스턴스는 Java 버전 %1와(과) 호환되지 않아요.
-이 인스턴스에서 다음 Java 버전 중 하나로 바꿔 주세요:</translation>
+        <translation>이 인스턴스는 Java 버전 %1과(와) 호환되지 않아요.
+이 인스턴스에서 다음 Java 버전 중 하나로 바꾸세요:</translation>
     </message>
     <message>
         <source>Java version %1</source>
@@ -59953,7 +59952,7 @@ Please switch to one of the following Java versions for this instance:</source>
     </message>
     <message>
         <source>Go to instance Java settings to change your Java version or disable the Java compatibility check if you know what you&apos;re doing.</source>
-        <translation>인스턴스의 Java 설정에서 Java 버전을 바꾸거나, 무엇을 하는지 잘 안다면 Java 호환성 확인을 끄세요.</translation>
+        <translation>인스턴스의 Java 설정에서 Java 버전을 바꾸세요. 어떤 영향이 있는지 잘 안다면 Java 호환성 확인을 꺼도 돼요.</translation>
     </message>
     <message>
         <source>Incompatible Java major version</source>
@@ -60055,7 +60054,7 @@ Please switch to one of the following Java versions for this instance:</source>
     </message>
     <message>
         <source>Replace Minecraft.jar</source>
-        <translation>Minecraft.jar 변경하기</translation>
+        <translation>Minecraft.jar 교체</translation>
     </message>
     <message>
         <source>Add Agents</source>
@@ -60153,7 +60152,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Couldn&apos;t remove file</source>
-        <translation>파일을 제거할 수 없음</translation>
+        <translation>파일을 제거하지 못함</translation>
     </message>
     <message>
         <source>Select jar mods</source>
@@ -60165,7 +60164,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Select jar</source>
-        <translation>JAR 모드 선택</translation>
+        <translation>JAR 파일 선택</translation>
     </message>
     <message>
         <source>Minecraft.jar replacement</source>
@@ -60181,7 +60180,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Failed to import components</source>
-        <translation>구성 요소를 불러오지 못함</translation>
+        <translation>구성 요소를 가져오지 못함</translation>
     </message>
     <message>
         <source>Some components could not be imported. Check logs for details</source>
@@ -60211,7 +60210,7 @@ Are you sure?</source>
         <source>Cannot download Minecraft or update instances unless you have at least one account added.
 Please add a Microsoft account.</source>
         <translation>계정을 하나 이상 추가해야 Minecraft를 다운로드하거나 인스턴스를 업데이트할 수 있어요.
-Microsoft 계정을 추가해 주세요.</translation>
+Microsoft 계정을 추가하세요.</translation>
     </message>
     <message>
         <source>Error updating instance</source>
@@ -60226,8 +60225,8 @@ Microsoft 계정을 추가해 주세요.</translation>
 This is permanent and will completely revert your customizations.
 
 Are you sure?</source>
-        <translation>&quot;%1&quot;을(를) 되돌리려고 해요.
-되돌릴 수 없고, 사용자 지정한 내용이 모두 원래대로 돌아가요.
+        <translation>&quot;%1&quot;을(를) 기본값으로 되돌리려고 해요.
+사용자 지정한 내용이 모두 사라지고, 복구할 수 없어요.
 
 계속할까요?</translation>
     </message>
@@ -60259,7 +60258,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Branch</source>
-        <translation>분류</translation>
+        <translation>브랜치</translation>
     </message>
     <message>
         <source>Type</source>
@@ -60279,11 +60278,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Major Version</source>
-        <translation>주요 버전</translation>
+        <translation>주 버전</translation>
     </message>
     <message>
         <source>Released</source>
-        <translation>릴리스 시기</translation>
+        <translation>출시일</translation>
     </message>
     <message>
         <source>The name of the version.</source>
@@ -60295,7 +60294,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The version&apos;s branch</source>
-        <translation>버전 분류</translation>
+        <translation>버전 브랜치</translation>
     </message>
     <message>
         <source>The version&apos;s type</source>
@@ -60307,7 +60306,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Filesystem path to this version</source>
-        <translation>이 버전으로의 파일 시스템 경로</translation>
+        <translation>이 버전의 파일 경로</translation>
     </message>
     <message>
         <source>The alternative name of the Java version</source>
@@ -60315,7 +60314,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The Java major version</source>
-        <translation>Java 주요 버전</translation>
+        <translation>Java 주 버전</translation>
     </message>
     <message>
         <source>Release date of this version</source>
@@ -60389,7 +60388,7 @@ Are you sure?</source>
     <name>Wardrobe</name>
     <message>
         <source>The skin could not be saved in %1.</source>
-        <translation>스킨을 %1에 저장할 수 없어요.</translation>
+        <translation>스킨을 %1에 저장하지 못했어요.</translation>
     </message>
     <message>
         <source>That is not a skin Minecraft can use. Skins are 64 by 64 pixel PNG files.</source>
@@ -60413,7 +60412,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That link could not be reached. Check the address and your connection.</source>
-        <translation>그 링크에 연결할 수 없어요. 주소와 인터넷 연결을 확인하세요.</translation>
+        <translation>그 링크에 연결하지 못했어요. 주소와 인터넷 연결을 확인하세요.</translation>
     </message>
     <message>
         <source>link</source>
@@ -60449,7 +60448,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
-        <translation>그 이름은 친구가 열 수도 있는 Windows에서 쓸 수 없어요. 다른 이름을 고르세요.</translation>
+        <translation>Windows에서 쓸 수 없는 이름이에요. 친구가 Windows에서 열 수도 있으니 다른 이름을 고르세요.</translation>
     </message>
     <message>
         <source>Skin</source>
@@ -60461,7 +60460,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That file could not be opened.</source>
-        <translation>그 파일을 열 수 없어요.</translation>
+        <translation>그 파일을 열지 못했어요.</translation>
     </message>
     <message>
         <source>That file is far bigger than a skin ever is. Skins are PNG files under 1 MB.</source>
@@ -60469,15 +60468,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing came back, so there is no skin to keep.</source>
-        <translation>아무것도 돌아오지 않아서 보관할 스킨이 없어요.</translation>
+        <translation>받아 온 데이터가 없어서 저장할 스킨이 없어요.</translation>
     </message>
     <message>
         <source>That looks like a cape, not a skin: it has no body in it. Capes come with your account and are picked beside Cape.</source>
-        <translation>스킨이 아니라 망토 같아요. 몸이 들어 있지 않아요. 망토는 계정에 딸려 오고, &apos;망토&apos; 옆에서 고를 수 있어요.</translation>
+        <translation>스킨이 아니라 망토 이미지 같아요. 몸 부분이 없어요. 망토는 계정에 딸려 오고, &apos;망토&apos; 옆에서 고를 수 있어요.</translation>
     </message>
     <message>
         <source>That picture has no body in it, so there is nothing for Minecraft to wear.</source>
-        <translation>그 그림에는 몸이 없어서 Minecraft에서 입을 게 없어요.</translation>
+        <translation>이 이미지에는 몸 부분이 없어서 Minecraft에서 착용할 수 없어요.</translation>
     </message>
 </context>
 <context>
@@ -60488,7 +60487,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft asked for a pause between skin changes. Wait a minute and try again.</source>
-        <translation>Minecraft에서 스킨 변경 사이에 잠시 쉬어 달라고 해요. 1분 기다린 뒤 다시 시도하세요.</translation>
+        <translation>스킨을 너무 자주 바꿔서 Minecraft가 잠시 기다리라고 해요. 1분 뒤에 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s skin service is not working right now. Your skin was not changed.</source>
@@ -60516,7 +60515,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Removing cape</source>
-        <translation>망토 착용 해제</translation>
+        <translation>망토 벗는 중</translation>
     </message>
     <message>
         <source>Setting cape</source>
@@ -60540,7 +60539,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft&apos;s skin service could not be reached. Check your connection. Your skin was not changed.</source>
-        <translation>Minecraft 스킨 서비스에 연결할 수 없어요. 인터넷 연결을 확인하세요. 스킨은 바뀌지 않았어요.</translation>
+        <translation>Minecraft 스킨 서비스에 연결하지 못했어요. 인터넷 연결을 확인하세요. 스킨은 바뀌지 않았어요.</translation>
     </message>
     <message>
         <source>Minecraft did not accept your sign-in. Open Settings, Account, sign in again and try once more.</source>
@@ -60563,7 +60562,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Removing cape</source>
-        <translation>망토 착용 해제</translation>
+        <translation>망토 벗는 중</translation>
     </message>
     <message>
         <source>Setting cape</source>
@@ -60571,7 +60570,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Updating</source>
-        <translation>업데이트하는 중</translation>
+        <translation>업데이트 중</translation>
     </message>
     <message>
         <source>Minecraft&apos;s skin service did not answer. Your skin was not changed.</source>
@@ -60582,7 +60581,7 @@ Are you sure?</source>
     <name>Wardrobe::SkinDrafts</name>
     <message>
         <source>It could not be read, so changes to a skin that were not saved are gone.</source>
-        <translation>읽을 수 없어서, 저장하지 않은 스킨 변경 사항이 사라졌어요.</translation>
+        <translation>읽지 못해서, 저장하지 않은 스킨 변경 사항이 사라졌어요.</translation>
     </message>
 </context>
 <context>
@@ -60596,7 +60595,7 @@ Are you sure?</source>
     <name>Wardrobe::SkinNotes</name>
     <message>
         <source>It could not be read, so favorite skins are not marked.</source>
-        <translation>읽을 수 없어서 즐겨찾는 스킨이 표시되지 않아요.</translation>
+        <translation>읽지 못해서 즐겨찾는 스킨이 표시되지 않아요.</translation>
     </message>
 </context>
 <context>
@@ -60607,11 +60606,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Its picture was deleted from this PC.</source>
-        <translation>그림은 이 PC에서 삭제됐어요.</translation>
+        <translation>이미지는 이 PC에서 삭제됐어요.</translation>
     </message>
     <message>
         <source>Their pictures were deleted from this PC.</source>
-        <translation>그림은 이 PC에서 삭제됐어요.</translation>
+        <translation>이미지는 이 PC에서 삭제됐어요.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -60635,7 +60634,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 could not be opened</source>
-        <translation>%1을(를) 열 수 없어요</translation>
+        <translation>%1을(를) 열지 못했어요</translation>
     </message>
     <message>
         <source>They are not saved yet.</source>
@@ -60723,7 +60722,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>By name</source>
-        <translation>이름으로</translation>
+        <translation>이름순</translation>
     </message>
     <message>
         <source>Last worn first</source>
@@ -60843,7 +60842,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A picture, a link or a name</source>
-        <translation>그림, 링크 또는 이름</translation>
+        <translation>이미지, 링크 또는 이름</translation>
     </message>
     <message>
         <source>No skins in the wardrobe</source>
@@ -61046,7 +61045,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
         <translation>
-            <numerusform>스킨 %Ln개와 그림이 이 PC에서 삭제돼요. 저장한 스킨과 계정은 바뀌지 않아요. 바로 실행 취소할 수 있어요.</numerusform>
+            <numerusform>스킨 %Ln개와 그 이미지가 이 PC에서 삭제돼요. 저장한 스킨과 계정은 바뀌지 않아요. 바로 실행 취소할 수 있어요.</numerusform>
         </translation>
     </message>
 </context>
@@ -61066,7 +61065,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth modpack</source>
-        <translation>Modrinth 모드 팩</translation>
+        <translation>Modrinth 모드팩</translation>
     </message>
     <message>
         <source>Modrinth project</source>
@@ -61105,7 +61104,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Step through</source>
-        <translation>한 걸음, 저 너머로</translation>
+        <translation>포털 속으로</translation>
     </message>
     <message>
         <source>Language: %1</source>
@@ -61128,7 +61127,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A damaged copy is in the way and can&apos;t be removed.</source>
-        <translation>손상된 사본이 자리를 막고 있는데 제거할 수 없어요.</translation>
+        <translation>같은 위치에 손상된 사본이 있는데 제거할 수 없어요.</translation>
     </message>
     <message>
         <source>The finished copy could not get its name. Something has it open.</source>
@@ -61222,12 +61221,12 @@ Are you sure?</source>
     </message>
     <message>
         <source>A part of the land or of a player is damaged: %1.</source>
-        <translation>땅이나 플레이어 데이터 일부가 손상됐어요: %1.</translation>
+        <translation>지형이나 플레이어 데이터 일부가 손상됐어요: %1.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln parts of the land or of players are damaged, the first is %1.</source>
         <translation>
-            <numerusform>땅이나 플레이어 데이터 %Ln곳이 손상됐어요. 첫 번째는 %1이에요.</numerusform>
+            <numerusform>지형이나 플레이어 데이터 %Ln곳이 손상됐어요. 첫 번째는 %1이에요.</numerusform>
         </translation>
     </message>
     <message>
@@ -61279,7 +61278,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The world isn&apos;t among the worlds of this instance.</source>
-        <translation>세계가 이 인스턴스의 세계 중에 없어요.</translation>
+        <translation>이 인스턴스의 세계 목록에 이 세계가 없어요.</translation>
     </message>
     <message>
         <source>Portal can&apos;t save its data about this world.</source>
@@ -61323,7 +61322,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>An old folder of this world is in the way.</source>
-        <translation>이 세계의 오래된 폴더가 자리를 막고 있어요.</translation>
+        <translation>같은 위치에 이 세계의 예전 폴더가 남아 있어요.</translation>
     </message>
     <message>
         <source>The world is still open in Minecraft.</source>
@@ -61510,7 +61509,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No Tools Added</source>
-        <translation>도구 추가 없음</translation>
+        <translation>추가한 도구 없음</translation>
     </message>
     <message>
         <source>Open Settings</source>
@@ -61518,7 +61517,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Invalid command</source>
-        <translation>유효하지 않은 명령어</translation>
+        <translation>올바르지 않은 명령어</translation>
     </message>
     <message>
         <source>The tool command is empty.</source>
@@ -61531,7 +61530,7 @@ Are you sure?</source>
     <message>
         <source>The tool could not be started.
 Error: %1</source>
-        <translation>도구를 시작할 수 없어요.
+        <translation>도구를 시작하지 못했어요.
 오류: %1</translation>
     </message>
     <message>
@@ -61605,11 +61604,11 @@ Do you wish to proceed?</source>
     <name>WorldMap</name>
     <message>
         <source>The middle of the End</source>
-        <translation>디 엔드의 중심</translation>
+        <translation>엔드의 중심</translation>
     </message>
     <message>
         <source>World spawn, as a position in the Nether</source>
-        <translation>네더에서의 세계 스폰 위치</translation>
+        <translation>세계 스폰에 해당하는 네더 위치</translation>
     </message>
     <message>
         <source>World spawn</source>
@@ -61744,7 +61743,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The End</source>
-        <translation>디 엔드</translation>
+        <translation>엔드</translation>
     </message>
     <message>
         <source>Dimension %1</source>
@@ -61752,7 +61751,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Land and buildings</source>
-        <translation>땅과 건축물</translation>
+        <translation>지형과 건축물</translation>
     </message>
     <message>
         <source>Animals, monsters and items</source>
@@ -61768,7 +61767,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Far view of your mods</source>
-        <translation>모드의 먼 풍경</translation>
+        <translation>모드의 원거리 지형 데이터</translation>
     </message>
     <message>
         <source>Maps</source>
@@ -61780,7 +61779,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Kept by mods</source>
-        <translation>모드가 보관하는 것</translation>
+        <translation>모드가 저장한 데이터</translation>
     </message>
     <message>
         <source>Everything else</source>
@@ -61815,7 +61814,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Land</source>
-        <translation>땅</translation>
+        <translation>지형</translation>
     </message>
     <message>
         <source>The world from above</source>
@@ -61867,11 +61866,11 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Nothing generated here yet</source>
-        <translation>아직 여기에 생성된 땅이 없어요</translation>
+        <translation>아직 여기에 생성된 지형이 없어요</translation>
     </message>
     <message>
         <source>Minecraft generates the land when a player goes there.</source>
-        <translation>플레이어가 그곳에 가면 Minecraft가 땅을 생성해요.</translation>
+        <translation>플레이어가 그곳에 가면 Minecraft가 지형을 생성해요.</translation>
     </message>
     <message>
         <source>How much space each area takes up</source>
@@ -61919,7 +61918,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>%1, left over</source>
-        <translation>%1, 남은 것</translation>
+        <translation>%1, 남은 데이터</translation>
     </message>
     <message>
         <source>What you can do</source>
@@ -61935,7 +61934,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Close the world first</source>
-        <translation>먼저 세계를 닫으세요</translation>
+        <translation>먼저 세계에서 나가세요</translation>
     </message>
     <message>
         <source>Packing, %1%</source>
@@ -61979,11 +61978,11 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Still reading. A heavier one may turn up.</source>
-        <translation>아직 읽는 중이에요. 더 무거운 곳이 나올 수 있어요.</translation>
+        <translation>아직 읽는 중이에요. 용량이 더 큰 곳이 나올 수 있어요.</translation>
     </message>
     <message>
         <source>None stands out. The size is spread over all of the land.</source>
-        <translation>눈에 띄는 곳이 없어요. 크기가 땅 전체에 고르게 퍼져 있어요.</translation>
+        <translation>눈에 띄게 큰 곳이 없어요. 용량이 지형 전체에 고르게 퍼져 있어요.</translation>
     </message>
 </context>
 <context>
@@ -62040,19 +62039,19 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Another mod needs it, and it was not in the test.</source>
-        <translation>다른 모드에 필요한데 시험에 들어 있지 않았어요.</translation>
+        <translation>다른 모드에 필요한데 테스트에 포함되지 않았어요.</translation>
     </message>
     <message>
         <source>Your world has something from it: %1.</source>
-        <translation>세계에 이 모드로 만든 것이 있어요: %1.</translation>
+        <translation>세계에 이 모드의 콘텐츠가 있어요: %1.</translation>
     </message>
     <message>
         <source>Portal found nothing from it in your world. Without the new version it is switched off.</source>
-        <translation>세계에서 이 모드로 만든 것을 찾지 못했어요. 새 버전이 없으면 이 모드는 꺼져요.</translation>
+        <translation>세계에서 이 모드의 콘텐츠를 찾지 못했어요. 새 버전이 없으면 이 모드는 꺼져요.</translation>
     </message>
     <message>
         <source>Not all of your world could be read, so whether it has something from this mod can&apos;t be told. Without the new version it is switched off.</source>
-        <translation>세계를 전부 읽지는 못해서, 이 모드로 만든 것이 있는지 알 수 없어요. 새 버전이 없으면 이 모드는 꺼져요.</translation>
+        <translation>세계를 전부 읽지는 못해서, 이 모드의 콘텐츠가 있는지 알 수 없어요. 새 버전이 없으면 이 모드는 꺼져요.</translation>
     </message>
     <message>
         <source>%1 is not in %2</source>
@@ -62060,7 +62059,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>%1 no longer has some of what is in your world</source>
-        <translation>%1에 내 세계에 있는 것 중 일부가 더 이상 없어요</translation>
+        <translation>내 세계에 있는 것 중 일부가 %1에는 더 이상 없어요</translation>
     </message>
     <message>
         <source>%1. All of it would be gone.</source>
@@ -62072,7 +62071,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Every block has a place in it</source>
-        <translation>모든 블록이 제자리를 지켜요</translation>
+        <translation>모든 블록이 그대로 유지돼요</translation>
     </message>
     <message numerus="yes">
         <source>Portal read all %Ln chunks of your world and compared them with the mods for this version.</source>
@@ -62092,15 +62091,15 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Not all of your world and mods could be read, so whether something from there is lost can&apos;t be told.</source>
-        <translation>세계와 모드를 전부 읽지는 못해서, 거기서 무언가 사라지는지 알 수 없어요.</translation>
+        <translation>세계와 모드를 전부 읽지는 못해서, 사라지는 것이 있는지 알 수 없어요.</translation>
     </message>
     <message>
         <source>Portal found nothing from there in the blocks, chests and creatures of your world. Biomes can&apos;t be told in a world this old.</source>
-        <translation>세계의 블록, 상자, 생물에서 이 모드에서 온 것을 찾지 못했어요. 이렇게 오래된 세계에서는 생물 군계를 알 수 없어요.</translation>
+        <translation>세계의 블록, 상자, 생물에서 이 모드의 콘텐츠를 찾지 못했어요. 이렇게 오래된 세계에서는 생물 군계를 알 수 없어요.</translation>
     </message>
     <message>
         <source>Portal found nothing from there in the blocks, chests, creatures and places of your world. What a mod keeps in files of its own, like a map&apos;s markers, it did not look at.</source>
-        <translation>세계의 블록, 상자, 생물, 장소에서 이 모드에서 온 것을 찾지 못했어요. 지도 표시처럼 모드가 자기 파일에 보관하는 것은 살펴보지 않았어요.</translation>
+        <translation>세계의 블록, 상자, 생물, 장소에서 이 모드의 콘텐츠를 찾지 못했어요. 지도 표시처럼 모드가 자기 파일에 보관하는 것은 살펴보지 않았어요.</translation>
     </message>
     <message>
         <source>The game did not finish saving</source>
@@ -62108,7 +62107,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The game&apos;s own file about you could not be read afterwards.</source>
-        <translation>나중에 게임의 내 플레이어 파일을 읽지 못했어요.</translation>
+        <translation>테스트 뒤에 게임의 내 플레이어 파일을 읽지 못했어요.</translation>
     </message>
     <message>
         <source>The game did not say which.</source>
@@ -62128,16 +62127,16 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>They were in the copy before it was opened and not after. Minecraft would build new land there.</source>
-        <translation>사본을 열기 전에는 있었는데 연 뒤에는 없었어요. Minecraft가 그 자리에 새 땅을 만들게 돼요.</translation>
+        <translation>사본을 열기 전에는 있었는데 연 뒤에는 없었어요. Minecraft가 그 자리에 새 지형을 만들게 돼요.</translation>
     </message>
     <message>
         <source>The game had trouble with some of the land</source>
-        <translation>게임이 땅의 일부에서 문제를 겪었어요</translation>
+        <translation>일부 지형에서 문제가 생겼어요</translation>
     </message>
     <message numerus="yes">
         <source>It said so %Ln times while the copy was open.</source>
         <translation>
-            <numerusform>사본이 열려 있는 동안 %Ln번 그렇게 알렸어요.</numerusform>
+            <numerusform>사본이 열려 있는 동안 게임이 %Ln번 문제를 알렸어요.</numerusform>
         </translation>
     </message>
     <message>
@@ -62152,15 +62151,15 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The game itself opened only the land around you</source>
-        <translation>게임이 직접 연 것은 내 주변의 땅뿐이에요</translation>
+        <translation>게임이 직접 연 것은 내 주변의 지형뿐이에요</translation>
     </message>
     <message>
         <source>How machines, farms and other mods behave over time only shows when you play there.</source>
-        <translation>기계, 농장, 다른 모드가 시간이 지나며 어떻게 움직이는지는 직접 플레이해 봐야 알 수 있어요.</translation>
+        <translation>기계, 농장, 다른 모드가 시간이 지나도 제대로 작동하는지는 직접 플레이해 봐야 알 수 있어요.</translation>
     </message>
     <message>
         <source>Some of your world belongs to no mod Portal knows</source>
-        <translation>세계의 일부가 Portal이 모르는 모드의 것이에요</translation>
+        <translation>세계에 Portal이 모르는 모드의 콘텐츠가 있어요</translation>
     </message>
     <message>
         <source>Some mod files could not be read</source>
@@ -62204,7 +62203,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Neither Modrinth nor CurseForge knows the file. It was tried as it is.</source>
-        <translation>Modrinth와 CurseForge 모두 모르는 파일이에요. 지금 상태 그대로 시험했어요.</translation>
+        <translation>Modrinth에도 CurseForge에도 없는 파일이에요. 지금 상태 그대로 시험했어요.</translation>
     </message>
     <message>
         <source>%1. They were tried as they are.</source>
@@ -62282,7 +62281,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The game had not come up when Portal stopped waiting.</source>
-        <translation>Portal이 기다리기를 멈출 때까지 게임이 켜지지 않았어요.</translation>
+        <translation>Portal이 기다리는 동안 게임이 켜지지 않았어요.</translation>
     </message>
     <message>
         <source>%1 has to be in the test</source>
@@ -62296,11 +62295,11 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Only you can download it for this version, and your world has something from it. Get it, leave it in your downloads, and try again.</source>
-        <translation>이 버전은 직접 다운로드해야 하고, 세계에 이 모드로 만든 것이 있어요. 받아서 다운로드 폴더에 두고 다시 시도하세요.</translation>
+        <translation>이 버전은 직접 다운로드해야 하고, 세계에 이 모드의 콘텐츠가 있어요. 받아서 다운로드 폴더에 두고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Only you can download them for this version, and your world has something from them. Get them, leave them in your downloads, and try again.</source>
-        <translation>이 버전들은 직접 다운로드해야 하고, 세계에 이 모드들로 만든 것이 있어요. 받아서 다운로드 폴더에 두고 다시 시도하세요.</translation>
+        <translation>이 버전들은 직접 다운로드해야 하고, 세계에 이 모드들의 콘텐츠가 있어요. 받아서 다운로드 폴더에 두고 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -62311,7 +62310,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
-        <translation>모드 사이트에서 요청을 잠시 멈춰 달라고 해요. 몇 분 뒤에 다시 시도하세요.</translation>
+        <translation>모드 사이트에 요청이 너무 많았어요. 몇 분 뒤에 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The mod sites do not answer right now.</source>
@@ -62322,7 +62321,7 @@ Do you wish to proceed?</source>
     <name>WorldTest::WorldTrial</name>
     <message>
         <source>This version of the pack has files that only you can download, so Portal cannot try it by itself.</source>
-        <translation>이 버전의 팩에는 직접 다운로드해야 하는 파일이 있어서 Portal이 스스로 시험할 수 없어요.</translation>
+        <translation>이 버전의 팩에는 직접 다운로드해야 하는 파일이 있어서 Portal이 자동으로 시험할 수 없어요.</translation>
     </message>
     <message>
         <source>This version of the pack brings files that neither Modrinth nor CurseForge has checked, so Portal does not run it without you.</source>
@@ -62330,7 +62329,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>What Portal found out when it tried your worlds on other versions is gone. The worlds are fine.</source>
-        <translation>Portal이 다른 버전에서 세계를 시험한 결과가 없어졌어요. 세계는 괜찮아요.</translation>
+        <translation>Portal이 다른 버전에서 세계를 시험한 결과가 없어졌어요. 세계에는 이상이 없어요.</translation>
     </message>
     <message>
         <source>Another world is being tried. One at a time.</source>
@@ -62493,7 +62492,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The instance is on another version now, so this result is out of date.</source>
-        <translation>이제 인스턴스의 버전이 달라져서 이 결과는 오래됐어요.</translation>
+        <translation>이제 인스턴스의 버전이 달라져서 이 결과는 더 이상 맞지 않아요.</translation>
     </message>
     <message>
         <source>Its mods have changed since this test. Try again before you change the version.</source>
@@ -62519,7 +62518,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>This is a copy. You can close this and keep using Portal. You&apos;ll get a notification when it&apos;s done.</source>
-        <translation>이것은 사본이에요. 이 창을 닫고 Portal을 계속 써도 돼요. 끝나면 알림으로 알려 드려요.</translation>
+        <translation>지금은 사본으로 테스트하고 있어요. 이 창을 닫고 Portal을 계속 써도 돼요. 끝나면 알림이 와요.</translation>
     </message>
     <message>
         <source>The test couldn&apos;t finish</source>
@@ -62563,7 +62562,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Could not load versions</source>
-        <translation>버전을 불러올 수 없어요</translation>
+        <translation>버전을 불러오지 못했어요</translation>
     </message>
     <message>
         <source>This is the newest version</source>
@@ -62579,7 +62578,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>With %1 %2 and the builds of your mods for that version.</source>
-        <translation>%1 %2와(과) 그 버전에 맞는 모드로 시험해요.</translation>
+        <translation>%1 %2과(와) 그 버전에 맞는 모드로 시험해요.</translation>
     </message>
     <message>
         <source>%1.</source>
@@ -62587,7 +62586,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Minecraft opens without sound and closes again by itself. Don&apos;t use its window. This doesn&apos;t count as play time, and friends don&apos;t see it.</source>
-        <translation>Minecraft가 소리 없이 열렸다가 저절로 닫혀요. 그 창은 사용하지 마세요. 플레이 시간으로 세지 않고, 친구에게도 보이지 않아요.</translation>
+        <translation>Minecraft가 소리 없이 열렸다가 저절로 닫혀요. 그 창은 사용하지 마세요. 플레이 시간으로 집계하지 않고, 친구에게도 보이지 않아요.</translation>
     </message>
     <message>
         <source>Checking the world</source>
@@ -62609,7 +62608,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The instance is on the new version. Update the mods before you open a world in it, or everything your worlds have from them is lost. The backups are made.</source>
-        <translation>인스턴스가 새 버전으로 바뀌었어요. 세계를 열기 전에 모드를 업데이트하세요. 그러지 않으면 그 모드로 세계에 추가된 것이 모두 사라져요. 백업은 만들어 두었어요.</translation>
+        <translation>인스턴스가 새 버전으로 바뀌었어요. 세계를 열기 전에 모드를 업데이트하세요. 그러지 않으면 세계에 있는 그 모드의 콘텐츠가 모두 사라져요. 백업은 만들어 두었어요.</translation>
     </message>
     <message>
         <source>Updating them</source>
@@ -62717,7 +62716,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Stop the test</source>
-        <translation>시험 중단</translation>
+        <translation>테스트 중단</translation>
     </message>
     <message>
         <source>Try another version</source>
@@ -62890,7 +62889,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>With Google Drive you can play when everyone else is offline</source>
-        <translation>Google Drive가 있으면 다른 사람이 모두 오프라인일 때도 플레이할 수 있어요</translation>
+        <translation>Google Drive를 연결하면 다른 사람이 모두 오프라인일 때도 플레이할 수 있어요</translation>
     </message>
     <message>
         <source>You can join when someone opens it</source>
@@ -62902,7 +62901,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>You can open it once a friend who has the key is online with you</source>
-        <translation>열쇠를 가진 친구가 나와 함께 온라인이 되면 열 수 있어요</translation>
+        <translation>키를 가진 친구가 나와 함께 온라인이 되면 열 수 있어요</translation>
     </message>
     <message>
         <source>You appear offline, so Portal can&apos;t get it from your friends</source>
@@ -63033,7 +63032,7 @@ Do you wish to proceed?</source>
     <name>XboxAuthorizationStep</name>
     <message>
         <source>Getting authorization to access %1 services.</source>
-        <translation>%1 서비스의 액세스 권한을 얻는 중.</translation>
+        <translation>%1 서비스의 액세스 권한을 받는 중이에요.</translation>
     </message>
     <message>
         <source>Unknown STS error for %1 services: %2</source>
@@ -63045,7 +63044,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Could not parse authorization response for access to %1 services.</source>
-        <translation>%1 서비스 접근 권한 응답을 분석할 수 없어요.</translation>
+        <translation>%1 서비스 접근 권한 응답을 분석하지 못했어요.</translation>
     </message>
     <message>
         <source>Server has changed %1 authorization user hash in the reply. Something is wrong.</source>
@@ -63053,7 +63052,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Got authorization to access %1</source>
-        <translation>%1 액세스 권한 가져옴</translation>
+        <translation>%1 액세스 권한 받음</translation>
     </message>
     <message>
         <source>Cannot parse %1 authorization error response as JSON: %2</source>
@@ -63077,11 +63076,11 @@ Do you wish to proceed?</source>
 Please set up your account according to %1.</source>
         <translation>이 Microsoft 계정은 미성년자 계정인데 가족 그룹에 연결되어 있지 않아요.
 
-%1에 따라 계정을 설정해 주세요.</translation>
+%1에 따라 계정을 설정하세요.</translation>
     </message>
     <message>
         <source>This Microsoft account requires proof of age to play. Please login to %1 to provide proof of age.</source>
-        <translation>이 Microsoft 계정으로 플레이하려면 나이 인증이 필요해요. %1에 로그인해서 나이를 인증해 주세요.</translation>
+        <translation>이 Microsoft 계정으로 플레이하려면 나이 인증이 필요해요. %1에 로그인해서 나이를 인증하세요.</translation>
     </message>
     <message>
         <source>This Microsoft account has reached its limit for playtime. This Microsoft account has been blocked from logging in.</source>
@@ -63097,7 +63096,7 @@ Please set up your account according to %1.</source>
     </message>
     <message>
         <source>This Microsoft account has not accepted Xbox&apos;s Terms of Service. Please login and accept them.</source>
-        <translation>이 Microsoft 계정이 Xbox 서비스 약관에 동의하지 않았어요. 로그인해서 동의해 주세요.</translation>
+        <translation>이 Microsoft 계정이 Xbox 서비스 약관에 동의하지 않았어요. 로그인해서 동의하세요.</translation>
     </message>
     <message>
         <source>XSTS authentication ended with unrecognized error(s):
@@ -63120,7 +63119,7 @@ Please set up your account according to %1.</source>
     </message>
     <message>
         <source>Xbox user authentication response could not be understood.</source>
-        <translation>Xbox 사용자 인증 응답을 이해할 수 없어요.</translation>
+        <translation>Xbox 사용자 인증 응답을 해석하지 못했어요.</translation>
     </message>
     <message>
         <source>Got Xbox user token</source>
