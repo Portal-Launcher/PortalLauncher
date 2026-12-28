@@ -192,9 +192,9 @@
    "translated": 2305
   },
   "fil": {
-   "percent": 0.0,
+   "percent": 100.0,
    "total": 14845,
-   "translated": 0
+   "translated": 14845
   },
   "fr": {
    "percent": 100.0,
@@ -386,9 +386,9 @@
    "translated": 324
   },
   "ms": {
-   "percent": 0.0,
+   "percent": 100.0,
    "total": 14845,
-   "translated": 0
+   "translated": 14845
   },
   "mt": {
    "from": "prism",

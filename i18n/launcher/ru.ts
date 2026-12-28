@@ -356,7 +356,7 @@
     <name>AccountListPage</name>
     <message>
         <source>&amp;Set Default</source>
-        <translation>Уста&amp;новить по умолчанию</translation>
+        <translation>Сделать &amp;основным</translation>
     </message>
     <message>
         <source>&amp;No Default</source>
@@ -887,11 +887,11 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>[ERROR] OOoooOOOoooo! A spooky error!</source>
-        <translation>[ERROR] УУуууУУУуууу! Зловещая ошибка!</translation>
+        <translation>[ERROR] УУуууУУУуууу. Зловещая ошибка.</translation>
     </message>
     <message>
         <source>[ERROR] A spooky error!</source>
-        <translation>[ERROR] Зловещая ошибка!</translation>
+        <translation>[ERROR] Зловещая ошибка.</translation>
     </message>
     <message>
         <source>[INFO] A harmless message...</source>
@@ -907,7 +907,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>[FATAL] A terrifying fatal error!</source>
-        <translation>[FATAL] Ужасающая критическая ошибка!</translation>
+        <translation>[FATAL] Ужасающая критическая ошибка.</translation>
     </message>
 </context>
 <context>
@@ -997,10 +997,10 @@ Some versions of Minecraft may not launch.
 
 You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the java.io.tmpdir JVM argument to a writeable directory in a filesystem where the &apos;exec&apos; flag is set (e.g., /home/user/.local/tmp)
 </source>
-        <translation>Каталог /tmp сейчас смонтирован с флагом noexec.
+        <translation>Папка /tmp сейчас смонтирована с флагом noexec.
 Некоторые версии Minecraft могут не запускаться.
 
-Чтобы это исправить, перемонтируйте /tmp с флагом exec или укажите в аргументе JVM java.io.tmpdir доступный для записи каталог в файловой системе с флагом exec (например, /home/user/.local/tmp)
+Чтобы это исправить, перемонтируйте /tmp с флагом exec или укажите в аргументе JVM java.io.tmpdir доступную для записи папку в файловой системе с флагом exec (например, /home/user/.local/tmp)
 </translation>
     </message>
     <message>
@@ -1366,7 +1366,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>The automatic Java mechanism detected a 32-bit installation of Java.</source>
-        <translation>При автоматическом поиске найдена 32-разрядная версия Java.</translation>
+        <translation>При автоматическом поиске найдена 32-битная версия Java.</translation>
     </message>
     <message>
         <source>No compatible Java version was found. Using the default one.</source>
@@ -2182,7 +2182,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>What you starred, in Discover</source>
-        <translation>Отмеченное звёздочкой в каталоге</translation>
+        <translation>Отмеченное звёздочкой в Каталоге</translation>
     </message>
     <message>
         <source>Import a file or link</source>
@@ -2354,7 +2354,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Opens the issue tracker in your browser</source>
-        <translation>Открывает трекер ошибок в браузере</translation>
+        <translation>Открывает баг-трекер в браузере</translation>
     </message>
     <message>
         <source>Ask in Portal&apos;s Discord</source>
@@ -2422,7 +2422,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Screenshots of %1</source>
-        <translation>Снимки экрана «%1»</translation>
+        <translation>Скриншоты «%1»</translation>
     </message>
     <message>
         <source>screenshots pictures</source>
@@ -3453,7 +3453,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Copy screenshots</source>
-        <translation>Копировать снимки экрана</translation>
+        <translation>Копировать скриншоты</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -3819,7 +3819,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 %2, the newest build for %3.</source>
-        <translation>%1 %2, новейшая версия для %3.</translation>
+        <translation>%1 %2, последняя версия для %3.</translation>
     </message>
     <message>
         <source>%1 %2, picked by hand.</source>
@@ -4386,7 +4386,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The download of %1 was refused because of too many requests. Try again in a minute.</source>
-        <translation>Загрузку %1 отклонили из-за слишком большого числа запросов. Повторите через минуту.</translation>
+        <translation>Не удалось скачать %1: слишком много запросов. Повторите через минуту.</translation>
     </message>
     <message>
         <source>The server holding %1 had an error (%2). It usually clears up within minutes.</source>
@@ -4422,7 +4422,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Newest is for %1</source>
-        <translation>Новейшая — для %1</translation>
+        <translation>Последняя — для %1</translation>
     </message>
     <message>
         <source>Vanilla can&apos;t load mods</source>
@@ -4972,7 +4972,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Star mods here in Discover or in an instance&apos;s Content tab. You can add all your favorites to an instance at once.</source>
-        <translation>Отмечайте моды звёздочкой здесь, в каталоге, или на вкладке «Содержимое» экземпляра. Всё избранное можно сразу добавить в экземпляр.</translation>
+        <translation>Отмечайте моды звёздочкой здесь, в Каталоге, или на вкладке «Содержимое» экземпляра. Всё избранное можно сразу добавить в экземпляр.</translation>
     </message>
     <message>
         <source>Rename %1</source>
@@ -5048,11 +5048,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Right-click a star anywhere in Discover to put it in this list.</source>
-        <translation>Нажмите правой кнопкой на звёздочку в любом месте каталога, чтобы добавить в этот список.</translation>
+        <translation>Нажмите правой кнопкой на звёздочку в любом месте Каталога, чтобы добавить в этот список.</translation>
     </message>
     <message>
         <source>Search Discover instead</source>
-        <translation>Искать в каталоге</translation>
+        <translation>Искать в Каталоге</translation>
     </message>
     <message>
         <source>Show all favorites</source>
@@ -5530,11 +5530,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 asked us to slow down. Trying again in %2 s. Your search and filters are kept.</source>
-        <translation>%1 просит притормозить. Повторим через %2 с. Поиск и фильтры сохранены.</translation>
+        <translation>Слишком много запросов к %1. Повторим через %2 с. Поиск и фильтры сохранены.</translation>
     </message>
     <message>
         <source>%1 asked us to slow down. Give it a minute, then try again.</source>
-        <translation>%1 просит притормозить. Подождите минуту и попробуйте снова.</translation>
+        <translation>Слишком много запросов к %1. Подождите минуту и попробуйте снова.</translation>
     </message>
     <message>
         <source>The site had an error. Try again in a few minutes.</source>
@@ -5606,11 +5606,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Open Discover to download them.</source>
-        <translation>Откройте каталог, чтобы скачать их.</translation>
+        <translation>Откройте Каталог, чтобы скачать их.</translation>
     </message>
     <message>
         <source>It can only be downloaded from CurseForge&apos;s site. Open Discover to get it.</source>
-        <translation>Его можно скачать только на сайте CurseForge. Откройте каталог, чтобы получить файл.</translation>
+        <translation>Его можно скачать только на сайте CurseForge. Откройте Каталог, чтобы получить файл.</translation>
     </message>
     <message>
         <source>Discover</source>
@@ -5637,7 +5637,7 @@ Are you sure?</source>
     <name>DiscoverPartError</name>
     <message>
         <source>The site asked us to slow down.</source>
-        <translation>Сайт попросил притормозить.</translation>
+        <translation>Слишком много запросов к сайту.</translation>
     </message>
     <message>
         <source>The site answered with an error.</source>
@@ -5799,7 +5799,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The site asked us to slow down. Try again in a moment.</source>
-        <translation>Сайт попросил притормозить. Повторите чуть позже.</translation>
+        <translation>Слишком много запросов к сайту. Повторите чуть позже.</translation>
     </message>
     <message>
         <source>The site had an error. Try again in a few minutes.</source>
@@ -5819,7 +5819,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Browse Discover</source>
-        <translation>Открыть каталог</translation>
+        <translation>Открыть Каталог</translation>
     </message>
     <message>
         <source>Back</source>
@@ -9737,7 +9737,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
+        <translation>Скриншоты</translation>
     </message>
     <message>
         <source>World backups</source>
@@ -10211,7 +10211,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>View &amp;Configs</source>
-        <translation>Открыть &amp;конфигурации</translation>
+        <translation>Открыть файлы &amp;конфигурации</translation>
     </message>
     <message>
         <source>Open the &apos;config&apos; folder in the system file manager.</source>
@@ -10779,7 +10779,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>They are under Favorites in Discover. Right-click a star to put it in a list.</source>
-        <translation>Они в разделе «Избранное» каталога. Нажмите правой кнопкой на звёздочку, чтобы добавить в список.</translation>
+        <translation>Они в разделе «Избранное» Каталога. Нажмите правой кнопкой на звёздочку, чтобы добавить в список.</translation>
     </message>
     <message>
         <source>Open Favorites</source>
@@ -11210,7 +11210,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Couldn&apos;t load modpacks. You can find them in Discover when you&apos;re online.</source>
-        <translation>Не удалось загрузить сборки. Они будут в каталоге, когда вы подключитесь к сети.</translation>
+        <translation>Не удалось загрузить сборки. Они будут в Каталоге, когда вы подключитесь к сети.</translation>
     </message>
     <message>
         <source>%1, Minecraft %2, %3</source>
@@ -12094,11 +12094,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Opens %1 in Discover, at the version they play</source>
-        <translation>Откроет %1 в каталоге на версии, в которую играет друг</translation>
+        <translation>Откроет %1 в Каталоге на версии, в которую играет друг</translation>
     </message>
     <message>
         <source>Search Discover for %1</source>
-        <translation>Искать %1 в каталоге</translation>
+        <translation>Искать %1 в Каталоге</translation>
     </message>
     <message>
         <source>Invite to a pack</source>
@@ -12443,7 +12443,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Minecraft asked Portal to slow down</source>
-        <translation>Minecraft просит Portal обращаться реже</translation>
+        <translation>Слишком много запросов к серверам Minecraft</translation>
     </message>
     <message>
         <source>Minecraft has no player with this UUID now</source>
@@ -12575,7 +12575,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Invite to a pack...</source>
-        <translation>Пригласить в сборку...</translation>
+        <translation>Пригласить в сборку…</translation>
     </message>
     <message>
         <source>Open their Modrinth profile</source>
@@ -12583,7 +12583,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Link a different Minecraft account...</source>
-        <translation>Привязать другой аккаунт Minecraft...</translation>
+        <translation>Привязать другой аккаунт Minecraft…</translation>
     </message>
     <message>
         <source>Link a Minecraft account</source>
@@ -12595,11 +12595,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Block...</source>
-        <translation>Заблокировать...</translation>
+        <translation>Заблокировать…</translation>
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>Удалить из друзей...</translation>
+        <translation>Удалить из друзей…</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -12894,7 +12894,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Invite to a pack...</source>
-        <translation>Пригласить в сборку...</translation>
+        <translation>Пригласить в сборку…</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -12906,11 +12906,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Change linked Minecraft account...</source>
-        <translation>Сменить привязанный аккаунт Minecraft...</translation>
+        <translation>Сменить привязанный аккаунт Minecraft…</translation>
     </message>
     <message>
         <source>Link Minecraft account...</source>
-        <translation>Привязать аккаунт Minecraft...</translation>
+        <translation>Привязать аккаунт Minecraft…</translation>
     </message>
     <message>
         <source>Unlink Minecraft account</source>
@@ -12918,11 +12918,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Block...</source>
-        <translation>Заблокировать...</translation>
+        <translation>Заблокировать…</translation>
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>Удалить из друзей...</translation>
+        <translation>Удалить из друзей…</translation>
     </message>
     <message>
         <source>Don&apos;t show this player</source>
@@ -13943,7 +13943,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
+        <translation>Скриншоты</translation>
     </message>
     <message>
         <source>Challenge</source>
@@ -14359,11 +14359,11 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Version %1 of the pack, the newest is %2</source>
-        <translation>Версия сборки: %1, а самая новая — %2</translation>
+        <translation>Версия сборки: %1, последняя — %2</translation>
     </message>
     <message>
         <source>Version %1 of the pack, the newest</source>
-        <translation>Версия сборки: %1, самая новая</translation>
+        <translation>Версия сборки: %1, последняя</translation>
     </message>
     <message>
         <source>Missing: %1</source>
@@ -14543,7 +14543,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>They have version %1 and the newest is %2.</source>
-        <translation>У друга версия %1, а самая новая — %2.</translation>
+        <translation>У друга версия %1, а последняя — %2.</translation>
     </message>
     <message>
         <source>Their pack is not like yours</source>
@@ -14742,7 +14742,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.</source>
-        <translation>Сколько раз в день вы, например, открывали каталог или обновляли сборку. Где в каталоге вы что-то установили и как часто поиск ничего не находил. Что вы искали, не отправляется никогда.</translation>
+        <translation>Сколько раз в день вы, например, открывали Каталог или обновляли сборку. Где в Каталоге вы что-то установили и как часто поиск ничего не находил. Что вы искали, не отправляется никогда.</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
@@ -15201,9 +15201,9 @@ Modrinth не проверяет общие экземпляры — прини�
     <message numerus="yes">
         <source>%Ln new screenshots</source>
         <translation>
-            <numerusform>%Ln новый снимок экрана</numerusform>
-            <numerusform>%Ln новых снимка экрана</numerusform>
-            <numerusform>%Ln новых снимков экрана</numerusform>
+            <numerusform>%Ln новый скриншот</numerusform>
+            <numerusform>%Ln новых скриншота</numerusform>
+            <numerusform>%Ln новых скриншотов</numerusform>
         </translation>
     </message>
     <message>
@@ -15507,7 +15507,7 @@ Modrinth не проверяет общие экземпляры — прини�
     <name>HomeShot</name>
     <message>
         <source>Screenshot</source>
-        <translation>Снимок экрана</translation>
+        <translation>Скриншот</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -15518,7 +15518,7 @@ Modrinth не проверяет общие экземпляры — прини�
     <name>HomeShots</name>
     <message>
         <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
+        <translation>Скриншоты</translation>
     </message>
     <message>
         <source>Packs to try</source>
@@ -15526,11 +15526,11 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>All screenshots</source>
-        <translation>Все снимки экрана</translation>
+        <translation>Все скриншоты</translation>
     </message>
     <message>
         <source>Screenshot</source>
-        <translation>Снимок экрана</translation>
+        <translation>Скриншот</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -15705,7 +15705,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Search Icons...</source>
-        <translation>Поиск значков...</translation>
+        <translation>Поиск значков…</translation>
     </message>
     <message>
         <source>All</source>
@@ -16098,7 +16098,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Search instances...</source>
-        <translation>Поиск экземпляров...</translation>
+        <translation>Поиск экземпляров…</translation>
     </message>
     <message>
         <source>Show all instances</source>
@@ -16208,7 +16208,7 @@ What would you like to do with %2?</source>
     <name>InstallWorldTask</name>
     <message>
         <source>Importing world...</source>
-        <translation>Импорт мира...</translation>
+        <translation>Импорт мира…</translation>
     </message>
     <message>
         <source>Failed to import world.</source>
@@ -17434,7 +17434,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>New tag...</source>
-        <translation>Новая метка...</translation>
+        <translation>Новая метка…</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -17674,9 +17674,9 @@ What would you like to do with %2?</source>
     <message numerus="yes">
         <source>%Ln selected</source>
         <translation>
-            <numerusform>Выбрано %Ln</numerusform>
-            <numerusform>Выбрано %Ln</numerusform>
-            <numerusform>Выбрано %Ln</numerusform>
+            <numerusform>Выбрано: %Ln</numerusform>
+            <numerusform>Выбрано: %Ln</numerusform>
+            <numerusform>Выбрано: %Ln</numerusform>
         </translation>
     </message>
     <message>
@@ -17779,7 +17779,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Copy the worlds and screenshots too</source>
-        <translation>Скопировать также миры и снимки экрана</translation>
+        <translation>Скопировать также миры и скриншоты</translation>
     </message>
     <message>
         <source>Keep the playtime count</source>
@@ -18433,7 +18433,7 @@ What would you like to do with %2?</source>
     <name>InstanceLightbox</name>
     <message>
         <source>Screenshot %1</source>
-        <translation>Снимок экрана %1</translation>
+        <translation>Скриншот %1</translation>
     </message>
     <message>
         <source>Use as cover</source>
@@ -18470,9 +18470,9 @@ What would you like to do with %2?</source>
     <message numerus="yes">
         <source>Moved %Ln screenshots to the recycle bin</source>
         <translation>
-            <numerusform>%Ln снимок экрана перемещён в корзину</numerusform>
-            <numerusform>%Ln снимка экрана перемещены в корзину</numerusform>
-            <numerusform>%Ln снимков экрана перемещено в корзину</numerusform>
+            <numerusform>%Ln скриншот перемещён в корзину</numerusform>
+            <numerusform>%Ln скриншота перемещены в корзину</numerusform>
+            <numerusform>%Ln скриншотов перемещено в корзину</numerusform>
         </translation>
     </message>
     <message>
@@ -18486,9 +18486,9 @@ What would you like to do with %2?</source>
     <message numerus="yes">
         <source>Moved %Ln screenshots to the trash</source>
         <translation>
-            <numerusform>%Ln снимок экрана перемещён в корзину</numerusform>
-            <numerusform>%Ln снимка экрана перемещены в корзину</numerusform>
-            <numerusform>%Ln снимков экрана перемещено в корзину</numerusform>
+            <numerusform>%Ln скриншот перемещён в корзину</numerusform>
+            <numerusform>%Ln скриншота перемещены в корзину</numerusform>
+            <numerusform>%Ln скриншотов перемещено в корзину</numerusform>
         </translation>
     </message>
     <message>
@@ -18497,7 +18497,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Screenshot, %1</source>
-        <translation>Снимок экрана, %1</translation>
+        <translation>Скриншот, %1</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -18743,11 +18743,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Upload</source>
-        <translation>Поделиться</translation>
+        <translation>Отправить</translation>
     </message>
     <message>
         <source>Upload to %1 and copy the link</source>
-        <translation>Загрузить на %1 и скопировать ссылку</translation>
+        <translation>Отправить на %1 и скопировать ссылку</translation>
     </message>
     <message>
         <source>More</source>
@@ -18767,7 +18767,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Upload this log to %1?</source>
-        <translation>Загрузить этот журнал на %1?</translation>
+        <translation>Отправить этот журнал на %1?</translation>
     </message>
     <message>
         <source>Anyone with the link can read it. Portal first removes sign-in tokens, your Windows user name and your account names, including in folder paths.</source>
@@ -18779,7 +18779,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Uploads to %1, the service chosen in Settings under Network. You won&apos;t be asked again for this service.</source>
-        <translation>Журнал загружается на %1. Этот сервис выбран в «Настройки» → «Сеть». Для него этот вопрос больше не появится.</translation>
+        <translation>Журнал отправляется на %1. Этот сервис выбран в «Настройки» → «Сеть». Для него этот вопрос больше не появится.</translation>
     </message>
     <message>
         <source>Deselect this line</source>
@@ -19280,23 +19280,23 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Screenshot from %1</source>
-        <translation>Снимок экрана, %1</translation>
+        <translation>Скриншот, %1</translation>
     </message>
     <message>
         <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
+        <translation>Скриншоты</translation>
     </message>
     <message>
         <source>All screenshots</source>
-        <translation>Все снимки экрана</translation>
+        <translation>Все скриншоты</translation>
     </message>
     <message>
         <source>No worlds or screenshots yet</source>
-        <translation>Пока нет миров и снимков экрана</translation>
+        <translation>Пока нет миров и скриншотов</translation>
     </message>
     <message>
         <source>Worlds you create and screenshots you take show up here.</source>
-        <translation>Здесь появятся миры, которые вы создадите, и снимки экрана, которые вы сделаете.</translation>
+        <translation>Здесь появятся миры, которые вы создадите, и скриншоты, которые вы сделаете.</translation>
     </message>
     <message>
         <source>Zoom out</source>
@@ -19591,7 +19591,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
+        <translation>Скриншоты</translation>
     </message>
     <message>
         <source>Statistics</source>
@@ -19612,21 +19612,21 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>Deleted %Ln screenshots</source>
         <translation>
-            <numerusform>Удалён %Ln снимок экрана</numerusform>
-            <numerusform>Удалено %Ln снимка экрана</numerusform>
-            <numerusform>Удалено %Ln снимков экрана</numerusform>
+            <numerusform>Удалён %Ln скриншот</numerusform>
+            <numerusform>Удалено %Ln скриншота</numerusform>
+            <numerusform>Удалено %Ln скриншотов</numerusform>
         </translation>
     </message>
     <message>
         <source>Permanently delete this screenshot?</source>
-        <translation>Удалить этот снимок экрана навсегда?</translation>
+        <translation>Удалить этот скриншот навсегда?</translation>
     </message>
     <message numerus="yes">
         <source>Permanently delete %Ln screenshots?</source>
         <translation>
-            <numerusform>Удалить %Ln снимок экрана навсегда?</numerusform>
-            <numerusform>Удалить %Ln снимка экрана навсегда?</numerusform>
-            <numerusform>Удалить %Ln снимков экрана навсегда?</numerusform>
+            <numerusform>Удалить %Ln скриншот навсегда?</numerusform>
+            <numerusform>Удалить %Ln скриншота навсегда?</numerusform>
+            <numerusform>Удалить %Ln скриншотов навсегда?</numerusform>
         </translation>
     </message>
     <message>
@@ -19736,11 +19736,11 @@ Pack update available: %1</source>
     <name>InstanceScreenshotsTab</name>
     <message>
         <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
+        <translation>Скриншоты</translation>
     </message>
     <message>
         <source>Select the star on a screenshot to add it here.</source>
-        <translation>Нажмите звёздочку на снимке, чтобы добавить его сюда.</translation>
+        <translation>Нажмите звёздочку на скриншоте, чтобы добавить его сюда.</translation>
     </message>
     <message>
         <source>Use as cover</source>
@@ -19748,7 +19748,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Take a screenshot in game and it shows up here</source>
-        <translation>Сделайте снимок экрана в игре, и он появится здесь</translation>
+        <translation>Сделайте скриншот в игре, и он появится здесь</translation>
     </message>
     <message>
         <source>Today</source>
@@ -19788,11 +19788,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>No screenshots</source>
-        <translation>Нет снимков экрана</translation>
+        <translation>Нет скриншотов</translation>
     </message>
     <message>
         <source>Looking for screenshots</source>
-        <translation>Ищем снимки экрана</translation>
+        <translation>Ищем скриншоты</translation>
     </message>
     <message>
         <source>All</source>
@@ -19808,7 +19808,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Taken in one world or on one server</source>
-        <translation>Снимки из одного мира или с одного сервера</translation>
+        <translation>Из одного мира или с одного сервера</translation>
     </message>
     <message numerus="yes">
         <source>%Ln selected</source>
@@ -19861,9 +19861,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>Copy %Ln screenshots</source>
         <translation>
-            <numerusform>Копировать %Ln снимок экрана</numerusform>
-            <numerusform>Копировать %Ln снимка экрана</numerusform>
-            <numerusform>Копировать %Ln снимков экрана</numerusform>
+            <numerusform>Копировать %Ln скриншот</numerusform>
+            <numerusform>Копировать %Ln скриншота</numerusform>
+            <numerusform>Копировать %Ln скриншотов</numerusform>
         </translation>
     </message>
     <message>
@@ -19877,9 +19877,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>Delete %Ln screenshots</source>
         <translation>
-            <numerusform>Удалить %Ln снимок экрана</numerusform>
-            <numerusform>Удалить %Ln снимка экрана</numerusform>
-            <numerusform>Удалить %Ln снимков экрана</numerusform>
+            <numerusform>Удалить %Ln скриншот</numerusform>
+            <numerusform>Удалить %Ln скриншота</numerusform>
+            <numerusform>Удалить %Ln скриншотов</numerusform>
         </translation>
     </message>
     <message>
@@ -19950,7 +19950,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Last screenshot here: %1</source>
-        <translation>Последний снимок с этого сервера: %1</translation>
+        <translation>Последний скриншот с этого сервера: %1</translation>
     </message>
     <message>
         <source>Kept private</source>
@@ -19979,9 +19979,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>Last screenshot here: %1. %Ln in all</source>
         <translation>
-            <numerusform>Последний снимок с этого сервера: %1. Всего: %Ln</numerusform>
-            <numerusform>Последний снимок с этого сервера: %1. Всего: %Ln</numerusform>
-            <numerusform>Последний снимок с этого сервера: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний скриншот с этого сервера: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний скриншот с этого сервера: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний скриншот с этого сервера: %1. Всего: %Ln</numerusform>
         </translation>
     </message>
     <message>
@@ -20082,9 +20082,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>%Ln screenshots from here</source>
         <translation>
-            <numerusform>%Ln снимок экрана отсюда</numerusform>
-            <numerusform>%Ln снимка экрана отсюда</numerusform>
-            <numerusform>%Ln снимков экрана отсюда</numerusform>
+            <numerusform>%Ln скриншот отсюда</numerusform>
+            <numerusform>%Ln скриншота отсюда</numerusform>
+            <numerusform>%Ln скриншотов отсюда</numerusform>
         </translation>
     </message>
     <message>
@@ -20330,7 +20330,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Any screenshot can be the cover: open it and choose Use as cover.</source>
-        <translation>Обложкой может стать любой снимок экрана: откройте его и выберите «Сделать обложкой».</translation>
+        <translation>Обложкой может стать любой скриншот: откройте его и выберите «Сделать обложкой».</translation>
     </message>
     <message>
         <source>Change</source>
@@ -20366,7 +20366,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Which versions count as newest</source>
-        <translation>Какие версии считать новейшими</translation>
+        <translation>Какие версии считать последними</translation>
     </message>
     <message>
         <source>Snapshots and pre-releases count too.</source>
@@ -20638,11 +20638,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Always update to the newest Minecraft</source>
-        <translation>Всегда обновлять до новейшего Minecraft</translation>
+        <translation>Всегда последняя версия Minecraft</translation>
     </message>
     <message>
         <source>Before each launch, Portal moves this instance to the newest Minecraft version. Mods aren&apos;t updated, so this is best for instances without mods.</source>
-        <translation>Перед каждым запуском Portal переводит этот экземпляр на новейшую версию Minecraft. Моды не обновляются, поэтому это лучше для экземпляров без модов.</translation>
+        <translation>Перед каждым запуском Portal переводит этот экземпляр на последнюю версию Minecraft. Моды не обновляются, поэтому это лучше для экземпляров без модов.</translation>
     </message>
     <message>
         <source>The parts of this instance, in the order they load. Changing a version here skips the checks that Change above makes.</source>
@@ -21078,7 +21078,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The same for the input library of the newest Minecraft versions.</source>
-        <translation>То же для библиотеки ввода в новейших версиях Minecraft.</translation>
+        <translation>То же для библиотеки ввода в новых версиях Minecraft.</translation>
     </message>
     <message>
         <source>Path to SDL</source>
@@ -21190,7 +21190,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Screenshot, %1</source>
-        <translation>Снимок экрана, %1</translation>
+        <translation>Скриншот, %1</translation>
     </message>
     <message>
         <source>favorite</source>
@@ -21425,7 +21425,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Newest</source>
-        <translation>Новейшая</translation>
+        <translation>Последняя</translation>
     </message>
     <message>
         <source>Pinned</source>
@@ -21503,7 +21503,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Kill the running instance</source>
-        <translation>Остановить работающий экземпляр</translation>
+        <translation>Остановить запущенный экземпляр</translation>
     </message>
     <message>
         <source>Ctrl+K</source>
@@ -21731,9 +21731,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>%Ln screenshots from here</source>
         <translation>
-            <numerusform>%Ln снимок экрана отсюда</numerusform>
-            <numerusform>%Ln снимка экрана отсюда</numerusform>
-            <numerusform>%Ln снимков экрана отсюда</numerusform>
+            <numerusform>%Ln скриншот отсюда</numerusform>
+            <numerusform>%Ln скриншота отсюда</numerusform>
+            <numerusform>%Ln скриншотов отсюда</numerusform>
         </translation>
     </message>
     <message>
@@ -21876,7 +21876,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Screenshot, %1</source>
-        <translation>Снимок экрана, %1</translation>
+        <translation>Скриншот, %1</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -21946,9 +21946,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>%Ln screenshots</source>
         <translation>
-            <numerusform>%Ln снимок экрана</numerusform>
-            <numerusform>%Ln снимка экрана</numerusform>
-            <numerusform>%Ln снимков экрана</numerusform>
+            <numerusform>%Ln скриншот</numerusform>
+            <numerusform>%Ln скриншота</numerusform>
+            <numerusform>%Ln скриншотов</numerusform>
         </translation>
     </message>
     <message>
@@ -22037,9 +22037,9 @@ Pack update available: %1</source>
     <message numerus="yes">
         <source>%Ln screenshots from here</source>
         <translation>
-            <numerusform>%Ln снимок экрана отсюда</numerusform>
-            <numerusform>%Ln снимка экрана отсюда</numerusform>
-            <numerusform>%Ln снимков экрана отсюда</numerusform>
+            <numerusform>%Ln скриншот отсюда</numerusform>
+            <numerusform>%Ln скриншота отсюда</numerusform>
+            <numerusform>%Ln скриншотов отсюда</numerusform>
         </translation>
     </message>
     <message>
@@ -22551,7 +22551,7 @@ Hover a preset to see the exact flags.</source>
     </message>
     <message>
         <source>Find Java executable</source>
-        <translation>Поиск исполняемого файла Java</translation>
+        <translation>Найти исполняемый файл Java</translation>
     </message>
     <message>
         <source>Find Java %1 executable</source>
@@ -22577,7 +22577,7 @@ Hover a preset to see the exact flags.</source>
         <source>You selected a 32-bit version of Java.
 This installation does not support more than 2048MiB of RAM.
 Please make sure that the maximum memory value is lower.</source>
-        <translation>Выбрана 32-разрядная версия Java.
+        <translation>Выбрана 32-битная версия Java.
 Она поддерживает не больше 2048 МиБ памяти.
 Проверьте, что максимум памяти не больше этого значения.</translation>
     </message>
@@ -22613,7 +22613,7 @@ Please make sure that the maximum memory value is lower.</source>
     </message>
     <message>
         <source>32-bit Java detected</source>
-        <translation>Обнаружена 32-разрядная версия Java</translation>
+        <translation>Обнаружена 32-битная версия Java</translation>
     </message>
     <message>
         <source>You selected a 32-bit installation of Java, but allocated more than 2048MiB as maximum memory.
@@ -22622,7 +22622,7 @@ Do you wish to proceed?
 
 You can change the Java version in the settings later.
 </source>
-        <translation>Выбрана 32-разрядная Java, но максимум памяти — больше 2048 МиБ.
+        <translation>Выбрана 32-битная Java, но максимум памяти — больше 2048 МиБ.
 %1 не сможет запустить Minecraft.
 Продолжить?
 
@@ -22701,7 +22701,7 @@ You can change the Java version in the settings later.
     </message>
     <message>
         <source>You are exceeding the maximum allocation supported by 32-bit installations of Java.</source>
-        <translation>32-разрядная Java не поддерживает столько памяти.</translation>
+        <translation>32-битная Java не поддерживает столько памяти.</translation>
     </message>
 </context>
 <context>
@@ -23972,11 +23972,11 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
     </message>
     <message>
         <source>Icons Folder</source>
-        <translation>Папка со значками</translation>
+        <translation>Папка значков</translation>
     </message>
     <message>
         <source>Mods Folder</source>
-        <translation>Папка с модами</translation>
+        <translation>Папка модов</translation>
     </message>
     <message>
         <source>Downloads Folder</source>
@@ -23992,7 +23992,7 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
     </message>
     <message>
         <source>Skins Folder</source>
-        <translation>Папка со скинами</translation>
+        <translation>Папка скинов</translation>
     </message>
     <message>
         <source>General</source>
@@ -24963,11 +24963,11 @@ Reason:
     </message>
     <message>
         <source>Upload the log to the paste service configured in preferences</source>
-        <translation>Загрузить журнал на сервис, выбранный в настройках</translation>
+        <translation>Отправить журнал на сервис, выбранный в настройках</translation>
     </message>
     <message>
         <source>Upload</source>
-        <translation>Поделиться</translation>
+        <translation>Отправить</translation>
     </message>
     <message>
         <source>Clear the log</source>
@@ -25016,11 +25016,11 @@ Reason:
     <message>
         <source>Process crashed.</source>
         <extracomment>Message displayed on instance crashed</extracomment>
-        <translation>Процесс аварийно завершился.</translation>
+        <translation>Процесс завершился сбоем.</translation>
     </message>
     <message>
         <source>Process crashed with exitcode %1.</source>
-        <translation>Процесс аварийно завершился с кодом %1.</translation>
+        <translation>Процесс завершился сбоем с кодом %1.</translation>
     </message>
     <message>
         <source>Process was killed by user.</source>
@@ -25139,7 +25139,7 @@ Reason:
     <name>MMCZip::ExtractZipTask</name>
     <message>
         <source>Extracting files...</source>
-        <translation>Извлечение файлов...</translation>
+        <translation>Извлечение файлов…</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -25402,7 +25402,7 @@ Reason:
     </message>
     <message>
         <source>More News...</source>
-        <translation>Больше новостей...</translation>
+        <translation>Больше новостей…</translation>
     </message>
     <message>
         <source>Open the development blog to read more news about %1.</source>
@@ -25430,7 +25430,7 @@ Reason:
     </message>
     <message>
         <source>Add Instanc&amp;e...</source>
-        <translation>Добавить экзе&amp;мпляр...</translation>
+        <translation>Добавить экзе&amp;мпляр…</translation>
     </message>
     <message>
         <source>Add a new instance.</source>
@@ -25438,7 +25438,7 @@ Reason:
     </message>
     <message>
         <source>&amp;Join Shared Pack...</source>
-        <translation>&amp;Присоединиться к общей сборке...</translation>
+        <translation>&amp;Присоединиться к общей сборке…</translation>
     </message>
     <message>
         <source>Join a modpack a friend shared with you via a modrinth.com/share link.</source>
@@ -25454,7 +25454,7 @@ Reason:
     </message>
     <message>
         <source>Update Pac&amp;k...</source>
-        <translation>Обновить сбор&amp;ку...</translation>
+        <translation>Обновить сбор&amp;ку…</translation>
     </message>
     <message>
         <source>A newer version of this modpack is available. Open the pack page to update.</source>
@@ -25462,7 +25462,7 @@ Reason:
     </message>
     <message>
         <source>S&amp;haring...</source>
-        <translation>О&amp;бщий доступ...</translation>
+        <translation>О&amp;бщий доступ…</translation>
     </message>
     <message>
         <source>Share this instance with friends and push updates to them via Modrinth shared instances.</source>
@@ -25478,7 +25478,7 @@ Reason:
     </message>
     <message>
         <source>Invite a &amp;Friend...</source>
-        <translation>Пригласить &amp;друга...</translation>
+        <translation>Пригласить &amp;друга…</translation>
     </message>
     <message>
         <source>Send one of your Modrinth friends an invite to this shared instance.</source>
@@ -25494,7 +25494,7 @@ Reason:
     </message>
     <message>
         <source>Setti&amp;ngs...</source>
-        <translation>На&amp;стройки...</translation>
+        <translation>На&amp;стройки…</translation>
     </message>
     <message>
         <source>Change settings.</source>
@@ -25502,7 +25502,7 @@ Reason:
     </message>
     <message>
         <source>Manage &amp;Skins...</source>
-        <translation>Управление &amp;скинами...</translation>
+        <translation>Управление &amp;скинами…</translation>
     </message>
     <message>
         <source>&amp;Manage Accounts...</source>
@@ -25674,7 +25674,7 @@ Reason:
     </message>
     <message>
         <source>Open the skins folder in a file browser.</source>
-        <translation>Открыть папку со скинами в файловом менеджере.</translation>
+        <translation>Открыть папку скинов в файловом менеджере.</translation>
     </message>
     <message>
         <source>Instance &amp;Icons</source>
@@ -25850,7 +25850,7 @@ Reason:
     </message>
     <message>
         <source>Open the instance&apos;s config folder in a file browser.</source>
-        <translation>Открыть папку с настройками экземпляра в файловом менеджере.</translation>
+        <translation>Открыть папку конфигурации экземпляра в файловом менеджере.</translation>
     </message>
     <message>
         <source>Instance Data</source>
@@ -25862,15 +25862,15 @@ Reason:
     </message>
     <message>
         <source>Open the instance&apos;s mods folder in a file browser.</source>
-        <translation>Открыть папку с модами в файловом менеджере.</translation>
+        <translation>Открыть папку модов экземпляра в файловом менеджере.</translation>
     </message>
     <message>
         <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
+        <translation>Скриншоты</translation>
     </message>
     <message>
         <source>Open the instance&apos;s screenshots folder in a file browser.</source>
-        <translation>Открыть папку со снимками экрана экземпляра в файловом менеджере.</translation>
+        <translation>Открыть папку скриншотов экземпляра в файловом менеджере.</translation>
     </message>
     <message>
         <source>No Instance Selected</source>
@@ -26134,7 +26134,7 @@ To clear the metadata cache manually, press Folders -&gt; Launcher Data, and aft
     </message>
     <message>
         <source>Confirm Deletion</source>
-        <translation>Подтвердить удаление</translation>
+        <translation>Подтвердите удаление</translation>
     </message>
     <message>
         <source>You are about to delete &quot;%1&quot;%2.
@@ -26414,7 +26414,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Looking up the newest pack version…</source>
-        <translation>Поиск новейшей версии сборки…</translation>
+        <translation>Поиск последней версии сборки…</translation>
     </message>
     <message>
         <source>No newer pack version could be found.</source>
@@ -26422,7 +26422,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The newest version has no downloadable file. Update from the Managed Pack page instead.</source>
-        <translation>У новейшей версии нет файла для скачивания. Обновите на странице «Управляемая сборка».</translation>
+        <translation>У последней версии нет файла для скачивания. Обновите на странице «Управляемая сборка».</translation>
     </message>
     <message>
         <source>Updating the pack to %1…</source>
@@ -27779,7 +27779,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Modrinth rejected your token. Check it under Settings &gt; APIs.</source>
-        <translation>Modrinth отклонил ваш токен. Проверьте его в «Настройки» → «API».</translation>
+        <translation>Modrinth отклонил ваш токен. Проверьте его в «Настройки» → «Сервисы».</translation>
     </message>
     <message>
         <source>No Modrinth user named &quot;%1&quot; was found.</source>
@@ -28106,7 +28106,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>Modrinth is getting too many requests right now. Try again in a minute.</source>
-        <translation>К Modrinth сейчас слишком много запросов. Попробуйте снова через минуту.</translation>
+        <translation>Слишком много запросов к Modrinth. Попробуйте снова через минуту.</translation>
     </message>
     <message>
         <source>Modrinth has a problem of its own right now. Try again in a few minutes.</source>
@@ -29687,11 +29687,11 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Select All</source>
-        <translation>Выбрать все</translation>
+        <translation>Выбрать всё</translation>
     </message>
     <message>
         <source>Deselect All</source>
-        <translation>Снять выделение со всех</translation>
+        <translation>Снять выделение</translation>
     </message>
     <message>
         <source>Unchecked mods will be disabled.</source>
@@ -29714,7 +29714,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Scroll all the way to bottom</source>
-        <translation>Прокрутить до самого низа</translation>
+        <translation>Прокрутить до конца</translation>
     </message>
     <message>
         <source>&amp;Bottom</source>
@@ -29758,11 +29758,11 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Upload the log to the paste service configured in preferences</source>
-        <translation>Загрузить журнал на сервис, выбранный в настройках</translation>
+        <translation>Отправить журнал на сервис, выбранный в настройках</translation>
     </message>
     <message>
         <source>&amp;Upload</source>
-        <translation>За&amp;грузить</translation>
+        <translation>&amp;Отправить</translation>
     </message>
     <message>
         <source>Reload the contents of the log from the disk</source>
@@ -29802,7 +29802,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Confirm Deletion</source>
-        <translation>Подтверждение удаления</translation>
+        <translation>Подтвердите удаление</translation>
     </message>
     <message>
         <source>You are about to delete &quot;%1&quot;.
@@ -30608,7 +30608,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You are on version %1, the newest one.</source>
-        <translation>Ваша версия — %1, самая новая.</translation>
+        <translation>Ваша версия — %1, последняя.</translation>
     </message>
     <message>
         <source>You keep the instance and your worlds. It stops updating and becomes an ordinary instance.</source>
@@ -30620,7 +30620,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading. Version %1 is the newest.</source>
-        <translation>Сборка есть в вашей библиотеке, но её файлы скачались не полностью. Самая новая версия — %1.</translation>
+        <translation>Сборка есть в вашей библиотеке, но её файлы скачались не полностью. Последняя версия — %1.</translation>
     </message>
     <message>
         <source>A friend</source>
@@ -31310,7 +31310,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Opened Portal on Christmas Day.</source>
-        <translation>Запуск Portal 25 декабря.</translation>
+        <translation>За запуск Portal 25 декабря.</translation>
     </message>
     <message>
         <source>Open Portal on December 25, by New York time. You can get it every year.</source>
@@ -31322,7 +31322,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Makes collections for Discover.</source>
-        <translation>Составляет подборки для каталога.</translation>
+        <translation>Составляет подборки для Каталога.</translation>
     </message>
     <message>
         <source>Given by the Portal team. Curators can make collections on Portal&apos;s website.</source>
@@ -31780,7 +31780,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>From a screenshot</source>
-        <translation>Из снимка экрана</translation>
+        <translation>Из скриншота</translation>
     </message>
     <message>
         <source>Your own picture.</source>
@@ -31788,7 +31788,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Picked for you: the pack&apos;s artwork, or your latest screenshot.</source>
-        <translation>Выбрано автоматически: обложка сборки или ваш последний снимок экрана.</translation>
+        <translation>Выбрано автоматически: обложка сборки или ваш последний скриншот.</translation>
     </message>
     <message>
         <source>Restore</source>
@@ -31796,7 +31796,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Go back to the pack&apos;s artwork, or your latest screenshot</source>
-        <translation>Вернуть обложку сборки или ваш последний снимок экрана</translation>
+        <translation>Вернуть обложку сборки или ваш последний скриншот</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -32235,7 +32235,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Choose a screenshot</source>
-        <translation>Выберите снимок экрана</translation>
+        <translation>Выберите скриншот</translation>
     </message>
     <message>
         <source>Images (*.png *.jpg *.jpeg)</source>
@@ -32826,7 +32826,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Screenshot</source>
-        <translation>Для снимков экрана</translation>
+        <translation>Для скриншотов</translation>
     </message>
     <message>
         <source>Semi-realistic</source>
@@ -33110,7 +33110,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is getting too many requests. Try again in a minute.</source>
-        <translation>%1 получает слишком много запросов. Повторите через минуту.</translation>
+        <translation>Слишком много запросов к %1. Повторите через минуту.</translation>
     </message>
     <message>
         <source>%1 couldn&apos;t go back to the earlier version</source>
@@ -33490,7 +33490,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Check it under Settings, APIs.</source>
-        <translation>Проверьте его в «Настройки» → «API».</translation>
+        <translation>Проверьте его в «Настройки» → «Сервисы».</translation>
     </message>
     <message>
         <source>Could not load your friends</source>
@@ -34315,7 +34315,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The game won&apos;t start like this.</source>
-        <translation>В таком виде игра не запустится.</translation>
+        <translation>Так игра не запустится.</translation>
     </message>
     <message>
         <source>Including %1.</source>
@@ -34335,7 +34335,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 needs it. Opens it in Discover for this instance.</source>
-        <translation>Нужен для %1. Откроется в каталоге для этого экземпляра.</translation>
+        <translation>Нужен для %1. Откроется в Каталоге для этого экземпляра.</translation>
     </message>
     <message>
         <source>It&apos;s pinned at %1. This updates it anyway.</source>
@@ -34371,7 +34371,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>To include a link to the log, upload it from the Logs tab first.</source>
-        <translation>Чтобы добавить ссылку на журнал, сначала загрузите его на вкладке «Журналы».</translation>
+        <translation>Чтобы добавить ссылку на журнал, сначала отправьте его на вкладке «Журналы».</translation>
     </message>
     <message>
         <source>The search could not continue</source>
@@ -34523,7 +34523,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The newest %1 Portal knows of is %2, and %3 needs %4 or later.</source>
-        <translation>Новейшая версия %1, известная Portal, — %2, а для %3 нужна %4 или новее.</translation>
+        <translation>Последняя версия %1, известная Portal, — %2, а для %3 нужна %4 или новее.</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -34728,7 +34728,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Log uploaded</source>
-        <translation>Журнал загружен</translation>
+        <translation>Журнал отправлен</translation>
     </message>
     <message>
         <source>The link %1 is on your clipboard.</source>
@@ -34736,7 +34736,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The log was not uploaded</source>
-        <translation>Журнал не загружен</translation>
+        <translation>Журнал не отправлен</translation>
     </message>
     <message>
         <source>Link copied</source>
@@ -34838,7 +34838,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 now shows this screenshot in your library.</source>
-        <translation>Теперь %1 показывает этот снимок экрана в вашей библиотеке.</translation>
+        <translation>Теперь %1 показывает этот скриншот в вашей библиотеке.</translation>
     </message>
     <message>
         <source>The world&apos;s picture was not changed</source>
@@ -34850,18 +34850,18 @@ Are you sure?</source>
     </message>
     <message>
         <source>The screenshot could not be read</source>
-        <translation>Не удалось прочитать снимок экрана</translation>
+        <translation>Не удалось прочитать скриншот</translation>
     </message>
     <message>
         <source>Screenshot copied</source>
-        <translation>Снимок экрана скопирован</translation>
+        <translation>Скриншот скопирован</translation>
     </message>
     <message numerus="yes">
         <source>%Ln screenshots copied</source>
         <translation>
-            <numerusform>Скопирован %Ln снимок экрана</numerusform>
-            <numerusform>Скопировано %Ln снимка экрана</numerusform>
-            <numerusform>Скопировано %Ln снимков экрана</numerusform>
+            <numerusform>Скопирован %Ln скриншот</numerusform>
+            <numerusform>Скопировано %Ln скриншота</numerusform>
+            <numerusform>Скопировано %Ln скриншотов</numerusform>
         </translation>
     </message>
     <message>
@@ -34870,14 +34870,14 @@ Are you sure?</source>
     </message>
     <message>
         <source>Screenshot saved</source>
-        <translation>Снимок экрана сохранён</translation>
+        <translation>Скриншот сохранён</translation>
     </message>
     <message numerus="yes">
         <source>%Ln screenshots saved</source>
         <translation>
-            <numerusform>Сохранён %Ln снимок экрана</numerusform>
-            <numerusform>Сохранено %Ln снимка экрана</numerusform>
-            <numerusform>Сохранено %Ln снимков экрана</numerusform>
+            <numerusform>Сохранён %Ln скриншот</numerusform>
+            <numerusform>Сохранено %Ln скриншота</numerusform>
+            <numerusform>Сохранено %Ln скриншотов</numerusform>
         </translation>
     </message>
     <message>
@@ -34887,14 +34887,14 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%1 of %Ln screenshots saved</source>
         <translation>
-            <numerusform>Сохранено снимков экрана: %1 из %Ln</numerusform>
-            <numerusform>Сохранено снимков экрана: %1 из %Ln</numerusform>
-            <numerusform>Сохранено снимков экрана: %1 из %Ln</numerusform>
+            <numerusform>Сохранено скриншотов: %1 из %Ln</numerusform>
+            <numerusform>Сохранено скриншотов: %1 из %Ln</numerusform>
+            <numerusform>Сохранено скриншотов: %1 из %Ln</numerusform>
         </translation>
     </message>
     <message>
         <source>The screenshot was not saved</source>
-        <translation>Снимок экрана не сохранён</translation>
+        <translation>Скриншот не сохранён</translation>
     </message>
     <message>
         <source>The rest could not be written to %1.</source>
@@ -34906,14 +34906,14 @@ Are you sure?</source>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
-        <translation>Не удалось удалить снимок экрана</translation>
+        <translation>Не удалось удалить скриншот</translation>
     </message>
     <message numerus="yes">
         <source>%Ln screenshots could not be deleted</source>
         <translation>
-            <numerusform>Не удалось удалить %Ln снимок экрана</numerusform>
-            <numerusform>Не удалось удалить %Ln снимка экрана</numerusform>
-            <numerusform>Не удалось удалить %Ln снимков экрана</numerusform>
+            <numerusform>Не удалось удалить %Ln скриншот</numerusform>
+            <numerusform>Не удалось удалить %Ln скриншота</numerusform>
+            <numerusform>Не удалось удалить %Ln скриншотов</numerusform>
         </translation>
     </message>
     <message>
@@ -34942,14 +34942,14 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not restore a screenshot</source>
-        <translation>Не удалось восстановить снимок экрана</translation>
+        <translation>Не удалось восстановить скриншот</translation>
     </message>
     <message numerus="yes">
         <source>Could not restore %Ln screenshots</source>
         <translation>
-            <numerusform>Не удалось восстановить %Ln снимок экрана</numerusform>
-            <numerusform>Не удалось восстановить %Ln снимка экрана</numerusform>
-            <numerusform>Не удалось восстановить %Ln снимков экрана</numerusform>
+            <numerusform>Не удалось восстановить %Ln скриншот</numerusform>
+            <numerusform>Не удалось восстановить %Ln скриншота</numerusform>
+            <numerusform>Не удалось восстановить %Ln скриншотов</numerusform>
         </translation>
     </message>
     <message>
@@ -35677,9 +35677,9 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln problems will stop the game from starting</source>
         <translation>
-            <numerusform>Игре не даёт запуститься %Ln проблема</numerusform>
-            <numerusform>Игре не дают запуститься %Ln проблемы</numerusform>
-            <numerusform>Игре не дают запуститься %Ln проблем</numerusform>
+            <numerusform>%Ln проблема не даст игре запуститься</numerusform>
+            <numerusform>%Ln проблемы не дадут игре запуститься</numerusform>
+            <numerusform>%Ln проблем не дадут игре запуститься</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -35968,7 +35968,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Get the newest version of the pack first, then send this.</source>
-        <translation>Сначала установите новейшую версию сборки, а потом отправьте это.</translation>
+        <translation>Сначала установите последнюю версию сборки, а потом отправьте это.</translation>
     </message>
     <message>
         <source>Portal could not be reached. Nothing was sent.</source>
@@ -35988,7 +35988,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Get the newest version of the pack first.</source>
-        <translation>Сначала установите новейшую версию сборки.</translation>
+        <translation>Сначала установите последнюю версию сборки.</translation>
     </message>
     <message>
         <source>Modrinth could not be reached, so Portal can&apos;t tell what is in the pack.</source>
@@ -36072,7 +36072,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Version %1 was never fully uploaded, so no one got it. Pick another one.</source>
-        <translation>Версия %1 не была загружена полностью, поэтому её никто не получил. Выберите другую.</translation>
+        <translation>Версия %1 была отправлена не полностью, поэтому её никто не получил. Выберите другую.</translation>
     </message>
     <message>
         <source>Portal could not read Modrinth&apos;s answer about version %1.</source>
@@ -36298,7 +36298,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You&apos;ll see what they make public first, such as reviews in Discover. They can see that you follow them.</source>
-        <translation>Сначала вы будете видеть то, что игрок делает общедоступным, например отзывы в каталоге. Игроку видно, что вы подписаны.</translation>
+        <translation>Сначала вы будете видеть то, что игрок делает общедоступным, например отзывы в Каталоге. Игроку видно, что вы подписаны.</translation>
     </message>
     <message>
         <source>The rest of the list could not be loaded</source>
@@ -37238,7 +37238,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Uploading %1 to your Google Drive</source>
-        <translation>Загружаем «%1» на ваш Google Drive</translation>
+        <translation>Отправляем «%1» на ваш Google Drive</translation>
     </message>
     <message>
         <source>Getting %1 back from Google Drive</source>
@@ -38416,7 +38416,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Check again for the newest version.</source>
-        <translation>Проверьте ещё раз, чтобы найти новейшую версию.</translation>
+        <translation>Проверьте ещё раз, чтобы найти последнюю версию.</translation>
     </message>
     <message>
         <source>Check again</source>
@@ -38770,7 +38770,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is being uploaded to your account</source>
-        <translation>«%1» загружается в ваш аккаунт</translation>
+        <translation>«%1» отправляется в ваш аккаунт</translation>
     </message>
     <message>
         <source>%1 was not renamed</source>
@@ -39723,11 +39723,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>what kind of PC you have, with the names of its processor and graphics card, the country you connect from and how far you got</source>
-        <translation>какой у вас ПК, с названиями процессора и видеокарты, из какой страны вы подключаетесь и как далеко продвинулись</translation>
+        <translation>какой у вас ПК, с названиями процессора и видеокарты, из какой страны вы подключаетесь и до какого шага дошли в Portal</translation>
     </message>
     <message>
         <source>what kind of PC you have, the country you connect from and how far you got</source>
-        <translation>какой у вас ПК, из какой страны вы подключаетесь и как далеко продвинулись</translation>
+        <translation>какой у вас ПК, из какой страны вы подключаетесь и до какого шага дошли в Portal</translation>
     </message>
     <message>
         <source>how your sessions ended</source>
@@ -40367,7 +40367,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sign-in tokens, your account names, this PC&apos;s user name, email and network addresses are taken out. Share uploads it to %1, where anyone with the link can read it.</source>
-        <translation>Токены входа, имена ваших аккаунтов, имя пользователя этого ПК, адреса почты и сетевые адреса удаляются. «Поделиться» загружает это на %1, где прочитать может любой, у кого есть ссылка.</translation>
+        <translation>Токены входа, имена ваших аккаунтов, имя пользователя этого ПК, адреса почты и сетевые адреса удаляются. Кнопка «Поделиться» отправит это на %1, где прочитать сможет любой, у кого есть ссылка.</translation>
     </message>
     <message>
         <source>Link on your clipboard: %1</source>
@@ -40415,7 +40415,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Upload to %1 and copy the link</source>
-        <translation>Загрузить на %1 и скопировать ссылку</translation>
+        <translation>Отправить на %1 и скопировать ссылку</translation>
     </message>
     <message numerus="yes">
         <source>%Ln minutes</source>
@@ -40594,7 +40594,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You chose to stay on this version, so Portal does not update. Go back to updates to get the newest one again.</source>
-        <translation>Вы решили остаться на этой версии, поэтому Portal не обновляется. Вернитесь к обновлениям, чтобы снова получить новейшую.</translation>
+        <translation>Вы решили остаться на этой версии, поэтому Portal не обновляется. Вернитесь к обновлениям, чтобы снова получить последнюю.</translation>
     </message>
     <message>
         <source>A newer version of Portal.</source>
@@ -40852,11 +40852,11 @@ Nothing was changed. Try again, or download the update from the releases page.</
     <name>PrismUpdaterApp</name>
     <message>
         <source>Use a custom path as application root (use &apos;.&apos; for current directory).</source>
-        <translation>Использовать свой путь как корневой каталог приложения («.» — текущий каталог).</translation>
+        <translation>Использовать свой путь как корневую папку приложения («.» — текущая папка).</translation>
     </message>
     <message>
         <source>directory</source>
-        <translation>каталог</translation>
+        <translation>папка</translation>
     </message>
     <message>
         <source>Use this version as the installed launcher version. (provided because stdout can not be reliably captured on windows)</source>
@@ -41604,11 +41604,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>You also changed %1 somewhere else. Saving here replaces that change.</source>
-        <translation>Вы изменили %1 и в другом месте. Сохранение здесь заменит то изменение.</translation>
+        <translation>В другом месте вы тоже изменили %1. Если сохранить здесь, те изменения пропадут.</translation>
     </message>
     <message>
         <source>You also changed %1 parts of your profile somewhere else. Saving here replaces those changes.</source>
-        <translation>Вы изменили профиль и в другом месте (разделов: %1). Сохранение здесь заменит те изменения.</translation>
+        <translation>В другом месте вы тоже изменили профиль (разделов: %1). Если сохранить здесь, те изменения пропадут.</translation>
     </message>
     <message>
         <source>your nickname</source>
@@ -41632,11 +41632,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Artwork from a pack you play, or one of Portal&apos;s scenes.</source>
-        <translation>Картинка из сборки, в которую вы играете, или один из видов Portal.</translation>
+        <translation>Картинка из сборки, в которую вы играете, или один из пейзажей Portal.</translation>
     </message>
     <message>
         <source>One of Portal&apos;s scenes. Packs you play also show up here.</source>
-        <translation>Один из видов Portal. Здесь появятся и сборки, в которые вы играете.</translation>
+        <translation>Один из пейзажей Portal. Здесь появятся и сборки, в которые вы играете.</translation>
     </message>
     <message>
         <source>Pick a cape to show on your profile, or none to show the one you&apos;re wearing.</source>
@@ -42422,11 +42422,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Report what they wrote...</source>
-        <translation>Пожаловаться на написанное...</translation>
+        <translation>Пожаловаться на текст…</translation>
     </message>
     <message>
         <source>Block...</source>
-        <translation>Заблокировать...</translation>
+        <translation>Заблокировать…</translation>
     </message>
     <message>
         <source>Unblock</source>
@@ -42434,7 +42434,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Remove friend...</source>
-        <translation>Удалить из друзей...</translation>
+        <translation>Удалить из друзей…</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -42446,7 +42446,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>This is what a friend sees</source>
-        <translation>Так это видит друг</translation>
+        <translation>Так ваш профиль видит друг</translation>
     </message>
     <message>
         <source>This is what everyone on Portal sees</source>
@@ -42474,7 +42474,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>View as</source>
-        <translation>Посмотреть как</translation>
+        <translation>Кто смотрит</translation>
     </message>
     <message>
         <source>Not saved yet</source>
@@ -42697,7 +42697,7 @@ HTTP Status: %2</source>
     </message>
     <message>
         <source>Save as a picture...</source>
-        <translation>Сохранить как картинку...</translation>
+        <translation>Сохранить как картинку…</translation>
     </message>
     <message>
         <source>Already in your wardrobe</source>
@@ -42777,7 +42777,7 @@ HTTP Status: %2</source>
     </message>
     <message>
         <source>Report this skin...</source>
-        <translation>Пожаловаться на этот скин...</translation>
+        <translation>Пожаловаться на этот скин…</translation>
     </message>
     <message>
         <source>Wear this skin again?</source>
@@ -42925,7 +42925,7 @@ HTTP Status: %2</source>
     </message>
     <message>
         <source>Issues</source>
-        <translation>Трекер ошибок</translation>
+        <translation>Баг-трекер</translation>
     </message>
     <message>
         <source>Wiki</source>
@@ -42949,7 +42949,7 @@ HTTP Status: %2</source>
     </message>
     <message>
         <source>Screenshot %1</source>
-        <translation>Снимок экрана %1</translation>
+        <translation>Скриншот %1</translation>
     </message>
     <message>
         <source> [installed]</source>
@@ -42970,7 +42970,7 @@ HTTP Status: %2</source>
     </message>
     <message>
         <source>&lt;i&gt;Loading changelog...&lt;/i&gt;</source>
-        <translation>&lt;i&gt;Загрузка списка изменений...&lt;/i&gt;</translation>
+        <translation>&lt;i&gt;Загрузка списка изменений…&lt;/i&gt;</translation>
     </message>
     <message>
         <source>&lt;i&gt;No changelog was provided.&lt;/i&gt;</source>
@@ -43355,7 +43355,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>Get the newest %1 for this Minecraft version.</source>
-        <translation>Скачайте новейшую версию %1 для этой версии Minecraft.</translation>
+        <translation>Скачайте последнюю версию %1 для этой версии Minecraft.</translation>
     </message>
     <message>
         <source>These mods are for another Minecraft version: %1</source>
@@ -44020,7 +44020,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>Bright</source>
-        <translation>Яркая</translation>
+        <translation>Ярко</translation>
     </message>
     <message>
         <source>Auto</source>
@@ -44032,7 +44032,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>Fancy</source>
-        <translation>Объёмные</translation>
+        <translation>Детально</translation>
     </message>
     <message>
         <source>%1: %2 added</source>
@@ -45088,7 +45088,7 @@ Proceed with truncation?</source>
     </message>
     <message>
         <source>You are running the newest %1 (%2).</source>
-        <translation>У вас новейшая версия %1 (%2).</translation>
+        <translation>У вас последняя версия %1 (%2).</translation>
     </message>
     <message>
         <source>%1 %2 is available</source>
@@ -45902,7 +45902,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Checking the other mod provider...</source>
-        <translation>Проверка другого источника модов...</translation>
+        <translation>Проверка другого источника модов…</translation>
     </message>
     <message>
         <source>no usable version on either Modrinth or CurseForge for this game version and loader</source>
@@ -46880,7 +46880,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
 You should double-check for personal information.
 
 Are you sure?</source>
-        <translation>Вы собираетесь отправить снимки экрана (%1) на %2.
+        <translation>Вы собираетесь отправить скриншоты (%1) на %2.
 Проверьте, нет ли на них личной информации.
 
 Отправить?</translation>
@@ -46890,7 +46890,7 @@ Are you sure?</source>
 You should double-check for personal information.
 
 Are you sure?</source>
-        <translation>Вы собираетесь отправить выбранный снимок экрана на %1.
+        <translation>Вы собираетесь отправить выбранный скриншот на %1.
 Проверьте, нет ли на нём личной информации.
 
 Отправить?</translation>
@@ -46901,7 +46901,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Failed to upload screenshots!</source>
-        <translation>Не удалось отправить снимки экрана.</translation>
+        <translation>Не удалось отправить скриншоты.</translation>
     </message>
     <message>
         <source>Upload finished</source>
@@ -46909,7 +46909,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The &lt;a href=&quot;%1&quot;&gt;link  to the uploaded screenshot&lt;/a&gt; has been placed in your clipboard.</source>
-        <translation>&lt;a href=&quot;%1&quot;&gt;Ссылка на отправленный снимок экрана&lt;/a&gt; скопирована в буфер обмена.</translation>
+        <translation>&lt;a href=&quot;%1&quot;&gt;Ссылка на отправленный скриншот&lt;/a&gt; скопирована в буфер обмена.</translation>
     </message>
     <message>
         <source>Unknown error</source>
@@ -46925,13 +46925,13 @@ These screenshots will be sent to your %1 if possible - if not they will be perm
 
 Are you sure?</source>
         <translation>
-            <numerusform>Удалить %n снимок экрана?
+            <numerusform>Удалить %n скриншот?
 
 Если получится, он попадёт в %1, иначе будет удалён безвозвратно.</numerusform>
-            <numerusform>Удалить %n снимка экрана?
+            <numerusform>Удалить %n скриншота?
 
 Если получится, они попадут в %1, иначе будут удалены безвозвратно.</numerusform>
-            <numerusform>Удалить %n снимков экрана?
+            <numerusform>Удалить %n скриншотов?
 
 Если получится, они попадут в %1, иначе будут удалены безвозвратно.</numerusform>
         </translation>
@@ -46941,17 +46941,17 @@ Are you sure?</source>
 This screenshot will be sent to your %2 if possible - if not it will be permanently deleted!
 
 Are you sure?</source>
-        <translation>Удалить выбранный снимок экрана?
+        <translation>Удалить выбранный скриншот?
 
 Если получится, он попадёт в %2, иначе будет удалён безвозвратно.</translation>
     </message>
     <message>
         <source>Confirm Deletion</source>
-        <translation>Подтвердить удаление</translation>
+        <translation>Подтвердите удаление</translation>
     </message>
     <message>
         <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
+        <translation>Скриншоты</translation>
     </message>
 </context>
 <context>
@@ -48876,7 +48876,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This Portal was built from source on this PC, from version %1. Updating runs your upgrade script, which builds it again from the newest release.</source>
-        <translation>Этот Portal собран из исходного кода на этом ПК, из версии %1. Обновление запускает ваш скрипт, который заново собирает его из новейшего релиза.</translation>
+        <translation>Этот Portal собран из исходного кода на этом ПК, из версии %1. Обновление запускает ваш скрипт, который заново собирает его из последнего релиза.</translation>
     </message>
     <message>
         <source>Download</source>
@@ -48888,11 +48888,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Asking GitHub for the newest release.</source>
-        <translation>Запрашиваем у GitHub новейший релиз.</translation>
+        <translation>Запрашиваем у GitHub последний релиз.</translation>
     </message>
     <message>
         <source>You are on the newest release. Checked just now.</source>
-        <translation>У вас новейший релиз. Проверено только что.</translation>
+        <translation>У вас последний релиз. Проверено только что.</translation>
     </message>
     <message>
         <source>The disk image downloads in your browser. Quit Portal before you replace it. Your instances are not touched.</source>
@@ -48924,11 +48924,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The newest version from any test.</source>
-        <translation>Новейшая версия из любого теста.</translation>
+        <translation>Последняя версия из любого теста.</translation>
     </message>
     <message>
         <source>Portal runs one version at a time. If you pick several tests, you get the newest version.</source>
-        <translation>Portal работает только в одной версии. Если выбрать несколько тестов, вы получите самую новую версию.</translation>
+        <translation>Portal работает только в одной версии. Если выбрать несколько тестов, вы получите последнюю версию.</translation>
     </message>
     <message>
         <source>Nothing new of this test is out. When the finished version comes, you get it.</source>
@@ -49695,7 +49695,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The same for the input library the newest Minecraft versions use.</source>
-        <translation>То же для библиотеки ввода, которую используют новейшие версии Minecraft.</translation>
+        <translation>То же для библиотеки ввода, которую используют новые версии Minecraft.</translation>
     </message>
     <message>
         <source>Path to SDL</source>
@@ -51083,7 +51083,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>profile privacy; make my profile private; hide my profile; who can see my hours</source>
-        <translation>конфиденциальность профиля; сделать мой профиль закрытым; скрыть мой профиль; кто видит мои часы</translation>
+        <translation>приватность профиля; конфиденциальность; сделать мой профиль закрытым; скрыть мой профиль; кто видит мои часы</translation>
     </message>
     <message>
         <source>Friends only</source>
@@ -51451,7 +51451,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>Включено, пока вы не выключите. Отправляет, как часто вы пользуетесь функциями Portal, где в каталоге вы что-то установили, как часто поиск ничего не находил (но не то, что вы искали), какой у вас ПК (система, память и сколько из неё получает игра, ядра процессора, марка видеокарты, экраны, Java, версия Portal и ваша страна), когда у вас впервые появился экземпляр, когда вы впервые нажали «Играть» и попали в игру, как прошёл каждый запуск игры, сколько он занял и что его остановило, частоту кадров, сколько было модов, какая это была сборка, пока вы сохраняете игровую статистику, какие установки, обновления, импорт, входы в аккаунт и подключения к друзьям не удались и почему, не выключались ли ПК или Portal во время игры, учитывалась ли статистика сервера, чем закончился каждый сеанс, а при вылете игры — когда он случился, какого рода он был, версию Minecraft и загрузчик, код выхода, мод, из-за которого он произошёл, и помогло ли исправление. Это может видеть администратор Portal. Файлы, журналы и чат не отправляются никогда. С вашей игровой статистикой это не связано. Если выключить, отправка прекратится, а уже отправленное удалится.</translation>
+        <translation>Включено, пока вы не выключите. Отправляет, как часто вы пользуетесь функциями Portal, где в Каталоге вы что-то установили, как часто поиск ничего не находил (но не то, что вы искали), какой у вас ПК (система, память и сколько из неё получает игра, ядра процессора, марка видеокарты, экраны, Java, версия Portal и ваша страна), когда у вас впервые появился экземпляр, когда вы впервые нажали «Играть» и попали в игру, как прошёл каждый запуск игры, сколько он занял и что его остановило, частоту кадров, сколько было модов, какая это была сборка, пока вы сохраняете игровую статистику, какие установки, обновления, импорт, входы в аккаунт и подключения к друзьям не удались и почему, не выключались ли ПК или Portal во время игры, учитывалась ли статистика сервера, чем закончился каждый сеанс, а при вылете игры — когда он случился, какого рода он был, версию Minecraft и загрузчик, код выхода, мод, из-за которого он произошёл, и помогло ли исправление. Это может видеть администратор Portal. Файлы, журналы и чат не отправляются никогда. С вашей игровой статистикой это не связано. Если выключить, отправка прекратится, а уже отправленное удалится.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
@@ -52272,7 +52272,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>that folder syncs online, and every shared file would be uploaded separately for each instance</source>
-        <translation>эта папка синхронизируется с облаком, и каждый общий файл загружался бы отдельно для каждого экземпляра</translation>
+        <translation>эта папка синхронизируется с облаком, и каждый общий файл отправлялся бы туда отдельно для каждого экземпляра</translation>
     </message>
     <message>
         <source>it&apos;s on another drive with no place for shared files</source>
@@ -52380,7 +52380,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Deletes old downloads, and Minecraft versions, their sounds and Java versions that none of your instances has needed for two weeks. They&apos;re downloaded again if needed. Worlds, screenshots, settings, backups and files you added are never touched.</source>
-        <translation>Удаляет старые загрузки, а также версии Minecraft, их звуки и версии Java, которые две недели не были нужны ни одному экземпляру. Если понадобятся, они скачаются снова. Миры, снимки экрана, настройки, резервные копии и добавленные вами файлы не трогаются никогда.</translation>
+        <translation>Удаляет старые загрузки, а также версии Minecraft, их звуки и версии Java, которые две недели не были нужны ни одному экземпляру. Если понадобятся, они скачаются снова. Миры, скриншоты, настройки, резервные копии и добавленные вами файлы не трогаются никогда.</translation>
     </message>
     <message>
         <source>What was cleaned up</source>
@@ -53330,11 +53330,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Select all</source>
-        <translation>Выбрать все</translation>
+        <translation>Выбрать всё</translation>
     </message>
     <message>
         <source>Deselect all</source>
-        <translation>Снять выбор</translation>
+        <translation>Снять выделение</translation>
     </message>
     <message>
         <source>Nothing selected</source>
@@ -54846,7 +54846,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Upload</source>
-        <translation>Поделиться</translation>
+        <translation>Отправка</translation>
     </message>
     <message>
         <source>Invite friends</source>
@@ -56624,7 +56624,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Confirm Deletion</source>
-        <translation>Подтверждение удаления</translation>
+        <translation>Подтвердите удаление</translation>
     </message>
     <message>
         <source>You are about to delete &quot;%1&quot;.
@@ -58753,7 +58753,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>New releases show up on Discover&apos;s front page and in your notifications. Only you can see who you follow.</source>
-        <translation>Новинки появляются на главной странице каталога и в уведомлениях. На кого вы подписаны, видите только вы.</translation>
+        <translation>Новинки появляются на главной странице Каталога и в уведомлениях. На кого вы подписаны, видите только вы.</translation>
     </message>
     <message>
         <source>Back to search</source>
@@ -58829,7 +58829,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Latest</source>
-        <translation>Новейшие</translation>
+        <translation>Новые</translation>
     </message>
     <message>
         <source>Everything</source>
@@ -58982,7 +58982,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Graphics</source>
-        <translation>Видеокарта</translation>
+        <translation>Графика</translation>
     </message>
     <message>
         <source>Graphics preset</source>
@@ -59558,7 +59558,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Fancy</source>
-        <translation>Объёмные</translation>
+        <translation>Детально</translation>
     </message>
     <message>
         <source>Fabulous</source>
@@ -59772,7 +59772,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 uploads files while the game is still writing them. That can damage worlds, bring back old versions of files, and slow the game down. A folder that stays on this PC is the safe place for them.</source>
-        <translation>Пока игра ещё записывает файлы, их уже выгружает %1. Это может повредить миры, вернуть старые версии файлов и замедлить игру. Безопасное место для них — папка, которая остаётся на этом ПК.</translation>
+        <translation>Пока игра ещё записывает файлы, %1 уже отправляет их в облако. Это может повредить миры, вернуть старые версии файлов и замедлить игру. Безопасное место для них — папка, которая остаётся на этом ПК.</translation>
     </message>
     <message>
         <source>Old copy</source>
@@ -60843,7 +60843,7 @@ Are you sure?</source>
 The selected installation of Java is 32-bit and doesn&apos;t support more than 2048MiB of RAM.
 The instance may not start due to this.</source>
         <translation>Выделено больше памяти, чем поддерживается.
-Выбранная Java 32-разрядная и не поддерживает больше 2048 МиБ оперативной памяти.
+Выбранная Java 32-битная и не поддерживает больше 2048 МиБ оперативной памяти.
 Из-за этого экземпляр может не запуститься.</translation>
     </message>
     <message>
@@ -62059,7 +62059,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Fix what Portal can</source>
-        <translation>Исправить то, что может Portal</translation>
+        <translation>Исправить что можно</translation>
     </message>
 </context>
 <context>
@@ -62456,7 +62456,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Confirm Deletion</source>
-        <translation>Подтверждение удаления</translation>
+        <translation>Подтвердите удаление</translation>
     </message>
     <message>
         <source>Deleting worlds</source>
@@ -63521,15 +63521,15 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The newest version of the pack, for Minecraft %1. The mods you added yourself are included.</source>
-        <translation>Новейшая версия сборки, для Minecraft %1. Моды, которые вы добавили сами, включены.</translation>
+        <translation>Последняя версия сборки, для Minecraft %1. Моды, которые вы добавили сами, включены.</translation>
     </message>
     <message>
         <source>The newest version of the pack. The mods you added yourself are included.</source>
-        <translation>Новейшая версия сборки. Моды, которые вы добавили сами, включены.</translation>
+        <translation>Последняя версия сборки. Моды, которые вы добавили сами, включены.</translation>
     </message>
     <message>
         <source>You have the newest version of the pack, so there is nothing to try yet.</source>
-        <translation>У вас новейшая версия сборки, поэтому проверять пока нечего.</translation>
+        <translation>У вас последняя версия сборки, поэтому проверять пока нечего.</translation>
     </message>
     <message>
         <source>The versions of the pack could not be fetched. Check the connection.</source>
@@ -63561,7 +63561,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>This is the newest version</source>
-        <translation>Это новейшая версия</translation>
+        <translation>Это последняя версия</translation>
     </message>
     <message>
         <source>Snapshots</source>
@@ -63880,11 +63880,11 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Uploading to your Google Drive, %1</source>
-        <translation>Загружается на ваш Google Drive, ещё %1</translation>
+        <translation>Отправка на ваш Google Drive, ещё %1</translation>
     </message>
     <message>
         <source>Uploading to your Google Drive</source>
-        <translation>Загружается на ваш Google Drive</translation>
+        <translation>Отправка на ваш Google Drive</translation>
     </message>
     <message>
         <source>It was deleted or moved. Your earlier saves are safe</source>
