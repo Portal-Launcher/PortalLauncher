@@ -528,7 +528,7 @@ Jika anda baru di sini, pilih “Tambah Microsoft” untuk memautkan akaun Micro
     </message>
     <message>
         <source>Request sent to %1. If they do not use Portal yet, it waits for them.</source>
-        <translation>Permintaan dihantar kepada %1. Jika dia belum menggunakan Portal, permintaan itu akan menunggunya.</translation>
+        <translation>Permintaan dihantar kepada %1. Jika dia belum menggunakan Portal, permintaan itu disimpan untuknya.</translation>
     </message>
     <message>
         <source>Request sent to %1. They show up in your list once they accept.</source>
@@ -603,7 +603,7 @@ Jika anda baru di sini, pilih “Tambah Microsoft” untuk memautkan akaun Micro
     </message>
     <message>
         <source>They get a request in Portal. If they do not use Portal yet, it waits for them under their Minecraft name.</source>
-        <translation>Dia menerima permintaan dalam Portal. Jika dia belum menggunakan Portal, permintaan itu menunggunya di bawah nama Minecraft dia.</translation>
+        <translation>Dia menerima permintaan dalam Portal. Jika dia belum menggunakan Portal, permintaan itu disimpan untuknya di bawah nama Minecraftnya.</translation>
     </message>
     <message>
         <source>They get a friend request on Modrinth. It works whether they use Portal or the Modrinth App.</source>
@@ -948,11 +948,11 @@ Jika anda baru di sini, pilih “Tambah Microsoft” untuk memautkan akaun Micro
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again.</source>
-        <translation>Jika dua dibuka serentak, tetapan, akaun dan instance boleh saling tertimpa. Tutup yang satu lagi, kemudian cuba lagi.</translation>
+        <translation>Jika dua dibuka serentak, kedua-duanya boleh saling menulis ganti tetapan, akaun dan instance. Tutup yang satu lagi, kemudian cuba lagi.</translation>
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation>Jika dua dibuka serentak, tetapan, akaun dan instance boleh saling tertimpa. Tutup yang satu lagi, kemudian cuba lagi. Jika PC itu dimatikan semasa ia masih terbuka, buka sahaja.</translation>
+        <translation>Jika dua dibuka serentak, kedua-duanya boleh saling menulis ganti tetapan, akaun dan instance. Tutup yang satu lagi, kemudian cuba lagi. Jika PC itu dimatikan semasa Portal di situ masih terbuka, buka sahaja.</translation>
     </message>
     <message>
         <source>Open anyway</source>
@@ -990,7 +990,7 @@ To delete this lock and proceed select &quot;Ignore&quot; below.</source>
         <translation>Pemasangan ini mempunyai fail kunci kemas kini di: %1
 
 Masa: %2
-Kemas kini daripada versi %3 ke %4
+Mengemas kini daripada versi %3 kepada %4
 Laluan pemasangan: %5
 Laluan data: %6
 Ini mungkin bermaksud kemas kini yang lalu gagal. Pastikan pemasangan anda masih berfungsi sebelum meneruskan.
@@ -1058,7 +1058,7 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>The shortcut plays as %1, and no account here has that name. Sign in with it, or make the shortcut again.</source>
-        <translation>Pintasan ini bermain sebagai %1, tetapi tiada akaun dengan nama itu di sini. Log masuk dengan akaun itu, atau buat semula pintasan.</translation>
+        <translation>Pintasan ini menggunakan akaun %1, tetapi akaun itu tiada di sini. Log masuk dengan akaun itu, atau buat semula pintasan.</translation>
     </message>
     <message>
         <source>There is no instance &quot;%1&quot; here any more. It may have been removed or renamed.</source>
@@ -1316,7 +1316,7 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>Initializing</source>
-        <translation>Bersedia</translation>
+        <translation>Memulakan</translation>
     </message>
     <message>
         <source>Waiting...</source>
@@ -1324,7 +1324,7 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>Preparing to log in...</source>
-        <translation>Bersedia untuk log masuk…</translation>
+        <translation>Menyediakan log masuk…</translation>
     </message>
     <message>
         <source>Authentication task succeeded.</source>
@@ -1427,15 +1427,15 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC, and downloading it failed: %2. Press Play to try again.</source>
-        <translation>Permainan ini memerlukan Java %1. PC ini tidak mempunyainya, dan muat turunnya gagal: %2. Tekan Main untuk mencuba lagi.</translation>
+        <translation>Permainan ini memerlukan Java %1. PC ini tidak mempunyainya, dan muat turunnya gagal: %2. Tekan “Main” untuk mencuba lagi.</translation>
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC, and every Java %2 build on offer is older than %3 and has a bug that can crash the game, so Portal did not download one. Install Java %3 or newer, then press Play again.</source>
-        <translation>Permainan ini memerlukan Java %1. PC ini tidak mempunyainya, dan setiap binaan Java %2 yang ditawarkan lebih lama daripada %3 serta mempunyai pepijat yang boleh menyebabkan permainan ranap, jadi Portal tidak memuat turunnya. Pasang Java %3 atau lebih baharu, kemudian tekan Main sekali lagi.</translation>
+        <translation>Permainan ini memerlukan Java %1. PC ini tidak mempunyainya, dan setiap binaan Java %2 yang ditawarkan lebih lama daripada %3 serta mempunyai pepijat yang boleh menyebabkan permainan ranap, jadi Portal tidak memuat turunnya. Pasang Java %3 atau lebih baharu, kemudian tekan “Main” sekali lagi.</translation>
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC. Some Java %2 builds on offer are older than %3 and have a bug that can crash the game, so Portal did not download them, and downloading another one failed: %4. Press Play to try again.</source>
-        <translation>Permainan ini memerlukan Java %1. PC ini tidak mempunyainya. Sesetengah binaan Java %2 yang ditawarkan lebih lama daripada %3 dan mempunyai pepijat yang boleh menyebabkan permainan ranap, jadi Portal tidak memuat turunnya. Muat turun binaan lain pula gagal: %4. Tekan Main untuk mencuba lagi.</translation>
+        <translation>Permainan ini memerlukan Java %1. PC ini tidak mempunyainya. Sesetengah binaan Java %2 yang ditawarkan lebih lama daripada %3 dan mempunyai pepijat yang boleh menyebabkan permainan ranap, jadi Portal tidak memuat turunnya. Muat turun binaan lain pula gagal: %4. Tekan “Main” untuk mencuba lagi.</translation>
     </message>
     <message>
         <source>Java %1 has a bug that can crash the game. Replacing it with a fixed build.</source>
@@ -2359,7 +2359,7 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>Quick questions and people to play with</source>
-        <translation>Soalan ringkas dan orang untuk bermain bersama</translation>
+        <translation>Soalan ringkas dan kawan untuk bermain bersama</translation>
     </message>
     <message>
         <source>About Portal</source>
@@ -3310,15 +3310,15 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>Conflicting requirements detected during dependency checking!</source>
-        <translation>Ada keperluan yang bercanggah semasa mod yang diperlukan disemak.</translation>
+        <translation>Ada keperluan yang bercanggah semasa kebergantungan disemak.</translation>
     </message>
     <message>
         <source>Instance has conflicting dependencies.</source>
-        <translation>Mod yang diperlukan oleh instance ini bercanggah.</translation>
+        <translation>Kebergantungan instance ini bercanggah.</translation>
     </message>
     <message>
         <source>Instance has unresolved dependencies while loading/checking for launch.</source>
-        <translation>Mod yang diperlukan oleh instance ini belum lengkap untuk dilancarkan.</translation>
+        <translation>Kebergantungan instance ini belum lengkap, jadi instance belum dapat dilancarkan.</translation>
     </message>
     <message>
         <source>Could not download metadata for %1 %2. Please change the version or try again later.</source>
@@ -3608,11 +3608,11 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>The graphics driver stopped while drawing Portal&apos;s window.</source>
-        <translation>Pemacu grafik terhenti semasa melukis tetingkap Portal.</translation>
+        <translation>Pemacu grafik terhenti semasa memaparkan tetingkap Portal.</translation>
     </message>
     <message>
         <source>The %1 graphics driver stopped while drawing Portal&apos;s window.</source>
-        <translation>Pemacu grafik %1 terhenti semasa melukis tetingkap Portal.</translation>
+        <translation>Pemacu grafik %1 terhenti semasa memaparkan tetingkap Portal.</translation>
     </message>
     <message>
         <source>Updating the graphics driver usually fixes this.</source>
@@ -3624,7 +3624,7 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>%1, which draws over other programs, was inside Portal when it stopped.</source>
-        <translation>%1, yang melukis di atas program lain, ada di dalam Portal semasa Portal terhenti.</translation>
+        <translation>%1, yang membuat paparan di atas program lain, ada di dalam Portal semasa Portal terhenti.</translation>
     </message>
     <message>
         <source>Turning its overlay off for Portal, or updating it, usually fixes this.</source>
@@ -3632,7 +3632,7 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>Portal found something it could not go on from and stopped.</source>
-        <translation>Portal menemui sesuatu yang menghalangnya daripada diteruskan, lalu terhenti.</translation>
+        <translation>Portal menemui masalah yang menghalangnya daripada terus berjalan, lalu terhenti.</translation>
     </message>
     <message>
         <source>Portal stopped on purpose: %1</source>
@@ -3652,11 +3652,11 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
     <message>
         <source>Portal went in circles until it had no room left.</source>
-        <translation>Portal berpusing-pusing pada langkah yang sama sehingga kehabisan ruang.</translation>
+        <translation>Portal mengulang langkah yang sama sehingga kehabisan ruang.</translation>
     </message>
     <message>
         <source>Portal&apos;s memory got into a state it could not go on from.</source>
-        <translation>Memori Portal rosak sehingga Portal tidak dapat diteruskan.</translation>
+        <translation>Data Portal dalam memori menjadi rosak sehingga Portal tidak dapat terus berjalan.</translation>
     </message>
     <message>
         <source>A problem inside Portal went unhandled.</source>
@@ -4359,7 +4359,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>%1 was taken away right after it arrived, most likely by a virus scanner. Nothing was changed.</source>
-        <translation>%1 hilang sebaik sahaja tiba, kemungkinan besar dibuang oleh antivirus. Tiada apa-apa yang diubah.</translation>
+        <translation>%1 hilang sebaik sahaja dimuat turun, kemungkinan besar dibuang oleh antivirus. Tiada apa-apa yang diubah.</translation>
     </message>
     <message>
         <source>The new files could not be put in place. Check that the drive has room, then try again. Nothing was changed.</source>
@@ -4638,7 +4638,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 kepada %2</translation>
     </message>
     <message>
         <source>Continues when you&apos;re back online</source>
@@ -5134,7 +5134,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Browse for an instance</source>
-        <translation>Cari untuk instance</translation>
+        <translation>Cari untuk instance tertentu</translation>
     </message>
     <message>
         <source>Categories</source>
@@ -5928,7 +5928,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 kepada %2</translation>
     </message>
     <message>
         <source>Waiting its turn</source>
@@ -6119,11 +6119,11 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Now on %1</source>
-        <translation>Kini pada %1</translation>
+        <translation>Kini menggunakan %1</translation>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 kepada %2</translation>
     </message>
     <message>
         <source>Back on %1</source>
@@ -6299,11 +6299,11 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Opens its page, where you can add it to %1.</source>
-        <translation>Membuka halamannya, tempat anda boleh menambahnya ke %1.</translation>
+        <translation>Membuka halamannya. Anda boleh menambahnya ke %1 di situ.</translation>
     </message>
     <message>
         <source>Opens its page, where you can install it.</source>
-        <translation>Membuka halamannya, tempat anda boleh memasangnya.</translation>
+        <translation>Membuka halamannya. Anda boleh memasangnya di situ.</translation>
     </message>
     <message>
         <source>Links to a project on Modrinth or CurseForge open here, and so does a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
@@ -6434,7 +6434,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 kepada %2</translation>
     </message>
     <message>
         <source>%1 config files change</source>
@@ -6478,7 +6478,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>From %1 to %2, in the instance %3.</source>
-        <translation>Daripada %1 ke %2, dalam instance %3.</translation>
+        <translation>Daripada %1 kepada %2, dalam instance %3.</translation>
     </message>
     <message>
         <source>Go back to %1, the version before the last update.</source>
@@ -6546,7 +6546,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>%1 is now on %2.</source>
-        <translation>%1 kini pada %2.</translation>
+        <translation>%1 kini menggunakan %2.</translation>
     </message>
     <message>
         <source>%1 added, %2 removed, %3 updated. %4 config files changed, yours kept.</source>
@@ -6625,7 +6625,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
 </context>
 <context>
@@ -6907,7 +6907,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Explore the Backrooms with a flashlight and voice chat</source>
-        <translation>Teroka Backrooms dengan lampu suluh dan chat suara</translation>
+        <translation>Terokai Backrooms dengan lampu suluh dan chat suara</translation>
     </message>
     <message>
         <source>A difficult campaign made for co-op</source>
@@ -7151,7 +7151,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Survive in a ruined world of extreme heat and cold</source>
-        <translation>Bertahan di dunia musnah yang terlalu panas dan terlalu sejuk</translation>
+        <translation>Bertahan di dunia yang musnah, dengan panas dan sejuk melampau</translation>
     </message>
     <message>
         <source>Zombies that don&apos;t mind the cold</source>
@@ -7639,7 +7639,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Shows how much hunger each food restores</source>
-        <translation>Menunjukkan jumlah lapar yang dipulihkan oleh setiap makanan</translation>
+        <translation>Menunjukkan berapa banyak bar lapar yang diisi oleh setiap makanan</translation>
     </message>
     <message>
         <source>A cleaner F3 screen you can customize</source>
@@ -7659,7 +7659,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Draws the world much faster</source>
-        <translation>Melukis dunia dengan jauh lebih pantas</translation>
+        <translation>Memaparkan dunia dengan jauh lebih pantas</translation>
     </message>
     <message>
         <source>Speeds up mobs, physics and the rest of the game</source>
@@ -7667,27 +7667,27 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Uses less memory</source>
-        <translation>Menggunakan kurang memori</translation>
+        <translation>Menjimatkan memori</translation>
     </message>
     <message>
         <source>Loads faster, uses less memory and fixes bugs</source>
-        <translation>Memuat lebih pantas, kurang memori dan membaiki pepijat</translation>
+        <translation>Dimuatkan lebih pantas, menjimatkan memori dan membaiki pepijat</translation>
     </message>
     <message>
         <source>Skips drawing things you can&apos;t see</source>
-        <translation>Tidak melukis benda yang anda tidak nampak</translation>
+        <translation>Tidak memaparkan benda yang anda tidak nampak</translation>
     </message>
     <message>
         <source>Draws menus, text and items faster</source>
-        <translation>Melukis menu, teks dan item dengan lebih pantas</translation>
+        <translation>Memaparkan menu, teks dan item dengan lebih pantas</translation>
     </message>
     <message>
         <source>Skips hidden sides of leaves and other blocks</source>
-        <translation>Tidak melukis sisi tersembunyi pada daun dan blok lain</translation>
+        <translation>Tidak memaparkan sisi tersembunyi pada daun dan blok lain</translation>
     </message>
     <message>
         <source>Many small speedups that add up</source>
-        <translation>Banyak pecutan kecil yang menjadi besar kesannya</translation>
+        <translation>Banyak peningkatan kecil yang besar kesannya apabila digabungkan</translation>
     </message>
     <message>
         <source>Saves power while you&apos;re in another window</source>
@@ -7775,7 +7775,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Leaf piles you can wade through and rake</source>
-        <translation>Timbunan daun yang boleh diredah dan digaru</translation>
+        <translation>Timbunan daun yang boleh diredah dan dikumpulkan dengan pencakar</translation>
     </message>
     <message>
         <source>Many new birds for your world</source>
@@ -8219,7 +8219,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Gives the far land shadows too</source>
-        <translation>Memberi bayang pada daratan jauh juga</translation>
+        <translation>Daratan yang jauh turut mendapat bayang</translation>
     </message>
     <message>
         <source>Can show ocean past the edge of your view</source>
@@ -8291,7 +8291,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Smoother edges for only 3 to 6% less FPS</source>
-        <translation>Tepi lebih licin dengan hanya 3 hingga 6% kurang FPS</translation>
+        <translation>Tepi lebih licin, dan FPS hanya turun 3 hingga 6%</translation>
     </message>
     <message>
         <source>Motion blur that you set as strong as you like</source>
@@ -8415,7 +8415,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>A magical look that is still being finished</source>
-        <translation>Rupa magik yang masih sedang disiapkan</translation>
+        <translation>Rupa magik yang masih dalam pembikinan</translation>
     </message>
     <message>
         <source>Textures made for shaders</source>
@@ -8731,7 +8731,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Needed for the Santa hats and some full packs</source>
-        <translation>Diperlukan untuk topi Santa dan beberapa pack penuh</translation>
+        <translation>Diperlukan untuk topi Santa dan beberapa pack lengkap</translation>
     </message>
     <message>
         <source>Winter textures</source>
@@ -9434,7 +9434,7 @@ Anda pasti?</numerusform>
     </message>
     <message>
         <source>Get the save of %1 from before the newest one</source>
-        <translation>Dapatkan simpanan %1 yang sebelum terkini</translation>
+        <translation>Dapatkan simpanan %1 sebelum yang terkini</translation>
     </message>
     <message>
         <source>Remove from this list</source>
@@ -9714,7 +9714,7 @@ Lancarkan juga? Permainan dan sistem anda mungkin menjadi perlahan.</translation
     </message>
     <message>
         <source>Choose where to save</source>
-        <translation>Pilih tempat simpan</translation>
+        <translation>Pilih tempat untuk menyimpan</translation>
     </message>
 </context>
 <context>
@@ -9910,7 +9910,7 @@ Lancarkan juga? Permainan dan sistem anda mungkin menjadi perlahan.</translation
     </message>
     <message>
         <source>Nothing has been exported yet. These files are left out unless you include them. Check them, then export again.</source>
-        <translation>Belum ada apa-apa dieksport. Fail ini ditinggalkan kecuali anda menyertakannya. Semak dahulu, kemudian eksport semula.</translation>
+        <translation>Belum ada apa-apa dieksport. Fail ini tidak disertakan kecuali anda memilihnya. Semak dahulu, kemudian eksport semula.</translation>
     </message>
     <message>
         <source>They stay on this PC unless you include them.</source>
@@ -9942,11 +9942,11 @@ Lancarkan juga? Permainan dan sistem anda mungkin menjadi perlahan.</translation
     </message>
     <message>
         <source>Could not look through %1. Leave them out if you are not sure what is in them.</source>
-        <translation>%1 tidak dapat diperiksa. Tinggalkan jika anda tidak pasti apa isinya.</translation>
+        <translation>%1 tidak dapat diperiksa. Jangan sertakan jika anda tidak pasti apa isinya.</translation>
     </message>
     <message>
         <source>Private servers are left out</source>
-        <translation>Server peribadi ditinggalkan</translation>
+        <translation>Server persendirian tidak disertakan</translation>
     </message>
 </context>
 <context>
@@ -10796,7 +10796,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Picked for %1 %2. What doesn&apos;t fit %3 is left out.</source>
-        <translation>Dipilih untuk %1 %2. Yang tidak sesuai dengan %3 ditinggalkan.</translation>
+        <translation>Dipilih untuk %1 %2. Yang tidak sesuai dengan %3 tidak disertakan.</translation>
     </message>
     <message>
         <source>World</source>
@@ -10862,7 +10862,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>%1 is running. New files load the next time it starts.</source>
-        <translation>%1 sedang berjalan. Fail baharu dimuatkan kali berikutnya ia dimulakan.</translation>
+        <translation>%1 sedang berjalan. Fail baharu akan dimuatkan apabila instance ini dimulakan semula.</translation>
     </message>
     <message>
         <source>One is enough. Tick more to try them.</source>
@@ -10892,7 +10892,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Left out</source>
-        <translation>Ditinggalkan</translation>
+        <translation>Tidak disertakan</translation>
     </message>
     <message>
         <source>No longer listed on their sites: %1</source>
@@ -11378,7 +11378,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Finding project info from CurseForge...</source>
-        <translation>Mencari maklumat projek dari CurseForge…</translation>
+        <translation>Mencari maklumat projek daripada CurseForge…</translation>
     </message>
     <message>
         <source>Adding files...</source>
@@ -11540,7 +11540,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>The copy could not be given its name, %1</source>
-        <translation>Salinan tidak dapat diberi namanya, %1</translation>
+        <translation>Salinan tidak dapat dinamakan %1</translation>
     </message>
     <message>
         <source>Portal no longer knows which files it copied, so it removed nothing.</source>
@@ -12278,7 +12278,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Asked %1. The account may have been deleted. What Portal saw before stays here. If they play on another account, link that one.</source>
-        <translation>Ditanya %1. Akaun itu mungkin sudah dipadam. Apa yang Portal lihat sebelum ini kekal di sini. Jika dia bermain dengan akaun lain, pautkan yang itu.</translation>
+        <translation>Disemak %1. Akaun itu mungkin sudah dipadam. Apa yang Portal lihat sebelum ini kekal di sini. Jika dia bermain dengan akaun lain, pautkan yang itu.</translation>
     </message>
     <message>
         <source>just now</source>
@@ -12330,7 +12330,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>When you became friends on Portal</source>
-        <translation>Bila anda berkawan di Portal</translation>
+        <translation>Tarikh anda berkawan di Portal</translation>
     </message>
     <message>
         <source>Portal did not say when</source>
@@ -12338,7 +12338,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>When the request was sent, as Modrinth keeps it</source>
-        <translation>Bila permintaan dihantar, menurut rekod Modrinth</translation>
+        <translation>Tarikh permintaan dihantar, menurut rekod Modrinth</translation>
     </message>
     <message>
         <source>Modrinth did not say when</source>
@@ -12577,7 +12577,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Add someone by their Minecraft name. If they don&apos;t use Portal yet, your request waits for them.</source>
-        <translation>Tambah seseorang dengan nama Minecraftnya. Jika dia belum menggunakan Portal, permintaan anda menunggunya.</translation>
+        <translation>Tambah seseorang dengan nama Minecraftnya. Jika dia belum menggunakan Portal, permintaan anda disimpan untuknya.</translation>
     </message>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
@@ -12624,7 +12624,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Portal can show your Minecraft friends and let you play in each other&apos;s worlds. It is off, and nothing is sent, until you switch it on.</source>
-        <translation>Portal boleh memaparkan rakan Minecraft anda dan membolehkan anda bermain di dunia masing-masing. Ciri ini dimatikan, dan tiada apa-apa dihantar, sehingga anda menghidupkannya.</translation>
+        <translation>Portal boleh memaparkan rakan Minecraft anda dan membolehkan anda bermain di dunia masing-masing. Ciri ini dimatikan, dan tiada apa-apa dihantar selagi anda tidak menghidupkannya.</translation>
     </message>
     <message>
         <source>Take a look</source>
@@ -12648,7 +12648,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>You help make Portal better. It can now also send the names of your processor and graphics card. This is off until you switch it on.</source>
-        <translation>Anda membantu menambah baik Portal. Kini Portal juga boleh menghantar nama pemproses dan kad grafik anda. Ini dimatikan sehingga anda menghidupkannya.</translation>
+        <translation>Anda membantu menambah baik Portal. Kini Portal juga boleh menghantar nama pemproses dan kad grafik anda. Nama ini tidak dihantar selagi anda tidak menghidupkannya.</translation>
     </message>
     <message>
         <source>Open settings</source>
@@ -12748,7 +12748,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.</source>
-        <translation>Apabila anda bermain di dunia rakan, atau rakan bermain di dunia anda, permainan bergerak terus dari satu PC ke PC yang lain. Ia disulitkan dan tidak melalui Portal.</translation>
+        <translation>Apabila anda bermain di dunia rakan, atau rakan bermain di dunia anda, kedua-dua PC disambungkan terus antara satu sama lain. Sambungan ini disulitkan dan tidak melalui Portal.</translation>
     </message>
     <message>
         <source>On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
@@ -12859,7 +12859,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>They get a notification on Modrinth.</source>
-        <translation>Mereka mendapat pemberitahuan di Modrinth.</translation>
+        <translation>Dia mendapat pemberitahuan di Modrinth.</translation>
     </message>
     <message>
         <source>Remove %1 from your friends?</source>
@@ -13031,7 +13031,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Played with recently</source>
-        <translation>Baru-baru ini bermain dengan</translation>
+        <translation>Baru-baru ini bermain bersama</translation>
     </message>
     <message>
         <source>Seen %1</source>
@@ -13191,7 +13191,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Microsoft&apos;s sign-in is down, so Portal can&apos;t sign you in yet. Nothing on this PC needs fixing, and Portal keeps trying.</source>
-        <translation>Log masuk Microsoft tergendala, jadi Portal belum dapat log masuk untuk anda. Tiada apa-apa pada PC ini yang perlu dibaiki, dan Portal terus mencuba.</translation>
+        <translation>Log masuk Microsoft tergendala, jadi anda belum dapat log masuk ke Portal. Tiada apa-apa pada PC ini yang perlu dibaiki, dan Portal terus mencuba.</translation>
     </message>
     <message>
         <source>Check your connection, then try again.</source>
@@ -13199,7 +13199,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Add friends by their Minecraft names, see what they play and join each other&apos;s worlds. Switching it on sends your Minecraft name and ID to Portal&apos;s service, and saves your personal launcher settings there for your other PCs. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.</source>
-        <translation>Tambah rakan dengan nama Minecraft mereka, lihat apa yang mereka mainkan dan sertai dunia masing-masing. Menghidupkannya akan menghantar nama dan ID Minecraft anda ke perkhidmatan Portal, dan menyimpan tetapan peribadi launcher anda di situ untuk PC anda yang lain. Log masuk Microsoft anda kekal pada PC ini. Tiada apa-apa dihantar sehingga anda menghidupkannya.</translation>
+        <translation>Tambah rakan dengan nama Minecraft mereka, lihat apa yang mereka mainkan dan sertai dunia masing-masing. Apabila dihidupkan, nama dan ID Minecraft anda dihantar ke perkhidmatan Portal, dan tetapan peribadi launcher anda disimpan di situ untuk PC anda yang lain. Log masuk Microsoft anda kekal pada PC ini. Tiada apa-apa dihantar selagi anda tidak menghidupkannya.</translation>
     </message>
     <message>
         <source>You need it for friends, joining each other&apos;s worlds and syncing to your other PCs. Switch it on to sign in with your Minecraft account.</source>
@@ -13266,7 +13266,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>When off, friends see you online but not which pack you are playing.</source>
-        <translation>Apabila dimatikan, rakan nampak anda dalam talian tetapi bukan pack yang anda mainkan.</translation>
+        <translation>Apabila dimatikan, rakan nampak anda dalam talian tetapi tidak nampak pack yang anda mainkan.</translation>
     </message>
     <message>
         <source>Sign out</source>
@@ -13398,7 +13398,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>“%1” kini ada dalam senarai instance anda. Kemas kini daripada pemiliknya disemak setiap kali anda menekan Main.</translation>
+        <translation>“%1” kini ada dalam senarai instance anda. Kemas kini daripada pemiliknya disemak setiap kali anda menekan “Main”.</translation>
     </message>
     <message>
         <source>Join</source>
@@ -14030,7 +14030,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>They see which parts you left out, not what was in them.</source>
-        <translation>Dia nampak bahagian mana yang anda tinggalkan, tetapi bukan isinya.</translation>
+        <translation>Dia nampak bahagian mana yang tidak anda sertakan, tetapi bukan isinya.</translation>
     </message>
     <message>
         <source>%1 hasn&apos;t answered yet.</source>
@@ -14278,7 +14278,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>Nothing is added, missing or on another version</source>
-        <translation>Tiada yang ditambah, hilang atau pada versi lain</translation>
+        <translation>Tiada yang ditambah, hilang atau berlainan versi</translation>
     </message>
     <message>
         <source>Missing: %1</source>
@@ -14290,7 +14290,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>On another version: %1</source>
-        <translation>Pada versi lain: %1</translation>
+        <translation>Versi berbeza: %1</translation>
     </message>
     <message>
         <source>Added: %1</source>
@@ -14414,7 +14414,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>On another version: %1.</source>
-        <translation>Pada versi lain: %1.</translation>
+        <translation>Versi berbeza: %1.</translation>
     </message>
     <message>
         <source>Missing or switched off: %1.</source>
@@ -14434,7 +14434,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>It may take %1 and ran out. Their PC has %2.</source>
-        <translation>Permainan boleh menggunakan %1 dan kehabisan. PC-nya ada %2.</translation>
+        <translation>Had memorinya %1 dan sudah habis digunakan. PC-nya ada %2.</translation>
     </message>
     <message>
         <source>The game ran out of memory, and their PC has no more to give</source>
@@ -14603,7 +14603,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
-        <translation>Tidak sekali-kali fail, log, chat atau apa yang anda cari. Ia disimpan dengan akaun Portal anda, dan anda boleh mengubah fikiran pada bila-bila masa dalam Tetapan.</translation>
+        <translation>Fail, log, chat dan apa yang anda cari tidak akan dihantar. Maklumat ini disimpan dengan akaun Portal anda, dan anda boleh mengubah fikiran pada bila-bila masa dalam Tetapan.</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
@@ -14619,7 +14619,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
-        <translation>Untuk ranap, bila ia berlaku, jenisnya, kod keluar, mod yang mungkin menjadi punca dan sama ada “Baiki” berjaya. Pemasangan, kemas kini, import, log masuk dan penyertaan rakan yang gagal, serta sebabnya.</translation>
+        <translation>Jika permainan ranap: masanya, jenisnya, kod keluar, mod yang mungkin menjadi punca dan sama ada “Baiki” berjaya. Pemasangan, kemas kini, import, log masuk dan cubaan menyertai rakan yang gagal, serta sebabnya.</translation>
     </message>
     <message>
         <source>How your games run</source>
@@ -14627,7 +14627,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
-        <translation>Berapa lama setiap permulaan mengambil masa, kadar bingkai, versi Minecraft dan loader, bilangan mod, apa yang menghentikannya, dan sama ada PC atau Portal tertutup semasa anda bermain. Bila anda mula-mula ada instance, menekan Main dan masuk ke permainan. Di server, sama ada angkanya dikira. Selagi anda menyimpan statistik permainan, juga pack yang mana.</translation>
+        <translation>Berapa lama permainan mengambil masa untuk bermula, kadar bingkai, versi Minecraft dan loader, bilangan mod, apa yang menghentikannya, dan sama ada PC atau Portal tertutup semasa anda bermain. Bila anda mula-mula ada instance, menekan Main dan masuk ke permainan. Di server, sama ada angkanya dikira. Selagi anda menyimpan statistik permainan, pack yang dimainkan juga dihantar.</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
@@ -14643,7 +14643,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>How many times a day, such as opening Discover or updating a pack. Where in Discover you installed something, and how often a search found nothing. Never what you searched for.</source>
-        <translation>Berapa kali sehari, seperti membuka Terokai atau mengemas kini pack. Di mana dalam Terokai anda memasang sesuatu, dan berapa kerap carian tidak menemui apa-apa. Tidak sekali-kali apa yang anda cari.</translation>
+        <translation>Berapa kali sehari, seperti membuka Terokai atau mengemas kini pack. Di mana dalam Terokai anda memasang sesuatu, dan berapa kerap carian tidak menemui apa-apa. Apa yang anda cari tidak akan dihantar.</translation>
     </message>
 </context>
 <context>
@@ -14683,7 +14683,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     <message numerus="yes">
         <source>%Ln files in the skins folder are not skins Minecraft can use and were left out.</source>
         <translation>
-            <numerusform>%Ln fail dalam folder skin bukan skin yang boleh digunakan Minecraft dan ditinggalkan.</numerusform>
+            <numerusform>%Ln fail dalam folder skin bukan skin yang boleh digunakan Minecraft, jadi tidak disertakan.</numerusform>
         </translation>
     </message>
     <message>
@@ -14723,7 +14723,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>%1 instances crashed last time</source>
-        <translation>%1 instance ranap kali terakhir</translation>
+        <translation>%1 instance ranap pada kali terakhir dimainkan</translation>
     </message>
     <message>
         <source>Portal closed unexpectedly</source>
@@ -14920,7 +14920,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>%1 has been asked. They answer in their Portal.</source>
-        <translation>%1 sudah ditanya. Dia menjawab di Portalnya.</translation>
+        <translation>Permintaan dihantar kepada %1. Dia menjawabnya dalam Portal.</translation>
     </message>
     <message>
         <source>%1&apos;s world is open to friends</source>
@@ -14947,7 +14947,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
-        <translation>%1 mengubah %2 sejak kali terakhir anda bermain. Menekan Main memuat turunnya dahulu, kira-kira %3.</translation>
+        <translation>%1 mengubah %2 sejak kali terakhir anda bermain. Semuanya dimuat turun dahulu apabila anda menekan “Main”, kira-kira %3.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -14957,7 +14957,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>Play downloads about %1 first.</source>
-        <translation>Menekan Main memuat turun kira-kira %1 dahulu.</translation>
+        <translation>Kira-kira %1 dimuat turun dahulu apabila anda menekan “Main”.</translation>
     </message>
     <message>
         <source>Playing now</source>
@@ -14983,15 +14983,15 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>%1 is playing this now</source>
-        <translation>%1 sedang bermain ini</translation>
+        <translation>%1 sedang memainkannya</translation>
     </message>
     <message>
         <source>%1 and %2 are playing this now</source>
-        <translation>%1 dan %2 sedang bermain ini</translation>
+        <translation>%1 dan %2 sedang memainkannya</translation>
     </message>
     <message>
         <source>%1 and %2 others are playing this now</source>
-        <translation>%1 dan %2 yang lain sedang bermain ini</translation>
+        <translation>%1 dan %2 yang lain sedang memainkannya</translation>
     </message>
     <message>
         <source>Join %1</source>
@@ -15112,11 +15112,11 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>Its game files are downloading in the background. Press Play whenever you like.</source>
-        <translation>Fail permainannya sedang dimuat turun di latar belakang. Tekan Main pada bila-bila masa.</translation>
+        <translation>Fail permainannya sedang dimuat turun di latar belakang. Tekan “Main” pada bila-bila masa.</translation>
     </message>
     <message>
         <source>Press Play to download the game and start.</source>
-        <translation>Tekan Main untuk memuat turun permainan dan bermula.</translation>
+        <translation>Tekan “Main” untuk memuat turun permainan dan bermula.</translation>
     </message>
     <message>
         <source>Quick play</source>
@@ -15533,7 +15533,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     <name>INISettingsObject</name>
     <message>
         <source>Another program may have it open. Portal keeps trying, and what you change waits until then.</source>
-        <translation>Mungkin program lain sedang membukanya. Portal terus mencuba, dan perubahan anda menunggu sehingga itu.</translation>
+        <translation>Mungkin program lain sedang membukanya. Portal terus mencuba, dan perubahan anda disimpan sebaik sahaja fail itu boleh dibuka.</translation>
     </message>
 </context>
 <context>
@@ -15620,7 +15620,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>This video will open in your default player.</source>
-        <translation>Video ini akan dibuka dalam pemain lalai anda.</translation>
+        <translation>Video ini akan dibuka dalam aplikasi video lalai anda.</translation>
     </message>
     <message>
         <source>Could not load the image.</source>
@@ -15858,7 +15858,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>See what went wrong below.</source>
-        <translation>Lihat apa yang tidak kena di bawah.</translation>
+        <translation>Lihat di bawah apa yang tidak kena.</translation>
     </message>
     <message>
         <source>Stopped. </source>
@@ -15894,7 +15894,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>That is more than the %1 free on the drive your library is on. Choose fewer.</source>
-        <translation>Itu melebihi %1 yang kosong pada cakera tempat pustaka anda. Pilih kurang sedikit.</translation>
+        <translation>Itu melebihi %1 yang kosong pada cakera tempat pustaka anda. Kurangkan pilihan anda.</translation>
     </message>
     <message>
         <source>Needs about %1 of space.</source>
@@ -17245,7 +17245,7 @@ Apa yang anda mahu lakukan dengan %2?</translation>
     </message>
     <message>
         <source>Update all %1</source>
-        <translation>Kemas kini kesemua %1</translation>
+        <translation>Kemas kini semua %1</translation>
     </message>
     <message>
         <source>Update</source>
@@ -17619,7 +17619,7 @@ Apa yang anda mahu lakukan dengan %2?</translation>
     </message>
     <message>
         <source>Now on %1. Worlds opened in a newer version cannot go back to an older one, so back them up first.</source>
-        <translation>Sekarang pada %1. Dunia yang dibuka dalam versi lebih baharu tidak boleh kembali kepada versi lama, jadi sandarkan dahulu.</translation>
+        <translation>Kini menggunakan %1. Dunia yang dibuka dalam versi lebih baharu tidak boleh kembali kepada versi lama, jadi sandarkan dahulu.</translation>
     </message>
     <message>
         <source>Mod loader</source>
@@ -17927,7 +17927,7 @@ Apa yang anda mahu lakukan dengan %2?</translation>
     </message>
     <message>
         <source>Test %1 worked, so the problem is one of the mods that were off.</source>
-        <translation>Ujian %1 berfungsi, jadi puncanya salah satu mod yang dimatikan.</translation>
+        <translation>Ujian %1 berjaya, jadi puncanya salah satu mod yang dimatikan.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -17983,11 +17983,11 @@ Apa yang anda mahu lakukan dengan %2?</translation>
     </message>
     <message>
         <source>Press Play. Portal can tell if it crashes or gets past where it crashed before. Close the game to set up the next test.</source>
-        <translation>Tekan Main. Portal tahu jika ia ranap atau melepasi tempat ia ranap sebelum ini. Tutup permainan untuk menyediakan ujian seterusnya.</translation>
+        <translation>Tekan “Main”. Portal tahu jika ia ranap atau melepasi tempat ia ranap sebelum ini. Tutup permainan untuk menyediakan ujian seterusnya.</translation>
     </message>
     <message>
         <source>Press Play and go to where it crashed before, then close the game and say how it went.</source>
-        <translation>Tekan Main dan pergi ke tempat ia ranap sebelum ini, kemudian tutup permainan dan beritahu keputusannya.</translation>
+        <translation>Tekan “Main” dan pergi ke tempat ia ranap sebelum ini, kemudian tutup permainan dan beritahu keputusannya.</translation>
     </message>
     <message>
         <source>Tested it already?</source>
@@ -18031,7 +18031,7 @@ Apa yang anda mahu lakukan dengan %2?</translation>
     </message>
     <message>
         <source>The game crashed in one test and ran in another with the same mods, so the search can&apos;t name a mod. The crash may be random. Your mods are back the way they were.</source>
-        <translation>Permainan ranap dalam satu ujian dan berjalan dalam ujian lain dengan mod yang sama, jadi pencarian tidak dapat menamakan mod. Ranap itu mungkin rawak. Mod anda sudah kembali seperti asal.</translation>
+        <translation>Permainan ranap dalam satu ujian dan berjalan dalam ujian lain dengan mod yang sama, jadi pencarian tidak dapat mengenal pasti mod yang menjadi punca. Ranap itu mungkin rawak. Mod anda sudah kembali seperti asal.</translation>
     </message>
     <message>
         <source>%1, so the test results no longer apply. Every mod the search turned off is back on.</source>
@@ -18954,7 +18954,7 @@ Ada kemas kini pack: %1</translation>
     <message numerus="yes">
         <source>Help changed %Ln things here</source>
         <translation>
-            <numerusform>Bantuan mengubah %Ln perkara di sini</numerusform>
+            <numerusform>Bantuan rakan mengubah %Ln perkara di sini</numerusform>
         </translation>
     </message>
     <message>
@@ -19245,7 +19245,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>Startup</source>
-        <translation>Masa mula</translation>
+        <translation>Masa pelancaran</translation>
     </message>
     <message>
         <source>%1 s to the title screen</source>
@@ -19308,7 +19308,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>Emptying the bin frees up %1.</source>
-        <translation>Mengosongkan tong membebaskan %1.</translation>
+        <translation>Kosongkan tong itu untuk membebaskan %1.</translation>
     </message>
     <message>
         <source>%1 (%2) stay, since %3.</source>
@@ -19456,7 +19456,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>Never</source>
-        <translation>Tidak pernah</translation>
+        <translation>Belum pernah</translation>
     </message>
 </context>
 <context>
@@ -19935,7 +19935,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
     <message>
         <source>A whole number from %1 to %2</source>
@@ -20221,7 +20221,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>Playing</source>
-        <translation>Sedang bermain</translation>
+        <translation>Semasa bermain</translation>
     </message>
     <message>
         <source>When the game starts</source>
@@ -20553,7 +20553,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>What Minecraft uses to draw the game. Vulkan is newer. Try OpenGL if the picture looks wrong or a mod needs it.</source>
-        <translation>Teknologi yang digunakan oleh Minecraft untuk melukis permainan. Vulkan lebih baharu. Cuba OpenGL jika gambar nampak pelik atau ada mod yang memerlukannya.</translation>
+        <translation>Teknologi yang digunakan oleh Minecraft untuk memaparkan permainan. Vulkan lebih baharu. Cuba OpenGL jika gambar nampak pelik atau ada mod yang memerlukannya.</translation>
     </message>
     <message>
         <source>on</source>
@@ -20825,7 +20825,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>Runs the game&apos;s OpenGL on top of Vulkan.</source>
-        <translation>Menjalankan OpenGL permainan di atas Vulkan.</translation>
+        <translation>Menjalankan OpenGL permainan melalui Vulkan.</translation>
     </message>
     <message>
         <source>Version of %1</source>
@@ -21269,7 +21269,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>Easy</source>
-        <translation>Mudah</translation>
+        <translation>Senang</translation>
     </message>
     <message>
         <source>Hard</source>
@@ -21345,7 +21345,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 kepada %2</translation>
     </message>
     <message>
         <source>%1 on</source>
@@ -21487,7 +21487,7 @@ Ada kemas kini pack: %1</translation>
     </message>
     <message>
         <source>Never played, backed up %1</source>
-        <translation>Tidak pernah dimainkan, disandarkan %1</translation>
+        <translation>Belum pernah dimainkan, disandarkan %1</translation>
     </message>
     <message>
         <source>Played %1, backed up %2</source>
@@ -22425,7 +22425,7 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>Didn&apos;t join</source>
-        <translation>Tidak dapat sertai</translation>
+        <translation>Tidak dapat menyertai</translation>
     </message>
     <message>
         <source>Join</source>
@@ -22469,7 +22469,7 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>%1 has been asked. They answer in their Portal.</source>
-        <translation>%1 sudah ditanya. Dia menjawab di Portalnya.</translation>
+        <translation>Permintaan dihantar kepada %1. Dia menjawabnya dalam Portal.</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -22550,11 +22550,11 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>Looking at what %1 runs</source>
-        <translation>Melihat apa yang digunakan oleh %1</translation>
+        <translation>Menyemak apa yang digunakan oleh %1</translation>
     </message>
     <message>
         <source>Getting ready for %1</source>
-        <translation>Bersedia untuk %1</translation>
+        <translation>Menyediakan permainan untuk %1</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods have to be downloaded by you</source>
@@ -22576,11 +22576,11 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>Portal can&apos;t get a mod of %1</source>
-        <translation>Portal tidak dapat mengambil satu mod %1</translation>
+        <translation>Portal tidak dapat mengambil satu mod untuk %1</translation>
     </message>
     <message>
         <source>Portal can&apos;t get the mods of %1</source>
-        <translation>Portal tidak dapat mengambil mod %1</translation>
+        <translation>Portal tidak dapat mengambil mod untuk %1</translation>
     </message>
     <message>
         <source>%1 has changed</source>
@@ -22600,11 +22600,11 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>Its author only allows downloads from CurseForge itself. Open its page and download the file. Portal finds it in your Downloads folder and continues automatically.</source>
-        <translation>Pembuatnya hanya membenarkan muat turun dari CurseForge sendiri. Buka halamannya dan muat turun fail itu. Portal akan menemuinya dalam folder Muat Turun anda dan meneruskan secara automatik.</translation>
+        <translation>Pembuatnya hanya membenarkan muat turun terus dari CurseForge. Buka halamannya dan muat turun fail itu. Portal akan menemuinya dalam folder Muat Turun anda dan meneruskan secara automatik.</translation>
     </message>
     <message>
         <source>Their authors only allow downloads from CurseForge itself. Open each page and download the file. Portal finds it in your Downloads folder and continues automatically.</source>
-        <translation>Pembuatnya hanya membenarkan muat turun dari CurseForge sendiri. Buka setiap halaman dan muat turun failnya. Portal akan menemuinya dalam folder Muat Turun anda dan meneruskan secara automatik.</translation>
+        <translation>Pembuatnya hanya membenarkan muat turun terus dari CurseForge. Buka setiap halaman dan muat turun failnya. Portal akan menemuinya dalam folder Muat Turun anda dan meneruskan secara automatik.</translation>
     </message>
     <message>
         <source>It runs %1. Portal can install the same mods in a separate instance, &quot;%2&quot;. Your other instances stay as they are.</source>
@@ -22656,7 +22656,7 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>Joining without them uses &quot;%1&quot; as it is, and the world may not let you in.</source>
-        <translation>Jika anda sertai tanpanya, “%1” digunakan seadanya, dan dunia itu mungkin tidak membenarkan anda masuk.</translation>
+        <translation>Jika anda sertai tanpanya, “%1” digunakan seperti sekarang, dan dunia itu mungkin tidak membenarkan anda masuk.</translation>
     </message>
     <message>
         <source>Mods of %1</source>
@@ -22676,7 +22676,7 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>left out</source>
-        <translation>ditinggalkan</translation>
+        <translation>tidak disertakan</translation>
     </message>
     <message>
         <source>optional</source>
@@ -22718,7 +22718,7 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>Play as it is</source>
-        <translation>Main seadanya</translation>
+        <translation>Main seperti sekarang</translation>
     </message>
     <message>
         <source>Play without them</source>
@@ -22726,7 +22726,7 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>Join as it is</source>
-        <translation>Sertai seadanya</translation>
+        <translation>Sertai seperti sekarang</translation>
     </message>
     <message>
         <source>Join without them</source>
@@ -22742,7 +22742,7 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>%1 plays a published pack. This opens the same version of it, with its settings and not only its mods.</source>
-        <translation>%1 bermain pack yang sudah diterbitkan. Ini membuka versi yang sama, lengkap dengan tetapannya dan bukan modnya sahaja.</translation>
+        <translation>%1 menggunakan pack yang sudah diterbitkan. Ini membuka versi yang sama, lengkap dengan tetapannya dan bukan modnya sahaja.</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -22947,7 +22947,7 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
     </message>
     <message>
         <source>The sign-in for &apos;%1&apos; could not be checked. Press Play to try again.</source>
-        <translation>Log masuk untuk “%1” tidak dapat disemak. Tekan Main untuk mencuba lagi.</translation>
+        <translation>Log masuk untuk “%1” tidak dapat disemak. Tekan “Main” untuk mencuba lagi.</translation>
     </message>
     <message>
         <source>Play demo?</source>
@@ -23029,7 +23029,7 @@ Mahu main demo?</translation>
     </message>
     <message>
         <source>This Microsoft account has no Minecraft profile yet. Make one at minecraft.net, then press Play again.</source>
-        <translation>Akaun Microsoft ini belum ada profil Minecraft. Buat satu di minecraft.net, kemudian tekan Main semula.</translation>
+        <translation>Akaun Microsoft ini belum ada profil Minecraft. Buat satu di minecraft.net, kemudian tekan “Main” semula.</translation>
     </message>
     <message>
         <source>Sign in again</source>
@@ -23077,7 +23077,7 @@ Mahu main demo?</translation>
     </message>
     <message>
         <source>Disable profiler on next launch</source>
-        <translation>Nyahdayakan profiler pada pelancaran seterusnya</translation>
+        <translation>Matikan profiler pada pelancaran seterusnya</translation>
     </message>
     <message>
         <source>&amp;Launch</source>
@@ -23100,7 +23100,7 @@ Mahu main demo?</translation>
     <name>LaunchState</name>
     <message>
         <source>Getting ready</source>
-        <translation>Bersedia</translation>
+        <translation>Menyediakan permainan</translation>
     </message>
     <message>
         <source>%1%</source>
@@ -23194,7 +23194,7 @@ Anda mungkin perlu membaiki mod anda, kerana permainan masih menulis ke fail log
     <name>LauncherImport::ImportLaunchersPage</name>
     <message>
         <source>Bring an instance over from the Minecraft Launcher, CurseForge, the Modrinth App, MultiMC, PolyMC, Prism Launcher, GDLauncher, ATLauncher, Technic or XMCL. Its mods, worlds and settings are copied; the other launcher keeps its own copy.</source>
-        <translation>Bawa masuk instance dari Minecraft Launcher, CurseForge, Modrinth App, MultiMC, PolyMC, Prism Launcher, GDLauncher, ATLauncher, Technic atau XMCL. Mod, dunia dan tetapannya disalin, dan launcher itu kekal dengan salinannya sendiri.</translation>
+        <translation>Bawa masuk instance dari Minecraft Launcher, CurseForge, Modrinth App, MultiMC, PolyMC, Prism Launcher, GDLauncher, ATLauncher, Technic atau XMCL. Mod, dunia dan tetapannya disalin, dan yang asal kekal dalam launcher itu.</translation>
     </message>
     <message>
         <source>Search and filter...</source>
@@ -23237,7 +23237,7 @@ Anda mungkin perlu membaiki mod anda, kerana permainan masih menulis ke fail log
     <message numerus="yes">
         <source>Import all %n listed instance(s)? Each one is copied over in turn and the other launchers keep their copies.</source>
         <translation>
-            <numerusform>Import semua %n instance yang disenaraikan? Setiap satu disalin mengikut giliran, dan launcher lain kekal dengan salinannya.</numerusform>
+            <numerusform>Import semua %n instance yang disenaraikan? Setiap satu disalin mengikut giliran, dan yang asal kekal dalam launcher masing-masing.</numerusform>
         </translation>
     </message>
     <message>
@@ -23533,7 +23533,7 @@ Anda mungkin perlu membaiki mod anda, kerana permainan masih menulis ke fail log
     </message>
     <message>
         <source>Select the preferred release channel when checking for mod updates.</source>
-        <translation>Pilih saluran keluaran pilihan anda semasa menyemak kemas kini mod.</translation>
+        <translation>Pilih saluran keluaran yang digunakan semasa menyemak kemas kini mod.</translation>
     </message>
     <message>
         <source>Mod Update Channel:</source>
@@ -23577,7 +23577,7 @@ Anda mungkin perlu membaiki mod anda, kerana permainan masih menulis ke fail log
     </message>
     <message>
         <source>&amp;Stop logging when log overflows</source>
-        <translation>&amp;Berhenti mengelog apabila log melimpah</translation>
+        <translation>&amp;Hentikan log apabila had dicapai</translation>
     </message>
     <message>
         <source>Tasks</source>
@@ -23617,7 +23617,7 @@ Anda mungkin perlu membaiki mod anda, kerana permainan masih menulis ke fail log
     </message>
     <message>
         <source>Do you want to use this folder anyway?</source>
-        <translation>Guna folder ini juga?</translation>
+        <translation>Tetap guna folder ini?</translation>
     </message>
     <message>
         <source>Access to the selected folder was granted temporarily via Flatpak and will be lost upon restarting %1.
@@ -24059,7 +24059,7 @@ Sebab:
     </message>
     <message>
         <source>%1 in the first %2</source>
-        <translation>%1 dalam %2</translation>
+        <translation>%1 dalam %2 yang pertama</translation>
     </message>
     <message numerus="yes">
         <source>%Ln matches</source>
@@ -24129,7 +24129,7 @@ Sebab:
     </message>
     <message>
         <source>No instance is on %1</source>
-        <translation>Tiada instance pada %1</translation>
+        <translation>Tiada instance dengan versi %1</translation>
     </message>
     <message>
         <source>All</source>
@@ -24443,7 +24443,7 @@ Sebab:
     </message>
     <message>
         <source>They are mine</source>
-        <translation>Itu masa saya</translation>
+        <translation>Ya, milik saya</translation>
     </message>
     <message>
         <source>%1 looks like a copy of %2</source>
@@ -24467,7 +24467,7 @@ Sebab:
     </message>
     <message>
         <source>Did you play %1 of your worlds somewhere else?</source>
-        <translation>Adakah %1 dalam dunia anda dimainkan di tempat lain?</translation>
+        <translation>Adakah anda bermain selama %1 dalam dunia anda di tempat lain?</translation>
     </message>
     <message>
         <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
@@ -24751,7 +24751,7 @@ Sebab:
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
 </context>
 <context>
@@ -25004,11 +25004,11 @@ Sebab:
     </message>
     <message>
         <source>Its game files are downloading in the background. Press Play whenever you like.</source>
-        <translation>Fail permainannya sedang dimuat turun di latar belakang. Tekan Main pada bila-bila masa.</translation>
+        <translation>Fail permainannya sedang dimuat turun di latar belakang. Tekan “Main” pada bila-bila masa.</translation>
     </message>
     <message>
         <source>Press Play to download the game and start.</source>
-        <translation>Tekan Main untuk memuat turun permainan dan bermula.</translation>
+        <translation>Tekan “Main” untuk memuat turun permainan dan bermula.</translation>
     </message>
     <message>
         <source>Made %1</source>
@@ -25567,7 +25567,7 @@ Sebab:
     </message>
     <message>
         <source>You received a modpack invite - open Friends to join it.</source>
-        <translation>Anda menerima jemputan modpack. Buka Rakan untuk menyertainya.</translation>
+        <translation>Anda menerima jemputan modpack. Buka halaman Rakan untuk menyertainya.</translation>
     </message>
     <message>
         <source>&amp;Create instance</source>
@@ -25731,7 +25731,7 @@ Semak Tong Sampah anda untuk memulihkannya secara manual.</translation>
     </message>
     <message>
         <source>Invite link copied to clipboard (7 days, 10 uses)</source>
-        <translation>Pautan jemputan disalin ke papan keratan (7 hari, 10 kegunaan)</translation>
+        <translation>Pautan jemputan disalin ke papan keratan (7 hari, 10 kali guna)</translation>
     </message>
     <message>
         <source>Play %1</source>
@@ -25930,7 +25930,7 @@ Jika anda pilih Tidak, rakan anda kekal dengan versi terakhir yang diterbitkan, 
     </message>
     <message>
         <source>Stop tracking this instance as a managed modpack. The instance and its files stay; platform updates stop.</source>
-        <translation>Berhenti menjejaki instance ini sebagai modpack terurus. Instance dan failnya kekal, tetapi kemas kini dari platform dihentikan.</translation>
+        <translation>Berhenti menjejaki instance ini sebagai modpack terurus. Instance dan failnya kekal, tetapi kemas kini daripada laman mod dihentikan.</translation>
     </message>
     <message>
         <source>URL:</source>
@@ -25966,7 +25966,7 @@ Pastikan juga anda mempercayai URL itu.
     </message>
     <message>
         <source>its pack source</source>
-        <translation>sumber packnya</translation>
+        <translation>terurus</translation>
     </message>
     <message>
         <source>Unlink pack?</source>
@@ -26381,7 +26381,7 @@ Anda mungkin perlu menukar laluannya. Rujuk laman web mod tersebut.</translation
     </message>
     <message>
         <source>Enable Auto-&amp;join</source>
-        <translation>Dayakan &amp;sertai automatik</translation>
+        <translation>Hidupkan &amp;sertai automatik</translation>
     </message>
     <message>
         <source>Singleplayer world:</source>
@@ -26425,7 +26425,7 @@ Anda mungkin perlu menukar laluannya. Rujuk laman web mod tersebut.</translation
     </message>
     <message>
         <source>Enable online fixes (experimental)</source>
-        <translation>Dayakan pembaikan dalam talian (percubaan)</translation>
+        <translation>Hidupkan pembaikan dalam talian (percubaan)</translation>
     </message>
     <message>
         <source>&amp;Native Libraries</source>
@@ -26461,19 +26461,19 @@ Anda mungkin perlu menukar laluannya. Rujuk laman web mod tersebut.</translation
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable Feral Interactive&apos;s GameMode, to potentially improve gaming performance.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dayakan GameMode daripada Feral Interactive, yang mungkin meningkatkan prestasi permainan.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Hidupkan GameMode daripada Feral Interactive, yang mungkin meningkatkan prestasi permainan.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Enable Feral GameMode</source>
-        <translation>Dayakan Feral GameMode</translation>
+        <translation>Hidupkan Feral GameMode</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable MangoHud&apos;s advanced performance overlay.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dayakan paparan prestasi terperinci MangoHud di atas permainan.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Hidupkan paparan prestasi terperinci MangoHud di atas permainan.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Enable MangoHud</source>
-        <translation>Dayakan MangoHud</translation>
+        <translation>Hidupkan MangoHud</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Use the discrete GPU instead of the primary GPU.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -26898,7 +26898,7 @@ Ini mungkin tidak boleh dibuat asal.</numerusform>
     <message>
         <source>Toggling these mod(s) will cause changes to other mods.
 </source>
-        <translation>Menghidupkan atau mematikan mod ini akan mengubah mod lain.
+        <translation>Mendayakan atau menyahdayakan mod ini akan mengubah mod lain.
 </translation>
     </message>
     <message numerus="yes">
@@ -27008,7 +27008,7 @@ Mengabaikannya boleh merosakkan permainan.</translation>
     </message>
     <message>
         <source>Save the current enabled set as a named loadout, or switch to a saved one.</source>
-        <translation>Simpan mod yang didayakan sekarang sebagai set mod bernama, atau tukar ke set mod yang sudah disimpan.</translation>
+        <translation>Beri nama dan simpan mod yang didayakan sekarang sebagai set mod, atau tukar ke set mod yang sudah disimpan.</translation>
     </message>
     <message>
         <source>Only show mods from one group</source>
@@ -27231,23 +27231,23 @@ Anda pasti?</translation>
     <name>ModHold</name>
     <message>
         <source>The search for the broken mod is still open and has some mods switched off. Finish or stop it first.</source>
-        <translation>Carian mod bermasalah masih terbuka dan sudah mematikan sesetengah mod. Selesaikan atau hentikan carian itu dahulu.</translation>
+        <translation>Pencarian mod bermasalah masih terbuka dan sudah mematikan sesetengah mod. Selesaikan atau hentikan pencarian itu dahulu.</translation>
     </message>
     <message>
         <source>The search for the broken mod has some mods switched off. Close the game first.</source>
-        <translation>Carian mod bermasalah sudah mematikan sesetengah mod. Tutup permainan dahulu.</translation>
+        <translation>Pencarian mod bermasalah sudah mematikan sesetengah mod. Tutup permainan dahulu.</translation>
     </message>
     <message>
         <source>What a search for a broken mod left to put back could not be read. Close whatever has .portal-hunt.json open, then try again.</source>
-        <translation>Rekod mod yang perlu dihidupkan semula selepas carian mod bermasalah tidak dapat dibaca. Tutup program yang membuka .portal-hunt.json, kemudian cuba lagi.</translation>
+        <translation>Rekod mod yang perlu dihidupkan semula selepas pencarian mod bermasalah tidak dapat dibaca. Tutup program yang membuka .portal-hunt.json, kemudian cuba lagi.</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 off, and it could not be switched back on. Close whatever has the file open, then try again.</source>
-        <translation>Carian mod bermasalah sudah mematikan %1, dan ia tidak dapat dihidupkan semula. Tutup program yang membuka fail itu, kemudian cuba lagi.</translation>
+        <translation>Pencarian mod bermasalah sudah mematikan %1, dan ia tidak dapat dihidupkan semula. Tutup program yang membuka fail itu, kemudian cuba lagi.</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 mods off, and they could not be switched back on (%2). Close whatever has the files open, then try again.</source>
-        <translation>Carian mod bermasalah sudah mematikan %1 mod, dan mod itu tidak dapat dihidupkan semula (%2). Tutup program yang membuka fail itu, kemudian cuba lagi.</translation>
+        <translation>Pencarian mod bermasalah sudah mematikan %1 mod, dan mod itu tidak dapat dihidupkan semula (%2). Tutup program yang membuka fail itu, kemudian cuba lagi.</translation>
     </message>
 </context>
 <context>
@@ -27409,7 +27409,7 @@ Kemas kini %1.</translation>
     </message>
     <message>
         <source>Dependency &apos;%1&apos; is not recognized</source>
-        <translation>Keperluan “%1” tidak dikenali</translation>
+        <translation>Kebergantungan “%1” tidak dikenali</translation>
     </message>
     <message>
         <source>Could not understand pack index:
@@ -27426,7 +27426,7 @@ Kemas kini %1.</translation>
     </message>
     <message>
         <source>Modrinth rejected your token. Check it under Settings &gt; APIs.</source>
-        <translation>Modrinth menolak token anda. Semak di Tetapan, API.</translation>
+        <translation>Modrinth menolak token anda. Semak di Tetapan, Perkhidmatan.</translation>
     </message>
     <message>
         <source>No Modrinth user named &quot;%1&quot; was found.</source>
@@ -27453,7 +27453,7 @@ Kemas kini %1.</translation>
     </message>
     <message>
         <source>For people who are not on your friends list: creates a fresh invite link (7 days, 10 uses) and copies it to the clipboard so you can send it over any chat.</source>
-        <translation>Untuk orang yang tiada dalam senarai rakan anda: membuat pautan jemputan baharu (7 hari, 10 kegunaan) dan menyalinnya ke papan keratan supaya anda boleh menghantarnya melalui mana-mana aplikasi sembang.</translation>
+        <translation>Untuk orang yang tiada dalam senarai rakan anda: membuat pautan jemputan baharu (7 hari, 10 kali guna) dan menyalinnya ke papan keratan supaya anda boleh menghantarnya melalui mana-mana aplikasi chat.</translation>
     </message>
     <message>
         <source>Could not check who already has access - inviting may report an error.</source>
@@ -27477,7 +27477,7 @@ Kemas kini %1.</translation>
     </message>
     <message>
         <source>You have no Modrinth friends yet. Add some in the Friends panel, or use &quot;Copy invite link instead&quot; and send the link over any chat.</source>
-        <translation>Anda belum ada rakan Modrinth. Tambah rakan dalam panel Rakan, atau guna “Salin pautan jemputan” dan hantar pautan itu melalui mana-mana aplikasi sembang.</translation>
+        <translation>Anda belum ada rakan Modrinth. Tambah rakan dalam panel Rakan, atau guna “Salin pautan jemputan” dan hantar pautan itu melalui mana-mana aplikasi chat.</translation>
     </message>
     <message>
         <source>Loading your friends…</source>
@@ -27505,7 +27505,7 @@ Kemas kini %1.</translation>
     </message>
     <message>
         <source>&lt;b&gt;Invite link copied to your clipboard&lt;/b&gt; (lasts 7 days or 10 uses) - send it to anyone, friend list or not.</source>
-        <translation>&lt;b&gt;Pautan jemputan disalin ke papan keratan&lt;/b&gt; (sah selama 7 hari atau 10 kegunaan). Hantar kepada sesiapa sahaja, sama ada dalam senarai rakan atau tidak.</translation>
+        <translation>&lt;b&gt;Pautan jemputan disalin ke papan keratan&lt;/b&gt; (sah selama 7 hari atau 10 kali guna). Hantar kepada sesiapa sahaja, sama ada dalam senarai rakan atau tidak.</translation>
     </message>
 </context>
 <context>
@@ -27516,7 +27516,7 @@ Kemas kini %1.</translation>
     </message>
     <message>
         <source>Paste the invite link a friend sent you (it looks like &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;The modpack appears as a normal instance and updates itself whenever they push changes.</source>
-        <translation>Tampal pautan jemputan yang dihantar oleh rakan anda (bentuknya &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;Modpack itu muncul sebagai instance biasa dan mengemas kini dirinya setiap kali perubahan diterbitkan.</translation>
+        <translation>Tampal pautan jemputan yang dihantar oleh rakan anda (bentuknya &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;Modpack itu muncul sebagai instance biasa dan dikemas kini secara automatik setiap kali rakan anda menerbitkan perubahan.</translation>
     </message>
     <message>
         <source>https://modrinth.com/share/…</source>
@@ -27580,7 +27580,7 @@ Kemas kini %1.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>“%1” kini ada dalam senarai instance anda. Kemas kini daripada pemiliknya disemak setiap kali anda menekan Main.</translation>
+        <translation>“%1” kini ada dalam senarai instance anda. Kemas kini daripada pemiliknya disemak setiap kali anda menekan “Main”.</translation>
     </message>
 </context>
 <context>
@@ -27611,7 +27611,7 @@ Kemas kini %1.</translation>
     <message>
         <source>Checked mods are optional: members can disable them on their Mods page and updates will keep them disabled instead of turning them back on.
 Takes effect with your next push.</source>
-        <translation>Mod yang ditanda ialah mod pilihan: ahli boleh menyahdayakannya di halaman Mod mereka, dan kemas kini tidak akan menghidupkannya semula.
+        <translation>Mod yang ditanda ialah mod pilihan: ahli boleh menyahdayakannya di halaman Mod mereka, dan kemas kini tidak akan mendayakannya semula.
 Berkuat kuasa pada terbitan anda yang seterusnya.</translation>
     </message>
     <message>
@@ -27702,7 +27702,7 @@ Berkuat kuasa pada terbitan anda yang seterusnya.</translation>
     </message>
     <message>
         <source>&lt;b&gt;This project has been archived. It will not receive any further updates unless the author decides to unarchive the project.&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Projek ini sudah diarkibkan. Ia tidak akan menerima kemas kini lagi melainkan pembuatnya membuka semula projek ini.&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;Projek ini sudah diarkibkan. Ia tidak akan menerima kemas kini lagi melainkan pembuatnya mengeluarkannya daripada arkib.&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Donate information: </source>
@@ -28011,7 +28011,7 @@ Berkuat kuasa pada terbitan anda yang seterusnya.</translation>
     <name>ModrinthSharedSyncTask</name>
     <message>
         <source>%1 The files of this pack are not here yet, so there is nothing to play. Press Play to try again.</source>
-        <translation>%1 Fail pack ini belum ada di sini, jadi belum ada apa-apa untuk dimainkan. Tekan Main untuk cuba lagi.</translation>
+        <translation>%1 Fail pack ini belum ada di sini, jadi belum ada apa-apa untuk dimainkan. Tekan “Main” untuk cuba lagi.</translation>
     </message>
     <message>
         <source>%1 You still have the version from before, all of it.</source>
@@ -28039,7 +28039,7 @@ Berkuat kuasa pada terbitan anda yang seterusnya.</translation>
     </message>
     <message>
         <source>You are signed out of Modrinth, which shared packs come through.</source>
-        <translation>Anda sudah log keluar daripada Modrinth, tempat datangnya pack dikongsi.</translation>
+        <translation>Anda sudah log keluar daripada Modrinth, sedangkan pack dikongsi datang melalui Modrinth.</translation>
     </message>
     <message>
         <source>Checking for shared pack updates…</source>
@@ -28141,7 +28141,7 @@ Berkuat kuasa pada terbitan anda yang seterusnya.</translation>
     </message>
     <message>
         <source>The update needs %1 and the drive has %2 left.</source>
-        <translation>Kemas kini ini memerlukan %1, tetapi cakera hanya tinggal %2.</translation>
+        <translation>Kemas kini ini memerlukan %1, tetapi ruang cakera hanya tinggal %2.</translation>
     </message>
     <message numerus="yes">
         <source>Downloading %Ln files…</source>
@@ -28460,7 +28460,7 @@ Fail anda sendiri tidak akan diubah.</translation>
     </message>
     <message>
         <source>Applied version: %1. The pack checks for the owner&apos;s updates every time you press Play - including mods, shared configs, and the pack icon.</source>
-        <translation>Versi dipasang: %1. Pack ini menyemak kemas kini pemilik setiap kali anda menekan Main, termasuk mod, fail konfigurasi yang dikongsi dan ikon pack.</translation>
+        <translation>Versi dipasang: %1. Pack ini menyemak kemas kini pemilik setiap kali anda menekan “Main”, termasuk mod, fail konfigurasi yang dikongsi dan ikon pack.</translation>
     </message>
     <message numerus="yes">
         <source>The owner marked %n mod(s) as optional: disable them on the Mods page and updates will keep your choice.</source>
@@ -28820,7 +28820,7 @@ Fail anda sendiri tidak akan diubah.</translation>
     </message>
     <message>
         <source>Out of %1 requests, only %2 succeeded after %3 attempts</source>
-        <translation>Daripada %1 permintaan, hanya %2 selesai selepas %3 percubaan</translation>
+        <translation>Daripada %1 permintaan, hanya %2 berjaya selepas %3 percubaan</translation>
     </message>
     <message>
         <source>Copy URL</source>
@@ -29280,7 +29280,7 @@ Fail anda sendiri tidak akan diubah.</translation>
     </message>
     <message>
         <source>Unchecked mods will be disabled.</source>
-        <translation>Mod yang tidak ditandai akan dinyahdayakan.</translation>
+        <translation>Mod yang tidak ditanda akan dinyahdayakan.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -29889,7 +29889,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>A test is a separate instance of the pack, with your settings and without your worlds. Only people who press Try it get it.</source>
-        <translation>Ujian ialah instance berasingan bagi pack ini, dengan tetapan anda tetapi tanpa dunia anda. Hanya orang yang menekan Cuba mendapatnya.</translation>
+        <translation>Ujian ialah instance berasingan bagi pack ini, dengan tetapan anda tetapi tanpa dunia anda. Hanya orang yang menekan “Cuba” mendapatnya.</translation>
     </message>
     <message>
         <source>What do you want to try?</source>
@@ -30031,7 +30031,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>%1 can then put mods from Modrinth on the PC of everyone who plays this pack, even while you&apos;re away. You&apos;re told about each change, and can undo it or remove this permission at any time.</source>
-        <translation>%1 kemudian boleh memasukkan mod daripada Modrinth ke dalam PC semua orang yang bermain pack ini, walaupun semasa anda tiada. Anda akan dimaklumkan tentang setiap perubahan, dan boleh membuat asal perubahan itu atau menarik balik kebenaran ini pada bila-bila masa.</translation>
+        <translation>%1 kemudian boleh memasukkan mod daripada Modrinth ke dalam PC semua orang yang bermain pack ini, walaupun semasa anda tiada. Anda akan dimaklumkan tentang setiap perubahan, dan pada bila-bila masa anda boleh buat asal atau menarik balik kebenaran ini.</translation>
     </message>
     <message>
         <source>Let %1 change it</source>
@@ -30579,7 +30579,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Reclaim space from duplicate files</source>
-        <translation>Jimatkan ruang daripada fail pendua</translation>
+        <translation>Bebaskan ruang daripada fail pendua</translation>
     </message>
     <message>
         <source>Clear caches</source>
@@ -30825,7 +30825,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>animals bred</source>
-        <translation>haiwan dibiakkan</translation>
+        <translation>haiwan diternak</translation>
     </message>
     <message>
         <source>villager trades</source>
@@ -30961,7 +30961,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Ada mod atau pack di Modrinth dengan lebih 10,000 muat turun, sambungkan akaun itu, dan tekan Semak.</translation>
+        <translation>Anda perlu ada mod atau pack di Modrinth dengan lebih 10,000 muat turun. Sambungkan akaun itu, kemudian tekan “Semak”.</translation>
     </message>
     <message>
         <source>Christmas</source>
@@ -31263,7 +31263,7 @@ Teruskan?</translation>
     <name>PersonRecommends</name>
     <message>
         <source>Recommends</source>
-        <translation>Mengesyorkan</translation>
+        <translation>Syoran</translation>
     </message>
 </context>
 <context>
@@ -31546,7 +31546,7 @@ Teruskan?</translation>
     <name>PlayFlow::PlayRun</name>
     <message>
         <source>Getting ready</source>
-        <translation>Bersedia</translation>
+        <translation>Menyediakan permainan</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -31562,7 +31562,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Play as it is</source>
-        <translation>Main seadanya</translation>
+        <translation>Main seperti sekarang</translation>
     </message>
     <message>
         <source>Waiting for your answer</source>
@@ -31920,7 +31920,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Check its address and sign-in under Proxy, or choose None there.</source>
-        <translation>Semak alamat dan log masuknya di bawah Proksi, atau pilih Tiada di sana.</translation>
+        <translation>Semak alamat dan log masuknya di bawah Proksi, atau pilih “Tiada” di sana.</translation>
     </message>
     <message>
         <source>This PC&apos;s clock is wrong</source>
@@ -32574,7 +32574,7 @@ Teruskan?</translation>
     <message numerus="yes">
         <source>%Ln are new.</source>
         <translation>
-            <numerusform>%Ln yang baharu.</numerusform>
+            <numerusform>%Ln daripadanya baharu.</numerusform>
         </translation>
     </message>
     <message>
@@ -32985,7 +32985,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Check it under Settings, APIs.</source>
-        <translation>Semak di Tetapan, API.</translation>
+        <translation>Semak di Tetapan, Perkhidmatan.</translation>
     </message>
     <message>
         <source>Your Modrinth session ended</source>
@@ -33025,7 +33025,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>You and %1 are friends</source>
-        <translation>Anda dan %1 kini rakan</translation>
+        <translation>Anda dan %1 kini menjadi rakan</translation>
     </message>
     <message>
         <source>You can now see each other online.</source>
@@ -33109,7 +33109,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Add them by name to try again.</source>
-        <translation>Tambah dengan nama untuk cuba lagi.</translation>
+        <translation>Tambah semula menggunakan namanya untuk cuba lagi.</translation>
     </message>
     <message>
         <source>Getting the pack</source>
@@ -33520,7 +33520,7 @@ Teruskan?</translation>
     <name>Portal::InstanceContent</name>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
     <message>
         <source>Not listed as compatible with Minecraft %1.</source>
@@ -33712,7 +33712,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Could not save the pin</source>
-        <translation>Semat tidak dapat disimpan</translation>
+        <translation>Sematan tidak dapat disimpan</translation>
     </message>
     <message>
         <source>Pinned %1 to %2</source>
@@ -33795,7 +33795,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Now on %1</source>
-        <translation>Kini pada %1</translation>
+        <translation>Kini menggunakan %1</translation>
     </message>
     <message>
         <source>The game files will be downloaded the next time you play.</source>
@@ -34236,7 +34236,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Getting ready</source>
-        <translation>Bersedia</translation>
+        <translation>Menyediakan permainan</translation>
     </message>
 </context>
 <context>
@@ -34351,7 +34351,7 @@ Teruskan?</translation>
     <name>Portal::InstanceScreenshots</name>
     <message>
         <source>A private server</source>
-        <translation>Server peribadi</translation>
+        <translation>Server persendirian</translation>
     </message>
     <message>
         <source>A friend&apos;s world</source>
@@ -34401,7 +34401,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Choose where to save</source>
-        <translation>Pilih tempat simpan</translation>
+        <translation>Pilih tempat untuk menyimpan</translation>
     </message>
     <message>
         <source>Screenshot saved</source>
@@ -34559,7 +34559,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>A name cannot hold spaces or an equals sign.</source>
-        <translation>Nama tidak boleh mengandungi ruang atau tanda sama dengan.</translation>
+        <translation>Nama tidak boleh mengandungi ruang kosong atau tanda sama dengan.</translation>
     </message>
     <message>
         <source>A name cannot start with a digit.</source>
@@ -34906,7 +34906,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Getting ready</source>
-        <translation>Bersedia</translation>
+        <translation>Menyediakan permainan</translation>
     </message>
     <message>
         <source>Minecraft %1 is not in Portal&apos;s version list, or the list could not be loaded.</source>
@@ -35013,7 +35013,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Getting ready</source>
-        <translation>Bersedia</translation>
+        <translation>Menyediakan permainan</translation>
     </message>
     <message>
         <source>%1 is repaired</source>
@@ -35754,7 +35754,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>The pack is in your library without its files. Press Play on it to be asked again, or delete it.</source>
-        <translation>Pack ini ada dalam pustaka anda tanpa failnya. Tekan Main padanya untuk ditanya semula, atau padam.</translation>
+        <translation>Pack ini ada dalam pustaka anda tanpa failnya. Tekan “Main” padanya untuk ditanya semula, atau padam.</translation>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading: %1</source>
@@ -35872,7 +35872,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>One of the files has to be downloaded by hand, because its author only allows downloads from the site. It&apos;s waiting in the install queue.</source>
-        <translation>Satu fail perlu dimuat turun sendiri, kerana pembuatnya hanya membenarkan muat turun dari laman webnya. Fail itu menunggu dalam giliran pemasangan.</translation>
+        <translation>Satu fail perlu dimuat turun sendiri, kerana pembuatnya hanya membenarkan muat turun terus dari laman mod. Fail itu menunggu dalam giliran pemasangan.</translation>
     </message>
     <message>
         <source>Getting the mods ready</source>
@@ -36467,7 +36467,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>That file is not a program that can be started here. It may not be marked as one.</source>
-        <translation>Fail itu bukan program yang boleh dimulakan di sini. Mungkin ia belum ditandai sebagai program.</translation>
+        <translation>Fail itu bukan program yang boleh dimulakan di sini. Mungkin ia belum ditanda sebagai program.</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -36607,7 +36607,7 @@ Teruskan?</translation>
     <name>Portal::Setup</name>
     <message>
         <source>Anything the game still needs is downloaded the first time you press Play.</source>
-        <translation>Apa-apa lagi yang diperlukan oleh permainan dimuat turun apabila anda menekan Main kali pertama.</translation>
+        <translation>Apa-apa lagi yang diperlukan oleh permainan dimuat turun apabila anda menekan “Main” kali pertama.</translation>
     </message>
     <message numerus="yes">
         <source>%n instance(s) imported from other launchers</source>
@@ -36703,7 +36703,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>You can play it even when they&apos;re not online.</source>
-        <translation>Anda boleh memainkannya walaupun rakan anda tiada dalam talian.</translation>
+        <translation>Anda boleh memainkannya walaupun rakan anda luar talian.</translation>
     </message>
     <message>
         <source>You can join whenever someone has it open.</source>
@@ -37178,7 +37178,7 @@ Teruskan?</translation>
     <name>Portal::Store</name>
     <message>
         <source>Pins and covers could not be loaded</source>
-        <translation>Semat dan gambar muka tidak dapat dimuatkan</translation>
+        <translation>Sematan dan gambar muka tidak dapat dimuatkan</translation>
     </message>
     <message>
         <source>The settings file was damaged, so Portal started with a clean one.</source>
@@ -37202,7 +37202,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Pins and covers could not be saved</source>
-        <translation>Semat dan gambar muka tidak dapat disimpan</translation>
+        <translation>Sematan dan gambar muka tidak dapat disimpan</translation>
     </message>
     <message>
         <source>Portal will keep trying. Check that the data folder can be written to.</source>
@@ -37289,7 +37289,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Growing far faster than others their size</source>
-        <translation>Berkembang jauh lebih pantas daripada yang lain pada saiz yang sama</translation>
+        <translation>Berkembang jauh lebih pantas daripada yang lain yang sama saiz</translation>
     </message>
     <message>
         <source>Growing %1 times as fast as packs its size</source>
@@ -37301,7 +37301,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Growing %1 times as fast as others its size</source>
-        <translation>Berkembang %1 kali lebih pantas daripada yang lain pada saiz yang sama</translation>
+        <translation>Berkembang %1 kali lebih pantas daripada yang lain yang sama saiz</translation>
     </message>
     <message>
         <source>%1 times as fast</source>
@@ -38078,7 +38078,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 kepada %2</translation>
     </message>
     <message>
         <source>%1 mods</source>
@@ -38932,7 +38932,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>%1 freed. Nothing in your world changed.</source>
-        <translation>%1 dikosongkan. Tiada apa-apa dalam dunia anda berubah.</translation>
+        <translation>%1 dibebaskan. Tiada apa-apa dalam dunia anda berubah.</translation>
     </message>
     <message>
         <source>Minecraft has it open. Nothing more was moved.</source>
@@ -38995,7 +38995,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Its mods are being updated. Try it once that is done.</source>
-        <translation>Modnya sedang dikemas kini. Cuba selepas itu selesai.</translation>
+        <translation>Modnya sedang dikemas kini. Cuba selepas selesai.</translation>
     </message>
     <message>
         <source>The world, its mods or its version have changed since it was tried. Try it once more first.</source>
@@ -39482,14 +39482,14 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Minecraft&apos;s services did not say who that player is. Try again in a moment, or add them by name.</source>
-        <translation>Perkhidmatan Minecraft tidak memberitahu siapa pemain itu. Cuba lagi sebentar nanti, atau tambah dia mengikut nama.</translation>
+        <translation>Perkhidmatan Minecraft tidak memberitahu siapa pemain itu. Cuba lagi sebentar nanti, atau tambah dia menggunakan namanya.</translation>
     </message>
 </context>
 <context>
     <name>PortalAccount::Service</name>
     <message>
         <source>Minecraft&apos;s sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself.</source>
-        <translation>Log masuk Minecraft tidak dapat dihubungi, jadi Portal belum tahu siapa anda. Portal akan mencuba lagi secara automatik.</translation>
+        <translation>Perkhidmatan log masuk Minecraft tidak dapat dihubungi, jadi Portal belum tahu siapa anda. Portal akan mencuba lagi secara automatik.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in could not be checked just now, so Portal cannot tell who you are yet. It tries again by itself.</source>
@@ -40675,7 +40675,7 @@ Semak log program kemas kini Prism Launcher di:
 %7
 untuk butiran tentang percubaan kemas kini terakhir.
 
-Untuk menimpa kunci ini dan meneruskan kemas kini juga, pilih “Abaikan” di bawah.</translation>
+Untuk menimpa kunci ini dan tetap meneruskan kemas kini, pilih “Abaikan” di bawah.</translation>
     </message>
     <message>
         <source>Update Aborted</source>
@@ -41367,15 +41367,15 @@ Untuk menimpa kunci ini dan meneruskan kemas kini juga, pilih “Abaikan” di b
     </message>
     <message>
         <source>No capes seen on %1 yet. Mojang only shows the cape a player is wearing, not all the capes they own.</source>
-        <translation>Belum ada cape dilihat pada %1. Mojang hanya menunjukkan cape yang sedang dipakai oleh pemain, bukan semua cape yang mereka miliki.</translation>
+        <translation>Belum ada cape dilihat pada %1. Mojang hanya menunjukkan cape yang sedang dipakai oleh pemain, bukan semua cape yang dimilikinya.</translation>
     </message>
     <message>
         <source>Not wearing a cape right now. Mojang only shows the cape a player is wearing, not all the capes they own.</source>
-        <translation>Tidak memakai cape sekarang. Mojang hanya menunjukkan cape yang sedang dipakai oleh pemain, bukan semua cape yang mereka miliki.</translation>
+        <translation>Tidak memakai cape sekarang. Mojang hanya menunjukkan cape yang sedang dipakai oleh pemain, bukan semua cape yang dimilikinya.</translation>
     </message>
     <message>
         <source>Mojang only shows the cape a player is wearing, not all the capes they own.</source>
-        <translation>Mojang hanya menunjukkan cape yang sedang dipakai oleh pemain, bukan semua cape yang mereka miliki.</translation>
+        <translation>Mojang hanya menunjukkan cape yang sedang dipakai oleh pemain, bukan semua cape yang dimilikinya.</translation>
     </message>
 </context>
 <context>
@@ -41926,7 +41926,7 @@ Untuk menimpa kunci ini dan meneruskan kemas kini juga, pilih “Abaikan” di b
     </message>
     <message>
         <source>It is mean or hateful</source>
-        <translation>Kejam atau penuh kebencian</translation>
+        <translation>Menghina atau berbaur kebencian</translation>
     </message>
     <message>
         <source>It is sexual</source>
@@ -42489,7 +42489,7 @@ Status HTTP: %2</translation>
     <name>QObject</name>
     <message>
         <source>Something in this archive (%1) would land outside its own folder, so nothing was unpacked. Get the archive from somewhere you trust.</source>
-        <translation>Ada sesuatu dalam arkib ini (%1) yang akan jatuh di luar foldernya, jadi tiada apa-apa yang diekstrak. Dapatkan arkib daripada sumber yang anda percayai.</translation>
+        <translation>Ada sesuatu dalam arkib ini (%1) yang akan diekstrak ke luar foldernya, jadi tiada apa-apa yang diekstrak. Dapatkan arkib daripada sumber yang anda percayai.</translation>
     </message>
     <message>
         <source>Two files in this archive would become the same file here (%1), so nothing was unpacked. Whoever made it can rename one of them and pack it again.</source>
@@ -42775,7 +42775,7 @@ Mesej ini akan muncul sehingga anda membuangnya daripada argumen JVM.</translati
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
     <message>
         <source>%1 up to, but not, %2</source>
@@ -43143,7 +43143,7 @@ Mesej ini akan muncul sehingga anda membuangnya daripada argumen JVM.</translati
     </message>
     <message>
         <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
-        <translation>Pasang kemas kini sistem anda, yang membawa pemacu grafik, kemudian mulakan semula komputer.</translation>
+        <translation>Pasang kemas kini sistem anda, yang turut mengemas kini pemacu grafik, kemudian mulakan semula komputer.</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -44150,7 +44150,7 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>“%1” kini ada dalam senarai instance anda. Kemas kini daripada pemiliknya disemak setiap kali anda menekan Main.</translation>
+        <translation>“%1” kini ada dalam senarai instance anda. Kemas kini daripada pemiliknya disemak setiap kali anda menekan “Main”.</translation>
     </message>
     <message>
         <source>resource pack</source>
@@ -44642,7 +44642,7 @@ Potong log ini?</translation>
     </message>
     <message>
         <source>GitHub answered with something that is not a release.</source>
-        <translation>GitHub memberi jawapan yang bukan sebuah keluaran.</translation>
+        <translation>Jawapan daripada GitHub bukan maklumat keluaran.</translation>
     </message>
     <message>
         <source>A game is running. Close it first: updating quits Portal, and the game would go down with it.</source>
@@ -44801,7 +44801,7 @@ Kemas kini sekarang?</translation>
     <name>ReportDialog</name>
     <message>
         <source>It is mean or hateful</source>
-        <translation>Kejam atau penuh kebencian</translation>
+        <translation>Menghina atau berbaur kebencian</translation>
     </message>
     <message>
         <source>It is sexual</source>
@@ -46920,7 +46920,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>%1% fewer</source>
-        <translation>%1% kurang</translation>
+        <translation>%1% lebih rendah</translation>
     </message>
     <message>
         <source>Lowest frame rate</source>
@@ -46932,7 +46932,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>%1% less</source>
-        <translation>%1% kurang</translation>
+        <translation>%1% lebih rendah</translation>
     </message>
     <message>
         <source>No real difference</source>
@@ -47240,7 +47240,7 @@ Teruskan?</numerusform>
     <name>SettingsNumberRow</name>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
     <message>
         <source>A whole number from %1 to %2.</source>
@@ -48360,7 +48360,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>You are on the newest release. Checked just now.</source>
-        <translation>Anda sudah menggunakan versi terbaharu. Baru disemak tadi.</translation>
+        <translation>Anda sudah menggunakan versi terbaharu. Disemak sebentar tadi.</translation>
     </message>
     <message>
         <source>The disk image downloads in your browser. Quit Portal before you replace it. Your instances are not touched.</source>
@@ -48601,11 +48601,11 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.</source>
-        <translation>Ini meninggalkan hanya %1 untuk Windows dan semua yang lain. Permainan boleh tersekat-sekat apabila memori PC habis.</translation>
+        <translation>Hanya %1 yang tinggal untuk Windows dan program lain. Permainan boleh tersekat-sekat apabila memori PC habis.</translation>
     </message>
     <message>
         <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
-        <translation>Ini meninggalkan hanya %1 untuk sistem anda dan semua yang lain. Permainan boleh tersekat-sekat apabila memori PC habis.</translation>
+        <translation>Hanya %1 yang tinggal untuk sistem anda dan program lain. Permainan boleh tersekat-sekat apabila memori PC habis.</translation>
     </message>
     <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
@@ -49105,7 +49105,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Runs the game&apos;s OpenGL on top of Vulkan.</source>
-        <translation>Menjalankan OpenGL permainan di atas Vulkan.</translation>
+        <translation>Menjalankan OpenGL permainan melalui Vulkan.</translation>
     </message>
 </context>
 <context>
@@ -49164,7 +49164,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Every version a mod author publishes counts, alpha builds included.</source>
-        <translation>Semua versi yang diterbitkan pembuat mod dikira, termasuk versi alfa.</translation>
+        <translation>Semua versi yang diterbitkan pembuat mod dikira, termasuk versi alpha.</translation>
     </message>
     <message>
         <source>Releases</source>
@@ -50365,7 +50365,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>See what Portal keeps about you, download all of it, and manage it away from this PC. Opens signed in, without a password.</source>
-        <translation>Lihat apa yang disimpan Portal tentang anda, muat turun semuanya, dan uruskannya tanpa PC ini. Anda terus dilog masuk, tanpa kata laluan.</translation>
+        <translation>Lihat apa yang disimpan Portal tentang anda, muat turun semuanya, dan uruskannya tanpa PC ini. Laman dibuka dengan akaun anda sudah log masuk, tanpa kata laluan.</translation>
     </message>
     <message>
         <source>Open</source>
@@ -50393,7 +50393,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Signs your Portal account out on every other PC and browser. They sign in again by themselves the next time Portal opens there with your Minecraft account.</source>
-        <translation>Akaun Portal anda dilog keluar daripada semua PC dan pelayar lain. PC itu akan log masuk semula secara automatik apabila Portal dibuka di sana dengan akaun Minecraft anda.</translation>
+        <translation>Log keluar akaun Portal anda daripada semua PC dan pelayar lain. PC itu akan log masuk semula secara automatik apabila Portal dibuka di sana dengan akaun Minecraft anda.</translation>
     </message>
     <message>
         <source>Sign out elsewhere</source>
@@ -50505,7 +50505,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
-        <translation>Belum ada sesiapa boleh melihat profil anda, hanya nama, lencana, skin dan cape anda. Pilih siapa yang boleh, kemudian tekan “Tunjukkan profil saya”.</translation>
+        <translation>Belum ada sesiapa yang boleh melihat profil anda, hanya nama, lencana, skin dan cape anda. Pilih siapa yang boleh, kemudian tekan “Tunjukkan profil saya”.</translation>
     </message>
     <message>
         <source>Everyone with a Portal account can see your profile, except your statistics.</source>
@@ -50763,7 +50763,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>Rakan nampak sama ada anda dalam talian, tiada di PC atau sedang bermain. Jika dimatikan, anda kelihatan luar talian kepada semua orang dan tiada sesiapa boleh meminta untuk menyertai dunia anda. Apa yang ditunjukkan tentang permainan itu sendiri ada di bawah “Perkongsian dan privasi”.</translation>
+        <translation>Rakan nampak sama ada anda dalam talian, tidak aktif atau sedang bermain. Jika dimatikan, anda kelihatan luar talian kepada semua orang dan tiada sesiapa boleh meminta untuk menyertai dunia anda. Apa yang ditunjukkan tentang permainan itu sendiri ada di bawah “Perkongsian dan privasi”.</translation>
     </message>
     <message>
         <source>Your friends see</source>
@@ -50823,19 +50823,19 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Nobody can join. Friends still see what you play.</source>
-        <translation>Tiada sesiapa boleh sertai. Rakan tetap nampak apa yang anda main.</translation>
+        <translation>Tiada sesiapa boleh menyertai dunia anda. Rakan tetap nampak apa yang anda main.</translation>
     </message>
     <message>
         <source>Friends can join without asking. The world opens when the first friend joins, and only friends can reach it.</source>
-        <translation>Rakan boleh sertai tanpa bertanya. Dunia dibuka apabila rakan pertama masuk, dan hanya rakan boleh mencapainya.</translation>
+        <translation>Rakan boleh menyertai tanpa bertanya. Dunia dibuka apabila rakan pertama masuk, dan hanya rakan boleh mencapainya.</translation>
     </message>
     <message>
         <source>Friends can ask to join, and you answer in Portal. If you say yes, it counts until you leave that world. The world isn&apos;t open until you let someone in.</source>
-        <translation>Rakan boleh meminta untuk sertai, dan anda menjawab dalam Portal. Jika anda membenarkannya, kebenaran itu kekal sehingga anda keluar dari dunia itu. Dunia tidak dibuka sehingga anda membenarkan seseorang masuk.</translation>
+        <translation>Rakan boleh meminta untuk menyertai, dan anda menjawab dalam Portal. Jika anda membenarkannya, kebenaran itu kekal sehingga anda keluar dari dunia itu. Dunia tidak dibuka sehingga anda membenarkan seseorang masuk.</translation>
     </message>
     <message>
         <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game. A world with a friend in it no longer pauses when you open the menu.</source>
-        <translation>Rakan yang menyertai dunia anda bersambung terus ke PC ini, jadi anda berdua boleh melihat alamat internet masing-masing. Minecraft tetap menyemak sama ada mereka memiliki permainan. Dunia yang ada rakan di dalamnya tidak lagi dijeda apabila anda membuka menu.</translation>
+        <translation>Rakan yang menyertai dunia anda bersambung terus ke PC ini, jadi anda berdua boleh melihat alamat internet masing-masing. Minecraft tetap menyemak sama ada dia memiliki permainan ini. Dunia yang ada rakan di dalamnya tidak lagi dijeda apabila anda membuka menu.</translation>
     </message>
     <message>
         <source>Play statistics</source>
@@ -50851,7 +50851,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>On by default with a Portal account. Saves each session to your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. The hours and numbers on your profile come from this, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was saved.</source>
-        <translation>Dihidupkan secara lalai dengan akaun Portal. Menyimpan setiap sesi dalam akaun anda: bila dan berapa lama, pack dan modnya, berapa lama permainan mengambil masa untuk dimulakan, server awam yang anda sertai dan rakan yang bermain bersama anda, serta kiraan Minecraft sendiri seperti blok dilombong dan kemajuan dicapai. Nama dunia, seed, koordinat dan chat tidak pernah disimpan. Jam dan angka pada profil anda datang daripada data ini, dan pentadbir Portal boleh melihatnya. Mematikannya menghentikan rakaman, dan “Buang” memadam apa yang sudah disimpan.</translation>
+        <translation>Dihidupkan secara lalai dengan akaun Portal. Menyimpan setiap sesi dalam akaun anda: bila dan berapa lama, pack dan modnya, tempoh untuk memulakan permainan, server awam yang anda sertai dan rakan yang bermain bersama anda, serta kiraan Minecraft sendiri seperti blok dilombong dan kemajuan dicapai. Nama dunia, seed, koordinat dan chat tidak pernah disimpan. Jam dan angka pada profil anda datang daripada data ini, dan pentadbir Portal boleh melihatnya. Jika dimatikan, sesi tidak lagi direkodkan, dan “Buang” memadam apa yang sudah disimpan.</translation>
     </message>
     <message>
         <source>Sessions played offline are saved on this PC and sent later.</source>
@@ -50911,7 +50911,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Name my processor and graphics card</source>
-        <translation>Namakan pemproses dan kad grafik saya</translation>
+        <translation>Kongsi nama pemproses dan kad grafik saya</translation>
     </message>
     <message>
         <source>Adds the names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on, so trouble with one kind of hardware can be found. Never a serial number, or the name of your PC or of you. Turning it off removes the names that were sent.</source>
@@ -50967,7 +50967,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Deletes your profile, statistics and everything else Portal stores for you. You disappear from your friends&apos; lists. Reports that are still open are kept until they&apos;re decided. Your Minecraft account and everything on this PC stay.</source>
-        <translation>Memadam profil, statistik dan semua yang lain yang disimpan Portal untuk anda. Anda akan hilang daripada senarai rakan anda. Laporan yang masih dibuka disimpan sehingga ada keputusan. Akaun Minecraft anda dan semua yang ada pada PC ini kekal.</translation>
+        <translation>Memadam profil, statistik dan semua yang lain yang disimpan Portal untuk anda. Anda akan hilang daripada senarai rakan anda. Laporan yang belum selesai disimpan sehingga ada keputusan. Akaun Minecraft anda dan semua yang ada pada PC ini kekal.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -51046,7 +51046,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>How it looks</source>
-        <translation>Rupanya</translation>
+        <translation>Rupa di Discord</translation>
     </message>
     <message>
         <source>An example with the last game you played. Only your friends see the buttons, because Discord hides them from you.</source>
@@ -51094,7 +51094,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>The number of the Discord application your status appears under. Make one on Discord&apos;s developer page and paste its ID here.</source>
-        <translation>Nombor aplikasi Discord tempat status anda muncul. Buat satu di halaman pembangun Discord dan tampal IDnya di sini.</translation>
+        <translation>Nombor aplikasi Discord tempat status anda muncul. Buat satu di halaman pembangun Discord dan tampal ID-nya di sini.</translation>
     </message>
     <message>
         <source>empty</source>
@@ -51556,7 +51556,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Instances packed into one file each, out of your library</source>
-        <translation>Instance yang dibungkus menjadi satu fail setiap satu, di luar pustaka anda</translation>
+        <translation>Setiap instance dibungkus menjadi satu fail dan dikeluarkan daripada pustaka anda</translation>
     </message>
     <message>
         <source>Measuring</source>
@@ -51718,7 +51718,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Each is used by more than one instance but stored once. %1 of shared files in total.</source>
-        <translation>Setiap satu digunakan oleh lebih daripada satu instance tetapi disimpan sekali sahaja. %1 fail dikongsi kesemuanya.</translation>
+        <translation>Setiap satu digunakan oleh lebih daripada satu instance tetapi disimpan sekali sahaja. Jumlah saiz fail dikongsi: %1.</translation>
     </message>
     <message>
         <source>No two instances use the same file yet. When they do, it is stored once.</source>
@@ -52400,11 +52400,11 @@ Teruskan?</numerusform>
     <name>SettingsStorageDialog</name>
     <message>
         <source>%1 moved to the recycle bin. Portal now uses %2 less.</source>
-        <translation>%1 dialihkan ke Tong Kitar Semula. Portal kini menggunakan kurang %2.</translation>
+        <translation>%1 dialihkan ke Tong Kitar Semula. Ruang yang digunakan Portal berkurang %2.</translation>
     </message>
     <message>
         <source>%1 moved to the trash. Portal now uses %2 less.</source>
-        <translation>%1 dialihkan ke Tong Sampah. Portal kini menggunakan kurang %2.</translation>
+        <translation>%1 dialihkan ke Tong Sampah. Ruang yang digunakan Portal berkurang %2.</translation>
     </message>
     <message>
         <source>Instance storage</source>
@@ -52946,7 +52946,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Choose where to save</source>
-        <translation>Pilih tempat simpan</translation>
+        <translation>Pilih tempat untuk menyimpan</translation>
     </message>
 </context>
 <context>
@@ -52999,7 +52999,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Portal now uses %1 less.</source>
-        <translation>Portal kini menggunakan kurang %1.</translation>
+        <translation>Ruang yang digunakan Portal berkurang %1.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -53908,7 +53908,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>%1 is private now, but it wasn&apos;t when you last sent %2. Send your changes first to leave it out.</source>
-        <translation>%1 kini dirahsiakan, tetapi belum semasa anda terakhir menghantar %2. Hantar perubahan anda dahulu supaya server itu tidak disertakan.</translation>
+        <translation>%1 kini dirahsiakan, tetapi belum semasa kali terakhir anda menghantar %2. Hantar perubahan anda dahulu supaya server itu tidak disertakan.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -54033,7 +54033,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Left out</source>
-        <translation>Ditinggalkan</translation>
+        <translation>Tidak disertakan</translation>
     </message>
     <message>
         <source>Find</source>
@@ -54353,7 +54353,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>If you continue now, everyone continues from the save on this PC. Theirs isn&apos;t lost. It becomes a separate world.</source>
-        <translation>Jika anda teruskan sekarang, semua orang menyambung daripada simpanan pada PC ini. Simpanannya tidak hilang, tetapi menjadi dunia berasingan.</translation>
+        <translation>Jika anda teruskan sekarang, semua orang menyambung daripada simpanan pada PC ini. Simpanan pada PC yang satu lagi tidak hilang, tetapi menjadi dunia berasingan.</translation>
     </message>
     <message>
         <source>You can undo this for 30 days.</source>
@@ -54647,7 +54647,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Saves that were left out</source>
-        <translation>Simpanan yang ditinggalkan</translation>
+        <translation>Simpanan yang tidak disertakan</translation>
     </message>
     <message numerus="yes">
         <source>%Ln saves, the last %1</source>
@@ -54807,7 +54807,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Stop and delete</source>
-        <translation>Henti dan padam</translation>
+        <translation>Hentikan dan padam</translation>
     </message>
     <message>
         <source>Stop getting %1 back?</source>
@@ -55493,7 +55493,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>Fill one face</source>
-        <translation>Isi satu muka</translation>
+        <translation>Isi satu permukaan</translation>
     </message>
     <message>
         <source>Pick a color from the skin</source>
@@ -56191,7 +56191,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
     <message numerus="yes">
         <source>%Ln seconds</source>
@@ -57140,7 +57140,7 @@ Teruskan?</translation>
     <name>StatsTimeline</name>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
     <message>
         <source>crashed</source>
@@ -57353,7 +57353,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>%1 to %2</source>
-        <translation>%1 ke %2</translation>
+        <translation>%1 hingga %2</translation>
     </message>
     <message>
         <source>This month</source>
@@ -59018,7 +59018,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>Stop and undo</source>
-        <translation>Henti dan buat asal</translation>
+        <translation>Hentikan dan buat asal</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -59533,7 +59533,7 @@ Teruskan?</numerusform>
     </message>
     <message>
         <source>The game opens and joins by itself. Nothing to type.</source>
-        <translation>Permainan dibuka dan menyertai dengan sendirinya. Tiada apa-apa yang perlu ditaip.</translation>
+        <translation>Permainan dibuka dan menyertai dunia itu secara automatik. Tiada apa-apa yang perlu ditaip.</translation>
     </message>
     <message>
         <source>Your game is still open. To go back, choose Direct Connection in Multiplayer and paste this address.</source>
@@ -60134,7 +60134,7 @@ Tukar kepada salah satu versi Java berikut untuk instance ini:</translation>
     </message>
     <message>
         <source>Add Empty</source>
-        <translation>Tambah kosong</translation>
+        <translation>Tambah komponen kosong</translation>
     </message>
     <message>
         <source>Add an empty custom component.</source>
@@ -61413,7 +61413,7 @@ Teruskan?</translation>
     </message>
     <message>
         <source>The save this session started from is missing, so Portal can&apos;t check whether everything is there.</source>
-        <translation>Simpanan yang memulakan sesi ini sudah hilang, jadi Portal tidak dapat menyemak sama ada semuanya ada.</translation>
+        <translation>Simpanan asal sesi ini sudah hilang, jadi Portal tidak dapat menyemak sama ada semuanya ada.</translation>
     </message>
     <message>
         <source>That save of the world isn&apos;t on this PC.</source>
@@ -61554,7 +61554,7 @@ Laluan sebenar: %1</translation>
     </message>
     <message>
         <source>Back Up on Launch</source>
-        <translation>Sandarkan semasa melancarkan</translation>
+        <translation>Sandarkan sebelum pelancaran</translation>
     </message>
     <message>
         <source>Before every launch, zip each world that changed since its last backup (the %1 newest are kept).</source>
@@ -61985,7 +61985,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Portal is packing this world. The map continues when that&apos;s done.</source>
-        <translation>Portal sedang memampatkan dunia ini. Peta diteruskan selepas itu selesai.</translation>
+        <translation>Portal sedang memampatkan dunia ini. Peta diteruskan selepas itu.</translation>
     </message>
     <message>
         <source>Minecraft has this world open. This is the map from last time.</source>
@@ -62348,7 +62348,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>It came up, but did not open the copy by itself. It may have asked something in its window.</source>
-        <translation>Permainan dibuka, tetapi tidak membuka salinan dengan sendirinya. Mungkin ada soalan dalam tetingkapnya.</translation>
+        <translation>Permainan dibuka, tetapi tidak membuka salinan secara automatik. Mungkin ada soalan dalam tetingkapnya.</translation>
     </message>
     <message>
         <source>The game was closed too early</source>
@@ -62368,7 +62368,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>%1 cannot be told to open a world by itself, so Portal compared your world with the mods and did not start the game.</source>
-        <translation>%1 tidak boleh diarahkan membuka dunia dengan sendirinya, jadi Portal membandingkan dunia anda dengan mod tanpa melancarkan permainan.</translation>
+        <translation>%1 tidak boleh diarahkan membuka dunia secara automatik, jadi Portal membandingkan dunia anda dengan mod tanpa melancarkan permainan.</translation>
     </message>
     <message>
         <source>It took too long</source>
@@ -62436,11 +62436,11 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Your instances are being moved. Try it once that is done.</source>
-        <translation>Instance anda sedang dialihkan. Cuba selepas itu selesai.</translation>
+        <translation>Instance anda sedang dialihkan. Cuba lagi selepas pengalihan selesai.</translation>
     </message>
     <message>
         <source>Something is being installed. Try it once that is done.</source>
-        <translation>Ada sesuatu yang sedang dipasang. Cuba selepas itu selesai.</translation>
+        <translation>Ada sesuatu yang sedang dipasang. Cuba lagi selepas pemasangan selesai.</translation>
     </message>
     <message>
         <source>Sign in first. Minecraft only starts for someone who has it.</source>
@@ -62681,7 +62681,7 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>Minecraft opens without sound and closes again by itself. Don&apos;t use its window. This doesn&apos;t count as play time, and friends don&apos;t see it.</source>
-        <translation>Minecraft dibuka tanpa bunyi dan ditutup semula dengan sendirinya. Jangan gunakan tetingkapnya. Ini tidak dikira sebagai masa bermain, dan rakan tidak melihatnya.</translation>
+        <translation>Minecraft dibuka tanpa bunyi dan ditutup semula secara automatik. Jangan gunakan tetingkapnya. Ini tidak dikira sebagai masa bermain, dan rakan tidak melihatnya.</translation>
     </message>
     <message>
         <source>Copying the world</source>
@@ -63016,11 +63016,11 @@ Teruskan juga?</translation>
     </message>
     <message>
         <source>You played last, %1</source>
-        <translation>Anda bermain terakhir, %1</translation>
+        <translation>Anda yang terakhir bermain, %1</translation>
     </message>
     <message>
         <source>%1 played last, %2</source>
-        <translation>%1 bermain terakhir, %2</translation>
+        <translation>%1 yang terakhir bermain, %2</translation>
     </message>
     <message>
         <source>Take a look</source>

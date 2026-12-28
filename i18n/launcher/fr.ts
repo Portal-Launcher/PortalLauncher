@@ -50464,7 +50464,7 @@ Ils disparaîtront définitivement de votre liste.
     </message>
     <message>
         <source>%1 account</source>
-        <translation>Allez sur %1 depuis votre téléphone ou un autre ordinateur, saisissez le code et connectez-vous avec le compte Microsoft qui possède Minecraft. Cette page se mettra à jour d’elle-même.</translation>
+        <translation>Compte %1</translation>
     </message>
     <message>
         <source>sign out; log out; remove an account; switch account</source>
@@ -55337,7 +55337,7 @@ Voulez-vous vraiment continuer&#xa0;?</numerusform>
     </message>
     <message>
         <source>%1 account</source>
-        <translation>Allez sur %1 depuis votre téléphone ou un autre ordinateur, saisissez le code et connectez-vous avec le compte Microsoft qui possède Minecraft. Cette page se mettra à jour d’elle-même.</translation>
+        <translation>Compte %1</translation>
     </message>
     <message>
         <source>Add a Minecraft account</source>

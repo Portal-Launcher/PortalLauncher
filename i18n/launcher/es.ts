@@ -21344,7 +21344,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>&amp;Restart</source>
-        <translation>&amp;Forzar cierre</translation>
+        <translation>&amp;Reiniciar</translation>
     </message>
     <message>
         <source>Restart the running instance</source>
