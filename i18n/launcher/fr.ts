@@ -2964,10 +2964,6 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
         <translation>%1 est mort %2.</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>Qui l’a fait en premier</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>Plus tôt ou sans date</translation>
     </message>
@@ -3020,32 +3016,6 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
         <translation>%1 fois plus</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>un jour</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln jour</numerusform>
-            <numerusform>%Ln jours</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Ln mois</numerusform>
-            <numerusform>%Ln mois</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>Vous l’avez fait %1 avant %2.</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1 l’a fait %2 avant vous.</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>Presque pareil.</translation>
     </message>
@@ -3057,18 +3027,6 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     <message>
         <source>Per hour: %1</source>
         <translation>Par heure&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>Exactement le même jour</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>Vous, %1 plus tôt</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1, %2 plus tôt</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3101,14 +3059,6 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1 ans</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>Exactement le même jour.</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24559,10 +24509,6 @@ Raison&#xa0;:
         <source>%1 h</source>
         <translation>%1 h</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -31023,38 +30969,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>%1 km</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>Premier monde</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>Premiers diamants</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>Premier voyage dans le Nether</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>Premier dragon</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>Premier vol</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>Premier Wither</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>Première balise</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>Première netherite</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Équipe de Portal</translation>
     </message>
@@ -31205,10 +31119,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>deaths</source>
         <translation>morts</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>Premier voyage dans l’End</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -42068,8 +41978,8 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Ils verraient ce que vous avez écrit, vos badges et vos amis en commun.</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>Ils verraient ce que vous avez écrit, vos heures, premières fois, statistiques et packs, ainsi que vos badges et vos amis en commun.</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>Ils verraient ce que vous avez écrit, vos heures, statistiques et packs, ainsi que vos badges et vos amis en commun.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -50770,8 +50680,8 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Votre temps de jeu, année par année.</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>Statistiques et premières fois</translation>
+        <source>Statistics</source>
+        <translation>Statistiques</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -50990,8 +50900,8 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Surnom et pronoms</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>Vos statistiques principales, et quand vous avez fait certaines choses pour la première fois.</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>Ce que vous avez fait en jeu, comme les blocs minés et les monstres tués.</translation>
     </message>
     <message>
         <source>Comments</source>

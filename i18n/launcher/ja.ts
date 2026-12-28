@@ -2961,10 +2961,6 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>%1の死亡回数は%2です。</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>先に達成したのは</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>それ以前、または日付なし</translation>
     </message>
@@ -3017,30 +3013,6 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>相手の%1倍</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>1日</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln日</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Lnか月</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>%2より%1早く達成しました。</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1のほうが%2早く達成しました。</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>ほぼ同じです。</translation>
     </message>
@@ -3052,18 +3024,6 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>Per hour: %1</source>
         <translation>1時間あたり：%1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>まったく同じ日</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>自分が%1早い</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1が%2早い</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3096,14 +3056,6 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>%1, %2</source>
         <translation>%1、%2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1年</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>まったく同じ日です。</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24390,10 +24342,6 @@ Reason:
         <source>%1 h</source>
         <translation>%1時間</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1、%2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -30805,38 +30753,6 @@ Are you sure?</source>
         <translation>%1 km</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>初めてのワールド</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>初めてのダイヤモンド</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>初めてのネザー</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>初めてのドラゴン</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>初めての飛行</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>初めてのウィザー</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>初めてのビーコン</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>初めてのネザライト</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Portalスタッフ</translation>
     </message>
@@ -30987,10 +30903,6 @@ Are you sure?</source>
     <message>
         <source>deaths</source>
         <translation>死亡回数</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>初めてのジ・エンド</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -41782,8 +41694,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>フレンドには、書いた内容、バッジ、共通のフレンドが見えるようになります。</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>フレンドには、書いた内容、プレイ時間、初めての記録、統計、パックのほか、バッジと共通のフレンドが見えるようになります。</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>フレンドには、書いた内容、プレイ時間、統計、パックのほか、バッジと共通のフレンドが見えるようになります。</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -50445,8 +50357,8 @@ Are you sure?</source>
         <translation>これまでのプレイ時間を、年ごとに表示します。</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>統計と初めての記録</translation>
+        <source>Statistics</source>
+        <translation>統計</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -50665,8 +50577,8 @@ Are you sure?</source>
         <translation>ニックネームと代名詞</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>主な統計と、いろいろなことを初めて達成した日です。</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>採掘したブロックや倒したモンスターなど、ゲームの中でしたことです。</translation>
     </message>
     <message>
         <source>Comments</source>
