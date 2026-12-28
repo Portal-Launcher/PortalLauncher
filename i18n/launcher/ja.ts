@@ -25304,6 +25304,14 @@ Reason:
         <translation>テーマ</translation>
     </message>
     <message>
+        <source>UI Style</source>
+        <translation>UIスタイル</translation>
+    </message>
+    <message>
+        <source>Switch between the Portal and Prism styles.</source>
+        <translation>PortalスタイルとPrismスタイルを切り替えます。</translation>
+    </message>
+    <message>
         <source>Report a Bug or Suggest a Feature</source>
         <translation>バグを報告 / 機能を提案</translation>
     </message>
@@ -25654,6 +25662,38 @@ Please create a new instance before attempting to install this resource again.</
 Please check your trashbin to manually restore them.</source>
         <translation>一部の起動構成とショートカットを復元できませんでした。
 ごみ箱を確認し、手動で復元してください。</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>先にゲームを閉じてください</translation>
+    </message>
+    <message>
+        <source>Portal cannot restart while a game is running.</source>
+        <translation>ゲームの実行中はPortalを再起動できません。</translation>
+    </message>
+    <message>
+        <source>Switch to the Portal style?</source>
+        <translation>Portalスタイルに切り替えますか？</translation>
+    </message>
+    <message>
+        <source>Portal restarts in its own window. You can switch back in Settings, under Appearance.</source>
+        <translation>Portalは専用のウィンドウで再起動します。設定の「外観」でいつでも戻せます。</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>切り替えて再起動</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>キャンセル (%1)</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Portalを再起動できませんでした</translation>
+    </message>
+    <message>
+        <source>Close it and open it again to use the new settings.</source>
+        <translation>新しい設定を使うには、いったん閉じて開き直してください。</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -47507,6 +47547,34 @@ Are you sure?</source>
         <translation>Portalの見た目です。変更はすぐに反映されます。</translation>
     </message>
     <message>
+        <source>Switch to the Prism style?</source>
+        <translation>Prismスタイルに切り替えますか？</translation>
+    </message>
+    <message>
+        <source>Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.</source>
+        <translation>Portalは従来のPrism Launcherのウィンドウで再起動します。戻すには、ツールバーの「UIスタイル」でPortalを選びます。</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>キャンセル (%1)</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>切り替えて再起動</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>UIスタイル</translation>
+    </message>
+    <message>
+        <source>go back to the old look; old interface; classic UI</source>
+        <translation>古い外観に戻す; 以前のインターフェース; クラシックUI</translation>
+    </message>
+    <message>
+        <source>Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.</source>
+        <translation>Portalは今表示されている外観です。Prismは従来のPrism Launcherのウィンドウです。切り替えるとPortalが再起動します。</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>テーマ</translation>
     </message>
@@ -52913,6 +52981,10 @@ Are you sure?</source>
     <message>
         <source>Title bar</source>
         <translation>タイトルバー</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>UIスタイル</translation>
     </message>
     <message>
         <source>Dates and numbers</source>
