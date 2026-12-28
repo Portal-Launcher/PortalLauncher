@@ -8,8 +8,74 @@ SettingsSection {
     title: qsTr("Appearance")
     intro: qsTr("How Portal looks. Changes apply right away.")
 
+    LazyDialog {
+        id: prismAsk
+
+        dialog: Dialog {
+            id: prismDialog
+
+            property int left: 0
+
+            objectName: "uiStyleDialog"
+            title: qsTr("Switch to the Prism style?")
+            subtitle: qsTr("Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.")
+            onAboutToShow: left = 15
+
+            Timer {
+                interval: 1000
+                repeat: true
+                running: prismDialog.opened
+                onTriggered: {
+                    prismDialog.left--
+                    if (prismDialog.left <= 0)
+                        prismDialog.close()
+                }
+            }
+            actions: [
+                Button {
+                    objectName: "uiStyleCancel"
+                    text: qsTr("Cancel (%1)").arg(prismDialog.left)
+                    onClicked: prismDialog.close()
+                },
+                Button {
+                    objectName: "uiStyleConfirm"
+                    variant: "primary"
+                    text: qsTr("Switch and restart")
+                    onClicked: {
+                        prismDialog.close()
+                        SettingsUi.more.uiStyle = "prism"
+                        Settings.restart()
+                    }
+                }
+            ]
+        }
+    }
+
     SettingsGroup {
         title: qsTr("Look")
+
+        SettingRow {
+            label: qsTr("UI style")
+            answers: qsTr("go back to the old look; old interface; classic UI")
+            description: qsTr("Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.")
+            keywords: "classic old legacy prism window interface ui style layout"
+            store: SettingsUi.more
+            settingKey: "uiStyle"
+            defaultText: "Portal"
+            describe: values => values[0] === "prism" ? "Prism" : "Portal"
+
+            Segmented {
+                objectName: "uiStyleChoice"
+                options: [{ value: "portal", label: "Portal" }, { value: "prism", label: "Prism" }]
+                value: SettingsUi.more ? SettingsUi.more.uiStyle : "portal"
+                onPicked: v => {
+                    if (v === "prism" && value !== v)
+                        prismAsk.open()
+                    else
+                        SettingsUi.more.uiStyle = v
+                }
+            }
+        }
 
         SettingRow {
             id: themeRow

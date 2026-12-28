@@ -29,6 +29,7 @@ const QList<CatalogEntry>& launcherCatalog()
         // Language and the window
         { "systemLocale", "UseSystemLocale", Kind::Toggle, B },
         { "systemTitleBar", "ShellCustomTitleBar", Kind::ToggleInverted, B },
+        { "uiStyle", "ClassicInterface", Kind::Choice, B, 0, 0, "false=portal;true=prism" },
 
         // Mods and modpacks
         { "checkPackUpdates", "CheckPackUpdates", Kind::Toggle, B },

@@ -202,6 +202,8 @@ class MainWindow : public QMainWindow {
 
     void updateThemeMenu();
 
+    void switchToPortalStyle();
+
     void instanceActivated(QModelIndex);
 
     void instanceChanged(const QModelIndex& current, const QModelIndex& previous);

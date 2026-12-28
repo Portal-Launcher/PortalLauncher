@@ -41,6 +41,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "Restart.h"
 
 #include "MainWindow.h"
 #include "ui/GuiUtil.h"
@@ -66,7 +67,9 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QProcess>
 #include <QProgressDialog>
+#include <QPushButton>
 #include <QLineEdit>
 #include <QShortcut>
 #include <QStatusBar>
@@ -240,6 +243,21 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         auto accountMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionAccountsButton));
         accountMenuButton->setPopupMode(QToolButton::InstantPopup);
+
+        auto* styleMenu = new QMenu(this);
+        auto* styles = new QActionGroup(styleMenu);
+        auto* portalStyle = styles->addAction("Portal");
+        auto* prismStyle = styles->addAction("Prism");
+        portalStyle->setCheckable(true);
+        prismStyle->setCheckable(true);
+        prismStyle->setChecked(true);
+        styleMenu->addActions(styles->actions());
+        connect(portalStyle, &QAction::triggered, this, [this, prismStyle] {
+            prismStyle->setChecked(true);
+            switchToPortalStyle();
+        });
+        ui->actionUiStyle->setMenu(styleMenu);
+        dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionUiStyle))->setPopupMode(QToolButton::InstantPopup);
 
         auto* instanceFolderMenu = new QMenu(this);
         instanceFolderMenu->addAction(ui->actionViewInstanceDataFolder);
@@ -1633,6 +1651,46 @@ void MainWindow::checkForUpdates()
 void MainWindow::on_actionSettings_triggered()
 {
     APPLICATION->ShowGlobalSettings(this, "global-settings");
+}
+
+void MainWindow::switchToPortalStyle()
+{
+    if (!APPLICATION->updatesAreAllowed()) {
+        CustomMessageBox::selectable(this, tr("Close the game first"), tr("Portal cannot restart while a game is running."),
+                                     QMessageBox::Information)
+            ->exec();
+        return;
+    }
+
+    auto* box = CustomMessageBox::selectable(this, tr("UI Style"), tr("Switch to the Portal style?"), QMessageBox::Question,
+                                             QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
+    box->setInformativeText(tr("Portal restarts in its own window. You can switch back in Settings, under Appearance."));
+    box->button(QMessageBox::Yes)->setText(tr("Switch and restart"));
+
+    // Nothing changes when the time runs out.
+    auto* countdown = new QTimer(box);
+    auto showLeft = [box](int left) { box->button(QMessageBox::Cancel)->setText(tr("Cancel (%1)").arg(left)); };
+    showLeft(15);
+    connect(countdown, &QTimer::timeout, box, [box, showLeft, left = 15]() mutable {
+        if (--left > 0)
+            showLeft(left);
+        else
+            box->reject();
+    });
+    countdown->start(1000);
+    if (box->exec() != QMessageBox::Yes)
+        return;
+
+    APPLICATION->settings()->set("ClassicInterface", false);
+    QStringList arguments = Restart::arguments(QCoreApplication::arguments(), APPLICATION->dataRoot(), QCoreApplication::applicationPid());
+    arguments.removeAll("--classic");
+    if (!QProcess::startDetached(Restart::program(), arguments)) {
+        CustomMessageBox::selectable(this, tr("Portal could not restart"), tr("Close it and open it again to use the new settings."),
+                                     QMessageBox::Warning)
+            ->exec();
+        return;
+    }
+    QTimer::singleShot(0, qApp, [] { QCoreApplication::quit(); });
 }
 
 void MainWindow::globalSettingsClosed()
