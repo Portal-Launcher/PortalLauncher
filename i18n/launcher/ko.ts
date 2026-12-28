@@ -2961,10 +2961,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 님이 죽은 횟수가 %2.</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>먼저 달성한 사람</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>그 이전 또는 날짜 없음</translation>
     </message>
@@ -3017,30 +3013,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>상대의 %1배예요</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>하루</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln일</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Ln개월</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>%2 님보다 %1 먼저 달성했어요.</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1 님이 나보다 %2 먼저 달성했어요.</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>거의 같아요.</translation>
     </message>
@@ -3052,18 +3024,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Per hour: %1</source>
         <translation>시간당: %1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>바로 같은 날이에요</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>내가 %1 먼저</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1 님이 %2 먼저</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3096,14 +3056,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1, %2</source>
         <translation>%1: %2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1년</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>바로 같은 날이에요.</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24390,10 +24342,6 @@ Reason:
         <source>%1 h</source>
         <translation>%1시간</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -30805,38 +30753,6 @@ Are you sure?</source>
         <translation>%1 km</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>첫 세계</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>첫 다이아몬드</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>첫 네더 여행</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>첫 드래곤</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>첫 비행</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>첫 위더</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>첫 신호기</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>첫 네더라이트</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Portal 스태프</translation>
     </message>
@@ -30987,10 +30903,6 @@ Are you sure?</source>
     <message>
         <source>deaths</source>
         <translation>죽은 횟수</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>첫 디 엔드 방문</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -41782,8 +41694,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>친구는 내가 쓴 글, 배지, 함께 아는 친구를 볼 수 있게 돼요.</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>친구는 내가 쓴 글, 플레이 시간, 첫 순간, 통계, 팩과 함께 배지와 함께 아는 친구를 볼 수 있게 돼요.</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>친구는 내가 쓴 글, 플레이 시간, 통계, 팩과 함께 배지와 함께 아는 친구를 볼 수 있게 돼요.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -50445,8 +50357,8 @@ Are you sure?</source>
         <translation>얼마나 플레이했는지 연도별로 보여요.</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>통계와 첫 순간</translation>
+        <source>Statistics</source>
+        <translation>통계</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -50665,8 +50577,8 @@ Are you sure?</source>
         <translation>닉네임과 성별 대명사</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>주요 통계와, 무언가를 처음 한 날짜예요.</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>캔 블록이나 처치한 몬스터처럼 게임에서 한 일이에요.</translation>
     </message>
     <message>
         <source>Comments</source>

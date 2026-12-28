@@ -2,7 +2,7 @@
 .import "../BigNumbers.js" as BigNumbers
 .import "../Dates.js" as Dates
 
-// How a life in Minecraft is said: what a player is good at in sizes a person can picture, the firsts, the badges.
+// How a life in Minecraft is said: what a player is good at in sizes a person can picture, the badges.
 
 function whole(n) {
     return Math.round(n || 0).toLocaleString(Qt.locale(), "f", 0)
@@ -111,23 +111,6 @@ function trait(key, n, used) {
         return { icon: known.icon, number: km >= 10 ? qsTr("%1 km").arg(whole(km)) : qsTr("%1 km").arg((Math.round(km * 10) / 10).toLocaleString(Qt.locale(), "f", 1)), label: qsTr(known.label), like: km >= 42 ? road(km, used) : "" }
     }
     return { icon: known.icon, number: short(n), label: qsTr(known.label), like: known.like(n) }
-}
-
-const firsts = {
-    world: { label: QT_TR_NOOP("First world") },
-    diamonds: { label: QT_TR_NOOP("First diamonds") },
-    nether: { label: QT_TR_NOOP("First Nether trip") },
-    end: { label: QT_TR_NOOP("First End trip") },
-    dragon: { label: QT_TR_NOOP("First dragon") },
-    elytra: { label: QT_TR_NOOP("First flight") },
-    wither: { label: QT_TR_NOOP("First Wither") },
-    beacon: { label: QT_TR_NOOP("First beacon") },
-    netherite: { label: QT_TR_NOOP("First netherite") }
-}
-
-function first(key) {
-    const known = firsts[key]
-    return known ? { label: qsTr(known.label) } : null
 }
 
 // Every badge there is, in the order they are shown, by the name the service gives it. `by` is who gives it: "team" the

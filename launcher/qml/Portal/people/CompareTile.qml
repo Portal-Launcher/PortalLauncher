@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 import "Compare.js" as Compare
 
-// One number of two players, or one of their first times: what it is, yours, theirs, how they share it, and who is ahead
+// One number of two players: what it is, yours, theirs, how they share it, and who is ahead
 // by how much. Whoever has more is in full ink; the other is still there to read.
 Item {
     id: tile
@@ -14,14 +14,13 @@ Item {
     property bool picked: false
     property bool ringed: false        // the keyboard is on it
 
-    readonly property bool first: about.kind === "first"
     readonly property bool wide: about.kind === "hours"
     readonly property bool both: about.me !== null && about.me !== undefined && about.them !== null && about.them !== undefined
 
     signal pointed()
     signal pressed()
 
-    implicitHeight: wide ? (both ? 102 : 88) : !both ? (first ? 100 : 104) : first ? 126 : 138
+    implicitHeight: wide ? (both ? 102 : 88) : both ? 138 : 104
 
     Accessible.role: Accessible.StaticText
     Accessible.name: qsTr("%1. You: %2. %3: %4.").arg(about.name).arg(about.mineFull || qsTr("not shown")).arg(them).arg(about.theirsFull || qsTr("not shown"))
@@ -70,9 +69,9 @@ Item {
             width: Math.min(implicitWidth, room)
             x: tile.wide ? (side.mine ? whose.width + 12 : side.width - whose.width - 12 - width) : side.width - width
             text: side.says.length > 0 ? side.says : qsTr("Not shown")
-            role: tile.first || side.says.length === 0 ? "strong" : "display"
+            role: side.says.length === 0 ? "strong" : "display"
             font.capitalization: Font.MixedCase
-            font.pixelSize: tile.first || side.says.length === 0 ? 13 : tile.wide ? 32 : 20
+            font.pixelSize: side.says.length === 0 ? 13 : tile.wide ? 32 : 20
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 11
             // All of them change at once, so they are written the way that costs least.
@@ -105,7 +104,7 @@ Item {
     // How the two share what they have together. Against nothing it says nothing.
     Item {
         id: bar
-        visible: !tile.first && tile.both && (tile.about.me > 0 || tile.about.them > 0)
+        visible: tile.both && (tile.about.me > 0 || tile.about.them > 0)
         x: 16
         y: tile.wide ? 80 : 97
         width: parent.width - 32
@@ -135,7 +134,7 @@ Item {
     Label {
         id: edge
         x: 16
-        y: tile.wide ? 88 : tile.first ? 96 : 108
+        y: tile.wide ? 88 : 108
         width: parent.width - 32
         visible: !tile.wide
         text: Compare.edge(tile.about, tile.them)

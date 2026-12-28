@@ -740,7 +740,7 @@ SettingsSection {
             { key: "place", label: qsTr("Location"), note: qsTr("As you typed it. Portal never looks up where you are.") },
             { key: "links", label: qsTr("Links"), note: qsTr("Your names on other sites.") },
             { key: "hours", label: qsTr("Hours of Minecraft"), counted: true, note: qsTr("How long you have played, year by year.") },
-            { key: "stats", label: qsTr("Statistics and firsts"), counted: true, note: qsTr("Your top statistics, and when you did things for the first time.") },
+            { key: "stats", label: qsTr("Statistics"), counted: true, note: qsTr("What you did in the game, such as blocks mined and monsters killed.") },
             { key: "packs", label: qsTr("Packs you play"), counted: true, note: qsTr("Your most played ones. Only packs from Modrinth and CurseForge, never your own.") },
             { key: "guests", late: true, open: false, label: qsTr("Comments"), note: qsTr("Friends can comment on your profile, and you can delete any comment. Choose Only you to turn comments off.") },
             { key: "friends", label: qsTr("Friends"), note: qsTr("Who your friends are, and how many you have.") },

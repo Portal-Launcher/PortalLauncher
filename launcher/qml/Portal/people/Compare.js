@@ -1,8 +1,8 @@
 .pragma library
 .import "PeopleWords.js" as PeopleWords
 
-// Two players' numbers, one against the other: every count either of them has, in full or for each hour played, the
-// firsts by who was there first, and the hours year by year. What a side does not show is null, which is not nought.
+// Two players' numbers, one against the other: every count either of them has, in full or for each hour played,
+// and the hours year by year. What a side does not show is null, which is not nought.
 
 // The counts by what they are about, those the two figures have something to do for first.
 const groups = [
@@ -35,7 +35,6 @@ const counts = {
 }
 // Closer than this is as good as the same: neither is ahead.
 const kClose = 1.03
-const firstKeys = ["world", "diamonds", "nether", "end", "dragon", "elytra", "wither", "beacon", "netherite"]
 
 // One player's counts as a profile writes them: [{ name, counts: [{ key, icon, number, label, like }] }].
 function countsOf(stats) {
@@ -87,7 +86,7 @@ function ahead(a, b) {
 function lean(r) {
     if (!r || !r.lead)
         return 0
-    const by = r.kind === "first" ? 1 : Math.min(1, Math.log((Math.max(r.me, r.them)) / Math.max(Math.min(r.me, r.them), 1e-9)) / Math.log(4))
+    const by = Math.min(1, Math.log((Math.max(r.me, r.them)) / Math.max(Math.min(r.me, r.them), 1e-9)) / Math.log(4))
     return r.lead === "me" ? -by : by
 }
 
@@ -131,24 +130,6 @@ function chapters(me, them, pack, each) {
     }
     if (pack)
         return out
-
-    const when = side => {
-        const known = {}
-        for (const one of side.firsts || [])
-            known[one.key] = one.at
-        return known
-    }
-    const mine = when(me)
-    const theirs = when(them)
-    const firsts = firstKeys.filter(key => mine[key] && theirs[key]).map(key => {
-        const m = mine[key]
-        const t = theirs[key]
-        const same = PeopleWords.day(m) === PeopleWords.day(t)
-        return { key: "first-" + key, first: key, kind: "first", name: PeopleWords.first(key).label, me: m, them: t, act: key === "elytra" ? "wings" : "", most: 0,
-                 mine: PeopleWords.day(m), theirs: PeopleWords.day(t), mineFull: PeopleWords.day(m), theirsFull: PeopleWords.day(t), lead: same ? "" : m < t ? "me" : "them" }
-    }).sort((x, y) => Math.min(x.me, x.them) - Math.min(y.me, y.them))
-    if (firsts.length > 0)
-        out.push({ name: qsTr("Who did it first"), rows: firsts })
 
     const years = side => (side.hours && side.hours.years) || null
     const my = years(me)
@@ -195,22 +176,10 @@ function times(n) {
     return n >= 10 ? PeopleWords.whole(n) : (Math.round(n * 10) / 10).toLocaleString(Qt.locale(), "f", Math.round(n * 10) % 10 === 0 ? 0 : 1)
 }
 
-function apart(ms) {
-    const days = Math.round(ms / 86400000)
-    if (days < 60)
-        return days === 1 ? qsTr("a day") : qsTr("%Ln days", "", days)
-    if (days < 730)
-        return qsTr("%Ln months", "", Math.round(days / 30.4))
-    return qsTr("%1 years").arg(times(Math.floor(days / 365.25 * 2) / 2))
-}
-
 // What the two numbers are to each other, in a sentence.
 function sentence(r, name) {
     if (!r || r.me === null || r.them === null || r.loose)
         return ""
-    const mine = r.lead === "me"
-    if (r.kind === "first")
-        return !r.lead ? qsTr("On the very same day.") : mine ? qsTr("You did this %1 before %2.").arg(apart(r.them - r.me)).arg(name) : qsTr("%1 did this %2 before you.").arg(name).arg(apart(r.me - r.them))
     if (r.mineFull === r.theirsFull)
         return qsTr("Exactly the same.")
     const high = Math.max(r.me, r.them)
@@ -238,8 +207,6 @@ function sentence(r, name) {
 function edge(r, name) {
     if (!r || r.me === null || r.them === null || r.loose)
         return ""
-    if (r.kind === "first")
-        return !r.lead ? qsTr("On the very same day") : r.lead === "me" ? qsTr("You, %1 earlier").arg(apart(r.them - r.me)) : qsTr("%1, %2 earlier").arg(name).arg(apart(r.me - r.them))
     if (r.mineFull === r.theirsFull)
         return qsTr("Exactly the same")
     const high = Math.max(r.me, r.them)
