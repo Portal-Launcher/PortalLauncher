@@ -2961,10 +2961,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 님이 죽은 횟수가 %2.</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>먼저 달성한 사람</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>그 이전 또는 날짜 없음</translation>
     </message>
@@ -3017,30 +3013,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>상대의 %1배예요</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>하루</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln일</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Ln개월</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>%2 님보다 %1 먼저 달성했어요.</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1 님이 나보다 %2 먼저 달성했어요.</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>거의 같아요.</translation>
     </message>
@@ -3052,18 +3024,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Per hour: %1</source>
         <translation>시간당: %1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>바로 같은 날이에요</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>내가 %1 먼저</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1 님이 %2 먼저</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3096,14 +3056,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1, %2</source>
         <translation>%1: %2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1년</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>바로 같은 날이에요.</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24390,10 +24342,6 @@ Reason:
         <source>%1 h</source>
         <translation>%1시간</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -24755,13 +24703,6 @@ Reason:
     </message>
 </context>
 <context>
-    <name>MMCZip</name>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>압축 푸는 중: %1</translation>
-    </message>
-</context>
-<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24805,6 +24746,10 @@ Reason:
     <message>
         <source>Extracting files...</source>
         <translation>파일 압축 푸는 중…</translation>
+    </message>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>압축 푸는 중: %1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -30808,38 +30753,6 @@ Are you sure?</source>
         <translation>%1 km</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>첫 세계</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>첫 다이아몬드</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>첫 네더 방문</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>첫 드래곤</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>첫 비행</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>첫 위더</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>첫 신호기</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>첫 네더라이트</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Portal 운영진</translation>
     </message>
@@ -30990,10 +30903,6 @@ Are you sure?</source>
     <message>
         <source>deaths</source>
         <translation>죽은 횟수</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>첫 엔드 방문</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -36029,6 +35938,22 @@ Are you sure?</source>
         <translation>플레이하려면 둘 중 하나를 끄세요.</translation>
     </message>
     <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>이 상태로는 게임이 시작되지 않아요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>문제 %Ln개 때문에 게임이 실행되지 않아요</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>그중 %Ln개는 Portal이 고칠 수 있어요.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1 is missing, for %2</source>
         <translation>%2에 필요한 %1이(가) 없어요</translation>
     </message>
@@ -36076,6 +36001,14 @@ Are you sure?</source>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>맞는 버전을 찾지 못했어요. 끄면 이 모드 없이 플레이할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>모드 페이지에 %1이(가) 필요하다고 적혀 있어요.</translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>고칠 수 있는 문제 고치기</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -41760,8 +41693,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>친구는 내가 쓴 글, 배지, 함께 아는 친구를 볼 수 있게 돼요.</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>친구는 내가 쓴 글, 플레이 시간, 첫 기록, 통계, 팩, 배지, 함께 아는 친구를 볼 수 있게 돼요.</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>친구는 내가 쓴 글, 플레이 시간, 통계, 팩, 배지, 함께 아는 친구를 볼 수 있게 돼요.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -50423,8 +50356,8 @@ Are you sure?</source>
         <translation>얼마나 플레이했는지 연도별로 보여요.</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>통계와 첫 기록</translation>
+        <source>Statistics</source>
+        <translation>통계</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -50643,8 +50576,8 @@ Are you sure?</source>
         <translation>닉네임과 성별 대명사</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>주요 통계와 첫 기록 날짜예요.</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>채굴한 블록이나 처치한 몬스터처럼 게임에서 한 일이에요.</translation>
     </message>
     <message>
         <source>Comments</source>
@@ -61176,33 +61109,6 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>언어: %1</translation>
-    </message>
-</context>
-<context>
-    <name>Words</name>
-    <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>이 상태로는 게임이 시작되지 않아요.</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>모드 페이지에 %1이(가) 필요하다고 적혀 있어요.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>문제 %Ln개 때문에 게임이 실행되지 않아요</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>그중 %Ln개는 Portal이 고칠 수 있어요.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>고칠 수 있는 문제 고치기</translation>
     </message>
 </context>
 <context>

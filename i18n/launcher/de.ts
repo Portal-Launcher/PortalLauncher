@@ -2961,10 +2961,6 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
         <translation>%1 ist %2 gestorben.</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>Wer es zuerst geschafft hat</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>Früher oder ohne Datum</translation>
     </message>
@@ -3017,32 +3013,6 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
         <translation>%1-mal so viele</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>einen Tag</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln Tag</numerusform>
-            <numerusform>%Ln Tage</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Ln Monat</numerusform>
-            <numerusform>%Ln Monate</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>Du hast das %1 vor %2 geschafft.</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1 hat das %2 vor dir geschafft.</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>Fast gleich.</translation>
     </message>
@@ -3054,18 +3024,6 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
     <message>
         <source>Per hour: %1</source>
         <translation>Pro Stunde: %1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>Genau am selben Tag</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>Du, %1 früher</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1, %2 früher</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3098,14 +3056,6 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1 Jahre</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>Genau am selben Tag.</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24556,10 +24506,6 @@ Grund:
         <source>%1 h</source>
         <translation>%1 Std.</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -24921,13 +24867,6 @@ Grund:
     </message>
 </context>
 <context>
-    <name>MMCZip</name>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>Wird entpackt: %1</translation>
-    </message>
-</context>
-<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24971,6 +24910,10 @@ Grund:
     <message>
         <source>Extracting files...</source>
         <translation>Dateien werden entpackt …</translation>
+    </message>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>Wird entpackt: %1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -31023,38 +30966,6 @@ Bist du sicher?</translation>
         <translation>%1 km</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>Erste Welt</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>Erste Diamanten</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>Erste Reise in den Nether</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>Erster Drache</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>Erster Flug</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>Erster Wither</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>Erstes Leuchtfeuer</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>Erstes Netherit</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Portal-Team</translation>
     </message>
@@ -31205,10 +31116,6 @@ Bist du sicher?</translation>
     <message>
         <source>deaths</source>
         <translation>Tode</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>Erste Reise ins Ende</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -36276,6 +36183,24 @@ Bist du sicher?</translation>
         <translation>Schalte eine davon aus, um zu spielen.</translation>
     </message>
     <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>So startet das Spiel nicht.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln Problem verhindert den Spielstart</numerusform>
+            <numerusform>%Ln Probleme verhindern den Spielstart</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal kann %Ln davon beheben.</numerusform>
+            <numerusform>Portal kann %Ln davon beheben.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1 is missing, for %2</source>
         <translation>%1 fehlt, wird aber für %2 gebraucht</translation>
     </message>
@@ -36323,6 +36248,14 @@ Bist du sicher?</translation>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>Portal hat keine passende Version gefunden. Schalte die Mod aus, um ohne sie zu spielen.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>Die Seite der Mod verlangt %1.</translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Beheben, was möglich ist</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -42041,8 +41974,8 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Sie würden deine Texte und Abzeichen sehen, dazu eure gemeinsamen Freunde.</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>Sie würden deine Texte, Stunden, Meilensteine, Statistiken und Packs sehen, dazu deine Abzeichen und eure gemeinsamen Freunde.</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>Sie würden deine Texte, Stunden, Statistiken und Packs sehen, dazu deine Abzeichen und eure gemeinsamen Freunde.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -50743,8 +50676,8 @@ Bist du sicher?</numerusform>
         <translation>Wie lange du gespielt hast, Jahr für Jahr.</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>Statistiken und Meilensteine</translation>
+        <source>Statistics</source>
+        <translation>Statistiken</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -50963,8 +50896,8 @@ Bist du sicher?</numerusform>
         <translation>Spitzname und Pronomen</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>Deine Top-Statistiken und wann du etwas zum ersten Mal gemacht hast.</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>Was du im Spiel gemacht hast, zum Beispiel abgebaute Blöcke und getötete Monster.</translation>
     </message>
     <message>
         <source>Comments</source>
@@ -61605,35 +61538,6 @@ Bist du sicher?</translation>
     <message>
         <source>Language: %1</source>
         <translation>Sprache: %1</translation>
-    </message>
-</context>
-<context>
-    <name>Words</name>
-    <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>So startet das Spiel nicht.</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>Die Seite der Mod verlangt %1.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>%Ln Problem verhindert den Spielstart</numerusform>
-            <numerusform>%Ln Probleme verhindern den Spielstart</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>Portal kann %Ln davon beheben.</numerusform>
-            <numerusform>Portal kann %Ln davon beheben.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>Beheben, was möglich ist</translation>
     </message>
 </context>
 <context>

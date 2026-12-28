@@ -110,7 +110,7 @@ QImage plainWings(const QColor& tone)
         return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * much, from.greenF() + (to.greenF() - from.greenF()) * much,
                                 from.blueF() + (to.blueF() - from.blueF()) * much);
     };
-    // Between the feathers: the same colour, fuller, darker and a little bluer, as on the wings among a player's firsts.
+    // Between the feathers: the same colour, fuller, darker and a little bluer.
     const QColor deep = QColor::fromHsvF(std::fmod(std::max(0.0F, tone.hsvHueF()) + 0.96F, 1.0F), std::min(1.0F, tone.hsvSaturationF() * 2.1F), tone.valueF() * 0.79F);
     // How far each line of pixels reaches, from the leading edge to the trailing one: three feathers, each a step shorter.
     constexpr std::array<int, 10> reach{ 20, 20, 19, 17, 18, 17, 15, 16, 15, 13 };

@@ -4,41 +4,20 @@ import "PeopleWords.js" as PeopleWords
 import "../Dates.js" as Dates
 
 // A life in Minecraft as one picture: a bar for every year on one ground, the fullest named. A life of under three years
-// is told by the month, as far as the months are known; with fewer than three bars there is no picture, and the firsts
-// carry it. Under it stand the firsts, with their day: pointing at one shows its bar, and pointing at a bar lifts its firsts.
-// Read the bars with the pointer or the arrow keys. Where the bars leave half the width free, the firsts stand beside them.
+// is told by the month, as far as the months are known; with fewer than three bars there is no picture (`any`).
+// Read the bars with the pointer or the arrow keys.
 Item {
     id: line
 
     property var years: ({})           // { "2019": seconds }
     property var months: ({})          // { "24303": seconds }, year * 12 + month from 0; only your own record has them
-    property var firsts: []            // [{ key, at }]
     property real since: 0
     property color tone: Theme.accent
     property int barsHeight: 112
-    property real barsWidth: 0         // the most room for the bars, so the firsts can stand beside them; 0 for all
-    property string held: ""          // the first somebody stays on, by its key
-    // Passing over one is not pointing at it.
-    function hold(key) {
-        held = ""
-        linger.key = key
-        if (key.length > 0)
-            linger.restart()
-        else
-            linger.stop()
-    }
-    Timer {
-        id: linger
-        property string key: ""
-        interval: 180
-        onTriggered: line.held = key
-    }
-    property bool byMonth: false       // strangers get the month of a date, not the day
 
     readonly property int now: new Date().getFullYear()
-    readonly property var marks: firsts.map(f => ({ key: f.key, at: f.at, about: PeopleWords.first(f.key) })).filter(f => f.about !== null && f.at > 0).sort((a, b) => a.at - b.at)
     readonly property var played: Object.keys(years).map(Number).filter(y => years[y] > 0)
-    readonly property int firstYear: Math.min(now, since > 0 ? new Date(since).getFullYear() : now, ...played, ...marks.map(m => new Date(m.at).getFullYear()))
+    readonly property int firstYear: Math.min(now, since > 0 ? new Date(since).getFullYear() : now, ...played)
     readonly property bool byYear: now - firstYear >= 2
 
     // [{ at: which year or month, seconds, name: how it is said, tick: under the bar, year: a second line under it }]
@@ -63,19 +42,14 @@ Item {
         return out.length < 3 ? [] : out
     }
     readonly property int n: all.length
+    readonly property bool any: n > 0
     readonly property real peak: all.reduce((m, y) => Math.max(m, y.seconds), 1)
     readonly property int fullest: all.findIndex(y => y.seconds === peak)
 
     property int hovered: -1
     property int picked: -1
-    property int pointed: -1           // the bar of the first under the pointer
-    readonly property int shown: plot.activeFocus ? picked : hovered >= 0 ? hovered : pointed
+    readonly property int shown: plot.activeFocus ? picked : hovered
 
-    function barOf(at) {
-        const day = new Date(at)
-        const which = byYear ? day.getFullYear() : day.getFullYear() * 12 + day.getMonth()
-        return all.findIndex(y => y.at === which)
-    }
     function say(i) {
         if (i < 0 || i >= n)
             return ""
@@ -83,24 +57,23 @@ Item {
         return y.seconds < 60 ? qsTr("%1: not played").arg(y.name) : qsTr("%1: %2").arg(y.name).arg(PeopleWords.hoursLong(y.seconds))
     }
 
-    readonly property int across: n > 0 ? Math.round((n - 1) * plot.slot) + plot.wide : 0
-    readonly property bool beside: n > 0 && marks.length > 1 && width >= 900 && width - across >= 440
-
-    implicitHeight: beside ? Math.max(plot.height, shelf.y + shelf.height) : (plot.visible ? plot.height : 0) + (shelf.visible ? shelf.height + (plot.visible ? 22 : 0) : 0)
+    implicitHeight: any ? plot.height : 0
 
     Item {
         id: plot
-        // Beside the firsts, both end on one line.
-        readonly property int barsHeight: line.beside ? Math.max(line.barsHeight, Math.min(170, shelf.height - (line.byYear ? 26 : 40))) : line.barsHeight
-        readonly property int floorY: barsHeight + 26
-        // Whole pixels, so every bar is as sharp as the next. A short life does not get bars like doors.
-        readonly property real slot: line.n > 0 ? Math.min(92, (line.barsWidth > 0 ? line.barsWidth : line.width) / line.n) : line.width
-        readonly property int wide: Math.max(3, Math.round(slot - Math.max(2, Math.min(10, slot * 0.16))))
+        readonly property int floorY: line.barsHeight + 26
+        // Whole pixels, so every bar is as sharp as the next. A short life does not get bars like doors: they stand further
+        // apart, up to the end of the row, and a very short one ends before it.
+        readonly property int widest: 112
+        readonly property real share: line.width / Math.max(1, line.n)
+        readonly property real gap: Math.max(2, Math.min(10, share * 0.16))
+        readonly property int wide: Math.max(3, Math.min(widest, Math.floor((line.width + gap) / Math.max(1, line.n) - gap)))
+        readonly property real slot: Math.min(160, (line.width - wide) / Math.max(1, line.n - 1))
         // A name under every bar while there is room for it, else under every second or fourth, counted back from now.
         readonly property int every: slot >= (line.byYear ? 42 : 34) ? 1 : slot >= 21 ? 2 : 4
 
-        visible: line.n > 0
-        width: line.beside ? line.across : line.width
+        visible: line.any
+        width: line.width
         height: floorY + (line.byYear ? 26 : 40)
         activeFocusOnTab: visible
 
@@ -112,7 +85,7 @@ Item {
                 if (x < to && x + wide > from)
                     tall = Math.max(tall, line.all[i].seconds)
             }
-            return floorY - (tall > 0 ? Math.max(4, Math.round(barsHeight * tall / line.peak)) : 0)
+            return floorY - (tall > 0 ? Math.max(4, Math.round(line.barsHeight * tall / line.peak)) : 0)
         }
 
         Accessible.role: Accessible.Chart
@@ -158,7 +131,7 @@ Item {
 
                 readonly property bool lit: line.shown === index
                 readonly property bool said: lit || line.shown < 0 && index === line.fullest
-                readonly property int tall: modelData.seconds > 0 ? Math.max(4, Math.round(plot.barsHeight * modelData.seconds / line.peak)) : 0
+                readonly property int tall: modelData.seconds > 0 ? Math.max(4, Math.round(line.barsHeight * modelData.seconds / line.peak)) : 0
 
                 x: Math.round(index * plot.slot)
                 // Its hours are wider than a thin bar, and lie over the ones beside it.
@@ -224,77 +197,6 @@ Item {
         FocusRing {
             visible: plot.activeFocus
             anchors.margins: -6
-        }
-    }
-
-    Grid {
-        id: shelf
-        objectName: "personFirsts"
-        visible: line.marks.length > 0
-        x: line.beside ? line.across + 48 : 0
-        y: line.beside ? 26 : plot.visible ? plot.height + 22 : 0
-        width: Math.min(line.width - x, line.beside ? 520 : line.width)
-        columns: Math.max(1, Math.min(line.beside ? 2 : 4, Math.floor((width + 16) / 186)))
-        columnSpacing: 16
-        rowSpacing: 14
-
-        Repeater {
-            model: line.marks
-
-            Item {
-                id: first
-                objectName: "first-" + modelData.key
-                required property var modelData
-                readonly property int bar: line.barOf(modelData.at)
-                // Held up by the pointer, or by the bar it belongs to.
-                readonly property bool lifted: over.hovered || activeFocus || bar >= 0 && bar === line.shown
-
-                width: Math.floor((shelf.width - (shelf.columns - 1) * shelf.columnSpacing) / shelf.columns)
-                height: 40
-
-                activeFocusOnTab: true
-                onActiveFocusChanged: attend(activeFocus)
-                function attend(on) {
-                    line.pointed = on ? bar : -1
-                    if (on)
-                        line.hold(modelData.key)
-                    else if (linger.key === modelData.key)
-                        line.hold("")
-                }
-
-                Accessible.role: Accessible.StaticText
-                Accessible.name: qsTr("%1, %2").arg(modelData.about.label).arg(when.text)
-
-                FocusRing {
-                    visible: first.activeFocus
-                    anchors.margins: -4
-                }
-
-                Column {
-                    width: parent.width
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 1
-
-                    Label {
-                        width: parent.width
-                        text: first.modelData.about.label
-                        role: "strong"
-                        color: first.lifted ? line.tone : Theme.text
-                        Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fast } }
-                    }
-                    Label {
-                        id: when
-                        width: parent.width
-                        text: line.byMonth ? PeopleWords.month(first.modelData.at) : PeopleWords.day(first.modelData.at)
-                        role: "small"
-                        color: first.lifted ? Theme.text : Theme.textMuted
-                    }
-                }
-                HoverHandler {
-                    id: over
-                    onHoveredChanged: first.attend(hovered)
-                }
-            }
         }
     }
 }

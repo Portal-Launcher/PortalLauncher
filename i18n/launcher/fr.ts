@@ -2964,10 +2964,6 @@ Pour résoudre ce problème, remontez /tmp avec l’option «&#xa0;exec&#xa0;»,
         <translation>%1 est mort %2.</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>Qui l’a fait en premier</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>Plus tôt ou sans date</translation>
     </message>
@@ -3020,32 +3016,6 @@ Pour résoudre ce problème, remontez /tmp avec l’option «&#xa0;exec&#xa0;»,
         <translation>%1 fois plus</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>un jour</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln jour</numerusform>
-            <numerusform>%Ln jours</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Ln mois</numerusform>
-            <numerusform>%Ln mois</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>Vous l’avez fait %1 avant %2.</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1 l’a fait %2 avant vous.</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>Presque pareil.</translation>
     </message>
@@ -3057,18 +3027,6 @@ Pour résoudre ce problème, remontez /tmp avec l’option «&#xa0;exec&#xa0;»,
     <message>
         <source>Per hour: %1</source>
         <translation>Par heure&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>Exactement le même jour</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>Vous, %1 plus tôt</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1, %2 plus tôt</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3101,14 +3059,6 @@ Pour résoudre ce problème, remontez /tmp avec l’option «&#xa0;exec&#xa0;»,
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1 ans</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>Exactement le même jour.</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24559,10 +24509,6 @@ Raison&#xa0;:
         <source>%1 h</source>
         <translation>%1 h</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -24924,13 +24870,6 @@ Raison&#xa0;:
     </message>
 </context>
 <context>
-    <name>MMCZip</name>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>Décompression : %1</translation>
-    </message>
-</context>
-<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24974,6 +24913,10 @@ Raison&#xa0;:
     <message>
         <source>Extracting files...</source>
         <translation>Extraction des fichiers…</translation>
+    </message>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>Décompression : %1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -31026,38 +30969,6 @@ Voulez-vous continuer&#xa0;?</translation>
         <translation>%1 km</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>Premier monde</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>Premiers diamants</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>Premier voyage dans le Nether</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>Premier dragon</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>Premier vol</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>Premier Wither</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>Première balise</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>Première netherite</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Équipe de Portal</translation>
     </message>
@@ -31208,10 +31119,6 @@ Voulez-vous continuer&#xa0;?</translation>
     <message>
         <source>deaths</source>
         <translation>morts</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>Premier voyage dans l’End</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -36279,6 +36186,24 @@ Voulez-vous continuer&#xa0;?</translation>
         <translation>Désactivez l’un des deux pour jouer.</translation>
     </message>
     <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>Le jeu ne démarrera pas comme ça.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln problème empêchera le jeu de démarrer</numerusform>
+            <numerusform>%Ln problèmes empêcheront le jeu de démarrer</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal peut en corriger %Ln.</numerusform>
+            <numerusform>Portal peut en corriger %Ln.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1 is missing, for %2</source>
         <translation>Il manque %1, nécessaire à %2</translation>
     </message>
@@ -36326,6 +36251,14 @@ Voulez-vous continuer&#xa0;?</translation>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>Portal n’a trouvé aucune version compatible. Désactivez-le pour jouer sans lui.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>La page du mod demande %1.</translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Corriger ce qui peut l’être</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -42045,8 +41978,8 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
         <translation>Ils verraient ce que vous avez écrit, vos badges et vos amis en commun.</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>Ils verraient ce que vous avez écrit, vos heures, premières fois, statistiques et packs, ainsi que vos badges et vos amis en commun.</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>Ils verraient ce que vous avez écrit, vos heures, statistiques et packs, ainsi que vos badges et vos amis en commun.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -50747,8 +50680,8 @@ Ils disparaîtront définitivement de votre liste.
         <translation>Votre temps de jeu, année par année.</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>Statistiques et premières fois</translation>
+        <source>Statistics</source>
+        <translation>Statistiques</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -50967,8 +50900,8 @@ Ils disparaîtront définitivement de votre liste.
         <translation>Surnom et pronoms</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>Vos statistiques principales, et quand vous avez fait certaines choses pour la première fois.</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>Ce que vous avez fait en jeu, comme les blocs minés et les monstres tués.</translation>
     </message>
     <message>
         <source>Comments</source>
@@ -61609,35 +61542,6 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     <message>
         <source>Language: %1</source>
         <translation>Langue&#xa0;: %1</translation>
-    </message>
-</context>
-<context>
-    <name>Words</name>
-    <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>Le jeu ne démarrera pas comme ça.</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>La page du mod demande %1.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>%Ln problème empêchera le jeu de démarrer</numerusform>
-            <numerusform>%Ln problèmes empêcheront le jeu de démarrer</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>Portal peut en corriger %Ln.</numerusform>
-            <numerusform>Portal peut en corriger %Ln.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>Corriger ce qui peut l’être</translation>
     </message>
 </context>
 <context>

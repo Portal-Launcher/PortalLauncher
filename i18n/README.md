@@ -45,6 +45,8 @@ The website keeps its own translations in the portal-web repository (`i18n/<code
   `n == 1 ? "1 x" : "%1 xs"`: Russian has three forms, and Japanese, Korean and Chinese one.
 - Never build a sentence from pieces (`tr("Use ") + name`). Give the whole sentence with `%1`, so a language can
   put the name where its grammar wants it.
+- Extract with the `lupdate` of the Qt that Portal is built with (`QT_BIN`). An older one, such as Ubuntu's 6.4, files a
+  few strings under another class (`Words` for `Portal::PlayMods`), where Portal does not find them, so they show in English.
 - Run `python3 tools/i18n/portal_i18n.py extract` after changing strings. The Translations workflow does it on
   every push and says how many strings changed.
 

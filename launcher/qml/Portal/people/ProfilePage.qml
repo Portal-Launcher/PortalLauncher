@@ -88,7 +88,7 @@ FocusScope {
     readonly property var here: page
     readonly property bool stranger: !own && !isFriend || seenAs === "everyone"
     // A friend who hides their hours and statistics, or has none yet, is nobody to compare with.
-    readonly property bool comparable: comparing === "on" && (!!facts.hours || !!facts.stats || (facts.best || []).length > 0 || (facts.firsts || []).length > 0)
+    readonly property bool comparable: comparing === "on" && (!!facts.hours || !!facts.stats || (facts.best || []).length > 0)
     readonly property string comparing: People.compares.length >= 0 ? People.comparing(personId) : ""
 
     // Your own hours come from this PC's record, which knows the last hour played; everybody else gets the card.
@@ -102,7 +102,6 @@ FocusScope {
     }
     // Everything counted, by what it is about, as in the comparison.
     readonly property var counts: Compare.countsOf((record && record.card && record.card.stats) || facts.stats || {})
-    readonly property var firsts: (record && record.card && record.card.firsts) || facts.firsts || []
     readonly property var packs: {
         const all = ((record && record.card && record.card.packs) || facts.packs || []).slice()
         const pinned = facts.pins ? facts.pins.pack : ""
@@ -134,7 +133,7 @@ FocusScope {
         // One of them alone is a line, not a sentence.
         return said.length === 1 ? said[0].replace(/[.\u3002]$/, "") : said.join(" ")
     }
-    readonly property bool bare: shown && !life && traits.length === 0 && counts.length === 0 && firsts.length === 0 && packs.length === 0
+    readonly property bool bare: shown && !life && traits.length === 0 && counts.length === 0 && packs.length === 0
 
     // ---- The light of the page, out of the colours of their skin
 
@@ -170,7 +169,7 @@ FocusScope {
     // The last one was removed: its place went with it. While they are being asked for again nobody knows that yet.
     onReviewedChanged: if (place === "reviews" && reviewed.length === 0 && Reviews.person(personId).state !== "loading") place = "overview"
     // There is anything to count or to date.
-    readonly property bool measured: life !== null || firsts.length > 0 || counts.length > 0 || traits.length > 0
+    readonly property bool measured: life !== null || counts.length > 0 || traits.length > 0
     readonly property var places: {
         const out = [{ key: "overview", label: qsTr("Overview") }]
         if (measured)
@@ -820,7 +819,7 @@ FocusScope {
                         Label {
                             width: Math.min(parent.width, 680)
                             text: (People.life.kept === false ? qsTr("They would see what you wrote, your badges and the friends you share.")
-                                                              : qsTr("They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share."))
+                                                              : qsTr("They would see what you wrote, your hours, statistics and packs, your badges and the friends you share."))
                                   + " " + qsTr("Other people can't see it unless you allow it. You can change this any time.") + " " + qsTr("Your badges, previous names, skins and capes are always public.")
                             color: Theme.textMuted
                             wrapMode: Text.WordWrap
@@ -1106,13 +1105,10 @@ FocusScope {
                             objectName: "personLifeLine"
                             width: parent.width
                             barsHeight: 170
-                            barsWidth: parts.width >= 980 && page.firsts.length > 1 ? parts.width - 480 : 0
-                            visible: !measures.brief && (page.life !== null && page.life.years !== undefined || page.firsts.length > 0)
+                            visible: !measures.brief && any
                             years: page.life && page.life.years ? page.life.years : ({})
                             months: page.life && page.life.months ? page.life.months : ({})
                             since: page.life && page.life.since ? page.life.since : 0
-                            firsts: page.firsts
-                            byMonth: page.stranger
                         }
                         Item { width: 1; height: 38; visible: lifeCounts.visible && (lifeLine.visible || page.life !== null) }
                         LifeCounts {

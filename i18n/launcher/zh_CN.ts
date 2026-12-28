@@ -2958,10 +2958,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 死亡的次数%2。</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>谁先做到</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>更早或没有日期</translation>
     </message>
@@ -3014,30 +3010,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>是对方的 %1 倍</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>一天</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln 天</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Ln 个月</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>你比 %2 早 %1 做到。</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1 比你早 %2 做到。</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>几乎一样。</translation>
     </message>
@@ -3049,18 +3021,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Per hour: %1</source>
         <translation>每小时：%1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>恰好在同一天</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>你，早 %1</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1，早 %2</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3093,14 +3053,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1, %2</source>
         <translation>%1，%2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1 年</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>恰好在同一天。</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24387,10 +24339,6 @@ Reason:
         <source>%1 h</source>
         <translation>%1 小时</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1，%2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -24752,13 +24700,6 @@ Reason:
     </message>
 </context>
 <context>
-    <name>MMCZip</name>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>正在解压：%1</translation>
-    </message>
-</context>
-<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24802,6 +24743,10 @@ Reason:
     <message>
         <source>Extracting files...</source>
         <translation>正在解压文件…</translation>
+    </message>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>正在解压：%1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -30805,38 +30750,6 @@ Are you sure?</source>
         <translation>%1 公里</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>第一个世界</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>首次获得钻石</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>首次前往下界</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>首次击败末影龙</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>首次飞行</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>首次击败凋灵</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>第一个信标</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>首次获得下界合金</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Portal 工作人员</translation>
     </message>
@@ -30987,10 +30900,6 @@ Are you sure?</source>
     <message>
         <source>deaths</source>
         <translation>死亡次数</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>首次前往末地</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -36026,6 +35935,22 @@ Are you sure?</source>
         <translation>关闭其中一个即可开始游戏。</translation>
     </message>
     <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>这样游戏无法启动。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>有 %Ln 个问题会导致游戏无法启动</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal 可以修复其中 %Ln 个。</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1 is missing, for %2</source>
         <translation>缺少 %2 所需的 %1</translation>
     </message>
@@ -36073,6 +35998,14 @@ Are you sure?</source>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>Portal 没有找到合适的版本。关闭它即可开始游戏。</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>Mod 页面注明需要 %1。</translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>修复 Portal 能修复的问题</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -41757,8 +41690,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>他们会看到你写的内容、徽章和你们的共同好友。</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>他们会看到你写的内容、时长、首次达成、统计和整合包，以及徽章和你们的共同好友。</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>他们会看到你写的内容、时长、统计和整合包，以及徽章和你们的共同好友。</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -50420,8 +50353,8 @@ Are you sure?</source>
         <translation>你每一年玩了多久。</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>统计和首次达成</translation>
+        <source>Statistics</source>
+        <translation>统计</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -50640,8 +50573,8 @@ Are you sure?</source>
         <translation>昵称和人称代词</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>你最突出的几项统计，以及各种首次达成的日期。</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>你在游戏里做过的事，例如挖掘的方块和击败的怪物。</translation>
     </message>
     <message>
         <source>Comments</source>
@@ -61173,33 +61106,6 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>语言：%1</translation>
-    </message>
-</context>
-<context>
-    <name>Words</name>
-    <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>这样游戏无法启动。</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>Mod 页面注明需要 %1。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>有 %Ln 个问题会导致游戏无法启动</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>Portal 可以修复其中 %Ln 个。</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>修复 Portal 能修复的问题</translation>
     </message>
 </context>
 <context>
