@@ -2964,10 +2964,6 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>%1 ist %2 gestorben.</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>Wer es zuerst geschafft hat</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>Früher oder ohne Datum</translation>
     </message>
@@ -3020,32 +3016,6 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>%1-mal so viele</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>einen Tag</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln Tag</numerusform>
-            <numerusform>%Ln Tage</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Ln Monat</numerusform>
-            <numerusform>%Ln Monate</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>Du hast das %1 vor %2 geschafft.</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1 hat das %2 vor dir geschafft.</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>Fast gleich.</translation>
     </message>
@@ -3057,18 +3027,6 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     <message>
         <source>Per hour: %1</source>
         <translation>Pro Stunde: %1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>Genau am selben Tag</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>Du, %1 früher</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1, %2 früher</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3101,14 +3059,6 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1 Jahre</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>Genau am selben Tag.</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24559,10 +24509,6 @@ Grund:
         <source>%1 h</source>
         <translation>%1 Std.</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -31023,38 +30969,6 @@ Bist du sicher?</translation>
         <translation>%1 km</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>Erste Welt</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>Erste Diamanten</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>Erste Reise in den Nether</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>Erster Drache</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>Erster Flug</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>Erster Wither</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>Erstes Leuchtfeuer</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>Erstes Netherit</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Portal-Team</translation>
     </message>
@@ -31205,10 +31119,6 @@ Bist du sicher?</translation>
     <message>
         <source>deaths</source>
         <translation>Tode</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>Erste Reise ins Ende</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -42068,8 +41978,8 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
         <translation>Sie würden deine Texte und Abzeichen sehen, dazu eure gemeinsamen Freunde.</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>Sie würden deine Texte, Stunden, Premieren, Statistiken und Pakete sehen, dazu deine Abzeichen und eure gemeinsamen Freunde.</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>Sie würden deine Texte, Stunden, Statistiken und Pakete sehen, dazu deine Abzeichen und eure gemeinsamen Freunde.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -50770,8 +50680,8 @@ Bist du sicher?</numerusform>
         <translation>Wie lange du gespielt hast, Jahr für Jahr.</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>Statistiken und Premieren</translation>
+        <source>Statistics</source>
+        <translation>Statistiken</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -50990,8 +50900,8 @@ Bist du sicher?</numerusform>
         <translation>Spitzname und Pronomen</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>Deine Top-Statistiken und wann du etwas zum ersten Mal gemacht hast.</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>Was du im Spiel gemacht hast, zum Beispiel abgebaute Blöcke und getötete Monster.</translation>
     </message>
     <message>
         <source>Comments</source>

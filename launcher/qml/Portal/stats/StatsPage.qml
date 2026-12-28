@@ -335,8 +335,7 @@ Item {
                         years: People.life.years || ({})
                         months: People.life.months || ({})
                         since: People.life.since || 0
-                        firsts: (People.life.card || {}).firsts || []
-                        barsWidth: width >= 980 && firsts.length > 1 ? width - 480 : 0
+                        visible: any
                         tone: Theme.series[0]
                     }
                     LifeSources {

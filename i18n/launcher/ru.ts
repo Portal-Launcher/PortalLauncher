@@ -2967,10 +2967,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>%1 умирает %2.</translation>
     </message>
     <message>
-        <source>Who did it first</source>
-        <translation>Кто сделал это первым</translation>
-    </message>
-    <message>
         <source>Earlier or undated</source>
         <translation>Раньше или без даты</translation>
     </message>
@@ -3023,34 +3019,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>в %1 р. больше</translation>
     </message>
     <message>
-        <source>a day</source>
-        <translation>день</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln days</source>
-        <translation>
-            <numerusform>%Ln день</numerusform>
-            <numerusform>%Ln дня</numerusform>
-            <numerusform>%Ln дней</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln months</source>
-        <translation>
-            <numerusform>%Ln месяц</numerusform>
-            <numerusform>%Ln месяца</numerusform>
-            <numerusform>%Ln месяцев</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>You did this %1 before %2.</source>
-        <translation>Вы сделали это на %1 раньше, чем %2.</translation>
-    </message>
-    <message>
-        <source>%1 did this %2 before you.</source>
-        <translation>%1: на %2 раньше вас.</translation>
-    </message>
-    <message>
         <source>Almost the same.</source>
         <translation>Почти поровну.</translation>
     </message>
@@ -3062,18 +3030,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Per hour: %1</source>
         <translation>За час: %1</translation>
-    </message>
-    <message>
-        <source>On the very same day</source>
-        <translation>В один и тот же день</translation>
-    </message>
-    <message>
-        <source>You, %1 earlier</source>
-        <translation>Вы, на %1 раньше</translation>
-    </message>
-    <message>
-        <source>%1, %2 earlier</source>
-        <translation>%1, на %2 раньше</translation>
     </message>
     <message>
         <source>Exactly the same</source>
@@ -3106,14 +3062,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
-    </message>
-    <message>
-        <source>%1 years</source>
-        <translation>%1 г.</translation>
-    </message>
-    <message>
-        <source>On the very same day.</source>
-        <translation>В один и тот же день.</translation>
     </message>
     <message>
         <source>Exactly the same.</source>
@@ -24728,10 +24676,6 @@ Reason:
         <source>%1 h</source>
         <translation>%1 ч</translation>
     </message>
-    <message>
-        <source>%1, %2</source>
-        <translation>%1, %2</translation>
-    </message>
 </context>
 <context>
     <name>LifeSources</name>
@@ -31241,38 +31185,6 @@ Are you sure?</source>
         <translation>%1 км</translation>
     </message>
     <message>
-        <source>First world</source>
-        <translation>Первый мир</translation>
-    </message>
-    <message>
-        <source>First diamonds</source>
-        <translation>Первые алмазы</translation>
-    </message>
-    <message>
-        <source>First Nether trip</source>
-        <translation>Первый поход в Незер</translation>
-    </message>
-    <message>
-        <source>First dragon</source>
-        <translation>Первый дракон</translation>
-    </message>
-    <message>
-        <source>First flight</source>
-        <translation>Первый полёт</translation>
-    </message>
-    <message>
-        <source>First Wither</source>
-        <translation>Первый иссушитель</translation>
-    </message>
-    <message>
-        <source>First beacon</source>
-        <translation>Первый маяк</translation>
-    </message>
-    <message>
-        <source>First netherite</source>
-        <translation>Первый незерит</translation>
-    </message>
-    <message>
         <source>Portal staff</source>
         <translation>Команда Portal</translation>
     </message>
@@ -31423,10 +31335,6 @@ Are you sure?</source>
     <message>
         <source>deaths</source>
         <translation>смертей</translation>
-    </message>
-    <message>
-        <source>First End trip</source>
-        <translation>Первый поход в Энд</translation>
     </message>
     <message>
         <source>Works on Portal.</source>
@@ -42354,8 +42262,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>Они увидят то, что вы написали, ваши значки и общих друзей.</translation>
     </message>
     <message>
-        <source>They would see what you wrote, your hours, firsts, statistics and packs, your badges and the friends you share.</source>
-        <translation>Они увидят то, что вы написали, ваши часы, вехи, статистику и сборки, а также значки и общих друзей.</translation>
+        <source>They would see what you wrote, your hours, statistics and packs, your badges and the friends you share.</source>
+        <translation>Они увидят то, что вы написали, ваши часы, статистику и сборки, а также значки и общих друзей.</translation>
     </message>
     <message>
         <source>Your badges, previous names, skins and capes are always public.</source>
@@ -51095,8 +51003,8 @@ Are you sure?</source>
         <translation>Сколько вы играли, по годам.</translation>
     </message>
     <message>
-        <source>Statistics and firsts</source>
-        <translation>Статистика и вехи</translation>
+        <source>Statistics</source>
+        <translation>Статистика</translation>
     </message>
     <message>
         <source>Packs you play</source>
@@ -51315,8 +51223,8 @@ Are you sure?</source>
         <translation>Никнейм и местоимения</translation>
     </message>
     <message>
-        <source>Your top statistics, and when you did things for the first time.</source>
-        <translation>Ваша главная статистика и когда вы что-то сделали впервые.</translation>
+        <source>What you did in the game, such as blocks mined and monsters killed.</source>
+        <translation>Что вы делали в игре: например, сколько блоков добыли и монстров убили.</translation>
     </message>
     <message>
         <source>Comments</source>
