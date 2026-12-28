@@ -394,6 +394,40 @@ class UnpackTest : public QObject {
         QCOMPARE(read(dir.filePath("look/World/region/r.0.0.mca")), QByteArray("built since"));
     }
 
+    void aRestoredWorldGetsABackupOfItsOwn()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath("instance");
+        const QString saves = root + "/minecraft/saves";
+        const QString level = saves + "/World/level.dat";
+        const auto played = [&level](const QByteArray& data, int secondsAgo) {
+            if (!write(level, data))
+                return false;
+            QFile file(level);
+            return file.open(QIODevice::ReadWrite) && file.setFileTime(QDateTime::currentDateTime().addSecs(-secondsAgo), QFileDevice::FileModificationTime);
+        };
+        const auto count = [&root] { return WorldBackup::listBackups(root, "World").size(); };
+        QString error;
+        QVERIFY(played("first", 3600));
+        QVERIFY2(WorldBackup::backupOneWorld(root, saves + "/World", 3, &error, "manual"), qPrintable(error));
+        const QString first = WorldBackup::listBackups(root, "World").first().absoluteFilePath();
+        // It is older than the next backup by its dates only.
+        QFile zip(first);
+        QVERIFY(zip.open(QIODevice::ReadWrite) && zip.setFileTime(QDateTime::currentDateTime().addSecs(-3000), QFileDevice::FileModificationTime));
+        zip.close();
+        QVERIFY(played("second", 600));
+        QVERIFY2(WorldBackup::restoreBackup(root, saves, "World", first, &error), qPrintable(error));
+        QCOMPARE(count(), 2);
+        // Again, with nothing done to it: what is there is in the first backup already.
+        QVERIFY2(WorldBackup::restoreBackup(root, saves, "World", first, &error), qPrintable(error));
+        QCOMPARE(count(), 2);
+        // The newest backup is the world that was thrown away. The next one is of the world there is.
+        QCOMPARE(WorldBackup::backupChangedWorlds(root, saves, 5).backedUp, 1);
+        QCOMPARE(WorldBackup::backupChangedWorlds(root, saves, 5).skipped, 1);
+        QVERIFY(MMCZip::extractDir(WorldBackup::listBackups(root, "World").first().absoluteFilePath(), dir.filePath("look")));
+        QCOMPARE(read(dir.filePath("look/World/level.dat")), QByteArray("first"));
+    }
+
     void aRestoreThatFailsLeavesTheWorld_data()
     {
         QTest::addColumn<QByteArray>("backup");
