@@ -168,7 +168,7 @@
   updateLead: (n, size, keep) => `需下载 ${N(n)} ${P(n, { other: "个文件" })}，共 ${size}。${keep ? `其余 ${N(keep)} 个已是最新。` : ""}`.trim(),
   noNotes: "这个版本没有附带更新说明。",
   updateLeadWait: "正在确认有哪些改动。",
-  whatsNew: "新内容",
+  whatsNew: "更新内容",
   allNotes: "全部更新说明",
   moreNotes: (n) => `还有 ${N(n)} 条`,
   update: "更新",

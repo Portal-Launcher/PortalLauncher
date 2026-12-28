@@ -48,7 +48,7 @@
   startMenu: "Menu Démarrer",
   launchAfter: "Ouvrir Portal à la fin",
   statistics: "Statistiques de jeu",
-  statisticsOn: "Conservées avec votre compte Portal\u00a0: quand et à quoi vous jouez, jamais le chat, les graines ni les noms de mondes.",
+  statisticsOn: "Conservées avec votre compte Portal\u00a0: quand et à quoi vous jouez, jamais le tchat, les graines ni les noms de mondes.",
   statisticsOff: "Désactivées dès le départ. Vous pourrez les activer plus tard dans les Paramètres.",
 
   // versions
@@ -210,7 +210,7 @@
   holdRemove: "Maintenir pour supprimer",
   holdHelp: "Maintenez appuyé une seconde pour supprimer Portal.",
   holdAgain: "Supprimer maintenant",
-  holdAgainSay: "Appuyez de nouveau pour supprimer Portal.",
+  holdAgainSay: "Cliquez de nouveau pour supprimer Portal.",
 
   // errors
   offline: {

@@ -201,7 +201,7 @@
   holdRemove: "Zum Entfernen halten",
   holdHelp: "Halte eine Sekunde gedrückt, um Portal zu entfernen.",
   holdAgain: "Jetzt entfernen",
-  holdAgainSay: "Drück noch einmal, um Portal zu entfernen.",
+  holdAgainSay: "Drücke noch einmal, um Portal zu entfernen.",
 
   // errors
   offline: {
@@ -248,7 +248,7 @@
         "loading its translations": "beim Laden der Übersetzungen",
         "looking for Java and the game's libraries": "bei der Suche nach Java und den Bibliotheken des Spiels",
         "connecting to Discord": "beim Verbinden mit Discord",
-        "starting friends and play statistics": "beim Starten von Freunden und Spielstatistiken",
+        "starting friends and play statistics": "beim Laden von Freunden und Spielstatistiken",
         "opening its window": "beim Öffnen des Fensters",
         "drawing its window": "beim Zeichnen des Fensters",
       })[d] || "";

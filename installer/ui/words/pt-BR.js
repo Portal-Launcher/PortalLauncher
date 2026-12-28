@@ -231,7 +231,7 @@
     leadUpdate: "Tudo foi baixado e verificado. A atualização é instalada assim que o Portal fechar, ou na próxima vez que você abrir este instalador.",
     leadRemove: "A remoção continua assim que o Portal fechar.",
     lead: "Isso continua assim que o Portal fechar.",
-    waiting: "Esperando o Portal fechar",
+    waiting: "Aguardando o Portal fechar",
     closed: "O Portal fechou. Continuando.",
   },
   failed: {

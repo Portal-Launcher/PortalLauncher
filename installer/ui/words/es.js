@@ -10,7 +10,7 @@
   openPortal: "Abrir Portal",
   tryAgain: "Reintentar",
   tryNow: "Intentar ahora",
-  getHelp: "Obtener ayuda",
+  getHelp: "Conseguir ayuda",
   notNow: "Ahora no",
   updateLater: "Actualizar más tarde",
   keepPortal: "Conservar Portal",
@@ -22,7 +22,7 @@
   // welcome
   welcomeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
   welcomeTitle: "Cruza\nal otro lado.",
-  welcomeLead: "Portal es un launcher gratuito para Minecraft: Java Edition, y se mantiene actualizado solo.",
+  welcomeLead: "Portal es un launcher gratis para Minecraft: Java Edition, y se mantiene actualizado solo.",
   welcomeMeta: (size) => (size ? `${size} · tu carpeta de usuario · sin permisos de administrador` : "Tu carpeta de usuario · sin permisos de administrador"),
   install: "Instalar Portal",
   welcomeStats: "Con una cuenta de Portal, el launcher guarda estadísticas de juego para mostrarte tu año. Puedes desactivarlas en Opciones.",
@@ -61,7 +61,7 @@
   changeTo: (v) => `Cambiar a ${v}`,
   onIt: (v) => `Ya tienes ${v}`,
   warnOlder: (v, have) => ({
-    head: "Una versión anterior puede no leer datos más nuevos",
+    head: "Puede que una versión anterior no lea datos más nuevos",
     body: `Puede que los ajustes y las instancias guardados con ${have} no se abran en ${v}. Tus mundos se conservan de todos modos.`,
   }),
   warnPinned: (v) => ({
@@ -261,11 +261,11 @@
       eyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
       title: "Portal no se abrió",
       stuck: (d) => `Dejó de responder${while_(d)}.`,
-      crashed: (d) => `Se cerró${while_(d)}.`,
+      crashed: (d) => `Se cerró inesperadamente${while_(d)}.`,
       starting: (d) => `Un minuto después seguía ${stages[d] ? stages[d][1] : "iniciándose"}.`,
       after: "El problema no es la instalación. El modo seguro inicia Portal solo con lo imprescindible.",
       safe: "Abrir en modo seguro",
-      help: "Obtener ayuda",
+      help: "Conseguir ayuda",
       details: "Detalles",
       code: (c) => `Código ${c}`,
     };
