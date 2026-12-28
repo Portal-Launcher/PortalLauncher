@@ -1,0 +1,278 @@
+// Malay (Malaysia). The installer's words, key for key as words.js; what is left out stays English.
+// Malay has one plural form, so a counted word is the same for every number and goes through P() with only "other".
+"use strict";
+(window.WORDS_IN ||= {})["ms"] = {
+  app: "Portal",
+  minimize: "Minimumkan",
+  close: "Tutup",
+  back: "Kembali",
+  options: "Pilihan",
+  otherOptions: "Pilihan lain",
+  openPortal: "Buka Portal",
+  tryAgain: "Cuba lagi",
+  tryNow: "Cuba sekarang",
+  getHelp: "Dapatkan bantuan",
+  notNow: "Bukan sekarang",
+  updateLater: "Kemas kini nanti",
+  keepPortal: "Kekalkan Portal",
+  change: "Tukar",
+  newest: "Terbaharu",
+  installedTag: "Dipasang",
+  pre: "Prakeluaran",
+
+  // welcome
+  welcomeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
+  welcomeTitle: "Masuk\nke portal.",
+  welcomeLead: "Portal ialah launcher percuma untuk Minecraft: Java Edition, dan sentiasa mengemas kini dirinya sendiri.",
+  welcomeMeta: (size) => (size ? `${size} · folder pengguna anda · tidak perlu kebenaran pentadbir` : "Folder pengguna anda · tidak perlu kebenaran pentadbir"),
+  install: "Pasang Portal",
+  welcomeStats: "Dengan akaun Portal, launcher menyimpan statistik permainan untuk menunjukkan tahun anda. Anda boleh mematikannya dalam Pilihan.",
+  whatsSent: "Data yang dihantar",
+
+  // options
+  optionsEyebrow: (v) => `Portal ${v}`,
+  optionsTitle: "Pilihan",
+  version: "Versi",
+  versionNewest: (v) => `${v}, yang terbaharu`,
+  versionPinned: (v) => `${v}, kekal sehingga anda memilih yang terbaharu`,
+  folder: "Folder",
+  folderFree: (free, need) => (need ? `${free} kosong · Portal perlukan ${need}` : `${free} kosong`),
+  folderChecking: "Menyemak ruang di situ",
+  autoUpdate: "Kemas kini secara automatik",
+  autoUpdateOn: "Versi baharu dipasang secara automatik apabila anda menutup Portal.",
+  autoUpdatePinned: (v) => `Dijeda selagi anda kekal pada ${v}.`,
+  shortcuts: "Pintasan",
+  desktop: "Desktop",
+  desktopShortcut: "Pintasan desktop",
+  startMenuShortcut: "Pintasan menu Mula",
+  startMenu: "Menu Mula",
+  launchAfter: "Buka Portal selepas siap",
+  statistics: "Statistik permainan",
+  statisticsOn: "Disimpan dalam akaun Portal anda: bila anda bermain dan apa yang dimainkan, bukan chat, seed atau nama dunia.",
+  statisticsOff: "Dimatikan sejak awal. Anda boleh menghidupkannya kemudian dalam Tetapan.",
+
+  // versions
+  versionsTitle: "Pilih versi",
+  versionsEyebrowInstalled: (v) => `Anda ada ${v}`,
+  versionsEyebrowNew: (n) => (n ? `Portal · ${N(n)} ${P(n, { other: "versi" })}` : "Portal"),
+  showPre: "Prakeluaran",
+  versionsCount: (n) => `${N(n)} ${P(n, { other: "versi" })}`,
+  folderEdit: "Taip lokasi folder, atau pilih dengan “Tukar”",
+  use: (v) => `Guna ${v}`,
+  changeTo: (v) => `Tukar kepada ${v}`,
+  onIt: (v) => `Anda guna ${v}`,
+  warnOlder: (v, have) => ({
+    head: "Versi lama mungkin tidak dapat membaca data yang lebih baharu",
+    body: `Tetapan dan instance yang disimpan oleh ${have} mungkin tidak dapat dibuka dalam ${v}. Dunia anda tetap selamat.`,
+  }),
+  warnPinned: (v) => ({
+    head: `Portal kekal pada ${v}`,
+    body: "Portal tidak akan mengemas kini dirinya sehingga anda memilih yang terbaharu semula. Versi lama tidak menerima pembaikan.",
+  }),
+  warnPre: {
+    head: "Prakeluaran ialah peluang mencuba apa yang akan datang",
+    body: "Mungkin masih ada masalah kecil. Anda boleh kembali kepada yang terbaharu pada bila-bila masa.",
+  },
+  versionsEmpty: "Mencari versi",
+  versionsOffline: "Senarai ini memerlukan internet.",
+
+  // working
+  doing: {
+    install: (v) => `Memasang Portal ${v}`,
+    update: (v) => `Mengemas kini kepada ${v}`,
+    version: (v) => `Menukar kepada ${v}`,
+    repair: (v) => `Membaiki Portal ${v}`,
+    uninstall: () => "Menyahpasang Portal",
+  },
+  phase: {
+    resolving: "Bersiap sedia",
+    scanning: "Menyemak fail yang sudah ada",
+    scanningRepair: "Menyemak setiap fail",
+    downloading: "Memuat turun",
+    verifying: "Mengesahkan fail",
+    applying: "Meletakkan semuanya di tempatnya",
+    applyingRemove: "Membuang fail",
+    done: "Siap",
+  },
+  ofBytes: (a, b) => `${a} daripada ${b}`,
+  ofFiles: (a, b) => `${N(a)} daripada ${N(b)} ${P(b, { other: "fail" })}`,
+  filesLeft: (n) => `${N(n)} ${P(n, { other: "fail" })} lagi`,
+  // stands behind a large number: "120 lagi daripada 512 fail"
+  filesLeftWord: (n, total) => `lagi daripada ${N(total)} ${P(total, { other: "fail" })}`,
+  // the quiet line under the work, until there's something to say
+  untouched: {
+    install: "Fail dan apl anda yang lain tidak diusik.",
+    update: "Dunia, instance dan akaun anda tidak diusik.",
+    version: "Dunia, instance dan akaun anda tidak diusik.",
+    repair: "Dunia, instance dan akaun anda tidak diusik.",
+    uninstall: "Dunia dan instance anda kekal dalam folder data anda.",
+  },
+  leftPct: (n) => `${n}% lagi`,
+  planFreshLive: (a, b) => `${N(a)} daripada ${N(b)} ${P(b, { other: "fail" })} dimuat turun`,
+  planChangedLive: (a, b, keep) => `${N(a)} daripada ${N(b)} ${P(b, { other: "fail" })} yang berubah dimuat turun, ${N(keep)} sudah\u00a0terkini`,
+  speed: (s) => `${s}/s`,
+  left: (t) => t,
+  planFresh: (n) => `${N(n)} ${P(n, { other: "fail" })} untuk dimuat turun`,
+  planChanged: (n, keep) => `${N(n)} ${P(n, { other: "fail" })} untuk dimuat turun, ${N(keep)} sudah terkini`,
+  doneChanged: (n, keep) => `${N(n)} ${P(n, { other: "fail" })} dimuat turun; ${N(keep)} memang sudah terkini`,
+  planNothing: (keep) => `Semua ${N(keep)} fail sudah terkini`,
+  planRepair: "Hanya fail yang rosak dimuat turun semula",
+  planRepaired: (n, keep) => (n ? `${N(n)} ${P(n, { other: "fail rosak" })} dimuat turun semula, ${N(keep)} elok` : `Semua ${N(keep)} fail elok`),
+  planRemove: "Pintasan, fail dan entri dalam Tetapan",
+  slow: {
+    head: "Sambungan perlahan",
+    body: "Biarkan sahaja berjalan. Jika anda berhenti, yang sudah siap tetap disimpan.",
+  },
+  retrying: (n, of) => ({
+    head: "Ada fail yang rosak semasa dimuat turun",
+    body: "Memuat turunnya semula.",
+  }),
+  cancel: "Batal",
+  stopAsk: "Hentikan sekarang?",
+  stopSafe: {
+    install: "Belum ada apa-apa yang dipasang. Fail yang sudah dimuat turun disimpan untuk lain kali.",
+    update: (v) => `Portal ${v} kekal seperti sedia ada.`,
+    version: (v) => `Portal ${v} kekal seperti sedia ada.`,
+    repair: () => "Belum ada apa-apa yang diubah.",
+  },
+  keepGoing: "Teruskan",
+  stop: "Hentikan",
+  stopped: "Dihentikan. Tiada apa-apa yang diubah.",
+  removeNoStop: "Nyahpasang tidak boleh dihentikan separuh jalan.",
+  waitingFinish: "Hampir siap. Langkah ini tidak boleh dihentikan separuh jalan.",
+
+  // done
+  done: {
+    install: { title: "Sedia.", body: (v, o) => `Portal sudah dipasang${o.where}. ${o.auto ? "Portal sentiasa mengemas kini dirinya sendiri." : "Portal akan memberitahu anda apabila ada versi baharu."}` },
+    update: { title: "Dikemas kini.", body: (v, o) => (o.changed ? `${o.changed[0].toUpperCase()}${o.changed.slice(1)}.` : `Portal kini pada ${v}.`) },
+    version: { title: "Ditukar.", body: (v, o) => (o.pinned ? `Portal kini pada ${v}, dan kekal di situ sehingga anda memilih yang terbaharu semula.` : `Portal kini pada ${v}, yang terbaharu.`) },
+    repair: { title: "Dibaiki.", body: (v, o) => `Semua ${N(o.files)} fail disemak dan ${N(o.fixed)} ${P(o.fixed, { other: "fail rosak" })} diganti.` },
+    repairClean: { title: "Semuanya elok.", body: (v, o) => `Semua ${N(o.files)} fail disemak. Tiada yang perlu dibaiki.` },
+    uninstall: { title: "Dinyahpasang.", body: () => "Portal sudah tiada pada PC ini. Dunia dan instance anda masih ada dalam folder data anda, sekiranya anda kembali." },
+  },
+  // set right behind "Portal sudah dipasang"
+  whereBoth: ", dengan pintasan di desktop dan dalam menu Mula",
+  whereDesktop: ", dengan pintasan di desktop",
+  whereStart: ", dengan pintasan dalam menu Mula",
+  doneEyebrow: (v, verb, secs) => `Portal ${v} · ${verb} dalam ${secs}`,
+  doneVerb: { install: "dipasang", update: "dikemas kini", version: "ditukar", repair: "dibaiki", repairClean: "disemak", uninstall: "dinyahpasang" },
+  newerAbove: (n) => `${N(n)} lebih baharu`,
+  olderBelow: (n) => `${N(n)} lebih lama`,
+  moreAbove: (n) => `${N(n)} lagi`,
+  moreBelow: (n) => `${N(n)} lagi`,
+  onlyOne: "Versi lama muncul di sini apabila sudah ada.",
+  lookingUp: "Mencari versi",
+  opening: "Membuka Portal",
+  openingSay: "Membuka Portal. Tetingkap ini ditutup sebaik sahaja Portal muncul.",
+
+  // update
+  updateEyebrow: (have) => `Kemas kini · anda ada ${have}`,
+  updateTitle: (v) => `Portal ${v}`,
+  updateLead: (n, size, keep) => `${N(n)} ${P(n, { other: "fail" })} untuk dimuat turun, ${size}. ${keep ? `${N(keep)} yang lain sudah terkini.` : ""}`.trim(),
+  noNotes: "Versi ini tiada nota keluaran.",
+  updateLeadWait: "Menyemak apa yang berubah.",
+  whatsNew: "Apa yang baharu",
+  allNotes: "Semua nota",
+  moreNotes: (n) => `+${N(n)} lagi`,
+  update: "Kemas kini",
+  runningNote: "Portal sedang dibuka. Kemas kini dimuat turun sekarang dan dipasang apabila anda menutup Portal.",
+
+  // up to date
+  currentEyebrow: (v) => `Portal ${v}`,
+  currentTitle: "Sudah\nterkini.",
+  currentLead: (auto) => `Anda ada Portal yang terbaharu. ${auto ? "Versi baharu dipasang secara automatik." : "Portal akan memberitahu anda apabila ada yang baharu."}`,
+  checking: "Menyemak kemas kini",
+
+  // modify
+  modifyEyebrow: "Dipasang",
+  modifyTitle: (v) => `Portal ${v}`,
+  modifyIn: "Dalam",
+  choices: {
+    update: (v, size) => ({ title: `Kemas kini kepada ${v}`, sub: size ? `Hanya yang berubah: ${size}.` : "Hanya yang berubah." }),
+    version: { title: "Tukar versi", sub: "Lebih baharu atau lebih lama. Hanya fail yang berbeza dimuat turun." },
+    repair: { title: "Baiki", sub: "Menyemak setiap fail dan mengganti yang rosak." },
+    remove: { title: "Nyahpasang", sub: "Membuang Portal daripada PC ini. Dunia anda kekal." },
+  },
+
+  // uninstall
+  removeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
+  removeTitle: "Nyahpasang Portal?",
+  removeLead: (v) => `Portal ${v} akan dibuang daripada PC ini, bersama pintasan dan entrinya dalam Tetapan.`,
+  removeKeep: { head: "Dunia, instance dan tetapan anda kekal", body: "Semuanya ada dalam folder data anda, sedia jika anda kembali." },
+  holdRemove: "Tahan untuk nyahpasang",
+  holdHelp: "Tekan dan tahan selama satu saat untuk menyahpasang Portal.",
+  holdAgain: "Nyahpasang sekarang",
+  holdAgainSay: "Tekan sekali lagi untuk menyahpasang Portal.",
+
+  // errors
+  offline: {
+    title: "Anda luar talian",
+    lead: "Portal tidak dapat mencapai internet. Tiada apa-apa yang berubah pada PC ini.",
+  },
+  retryIn: (s) => `Mencuba lagi dalam ${s} ${P(s, { other: "saat" })}`,
+  tries: (n) => `${n} ${P(n, { other: "cubaan" })}`,
+  retryNow: "Mencuba lagi",
+  space: {
+    eyebrow: (drive) => `Cakera ${drive}`,
+    title: "Ruang tidak cukup",
+    free: (n) => `${n} kosong`,
+    need: (n) => `${n} diperlukan`,
+    lead: (drive) => `Ruang pada cakera ${drive} tidak cukup untuk Portal. Kosongkan sedikit ruang, atau pilih folder lain.`,
+    other: "Pilih folder lain",
+  },
+  running: {
+    eyebrow: "Portal sedang dibuka",
+    title: "Tutup Portal",
+    leadUpdate: "Semuanya sudah dimuat turun dan disemak. Kemas kini dipasang sebaik sahaja Portal ditutup, atau apabila anda membuka tetingkap ini lagi.",
+    leadRemove: "Nyahpasang diteruskan sebaik sahaja Portal ditutup.",
+    lead: "Proses ini diteruskan sebaik sahaja Portal ditutup.",
+    waiting: "Menunggu Portal ditutup",
+    closed: "Portal sudah ditutup. Meneruskan.",
+  },
+  failed: {
+    title: "Tidak berjaya",
+    still: (v) => (v ? `Tiada apa-apa yang berubah pada PC ini. Portal ${v} masih berfungsi.` : "Tiada apa-apa yang berubah pada PC ini."),
+    checksum: "Satu fail asyik rosak semasa dimuat turun, jadi fail itu tidak digunakan.",
+    server: "Senarai versi tidak dapat dicapai di GitHub atau portallauncher.com.",
+    folder: "Portal tidak dapat menulis ke folder itu.",
+  },
+
+  // Portal didn’t open. What it was doing comes from the launcher in English (StartupGuard::stage in
+  // Application.cpp); each one known is said here in Malay, and one not known yet is left out.
+  notOpened: (() => {
+    const at = (d) =>
+      ({
+        "reading its settings": "membaca tetapannya",
+        "setting up its network": "menyediakan rangkaiannya",
+        "loading your instances": "memuatkan instance anda",
+        "loading your accounts": "memuatkan akaun anda",
+        "loading its translations": "memuatkan terjemahannya",
+        "looking for Java and the game's libraries": "mencari Java dan pustaka kod permainan",
+        "connecting to Discord": "menyambung ke Discord",
+        "starting friends and play statistics": "memulakan rakan dan statistik permainan",
+        "opening its window": "membuka tetingkapnya",
+        "drawing its window": "melukis tetingkapnya",
+      })[d] || "";
+    return {
+      eyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
+      title: "Portal tidak terbuka",
+      stuck: (d) => `Portal berhenti bertindak balas${at(d) ? ` semasa ${at(d)}` : ""}.`,
+      crashed: (d) => `Portal tertutup${at(d) ? ` semasa ${at(d)}` : ""}.`,
+      starting: (d) => `Selepas seminit, Portal masih ${at(d) || "belum siap dibuka"}.`,
+      after: "Pemasangan itu sendiri tiada masalah. Mod selamat membuka Portal dengan yang perlu sahaja.",
+      safe: "Buka dalam mod selamat",
+      help: "Dapatkan bantuan",
+      details: "Butiran",
+      code: (c) => `Kod ${c}`,
+    };
+  })(),
+
+  // sizes and times
+  units: ["bait", "KB", "MB", "GB", "TB"],
+  fewSeconds: "beberapa saat lagi",
+  aboutSeconds: (n) => `kira-kira ${n} ${P(n, { other: "saat" })} lagi`,
+  aboutMinute: "kira-kira seminit lagi",
+  aboutMinutes: (n) => `kira-kira ${n} ${P(n, { other: "minit" })} lagi`,
+  aboutHours: (n) => `kira-kira ${n} ${P(n, { other: "jam" })} lagi`,
+  took: (s) => (s < 1.5 ? "kurang daripada sesaat" : s < 90 ? `${Math.round(s)} saat` : `${Math.round(s / 60)} minit`),
+};

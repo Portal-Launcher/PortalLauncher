@@ -7,7 +7,7 @@
   const english = copy(window.WORDS);
   const words = (window.WORDS_IN ||= {});
   // locales that a language stands in for, beyond its own (i18n/languages.json, "also")
-  const ALSO = { pt: "pt-BR", "pt-PT": "pt-BR", zh: "zh-CN", "zh-Hans": "zh-CN", "zh-SG": "zh-CN", "zh-Hans-CN": "zh-CN", "zh-Hans-SG": "zh-CN" };
+  const ALSO = { pt: "pt-BR", "pt-PT": "pt-BR", zh: "zh-CN", "zh-Hans": "zh-CN", "zh-SG": "zh-CN", "zh-Hans-CN": "zh-CN", "zh-Hans-SG": "zh-CN", tl: "fil" };
   const TRADITIONAL = /^zh-(Hant|TW|HK|MO)\b/i;
 
   function copy(o) {

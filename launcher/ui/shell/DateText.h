@@ -29,7 +29,10 @@ inline QString format(Style style, const QLocale& locale)
             return pick("d 'de' MMM", "d 'de' MMM 'de' yyyy", "ddd, d 'de' MMM, HH:mm");
         case QLocale::Spanish:
         case QLocale::Russian:
+        case QLocale::Malay:
             return pick("d MMM", "d MMM yyyy", "ddd, d MMM, HH:mm");
+        case QLocale::Filipino:
+            return pick("MMM d", "MMM d, yyyy", "ddd, MMM d, HH:mm");
         case QLocale::Japanese:
             return pick("M月d日", "yyyy年M月d日", "M月d日(ddd) HH:mm");
         case QLocale::Chinese:

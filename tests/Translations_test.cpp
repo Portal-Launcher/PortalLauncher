@@ -46,7 +46,7 @@ class TranslationsTest : public QObject {
         QCOMPARE(TranslationsModel::charactersOf("zh_TW"), QFontDatabase::TraditionalChinese);
         QCOMPARE(TranslationsModel::charactersOf("ja"), QFontDatabase::Japanese);
         QCOMPARE(TranslationsModel::charactersOf("ko_KR"), QFontDatabase::Korean);
-        for (const char* code : { "en_US", "de", "es", "fr", "pt_BR", "ru" }) {
+        for (const char* code : { "en_US", "de", "es", "fr", "pt_BR", "ru", "ms", "fil" }) {
             QCOMPARE(TranslationsModel::charactersOf(code), QFontDatabase::Any);
             QVERIFY(TranslationsModel::canShow(code));
         }
@@ -156,6 +156,14 @@ class TranslationsTest : public QObject {
         QTest::newRow("Portugal reads Brazilian Portuguese") << QStringList{ "pt_PT" } << "pt_BR";
         QTest::newRow("simplified Chinese") << QStringList{ "zh_Hans_CN", "zh_CN" } << "zh_CN";
         QTest::newRow("Singapore") << QStringList{ "zh_SG" } << "zh_CN";
+        QTest::newRow("Singapore, as Windows says it") << QStringList{ "zh_Hans_SG" } << "zh_CN";
+        QTest::newRow("Chinese in Malaysia") << QStringList{ "zh_Hans_MY" } << "zh_CN";
+        QTest::newRow("Argentina") << QStringList{ "es_AR" } << "es";
+        QTest::newRow("Malaysia") << QStringList{ "ms_MY" } << "ms";
+        QTest::newRow("Malay in Singapore") << QStringList{ "ms_SG" } << "ms";
+        QTest::newRow("the Philippines") << QStringList{ "fil_PH" } << "fil";
+        QTest::newRow("Filipino by its older name") << QStringList{ "tl_PH" } << "fil";
+        QTest::newRow("English in the Philippines") << QStringList{ "en_PH", "fil_PH" } << "en_US";
         QTest::newRow("traditional Chinese is not simplified") << QStringList{ "zh_TW", "en_US" } << "en_US";
         QTest::newRow("British English") << QStringList{ "en_GB" } << "en_US";
         QTest::newRow("first wish that fits") << QStringList{ "it_IT", "fr_FR", "en_US" } << "fr";
