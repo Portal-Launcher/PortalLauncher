@@ -3,6 +3,7 @@
 
 #include <QDateTime>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
@@ -685,7 +686,8 @@ void ReviewsBackend::askFriends()
         // Asked is as good as known for an hour: a service that does not answer is not asked by every row.
         m_friendly[key].at = now();
     }
-    service()->call(this, "POST", QStringLiteral("/reviews/friends"), { { "projects", QJsonArray::fromStringList(some) } }, [this, some, account = m_account](const PortalAccount::Reply& reply) {
+    const QJsonObject asked{ { QStringLiteral("projects"), QJsonArray::fromStringList(some) } };
+    const PortalAccount::Account::Callback answered = [this, some, account = m_account](const PortalAccount::Reply& reply) {
         if (account != m_account)
             return;
         // Not answered: asked again in ten minutes, not in an hour.
@@ -699,7 +701,21 @@ void ReviewsBackend::askFriends()
             m_friendly[key].said = said.value(key).toObject().toVariantMap();
         if (!said.isEmpty())
             bump();
-    });
+    };
+    // On the open line the answer comes without a request of its own. Without a line, a question too long for one
+    // message, or a service that does not know the question yet, it is asked the old way.
+    QJsonObject message = asked;
+    message.insert(QStringLiteral("t"), QStringLiteral("reviews.friends"));
+    if (!service()->online() || QJsonDocument(message).toJson(QJsonDocument::Compact).size() > 7000) {
+        service()->call(this, "POST", QStringLiteral("/reviews/friends"), asked, answered);
+    } else {
+        service()->ask(this, message, [this, asked, answered](const PortalAccount::Reply& reply) {
+            if (!reply.ok && (reply.error == QLatin1String("unknown") || reply.error == QLatin1String("offline")))
+                service()->call(this, "POST", QStringLiteral("/reviews/friends"), asked, answered);
+            else
+                answered(reply);
+        });
+    }
     if (!m_friendlyWanted.isEmpty())
         m_friendlySoon.start();
 }
