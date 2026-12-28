@@ -1298,6 +1298,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Whether friends see what you are playing, on Portal and on Modrinth. It was first only for Modrinth,
         // and its old name is still read, so the choice made then stays.
         m_settings->registerSetting(QStringList{ "ShowWhatIPlay", "ModrinthPresenceEnabled" }, true);
+        // Whether the player's own account page on the website may show the messages that are kept on this PC
+        m_settings->registerSetting("MessagesOnWebsite", true);
 
         // The Portal account: the chosen Minecraft account, on Portal's own service. It is the Microsoft account,
         // one to one, so it is on from the first sign-in; setup and a one-time note say so, and Settings switches it off.

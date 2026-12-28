@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QEvent>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLoggingCategory>
@@ -197,6 +198,9 @@ bool Service::available()
 
 Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLICATION->dataRoot(), "portal-account.json"))
 {
+    m_chat = new Chat({ [this](const QJsonObject& message, const Callback& then) { ask(this, message, then); }, [] { return QDateTime::currentMSecsSinceEpoch(); } }, this);
+    // The messages' file is closed while there is still a program around it.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_chat->open({}); });
     m_again.setSingleShot(true);
     connect(&m_again, &QTimer::timeout, this, &Service::signIn);
     m_answerBy.setSingleShot(true);
@@ -229,6 +233,10 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
 
     if (!available())
         return;
+    if (const auto shown = APPLICATION->settings()->getSetting("MessagesOnWebsite")) {
+        m_chat->setShowsPages(shown->get().toBool());
+        connect(shown.get(), &Setting::SettingChanged, this, [this](const Setting&, const QVariant& value) { m_chat->setShowsPages(value.toBool()); });
+    }
     // The switch that decides what friends see of the game takes effect at once, not at the next change of state.
     if (const auto shown = APPLICATION->settings()->getSetting("ShowWhatIPlay"))
         connect(shown.get(), &Setting::SettingChanged, this, [this] { sharingChanged(); });
@@ -357,6 +365,8 @@ void Service::follow()
         m_name = !lab.isEmpty() ? lab.at(1) : usable ? account->profileName() : QString();
         m_token = id.isEmpty() ? QString() : !lab.isEmpty() ? lab.at(2) : m_box.token(id);
         setState(id.isEmpty() ? State::NoAccount : State::Connecting);
+        if (!id.isEmpty() && QFile::exists(messagesOf(id)))
+            m_chat->open(messagesOf(id));
         emit peopleChanged(true);
     }
     if (id.isEmpty()) {
@@ -369,6 +379,44 @@ void Service::follow()
         signIn();
     else
         signedInNow();
+}
+
+QString Service::messagesOf(const QString& profileId)
+{
+    return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("messages"), profileId + QStringLiteral(".sqlite"));
+}
+
+// A friend who is no friend any more still has a name in the messages that are here.
+void Service::nameTalks()
+{
+    if (!m_chat->isOpen())
+        return;
+    for (const ChatTalk& talk : m_chat->book().talks())
+        m_chat->setName(talk.peer, nameFor(talk.peer));
+}
+
+void Service::chatHeard(const QString& kind, const QJsonObject& message)
+{
+    const bool hello = kind == QLatin1String("hello");
+    const QJsonObject chat = message.value(QStringLiteral("chat")).toObject();
+    if (!chat.isEmpty() && (hello || kind == QLatin1String("chat.on")) && !m_chat->isOpen())
+        m_chat->open(messagesOf(m_id));
+    if (hello || kind == QLatin1String("block") || kind == QLatin1String("friend.gone") || kind == QLatin1String("friend"))
+        hideBlocked();
+    if (hello)
+        m_chat->begin(chat);
+    else
+        m_chat->heard(message);
+    if (hello || kind == QLatin1String("chat") || kind == QLatin1String("chat.mine") || kind == QLatin1String("chat.give"))
+        nameTalks();
+}
+
+void Service::hideBlocked()
+{
+    QSet<QString> blocked;
+    for (const Request& one : m_people.blocked())
+        blocked.insert(one.id);
+    m_chat->setHidden(blocked);
 }
 
 void Service::forget()
@@ -385,6 +433,7 @@ void Service::forget()
     m_token.clear();
     m_me = {};
     m_people.clear();
+    m_chat->open({});
 }
 
 void Service::accountLeft(const QString& profileId)
@@ -978,7 +1027,8 @@ void Service::openLine()
 {
     if (m_line || !signedIn())
         return;
-    QUrl address(serviceAddress() + QStringLiteral("/live"));
+    // What this launcher knows about is part of the address, so saying it costs no message.
+    QUrl address(serviceAddress() + QStringLiteral("/live") + (ChatBook::possible() ? QStringLiteral("?chat=1") : QString()));
     address.setScheme(address.scheme() == QLatin1String("https") ? QStringLiteral("wss") : QStringLiteral("ws"));
     QNetworkRequest request(address);
     request.setHeader(QNetworkRequest::UserAgentHeader, APPLICATION->getUserAgent().toUtf8());
@@ -1053,6 +1103,7 @@ void Service::dropLine()
     if (!was)
         return;
     m_people.lineLost();
+    m_chat->lost();
     emit lineChanged();
     emit peopleChanged(false);
 }
@@ -1132,6 +1183,7 @@ void Service::lineMessage(const QString& text)
     }
     if (change != People::Change::None)
         emit peopleChanged(change == People::Change::List);
+    chatHeard(kind, message);
     emit heard(message);
 }
 
@@ -1163,6 +1215,7 @@ void Service::refreshPeople()
         m_people.reset(reply.body);
         if (!m_lineReady)
             m_people.lineLost();
+        hideBlocked();
         emit peopleChanged(true);
         moreRequests(reply.body.value(QStringLiteral("incomingNext")));
     });

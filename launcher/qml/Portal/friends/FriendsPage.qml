@@ -356,6 +356,14 @@ Item {
             onTriggered: page.openProfile(rowMenu.friend.userId, false)
         }
         MenuItem {
+            objectName: "friendMessage"
+            visible: Chat.on && page.portal
+            enabled: visible
+            text: qsTr("Message")
+            iconName: "message-circle"
+            onTriggered: Chat.open(rowMenu.friend.userId)
+        }
+        MenuItem {
             objectName: "friendFavorite"
             text: rowMenu.friend && rowMenu.friend.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
             iconName: "star"

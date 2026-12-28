@@ -355,6 +355,16 @@ Item {
                 onClicked: lead.profileRequested()
             }
             Button {
+                objectName: "leadMessage"
+                visible: Chat.on && lead.portal && lead.person !== null && !lead.person.gone
+                size: "lg"
+                onArt: true
+                iconName: "message-circle"
+                tip: qsTr("Message")
+                Accessible.name: tip
+                onClicked: Chat.open(lead.userId)
+            }
+            Button {
                 id: more
                 objectName: "leadMore"
                 size: "lg"

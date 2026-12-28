@@ -17,6 +17,7 @@
 #include "Account.h"
 #include "People.h"
 #include "AccountStore.h"
+#include "Chat.h"
 
 class QNetworkReply;
 class QWebSocket;
@@ -113,6 +114,9 @@ class Service : public Account {
     void send(QObject* ctx, const QByteArray& verb, const QString& path, const QByteArray& type, const QByteArray& body, const Callback& then);
     // A message on the live line that wants an answer. Fails at once when the line is down.
     void ask(QObject* ctx, QJsonObject message, const Callback& then = {});
+
+    // Messages with friends. It is there without a window too, so what comes during a game is kept.
+    Chat& chat() { return *m_chat; }
 
     // The account's profile as Mojang signs it now; empty when Mojang does not answer.
     void signedProfile(QObject* ctx, std::function<void(const QJsonObject& profile)> then);
@@ -216,7 +220,14 @@ class Service : public Account {
 
     void answered(QNetworkReply* reply, const Waiting& asked, const QString& token);
 
+    // Where the messages of an account are kept. The file is only made once Portal has messages.
+    static QString messagesOf(const QString& profileId);
+    void chatHeard(const QString& kind, const QJsonObject& message);
+    void nameTalks();
+    void hideBlocked();
+
     AccountStore m_box;
+    Chat* m_chat = nullptr;
     State m_state = State::Off;
     QString m_problem;
     bool m_accountStale = false;
