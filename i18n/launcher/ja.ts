@@ -1990,6 +1990,361 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     </message>
 </context>
 <context>
+    <name>ChatBubble</name>
+    <message>
+        <source>Sending</source>
+        <translation>送信中</translation>
+    </message>
+    <message>
+        <source>Goes out when you&apos;re back online</source>
+        <translation>オンラインに戻ると送信されます</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>送信済み</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>配信済み</translation>
+    </message>
+    <message>
+        <source>It may not have reached them.</source>
+        <translation>届いていない可能性があります。</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>自分：%1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>送信できませんでした。</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>新しいメッセージ</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+</context>
+<context>
+    <name>ChatList</name>
+    <message>
+        <source>Other friends</source>
+        <translation>ほかのフレンド</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>メッセージ</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>オフラインです。メッセージはオンラインに戻ると送信されます。</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>メッセージをオフにしています。</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portalのスタッフにより、このアカウントでは投稿できなくなっています。</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>オンにする</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>新しいメッセージ%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>下書き: %1</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>送信できませんでした。</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>自分：%1</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>メッセージはまだありません</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>フレンドを追加すると、ここでメッセージをやり取りできます。</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>メッセージを受け取れるフレンドはまだいません。フレンドのPortalを新しくする必要があります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>メッセージは自分のPCに保存されます。Portalが預かるのはフレンドに届くまでの間だけで、最長%Ln日です。</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>%1とのメッセージ</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>メッセージ</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
+    </message>
+</context>
+<context>
+    <name>ChatReport</name>
+    <message>
+        <source>Report messages</source>
+        <translation>メッセージを通報</translation>
+    </message>
+    <message>
+        <source>Portal staff see the messages you pick, and nothing else you wrote. %1 isn&apos;t told.</source>
+        <translation>Portalのスタッフに見えるのは、選んだメッセージだけです。ほかのやり取りは見えません。%1には通知されません。</translation>
+    </message>
+    <message>
+        <source>Pick the messages it is about.</source>
+        <translation>通報するメッセージを選びます。</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>自分：%1</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>悪意やヘイトを含んでいる</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>性的な内容を含んでいる</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>個人的な情報を明かしている</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>ほかの人になりすましている</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>通報</translation>
+    </message>
+</context>
+<context>
+    <name>ChatTalk</name>
+    <message>
+        <source>The message could not be kept</source>
+        <translation>メッセージを保存できませんでした</translation>
+    </message>
+    <message>
+        <source>Your drive may be full. What you wrote is still in the field.</source>
+        <translation>ドライブに空きがない可能性があります。書いた内容は入力欄に残っています。</translation>
+    </message>
+    <message>
+        <source>All messages</source>
+        <translation>すべてのメッセージ</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>プロフィールを見る</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>%1をプレイ中</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>ゲーム中</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>離席中</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>オンライン</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Messages with %1</source>
+        <translation>%1とのメッセージ</translation>
+    </message>
+    <message>
+        <source>This is the start of your messages with %1.</source>
+        <translation>%1とのメッセージはここから始まります。</translation>
+    </message>
+    <message>
+        <source>Never send a password or a sign-in code to anyone, friends included.</source>
+        <translation>パスワードやサインイン用のコードは、フレンドも含めて誰にも送らないでください。</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>新しいメッセージ</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>オフラインです。メッセージはオンラインに戻ると送信されます。</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>メッセージをオフにしています。</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portalのスタッフにより、このアカウントでは投稿できなくなっています。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</source>
+        <translation>
+            <numerusform>%1は今Portalにいません。メッセージは最長%Ln日間保管され、戻ってきたときに届きます。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>オンにする</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <translation>%1へのメッセージ</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln characters left</source>
+        <translation>
+            <numerusform>残り%Ln文字</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>送信</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>ミュートを解除</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>ミュート</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>報告…</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>ブロック…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>会話を削除…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>このリンクを開きますか？</translation>
+    </message>
+    <message>
+        <source>It leads to %1, which isn&apos;t part of Portal.</source>
+        <translation>Portal以外のサイト（%1）に移動します。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>これを送信しますか？</translation>
+    </message>
+    <message>
+        <source>It looks like a sign-in code or a key. Whoever has it could get into your account. Nobody from Portal ever asks for one.</source>
+        <translation>サインイン用のコードかキーのようです。これを知った人は、アカウントに入れるかもしれません。Portalの関係者が尋ねることは絶対にありません。</translation>
+    </message>
+    <message>
+        <source>Send anyway</source>
+        <translation>それでも送信</translation>
+    </message>
+    <message>
+        <source>Delete this conversation?</source>
+        <translation>この会話を削除しますか？</translation>
+    </message>
+    <message>
+        <source>It goes from this PC. %1 keeps their copy.</source>
+        <translation>このPCから削除されます。%1側のメッセージは残ります。</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>%1をブロックしますか？</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list, and you can&apos;t write to each other any more. They aren&apos;t told.</source>
+        <translation>フレンドリストから削除され、お互いにメッセージを送れなくなります。相手には通知されません。</translation>
+    </message>
+    <message>
+        <source>Report first</source>
+        <translation>先に報告する</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>ブロック</translation>
+    </message>
+</context>
+<context>
     <name>CheckJava</name>
     <message>
         <source>Java path is not valid.</source>
@@ -2237,6 +2592,14 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>By their Modrinth name</source>
         <translation>Modrinthの名前で</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>メッセージ</translation>
+    </message>
+    <message>
+        <source>Write to your friends</source>
+        <translation>フレンドにメッセージを送る</translation>
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
@@ -2645,6 +3008,10 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>Online</source>
         <translation>オンライン</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>メッセージを送る</translation>
     </message>
     <message>
         <source>Pasted</source>
@@ -11945,6 +12312,10 @@ Are you sure you want to do this?</source>
         <translation>プロフィール</translation>
     </message>
     <message>
+        <source>Message</source>
+        <translation>メッセージを送る</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>その他</translation>
     </message>
@@ -13073,6 +13444,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>まだPortalを使っていません。Portalにサインインすると、フレンドに追加されます。</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>メッセージを送る</translation>
     </message>
     <message>
         <source>More</source>
@@ -31751,6 +32126,130 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Portal::ChatBackend</name>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Minecraftプレイヤー</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t take messages.</source>
+        <translation>%1はメッセージを受け取っていません。</translation>
+    </message>
+    <message>
+        <source>%1 needs a newer Portal for messages.</source>
+        <translation>%1がメッセージを使うには、新しいバージョンのPortalが必要です。</translation>
+    </message>
+    <message>
+        <source>You can write to each other once you have both added each other in the launcher.</source>
+        <translation>お互いにランチャーでフレンドに追加すると、メッセージをやり取りできます。</translation>
+    </message>
+    <message>
+        <source>You can only write to friends.</source>
+        <translation>メッセージを送れるのはフレンドだけです。</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>メッセージをオフにしています。</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portalのスタッフにより、このアカウントでは投稿できなくなっています。</translation>
+    </message>
+    <message>
+        <source>That message is too long.</source>
+        <translation>メッセージが長すぎます。</translation>
+    </message>
+    <message>
+        <source>A lot of messages wait for them already. Write again once they have been on Portal.</source>
+        <translation>相手が受け取っていないメッセージがたくさんあります。相手がPortalを使ったあとに、また送ってください。</translation>
+    </message>
+    <message>
+        <source>You wrote a lot today. Write again tomorrow.</source>
+        <translation>今日はたくさん送りました。続きは明日送れます。</translation>
+    </message>
+    <message>
+        <source>Messages are switched off right now.</source>
+        <translation>現在、メッセージ機能はオフになっています。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>新しいメッセージ%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>返信</translation>
+    </message>
+    <message>
+        <source>%1 friends wrote to you</source>
+        <translation>%1人のフレンドからメッセージが届きました</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>うまくいきませんでした</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation>Portalに接続できませんでした。少し待ってからもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>%1 is muted</source>
+        <translation>%1をミュートしました</translation>
+    </message>
+    <message>
+        <source>No notices when %1 writes.</source>
+        <translation>%1からメッセージが届いても通知されません。</translation>
+    </message>
+    <message>
+        <source>%1 is not muted any more</source>
+        <translation>%1のミュートを解除しました</translation>
+    </message>
+    <message>
+        <source>You get notices again when %1 writes.</source>
+        <translation>%1からメッセージが届くと、また通知されます。</translation>
+    </message>
+    <message>
+        <source>All messages on this PC are deleted</source>
+        <translation>このPCのメッセージをすべて削除しました</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies.</source>
+        <translation>フレンド側のメッセージは残ります。</translation>
+    </message>
+    <message>
+        <source>Reported</source>
+        <translation>報告しました</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. %1 isn&apos;t told.</source>
+        <translation>Portalのスタッフが確認します。%1には通知されません。</translation>
+    </message>
+    <message>
+        <source>Not reported</source>
+        <translation>報告できませんでした</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this. Nothing was sent.</source>
+        <translation>相手が書いたものだと確認できませんでした。何も送信されていません。</translation>
+    </message>
+    <message>
+        <source>You reported a lot today. Try again tomorrow.</source>
+        <translation>今日はたくさん報告しました。明日もう一度試してください。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ChatLines</name>
+    <message>
+        <source>Today</source>
+        <translation>今日</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>昨日</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
@@ -39043,6 +39542,18 @@ Are you sure?</source>
         <translation>申請を拒否したプレイヤー%1人</translation>
     </message>
     <message>
+        <source>Messages</source>
+        <translation>メッセージ</translation>
+    </message>
+    <message>
+        <source>1 message waiting for your PC</source>
+        <translation>PCでの受信待ち1件</translation>
+    </message>
+    <message>
+        <source>%1 messages waiting for your PC</source>
+        <translation>PCでの受信待ち%1件</translation>
+    </message>
+    <message>
         <source>Where you are signed in</source>
         <translation>サインインしている場所</translation>
     </message>
@@ -41632,6 +42143,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Follow</source>
         <translation>フォロー</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>メッセージを送る</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -50699,6 +51214,48 @@ Are you sure?</source>
         <translation>オフライン</translation>
     </message>
     <message>
+        <source>Messages from friends</source>
+        <translation>フレンドからのメッセージ</translation>
+    </message>
+    <message>
+        <source>turn off chat; stop messages; direct messages; who can message me</source>
+        <translation>チャットをオフ; メッセージを止める; ダイレクトメッセージ; 誰がメッセージを送れるか</translation>
+    </message>
+    <message numerus="yes">
+        <source>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>フレンドは、ここからもWebサイトからもメッセージを送れます。メッセージはこのPCに保存されます。Portalが預かるのはフレンドに届くまでの間だけで、最長%Ln日です。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show my messages on the website</source>
+        <translation>自分のメッセージをWebサイトに表示</translation>
+    </message>
+    <message>
+        <source>While Portal is open on this PC, your account page on portallauncher.com can show them to you. Nobody else sees that page.</source>
+        <translation>このPCでPortalを開いている間、portallauncher.comのアカウントページに表示できます。このページは自分にしか見えません。</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC</source>
+        <translation>このPCのメッセージをすべて削除</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies, and so do your other PCs.</source>
+        <translation>フレンド側と自分の他のPCのメッセージは残ります。</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation>削除…</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC?</source>
+        <translation>このPCのメッセージをすべて削除しますか？</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone. Your friends keep their copies, and so do your other PCs.</source>
+        <translation>元に戻せません。フレンド側と自分の他のPCのメッセージは残ります。</translation>
+    </message>
+    <message>
         <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
         <translation>Minecraft 26.2以降にはフレンドリストがあります。そこにいる全員に、今プレイしているアカウントからPortalのフレンド申請を1回送ります。Minecraft側は何も変わらず、Portalがリストを読み取るのは今回だけです。</translation>
     </message>
@@ -59700,6 +60257,10 @@ Are you sure?</source>
     <message>
         <source>You can still play what&apos;s installed. Opens the connection check.</source>
         <translation>インストール済みのものは引き続きプレイできます。接続の確認を開きます。</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>メッセージ</translation>
     </message>
     <message>
         <source>Activity</source>

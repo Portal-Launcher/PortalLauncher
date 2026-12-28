@@ -1990,6 +1990,361 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>ChatBubble</name>
+    <message>
+        <source>Sending</source>
+        <translation>正在发送</translation>
+    </message>
+    <message>
+        <source>Goes out when you&apos;re back online</source>
+        <translation>恢复联网后发送</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>已发送</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>已送达</translation>
+    </message>
+    <message>
+        <source>It may not have reached them.</source>
+        <translation>对方可能没有收到。</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>你：%1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>未发送。</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>新消息</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+</context>
+<context>
+    <name>ChatList</name>
+    <message>
+        <source>Other friends</source>
+        <translation>其他好友</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>消息</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>你已离线。恢复联网后消息就会发出。</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>你关闭了消息。</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portal 工作人员已关闭这个账户的发布功能。</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>开启</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln 条新消息</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>草稿：%1</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>未发送。</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>你：%1</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>还没有消息</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>添加好友后，你们就可以在这里互相发消息。</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>你的好友目前都还不能接收消息，他们需要更新的 Portal。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>你的消息保存在你的电脑上。Portal 只在好友收到之前保留一条消息，最多 %Ln 天。</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>与 %1 的消息</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>消息</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
+    </message>
+</context>
+<context>
+    <name>ChatReport</name>
+    <message>
+        <source>Report messages</source>
+        <translation>举报消息</translation>
+    </message>
+    <message>
+        <source>Portal staff see the messages you pick, and nothing else you wrote. %1 isn&apos;t told.</source>
+        <translation>Portal 工作人员只会看到你选中的消息，看不到你们写的其他内容。%1 不会收到通知。</translation>
+    </message>
+    <message>
+        <source>Pick the messages it is about.</source>
+        <translation>选择要举报的消息。</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>你：%1</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>带有攻击或仇恨内容</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>涉及色情</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>泄露了隐私</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>冒充他人</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>其他</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>举报</translation>
+    </message>
+</context>
+<context>
+    <name>ChatTalk</name>
+    <message>
+        <source>The message could not be kept</source>
+        <translation>无法保存这条消息</translation>
+    </message>
+    <message>
+        <source>Your drive may be full. What you wrote is still in the field.</source>
+        <translation>你的硬盘可能满了。你写的内容还在输入框里。</translation>
+    </message>
+    <message>
+        <source>All messages</source>
+        <translation>所有消息</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>查看个人资料</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>正在玩 %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>正在游戏中</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>离线</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>离开</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>在线</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Messages with %1</source>
+        <translation>与 %1 的消息</translation>
+    </message>
+    <message>
+        <source>This is the start of your messages with %1.</source>
+        <translation>你和 %1 的消息从这里开始。</translation>
+    </message>
+    <message>
+        <source>Never send a password or a sign-in code to anyone, friends included.</source>
+        <translation>不要把密码或登录代码发给任何人，好友也不行。</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>新消息</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>你已离线。恢复联网后消息就会发出。</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>你关闭了消息。</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portal 工作人员已关闭这个账户的发布功能。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</source>
+        <translation>
+            <numerusform>%1 现在不在 Portal 上。对方回来后就会收到，消息最多保留 %Ln 天。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>开启</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <translation>给 %1 发消息</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln characters left</source>
+        <translation>
+            <numerusform>还可以输入 %Ln 个字符</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>发送</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>取消静音</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>静音</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>举报…</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>屏蔽…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>删除对话…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>打开这个链接？</translation>
+    </message>
+    <message>
+        <source>It leads to %1, which isn&apos;t part of Portal.</source>
+        <translation>它通向 %1，不属于 Portal。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>要发送这个吗？</translation>
+    </message>
+    <message>
+        <source>It looks like a sign-in code or a key. Whoever has it could get into your account. Nobody from Portal ever asks for one.</source>
+        <translation>这看起来像登录代码或密钥。拿到它的人可能会进入你的账户。Portal 的人绝不会向你索要。</translation>
+    </message>
+    <message>
+        <source>Send anyway</source>
+        <translation>仍然发送</translation>
+    </message>
+    <message>
+        <source>Delete this conversation?</source>
+        <translation>删除这个对话？</translation>
+    </message>
+    <message>
+        <source>It goes from this PC. %1 keeps their copy.</source>
+        <translation>它会从这台电脑上删除。%1 仍会保留自己的那份。</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>屏蔽 %1？</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list, and you can&apos;t write to each other any more. They aren&apos;t told.</source>
+        <translation>对方会从你的好友列表中移除，你们也不能再互相发消息。对方不会收到通知。</translation>
+    </message>
+    <message>
+        <source>Report first</source>
+        <translation>先举报</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>屏蔽</translation>
+    </message>
+</context>
+<context>
     <name>CheckJava</name>
     <message>
         <source>Java path is not valid.</source>
@@ -2237,6 +2592,14 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>By their Modrinth name</source>
         <translation>通过对方的 Modrinth 名称</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>消息</translation>
+    </message>
+    <message>
+        <source>Write to your friends</source>
+        <translation>给好友发消息</translation>
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
@@ -2645,6 +3008,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Online</source>
         <translation>在线</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>发消息</translation>
     </message>
     <message>
         <source>Pasted</source>
@@ -11945,6 +12312,10 @@ Are you sure you want to do this?</source>
         <translation>个人资料</translation>
     </message>
     <message>
+        <source>Message</source>
+        <translation>发消息</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>更多</translation>
     </message>
@@ -13073,6 +13444,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>对方还没用 Portal。对方登录 Portal 后会添加到你的好友中。</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>发消息</translation>
     </message>
     <message>
         <source>More</source>
@@ -31751,6 +32126,130 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Portal::ChatBackend</name>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Minecraft 玩家</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t take messages.</source>
+        <translation>%1 不接收消息。</translation>
+    </message>
+    <message>
+        <source>%1 needs a newer Portal for messages.</source>
+        <translation>%1 需要更新 Portal 才能收消息。</translation>
+    </message>
+    <message>
+        <source>You can write to each other once you have both added each other in the launcher.</source>
+        <translation>双方都在启动器中添加对方后，才能互相发消息。</translation>
+    </message>
+    <message>
+        <source>You can only write to friends.</source>
+        <translation>你只能给好友发消息。</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>你关闭了消息。</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portal 工作人员已关闭这个账户的发布功能。</translation>
+    </message>
+    <message>
+        <source>That message is too long.</source>
+        <translation>这条消息太长了。</translation>
+    </message>
+    <message>
+        <source>A lot of messages wait for them already. Write again once they have been on Portal.</source>
+        <translation>已经有很多消息在等对方接收。等对方上过 Portal 后再发。</translation>
+    </message>
+    <message>
+        <source>You wrote a lot today. Write again tomorrow.</source>
+        <translation>你今天发得很多了，明天再继续。</translation>
+    </message>
+    <message>
+        <source>Messages are switched off right now.</source>
+        <translation>消息功能目前已关闭。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln 条新消息</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>回复</translation>
+    </message>
+    <message>
+        <source>%1 friends wrote to you</source>
+        <translation>%1 位好友给你发了消息</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>出了点问题</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation>无法连接到 Portal。稍后再试。</translation>
+    </message>
+    <message>
+        <source>%1 is muted</source>
+        <translation>已静音 %1</translation>
+    </message>
+    <message>
+        <source>No notices when %1 writes.</source>
+        <translation>%1 发来消息时不再通知你。</translation>
+    </message>
+    <message>
+        <source>%1 is not muted any more</source>
+        <translation>已取消静音 %1</translation>
+    </message>
+    <message>
+        <source>You get notices again when %1 writes.</source>
+        <translation>%1 发来消息时会再次通知你。</translation>
+    </message>
+    <message>
+        <source>All messages on this PC are deleted</source>
+        <translation>这台电脑上的所有消息都已删除</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies.</source>
+        <translation>好友仍会保留他们的那份。</translation>
+    </message>
+    <message>
+        <source>Reported</source>
+        <translation>已举报</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. %1 isn&apos;t told.</source>
+        <translation>Portal 团队会查看。%1 不会知道。</translation>
+    </message>
+    <message>
+        <source>Not reported</source>
+        <translation>未举报</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this. Nothing was sent.</source>
+        <translation>Portal 无法确认这是对方写的。没有发送任何内容。</translation>
+    </message>
+    <message>
+        <source>You reported a lot today. Try again tomorrow.</source>
+        <translation>你今天举报得很多了，明天再试。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ChatLines</name>
+    <message>
+        <source>Today</source>
+        <translation>今天</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>昨天</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
@@ -39043,6 +39542,18 @@ Are you sure?</source>
         <translation>%1 名被你拒绝的玩家</translation>
     </message>
     <message>
+        <source>Messages</source>
+        <translation>消息</translation>
+    </message>
+    <message>
+        <source>1 message waiting for your PC</source>
+        <translation>1 条消息在等你的电脑接收</translation>
+    </message>
+    <message>
+        <source>%1 messages waiting for your PC</source>
+        <translation>%1 条消息在等你的电脑接收</translation>
+    </message>
+    <message>
         <source>Where you are signed in</source>
         <translation>已登录的设备</translation>
     </message>
@@ -41632,6 +42143,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Follow</source>
         <translation>关注</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>发消息</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -50699,6 +51214,48 @@ Are you sure?</source>
         <translation>离线</translation>
     </message>
     <message>
+        <source>Messages from friends</source>
+        <translation>好友消息</translation>
+    </message>
+    <message>
+        <source>turn off chat; stop messages; direct messages; who can message me</source>
+        <translation>关闭聊天; 停止消息; 私信; 谁可以给我发消息</translation>
+    </message>
+    <message numerus="yes">
+        <source>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>好友可以在这里和网站上给你发消息。你的消息保存在这台电脑上。Portal 只在好友收到之前保留一条消息，最多 %Ln 天。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show my messages on the website</source>
+        <translation>在网站上显示我的消息</translation>
+    </message>
+    <message>
+        <source>While Portal is open on this PC, your account page on portallauncher.com can show them to you. Nobody else sees that page.</source>
+        <translation>只要这台电脑上开着 Portal，你在 portallauncher.com 的账户页面就能向你显示这些消息。其他人看不到那个页面。</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC</source>
+        <translation>删除这台电脑上的所有消息</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies, and so do your other PCs.</source>
+        <translation>你的好友和你的其他电脑仍会保留各自的那份。</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation>删除…</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC?</source>
+        <translation>删除这台电脑上的所有消息？</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone. Your friends keep their copies, and so do your other PCs.</source>
+        <translation>此操作无法撤销。你的好友和你的其他电脑仍会保留各自的那份。</translation>
+    </message>
+    <message>
         <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
         <translation>Minecraft 26.2 及更新版本有好友列表。此功能会用你当前游玩的账户，向列表中的每个人发送一次 Portal 好友请求。Minecraft 中不会有任何改变，Portal 也只会读取一次这个列表。</translation>
     </message>
@@ -59700,6 +60257,10 @@ Are you sure?</source>
     <message>
         <source>You can still play what&apos;s installed. Opens the connection check.</source>
         <translation>已安装的内容仍然可以玩。打开网络连接检查。</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>消息</translation>
     </message>
     <message>
         <source>Activity</source>

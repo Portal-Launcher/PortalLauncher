@@ -1996,6 +1996,365 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
     </message>
 </context>
 <context>
+    <name>ChatBubble</name>
+    <message>
+        <source>Sending</source>
+        <translation>Enviando</translation>
+    </message>
+    <message>
+        <source>Goes out when you&apos;re back online</source>
+        <translation>Vai quando você voltar a ficar on-line</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Enviada</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>Entregue</translation>
+    </message>
+    <message>
+        <source>It may not have reached them.</source>
+        <translation>Talvez não tenha chegado.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Você: %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Não enviada.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>Mensagens novas</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+</context>
+<context>
+    <name>ChatList</name>
+    <message>
+        <source>Other friends</source>
+        <translation>Outros amigos</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mensagens</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>Você está off-line. As mensagens vão quando você voltar.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Você desligou as mensagens.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>A equipe do Portal desligou as publicações desta conta.</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>Ligar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln mensagem nova</numerusform>
+            <numerusform>%Ln mensagens novas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>Rascunho: %1</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Não enviada.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Você: %1</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Nenhuma mensagem ainda</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Adicione um amigo e vocês podem conversar aqui.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Nenhum dos seus amigos pode receber mensagens ainda. Eles precisam de um Portal mais novo.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Suas mensagens ficam no seu PC. O Portal só guarda uma até ela chegar ao seu amigo, por no máximo %Ln dia.</numerusform>
+            <numerusform>Suas mensagens ficam no seu PC. O Portal só guarda uma até ela chegar ao seu amigo, por no máximo %Ln dias.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mensagens com %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mensagens</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ChatReport</name>
+    <message>
+        <source>Report messages</source>
+        <translation>Denunciar mensagens</translation>
+    </message>
+    <message>
+        <source>Portal staff see the messages you pick, and nothing else you wrote. %1 isn&apos;t told.</source>
+        <translation>A equipe do Portal vê as mensagens que você escolher e nada mais do que vocês escreveram. %1 não fica sabendo.</translation>
+    </message>
+    <message>
+        <source>Pick the messages it is about.</source>
+        <translation>Escolha as mensagens que você quer denunciar.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Você: %1</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>É grosseiro ou cheio de ódio</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>É sexual</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Revela algo particular</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>Finge ser outra pessoa</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Outra coisa</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>Denunciar</translation>
+    </message>
+</context>
+<context>
+    <name>ChatTalk</name>
+    <message>
+        <source>The message could not be kept</source>
+        <translation>Não deu para guardar a mensagem</translation>
+    </message>
+    <message>
+        <source>Your drive may be full. What you wrote is still in the field.</source>
+        <translation>Seu disco pode estar cheio. O que você escreveu continua no campo.</translation>
+    </message>
+    <message>
+        <source>All messages</source>
+        <translation>Todas as mensagens</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Ver perfil</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Jogando %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>Em um jogo</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Ausente</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mensagens com %1</translation>
+    </message>
+    <message>
+        <source>This is the start of your messages with %1.</source>
+        <translation>Suas mensagens com %1 começam aqui.</translation>
+    </message>
+    <message>
+        <source>Never send a password or a sign-in code to anyone, friends included.</source>
+        <translation>Nunca mande uma senha ou um código de login para ninguém, nem para amigos.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>Mensagens novas</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>Você está off-line. As mensagens vão quando você voltar.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Você desligou as mensagens.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>A equipe do Portal desligou as publicações desta conta.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</source>
+        <translation>
+            <numerusform>%1 não está no Portal agora. A mensagem chega quando voltar, em até %Ln dia.</numerusform>
+            <numerusform>%1 não está no Portal agora. A mensagem chega quando voltar, em até %Ln dias.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>Ligar</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <translation>Mensagem para %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln characters left</source>
+        <translation>
+            <numerusform>Resta %Ln caractere</numerusform>
+            <numerusform>Restam %Ln caracteres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Enviar</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Reativar avisos</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Silenciar</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>Denunciar…</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>Bloquear…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>Excluir conversa…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Excluir</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>Abrir este link?</translation>
+    </message>
+    <message>
+        <source>It leads to %1, which isn&apos;t part of Portal.</source>
+        <translation>Ele leva a %1, que não faz parte do Portal.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>Enviar isto?</translation>
+    </message>
+    <message>
+        <source>It looks like a sign-in code or a key. Whoever has it could get into your account. Nobody from Portal ever asks for one.</source>
+        <translation>Parece um código de login ou uma chave. Quem tiver isso pode entrar na sua conta. Ninguém do Portal nunca pede um.</translation>
+    </message>
+    <message>
+        <source>Send anyway</source>
+        <translation>Enviar mesmo assim</translation>
+    </message>
+    <message>
+        <source>Delete this conversation?</source>
+        <translation>Excluir esta conversa?</translation>
+    </message>
+    <message>
+        <source>It goes from this PC. %1 keeps their copy.</source>
+        <translation>Ela some deste PC. %1 continua com a própria cópia.</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>Bloquear %1?</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list, and you can&apos;t write to each other any more. They aren&apos;t told.</source>
+        <translation>A pessoa sai da sua lista de amigos, e vocês não podem mais escrever um para o outro. Ela não fica sabendo.</translation>
+    </message>
+    <message>
+        <source>Report first</source>
+        <translation>Denunciar antes</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Bloquear</translation>
+    </message>
+</context>
+<context>
     <name>CheckJava</name>
     <message>
         <source>Java path is not valid.</source>
@@ -2243,6 +2602,14 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
     <message>
         <source>By their Modrinth name</source>
         <translation>Pelo nome no Modrinth</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mensagens</translation>
+    </message>
+    <message>
+        <source>Write to your friends</source>
+        <translation>Escreva para seus amigos</translation>
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
@@ -2651,6 +3018,10 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
     <message>
         <source>Online</source>
         <translation>Online</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Mandar mensagem</translation>
     </message>
     <message>
         <source>Pasted</source>
@@ -12004,6 +12375,10 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Perfil</translation>
     </message>
     <message>
+        <source>Message</source>
+        <translation>Mandar mensagem</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -13133,6 +13508,10 @@ Tem certeza de que quer fazer isso?</translation>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>Ainda não está no Portal. A pessoa é adicionada aos seus amigos quando fizer login no Portal.</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Mandar mensagem</translation>
     </message>
     <message>
         <source>More</source>
@@ -31972,6 +32351,131 @@ Tem certeza?</translation>
     </message>
 </context>
 <context>
+    <name>Portal::ChatBackend</name>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Jogador de Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t take messages.</source>
+        <translation>%1 não recebe mensagens.</translation>
+    </message>
+    <message>
+        <source>%1 needs a newer Portal for messages.</source>
+        <translation>%1 precisa de um Portal mais novo para receber mensagens.</translation>
+    </message>
+    <message>
+        <source>You can write to each other once you have both added each other in the launcher.</source>
+        <translation>Vocês podem conversar depois que os dois tiverem se adicionado no launcher.</translation>
+    </message>
+    <message>
+        <source>You can only write to friends.</source>
+        <translation>Você só pode escrever para amigos.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Você desligou as mensagens.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>A equipe do Portal desligou as publicações desta conta.</translation>
+    </message>
+    <message>
+        <source>That message is too long.</source>
+        <translation>Essa mensagem é longa demais.</translation>
+    </message>
+    <message>
+        <source>A lot of messages wait for them already. Write again once they have been on Portal.</source>
+        <translation>Já há muitas mensagens esperando esta pessoa. Escreva de novo depois que ela passar pelo Portal.</translation>
+    </message>
+    <message>
+        <source>You wrote a lot today. Write again tomorrow.</source>
+        <translation>Você escreveu muito hoje. Continue amanhã.</translation>
+    </message>
+    <message>
+        <source>Messages are switched off right now.</source>
+        <translation>As mensagens estão desligadas no momento.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln mensagem nova</numerusform>
+            <numerusform>%Ln mensagens novas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Responder</translation>
+    </message>
+    <message>
+        <source>%1 friends wrote to you</source>
+        <translation>%1 amigos escreveram para você</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Isso não deu certo</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation>Não foi possível acessar o Portal. Tente de novo daqui a pouco.</translation>
+    </message>
+    <message>
+        <source>%1 is muted</source>
+        <translation>%1 está sem avisos</translation>
+    </message>
+    <message>
+        <source>No notices when %1 writes.</source>
+        <translation>Você não recebe mais avisos quando %1 escrever.</translation>
+    </message>
+    <message>
+        <source>%1 is not muted any more</source>
+        <translation>%1 voltou a ter avisos</translation>
+    </message>
+    <message>
+        <source>You get notices again when %1 writes.</source>
+        <translation>Você volta a receber avisos quando %1 escrever.</translation>
+    </message>
+    <message>
+        <source>All messages on this PC are deleted</source>
+        <translation>Todas as mensagens neste PC foram excluídas</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies.</source>
+        <translation>Seus amigos continuam com as cópias deles.</translation>
+    </message>
+    <message>
+        <source>Reported</source>
+        <translation>Denunciado</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. %1 isn&apos;t told.</source>
+        <translation>A equipe do Portal vai verificar. %1 não fica sabendo.</translation>
+    </message>
+    <message>
+        <source>Not reported</source>
+        <translation>Não denunciado</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this. Nothing was sent.</source>
+        <translation>O Portal não conseguiu confirmar que essa pessoa escreveu isso. Nada foi enviado.</translation>
+    </message>
+    <message>
+        <source>You reported a lot today. Try again tomorrow.</source>
+        <translation>Você denunciou muito hoje. Tente de novo amanhã.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ChatLines</name>
+    <message>
+        <source>Today</source>
+        <translation>Hoje</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Ontem</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
@@ -39326,6 +39830,18 @@ Tem certeza?</translation>
         <translation>%1 jogadores que você recusou</translation>
     </message>
     <message>
+        <source>Messages</source>
+        <translation>Mensagens</translation>
+    </message>
+    <message>
+        <source>1 message waiting for your PC</source>
+        <translation>1 mensagem esperando seu PC</translation>
+    </message>
+    <message>
+        <source>%1 messages waiting for your PC</source>
+        <translation>%1 mensagens esperando seu PC</translation>
+    </message>
+    <message>
         <source>Where you are signed in</source>
         <translation>Onde sua conta está conectada</translation>
     </message>
@@ -41919,6 +42435,10 @@ Para substituir esse bloqueio e atualizar mesmo assim, escolha “Ignorar” aba
     <message>
         <source>Follow</source>
         <translation>Seguir</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Mandar mensagem</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -51026,6 +51546,49 @@ Tem certeza?</numerusform>
         <translation>Offline</translation>
     </message>
     <message>
+        <source>Messages from friends</source>
+        <translation>Mensagens de amigos</translation>
+    </message>
+    <message>
+        <source>turn off chat; stop messages; direct messages; who can message me</source>
+        <translation>desativar chat; parar mensagens; mensagens diretas; quem pode me escrever</translation>
+    </message>
+    <message numerus="yes">
+        <source>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Os amigos podem escrever para você, aqui e no site. Suas mensagens ficam neste PC. O Portal só guarda uma até ela chegar ao seu amigo, por no máximo %Ln dia.</numerusform>
+            <numerusform>Os amigos podem escrever para você, aqui e no site. Suas mensagens ficam neste PC. O Portal só guarda uma até ela chegar ao seu amigo, por no máximo %Ln dias.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show my messages on the website</source>
+        <translation>Mostrar minhas mensagens no site</translation>
+    </message>
+    <message>
+        <source>While Portal is open on this PC, your account page on portallauncher.com can show them to you. Nobody else sees that page.</source>
+        <translation>Enquanto o Portal estiver aberto neste PC, a página da sua conta em portallauncher.com pode mostrá-las para você. Ninguém mais vê essa página.</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC</source>
+        <translation>Excluir todas as mensagens neste PC</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies, and so do your other PCs.</source>
+        <translation>Seus amigos continuam com as cópias deles, e seus outros PCs também.</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation>Excluir…</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC?</source>
+        <translation>Excluir todas as mensagens neste PC?</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone. Your friends keep their copies, and so do your other PCs.</source>
+        <translation>Não dá para desfazer. Seus amigos continuam com as cópias deles, e seus outros PCs também.</translation>
+    </message>
+    <message>
         <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
         <translation>O Minecraft tem uma lista de amigos a partir da versão 26.2. Isto envia a todos dessa lista uma solicitação de amizade do Portal, pela conta com que você está jogando agora. Nada muda no Minecraft, e o Portal só lê a lista esta única vez.</translation>
     </message>
@@ -60127,6 +60690,10 @@ Tem certeza?</numerusform>
     <message>
         <source>You can still play what&apos;s installed. Opens the connection check.</source>
         <translation>Você ainda pode jogar o que já está instalado. Abre a verificação da conexão.</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mensagens</translation>
     </message>
     <message>
         <source>Activity</source>

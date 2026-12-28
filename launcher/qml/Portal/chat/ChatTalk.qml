@@ -368,7 +368,7 @@ FocusScope {
                  : Chat.me === "nobody" ? qsTr("You switched messages off.")
                  : Chat.me === "muted" ? qsTr("Portal staff turned off posting for this account.")
                  : talk.standing !== "yes" ? Chat.standingWords(Chat.peer)
-                 : talk.away ? qsTr("%1 isn't on Portal right now. They get it when they're back, for up to %n days.", "", Chat.keptDays).arg(Chat.peerName) : ""
+                 : talk.away ? qsTr("%1 isn't on Portal right now. They get it when they're back, for up to %Ln days.", "", Chat.keptDays).arg(Chat.peerName) : ""
             button: Chat.up && Chat.me === "nobody" ? qsTr("Switch on") : ""
             onPressed: Chat.setMe(true)
         }

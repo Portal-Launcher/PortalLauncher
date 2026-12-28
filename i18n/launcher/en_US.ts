@@ -32,7 +32,38 @@
     </message>
 </context>
 <context>
-    <name>Compare</name>
+    <name>ChatList</name>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln new message</numerusform>
+            <numerusform>%Ln new messages</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln day at most.</numerusform>
+            <numerusform>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ChatTalk</name>
+    <message numerus="yes">
+        <source>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</source>
+        <translation>
+            <numerusform>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln day.</numerusform>
+            <numerusform>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln characters left</source>
+        <translation>
+            <numerusform>%Ln character left</numerusform>
+            <numerusform>%Ln characters left</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>CrashHintBar</name>
@@ -1742,6 +1773,16 @@ This may be permanent.</numerusform>
     </message>
 </context>
 <context>
+    <name>Portal::ChatBackend</name>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln new message</numerusform>
+            <numerusform>%Ln new messages</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Portal::Connection</name>
     <message numerus="yes">
         <source>It is off by %n day(s), and secure connections need the right date. Set the time in your system&apos;s settings, then check again.</source>
@@ -2567,6 +2608,13 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>Not included: %1, and %n more</numerusform>
             <numerusform>Not included: %1, and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln day at most.</numerusform>
+            <numerusform>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</numerusform>
         </translation>
     </message>
 </context>

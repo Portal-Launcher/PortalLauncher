@@ -1993,6 +1993,361 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>ChatBubble</name>
+    <message>
+        <source>Sending</source>
+        <translation>보내는 중</translation>
+    </message>
+    <message>
+        <source>Goes out when you&apos;re back online</source>
+        <translation>다시 온라인이 되면 보내요</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>보냄</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>전달됨</translation>
+    </message>
+    <message>
+        <source>It may not have reached them.</source>
+        <translation>전달되지 않았을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>나: %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>보내지 못했어요.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>새 메시지</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+</context>
+<context>
+    <name>ChatList</name>
+    <message>
+        <source>Other friends</source>
+        <translation>다른 친구</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>메시지</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>오프라인이에요. 메시지는 다시 연결되면 보내요.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>메시지를 꺼 두었어요.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portal 운영진이 이 계정의 글쓰기를 제한했어요.</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>켜기</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>새 메시지 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>임시 저장: %1</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>보내지 못했어요.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>나: %1</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>아직 메시지가 없어요</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>친구를 추가하면 여기서 메시지를 주고받을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>아직 메시지를 받을 수 있는 친구가 없어요. 친구에게 더 새로운 Portal이 필요해요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>메시지는 내 PC에 저장돼요. Portal은 친구가 받을 때까지만, 최대 %Ln일 동안 보관해요.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>%1 님과의 메시지</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>메시지</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ChatReport</name>
+    <message>
+        <source>Report messages</source>
+        <translation>메시지 신고</translation>
+    </message>
+    <message>
+        <source>Portal staff see the messages you pick, and nothing else you wrote. %1 isn&apos;t told.</source>
+        <translation>Portal 운영진은 고른 메시지만 볼 수 있고, 나머지 대화는 보지 못해요. %1 님에게는 알리지 않아요.</translation>
+    </message>
+    <message>
+        <source>Pick the messages it is about.</source>
+        <translation>신고할 메시지를 고르세요.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>나: %1</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>괴롭힘이나 혐오가 담긴 내용이에요</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>성적인 내용이에요</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>개인 정보를 노출해요</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>다른 사람인 척해요</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>다른 이유</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>신고</translation>
+    </message>
+</context>
+<context>
+    <name>ChatTalk</name>
+    <message>
+        <source>The message could not be kept</source>
+        <translation>메시지를 저장하지 못했어요</translation>
+    </message>
+    <message>
+        <source>Your drive may be full. What you wrote is still in the field.</source>
+        <translation>드라이브가 가득 찼을 수 있어요. 쓴 내용은 입력란에 그대로 있어요.</translation>
+    </message>
+    <message>
+        <source>All messages</source>
+        <translation>모든 메시지</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>프로필 보기</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>%1 플레이 중</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>게임 중</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>오프라인</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>자리 비움</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>온라인</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>더 보기</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Messages with %1</source>
+        <translation>%1 님과의 메시지</translation>
+    </message>
+    <message>
+        <source>This is the start of your messages with %1.</source>
+        <translation>%1 님과의 메시지가 여기서 시작돼요.</translation>
+    </message>
+    <message>
+        <source>Never send a password or a sign-in code to anyone, friends included.</source>
+        <translation>비밀번호나 로그인 코드는 친구를 포함해 누구에게도 보내지 마세요.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>새 메시지</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>오프라인이에요. 메시지는 다시 연결되면 보내요.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>메시지를 꺼 두었어요.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portal 운영진이 이 계정의 글쓰기를 제한했어요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</source>
+        <translation>
+            <numerusform>%1 님은 지금 Portal에 없어요. 돌아오면 메시지를 받고, 그때까지 최대 %Ln일 동안 보관돼요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>켜기</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <translation>%1 님에게 메시지 쓰기</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln characters left</source>
+        <translation>
+            <numerusform>%Ln자 남음</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>보내기</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>알림 켜기</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>알림 끄기</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>신고…</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>차단…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>대화 삭제…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>삭제</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>이 링크를 열까요?</translation>
+    </message>
+    <message>
+        <source>It leads to %1, which isn&apos;t part of Portal.</source>
+        <translation>Portal이 아닌 다른 사이트(%1)로 이동해요.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>이걸 보낼까요?</translation>
+    </message>
+    <message>
+        <source>It looks like a sign-in code or a key. Whoever has it could get into your account. Nobody from Portal ever asks for one.</source>
+        <translation>로그인 코드나 키처럼 보여요. 이걸 가진 사람은 내 계정에 들어올 수도 있어요. Portal에서는 절대 묻지 않아요.</translation>
+    </message>
+    <message>
+        <source>Send anyway</source>
+        <translation>그래도 보내기</translation>
+    </message>
+    <message>
+        <source>Delete this conversation?</source>
+        <translation>이 대화를 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>It goes from this PC. %1 keeps their copy.</source>
+        <translation>이 PC에서 삭제돼요. %1 님에게는 그대로 남아 있어요.</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>%1 님을 차단할까요?</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list, and you can&apos;t write to each other any more. They aren&apos;t told.</source>
+        <translation>친구 목록에서 삭제되고 더 이상 서로 메시지를 보낼 수 없어요. 상대에게는 알리지 않아요.</translation>
+    </message>
+    <message>
+        <source>Report first</source>
+        <translation>먼저 신고하기</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>차단</translation>
+    </message>
+</context>
+<context>
     <name>CheckJava</name>
     <message>
         <source>Java path is not valid.</source>
@@ -2240,6 +2595,14 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>By their Modrinth name</source>
         <translation>Modrinth 이름으로</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>메시지</translation>
+    </message>
+    <message>
+        <source>Write to your friends</source>
+        <translation>친구에게 메시지 보내기</translation>
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
@@ -2648,6 +3011,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Online</source>
         <translation>온라인</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>메시지 보내기</translation>
     </message>
     <message>
         <source>Pasted</source>
@@ -11948,6 +12315,10 @@ Are you sure you want to do this?</source>
         <translation>프로필</translation>
     </message>
     <message>
+        <source>Message</source>
+        <translation>메시지 보내기</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>더 보기</translation>
     </message>
@@ -13076,6 +13447,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>아직 Portal을 쓰지 않아요. Portal에 로그인하면 친구에 추가돼요.</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>메시지 보내기</translation>
     </message>
     <message>
         <source>More</source>
@@ -31754,6 +32129,130 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Portal::ChatBackend</name>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Minecraft 플레이어</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t take messages.</source>
+        <translation>%1 님은 메시지를 받지 않아요.</translation>
+    </message>
+    <message>
+        <source>%1 needs a newer Portal for messages.</source>
+        <translation>%1 님이 메시지를 쓰려면 더 새로운 Portal이 필요해요.</translation>
+    </message>
+    <message>
+        <source>You can write to each other once you have both added each other in the launcher.</source>
+        <translation>서로 런처에서 친구로 추가하면 메시지를 주고받을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>You can only write to friends.</source>
+        <translation>친구에게만 메시지를 보낼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>메시지를 꺼 두었어요.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Portal 운영진이 이 계정의 글쓰기를 제한했어요.</translation>
+    </message>
+    <message>
+        <source>That message is too long.</source>
+        <translation>메시지가 너무 길어요.</translation>
+    </message>
+    <message>
+        <source>A lot of messages wait for them already. Write again once they have been on Portal.</source>
+        <translation>상대방이 아직 받지 않은 메시지가 많아요. 상대방이 Portal에 다녀간 뒤에 다시 보내세요.</translation>
+    </message>
+    <message>
+        <source>You wrote a lot today. Write again tomorrow.</source>
+        <translation>오늘 메시지를 많이 보냈어요. 내일 이어서 보내세요.</translation>
+    </message>
+    <message>
+        <source>Messages are switched off right now.</source>
+        <translation>지금은 메시지 기능이 꺼져 있어요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>새 메시지 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>답글</translation>
+    </message>
+    <message>
+        <source>%1 friends wrote to you</source>
+        <translation>친구 %1명이 메시지를 보냈어요</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>처리하지 못했어요</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation>Portal에 연결하지 못했어요. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>%1 is muted</source>
+        <translation>%1 님의 알림을 껐어요</translation>
+    </message>
+    <message>
+        <source>No notices when %1 writes.</source>
+        <translation>%1 님이 메시지를 보내도 알리지 않아요.</translation>
+    </message>
+    <message>
+        <source>%1 is not muted any more</source>
+        <translation>%1 님의 알림을 다시 켰어요</translation>
+    </message>
+    <message>
+        <source>You get notices again when %1 writes.</source>
+        <translation>%1 님이 메시지를 보내면 다시 알려 줘요.</translation>
+    </message>
+    <message>
+        <source>All messages on this PC are deleted</source>
+        <translation>이 PC의 메시지를 모두 삭제했어요</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies.</source>
+        <translation>친구에게는 메시지가 그대로 남아 있어요.</translation>
+    </message>
+    <message>
+        <source>Reported</source>
+        <translation>신고했어요</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. %1 isn&apos;t told.</source>
+        <translation>Portal 팀이 확인할 거예요. %1 님에게는 알리지 않아요.</translation>
+    </message>
+    <message>
+        <source>Not reported</source>
+        <translation>신고하지 못했어요</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this. Nothing was sent.</source>
+        <translation>상대방이 쓴 글인지 확인할 수 없었어요. 아무것도 보내지 않았어요.</translation>
+    </message>
+    <message>
+        <source>You reported a lot today. Try again tomorrow.</source>
+        <translation>오늘 신고를 많이 했어요. 내일 다시 해 보세요.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ChatLines</name>
+    <message>
+        <source>Today</source>
+        <translation>오늘</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>어제</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
@@ -39046,6 +39545,18 @@ Are you sure?</source>
         <translation>요청을 거절한 플레이어 %1명</translation>
     </message>
     <message>
+        <source>Messages</source>
+        <translation>메시지</translation>
+    </message>
+    <message>
+        <source>1 message waiting for your PC</source>
+        <translation>PC에서 받기를 기다리는 메시지 1개</translation>
+    </message>
+    <message>
+        <source>%1 messages waiting for your PC</source>
+        <translation>PC에서 받기를 기다리는 메시지 %1개</translation>
+    </message>
+    <message>
         <source>Where you are signed in</source>
         <translation>로그인한 곳</translation>
     </message>
@@ -41635,6 +42146,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Follow</source>
         <translation>팔로우</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>메시지 보내기</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -50702,6 +51217,48 @@ Are you sure?</source>
         <translation>오프라인</translation>
     </message>
     <message>
+        <source>Messages from friends</source>
+        <translation>친구의 메시지</translation>
+    </message>
+    <message>
+        <source>turn off chat; stop messages; direct messages; who can message me</source>
+        <translation>채팅 끄기; 메시지 안 받기; 다이렉트 메시지; 누가 나에게 메시지를 보낼 수 있는지</translation>
+    </message>
+    <message numerus="yes">
+        <source>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>친구가 여기와 웹사이트에서 나에게 메시지를 보낼 수 있어요. 메시지는 이 PC에 저장돼요. Portal은 친구가 받을 때까지만, 최대 %Ln일 동안 보관해요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show my messages on the website</source>
+        <translation>웹사이트에 내 메시지 표시</translation>
+    </message>
+    <message>
+        <source>While Portal is open on this PC, your account page on portallauncher.com can show them to you. Nobody else sees that page.</source>
+        <translation>이 PC에서 Portal이 열려 있는 동안 portallauncher.com의 내 계정 페이지에서 볼 수 있어요. 그 페이지는 나만 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC</source>
+        <translation>이 PC의 모든 메시지 삭제</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies, and so do your other PCs.</source>
+        <translation>친구와 내 다른 PC에는 그대로 남아 있어요.</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation>삭제…</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC?</source>
+        <translation>이 PC의 모든 메시지를 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone. Your friends keep their copies, and so do your other PCs.</source>
+        <translation>되돌릴 수 없어요. 친구와 내 다른 PC에는 그대로 남아 있어요.</translation>
+    </message>
+    <message>
         <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
         <translation>Minecraft 26.2부터 친구 목록이 있어요. 지금 플레이하는 계정으로 목록의 모든 친구에게 Portal 친구 요청을 한 번 보내요. Minecraft에서는 아무것도 바뀌지 않고, Portal은 이번 한 번만 목록을 읽어요.</translation>
     </message>
@@ -59703,6 +60260,10 @@ Are you sure?</source>
     <message>
         <source>You can still play what&apos;s installed. Opens the connection check.</source>
         <translation>설치된 것은 계속 플레이할 수 있어요. 연결 확인을 열어요.</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>메시지</translation>
     </message>
     <message>
         <source>Activity</source>

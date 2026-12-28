@@ -1996,6 +1996,365 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
 </context>
 <context>
+    <name>ChatBubble</name>
+    <message>
+        <source>Sending</source>
+        <translation>Ipinapadala</translation>
+    </message>
+    <message>
+        <source>Goes out when you&apos;re back online</source>
+        <translation>Ipapadala kapag online ka na ulit</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Naipadala</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>Natanggap</translation>
+    </message>
+    <message>
+        <source>It may not have reached them.</source>
+        <translation>Baka hindi ito nakarating.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Ikaw: %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Hindi naipadala.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>Mga bagong message</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
+    </message>
+</context>
+<context>
+    <name>ChatList</name>
+    <message>
+        <source>Other friends</source>
+        <translation>Iba pang kaibigan</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mga message</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Isara</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>Offline ka. Ipapadala ang mga message kapag nakabalik ka na.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>In-off mo ang mga message.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>In-off ng staff ng Portal ang pag-post ng account na ito.</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>I-on</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln bagong message</numerusform>
+            <numerusform>%Ln bagong message</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>Draft: %1</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Hindi naipadala.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Ikaw: %1</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Wala pang message</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Magdagdag ng kaibigan, at makakapag-message na kayo rito.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Wala pa sa mga kaibigan mo ang puwedeng makatanggap ng message. Kailangan nila ng mas bagong Portal.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Nasa PC mo ang mga message mo. Itinatabi lang ng Portal ang isang message hanggang matanggap ito ng kaibigan mo, %Ln araw ang pinakamatagal.</numerusform>
+            <numerusform>Nasa PC mo ang mga message mo. Itinatabi lang ng Portal ang isang message hanggang matanggap ito ng kaibigan mo, %Ln araw ang pinakamatagal.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mga message ninyo ni %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mga message</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ChatReport</name>
+    <message>
+        <source>Report messages</source>
+        <translation>I-report ang mga message</translation>
+    </message>
+    <message>
+        <source>Portal staff see the messages you pick, and nothing else you wrote. %1 isn&apos;t told.</source>
+        <translation>Ang mga message na pinili mo lang ang makikita ng staff ng Portal, wala nang iba sa mga isinulat ninyo. Hindi ito ipapaalam kay %1.</translation>
+    </message>
+    <message>
+        <source>Pick the messages it is about.</source>
+        <translation>Piliin ang mga message na gusto mong i-report.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Ikaw: %1</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Nakakasakit o puno ng poot</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Sekswal ito</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Naglalabas ito ng pribadong impormasyon</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>Nagpapanggap itong ibang tao</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Iba pa</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Kanselahin</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>I-report</translation>
+    </message>
+</context>
+<context>
+    <name>ChatTalk</name>
+    <message>
+        <source>The message could not be kept</source>
+        <translation>Hindi na-save ang message</translation>
+    </message>
+    <message>
+        <source>Your drive may be full. What you wrote is still in the field.</source>
+        <translation>Baka puno na ang drive mo. Nasa field pa rin ang isinulat mo.</translation>
+    </message>
+    <message>
+        <source>All messages</source>
+        <translation>Lahat ng message</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Tingnan ang profile</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Naglalaro ng %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>Nasa laro</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Naka-idle</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Higit pa</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Isara</translation>
+    </message>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mga message ninyo ni %1</translation>
+    </message>
+    <message>
+        <source>This is the start of your messages with %1.</source>
+        <translation>Dito nagsisimula ang mga message ninyo ni %1.</translation>
+    </message>
+    <message>
+        <source>Never send a password or a sign-in code to anyone, friends included.</source>
+        <translation>Huwag magpadala ng password o sign-in code kahit kanino, kahit sa mga kaibigan.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>Mga bagong message</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>Offline ka. Ipapadala ang mga message kapag nakabalik ka na.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>In-off mo ang mga message.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>In-off ng staff ng Portal ang pag-post ng account na ito.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</source>
+        <translation>
+            <numerusform>Wala sa Portal si %1 ngayon. Maghihintay ang message nang hanggang %Ln araw at matatanggap niya pagbalik niya.</numerusform>
+            <numerusform>Wala sa Portal si %1 ngayon. Maghihintay ang message nang hanggang %Ln araw at matatanggap niya pagbalik niya.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>I-on</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <translation>Message kay %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln characters left</source>
+        <translation>
+            <numerusform>%Ln character na lang</numerusform>
+            <numerusform>%Ln character na lang</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Ipadala</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>I-unmute</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>I-mute</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>I-report…</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>I-block…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>I-delete ang usapan…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopyahin</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>I-delete</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>Buksan ang link na ito?</translation>
+    </message>
+    <message>
+        <source>It leads to %1, which isn&apos;t part of Portal.</source>
+        <translation>Papunta ito sa %1, na hindi bahagi ng Portal.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Kanselahin</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buksan</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>Ipadala ito?</translation>
+    </message>
+    <message>
+        <source>It looks like a sign-in code or a key. Whoever has it could get into your account. Nobody from Portal ever asks for one.</source>
+        <translation>Mukha itong sign-in code o key. Puwedeng makapasok sa account mo ang sinumang may hawak nito. Walang taga-Portal na hihingi nito kahit kailan.</translation>
+    </message>
+    <message>
+        <source>Send anyway</source>
+        <translation>Ipadala pa rin</translation>
+    </message>
+    <message>
+        <source>Delete this conversation?</source>
+        <translation>I-delete ang usapang ito?</translation>
+    </message>
+    <message>
+        <source>It goes from this PC. %1 keeps their copy.</source>
+        <translation>Mawawala ito sa PC na ito. Nasa kay %1 pa rin ang kopya niya.</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>I-block si %1?</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list, and you can&apos;t write to each other any more. They aren&apos;t told.</source>
+        <translation>Mawawala siya sa listahan ng mga kaibigan mo, at hindi na kayo makakapag-message sa isa’t isa. Hindi siya sasabihan.</translation>
+    </message>
+    <message>
+        <source>Report first</source>
+        <translation>I-report muna</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>I-block</translation>
+    </message>
+</context>
+<context>
     <name>CheckJava</name>
     <message>
         <source>Java path is not valid.</source>
@@ -2243,6 +2602,14 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <message>
         <source>By their Modrinth name</source>
         <translation>Gamit ang Modrinth username</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mga message</translation>
+    </message>
+    <message>
+        <source>Write to your friends</source>
+        <translation>Mag-message sa mga kaibigan mo</translation>
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
@@ -2651,6 +3018,10 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <message>
         <source>Online</source>
         <translation>Online</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Mag-message</translation>
     </message>
     <message>
         <source>Pasted</source>
@@ -12004,6 +12375,10 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Profile</translation>
     </message>
     <message>
+        <source>Message</source>
+        <translation>Mag-message</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>Higit pa</translation>
     </message>
@@ -13133,6 +13508,10 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>Wala pa sa Portal. Madadagdag sila sa mga kaibigan mo kapag nag-sign in sila sa Portal.</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Mag-message</translation>
     </message>
     <message>
         <source>More</source>
@@ -31972,6 +32351,131 @@ Ituloy?</translation>
     </message>
 </context>
 <context>
+    <name>Portal::ChatBackend</name>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Minecraft player</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t take messages.</source>
+        <translation>Hindi tumatanggap ng message si %1.</translation>
+    </message>
+    <message>
+        <source>%1 needs a newer Portal for messages.</source>
+        <translation>Kailangan ni %1 ng mas bagong Portal para sa mga message.</translation>
+    </message>
+    <message>
+        <source>You can write to each other once you have both added each other in the launcher.</source>
+        <translation>Puwede na kayong mag-message kapag parehong nakapag-add na kayo sa isa’t isa sa launcher.</translation>
+    </message>
+    <message>
+        <source>You can only write to friends.</source>
+        <translation>Mga kaibigan mo lang ang puwede mong i-message.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>In-off mo ang mga message.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>In-off ng staff ng Portal ang pag-post ng account na ito.</translation>
+    </message>
+    <message>
+        <source>That message is too long.</source>
+        <translation>Masyadong mahaba ang message na iyon.</translation>
+    </message>
+    <message>
+        <source>A lot of messages wait for them already. Write again once they have been on Portal.</source>
+        <translation>Marami nang message na naghihintay sa kanya. Sumulat ulit kapag nakapag-Portal na siya.</translation>
+    </message>
+    <message>
+        <source>You wrote a lot today. Write again tomorrow.</source>
+        <translation>Marami ka nang naisulat ngayong araw. Ituloy mo bukas.</translation>
+    </message>
+    <message>
+        <source>Messages are switched off right now.</source>
+        <translation>Naka-off ang mga message sa ngayon.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln bagong message</numerusform>
+            <numerusform>%Ln bagong message</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Mag-reply</translation>
+    </message>
+    <message>
+        <source>%1 friends wrote to you</source>
+        <translation>%1 kaibigan ang nag-message sa iyo</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Hindi iyon gumana</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation>Hindi makakonekta sa Portal. Subukan ulit maya-maya.</translation>
+    </message>
+    <message>
+        <source>%1 is muted</source>
+        <translation>Naka-mute na si %1</translation>
+    </message>
+    <message>
+        <source>No notices when %1 writes.</source>
+        <translation>Wala nang notification kapag nag-message si %1.</translation>
+    </message>
+    <message>
+        <source>%1 is not muted any more</source>
+        <translation>Hindi na naka-mute si %1</translation>
+    </message>
+    <message>
+        <source>You get notices again when %1 writes.</source>
+        <translation>May notification na ulit kapag nag-message si %1.</translation>
+    </message>
+    <message>
+        <source>All messages on this PC are deleted</source>
+        <translation>Na-delete na ang lahat ng message sa PC na ito</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies.</source>
+        <translation>Nasa mga kaibigan mo pa rin ang mga kopya nila.</translation>
+    </message>
+    <message>
+        <source>Reported</source>
+        <translation>Na-report na</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. %1 isn&apos;t told.</source>
+        <translation>Titingnan ito ng Portal team. Hindi sasabihan si %1.</translation>
+    </message>
+    <message>
+        <source>Not reported</source>
+        <translation>Hindi na-report</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this. Nothing was sent.</source>
+        <translation>Hindi makumpirma ng Portal na siya ang sumulat nito. Walang ipinadala.</translation>
+    </message>
+    <message>
+        <source>You reported a lot today. Try again tomorrow.</source>
+        <translation>Marami ka nang na-report ngayong araw. Subukan ulit bukas.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ChatLines</name>
+    <message>
+        <source>Today</source>
+        <translation>Ngayong araw</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Kahapon</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
@@ -39326,6 +39830,18 @@ Ituloy?</translation>
         <translation>%1 player na tinanggihan mo</translation>
     </message>
     <message>
+        <source>Messages</source>
+        <translation>Mga message</translation>
+    </message>
+    <message>
+        <source>1 message waiting for your PC</source>
+        <translation>1 message na naghihintay sa PC mo</translation>
+    </message>
+    <message>
+        <source>%1 messages waiting for your PC</source>
+        <translation>%1 message na naghihintay sa PC mo</translation>
+    </message>
+    <message>
         <source>Where you are signed in</source>
         <translation>Kung saan ka naka-sign in</translation>
     </message>
@@ -41920,6 +42436,10 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Balewala
     <message>
         <source>Follow</source>
         <translation>I-follow</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Mag-message</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -51027,6 +51547,49 @@ Sigurado ka ba?</numerusform>
         <translation>Offline</translation>
     </message>
     <message>
+        <source>Messages from friends</source>
+        <translation>Mga message ng mga kaibigan</translation>
+    </message>
+    <message>
+        <source>turn off chat; stop messages; direct messages; who can message me</source>
+        <translation>i-off ang chat; itigil ang mga message; direct message; sino ang puwedeng mag-message sa akin</translation>
+    </message>
+    <message numerus="yes">
+        <source>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Puwede kang i-message ng mga kaibigan mo, dito at sa website. Nasa PC na ito ang mga message mo. Itinatabi lang ng Portal ang isang message hanggang matanggap ito ng kaibigan mo, %Ln araw ang pinakamatagal.</numerusform>
+            <numerusform>Puwede kang i-message ng mga kaibigan mo, dito at sa website. Nasa PC na ito ang mga message mo. Itinatabi lang ng Portal ang isang message hanggang matanggap ito ng kaibigan mo, %Ln araw ang pinakamatagal.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show my messages on the website</source>
+        <translation>Ipakita ang mga message ko sa website</translation>
+    </message>
+    <message>
+        <source>While Portal is open on this PC, your account page on portallauncher.com can show them to you. Nobody else sees that page.</source>
+        <translation>Habang bukas ang Portal sa PC na ito, puwedeng ipakita sa iyo ang mga ito ng account page mo sa portallauncher.com. Walang ibang nakakakita ng page na iyon.</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC</source>
+        <translation>I-delete ang lahat ng message sa PC na ito</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies, and so do your other PCs.</source>
+        <translation>Mananatili ang mga kopya ng mga kaibigan mo, pati ang nasa iba mo pang PC.</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation>I-delete…</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC?</source>
+        <translation>I-delete ang lahat ng message sa PC na ito?</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone. Your friends keep their copies, and so do your other PCs.</source>
+        <translation>Hindi na ito maibabalik. Mananatili ang mga kopya ng mga kaibigan mo, pati ang nasa iba mo pang PC.</translation>
+    </message>
+    <message>
         <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
         <translation>May listahan ng kaibigan ang Minecraft 26.2 at mas bago. Magpapadala ito ng isang Portal friend request sa bawat isang nandoon, mula sa account na gamit mo ngayon. Walang mababago sa Minecraft, at ngayon lang babasahin ng Portal ang listahan.</translation>
     </message>
@@ -60128,6 +60691,10 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>You can still play what&apos;s installed. Opens the connection check.</source>
         <translation>Puwede mo pa ring laruin ang mga naka-install na. Bubuksan ang pag-check ng koneksyon.</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mga message</translation>
     </message>
     <message>
         <source>Activity</source>

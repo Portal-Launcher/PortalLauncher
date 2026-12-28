@@ -1996,6 +1996,369 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>ChatBubble</name>
+    <message>
+        <source>Sending</source>
+        <translation>Отправляется</translation>
+    </message>
+    <message>
+        <source>Goes out when you&apos;re back online</source>
+        <translation>Уйдёт, когда вы снова будете в сети</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Отправлено</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>Доставлено</translation>
+    </message>
+    <message>
+        <source>It may not have reached them.</source>
+        <translation>Возможно, сообщение не дошло.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Вы: %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Не отправлено.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>Новые сообщения</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Повторить</translation>
+    </message>
+</context>
+<context>
+    <name>ChatList</name>
+    <message>
+        <source>Other friends</source>
+        <translation>Другие друзья</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Сообщения</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>Вы не в сети. Сообщения уйдут, когда связь вернётся.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Вы выключили сообщения.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Команда Portal запретила этому аккаунту писать.</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>Включить</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln новое сообщение</numerusform>
+            <numerusform>%Ln новых сообщения</numerusform>
+            <numerusform>%Ln новых сообщений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>Черновик: %1</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Не отправлено.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Вы: %1</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Пока нет сообщений</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Добавьте друга, и вы сможете писать друг другу здесь.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Пока никто из ваших друзей не может получать сообщения. Им нужен Portal поновее.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Ваши сообщения хранятся на вашем ПК. Portal держит сообщение, только пока его не получит ваш друг, и не дольше %Ln дня.</numerusform>
+            <numerusform>Ваши сообщения хранятся на вашем ПК. Portal держит сообщение, только пока его не получит ваш друг, и не дольше %Ln дней.</numerusform>
+            <numerusform>Ваши сообщения хранятся на вашем ПК. Portal держит сообщение, только пока его не получит ваш друг, и не дольше %Ln дней.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Переписка: %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Сообщения</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ChatReport</name>
+    <message>
+        <source>Report messages</source>
+        <translation>Пожаловаться на сообщения</translation>
+    </message>
+    <message>
+        <source>Portal staff see the messages you pick, and nothing else you wrote. %1 isn&apos;t told.</source>
+        <translation>Команда Portal увидит отмеченные сообщения и больше ничего из вашей переписки. %1 об этом не узнает.</translation>
+    </message>
+    <message>
+        <source>Pick the messages it is about.</source>
+        <translation>Отметьте сообщения, на которые жалуетесь.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Вы: %1</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Оскорбления или ненависть</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Сексуальное содержание</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Выдаёт личные сведения</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>Выдаёт себя за другого</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Другое</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>Пожаловаться</translation>
+    </message>
+</context>
+<context>
+    <name>ChatTalk</name>
+    <message>
+        <source>The message could not be kept</source>
+        <translation>Не удалось сохранить сообщение</translation>
+    </message>
+    <message>
+        <source>Your drive may be full. What you wrote is still in the field.</source>
+        <translation>Возможно, на диске нет места. Написанное осталось в поле.</translation>
+    </message>
+    <message>
+        <source>All messages</source>
+        <translation>Все сообщения</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Открыть профиль</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Играет в %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>В игре</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Не в сети</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Нет на месте</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>В сети</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Переписка: %1</translation>
+    </message>
+    <message>
+        <source>This is the start of your messages with %1.</source>
+        <translation>Здесь начинается ваша переписка. Друг: %1.</translation>
+    </message>
+    <message>
+        <source>Never send a password or a sign-in code to anyone, friends included.</source>
+        <translation>Никому не отправляйте пароли и коды для входа, даже друзьям.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>Новые сообщения</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>Вы не в сети. Сообщения уйдут, когда связь вернётся.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Вы выключили сообщения.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Команда Portal запретила этому аккаунту писать.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</source>
+        <translation>
+            <numerusform>%1 сейчас не в Portal. Сообщение подождёт до %Ln дня и придёт, когда друг вернётся.</numerusform>
+            <numerusform>%1 сейчас не в Portal. Сообщение подождёт до %Ln дней и придёт, когда друг вернётся.</numerusform>
+            <numerusform>%1 сейчас не в Portal. Сообщение подождёт до %Ln дней и придёт, когда друг вернётся.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <translation>Сообщение для %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln characters left</source>
+        <translation>
+            <numerusform>Остался %Ln символ</numerusform>
+            <numerusform>Осталось %Ln символа</numerusform>
+            <numerusform>Осталось %Ln символов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Отправить</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Включить уведомления</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Без уведомлений</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>Пожаловаться…</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>Заблокировать…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>Удалить переписку…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>Открыть эту ссылку?</translation>
+    </message>
+    <message>
+        <source>It leads to %1, which isn&apos;t part of Portal.</source>
+        <translation>Она ведёт на %1. Этот сайт не относится к Portal.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>Отправить это?</translation>
+    </message>
+    <message>
+        <source>It looks like a sign-in code or a key. Whoever has it could get into your account. Nobody from Portal ever asks for one.</source>
+        <translation>Похоже на код для входа или ключ. Тот, у кого он окажется, сможет попасть в ваш аккаунт. В Portal его никогда не спрашивают.</translation>
+    </message>
+    <message>
+        <source>Send anyway</source>
+        <translation>Всё равно отправить</translation>
+    </message>
+    <message>
+        <source>Delete this conversation?</source>
+        <translation>Удалить эту переписку?</translation>
+    </message>
+    <message>
+        <source>It goes from this PC. %1 keeps their copy.</source>
+        <translation>Она исчезнет с этого ПК. У %1 останется своя копия.</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>Заблокировать %1?</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list, and you can&apos;t write to each other any more. They aren&apos;t told.</source>
+        <translation>Игрок исчезнет из вашего списка друзей, и вы больше не сможете писать друг другу. Никакого уведомления не придёт.</translation>
+    </message>
+    <message>
+        <source>Report first</source>
+        <translation>Сначала пожаловаться</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Заблокировать</translation>
+    </message>
+</context>
+<context>
     <name>CheckJava</name>
     <message>
         <source>Java path is not valid.</source>
@@ -2243,6 +2606,14 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>By their Modrinth name</source>
         <translation>По имени на Modrinth</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Сообщения</translation>
+    </message>
+    <message>
+        <source>Write to your friends</source>
+        <translation>Напишите друзьям</translation>
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
@@ -2651,6 +3022,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Online</source>
         <translation>В сети</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Написать</translation>
     </message>
     <message>
         <source>Pasted</source>
@@ -12057,6 +12432,10 @@ Are you sure you want to do this?</source>
         <translation>Профиль</translation>
     </message>
     <message>
+        <source>Message</source>
+        <translation>Написать</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>Ещё</translation>
     </message>
@@ -13187,6 +13566,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>Ещё не в Portal. Появится у вас в друзьях после входа в Portal.</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Написать</translation>
     </message>
     <message>
         <source>More</source>
@@ -32187,6 +32570,132 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>Portal::ChatBackend</name>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Игрок Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t take messages.</source>
+        <translation>%1 не принимает сообщения.</translation>
+    </message>
+    <message>
+        <source>%1 needs a newer Portal for messages.</source>
+        <translation>Чтобы получать сообщения, игроку %1 нужна более новая версия Portal.</translation>
+    </message>
+    <message>
+        <source>You can write to each other once you have both added each other in the launcher.</source>
+        <translation>Вы сможете переписываться, когда оба добавите друг друга в лаунчере.</translation>
+    </message>
+    <message>
+        <source>You can only write to friends.</source>
+        <translation>Писать можно только друзьям.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Вы выключили сообщения.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Команда Portal запретила этому аккаунту писать.</translation>
+    </message>
+    <message>
+        <source>That message is too long.</source>
+        <translation>Это сообщение слишком длинное.</translation>
+    </message>
+    <message>
+        <source>A lot of messages wait for them already. Write again once they have been on Portal.</source>
+        <translation>Этого игрока уже ждёт много сообщений. Напишите снова, когда он побывает в Portal.</translation>
+    </message>
+    <message>
+        <source>You wrote a lot today. Write again tomorrow.</source>
+        <translation>Сегодня вы много написали. Продолжите завтра.</translation>
+    </message>
+    <message>
+        <source>Messages are switched off right now.</source>
+        <translation>Сообщения сейчас выключены.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln новое сообщение</numerusform>
+            <numerusform>%Ln новых сообщения</numerusform>
+            <numerusform>%Ln новых сообщений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Ответить</translation>
+    </message>
+    <message>
+        <source>%1 friends wrote to you</source>
+        <translation>Вам написали друзья: %1</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Не получилось</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation>Не удалось связаться с Portal. Повторите чуть позже.</translation>
+    </message>
+    <message>
+        <source>%1 is muted</source>
+        <translation>Без уведомлений: %1</translation>
+    </message>
+    <message>
+        <source>No notices when %1 writes.</source>
+        <translation>Когда напишет %1, уведомления не будет.</translation>
+    </message>
+    <message>
+        <source>%1 is not muted any more</source>
+        <translation>Уведомления снова включены: %1</translation>
+    </message>
+    <message>
+        <source>You get notices again when %1 writes.</source>
+        <translation>Когда напишет %1, вы снова получите уведомление.</translation>
+    </message>
+    <message>
+        <source>All messages on this PC are deleted</source>
+        <translation>Все сообщения на этом ПК удалены</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies.</source>
+        <translation>У ваших друзей останутся их копии.</translation>
+    </message>
+    <message>
+        <source>Reported</source>
+        <translation>Жалоба отправлена</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. %1 isn&apos;t told.</source>
+        <translation>Команда Portal проверит. %1 об этом не узнает.</translation>
+    </message>
+    <message>
+        <source>Not reported</source>
+        <translation>Жалоба не отправлена</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this. Nothing was sent.</source>
+        <translation>Portal не смог подтвердить, что это написал этот игрок. Ничего не отправлено.</translation>
+    </message>
+    <message>
+        <source>You reported a lot today. Try again tomorrow.</source>
+        <translation>Сегодня вы отправили много жалоб. Попробуйте завтра.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ChatLines</name>
+    <message>
+        <source>Today</source>
+        <translation>Сегодня</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Вчера</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
@@ -39603,6 +40112,18 @@ Are you sure?</source>
         <translation>игроки, которым вы отказали: %1</translation>
     </message>
     <message>
+        <source>Messages</source>
+        <translation>Сообщения</translation>
+    </message>
+    <message>
+        <source>1 message waiting for your PC</source>
+        <translation>1 сообщение ждёт ваш ПК</translation>
+    </message>
+    <message>
+        <source>%1 messages waiting for your PC</source>
+        <translation>%1 сообщений ждут ваш ПК</translation>
+    </message>
+    <message>
         <source>Where you are signed in</source>
         <translation>Где выполнен вход</translation>
     </message>
@@ -42200,6 +42721,10 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <message>
         <source>Follow</source>
         <translation>Подписаться</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Написать</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -51337,6 +51862,50 @@ Are you sure?</source>
     <message>
         <source>Offline</source>
         <translation>Не в сети</translation>
+    </message>
+    <message>
+        <source>Messages from friends</source>
+        <translation>Сообщения от друзей</translation>
+    </message>
+    <message>
+        <source>turn off chat; stop messages; direct messages; who can message me</source>
+        <translation>отключить чат; выключить сообщения; личные сообщения; кто может мне писать</translation>
+    </message>
+    <message numerus="yes">
+        <source>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Друзья могут писать вам здесь и на сайте. Ваши сообщения хранятся на этом ПК. Portal держит сообщение, только пока его не получит ваш друг, и не дольше %Ln дня.</numerusform>
+            <numerusform>Друзья могут писать вам здесь и на сайте. Ваши сообщения хранятся на этом ПК. Portal держит сообщение, только пока его не получит ваш друг, и не дольше %Ln дней.</numerusform>
+            <numerusform>Друзья могут писать вам здесь и на сайте. Ваши сообщения хранятся на этом ПК. Portal держит сообщение, только пока его не получит ваш друг, и не дольше %Ln дней.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show my messages on the website</source>
+        <translation>Показывать мои сообщения на сайте</translation>
+    </message>
+    <message>
+        <source>While Portal is open on this PC, your account page on portallauncher.com can show them to you. Nobody else sees that page.</source>
+        <translation>Пока Portal открыт на этом ПК, страница вашего аккаунта на portallauncher.com может показывать их вам. Больше никто эту страницу не видит.</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC</source>
+        <translation>Удалить все сообщения на этом ПК</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies, and so do your other PCs.</source>
+        <translation>Копии останутся у ваших друзей и на других ваших ПК.</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation>Удалить…</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC?</source>
+        <translation>Удалить все сообщения на этом ПК?</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone. Your friends keep their copies, and so do your other PCs.</source>
+        <translation>Это нельзя отменить. Копии останутся у ваших друзей и на других ваших ПК.</translation>
     </message>
     <message>
         <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
@@ -60540,6 +61109,10 @@ Are you sure?</source>
     <message>
         <source>You can still play what&apos;s installed. Opens the connection check.</source>
         <translation>В установленное можно играть и так. Открывает проверку подключения.</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Сообщения</translation>
     </message>
     <message>
         <source>Activity</source>
