@@ -999,7 +999,7 @@ Tingnan ang log ng launcher updater sa:
 %7
 para sa mga detalye ng huling pag-update.
 
-Para i-delete ang lock na ito at magpatuloy, piliin ang “Ignore” sa ibaba.</translation>
+Para i-delete ang lock na ito at magpatuloy, piliin ang “Balewalain” sa ibaba.</translation>
     </message>
     <message>
         <source>Update In Progress</source>
@@ -25993,7 +25993,7 @@ Sigurado ka ba?</translation>
 If you choose No, friends keep the last pushed version, but nobody will be able to push updates to it anymore.</source>
         <translation>Naka-share ang “%1” sa mga kaibigan. Itigil din ba ang pag-share nito?
 
-Kung “No” ang pipiliin mo, mananatili sa mga kaibigan ang huling na-publish na bersyon, pero wala nang makakapag-publish ng update dito.</translation>
+Kung “Hindi” ang pipiliin mo, mananatili sa mga kaibigan ang huling na-publish na bersyon, pero wala nang makakapag-publish ng update dito.</translation>
     </message>
     <message>
         <source>Could not stop sharing</source>
@@ -40958,7 +40958,7 @@ Tingnan ang log ng Prism Launcher updater sa:
 %7
 para sa mga detalye ng huling update.
 
-Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Ignore” sa ibaba.</translation>
+Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Balewalain” sa ibaba.</translation>
     </message>
     <message>
         <source>Update Aborted</source>
@@ -44674,7 +44674,7 @@ Proceed with truncation?</source>
         <translation>May %1 linya ang log, lampas sa limit ng mclo.gs na %2.
 Puwedeng itira ng launcher ang unang %3 at huling %4 na linya, at putulin ang gitna.
 
-Kapag “No” ang pinili mo, ang unang %2 linya lang ang ise-save ng mclo.gs, at baka maputol ang mahalagang impormasyon gaya ng mga crash sa dulo.
+Kapag “Hindi” ang pinili mo, ang unang %2 linya lang ang ise-save ng mclo.gs, at baka maputol ang mahalagang impormasyon gaya ng mga crash sa dulo.
 
 Ituloy ang pagputol?</translation>
     </message>

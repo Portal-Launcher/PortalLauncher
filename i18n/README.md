@@ -27,6 +27,7 @@ i18n/
   launcher/<code>.ts      the launcher's words, one Qt Linguist file per built-in language
   launcher/en_US.ts       English plural forms only ("1 instance", "2 instances")
   launcher/status.json    how much of each language is done (written by the tool; Portal offers a language from 90%)
+  qt/qtbase_<code>.ts     Qt's own words (the buttons of a message box, Copy and Paste) for a language Qt itself does not speak
   glossary/<code>.json    the words and style each language uses, for every translator, human or not
 installer/ui/words/<bcp47>.js   the installer's words per language; pick.js chooses one
 tools/i18n/portal_i18n.py       extract, seed, status, check, export, import, add
@@ -66,6 +67,9 @@ The website keeps its own translations in the portal-web repository (`i18n/<code
 6. **Build it in.** Set `"launcher": "bundled"` in `languages.json`. The build reads that list: it compiles the
    language's `.qm`, adds Qt's own translations for it, and embeds both. Auto-detection then picks it with no
    further change. A language is built in only when it is complete, and only a built-in one can be picked in Settings.
+   Qt has no words of its own for some languages (Malay, Filipino): put the ones players meet into
+   `qt/qtbase_<code>.ts`, as `qt/qtbase_ms.ts` does. Give the language's dates to `launcher/qml/Portal/Dates.js` and
+   `launcher/ui/shell/DateText.h` when "3 Dec 2026" is not how it writes them.
 7. **Installer.** Add `installer/ui/words/<bcp47>.js` (copy `de.js`; every key of `words.js`, the glossary's
    words and the launcher's own names for buttons and pages), add its `<script>` line to `installer/ui/index.html`,
    and set `"installer": true`.
@@ -80,5 +84,5 @@ the website already sets `dir`, but nothing has been checked from right to left 
 
 - The command line's `--help` text, and the few native Windows messages shown before Qt starts.
 - The full NSIS installer's component page (the WebView installer is translated).
-- Release notes, which come from GitHub, and the website's account, sign-in and statistics pages, which are
-  not open yet.
+- Release notes, which come from GitHub, and four pages of the website whose scripts write whole English
+  sentences: your year, invites, status and the guide that reads a crash log.
