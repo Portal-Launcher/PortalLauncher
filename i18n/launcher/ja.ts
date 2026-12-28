@@ -24755,6 +24755,13 @@ Reason:
     </message>
 </context>
 <context>
+    <name>MMCZip</name>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>展開中：%1</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24798,10 +24805,6 @@ Reason:
     <message>
         <source>Extracting files...</source>
         <translation>ファイルを展開しています...</translation>
-    </message>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>展開中：%1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -36026,22 +36029,6 @@ Are you sure?</source>
         <translation>プレイするには、どちらかをオフにしてください。</translation>
     </message>
     <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>このままではゲームが起動しません。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>%Ln件の問題により、ゲームが起動しません</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>そのうち%Ln件はPortalで直せます。</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>%1 is missing, for %2</source>
         <translation>%2に必要な%1がありません</translation>
     </message>
@@ -36089,14 +36076,6 @@ Are you sure?</source>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>合うバージョンが見つかりませんでした。オフにすれば、なしでプレイできます。</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>Modのページによると、%1が必要です。</translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>直せるものを直す</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -61193,11 +61172,38 @@ Are you sure?</source>
     </message>
     <message>
         <source>Step through</source>
-        <translation>一歩、向こうへ</translation>
+        <translation>ポータルの向こうへ</translation>
     </message>
     <message>
         <source>Language: %1</source>
         <translation>言語：%1</translation>
+    </message>
+</context>
+<context>
+    <name>Words</name>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>このままではゲームが起動しません。</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>Modのページでは%1が必要とされています。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>ゲームが起動しない問題が%Ln件あります</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>このうち%Ln件はPortalで修正できます。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Portalで直せるものを修正</translation>
     </message>
 </context>
 <context>

@@ -21,7 +21,7 @@
 
   // welcome
   welcomeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
-  welcomeTitle: "一歩、\n向こうへ。",
+  welcomeTitle: "ポータルの\n向こうへ。",
   welcomeLead: "Portalは、Minecraft: Java Edition用の無料ランチャーです。自動で最新の状態に保たれます。",
   welcomeMeta: (size) => (size ? `${size} · ユーザーフォルダーにインストール · 管理者権限は不要` : "ユーザーフォルダーにインストール · 管理者権限は不要"),
   install: "Portalをインストール",

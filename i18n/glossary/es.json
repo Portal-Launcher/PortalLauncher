@@ -1,8 +1,8 @@
 {
   "_language": "es",
   "_style": [
-    "Tutea al jugador (tú), como hace Minecraft en español. Nunca usted ni vosotros; para el plural usa ustedes o reformula.",
-    "Español neutro e internacional: evita regionalismos de España o de América (ordenador/computadora → «PC»; coger, vale, chévere, etc.).",
+    "Tutea al jugador (tú), como hacen Discord y Steam para Latinoamérica. Nunca vos, usted ni vosotros; para el plural usa ustedes o reformula.",
+    "Español latinoamericano neutro, que suena natural en Argentina y se entiende en España: «la PC», «agregar», «control», «presiona» y pretérito simple («se cerró», no «se ha cerrado»). Nada de regionalismos de un solo país (vos, coger, vale, chévere, ordenador, computadora).",
     "Mayúscula solo al inicio y en nombres propios: «Copiar a otra instancia», no «Copiar A Otra Instancia».",
     "Usa los signos de apertura ¿ y ¡, aunque el inglés no tenga exclamaciones; Portal casi nunca las usa.",
     "Sin «por favor», sin «con éxito/exitosamente». Frases cortas y cálidas que hablan directamente al jugador.",
@@ -127,8 +127,8 @@
   "command palette": "paleta de comandos",
   "theme": "tema",
   "accent color": "color de énfasis",
-  "controller": "mando",
-  "gamepad": "mando",
+  "controller": "control",
+  "gamepad": "control",
   "group": "grupo",
   "search": "buscar",
   "filter": "filtrar",
@@ -163,7 +163,9 @@
     "cheats": "es_ES dice «trucos» y es_MX «comandos»; usamos «trucos», que se entiende en ambos.",
     "backup": "Evita «respaldo» (solo América) para que valga en todas partes.",
     "settings": "Página de ajustes del launcher. Las opciones de Minecraft (options.txt) son «opciones del juego».",
-    "controller": "«mando» en España, «control» en América; usamos «mando», el término de los juegos en español neutro."
+    "controller": "«control», como dicen Xbox y PlayStation en Latinoamérica; no «mando» (España) ni «joystick». Los controles del teclado son «teclas».",
+    "add": "«agregar», como el Minecraft de Argentina y México; no «añadir».",
+    "pc": "Femenino: la PC, esta PC, tu PC."
   },
   "_site_words": {
     "Start here": "Primeros pasos",

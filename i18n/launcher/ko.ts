@@ -136,7 +136,7 @@
     </message>
     <message>
         <source>No loader version set for modpack!</source>
-        <translation>모드 팩의 로더 버전이 정해지지 않았어요</translation>
+        <translation>모드팩의 로더 버전이 정해지지 않았어요</translation>
     </message>
     <message>
         <source>Unknown or unsupported download type: %1</source>
@@ -204,7 +204,7 @@
     </message>
     <message>
         <source>Installing modpack</source>
-        <translation>모드 팩 설치 중</translation>
+        <translation>모드팩 설치 중</translation>
     </message>
     <message>
         <source>Failed to create libraries component</source>
@@ -1297,7 +1297,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>AtlPage</name>
     <message>
         <source>Warning: This is still a work in progress. If you run into issues with the imported modpack, it may be a bug.</source>
-        <translation>경고: 아직 개발 중인 기능이에요. 가져온 모드 팩에 문제가 생기면 버그일 수 있어요.</translation>
+        <translation>경고: 아직 개발 중인 기능이에요. 가져온 모드팩에 문제가 생기면 버그일 수 있어요.</translation>
     </message>
     <message>
         <source>Search and filter...</source>
@@ -2163,7 +2163,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Browse modpacks</source>
-        <translation>모드 팩 둘러보기</translation>
+        <translation>모드팩 둘러보기</translation>
     </message>
     <message>
         <source>Modrinth and CurseForge</source>
@@ -2599,7 +2599,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>No longer listed, in Favorites</source>
@@ -2675,7 +2675,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Find modpacks called &quot;%1&quot;</source>
-        <translation>&quot;%1&quot; 모드 팩 찾기</translation>
+        <translation>&quot;%1&quot; 모드팩 찾기</translation>
     </message>
     <message>
         <source>Search or run a command</source>
@@ -4399,7 +4399,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance</source>
-        <translation>모드 팩은 별도 인스턴스로 설치돼요</translation>
+        <translation>모드팩은 별도 인스턴스로 설치돼요</translation>
     </message>
     <message>
         <source>No %1 version</source>
@@ -4835,7 +4835,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>No longer listed</source>
@@ -5230,7 +5230,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Search modpacks</source>
-        <translation>모드 팩 검색</translation>
+        <translation>모드팩 검색</translation>
     </message>
     <message>
         <source>Search resource packs</source>
@@ -6387,7 +6387,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Each modpack installs as its own instance.</source>
-        <translation>모드 팩은 각각 별도의 인스턴스로 설치돼요.</translation>
+        <translation>모드팩은 각각 별도의 인스턴스로 설치돼요.</translation>
     </message>
     <message>
         <source>Sort by</source>
@@ -6795,7 +6795,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farming modpacks</source>
-        <translation>농사 모드 팩</translation>
+        <translation>농사 모드팩</translation>
     </message>
     <message>
         <source>Grow crops, cook and keep animals at your own speed.</source>
@@ -6823,7 +6823,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure modpacks</source>
-        <translation>모험 모드 팩</translation>
+        <translation>모험 모드팩</translation>
     </message>
     <message>
         <source>Big worlds with quests, bosses and gear to earn.</source>
@@ -6863,7 +6863,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Create modpacks</source>
-        <translation>Create 모드 팩</translation>
+        <translation>Create 모드팩</translation>
     </message>
     <message>
         <source>Machines, trains and factories built with the Create mod.</source>
@@ -6895,7 +6895,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Horror modpacks</source>
-        <translation>공포 모드 팩</translation>
+        <translation>공포 모드팩</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6963,7 +6963,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Hard survival modpacks</source>
-        <translation>어려운 서바이벌 모드 팩</translation>
+        <translation>어려운 서바이벌 모드팩</translation>
     </message>
     <message>
         <source>For players who find normal survival too easy.</source>
@@ -6999,7 +6999,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Cobblemon modpacks</source>
-        <translation>Cobblemon 모드 팩</translation>
+        <translation>Cobblemon 모드팩</translation>
     </message>
     <message>
         <source>Catch, train and battle Pokémon in Minecraft.</source>
@@ -7035,7 +7035,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks for more FPS</source>
-        <translation>FPS를 높이는 모드 팩</translation>
+        <translation>FPS를 높이는 모드팩</translation>
     </message>
     <message>
         <source>Normal Minecraft that runs faster.</source>
@@ -8079,7 +8079,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The shader made for the Fear Nightfall modpack</source>
-        <translation>Fear Nightfall 모드 팩용으로 만든 셰이더</translation>
+        <translation>Fear Nightfall 모드팩용으로 만든 셰이더</translation>
     </message>
     <message>
         <source>A newer shader by the maker of Insanity</source>
@@ -8799,7 +8799,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Tech and magic modpacks</source>
-        <translation>기술과 마법 모드 팩</translation>
+        <translation>기술과 마법 모드팩</translation>
     </message>
     <message>
         <source>Machines and spells, from light packs to very big ones.</source>
@@ -10512,7 +10512,7 @@ Are you sure you want to do this?</source>
     <name>FTBImportAPP::ImportFTBPage</name>
     <message>
         <source>Note: Many recent FTB modpacks are also available from CurseForge! Also, if your FTB instances are not in the default location, select it using the button next to search.</source>
-        <translation>참고: 최근 FTB 모드 팩은 대부분 CurseForge에서도 받을 수 있어요. FTB 인스턴스가 기본 위치에 없다면 검색 옆의 버튼으로 위치를 고르세요.</translation>
+        <translation>참고: 최근 FTB 모드팩은 대부분 CurseForge에서도 받을 수 있어요. FTB 인스턴스가 기본 위치에 없다면 검색 옆의 버튼으로 위치를 고르세요.</translation>
     </message>
     <message>
         <source>Search and filter...</source>
@@ -10623,7 +10623,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Not in any instance</source>
@@ -10802,7 +10802,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance: %1</source>
-        <translation>모드 팩은 별도의 인스턴스로 설치돼요: %1</translation>
+        <translation>모드팩은 별도의 인스턴스로 설치돼요: %1</translation>
     </message>
     <message>
         <source>Will be added, with anything they need</source>
@@ -10911,7 +10911,7 @@ Are you sure you want to do this?</source>
     <message numerus="yes">
         <source>%Ln are modpacks</source>
         <translation>
-            <numerusform>%Ln개는 모드 팩이에요</numerusform>
+            <numerusform>%Ln개는 모드팩이에요</numerusform>
         </translation>
     </message>
 </context>
@@ -11103,7 +11103,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>A popular modpack</source>
-        <translation>인기 모드 팩</translation>
+        <translation>인기 모드팩</translation>
     </message>
     <message>
         <source>The most downloaded right now. Its mods and settings come with it.</source>
@@ -11115,7 +11115,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Couldn&apos;t load modpacks. You can find them in Discover when you&apos;re online.</source>
-        <translation>모드 팩을 불러오지 못했어요. 온라인이 되면 탐색에서 찾을 수 있어요.</translation>
+        <translation>모드팩을 불러오지 못했어요. 온라인이 되면 탐색에서 찾을 수 있어요.</translation>
     </message>
     <message>
         <source>%1, Minecraft %2, %3</source>
@@ -11248,7 +11248,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The specified overrides folder (%1) is missing. Maybe the modpack was already used before?</source>
-        <translation>지정된 덮어쓰기 폴더(%1)가 없어요. 모드 팩을 이미 쓴 적이 있나요?</translation>
+        <translation>지정된 덮어쓰기 폴더(%1)가 없어요. 모드팩을 이미 쓴 적이 있나요?</translation>
     </message>
     <message>
         <source>Unknown mod loader in manifest: %1</source>
@@ -11264,7 +11264,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>No loader version set for modpack!</source>
-        <translation>모드 팩의 로더 버전이 정해지지 않았어요</translation>
+        <translation>모드팩의 로더 버전이 정해지지 않았어요</translation>
     </message>
     <message>
         <source>Failed to get local metadata index for %1</source>
@@ -11280,7 +11280,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The recommended memory of the modpack exceeds 90% of your system RAM—reducing it from %1 MiB to %2 MiB!</source>
-        <translation>모드 팩의 권장 메모리가 시스템 RAM의 90%를 넘어서 %1 MiB에서 %2 MiB로 줄였어요.</translation>
+        <translation>모드팩의 권장 메모리가 시스템 RAM의 90%를 넘어서 %1 MiB에서 %2 MiB로 줄였어요.</translation>
     </message>
     <message>
         <source>Unable to resolve mod IDs:
@@ -11302,7 +11302,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The modpack is trying to download a file outside of the instance folder (%1). This is a security risk and isn&apos;t allowed.</source>
-        <translation>모드 팩이 인스턴스 폴더 밖(%1)에 파일을 다운로드하려고 해요. 보안상 위험해서 허용하지 않아요.</translation>
+        <translation>모드팩이 인스턴스 폴더 밖(%1)에 파일을 다운로드하려고 해요. 보안상 위험해서 허용하지 않아요.</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -11335,7 +11335,7 @@ Are you sure you want to do this?</source>
     <name>FlameManagedPackPage</name>
     <message>
         <source>&lt;h1&gt;Hey there!&lt;/h1&gt;&lt;h4&gt;It seems like your Pack ID is null. This is because of a bug in older versions of the launcher.&lt;br/&gt;Unfortunately, we can&apos;t do the proper API requests without this information.&lt;br/&gt;&lt;br/&gt;So, in order for this feature to work, you will need to re-download the modpack from the built-in downloader.&lt;br/&gt;&lt;br/&gt;Don&apos;t worry though, it will ask you to update this instance instead, so you&apos;ll not lose this instance!&lt;/h4&gt;</source>
-        <translation>&lt;h1&gt;안녕하세요.&lt;/h1&gt;&lt;h4&gt;팩 ID가 비어 있는 것 같아요. 예전 버전 런처의 버그 때문이에요.&lt;br/&gt;아쉽지만 이 정보가 없으면 API 요청을 제대로 보낼 수 없어요.&lt;br/&gt;&lt;br/&gt;이 기능을 쓰려면 내장 다운로더에서 모드 팩을 다시 다운로드해야 해요.&lt;br/&gt;&lt;br/&gt;걱정하지 마세요. 새로 만들지 않고 이 인스턴스를 업데이트할지 물어보니, 인스턴스를 잃지 않아요.&lt;/h4&gt;</translation>
+        <translation>&lt;h1&gt;안녕하세요.&lt;/h1&gt;&lt;h4&gt;팩 ID가 비어 있는 것 같아요. 예전 버전 런처의 버그 때문이에요.&lt;br/&gt;아쉽지만 이 정보가 없으면 API 요청을 제대로 보낼 수 없어요.&lt;br/&gt;&lt;br/&gt;이 기능을 쓰려면 내장 다운로더에서 모드팩을 다시 다운로드해야 해요.&lt;br/&gt;&lt;br/&gt;걱정하지 마세요. 새로 만들지 않고 이 인스턴스를 업데이트할지 물어보니, 인스턴스를 잃지 않아요.&lt;/h4&gt;</translation>
     </message>
     <message>
         <source>%1 (Current)</source>
@@ -11393,7 +11393,7 @@ Are you sure you want to do this?</source>
     <name>FlamePage</name>
     <message>
         <source>Note: CurseForge allows creators to block access to third-party launchers like this one. As such, you may need to manually download some mods to be able to install a modpack.</source>
-        <translation>참고: CurseForge에서는 제작자가 이런 서드파티 런처의 접근을 막을 수 있어요. 그래서 모드 팩을 설치하려면 일부 모드를 직접 다운로드해야 할 수도 있어요.</translation>
+        <translation>참고: CurseForge에서는 제작자가 이런 서드파티 런처의 접근을 막을 수 있어요. 그래서 모드팩을 설치하려면 일부 모드를 직접 다운로드해야 할 수도 있어요.</translation>
     </message>
     <message>
         <source>Filter options</source>
@@ -13302,7 +13302,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpack invites</source>
-        <translation>모드 팩 초대</translation>
+        <translation>모드팩 초대</translation>
     </message>
     <message>
         <source>%1 (double-click to join)</source>
@@ -13492,7 +13492,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Note: Many recent FTB modpacks are also available from CurseForge!</source>
-        <translation>참고: 최근 FTB 모드 팩은 대부분 CurseForge에서도 받을 수 있어요.</translation>
+        <translation>참고: 최근 FTB 모드팩은 대부분 CurseForge에서도 받을 수 있어요.</translation>
     </message>
 </context>
 <context>
@@ -13732,7 +13732,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Testing</source>
@@ -15473,7 +15473,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>HomeWelcome</name>
     <message>
         <source>Browse modpacks</source>
-        <translation>모드 팩 둘러보기</translation>
+        <translation>모드팩 둘러보기</translation>
     </message>
     <message>
         <source>Ready-made packs from Modrinth and CurseForge</source>
@@ -15560,7 +15560,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -15662,7 +15662,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>- CurseForge modpacks (ZIP / curseforge:// URL)</source>
-        <translation>- Curseforge 모드 팩(ZIP 또는 curseforge:// URL)</translation>
+        <translation>- Curseforge 모드팩(ZIP 또는 curseforge:// URL)</translation>
     </message>
     <message>
         <source>- CurseForge shared profiles (paste the share code)</source>
@@ -15670,7 +15670,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>- Modrinth modpacks (ZIP and mrpack)</source>
-        <translation>- Modrinth 모드 팩(ZIP 및 mrpack)</translation>
+        <translation>- Modrinth 모드팩(ZIP 및 mrpack)</translation>
     </message>
     <message>
         <source>- Modrinth shared pack invites (modrinth.com/share links)</source>
@@ -15682,7 +15682,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>- Technic modpacks (ZIP)</source>
-        <translation>- Technic 모드 팩(ZIP)</translation>
+        <translation>- Technic 모드팩(ZIP)</translation>
     </message>
     <message>
         <source>Local file, direct download link, or CurseForge share code:</source>
@@ -15694,19 +15694,19 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>The modpack %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>모드 팩 %1은(는) 다른 런처에서 받을 수 없게 막혀 있어요. 직접 다운로드하세요.</translation>
+        <translation>모드팩 %1은(는) 다른 런처에서 받을 수 없게 막혀 있어요. 직접 다운로드하세요.</translation>
     </message>
     <message>
         <source>This url isn&apos;t a valid modpack !</source>
-        <translation>이 URL은 올바른 모드 팩이 아니에요.</translation>
+        <translation>이 URL은 올바른 모드팩이 아니에요.</translation>
     </message>
     <message>
         <source>CurseForge modpack</source>
-        <translation>CurseForge 모드 팩</translation>
+        <translation>CurseForge 모드팩</translation>
     </message>
     <message>
         <source>%1&apos;s modpack</source>
-        <translation>%1의 모드 팩</translation>
+        <translation>%1의 모드팩</translation>
     </message>
     <message>
         <source>Supported files</source>
@@ -15719,7 +15719,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Choose modpack</source>
-        <translation>모드 팩 선택</translation>
+        <translation>모드팩 선택</translation>
     </message>
     <message>
         <source>Import</source>
@@ -16420,7 +16420,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>The modpack sets this version. If you update it here, the pack&apos;s next update changes it back.</source>
-        <translation>이 버전은 모드 팩이 정해요. 여기서 업데이트해도 팩의 다음 업데이트 때 다시 바뀌어요.</translation>
+        <translation>이 버전은 모드팩이 정해요. 여기서 업데이트해도 팩의 다음 업데이트 때 다시 바뀌어요.</translation>
     </message>
     <message>
         <source>Also installs %1, which it now needs.</source>
@@ -17735,7 +17735,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Modpack versions and updates</source>
-        <translation>모드 팩 버전과 업데이트</translation>
+        <translation>모드팩 버전과 업데이트</translation>
     </message>
     <message>
         <source>Shared</source>
@@ -18095,12 +18095,12 @@ What would you like to do with %2?</source>
     <message>
         <source>Downloading modpack:
 %1</source>
-        <translation>모드 팩을 다운로드하는 중:
+        <translation>모드팩을 다운로드하는 중:
 %1</translation>
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>모드 팩 다운로드</translation>
+        <translation>모드팩 다운로드</translation>
     </message>
     <message>
         <source>Attempting to determine instance type</source>
@@ -18108,15 +18108,15 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Unable to open supplied modpack zip file.</source>
-        <translation>받은 모드 팩 ZIP 파일을 열 수 없어요.</translation>
+        <translation>받은 모드팩 ZIP 파일을 열 수 없어요.</translation>
     </message>
     <message>
         <source>Archive does not contain a recognized modpack type.</source>
-        <translation>압축 파일에 알아볼 수 있는 모드 팩 형식이 없어요.</translation>
+        <translation>압축 파일에 알아볼 수 있는 모드팩 형식이 없어요.</translation>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>모드 팩 추출 중</translation>
+        <translation>모드팩 추출 중</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
@@ -18697,7 +18697,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Modpack versions and updates</source>
-        <translation>모드 팩 버전과 업데이트</translation>
+        <translation>모드팩 버전과 업데이트</translation>
     </message>
     <message>
         <source>Select</source>
@@ -19059,11 +19059,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Modpack from %1</source>
-        <translation>%1의 모드 팩</translation>
+        <translation>%1의 모드팩</translation>
     </message>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Open the pack on %1</source>
@@ -23469,7 +23469,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>Mods and Modpacks</source>
-        <translation>모드 및 모드 팩</translation>
+        <translation>모드 및 모드팩</translation>
     </message>
     <message>
         <source>When enabled, in addition to the downloads folder, its sub folders will also be searched when looking for resources (e.g. when looking for blocked mods on CurseForge).</source>
@@ -23517,19 +23517,19 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>When creating a new modpack instance, suggest updating an existing instance instead.</source>
-        <translation>새 모드 팩 인스턴스를 만들 때, 대신 기존 인스턴스를 업데이트하도록 제안해요.</translation>
+        <translation>새 모드팩 인스턴스를 만들 때, 대신 기존 인스턴스를 업데이트하도록 제안해요.</translation>
     </message>
     <message>
         <source>Suggest to update an existing instance during modpack installation</source>
-        <translation>모드 팩 설치 중 기존 인스턴스 업데이트 제안하기</translation>
+        <translation>모드팩 설치 중 기존 인스턴스 업데이트 제안하기</translation>
     </message>
     <message>
         <source>Check installed Modrinth and CurseForge modpacks for new versions after starting the launcher, and mark instances that have an update.</source>
-        <translation>런처를 시작한 뒤 설치된 Modrinth와 CurseForge 모드 팩의 새 버전을 확인하고, 업데이트가 있는 인스턴스에 표시해요.</translation>
+        <translation>런처를 시작한 뒤 설치된 Modrinth와 CurseForge 모드팩의 새 버전을 확인하고, 업데이트가 있는 인스턴스에 표시해요.</translation>
     </message>
     <message>
         <source>Check for modpack updates on launch</source>
-        <translation>실행할 때 모드 팩 업데이트 확인</translation>
+        <translation>실행할 때 모드팩 업데이트 확인</translation>
     </message>
     <message>
         <source>Select the preferred release channel when checking for mod updates.</source>
@@ -23818,15 +23818,15 @@ Please try again.</source>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>모드 팩 추출 중</translation>
+        <translation>모드팩 추출 중</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>모드 팩 압축을 풀지 못했어요: %1</translation>
+        <translation>모드팩 압축을 풀지 못했어요: %1</translation>
     </message>
     <message>
         <source>Installing modpack</source>
-        <translation>모드 팩 설치 중</translation>
+        <translation>모드팩 설치 중</translation>
     </message>
     <message>
         <source>Failed to move unpacked Minecraft!</source>
@@ -24205,7 +24205,7 @@ Reason:
     </message>
     <message>
         <source>Browse modpacks</source>
-        <translation>모드 팩 둘러보기</translation>
+        <translation>모드팩 둘러보기</translation>
     </message>
     <message>
         <source>Import a file or link</source>
@@ -24755,6 +24755,13 @@ Reason:
     </message>
 </context>
 <context>
+    <name>MMCZip</name>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>압축 푸는 중: %1</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24798,10 +24805,6 @@ Reason:
     <message>
         <source>Extracting files...</source>
         <translation>파일 압축 푸는 중...</translation>
-    </message>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>압축 푸는 중: %1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -25104,7 +25107,7 @@ Reason:
     </message>
     <message>
         <source>Join a modpack a friend shared with you via a modrinth.com/share link.</source>
-        <translation>친구가 modrinth.com/share 링크로 공유한 모드 팩에 참가해요.</translation>
+        <translation>친구가 modrinth.com/share 링크로 공유한 모드팩에 참가해요.</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -25120,7 +25123,7 @@ Reason:
     </message>
     <message>
         <source>A newer version of this modpack is available. Open the pack page to update.</source>
-        <translation>이 모드 팩의 새 버전이 있어요. 팩 페이지를 열어 업데이트하세요.</translation>
+        <translation>이 모드팩의 새 버전이 있어요. 팩 페이지를 열어 업데이트하세요.</translation>
     </message>
     <message>
         <source>S&amp;haring...</source>
@@ -25564,7 +25567,7 @@ Reason:
     </message>
     <message>
         <source>You received a modpack invite - open Friends to join it.</source>
-        <translation>모드 팩 초대를 받았어요. 친구를 열어 참가하세요.</translation>
+        <translation>모드팩 초대를 받았어요. 친구를 열어 참가하세요.</translation>
     </message>
     <message>
         <source>&amp;Create instance</source>
@@ -25624,11 +25627,11 @@ Reason:
 %1 currently only supports modpack links such as modrinth://modpack/fabulously-optimized.</source>
         <translation>지원하지 않는 Modrinth 링크예요.
 
-%1은(는) 현재 modrinth://modpack/fabulously-optimized 같은 모드 팩 링크만 지원해요.</translation>
+%1은(는) 현재 modrinth://modpack/fabulously-optimized 같은 모드팩 링크만 지원해요.</translation>
     </message>
     <message>
         <source>The modpack, mod, or resource %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>모드 팩, 모드 또는 리소스 %1은(는) 다른 런처에서 받을 수 없게 막혀 있어요. 직접 다운로드하세요.</translation>
+        <translation>모드팩, 모드 또는 리소스 %1은(는) 다른 런처에서 받을 수 없게 막혀 있어요. 직접 다운로드하세요.</translation>
     </message>
     <message>
         <source>Invalid import link: missing &apos;url&apos; parameter.</source>
@@ -25640,7 +25643,7 @@ Reason:
     </message>
     <message>
         <source>Install modpack</source>
-        <translation>모드 팩 설치</translation>
+        <translation>모드팩 설치</translation>
     </message>
     <message>
         <source>Do you want to download and import a modpack from:
@@ -25648,7 +25651,7 @@ Reason:
 
 URL:
 %2</source>
-        <translation>다음 위치에서 모드 팩을 다운로드해서 가져올까요?
+        <translation>다음 위치에서 모드팩을 다운로드해서 가져올까요?
 %1
 
 URL:
@@ -25656,7 +25659,7 @@ URL:
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>모드 팩 다운로드</translation>
+        <translation>모드팩 다운로드</translation>
     </message>
     <message>
         <source>No instance!</source>
@@ -25840,7 +25843,7 @@ If you choose No, friends keep the last pushed version, but nobody will be able 
     </message>
     <message>
         <source>Snapshots are currently not supported by CurseForge modpacks.</source>
-        <translation>CurseForge 모드 팩은 현재 스냅샷을 지원하지 않아요.</translation>
+        <translation>CurseForge 모드팩은 현재 스냅샷을 지원하지 않아요.</translation>
     </message>
     <message>
         <source>Your instance folder contains &apos;!&apos; and this is known to cause Java problems!</source>
@@ -25927,7 +25930,7 @@ If you choose No, friends keep the last pushed version, but nobody will be able 
     </message>
     <message>
         <source>Stop tracking this instance as a managed modpack. The instance and its files stay; platform updates stop.</source>
-        <translation>이 인스턴스를 더 이상 관리형 모드 팩으로 추적하지 않아요. 인스턴스와 파일은 남고 플랫폼 업데이트만 멈춰요.</translation>
+        <translation>이 인스턴스를 더 이상 관리형 모드팩으로 추적하지 않아요. 인스턴스와 파일은 남고 플랫폼 업데이트만 멈춰요.</translation>
     </message>
     <message>
         <source>URL:</source>
@@ -25943,7 +25946,7 @@ This can be updated either using a file in %1 format or an URL.
 Do not use a different format than the one mentioned as it may break the instance.
 Make sure you also trust the URL.
 </source>
-        <translation>로컬 모드 팩이에요.
+        <translation>로컬 모드팩이에요.
 %1 형식 파일이나 URL로 업데이트할 수 있어요.
 다른 형식을 쓰면 인스턴스가 망가질 수 있으니 쓰지 마세요.
 URL을 믿을 수 있는지도 꼭 확인하세요.
@@ -25975,7 +25978,7 @@ URL을 믿을 수 있는지도 꼭 확인하세요.
 The instance and all of its files stay exactly as they are, but the launcher will no longer offer pack updates for it, and the link cannot be restored from inside the launcher.
 
 Unlink it?</source>
-        <translation>더 이상 &quot;%1&quot;을(를) %2의 모드 팩으로 추적하지 않아요.
+        <translation>더 이상 &quot;%1&quot;을(를) %2의 모드팩으로 추적하지 않아요.
 
 인스턴스와 모든 파일은 그대로 남지만 런처가 더 이상 팩 업데이트를 제안하지 않으며, 런처 안에서는 연결을 되돌릴 수 없어요.
 
@@ -25995,7 +25998,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>Failed to request changelog data for this modpack.</source>
-        <translation>이 모드 팩의 변경 사항을 불러오지 못했어요.</translation>
+        <translation>이 모드팩의 변경 사항을 불러오지 못했어요.</translation>
     </message>
     <message>
         <source>Cannot update!</source>
@@ -26023,7 +26026,7 @@ Unlink it?</source>
     </message>
     <message>
         <source>Enter the download URL of the modpack file:</source>
-        <translation>모드 팩 파일의 다운로드 URL을 입력하세요:</translation>
+        <translation>모드팩 파일의 다운로드 URL을 입력하세요:</translation>
     </message>
     <message>
         <source>Invalid URL</source>
@@ -26039,7 +26042,7 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>모드 팩을 새 버전으로 업데이트하려고 해요.
+        <translation>모드팩을 새 버전으로 업데이트하려고 해요.
 인스턴스 파일이 되돌릴 수 없게 바뀔 수 있어요.
 그러니 인스턴스를 꼭 백업해 두는 걸 권장해요.
 
@@ -26051,7 +26054,7 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>모드 팩을 &quot;%1&quot; 버전으로 업데이트하려고 해요.
+        <translation>모드팩을 &quot;%1&quot; 버전으로 업데이트하려고 해요.
 인스턴스 파일이 되돌릴 수 없게 바뀔 수 있어요.
 그러니 인스턴스를 꼭 백업해 두는 걸 권장해요.
 
@@ -26066,7 +26069,7 @@ Are you sure?</source>
     <name>ManagedPackUpdateTask</name>
     <message>
         <source>This instance is not a managed modpack.</source>
-        <translation>이 인스턴스는 관리형 모드 팩이 아니에요.</translation>
+        <translation>이 인스턴스는 관리형 모드팩이 아니에요.</translation>
     </message>
     <message>
         <source>Only Modrinth and CurseForge packs can update automatically.</source>
@@ -27305,7 +27308,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>A network error occurred. Could not load modpacks.</source>
-        <translation>네트워크 오류가 생겼어요. 모드 팩을 불러올 수 없어요.</translation>
+        <translation>네트워크 오류가 생겼어요. 모드팩을 불러올 수 없어요.</translation>
     </message>
     <message>
         <source>API version too old!
@@ -27513,7 +27516,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Paste the invite link a friend sent you (it looks like &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;The modpack appears as a normal instance and updates itself whenever they push changes.</source>
-        <translation>친구가 보낸 초대 링크를 붙여 넣으세요(&lt;i&gt;modrinth.com/share/…&lt;/i&gt; 형태예요).&lt;br&gt;모드 팩은 일반 인스턴스로 나타나고, 친구가 변경 사항을 배포할 때마다 스스로 업데이트돼요.</translation>
+        <translation>친구가 보낸 초대 링크를 붙여 넣으세요(&lt;i&gt;modrinth.com/share/…&lt;/i&gt; 형태예요).&lt;br&gt;모드팩은 일반 인스턴스로 나타나고, 친구가 변경 사항을 배포할 때마다 스스로 업데이트돼요.</translation>
     </message>
     <message>
         <source>https://modrinth.com/share/…</source>
@@ -31227,7 +31230,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Starts the game with tuned memory and garbage collection settings, which cuts stutter and load times in modded packs.</source>
-        <translation>조정된 메모리와 가비지 컬렉션 설정으로 게임을 시작해서, 모드 팩의 끊김과 로딩 시간을 줄여요.</translation>
+        <translation>조정된 메모리와 가비지 컬렉션 설정으로 게임을 시작해서, 모드팩의 끊김과 로딩 시간을 줄여요.</translation>
     </message>
     <message>
         <source>On</source>
@@ -32140,7 +32143,7 @@ Are you sure?</source>
     <name>Portal::Discover</name>
     <message>
         <source>Modpacks</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Mods</source>
@@ -36026,22 +36029,6 @@ Are you sure?</source>
         <translation>플레이하려면 둘 중 하나를 끄세요.</translation>
     </message>
     <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>이 상태로는 게임이 시작되지 않아요.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>게임 시작을 막는 문제가 %Ln개 있어요</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>그중 %Ln개는 Portal이 고칠 수 있어요.</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>%1 is missing, for %2</source>
         <translation>%2에 필요한 %1이(가) 없어요</translation>
     </message>
@@ -36089,14 +36076,6 @@ Are you sure?</source>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>맞는 버전을 찾지 못했어요. 끄면 이 모드 없이 플레이할 수 있어요.</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>모드 페이지에 따르면 %1이(가) 필요해요.</translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>Portal이 할 수 있는 것 고치기</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -36445,7 +36424,7 @@ Are you sure?</source>
     <name>Portal::SettingsDiscord</name>
     <message>
         <source>My modpack</source>
-        <translation>내 모드 팩</translation>
+        <translation>내 모드팩</translation>
     </message>
 </context>
 <context>
@@ -38538,7 +38517,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The modpack %1</source>
-        <translation>모드 팩 %1</translation>
+        <translation>모드팩 %1</translation>
     </message>
     <message>
         <source>Open %1 in Discover</source>
@@ -38546,7 +38525,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth modpack</source>
-        <translation>Modrinth 모드 팩</translation>
+        <translation>Modrinth 모드팩</translation>
     </message>
     <message>
         <source>%1 on Modrinth</source>
@@ -39744,7 +39723,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>See the modpack</source>
-        <translation>모드 팩 보기</translation>
+        <translation>모드팩 보기</translation>
     </message>
     <message>
         <source>Get Portal Launcher</source>
@@ -42616,13 +42595,13 @@ New name: %2</source>
     </message>
     <message>
         <source>Similar modpack was found!</source>
-        <translation>비슷한 모드 팩을 찾았어요</translation>
+        <translation>비슷한 모드팩을 찾았어요</translation>
     </message>
     <message>
         <source>One or more of your instances are from this same modpack%1. Do you want to create a separate instance, or update the existing one?
 
 NOTE: Make sure you made a backup of your important instance data before updating, as worlds can be corrupted and some configuration may be lost (due to pack overrides).</source>
-        <translation>인스턴스 중 하나 이상이 같은 모드 팩%1에서 왔어요. 인스턴스를 따로 만들까요, 아니면 기존 인스턴스를 업데이트할까요?
+        <translation>인스턴스 중 하나 이상이 같은 모드팩%1에서 왔어요. 인스턴스를 따로 만들까요, 아니면 기존 인스턴스를 업데이트할까요?
 
 참고: 업데이트하면 세계가 손상되거나 (팩 덮어쓰기 때문에) 일부 설정이 사라질 수 있으니, 먼저 중요한 인스턴스 데이터를 백업했는지 확인하세요.</translation>
     </message>
@@ -42641,7 +42620,7 @@ NOTE: Make sure you made a backup of your important instance data before updatin
     <message>
         <source>An earlier version of this mod pack installed save files.
 Would you like to remove those existing saves as part of this update?</source>
-        <translation>이 모드 팩의 이전 버전이 저장 파일을 설치했어요.
+        <translation>이 모드팩의 이전 버전이 저장 파일을 설치했어요.
 이번 업데이트에서 기존 저장 파일을 제거할까요?</translation>
     </message>
     <message>
@@ -42968,7 +42947,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Java hit its memory limit and the game could not continue. Big modpacks and high render distances need more memory than the default.</source>
-        <translation>Java가 메모리 한도에 도달해서 게임을 계속할 수 없었어요. 큰 모드 팩과 높은 렌더 거리에는 기본값보다 많은 메모리가 필요해요.</translation>
+        <translation>Java가 메모리 한도에 도달해서 게임을 계속할 수 없었어요. 큰 모드팩과 높은 렌더 거리에는 기본값보다 많은 메모리가 필요해요.</translation>
     </message>
     <message>
         <source>Raise the maximum memory in Settings &gt; Java &gt; Memory (or this instance&apos;s Settings &gt; Java). 6-8 GB is a good range for large packs; avoid giving Java more than half your RAM.</source>
@@ -48614,11 +48593,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The most memory Minecraft may use. Big modpacks need more. Giving it far more than it needs does not make it faster.</source>
-        <translation>Minecraft가 쓸 수 있는 최대 메모리예요. 큰 모드 팩일수록 더 필요해요. 필요보다 훨씬 많이 줘도 빨라지지 않아요.</translation>
+        <translation>Minecraft가 쓸 수 있는 최대 메모리예요. 큰 모드팩일수록 더 필요해요. 필요보다 훨씬 많이 줘도 빨라지지 않아요.</translation>
     </message>
     <message>
         <source>Most modpacks will not start with less than %1.</source>
-        <translation>대부분의 모드 팩은 %1 미만으로는 시작되지 않아요.</translation>
+        <translation>대부분의 모드팩은 %1 미만으로는 시작되지 않아요.</translation>
     </message>
     <message>
         <source>This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.</source>
@@ -48638,7 +48617,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A good fit for most modpacks. This PC has %1.</source>
-        <translation>대부분의 모드 팩에 알맞아요. 이 PC 메모리: %1.</translation>
+        <translation>대부분의 모드팩에 알맞아요. 이 PC 메모리: %1.</translation>
     </message>
     <message>
         <source>Starting memory</source>
@@ -48906,7 +48885,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Lets a game start on a Java that its Minecraft version says it does not support. It usually crashes; some old modpacks need it.</source>
-        <translation>Minecraft 버전이 지원하지 않는다고 하는 Java로도 게임을 시작할 수 있게 해요. 대개 튕기지만, 일부 오래된 모드 팩에는 필요해요.</translation>
+        <translation>Minecraft 버전이 지원하지 않는다고 하는 Java로도 게임을 시작할 수 있게 해요. 대개 튕기지만, 일부 오래된 모드팩에는 필요해요.</translation>
     </message>
     <message>
         <source>Game log</source>
@@ -49137,19 +49116,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>How Portal installs and updates mods and modpacks, and what it does with a mod you have to fetch yourself.</source>
-        <translation>Portal이 모드와 모드 팩을 설치하고 업데이트하는 방식, 그리고 직접 받아야 하는 모드를 처리하는 방식이에요.</translation>
+        <translation>Portal이 모드와 모드팩을 설치하고 업데이트하는 방식, 그리고 직접 받아야 하는 모드를 처리하는 방식이에요.</translation>
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Look for modpack updates</source>
-        <translation>모드 팩 업데이트 확인</translation>
+        <translation>모드팩 업데이트 확인</translation>
     </message>
     <message>
         <source>Check Modrinth and CurseForge for newer modpack versions. Open an instance and choose Pack versions to see available versions and updates.</source>
-        <translation>Modrinth와 CurseForge에서 새 모드 팩 버전을 확인해요. 인스턴스를 열고 &apos;팩 버전&apos;을 고르면 사용 가능한 버전과 업데이트를 볼 수 있어요.</translation>
+        <translation>Modrinth와 CurseForge에서 새 모드팩 버전을 확인해요. 인스턴스를 열고 &apos;팩 버전&apos;을 고르면 사용 가능한 버전과 업데이트를 볼 수 있어요.</translation>
     </message>
     <message>
         <source>Offer to update a pack I already have</source>
@@ -49157,7 +49136,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>When you install a modpack that is already in your library, Portal offers to update that instance instead of making a second one.</source>
-        <translation>라이브러리에 이미 있는 모드 팩을 설치하면 Portal이 인스턴스를 하나 더 만드는 대신 기존 인스턴스를 업데이트하자고 제안해요.</translation>
+        <translation>라이브러리에 이미 있는 모드팩을 설치하면 Portal이 인스턴스를 하나 더 만드는 대신 기존 인스턴스를 업데이트하자고 제안해요.</translation>
     </message>
     <message>
         <source>Download game files when an instance is made</source>
@@ -49688,7 +49667,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sent along when Portal asks the Technic platform for a modpack.</source>
-        <translation>Portal이 Technic 플랫폼에 모드 팩을 요청할 때 함께 보내요.</translation>
+        <translation>Portal이 Technic 플랫폼에 모드팩을 요청할 때 함께 보내요.</translation>
     </message>
 </context>
 <context>
@@ -50546,7 +50525,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>move my modpack to another computer; same instance on laptop; copy pack to new pc</source>
-        <translation>모드 팩을 다른 컴퓨터로 옮기기; 노트북에서 같은 인스턴스; 새 pc로 팩 복사</translation>
+        <translation>모드팩을 다른 컴퓨터로 옮기기; 노트북에서 같은 인스턴스; 새 pc로 팩 복사</translation>
     </message>
     <message>
         <source>Save an instance to your account and fetch it on another PC. Portal saves the list of what to download, not the files, so worlds and configs stay on this PC.</source>
@@ -51123,7 +51102,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Picture of the modpack</source>
-        <translation>모드 팩 그림</translation>
+        <translation>모드팩 그림</translation>
     </message>
     <message>
         <source>The square logo it has on Modrinth or CurseForge. Other instances show Portal&apos;s logo.</source>
@@ -51151,7 +51130,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Button to the modpack&apos;s page</source>
-        <translation>모드 팩 페이지로 가는 버튼</translation>
+        <translation>모드팩 페이지로 가는 버튼</translation>
     </message>
     <message>
         <source>Friends can open the pack on Modrinth or CurseForge. Only for instances made from a pack there.</source>
@@ -51275,7 +51254,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The picture and the button still show which modpack it is.</source>
-        <translation>그림과 버튼에는 여전히 어떤 모드 팩인지 표시돼요.</translation>
+        <translation>그림과 버튼에는 여전히 어떤 모드팩인지 표시돼요.</translation>
     </message>
     <message>
         <source>Not shown if the instance&apos;s name already includes it.</source>
@@ -51917,7 +51896,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Downloaded modpack files, pictures and pages from browsing, and maps of your worlds. They&apos;re downloaded or drawn again when needed. A big world&apos;s map takes a few minutes.</source>
-        <translation>다운로드한 모드 팩 파일, 둘러볼 때 받은 그림과 페이지, 세계의 지도예요. 필요할 때 다시 다운로드하거나 그려요. 큰 세계의 지도는 몇 분 걸려요.</translation>
+        <translation>다운로드한 모드팩 파일, 둘러볼 때 받은 그림과 페이지, 세계의 지도예요. 필요할 때 다시 다운로드하거나 그려요. 큰 세계의 지도는 몇 분 걸려요.</translation>
     </message>
     <message>
         <source>Version lists</source>
@@ -57720,7 +57699,7 @@ Are you sure?</source>
     <name>StoreCard</name>
     <message>
         <source>Modpack</source>
-        <translation>모드 팩</translation>
+        <translation>모드팩</translation>
     </message>
     <message>
         <source>Mod</source>
@@ -57755,7 +57734,7 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln modpacks</source>
         <translation>
-            <numerusform>모드 팩 %Ln개</numerusform>
+            <numerusform>모드팩 %Ln개</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -57972,7 +57951,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance</source>
-        <translation>모드 팩은 별도의 인스턴스로 설치돼요</translation>
+        <translation>모드팩은 별도의 인스턴스로 설치돼요</translation>
     </message>
     <message>
         <source>Make an instance</source>
@@ -59097,20 +59076,20 @@ Are you sure?</source>
     <message>
         <source>Downloading modpack:
 %1</source>
-        <translation>모드 팩을 다운로드하는 중:
+        <translation>모드팩을 다운로드하는 중:
 %1</translation>
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>모드 팩 다운로드</translation>
+        <translation>모드팩 다운로드</translation>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>모드 팩을 압축 해제하는 중</translation>
+        <translation>모드팩을 압축 해제하는 중</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>모드 팩을 압축 해제하지 못함: %1</translation>
+        <translation>모드팩을 압축 해제하지 못함: %1</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
@@ -59125,11 +59104,11 @@ Are you sure?</source>
     <name>Technic::SolderPackInstallTask</name>
     <message>
         <source>Resolving modpack files</source>
-        <translation>모드 팩 파일을 처리하는 중</translation>
+        <translation>모드팩 파일을 처리하는 중</translation>
     </message>
     <message>
         <source>Downloading modpack</source>
-        <translation>모드 팩을 다운로드하는 중</translation>
+        <translation>모드팩을 다운로드하는 중</translation>
     </message>
     <message>
         <source>Could not understand pack manifest:
@@ -59139,11 +59118,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>모드 팩을 압축 해제하는 중</translation>
+        <translation>모드팩을 압축 해제하는 중</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>모드 팩을 압축 해제하지 못함: %1</translation>
+        <translation>모드팩을 압축 해제하지 못함: %1</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
@@ -59914,15 +59893,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The modpack you are installing includes mods which are not hosted on Modrinth or CurseForge:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;설치하려는 모드 팩에 Modrinth나 CurseForge에 올라와 있지 않은 모드가 있어요:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;설치하려는 모드팩에 Modrinth나 CurseForge에 올라와 있지 않은 모드가 있어요:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Malicious mods are often distributed through links sent on platforms such as Discord.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;We strongly recommend only importing modpacks from trusted sources.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;악성 모드는 Discord 같은 플랫폼에서 보낸 링크로 퍼지는 경우가 많아요.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;믿을 수 있는 곳의 모드 팩만 가져오는 것을 강력히 권장해요.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;악성 모드는 Discord 같은 플랫폼에서 보낸 링크로 퍼지는 경우가 많아요.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;믿을 수 있는 곳의 모드팩만 가져오는 것을 강력히 권장해요.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>I trust this modpack and wish to proceed regardless</source>
-        <translation>이 모드 팩을 믿고 그래도 계속하기</translation>
+        <translation>이 모드팩을 믿고 그래도 계속하기</translation>
     </message>
 </context>
 <context>
@@ -59964,7 +59943,7 @@ Are you sure?</source>
     <name>Updates</name>
     <message>
         <source>The modpack sets this version. The next pack update puts its own back.</source>
-        <translation>모드 팩이 정한 버전이에요. 다음 팩 업데이트 때 팩의 버전으로 되돌아가요.</translation>
+        <translation>모드팩이 정한 버전이에요. 다음 팩 업데이트 때 팩의 버전으로 되돌아가요.</translation>
     </message>
     <message>
         <source>%1 needs the version you have now.</source>
@@ -61154,7 +61133,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth modpack</source>
-        <translation>Modrinth 모드 팩</translation>
+        <translation>Modrinth 모드팩</translation>
     </message>
     <message>
         <source>Modrinth project</source>
@@ -61193,11 +61172,38 @@ Are you sure?</source>
     </message>
     <message>
         <source>Step through</source>
-        <translation>한 걸음, 저 너머로</translation>
+        <translation>포털 속으로</translation>
     </message>
     <message>
         <source>Language: %1</source>
         <translation>언어: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Words</name>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>이대로는 게임이 실행되지 않아요.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>모드 페이지에 %1이(가) 필요하다고 적혀 있어요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>문제 %Ln개 때문에 게임이 실행되지 않아요</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>그중 %Ln개는 Portal이 고칠 수 있어요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Portal이 고칠 수 있는 것 고치기</translation>
     </message>
 </context>
 <context>

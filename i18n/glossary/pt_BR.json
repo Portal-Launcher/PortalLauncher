@@ -113,8 +113,8 @@
   "download (noun)": "download",
   "install": "instalar",
   "uninstall": "desinstalar",
-  "enable": "habilitar",
-  "disable": "desabilitar",
+  "enable": "ativar",
+  "disable": "desativar",
   "delete": "excluir",
   "recycle bin": "Lixeira",
   "import": "importar",
@@ -160,7 +160,7 @@
     "join": "«Entrar» é entrar num mundo ou pack de um amigo. Para conta, use sempre «fazer login» / «sair da conta», para não confundir.",
     "backup": "O Minecraft diz «cópia», mas «backup» é o termo que os jogadores brasileiros e o Prism usam.",
     "crash": "Substantivo: falha. Verbo: «o jogo fechou inesperadamente». Evite «crashou» em textos da interface.",
-    "enable": "Habilitar/desabilitar, como nas telas do Prism.",
+    "enable": "Ativar/desativar, como em qualquer app brasileiro de hoje; não «habilitar/desabilitar».",
     "cheats": "Nome oficial do Minecraft em pt_BR («Permitir trapaças»)."
   },
   "_site_words": {

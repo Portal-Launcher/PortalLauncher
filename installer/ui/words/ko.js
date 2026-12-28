@@ -21,7 +21,7 @@
 
   // welcome
   welcomeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
-  welcomeTitle: "한 걸음,\n저 너머로.",
+  welcomeTitle: "포털\n속으로.",
   welcomeLead: "Portal은 Minecraft: Java Edition용 무료 런처이고, 스스로 최신\u00a0상태를 유지해요.",
   welcomeMeta: (size) => (size ? `${size} · 사용자 폴더에 설치 · 관리자 권한 필요 없음` : "사용자 폴더에 설치 · 관리자 권한 필요 없음"),
   install: "Portal 설치",

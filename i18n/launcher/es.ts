@@ -184,7 +184,7 @@
     </message>
     <message>
         <source>The following files are not available for download in third party launchers.&lt;br/&gt;You will need to manually download them and add them to the instance.</source>
-        <translation>Los siguientes archivos no se pueden descargar en launchers de terceros.&lt;br/&gt;Tendrás que descargarlos a mano y añadirlos a la instancia.</translation>
+        <translation>Los siguientes archivos no se pueden descargar en launchers de terceros.&lt;br/&gt;Tendrás que descargarlos a mano y agregarlos a la instancia.</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -372,11 +372,11 @@
     </message>
     <message>
         <source>&amp;Add Microsoft</source>
-        <translation>&amp;Añadir Microsoft</translation>
+        <translation>&amp;Agregar Microsoft</translation>
     </message>
     <message>
         <source>Add &amp;Offline</source>
-        <translation>Añadir &amp;sin conexión</translation>
+        <translation>Agregar &amp;sin conexión</translation>
     </message>
     <message>
         <source>&amp;Refresh</source>
@@ -402,7 +402,7 @@
         <source>Welcome!
 If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to link your Microsoft account.</source>
         <translation>¡Hola!
-Si es tu primera vez aquí, pulsa el botón “Añadir Microsoft” para vincular tu cuenta de Microsoft.</translation>
+Si es tu primera vez aquí, presiona el botón “Agregar Microsoft” para vincular tu cuenta de Microsoft.</translation>
     </message>
     <message>
         <source>No Microsoft Authentication client ID was set.</source>
@@ -418,7 +418,7 @@ Si es tu primera vez aquí, pulsa el botón “Añadir Microsoft” para vincula
     </message>
     <message>
         <source>You must add a Microsoft account that owns Minecraft before you can add an offline account.&lt;br&gt;&lt;br&gt;If you have lost your account you can contact Microsoft for support.</source>
-        <translation>Debes añadir una cuenta Microsoft propietaria de Minecraft antes de poder añadir una cuenta offline.&lt;br&gt;&lt;br&gt;Si has perdido tu cuenta puedes contactar con Microsoft para obtener soporte.</translation>
+        <translation>Debes agregar una cuenta Microsoft propietaria de Minecraft antes de poder agregar una cuenta offline.&lt;br&gt;&lt;br&gt;Si has perdido tu cuenta puedes contactar con Microsoft para obtener soporte.</translation>
     </message>
     <message>
         <source>Please enter your desired username to add your offline account.</source>
@@ -599,7 +599,7 @@ Si es tu primera vez aquí, pulsa el botón “Añadir Microsoft” para vincula
     <name>AddFriendPopup</name>
     <message>
         <source>Add a friend</source>
-        <translation>Añadir un amigo</translation>
+        <translation>Agregar un amigo</translation>
     </message>
     <message>
         <source>They get a request in Portal. If they do not use Portal yet, it waits for them under their Minecraft name.</source>
@@ -614,7 +614,7 @@ Si es tu primera vez aquí, pulsa el botón “Añadir Microsoft” para vincula
     <name>AddLinkDialog</name>
     <message>
         <source>Add a skin from a link</source>
-        <translation>Añadir una skin desde un enlace</translation>
+        <translation>Agregar una skin desde un enlace</translation>
     </message>
     <message>
         <source>Paste the address of a skin image. It has to be a PNG, 64 by 64 pixels.</source>
@@ -626,7 +626,7 @@ Si es tu primera vez aquí, pulsa el botón “Añadir Microsoft” para vincula
     </message>
     <message>
         <source>Add skin</source>
-        <translation>Añadir skin</translation>
+        <translation>Agregar skin</translation>
     </message>
     <message>
         <source>https://</source>
@@ -637,7 +637,7 @@ Si es tu primera vez aquí, pulsa el botón “Añadir Microsoft” para vincula
     <name>AddPlayerDialog</name>
     <message>
         <source>Add a player&apos;s skin</source>
-        <translation>Añadir la skin de un jugador</translation>
+        <translation>Agregar la skin de un jugador</translation>
     </message>
     <message>
         <source>Type a Minecraft name to fetch the skin that player is wearing right now.</source>
@@ -649,7 +649,7 @@ Si es tu primera vez aquí, pulsa el botón “Añadir Microsoft” para vincula
     </message>
     <message>
         <source>Add to wardrobe</source>
-        <translation>Añadir al armario</translation>
+        <translation>Agregar al armario</translation>
     </message>
     <message>
         <source>Find player</source>
@@ -697,7 +697,7 @@ Si es tu primera vez aquí, pulsa el botón “Añadir Microsoft” para vincula
     </message>
     <message>
         <source>Check your connection, then press Find player again.</source>
-        <translation>Revisa tu conexión y vuelve a pulsar Buscar jugador.</translation>
+        <translation>Revisa tu conexión y vuelve a presionar Buscar jugador.</translation>
     </message>
 </context>
 <context>
@@ -1151,7 +1151,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation>Dos a la vez pueden sobrescribirse los ajustes, las cuentas y las instancias. Cierra el otro e inténtalo de nuevo. Si ese PC se apagó con él abierto, ábrelo de todos modos.</translation>
+        <translation>Dos a la vez pueden sobrescribirse los ajustes, las cuentas y las instancias. Cierra el otro e inténtalo de nuevo. Si esa PC se apagó con él abierto, ábrelo de todos modos.</translation>
     </message>
     <message>
         <source>Open anyway</source>
@@ -1404,7 +1404,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>Every Java %1 build from %2 for this PC is older than %3 and has a bug that can crash the game, so none of them is downloaded.</source>
-        <translation>Todas las compilaciones de Java %1 de %2 para este PC son anteriores a %3 y tienen un error que puede cerrar el juego, así que no se descarga ninguna.</translation>
+        <translation>Todas las compilaciones de Java %1 de %2 para esta PC son anteriores a %3 y tienen un error que puede cerrar el juego, así que no se descarga ninguna.</translation>
     </message>
     <message>
         <source>Downloading Java %1 (%2).</source>
@@ -1416,7 +1416,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>Java %1 has a bug that can crash the game. It is the only fitting Java on this PC, so the game starts with it.</source>
-        <translation>Java %1 tiene un error que puede cerrar el juego. Es el único Java adecuado en este PC, así que el juego se inicia con él.</translation>
+        <translation>Java %1 tiene un error que puede cerrar el juego. Es el único Java adecuado en esta PC, así que el juego se inicia con él.</translation>
     </message>
     <message>
         <source>No versions of Java were found for your operating system: %1-%2</source>
@@ -1428,15 +1428,15 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC, and downloading it failed: %2. Press Play to try again.</source>
-        <translation>Este juego necesita Java %1. No hay ninguno en este PC y la descarga falló: %2. Pulsa Jugar para volver a intentarlo.</translation>
+        <translation>Este juego necesita Java %1. No hay ninguno en esta PC y la descarga falló: %2. Presiona Jugar para volver a intentarlo.</translation>
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC, and every Java %2 build on offer is older than %3 and has a bug that can crash the game, so Portal did not download one. Install Java %3 or newer, then press Play again.</source>
-        <translation>Este juego necesita Java %1. No hay ninguno en este PC, y todas las compilaciones de Java %2 disponibles son anteriores a %3 y tienen un error que puede cerrar el juego, así que Portal no descargó ninguna. Instala Java %3 o posterior y vuelve a pulsar Jugar.</translation>
+        <translation>Este juego necesita Java %1. No hay ninguno en esta PC, y todas las compilaciones de Java %2 disponibles son anteriores a %3 y tienen un error que puede cerrar el juego, así que Portal no descargó ninguna. Instala Java %3 o posterior y vuelve a presionar Jugar.</translation>
     </message>
     <message>
         <source>This game needs Java %1. There is none on this PC. Some Java %2 builds on offer are older than %3 and have a bug that can crash the game, so Portal did not download them, and downloading another one failed: %4. Press Play to try again.</source>
-        <translation>Este juego necesita Java %1. No hay ninguno en este PC. Algunas compilaciones de Java %2 disponibles son anteriores a %3 y tienen un error que puede cerrar el juego, así que Portal no las descargó, y falló la descarga de otra: %4. Pulsa Jugar para volver a intentarlo.</translation>
+        <translation>Este juego necesita Java %1. No hay ninguno en esta PC. Algunas compilaciones de Java %2 disponibles son anteriores a %3 y tienen un error que puede cerrar el juego, así que Portal no las descargó, y falló la descarga de otra: %4. Presiona Jugar para volver a intentarlo.</translation>
     </message>
     <message>
         <source>Java %1 has a bug that can crash the game. Replacing it with a fixed build.</source>
@@ -1654,7 +1654,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     <name>BlockedModsDialog</name>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Your configured global mods folder and default downloads folder are automatically checked for the downloaded mods and they will be copied to the instance if found.&lt;/p&gt;&lt;p&gt;Optionally, you may drag and drop the downloaded mods onto this dialog or add a folder to watch if you did not download the mods to a default location.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Click &apos;Open Missing&apos; to open all the download links in the browser. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Se buscan automáticamente los mods descargados en tu carpeta global de mods y en tu carpeta de descargas predeterminada, y se copian a la instancia si se encuentran.&lt;/p&gt;&lt;p&gt;También puedes arrastrar los mods descargados a esta ventana o añadir una carpeta que vigilar si no los descargaste en la ubicación predeterminada.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Pulsa &apos;Abrir faltantes&apos; para abrir todos los enlaces de descarga en el navegador. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Se buscan automáticamente los mods descargados en tu carpeta global de mods y en tu carpeta de descargas predeterminada, y se copian a la instancia si se encuentran.&lt;/p&gt;&lt;p&gt;También puedes arrastrar los mods descargados a esta ventana o agregar una carpeta que vigilar si no los descargaste en la ubicación predeterminada.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Presiona &apos;Abrir faltantes&apos; para abrir todos los enlaces de descarga en el navegador. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Blocked Mods</source>
@@ -1670,7 +1670,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>Add Download Folder</source>
-        <translation>Añadir carpeta de descargas</translation>
+        <translation>Agregar carpeta de descargas</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2234,7 +2234,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>Add a friend</source>
-        <translation>Añadir un amigo</translation>
+        <translation>Agregar un amigo</translation>
     </message>
     <message>
         <source>By their Minecraft name</source>
@@ -3265,7 +3265,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>Only your hours can be compared so far. Blocks mined and other numbers come from worlds you each play on your own PC.</source>
-        <translation>Por ahora solo se pueden comparar sus horas. Los bloques minados y otros números vienen de los mundos que cada quien juega en su propio PC.</translation>
+        <translation>Por ahora solo se pueden comparar sus horas. Los bloques minados y otros números vienen de los mundos que cada quien juega en su propia PC.</translation>
     </message>
     <message>
         <source>Only your hours are here so far. Blocks mined and other numbers come from worlds on your PC.</source>
@@ -3654,7 +3654,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>Programs that watch or change other programs (antivirus, overlays, recorders) put such files in. Updating or pausing the one it belongs to may help.</source>
-        <translation>Los programas que vigilan o modifican otros programas (antivirus, superposiciones, grabadores) añaden este tipo de archivos. Actualizar o pausar el programa al que pertenece puede ayudar.</translation>
+        <translation>Los programas que vigilan o modifican otros programas (antivirus, superposiciones, grabadores) agregan este tipo de archivos. Actualizar o pausar el programa al que pertenece puede ayudar.</translation>
     </message>
     <message>
         <source>Portal went in circles until it had no room left.</source>
@@ -3740,7 +3740,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>%1 goes into it as soon as it is made.</source>
-        <translation>%1 se añadirá a la instancia en cuanto se cree.</translation>
+        <translation>%1 se agregará a la instancia en cuanto se cree.</translation>
     </message>
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
@@ -3812,7 +3812,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>No mods. You can add a loader later.</source>
-        <translation>Sin mods. Puedes añadir un loader más tarde.</translation>
+        <translation>Sin mods. Puedes agregar un loader más tarde.</translation>
     </message>
     <message>
         <source>%1 %2, the newest build for %3.</source>
@@ -3916,7 +3916,7 @@ Para solucionarlo, vuelve a montar /tmp con &apos;exec&apos; o apunta el argumen
     </message>
     <message>
         <source>The most memory the game may take. This computer has %1 MB.</source>
-        <translation>La memoria máxima que puede usar el juego. Este PC tiene %1 MB.</translation>
+        <translation>La memoria máxima que puede usar el juego. Esta PC tiene %1 MB.</translation>
     </message>
     <message>
         <source>It follows the launcher&apos;s setting, %1 MB now.</source>
@@ -4424,7 +4424,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add a mod loader to the instance first</source>
-        <translation>Primero añade un loader de mods a la instancia</translation>
+        <translation>Primero agrega un loader de mods a la instancia</translation>
     </message>
     <message>
         <source>No %1 build</source>
@@ -4596,7 +4596,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add to instance</source>
-        <translation>Añadir a la instancia</translation>
+        <translation>Agregar a la instancia</translation>
     </message>
     <message>
         <source>Get files</source>
@@ -4624,7 +4624,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Added to %1</source>
-        <translation>Añadido a %1</translation>
+        <translation>Agregado a %1</translation>
     </message>
     <message>
         <source>Needs %1</source>
@@ -4859,7 +4859,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Recently added</source>
-        <translation>Añadidos recientemente</translation>
+        <translation>Agregados recientemente</translation>
     </message>
     <message>
         <source>Name</source>
@@ -4923,11 +4923,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add to %1</source>
-        <translation>Añadir a %1</translation>
+        <translation>Agregar a %1</translation>
     </message>
     <message>
         <source>Add to an instance</source>
-        <translation>Añadir a una instancia</translation>
+        <translation>Agregar a una instancia</translation>
     </message>
     <message>
         <source>Everything in %1 that fits, in one go</source>
@@ -4959,7 +4959,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Star mods here in Discover or in an instance&apos;s Content tab. You can add all your favorites to an instance at once.</source>
-        <translation>Marca mods con una estrella aquí en Descubrir o en la pestaña Contenido de una instancia. Puedes añadir todos tus favoritos a una instancia de una vez.</translation>
+        <translation>Marca mods con una estrella aquí en Descubrir o en la pestaña Contenido de una instancia. Puedes agregar todos tus favoritos a una instancia de una vez.</translation>
     </message>
     <message>
         <source>Rename %1</source>
@@ -5313,11 +5313,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adding to %1, Minecraft %2, %3</source>
-        <translation>Añadiendo a %1, Minecraft %2, %3</translation>
+        <translation>Agregando a %1, Minecraft %2, %3</translation>
     </message>
     <message>
         <source>Adding to</source>
-        <translation>Añadiendo a</translation>
+        <translation>Agregando a</translation>
     </message>
     <message>
         <source>Updating</source>
@@ -5337,7 +5337,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Stop adding to this instance</source>
-        <translation>Dejar de añadir a esta instancia</translation>
+        <translation>Dejar de agregar a esta instancia</translation>
     </message>
     <message numerus="yes">
         <source>Update all %Ln</source>
@@ -5351,11 +5351,11 @@ Are you sure?</source>
     <name>DiscoverInstancePicker</name>
     <message>
         <source>Add %1 to an instance</source>
-        <translation>Añadir %1 a una instancia</translation>
+        <translation>Agregar %1 a una instancia</translation>
     </message>
     <message>
         <source>Add %1 to</source>
-        <translation>Añadir %1 a</translation>
+        <translation>Agregar %1 a</translation>
     </message>
     <message>
         <source>Filter instances</source>
@@ -5729,15 +5729,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adding to %1, Minecraft %2, %3</source>
-        <translation>Añadiendo a %1, Minecraft %2, %3</translation>
+        <translation>Agregando a %1, Minecraft %2, %3</translation>
     </message>
     <message>
         <source>Adding to</source>
-        <translation>Añadiendo a</translation>
+        <translation>Agregando a</translation>
     </message>
     <message>
         <source>Stop adding to this instance</source>
-        <translation>Dejar de añadir a esta instancia</translation>
+        <translation>Dejar de agregar a esta instancia</translation>
     </message>
     <message>
         <source>by %1</source>
@@ -5950,7 +5950,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Installed, copied from this PC</source>
-        <translation>Instalado, copiado desde este PC</translation>
+        <translation>Instalado, copiado desde esta PC</translation>
     </message>
     <message>
         <source>Installed</source>
@@ -5994,7 +5994,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Already on this PC, copied over</source>
-        <translation>Ya estaba en este PC, se copió</translation>
+        <translation>Ya estaba en esta PC, se copió</translation>
     </message>
     <message>
         <source>(in %1 s)</source>
@@ -6125,7 +6125,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Added to %1. Still needs %2</source>
-        <translation>Añadido a %1. Aún necesita %2</translation>
+        <translation>Agregado a %1. Aún necesita %2</translation>
     </message>
     <message>
         <source>Ready to play</source>
@@ -6133,7 +6133,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Added to %1</source>
-        <translation>Añadido a %1</translation>
+        <translation>Agregado a %1</translation>
     </message>
     <message>
         <source>, with %1 more</source>
@@ -6239,11 +6239,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add to Favorites</source>
-        <translation>Añadir a Favoritos</translation>
+        <translation>Agregar a Favoritos</translation>
     </message>
     <message>
         <source>Add to a list</source>
-        <translation>Añadir a una lista</translation>
+        <translation>Agregar a una lista</translation>
     </message>
 </context>
 <context>
@@ -6320,7 +6320,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Opens its page, where you can add it to %1.</source>
-        <translation>Abre su página, donde puedes añadirlo a %1.</translation>
+        <translation>Abre su página, donde puedes agregarlo a %1.</translation>
     </message>
     <message>
         <source>Opens its page, where you can install it.</source>
@@ -6446,7 +6446,7 @@ Are you sure?</source>
     <name>DiscoverUpdateDialog</name>
     <message>
         <source>Added</source>
-        <translation>Añadido</translation>
+        <translation>Agregado</translation>
     </message>
     <message>
         <source>Removed</source>
@@ -6554,11 +6554,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 added, %2 removed, %3 updated. %4 config files changed, yours kept.</source>
-        <translation>%1 añadidos, %2 quitados, %3 actualizados. %4 archivos de configuración cambiaron, se conservan los tuyos.</translation>
+        <translation>%1 agregados, %2 quitados, %3 actualizados. %4 archivos de configuración cambiaron, se conservan los tuyos.</translation>
     </message>
     <message>
         <source>%1 added, %2 removed, %3 updated.</source>
-        <translation>%1 añadidos, %2 quitados, %3 actualizados.</translation>
+        <translation>%1 agregados, %2 quitados, %3 actualizados.</translation>
     </message>
     <message>
         <source>Nothing was changed. The instance still runs %1.</source>
@@ -6720,7 +6720,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add to instance</source>
-        <translation>Añadir a la instancia</translation>
+        <translation>Agregar a la instancia</translation>
     </message>
     <message>
         <source>Install</source>
@@ -6900,7 +6900,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Vanilla with Create added, and an easy place to start</source>
-        <translation>Vanilla con Create añadido, ideal para empezar</translation>
+        <translation>Vanilla con Create agregado, ideal para empezar</translation>
     </message>
     <message>
         <source>Create with more of the world to explore</source>
@@ -7348,7 +7348,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adds electricity and connects Create to other mods</source>
-        <translation>Añade electricidad y conecta Create con otros mods</translation>
+        <translation>Agrega electricidad y conecta Create con otros mods</translation>
     </message>
     <message>
         <source>Automatic enchanting with your machines</source>
@@ -7764,7 +7764,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Catch Pokémon, then add raids, breeding and more trainers. For Minecraft 1.21.1.</source>
-        <translation>Atrapa Pokémon y añade incursiones, crianza y más entrenadores. Para Minecraft 1.21.1.</translation>
+        <translation>Atrapa Pokémon y agrega incursiones, crianza y más entrenadores. Para Minecraft 1.21.1.</translation>
     </message>
     <message>
         <source>The mod itself: over 800 Pokémon to catch and battle</source>
@@ -7772,7 +7772,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adds more than 90 Mega Evolutions, and Z-Moves</source>
-        <translation>Añade más de 90 megaevoluciones y también movimientos Z</translation>
+        <translation>Agrega más de 90 megaevoluciones y también movimientos Z</translation>
     </message>
     <message>
         <source>Tells you which Pokémon can appear where you are</source>
@@ -8016,7 +8016,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Vanilla with shadows and reflections added</source>
-        <translation>Vanilla con sombras y reflejos añadidos</translation>
+        <translation>Vanilla con sombras y reflejos agregados</translation>
     </message>
     <message>
         <source>Colored light from torches and lamps</source>
@@ -8060,7 +8060,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Line graphics like a computer from the 80s</source>
-        <translation>Gráficos de líneas como los de un PC de los 80</translation>
+        <translation>Gráficos de líneas como los de una PC de los 80</translation>
     </message>
     <message>
         <source>Realistic shaders</source>
@@ -8248,7 +8248,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Each one adds a single effect and leaves the rest as it is. Use one at a time.</source>
-        <translation>Cada uno añade un solo efecto y deja el resto como está. Usa uno a la vez.</translation>
+        <translation>Cada uno agrega un solo efecto y deja el resto como está. Usa uno a la vez.</translation>
     </message>
     <message>
         <source>No darkness and no fog, for caves and nights</source>
@@ -8292,7 +8292,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adds the winter setting to Complementary</source>
-        <translation>Añade el ajuste de invierno a Complementary</translation>
+        <translation>Agrega el ajuste de invierno a Complementary</translation>
     </message>
     <message>
         <source>Covers the whole world in snow, up to 1.21.6</source>
@@ -8400,7 +8400,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Keeps the 16x textures and adds depth</source>
-        <translation>Mantiene las texturas 16x y añade profundidad</translation>
+        <translation>Mantiene las texturas 16x y agrega profundidad</translation>
     </message>
     <message>
         <source>Extra detail with a pixel look</source>
@@ -8632,7 +8632,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>How Minecraft looked before version 1.14. Pick one of the first four, then add the small ones.</source>
-        <translation>Así se veía Minecraft antes de la versión 1.14. Elige uno de los cuatro primeros y luego añade los pequeños.</translation>
+        <translation>Así se veía Minecraft antes de la versión 1.14. Elige uno de los cuatro primeros y luego agrega los pequeños.</translation>
     </message>
     <message>
         <source>Fills the gaps in Programmer Art. Turn that pack on too</source>
@@ -8664,7 +8664,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pick one of the first four, then add the small ones. Most are for 1.21.1 to 1.21.11.</source>
-        <translation>Elige uno de los cuatro primeros y luego añade los pequeños. La mayoría son para 1.21.1 a 1.21.11.</translation>
+        <translation>Elige uno de los cuatro primeros y luego agrega los pequeños. La mayoría son para 1.21.1 a 1.21.11.</translation>
     </message>
     <message>
         <source>Christmas in the normal Minecraft style</source>
@@ -8704,7 +8704,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pick one of the first three, then add the small ones. For 1.21 to 1.21.11.</source>
-        <translation>Elige uno de los tres primeros y luego añade los pequeños. Para 1.21 a 1.21.11.</translation>
+        <translation>Elige uno de los tres primeros y luego agrega los pequeños. Para 1.21 a 1.21.11.</translation>
     </message>
     <message>
         <source>Covers everything in snow. With Sodium it needs one more mod</source>
@@ -8872,7 +8872,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Put these in any instance to make it run better.</source>
-        <translation>Añádelos a cualquier instancia para que funcione mejor.</translation>
+        <translation>Agrégelos a cualquier instancia para que funcione mejor.</translation>
     </message>
     <message>
         <source>Saves power while you&apos;re in another window</source>
@@ -9289,7 +9289,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends can play your shared worlds while your PC is off. The latest save of each world is kept in your Google Drive, and Portal gets it from there.</source>
-        <translation>Tus amigos pueden jugar en tus mundos compartidos con tu PC apagado. El último guardado de cada mundo se conserva en tu Google Drive, y Portal lo descarga de allí.</translation>
+        <translation>Tus amigos pueden jugar en tus mundos compartidos con tu PC apagada. El último guardado de cada mundo se conserva en tu Google Drive, y Portal lo descarga de allí.</translation>
     </message>
     <message>
         <source>It uses its own folder and can&apos;t open anything else in your Drive.</source>
@@ -9337,8 +9337,8 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln worlds aren&apos;t fully on this PC</source>
         <translation>
-            <numerusform>%Ln mundo no está completo en este PC</numerusform>
-            <numerusform>%Ln mundos no están completos en este PC</numerusform>
+            <numerusform>%Ln mundo no está completo en esta PC</numerusform>
+            <numerusform>%Ln mundos no están completos en esta PC</numerusform>
         </translation>
     </message>
     <message>
@@ -9347,11 +9347,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>You can leave the copies in Google Drive so friends can still get the latest save, or delete them. Portal checks first that every world is on this PC.</source>
-        <translation>Puedes dejar las copias en Google Drive para que tus amigos sigan recibiendo el último guardado, o eliminarlas. Portal comprueba antes que todos los mundos estén en este PC.</translation>
+        <translation>Puedes dejar las copias en Google Drive para que tus amigos sigan recibiendo el último guardado, o eliminarlas. Portal comprueba antes que todos los mundos estén en esta PC.</translation>
     </message>
     <message>
         <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
-        <translation>Tus mundos se quedan en este PC. Tus amigos solo pueden recibirlos mientras esté encendido.</translation>
+        <translation>Tus mundos se quedan en esta PC. Tus amigos solo pueden recibirlos mientras esté encendido.</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -9375,7 +9375,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Another PC of yours stays connected. To disconnect all of them, remove Portal&apos;s access in your Google account.</source>
-        <translation>Otro PC tuyo sigue conectado. Para desconectarlos todos, retira el acceso de Portal en tu cuenta de Google.</translation>
+        <translation>Otra PC tuyo sigue conectado. Para desconectarlos todos, retira el acceso de Portal en tu cuenta de Google.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -9417,7 +9417,7 @@ Are you sure?</source>
     <name>EndedWorldRow</name>
     <message>
         <source>A complete copy of this world is still on this PC.</source>
-        <translation>Todavía hay una copia completa de este mundo en este PC.</translation>
+        <translation>Todavía hay una copia completa de este mundo en esta PC.</translation>
     </message>
     <message>
         <source>Getting it back. %1 left.</source>
@@ -9630,7 +9630,7 @@ Espacio libre: %2 MiB (de un total de %3 MiB)
     </message>
     <message>
         <source>&amp;Add</source>
-        <translation>&amp;Añadir</translation>
+        <translation>&amp;Agregar</translation>
     </message>
     <message>
         <source>&amp;Remove</source>
@@ -9905,8 +9905,8 @@ Espacio libre: %2 MiB (de un total de %3 MiB)
     <message numerus="yes">
         <source>%n file(s) may hold something private and stay on this PC</source>
         <translation>
-            <numerusform>%n archivo puede contener algo privado y se queda en este PC</numerusform>
-            <numerusform>%n archivos pueden contener algo privado y se quedan en este PC</numerusform>
+            <numerusform>%n archivo puede contener algo privado y se queda en esta PC</numerusform>
+            <numerusform>%n archivos pueden contener algo privado y se quedan en esta PC</numerusform>
         </translation>
     </message>
     <message>
@@ -9947,7 +9947,7 @@ Espacio libre: %2 MiB (de un total de %3 MiB)
     </message>
     <message>
         <source>They stay on this PC unless you include them.</source>
-        <translation>Se quedan en este PC a menos que los incluyas.</translation>
+        <translation>Se quedan en esta PC a menos que los incluyas.</translation>
     </message>
     <message>
         <source>Files that may hold something private</source>
@@ -9997,7 +9997,7 @@ Espacio libre: %2 MiB (de un total de %3 MiB)
     </message>
     <message>
         <source>These files stay on this PC. Select one to include it anyway.</source>
-        <translation>Estos archivos se quedan en este PC. Selecciona uno para incluirlo de todos modos.</translation>
+        <translation>Estos archivos se quedan en esta PC. Selecciona uno para incluirlo de todos modos.</translation>
     </message>
     <message>
         <source>%1. The pack may need this file to work.</source>
@@ -10148,11 +10148,11 @@ Espacio libre: %2 MiB (de un total de %3 MiB)
     </message>
     <message>
         <source>&amp;Add File</source>
-        <translation>&amp;Añadir archivo</translation>
+        <translation>&amp;Agregar archivo</translation>
     </message>
     <message>
         <source>Add a locally downloaded file.</source>
-        <translation>Añadir un archivo descargado localmente.</translation>
+        <translation>Agregar un archivo descargado localmente.</translation>
     </message>
     <message>
         <source>&amp;Remove</source>
@@ -10378,7 +10378,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>&amp;Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>&amp;Remove</source>
@@ -10502,7 +10502,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The following files are not available for download in third party launchers.&lt;br/&gt;You will need to manually download them and add them to the instance.</source>
-        <translation>Los siguientes archivos no se pueden descargar en launchers de terceros.&lt;br/&gt;Tendrás que descargarlos a mano y añadirlos a la instancia.</translation>
+        <translation>Los siguientes archivos no se pueden descargar en launchers de terceros.&lt;br/&gt;Tendrás que descargarlos a mano y agregarlos a la instancia.</translation>
     </message>
     <message>
         <source>Creating the instance...</source>
@@ -10609,7 +10609,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add to Favorites</source>
-        <translation>Añadir a Favoritos</translation>
+        <translation>Agregar a Favoritos</translation>
     </message>
 </context>
 <context>
@@ -10691,19 +10691,19 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Added from a file, but no longer on its site</source>
-        <translation>Añadido desde un archivo, pero ya no está en su sitio web</translation>
+        <translation>Agregado desde un archivo, pero ya no está en su sitio web</translation>
     </message>
     <message>
         <source>Added from a file, not loaded yet</source>
-        <translation>Añadido desde un archivo, aún sin cargar</translation>
+        <translation>Agregado desde un archivo, aún sin cargar</translation>
     </message>
     <message>
         <source>Add to</source>
-        <translation>Añadir a</translation>
+        <translation>Agregar a</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -10738,7 +10738,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Added to Favorites</source>
-        <translation>Añadido a Favoritos</translation>
+        <translation>Agregado a Favoritos</translation>
     </message>
     <message>
         <source>They are under Favorites in Discover. Right-click a star to put it in a list.</source>
@@ -10754,7 +10754,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add to Favorites</source>
-        <translation>Añadir a Favoritos</translation>
+        <translation>Agregar a Favoritos</translation>
     </message>
     <message>
         <source>Right-click for lists</source>
@@ -10800,7 +10800,7 @@ Are you sure you want to do this?</source>
     <name>FavoritesAddDialog</name>
     <message>
         <source>Add favorites to an instance</source>
-        <translation>Añadir favoritos a una instancia</translation>
+        <translation>Agregar favoritos a una instancia</translation>
     </message>
     <message>
         <source>Instance</source>
@@ -10847,7 +10847,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Will be added, with anything they need</source>
-        <translation>Se añadirán, con todo lo que necesiten</translation>
+        <translation>Se agregarán, con todo lo que necesiten</translation>
     </message>
     <message>
         <source>Don&apos;t fit</source>
@@ -10859,7 +10859,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add to an instance</source>
-        <translation>Añadir a una instancia</translation>
+        <translation>Agregar a una instancia</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
@@ -10875,7 +10875,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Picked for %1 %2. What doesn&apos;t fit %3 is left out.</source>
-        <translation>Elegido para %1 %2. Lo que no es compatible con %3 no se añade.</translation>
+        <translation>Elegido para %1 %2. Lo que no es compatible con %3 no se agrega.</translation>
     </message>
     <message>
         <source>World</source>
@@ -10900,8 +10900,8 @@ Are you sure you want to do this?</source>
     <message numerus="yes">
         <source>%Ln to add</source>
         <translation>
-            <numerusform>%Ln por añadir</numerusform>
-            <numerusform>%Ln por añadir</numerusform>
+            <numerusform>%Ln por agregar</numerusform>
+            <numerusform>%Ln por agregar</numerusform>
         </translation>
     </message>
     <message>
@@ -10926,11 +10926,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add %1</source>
-        <translation>Añadir %1</translation>
+        <translation>Agregar %1</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message numerus="yes">
         <source>%Ln are already there</source>
@@ -10965,11 +10965,11 @@ Are you sure you want to do this?</source>
     <name>FavoritesImportDialog</name>
     <message>
         <source>Add &quot;%1&quot; to Favorites?</source>
-        <translation>¿Añadir &quot;%1&quot; a Favoritos?</translation>
+        <translation>¿Agregar &quot;%1&quot; a Favoritos?</translation>
     </message>
     <message>
         <source>Add these to Favorites?</source>
-        <translation>¿Añadir estos a Favoritos?</translation>
+        <translation>¿Agregar estos a Favoritos?</translation>
     </message>
     <message>
         <source>This file can&apos;t be opened</source>
@@ -11008,15 +11008,15 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Also add them to your list %1</source>
-        <translation>Añadirlos también a tu lista %1</translation>
+        <translation>Agregarlos también a tu lista %1</translation>
     </message>
     <message>
         <source>Also add them to a list called %1</source>
-        <translation>Añadirlos también a una lista llamada %1</translation>
+        <translation>Agregarlos también a una lista llamada %1</translation>
     </message>
     <message>
         <source>Each one is looked up on Modrinth and CurseForge once added. Nothing is installed.</source>
-        <translation>Cada uno se busca en Modrinth y CurseForge al añadirlo. No se instala nada.</translation>
+        <translation>Cada uno se busca en Modrinth y CurseForge al agregarlo. No se instala nada.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -11040,8 +11040,8 @@ Are you sure you want to do this?</source>
     <message numerus="yes">
         <source>Add %Ln</source>
         <translation>
-            <numerusform>Añadir %Ln</numerusform>
-            <numerusform>Añadir %Ln</numerusform>
+            <numerusform>Agregar %Ln</numerusform>
+            <numerusform>Agregar %Ln</numerusform>
         </translation>
     </message>
 </context>
@@ -11140,7 +11140,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The newest release with nothing added, in one click.</source>
-        <translation>La versión estable más reciente, sin nada añadido, en un clic.</translation>
+        <translation>La versión estable más reciente, sin nada agregado, en un clic.</translation>
     </message>
     <message>
         <source>Fetching the list of versions.</source>
@@ -11343,7 +11343,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The following files are not available for download in third party launchers.&lt;br/&gt;You will need to manually download them and add them to the instance.</source>
-        <translation>Los siguientes archivos no se pueden descargar en launchers de terceros.&lt;br/&gt;Tendrás que descargarlos a mano y añadirlos a la instancia.</translation>
+        <translation>Los siguientes archivos no se pueden descargar en launchers de terceros.&lt;br/&gt;Tendrás que descargarlos a mano y agregarlos a la instancia.</translation>
     </message>
     <message>
         <source>Mod Download Flame</source>
@@ -11431,7 +11431,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Adding files...</source>
-        <translation>Añadiendo archivos...</translation>
+        <translation>Agregando archivos...</translation>
     </message>
     <message>
         <source>CurseForge packs do not support %1</source>
@@ -11553,7 +11553,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>That folder is in %1. Pick one that stays on this PC.</source>
-        <translation>Esa carpeta está en %1. Elige una que se quede en este PC.</translation>
+        <translation>Esa carpeta está en %1. Elige una que se quede en esta PC.</translation>
     </message>
     <message>
         <source>There are files in that folder already. Pick an empty one.</source>
@@ -12090,7 +12090,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>You can add up to eight labels per friend</source>
-        <translation>Puedes añadir hasta ocho etiquetas por amigo</translation>
+        <translation>Puedes agregar hasta ocho etiquetas por amigo</translation>
     </message>
     <message>
         <source>New label</source>
@@ -12098,7 +12098,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -12244,7 +12244,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Adds it to your wardrobe under %1&apos;s name</source>
-        <translation>La añade a tu armario con el nombre de %1</translation>
+        <translation>La agrega a tu armario con el nombre de %1</translation>
     </message>
     <message>
         <source>Remove from favorites</source>
@@ -12252,7 +12252,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Agregar a favoritos</translation>
     </message>
     <message>
         <source>Stop telling me about their world</source>
@@ -12272,11 +12272,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Removed from your friends. The history Portal saved about their Minecraft player stays on this PC.</source>
-        <translation>Se quitó de tus amigos. El historial que Portal guardó de su jugador de Minecraft se queda en este PC.</translation>
+        <translation>Se quitó de tus amigos. El historial que Portal guardó de su jugador de Minecraft se queda en esta PC.</translation>
     </message>
     <message>
         <source>Removed here or on Modrinth. The history Portal saved about their Minecraft player stays on this PC.</source>
-        <translation>Se quitó aquí o en Modrinth. El historial que Portal guardó de su jugador de Minecraft se queda en este PC.</translation>
+        <translation>Se quitó aquí o en Modrinth. El historial que Portal guardó de su jugador de Minecraft se queda en esta PC.</translation>
     </message>
     <message>
         <source>Their skin and names show up when it answers.</source>
@@ -12340,15 +12340,15 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Their name, skin and cape come from Mojang, games together from your game&apos;s player list, and what they play from Portal. Mojang doesn&apos;t share old names or skins, so the history is only what Portal has seen. It&apos;s kept on this PC only.</source>
-        <translation>Su nombre, skin y capa vienen de Mojang; las partidas juntos, de la lista de jugadores de tu juego; a qué juega, de Portal. Mojang no comparte nombres ni skins anteriores, así que el historial es solo lo que Portal ha visto. Se guarda solo en este PC.</translation>
+        <translation>Su nombre, skin y capa vienen de Mojang; las partidas juntos, de la lista de jugadores de tu juego; a qué juega, de Portal. Mojang no comparte nombres ni skins anteriores, así que el historial es solo lo que Portal ha visto. Se guarda solo en esta PC.</translation>
     </message>
     <message>
         <source>Their name, skin and cape come from Mojang, games together from your game&apos;s player list, and the rest from Modrinth. Mojang doesn&apos;t share old names or skins, so the history is only what Portal has seen. It&apos;s kept on this PC only.</source>
-        <translation>Su nombre, skin y capa vienen de Mojang; las partidas juntos, de la lista de jugadores de tu juego; el resto, de Modrinth. Mojang no comparte nombres ni skins anteriores, así que el historial es solo lo que Portal ha visto. Se guarda solo en este PC.</translation>
+        <translation>Su nombre, skin y capa vienen de Mojang; las partidas juntos, de la lista de jugadores de tu juego; el resto, de Modrinth. Mojang no comparte nombres ni skins anteriores, así que el historial es solo lo que Portal ha visto. Se guarda solo en esta PC.</translation>
     </message>
     <message>
         <source>This comes from Modrinth. Once a Minecraft player is linked, their name, skin and cape come from Mojang, and Portal keeps their history on this PC only.</source>
-        <translation>Esto viene de Modrinth. Cuando se vincula un jugador de Minecraft, su nombre, skin y capa vienen de Mojang, y Portal guarda su historial solo en este PC.</translation>
+        <translation>Esto viene de Modrinth. Cuando se vincula un jugador de Minecraft, su nombre, skin y capa vienen de Mojang, y Portal guarda su historial solo en esta PC.</translation>
     </message>
     <message>
         <source>Back to friends</source>
@@ -12640,11 +12640,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add someone by their Modrinth username. You will see when they are online and what they are playing.</source>
-        <translation>Añade a alguien por su usuario de Modrinth. Verás cuándo está en línea y a qué está jugando.</translation>
+        <translation>Agrega a alguien por su usuario de Modrinth. Verás cuándo está en línea y a qué está jugando.</translation>
     </message>
     <message>
         <source>Add friend</source>
-        <translation>Añadir amigo</translation>
+        <translation>Agregar amigo</translation>
     </message>
     <message>
         <source>Copy link to your profile</source>
@@ -12719,11 +12719,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Sign in to add %1</source>
-        <translation>Inicia sesión para añadir a %1</translation>
+        <translation>Inicia sesión para agregar a %1</translation>
     </message>
     <message>
         <source>Sign in with Modrinth to add %1</source>
-        <translation>Inicia sesión con Modrinth para añadir a %1</translation>
+        <translation>Inicia sesión con Modrinth para agregar a %1</translation>
     </message>
     <message>
         <source>The request is ready as soon as you are signed in.</source>
@@ -12735,11 +12735,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Portal cannot add a single mod from a link yet</source>
-        <translation>Portal aún no puede añadir un mod suelto desde un enlace</translation>
+        <translation>Portal aún no puede agregar un mod suelto desde un enlace</translation>
     </message>
     <message>
         <source>Open an instance and add it from its Content tab.</source>
-        <translation>Abre una instancia y añádelo desde su pestaña Contenido.</translation>
+        <translation>Abre una instancia y agrégelo desde su pestaña Contenido.</translation>
     </message>
     <message>
         <source>%1 joined %2</source>
@@ -12791,7 +12791,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.</source>
-        <translation>Cuando juegas en el mundo de un amigo, o un amigo juega en el tuyo, la partida va directamente de un PC al otro. Está cifrada y no pasa por Portal.</translation>
+        <translation>Cuando juegas en el mundo de un amigo, o un amigo juega en el tuyo, la partida va directamente de una PC al otro. Está cifrada y no pasa por Portal.</translation>
     </message>
     <message>
         <source>On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
@@ -12803,11 +12803,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
-        <translation>Tu cuenta de Portal es tu cuenta de Minecraft. Tus amigos te añaden por tu nombre de Minecraft, y tú a ellos por el suyo. Puedes desactivarla en Ajustes, en Cuenta.</translation>
+        <translation>Tu cuenta de Portal es tu cuenta de Minecraft. Tus amigos te agregan por tu nombre de Minecraft, y tú a ellos por el suyo. Puedes desactivarla en Ajustes, en Cuenta.</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
-        <translation>Tus amigos te añaden por tu nombre de Minecraft. También se guardan tus estadísticas de juego, y quien administra Portal puede verlas. En Ajustes, en Cuenta, eliges qué ven tus amigos y si se guardan las estadísticas.</translation>
+        <translation>Tus amigos te agregan por tu nombre de Minecraft. También se guardan tus estadísticas de juego, y quien administra Portal puede verlas. En Ajustes, en Cuenta, eliges qué ven tus amigos y si se guardan las estadísticas.</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -13014,7 +13014,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add friend</source>
-        <translation>Añadir amigo</translation>
+        <translation>Agregar amigo</translation>
     </message>
     <message>
         <source>Open %1&apos;s profile</source>
@@ -13022,7 +13022,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add as a friend</source>
-        <translation>Añadir como amigo</translation>
+        <translation>Agregar como amigo</translation>
     </message>
     <message>
         <source>Loading your friends</source>
@@ -13070,7 +13070,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add your Minecraft account</source>
-        <translation>Añadir tu cuenta de Minecraft</translation>
+        <translation>Agregar tu cuenta de Minecraft</translation>
     </message>
     <message>
         <source>Signing in to Portal</source>
@@ -13118,7 +13118,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add an account</source>
-        <translation>Añadir una cuenta</translation>
+        <translation>Agregar una cuenta</translation>
     </message>
     <message>
         <source>Check for updates</source>
@@ -13142,7 +13142,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Agregar a favoritos</translation>
     </message>
     <message>
         <source>Your profile</source>
@@ -13182,7 +13182,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
-        <translation>Aún no está en Portal. Se añadirá a tus amigos cuando inicie sesión en Portal.</translation>
+        <translation>Aún no está en Portal. Se agregará a tus amigos cuando inicie sesión en Portal.</translation>
     </message>
     <message>
         <source>More</source>
@@ -13218,7 +13218,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Link</source>
@@ -13226,7 +13226,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add %1 as a friend</source>
-        <translation>Añadir a %1 como amigo</translation>
+        <translation>Agregar a %1 como amigo</translation>
     </message>
     <message>
         <source>Link %1 to a friend</source>
@@ -13262,7 +13262,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Confirming that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.</source>
-        <translation>Confirmando que esta cuenta de Minecraft es tuya. Tu inicio de sesión de Microsoft se queda en este PC.</translation>
+        <translation>Confirmando que esta cuenta de Minecraft es tuya. Tu inicio de sesión de Microsoft se queda en esta PC.</translation>
     </message>
     <message>
         <source>Your Minecraft sign-in expired. Sign in again to see your friends.</source>
@@ -13274,11 +13274,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Microsoft&apos;s sign-in is down, so Portal can&apos;t sign you in yet. Nothing on this PC needs fixing, and Portal keeps trying.</source>
-        <translation>El inicio de sesión de Microsoft no funciona ahora mismo, así que Portal aún no puede iniciar tu sesión. No hay nada que arreglar en este PC, y Portal lo sigue intentando.</translation>
+        <translation>El inicio de sesión de Microsoft no funciona ahora mismo, así que Portal aún no puede iniciar tu sesión. No hay nada que arreglar en esta PC, y Portal lo sigue intentando.</translation>
     </message>
     <message>
         <source>Add friends by their Minecraft names, see what they play and join each other&apos;s worlds. Switching it on sends your Minecraft name and ID to Portal&apos;s service, and saves your personal launcher settings there for your other PCs. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.</source>
-        <translation>Añade amigos por su nombre de Minecraft, mira a qué juegan y únanse a los mundos de los demás. Al activarlo, tu nombre y tu ID de Minecraft se envían al servicio de Portal, y tus ajustes personales del launcher se guardan allí para tus otros PC. Tu inicio de sesión de Microsoft se queda en este PC. No se envía nada hasta que lo actives.</translation>
+        <translation>Agrega amigos por su nombre de Minecraft, mira a qué juegan y únanse a los mundos de los demás. Al activarlo, tu nombre y tu ID de Minecraft se envían al servicio de Portal, y tus ajustes personales del launcher se guardan allí para tus otros PC. Tu inicio de sesión de Microsoft se queda en esta PC. No se envía nada hasta que lo actives.</translation>
     </message>
     <message>
         <source>You need it for friends, joining each other&apos;s worlds and syncing to your other PCs. Switch it on to sign in with your Minecraft account.</source>
@@ -13337,7 +13337,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add friend</source>
-        <translation>Añadir amigo</translation>
+        <translation>Agregar amigo</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -13413,7 +13413,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>No friends yet - add one below.</source>
-        <translation>Aún no tienes amigos: añade uno abajo.</translation>
+        <translation>Aún no tienes amigos: agrega uno abajo.</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - reconnecting…</source>
@@ -13457,7 +13457,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>&quot;%1&quot; ya está en tu lista de instancias. Busca las actualizaciones del propietario cada vez que pulsas Jugar.</translation>
+        <translation>&quot;%1&quot; ya está en tu lista de instancias. Busca las actualizaciones del propietario cada vez que presionas Jugar.</translation>
     </message>
     <message>
         <source>Join</source>
@@ -13566,7 +13566,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Some game files are not on this PC: %1. Connect to the internet and they are downloaded for you.</source>
-        <translation>Faltan algunos archivos del juego en este PC: %1. Conéctate a internet y se descargarán.</translation>
+        <translation>Faltan algunos archivos del juego en esta PC: %1. Conéctate a internet y se descargarán.</translation>
     </message>
     <message>
         <source>Some game files are damaged: %1. Connect to the internet and they are downloaded again for you.</source>
@@ -13937,15 +13937,15 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>%1 will be added.</source>
-        <translation>Se añadirá %1.</translation>
+        <translation>Se agregará %1.</translation>
     </message>
     <message>
         <source>%1 and %2 will be added.</source>
-        <translation>Se añadirán %1 y %2.</translation>
+        <translation>Se agregarán %1 y %2.</translation>
     </message>
     <message>
         <source>%1, %2 and %3 more will be added.</source>
-        <translation>Se añadirán %1, %2 y %3 más.</translation>
+        <translation>Se agregarán %1, %2 y %3 más.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -14071,11 +14071,11 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>This pack is not on this PC, so there is nothing to show.</source>
-        <translation>Este pack no está en este PC, así que no hay nada que mostrar.</translation>
+        <translation>Este pack no está en esta PC, así que no hay nada que mostrar.</translation>
     </message>
     <message>
         <source>You need a friend with a Portal account to ask for help. Add one on the Friends page.</source>
-        <translation>Para pedir ayuda necesitas un amigo con cuenta de Portal. Añade uno en la página Amigos.</translation>
+        <translation>Para pedir ayuda necesitas un amigo con cuenta de Portal. Agrega uno en la página Amigos.</translation>
     </message>
     <message>
         <source>%1, made the pack</source>
@@ -14287,7 +14287,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>The last game stopped because the PC had no memory left</source>
-        <translation>La última partida se detuvo porque al PC no le quedaba memoria</translation>
+        <translation>La última partida se detuvo porque a la PC no le quedaba memoria</translation>
     </message>
     <message>
         <source>The last game crashed</source>
@@ -14319,7 +14319,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Added: %1</source>
-        <translation>Añadido: %1</translation>
+        <translation>Agregado: %1</translation>
     </message>
     <message>
         <source>The game may take %1 of %2</source>
@@ -14496,7 +14496,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>They added it themselves.</source>
-        <translation>Lo añadió por su cuenta.</translation>
+        <translation>Lo agregó por su cuenta.</translation>
     </message>
     <message>
         <source>The game has too little memory</source>
@@ -14552,7 +14552,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Added: %1.</source>
-        <translation>Añadido: %1.</translation>
+        <translation>Agregado: %1.</translation>
     </message>
     <message numerus="yes">
         <source>It runs well for %Ln friends who have only the pack.</source>
@@ -14694,7 +14694,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>How long each start took, the frame rate, the Minecraft version and loader, how many mods, what stopped it, and whether the PC or Portal shut down while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. While you keep play statistics, also which pack it was.</source>
-        <translation>Cuánto tardó cada inicio, los fotogramas por segundo, la versión de Minecraft y el loader, cuántos mods había, qué lo detuvo y si el PC o Portal se apagaron mientras jugabas. Cuándo tuviste tu primera instancia, pulsaste Jugar y entraste en una partida por primera vez. En un servidor, si se contaron sus números. Mientras guardes estadísticas de juego, también qué pack era.</translation>
+        <translation>Cuánto tardó cada inicio, los fotogramas por segundo, la versión de Minecraft y el loader, cuántos mods había, qué lo detuvo y si la PC o Portal se apagaron mientras jugabas. Cuándo tuviste tu primera instancia, presionaste Jugar y entraste en una partida por primera vez. En un servidor, si se contaron sus números. Mientras guardes estadísticas de juego, también qué pack era.</translation>
     </message>
     <message>
         <source>For a crash, when it happened, what kind it was, the exit code, the mod that likely caused it and whether Fix it worked. Installs, updates, imports, sign-ins and joining friends that failed, and why.</source>
@@ -14714,7 +14714,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
-        <translation>Portal no está conectado a una cuenta ahora, así que tu respuesta se guarda en este PC hasta que lo esté.</translation>
+        <translation>Portal no está conectado a una cuenta ahora, así que tu respuesta se guarda en esta PC hasta que lo esté.</translation>
     </message>
 </context>
 <context>
@@ -14725,11 +14725,11 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Skins on this PC that %1 may have worn</source>
-        <translation>Skins de este PC que %1 puede haber usado</translation>
+        <translation>Skins de esta PC que %1 puede haber usado</translation>
     </message>
     <message>
         <source>Reading Portal&apos;s skins folder and the launchers on this PC. Nothing is changed and nothing is sent.</source>
-        <translation>Leyendo la carpeta de skins de Portal y los launchers de este PC. No se cambia ni se envía nada.</translation>
+        <translation>Leyendo la carpeta de skins de Portal y los launchers de esta PC. No se cambia ni se envía nada.</translation>
     </message>
     <message>
         <source>Every skin found here is in the history already.</source>
@@ -14737,7 +14737,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Pick the ones %1 wore. A launcher does not say which account wore a skin or when, so these go in without a date.</source>
-        <translation>Elige las que usó %1. Un launcher no indica qué cuenta usó una skin ni cuándo, así que se añaden sin fecha.</translation>
+        <translation>Elige las que usó %1. Un launcher no indica qué cuenta usó una skin ni cuándo, así que se agregan sin fecha.</translation>
     </message>
     <message>
         <source>In the history already</source>
@@ -14757,7 +14757,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>They are under Before Portal kept a history.</source>
@@ -14772,20 +14772,20 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Nothing to add. Portal looked in its own skins folder, the Minecraft Launcher, Prism Launcher and similar launchers, and ATLauncher.</source>
-        <translation>No hay nada que añadir. Portal buscó en su propia carpeta de skins, en el Minecraft Launcher, en Prism Launcher y launchers similares, y en ATLauncher.</translation>
+        <translation>No hay nada que agregar. Portal buscó en su propia carpeta de skins, en el Minecraft Launcher, en Prism Launcher y launchers similares, y en ATLauncher.</translation>
     </message>
     <message numerus="yes">
         <source>Add %Ln to the history</source>
         <translation>
-            <numerusform>Añadir %Ln al historial</numerusform>
-            <numerusform>Añadir %Ln al historial</numerusform>
+            <numerusform>Agregar %Ln al historial</numerusform>
+            <numerusform>Agregar %Ln al historial</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Added %Ln skins to the history</source>
         <translation>
-            <numerusform>Se añadió %Ln skin al historial</numerusform>
-            <numerusform>Se añadieron %Ln skins al historial</numerusform>
+            <numerusform>Se agregó %Ln skin al historial</numerusform>
+            <numerusform>Se agregaron %Ln skins al historial</numerusform>
         </translation>
     </message>
 </context>
@@ -15022,7 +15022,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>%1 changed %2 since you played. Play downloads them first, about %3.</source>
-        <translation>%1 cambió %2 desde que jugaste. Al pulsar Jugar se descargan primero, unos %3.</translation>
+        <translation>%1 cambió %2 desde que jugaste. Al presionar Jugar se descargan primero, unos %3.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -15033,7 +15033,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Play downloads about %1 first.</source>
-        <translation>Al pulsar Jugar, primero se descargan unos %1.</translation>
+        <translation>Al presionar Jugar, primero se descargan unos %1.</translation>
     </message>
     <message>
         <source>Playing now</source>
@@ -15167,11 +15167,11 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Its game files are downloading in the background. Press Play whenever you like.</source>
-        <translation>Sus archivos del juego se están descargando en segundo plano. Pulsa Jugar cuando quieras.</translation>
+        <translation>Sus archivos del juego se están descargando en segundo plano. Presiona Jugar cuando quieras.</translation>
     </message>
     <message>
         <source>Press Play to download the game and start.</source>
-        <translation>Pulsa Jugar para descargar el juego y empezar.</translation>
+        <translation>Presiona Jugar para descargar el juego y empezar.</translation>
     </message>
     <message>
         <source>Quick play</source>
@@ -15227,7 +15227,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
-        <translation>Añade tu cuenta de Minecraft para ver quién está en línea.</translation>
+        <translation>Agrega tu cuenta de Minecraft para ver quién está en línea.</translation>
     </message>
     <message>
         <source>Sign in to Minecraft again and your friends come back.</source>
@@ -15259,7 +15259,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Add an account</source>
-        <translation>Añadir una cuenta</translation>
+        <translation>Agregar una cuenta</translation>
     </message>
     <message>
         <source>Sign in again</source>
@@ -15648,7 +15648,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Add Icon</source>
-        <translation>Añadir icono</translation>
+        <translation>Agregar icono</translation>
     </message>
     <message>
         <source>Remove Icon</source>
@@ -15818,11 +15818,11 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Portal is looking for other launchers on this PC. It only reads; nothing in them is changed.</source>
-        <translation>Portal está buscando otros launchers en este PC. Solo lee; no se cambia nada en ellos.</translation>
+        <translation>Portal está buscando otros launchers en esta PC. Solo lee; no se cambia nada en ellos.</translation>
     </message>
     <message>
         <source>Portal looked for other launchers on this PC and found none, so there is nothing to import.</source>
-        <translation>Portal buscó otros launchers en este PC y no encontró ninguno, así que no hay nada que importar.</translation>
+        <translation>Portal buscó otros launchers en esta PC y no encontró ninguno, así que no hay nada que importar.</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -15874,11 +15874,11 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Not on this PC: %1.</source>
-        <translation>No está en este PC: %1.</translation>
+        <translation>No está en esta PC: %1.</translation>
     </message>
     <message>
         <source>Not on this PC: %1 and %2 more.</source>
-        <translation>No están en este PC: %1 y %2 más.</translation>
+        <translation>No están en esta PC: %1 y %2 más.</translation>
     </message>
     <message>
         <source>Nothing was imported</source>
@@ -15961,7 +15961,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>Portal looked on this PC and found %1 in %2. Choose what to import.</source>
-        <translation>Portal buscó en este PC y encontró %1 en %2. Elige qué importar.</translation>
+        <translation>Portal buscó en esta PC y encontró %1 en %2. Elige qué importar.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln other launchers</source>
@@ -16374,7 +16374,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Added</source>
-        <translation>Añadido</translation>
+        <translation>Agregado</translation>
     </message>
     <message>
         <source>From</source>
@@ -16382,7 +16382,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>A file added by hand</source>
-        <translation>Un archivo añadido a mano</translation>
+        <translation>Un archivo agregado a mano</translation>
     </message>
     <message>
         <source>%1, with the pack, updated by you</source>
@@ -16394,7 +16394,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>%1, added by you</source>
-        <translation>%1, añadido por ti</translation>
+        <translation>%1, agregado por ti</translation>
     </message>
     <message>
         <source>By</source>
@@ -16619,7 +16619,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Added by you</source>
-        <translation>Añadido por ti</translation>
+        <translation>Agregado por ti</translation>
     </message>
     <message>
         <source>Not part of the pack this instance was made from</source>
@@ -16797,7 +16797,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Nothing was added</source>
-        <translation>No se añadió nada</translation>
+        <translation>No se agregó nada</translation>
     </message>
     <message>
         <source>Mods are .jar files. Files that are already here are left as they are.</source>
@@ -16817,11 +16817,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Added by you</source>
-        <translation>Añadido por ti</translation>
+        <translation>Agregado por ti</translation>
     </message>
     <message>
         <source>Files added by hand</source>
-        <translation>Archivos añadidos a mano</translation>
+        <translation>Archivos agregados a mano</translation>
     </message>
     <message>
         <source>On</source>
@@ -16841,19 +16841,19 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Drop to add to the mods</source>
-        <translation>Suelta para añadir a los mods</translation>
+        <translation>Suelta para agregar a los mods</translation>
     </message>
     <message>
         <source>Drop to add to the resource packs</source>
-        <translation>Suelta para añadir a los paquetes de recursos</translation>
+        <translation>Suelta para agregar a los paquetes de recursos</translation>
     </message>
     <message>
         <source>Drop to add to the shader packs</source>
-        <translation>Suelta para añadir a los paquetes de shaders</translation>
+        <translation>Suelta para agregar a los paquetes de shaders</translation>
     </message>
     <message>
         <source>Drop to add to the data packs</source>
-        <translation>Suelta para añadir a los paquetes de datos</translation>
+        <translation>Suelta para agregar a los paquetes de datos</translation>
     </message>
     <message>
         <source>.jar files are copied into this instance</source>
@@ -16889,7 +16889,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Drop .jar files here, or add them from Modrinth and CurseForge.</source>
-        <translation>Suelta archivos .jar aquí o añádelos desde Modrinth y CurseForge.</translation>
+        <translation>Suelta archivos .jar aquí o agrégelos desde Modrinth y CurseForge.</translation>
     </message>
     <message>
         <source>Drop a .zip here. Shaders need Iris or OptiFine installed as a mod.</source>
@@ -16897,11 +16897,11 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Drop a .zip here, or add one from Modrinth and CurseForge.</source>
-        <translation>Suelta un .zip aquí o añade uno desde Modrinth y CurseForge.</translation>
+        <translation>Suelta un .zip aquí o agrega uno desde Modrinth y CurseForge.</translation>
     </message>
     <message>
         <source>Add your favorites</source>
-        <translation>Añadir tus favoritos</translation>
+        <translation>Agregar tus favoritos</translation>
     </message>
     <message>
         <source>Install a mod loader</source>
@@ -16969,8 +16969,8 @@ What would you like to do with %2?</source>
     <message numerus="yes">
         <source>Update the pack first, because it sets its mods&apos; versions. %Ln more are for mods you added.</source>
         <translation>
-            <numerusform>Actualiza primero el pack, porque decide las versiones de sus mods. %Ln más es para un mod que añadiste.</numerusform>
-            <numerusform>Actualiza primero el pack, porque decide las versiones de sus mods. %Ln más son para mods que añadiste.</numerusform>
+            <numerusform>Actualiza primero el pack, porque decide las versiones de sus mods. %Ln más es para un mod que agregaste.</numerusform>
+            <numerusform>Actualiza primero el pack, porque decide las versiones de sus mods. %Ln más son para mods que agregaste.</numerusform>
         </translation>
     </message>
     <message>
@@ -17079,15 +17079,15 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Add favorites</source>
-        <translation>Añadir favoritos</translation>
+        <translation>Agregar favoritos</translation>
     </message>
     <message>
         <source>Add favorites to this instance in one go</source>
-        <translation>Añadir favoritos a esta instancia de una vez</translation>
+        <translation>Agregar favoritos a esta instancia de una vez</translation>
     </message>
     <message>
         <source>Add content</source>
-        <translation>Añadir contenido</translation>
+        <translation>Agregar contenido</translation>
     </message>
     <message numerus="yes">
         <source>%Ln files</source>
@@ -17157,7 +17157,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Recently added</source>
-        <translation>Añadidos recientemente</translation>
+        <translation>Agregados recientemente</translation>
     </message>
     <message>
         <source>Recently updated</source>
@@ -17169,7 +17169,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Pack or added</source>
-        <translation>Del pack o añadido</translation>
+        <translation>Del pack o agregado</translation>
     </message>
     <message>
         <source>On first</source>
@@ -17197,7 +17197,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>From the pack, added by you</source>
-        <translation>Del pack, añadido por ti</translation>
+        <translation>Del pack, agregado por ti</translation>
     </message>
     <message>
         <source>By source</source>
@@ -17365,7 +17365,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Add to Favorites</source>
-        <translation>Añadir a Favoritos</translation>
+        <translation>Agregar a Favoritos</translation>
     </message>
     <message>
         <source>Update to %1</source>
@@ -17433,7 +17433,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Add tag</source>
-        <translation>Añadir etiqueta</translation>
+        <translation>Agregar etiqueta</translation>
     </message>
     <message>
         <source>Save a loadout</source>
@@ -17478,8 +17478,8 @@ What would you like to do with %2?</source>
     <message numerus="yes">
         <source>Added %Ln files</source>
         <translation>
-            <numerusform>Se añadió %Ln archivo</numerusform>
-            <numerusform>Se añadieron %Ln archivos</numerusform>
+            <numerusform>Se agregó %Ln archivo</numerusform>
+            <numerusform>Se agregaron %Ln archivos</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -18060,7 +18060,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Press Play and go to where it crashed before, then close the game and say how it went.</source>
-        <translation>Pulsa Jugar y ve hasta donde se cerró antes; luego cierra el juego y cuenta cómo fue.</translation>
+        <translation>Presiona Jugar y ve hasta donde se cerró antes; luego cierra el juego y cuenta cómo fue.</translation>
     </message>
     <message>
         <source>Tested it already?</source>
@@ -18132,7 +18132,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Press Play. Portal can tell if it crashes or gets past where it crashed before. Close the game to set up the next test.</source>
-        <translation>Pulsa Jugar. Portal detecta si el juego se cierra inesperadamente o si llega más allá de donde se cerró antes. Cierra el juego para preparar la siguiente prueba.</translation>
+        <translation>Presiona Jugar. Portal detecta si el juego se cierra inesperadamente o si llega más allá de donde se cerró antes. Cierra el juego para preparar la siguiente prueba.</translation>
     </message>
     <message>
         <source>The game runs with this mod off. All your mods are back on for now. If you keep this one off, nothing else changes.</source>
@@ -18331,7 +18331,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Agregar a favoritos</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -18659,7 +18659,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Anyone with the link can read it. Portal first removes sign-in tokens, your user name on this computer and your account names, including in folder paths.</source>
-        <translation>Cualquiera con el enlace puede leerlo. Antes, Portal quita los tokens de inicio de sesión, tu nombre de usuario en este PC y los nombres de tus cuentas, también en las rutas de carpetas.</translation>
+        <translation>Cualquiera con el enlace puede leerlo. Antes, Portal quita los tokens de inicio de sesión, tu nombre de usuario en esta PC y los nombres de tus cuentas, también en las rutas de carpetas.</translation>
     </message>
     <message>
         <source>Uploads to %1, the service chosen in Settings under Network. You won&apos;t be asked again for this service.</source>
@@ -19047,7 +19047,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Add to the test</source>
-        <translation>Añadir a la prueba</translation>
+        <translation>Agregar a la prueba</translation>
     </message>
     <message numerus="yes">
         <source>Help changed %Ln things here</source>
@@ -19237,7 +19237,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Nothing added</source>
-        <translation>Nada añadido</translation>
+        <translation>Nada agregado</translation>
     </message>
     <message>
         <source>Sharing</source>
@@ -19245,7 +19245,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Only on this PC</source>
-        <translation>Solo en este PC</translation>
+        <translation>Solo en esta PC</translation>
     </message>
     <message>
         <source>Yours</source>
@@ -19605,7 +19605,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Select the star on a screenshot to add it here.</source>
-        <translation>Marca la estrella de una captura para añadirla aquí.</translation>
+        <translation>Marca la estrella de una captura para agregarla aquí.</translation>
     </message>
     <message>
         <source>Use as cover</source>
@@ -19720,7 +19720,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Agregar a favoritos</translation>
     </message>
     <message numerus="yes">
         <source>Copy %Ln screenshots</source>
@@ -19930,7 +19930,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Add server</source>
-        <translation>Añadir servidor</translation>
+        <translation>Agregar servidor</translation>
     </message>
     <message>
         <source>Copy address</source>
@@ -19977,7 +19977,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Add a server</source>
-        <translation>Añadir un servidor</translation>
+        <translation>Agregar un servidor</translation>
     </message>
     <message>
         <source>It shows up in the multiplayer menu in game too.</source>
@@ -20317,7 +20317,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>A Java agent</source>
@@ -20461,7 +20461,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>About right for %1 mods on a PC with %2</source>
-        <translation>Adecuado para %1 mods en un PC con %2</translation>
+        <translation>Adecuado para %1 mods en una PC con %2</translation>
     </message>
     <message>
         <source>Leaves only %1 for everything else</source>
@@ -20473,7 +20473,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Warn when the PC is short on memory</source>
-        <translation>Avisar cuando al PC le falte memoria</translation>
+        <translation>Avisar cuando a la PC le falte memoria</translation>
     </message>
     <message>
         <source>Checked before each launch of this instance.</source>
@@ -20525,7 +20525,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Your statistics on servers aren&apos;t recorded. Worlds on this PC still are.</source>
-        <translation>No se registran tus estadísticas en servidores. Los mundos de este PC sí.</translation>
+        <translation>No se registran tus estadísticas en servidores. Los mundos de esta PC sí.</translation>
     </message>
     <message>
         <source>How much RAM Minecraft can use. Giving it more than the pack needs can make the game slower.</source>
@@ -20545,7 +20545,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>No Java was found on this PC. Browse for one, or use the arrow to go back to the one in Settings.</source>
-        <translation>No se encontró Java en este PC. Busca uno, o usa la flecha para volver al de Ajustes.</translation>
+        <translation>No se encontró Java en esta PC. Busca uno, o usa la flecha para volver al de Ajustes.</translation>
     </message>
     <message>
         <source>This instance always starts with the Java picked here. Portal will not update or replace it.</source>
@@ -20569,7 +20569,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Looking for Java on this PC</source>
-        <translation>Buscando Java en este PC</translation>
+        <translation>Buscando Java en esta PC</translation>
     </message>
     <message>
         <source>No Java found</source>
@@ -20601,7 +20601,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Added to the command that starts the game. Memory is set above, so leave -Xmx and -Xms out.</source>
-        <translation>Se añaden al comando que inicia el juego. La memoria se configura arriba, así que no incluyas -Xmx ni -Xms.</translation>
+        <translation>Se agregan al comando que inicia el juego. La memoria se configura arriba, así que no incluyas -Xmx ni -Xms.</translation>
     </message>
     <message>
         <source>Skip the Java version check</source>
@@ -20873,11 +20873,11 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Set for the game and for the commands above, on top of the ones Windows already has. Adding one gives this instance a list of its own.</source>
-        <translation>Se definen para el juego y para los comandos de arriba, además de las que Windows ya tiene. Añadir una le da a esta instancia su propia lista.</translation>
+        <translation>Se definen para el juego y para los comandos de arriba, además de las que Windows ya tiene. Agregar una le da a esta instancia su propia lista.</translation>
     </message>
     <message>
         <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
-        <translation>Se definen para el juego y para los comandos de arriba, además de las que tu sistema ya tiene. Añadir una le da a esta instancia su propia lista.</translation>
+        <translation>Se definen para el juego y para los comandos de arriba, además de las que tu sistema ya tiene. Agregar una le da a esta instancia su propia lista.</translation>
     </message>
     <message>
         <source>Compatibility</source>
@@ -20905,7 +20905,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Swaps the windowing library the game ships for one installed on this PC.</source>
-        <translation>Cambia la biblioteca de ventanas que trae el juego por una instalada en este PC.</translation>
+        <translation>Cambia la biblioteca de ventanas que trae el juego por una instalada en esta PC.</translation>
     </message>
     <message>
         <source>Found by the system</source>
@@ -21017,7 +21017,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>It starts as a customized component with nothing in it. Use Edit its file to say what it adds.</source>
-        <translation>Empieza como un componente personalizado vacío. Usa Editar su archivo para indicar qué añade.</translation>
+        <translation>Empieza como un componente personalizado vacío. Usa Editar su archivo para indicar qué agrega.</translation>
     </message>
     <message>
         <source>My patch</source>
@@ -21029,7 +21029,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Add component</source>
-        <translation>Añadir componente</translation>
+        <translation>Agregar componente</translation>
     </message>
 </context>
 <context>
@@ -21065,7 +21065,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Agregar a favoritos</translation>
     </message>
 </context>
 <context>
@@ -21321,7 +21321,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Click &quot;Add Instance&quot; to get started.</source>
-        <translation>Haz clic en &quot;Añadir instancia&quot; para empezar.</translation>
+        <translation>Haz clic en &quot;Agregar instancia&quot; para empezar.</translation>
     </message>
 </context>
 <context>
@@ -21447,7 +21447,7 @@ Actualización del pack disponible: %1</translation>
     </message>
     <message>
         <source>Before adding data packs</source>
-        <translation>Antes de añadir paquetes de datos</translation>
+        <translation>Antes de agregar paquetes de datos</translation>
     </message>
     <message>
         <source>Before restoring a backup</source>
@@ -22813,7 +22813,7 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
     </message>
     <message>
         <source>Playing without them in &quot;%1&quot; removes everything those mods added to the world, for everyone.</source>
-        <translation>Jugar sin ellos en &quot;%1&quot; elimina todo lo que esos mods añadieron al mundo, para todos.</translation>
+        <translation>Jugar sin ellos en &quot;%1&quot; elimina todo lo que esos mods agregaron al mundo, para todos.</translation>
     </message>
     <message>
         <source>Joining without them uses &quot;%1&quot; as it is, and the world may not let you in.</source>
@@ -23069,7 +23069,7 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
     </message>
     <message>
         <source>In order to play Minecraft, you must have at least one Microsoft account which owns Minecraft logged in. Would you like to open the account manager to add an account now?</source>
-        <translation>Para jugar a Minecraft necesitas haber iniciado sesión con al menos una cuenta de Microsoft que tenga Minecraft. ¿Quieres abrir el gestor de cuentas para añadir una ahora?</translation>
+        <translation>Para jugar a Minecraft necesitas haber iniciado sesión con al menos una cuenta de Microsoft que tenga Minecraft. ¿Quieres abrir el gestor de cuentas para agregar una ahora?</translation>
     </message>
     <message>
         <source>Which account would you like to use?</source>
@@ -23109,7 +23109,7 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
     </message>
     <message>
         <source>The sign-in for &apos;%1&apos; could not be checked. Press Play to try again.</source>
-        <translation>No se pudo comprobar el inicio de sesión de &apos;%1&apos;. Pulsa Jugar para intentarlo de nuevo.</translation>
+        <translation>No se pudo comprobar el inicio de sesión de &apos;%1&apos;. Presiona Jugar para intentarlo de nuevo.</translation>
     </message>
     <message>
         <source>Play demo?</source>
@@ -23191,7 +23191,7 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>This Microsoft account has no Minecraft profile yet. Make one at minecraft.net, then press Play again.</source>
-        <translation>Esta cuenta de Microsoft aún no tiene un perfil de Minecraft. Crea uno en minecraft.net y vuelve a pulsar Jugar.</translation>
+        <translation>Esta cuenta de Microsoft aún no tiene un perfil de Minecraft. Crea uno en minecraft.net y vuelve a presionar Jugar.</translation>
     </message>
     <message>
         <source>Sign in again</source>
@@ -23290,15 +23290,15 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>Playing. Press to stop the game.</source>
-        <translation>Jugando. Pulsa para detener el juego.</translation>
+        <translation>Jugando. Presiona para detener el juego.</translation>
     </message>
     <message>
         <source>%1, %2. Press to cancel.</source>
-        <translation>%1, %2. Pulsa para cancelar.</translation>
+        <translation>%1, %2. Presiona para cancelar.</translation>
     </message>
     <message>
         <source>%1. Press to cancel.</source>
-        <translation>%1. Pulsa para cancelar.</translation>
+        <translation>%1. Presiona para cancelar.</translation>
     </message>
     <message>
         <source>Didn&apos;t start: %1</source>
@@ -23368,7 +23368,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>Add a folder to look in, for a launcher installed somewhere unusual</source>
-        <translation>Añadir una carpeta donde buscar, si un launcher está instalado en un sitio poco habitual</translation>
+        <translation>Agregar una carpeta donde buscar, si un launcher está instalado en un sitio poco habitual</translation>
     </message>
     <message>
         <source>Import every instance in the list, one after another</source>
@@ -23625,7 +23625,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -23807,7 +23807,7 @@ Concede acceso a la carpeta mediante Flatseal para seguir usándola después de 
     </message>
     <message>
         <source>This directory has already been added.</source>
-        <translation>Este directorio ya está añadido.</translation>
+        <translation>Este directorio ya está agregado.</translation>
     </message>
     <message>
         <source>Icons Folder</source>
@@ -23870,11 +23870,11 @@ Concede acceso a la carpeta mediante Flatseal para seguir usándola después de 
     </message>
     <message>
         <source>Looking through the launchers on this PC.</source>
-        <translation>Revisando los launchers de este PC.</translation>
+        <translation>Revisando los launchers de esta PC.</translation>
     </message>
     <message>
         <source>No other launcher on this PC has saved skins. Portal looks in the Minecraft Launcher, Prism Launcher and similar launchers, and ATLauncher.</source>
-        <translation>Ningún otro launcher de este PC tiene skins guardadas. Portal busca en el Minecraft Launcher, Prism Launcher y launchers similares, y ATLauncher.</translation>
+        <translation>Ningún otro launcher de esta PC tiene skins guardadas. Portal busca en el Minecraft Launcher, Prism Launcher y launchers similares, y ATLauncher.</translation>
     </message>
     <message>
         <source>Every skin they have is in your wardrobe already.</source>
@@ -24023,7 +24023,7 @@ Inténtalo de nuevo.</translation>
     </message>
     <message>
         <source>Add pack</source>
-        <translation>Añadir pack</translation>
+        <translation>Agregar pack</translation>
     </message>
     <message>
         <source>Remove selected pack</source>
@@ -24049,7 +24049,7 @@ Should it be removed now?</source>
     </message>
     <message>
         <source>Add FTB pack</source>
-        <translation>Añadir FTB Pack</translation>
+        <translation>Agregar FTB Pack</translation>
     </message>
     <message>
         <source>Enter pack code:</source>
@@ -24107,7 +24107,7 @@ You&apos;ll have to correct this problem manually.</source>
         <translation>A algunos artefactos marcados como &apos;local&apos; les faltan sus archivos:
 %1
 
-Tienes que añadir los archivos o quitar los paquetes que los necesitan.
+Tienes que agregar los archivos o quitar los paquetes que los necesitan.
 Tendrás que corregir este problema a mano.</translation>
     </message>
     <message>
@@ -24600,7 +24600,7 @@ Motivo:
     </message>
     <message>
         <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>Algunos mundos ya tenían tiempo jugado cuando se añadieron a Portal. Cada mundo cuenta solo una vez.</translation>
+        <translation>Algunos mundos ya tenían tiempo jugado cuando se agregaron a Portal. Cada mundo cuenta solo una vez.</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -24608,7 +24608,7 @@ Motivo:
     </message>
     <message>
         <source>Away starts five minutes after your last input, or when another window is in front. If Portal can&apos;t read your controller, long stretches without input count as neither. All of it counts as play time, and other players can&apos;t see this.</source>
-        <translation>La ausencia empieza cinco minutos después de tu última acción, o cuando hay otra ventana delante. Si Portal no puede leer tu mando, los periodos largos sin acciones no cuentan ni como activo ni como ausente. Todo cuenta como tiempo jugado, y los demás jugadores no pueden ver esto.</translation>
+        <translation>La ausencia empieza cinco minutos después de tu última acción, o cuando hay otra ventana delante. Si Portal no puede leer tu control, los periodos largos sin acciones no cuentan ni como activo ni como ausente. Todo cuenta como tiempo jugado, y los demás jugadores no pueden ver esto.</translation>
     </message>
     <message>
         <source>Are %1 of older play time yours?</source>
@@ -24616,11 +24616,11 @@ Motivo:
     </message>
     <message>
         <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
-        <translation>En este PC jugó más de una persona, y no hay registro de quién jugó estas horas. No se cuentan hasta que alguien diga que son suyas.</translation>
+        <translation>En esta PC jugó más de una persona, y no hay registro de quién jugó estas horas. No se cuentan hasta que alguien diga que son suyas.</translation>
     </message>
     <message>
         <source>%1 already had play time when it was added</source>
-        <translation>%1 ya tenía tiempo jugado cuando se añadió</translation>
+        <translation>%1 ya tenía tiempo jugado cuando se agregó</translation>
     </message>
     <message>
         <source>Its %1 are not counted, so that none count twice.</source>
@@ -24874,7 +24874,7 @@ Motivo:
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt; font-weight:600;&quot;&gt;Add Microsoft account&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt; font-weight:600;&quot;&gt;Añadir cuenta de Microsoft&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt; font-weight:600;&quot;&gt;Agregar cuenta de Microsoft&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>In order to play Minecraft, you must have at least one Microsoft account logged in. Do you want to log in now?</source>
@@ -24882,7 +24882,7 @@ Motivo:
     </message>
     <message>
         <source>Add Microsoft account</source>
-        <translation>Añadir cuenta de Microsoft</translation>
+        <translation>Agregar cuenta de Microsoft</translation>
     </message>
 </context>
 <context>
@@ -24924,10 +24924,17 @@ Motivo:
     </message>
 </context>
 <context>
+    <name>MMCZip</name>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>Descomprimiendo: %1</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
-        <translation>Añadiendo archivos...</translation>
+        <translation>Agregando archivos...</translation>
     </message>
     <message>
         <source>Folder doesn&apos;t exist</source>
@@ -24939,7 +24946,7 @@ Motivo:
     </message>
     <message>
         <source>Could not add %1: %2</source>
-        <translation>No se pudo añadir %1: %2</translation>
+        <translation>No se pudo agregar %1: %2</translation>
     </message>
     <message>
         <source>Compressing: %1</source>
@@ -24967,10 +24974,6 @@ Motivo:
     <message>
         <source>Extracting files...</source>
         <translation>Extrayendo archivos...</translation>
-    </message>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>Descomprimiendo: %1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -25008,7 +25011,7 @@ Motivo:
     <name>MSALoginDialog</name>
     <message>
         <source>Add Microsoft Account</source>
-        <translation>Añadir cuenta de Microsoft</translation>
+        <translation>Agregar cuenta de Microsoft</translation>
     </message>
     <message>
         <source>Please wait...</source>
@@ -25182,11 +25185,11 @@ Motivo:
     </message>
     <message>
         <source>Its game files are downloading in the background. Press Play whenever you like.</source>
-        <translation>Sus archivos del juego se están descargando en segundo plano. Pulsa Jugar cuando quieras.</translation>
+        <translation>Sus archivos del juego se están descargando en segundo plano. Presiona Jugar cuando quieras.</translation>
     </message>
     <message>
         <source>Press Play to download the game and start.</source>
-        <translation>Pulsa Jugar para descargar el juego y empezar.</translation>
+        <translation>Presiona Jugar para descargar el juego y empezar.</translation>
     </message>
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
@@ -25261,11 +25264,11 @@ Motivo:
     </message>
     <message>
         <source>Add Instanc&amp;e...</source>
-        <translation>Añadir instanc&amp;ia...</translation>
+        <translation>Agregar instanc&amp;ia...</translation>
     </message>
     <message>
         <source>Add a new instance.</source>
-        <translation>Añadir una nueva instancia.</translation>
+        <translation>Agregar una nueva instancia.</translation>
     </message>
     <message>
         <source>&amp;Join Shared Pack...</source>
@@ -25457,7 +25460,7 @@ Motivo:
     </message>
     <message>
         <source>No accounts added!</source>
-        <translation>¡No se ha añadido ninguna cuenta!</translation>
+        <translation>¡No se ha agregado ninguna cuenta!</translation>
     </message>
     <message>
         <source>No Default Account</source>
@@ -25834,7 +25837,7 @@ URL:
     <message>
         <source>No instance available to add the resource to.
 Please create a new instance before attempting to install this resource again.</source>
-        <translation>No hay ninguna instancia a la que añadir el recurso.
+        <translation>No hay ninguna instancia a la que agregar el recurso.
 Crea una instancia antes de volver a instalar este recurso.</translation>
     </message>
     <message>
@@ -25912,7 +25915,7 @@ Comprueba la papelera de reciclaje para restaurarlos manualmente.</translation>
 To clear the metadata cache manually, press Folders -&gt; Launcher Data, and after closing the launcher delete the folder named &quot;meta&quot;
 </source>
         <translation>¡Error al borrar la caché de metadatos!
-Para borrar la caché de metadatos manualmente, pulsa Carpetas -&gt; Datos del launcher y, tras cerrar el launcher, elimina la carpeta llamada meta.
+Para borrar la caché de metadatos manualmente, presiona Carpetas -&gt; Datos del launcher y, tras cerrar el launcher, elimina la carpeta llamada meta.
 </translation>
     </message>
     <message>
@@ -25933,19 +25936,19 @@ Para borrar la caché de metadatos manualmente, pulsa Carpetas -&gt; Datos del l
     </message>
     <message>
         <source>Successfully added %1 to PATH</source>
-        <translation>Se añadió %1 al PATH</translation>
+        <translation>Se agregó %1 al PATH</translation>
     </message>
     <message>
         <source>%1 was successfully added to your PATH. You can now start it by running `%2`.</source>
-        <translation>Se añadió %1 a tu PATH. Ya puedes iniciarlo ejecutando `%2`.</translation>
+        <translation>Se agregó %1 a tu PATH. Ya puedes iniciarlo ejecutando `%2`.</translation>
     </message>
     <message>
         <source>Failed to add %1 to PATH</source>
-        <translation>Error al añadir %1 a PATH</translation>
+        <translation>Error al agregar %1 a PATH</translation>
     </message>
     <message>
         <source>An error occurred while trying to add %1 to PATH</source>
-        <translation>Se ha producido un error al intentar añadir %1 a la variable PATH</translation>
+        <translation>Se ha producido un error al intentar agregar %1 a la variable PATH</translation>
     </message>
     <message>
         <source>Cannot Delete Running Instance</source>
@@ -26520,7 +26523,7 @@ Es muy probable que tengas que cambiar la ruta - consulta el sitio web del mod.<
     </message>
     <message>
         <source>Shows the pack you are playing and for how long in your Discord status. Requires Discord running on this PC and an application ID below.</source>
-        <translation>Muestra en tu estado de Discord el pack al que estás jugando y durante cuánto tiempo. Requiere Discord abierto en este PC y un ID de aplicación abajo.</translation>
+        <translation>Muestra en tu estado de Discord el pack al que estás jugando y durante cuánto tiempo. Requiere Discord abierto en esta PC y un ID de aplicación abajo.</translation>
     </message>
     <message>
         <source>Show what I&apos;m playing on Discord</source>
@@ -26668,7 +26671,7 @@ Es muy probable que tengas que cambiar la ruta - consulta el sitio web del mod.<
     </message>
     <message>
         <source>Shows the pack you are playing and for how long in your Discord status. Requires Discord running on this PC.</source>
-        <translation>Muestra en tu estado de Discord el pack al que estás jugando y durante cuánto tiempo. Requiere Discord abierto en este PC.</translation>
+        <translation>Muestra en tu estado de Discord el pack al que estás jugando y durante cuánto tiempo. Requiere Discord abierto en esta PC.</translation>
     </message>
     <message>
         <source>Portal&apos;s own</source>
@@ -27652,7 +27655,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>You have no Modrinth friends yet. Add some in the Friends panel, or use &quot;Copy invite link instead&quot; and send the link over any chat.</source>
-        <translation>Aún no tienes amigos en Modrinth. Añade algunos en el panel Amigos, o usa &quot;Copiar enlace de invitación&quot; y envía el enlace por cualquier chat.</translation>
+        <translation>Aún no tienes amigos en Modrinth. Agrega algunos en el panel Amigos, o usa &quot;Copiar enlace de invitación&quot; y envía el enlace por cualquier chat.</translation>
     </message>
     <message>
         <source>Loading your friends…</source>
@@ -27755,7 +27758,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>&quot;%1&quot; ya está en tu lista de instancias. Busca las actualizaciones del propietario cada vez que pulsas Jugar.</translation>
+        <translation>&quot;%1&quot; ya está en tu lista de instancias. Busca las actualizaciones del propietario cada vez que presionas Jugar.</translation>
     </message>
 </context>
 <context>
@@ -27826,7 +27829,7 @@ Se aplica en tu próxima publicación.</translation>
     </message>
     <message>
         <source>Adding files...</source>
-        <translation>Añadiendo archivos...</translation>
+        <translation>Agregando archivos...</translation>
     </message>
     <message>
         <source>Modrinth packs do not support %1</source>
@@ -27964,8 +27967,8 @@ Se aplica en tu próxima publicación.</translation>
     <message numerus="yes">
         <source>Add %Ln files that are not from Modrinth?</source>
         <translation>
-            <numerusform>¿Añadir %Ln archivo que no es de Modrinth?</numerusform>
-            <numerusform>¿Añadir %Ln archivos que no son de Modrinth?</numerusform>
+            <numerusform>¿Agregar %Ln archivo que no es de Modrinth?</numerusform>
+            <numerusform>¿Agregar %Ln archivos que no son de Modrinth?</numerusform>
         </translation>
     </message>
     <message>
@@ -28019,17 +28022,17 @@ Se aplica en tu próxima publicación.</translation>
     <message numerus="yes">
         <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
         <translation>
-            <numerusform>Se desactiva %Ln mod que añadiste tú, porque el pack también lo trae.</numerusform>
-            <numerusform>Se desactivan %Ln mods que añadiste tú, porque el pack también los trae.</numerusform>
+            <numerusform>Se desactiva %Ln mod que agregaste tú, porque el pack también lo trae.</numerusform>
+            <numerusform>Se desactivan %Ln mods que agregaste tú, porque el pack también los trae.</numerusform>
         </translation>
     </message>
     <message>
         <source>Add the file and update</source>
-        <translation>Añadir el archivo y actualizar</translation>
+        <translation>Agregar el archivo y actualizar</translation>
     </message>
     <message>
         <source>Add the files and update</source>
-        <translation>Añadir los archivos y actualizar</translation>
+        <translation>Agregar los archivos y actualizar</translation>
     </message>
     <message>
         <source>Take them and update</source>
@@ -28211,7 +28214,7 @@ Se aplica en tu próxima publicación.</translation>
     </message>
     <message>
         <source>%1 The files of this pack are not here yet, so there is nothing to play. Press Play to try again.</source>
-        <translation>%1 Los archivos de este pack aún no están aquí, así que no hay nada que jugar. Pulsa Jugar para intentarlo de nuevo.</translation>
+        <translation>%1 Los archivos de este pack aún no están aquí, así que no hay nada que jugar. Presiona Jugar para intentarlo de nuevo.</translation>
     </message>
     <message>
         <source>%1 You still have the version from before, all of it.</source>
@@ -28279,7 +28282,7 @@ Se aplica en tu próxima publicación.</translation>
     </message>
     <message>
         <source>Added: %1</source>
-        <translation>Añadido: %1</translation>
+        <translation>Agregado: %1</translation>
     </message>
     <message>
         <source>Updated: %1</source>
@@ -28475,8 +28478,8 @@ Se aplica en tu próxima publicación.</translation>
     <message numerus="yes">
         <source>Added %n server(s) to your server list</source>
         <translation>
-            <numerusform>Se añadió %n servidor a tu lista de servidores</numerusform>
-            <numerusform>Se añadieron %n servidores a tu lista de servidores</numerusform>
+            <numerusform>Se agregó %n servidor a tu lista de servidores</numerusform>
+            <numerusform>Se agregaron %n servidores a tu lista de servidores</numerusform>
         </translation>
     </message>
     <message>
@@ -28652,7 +28655,7 @@ Tus propios archivos nunca se modifican.</translation>
     </message>
     <message>
         <source>Applied version: %1. The pack checks for the owner&apos;s updates every time you press Play - including mods, shared configs, and the pack icon.</source>
-        <translation>Versión aplicada: %1. El pack busca actualizaciones del propietario cada vez que pulsas Jugar, incluidos los mods, la configuración compartida y el icono del pack.</translation>
+        <translation>Versión aplicada: %1. El pack busca actualizaciones del propietario cada vez que presionas Jugar, incluidos los mods, la configuración compartida y el icono del pack.</translation>
     </message>
     <message numerus="yes">
         <source>The owner marked %n mod(s) as optional: disable them on the Mods page and updates will keep your choice.</source>
@@ -28965,7 +28968,7 @@ Tus propios archivos nunca se modifican.</translation>
     </message>
     <message>
         <source>Secure connection to %1 failed. Check the PC&apos;s clock, or HTTPS scanning in your antivirus.</source>
-        <translation>Falló la conexión segura con %1. Revisa el reloj del PC o el análisis HTTPS de tu antivirus.</translation>
+        <translation>Falló la conexión segura con %1. Revisa el reloj de la PC o el análisis HTTPS de tu antivirus.</translation>
     </message>
 </context>
 <context>
@@ -29029,7 +29032,7 @@ Tus propios archivos nunca se modifican.</translation>
     <name>NewComponentDialog</name>
     <message>
         <source>Add Empty Component</source>
-        <translation>Añadir componente vacío</translation>
+        <translation>Agregar componente vacío</translation>
     </message>
     <message>
         <source>Name</source>
@@ -29432,11 +29435,11 @@ Tus propios archivos nunca se modifican.</translation>
     <name>OlderSkinsDialog</name>
     <message>
         <source>Add older skins to your profile</source>
-        <translation>Añadir skins antiguas a tu perfil</translation>
+        <translation>Agregar skins antiguas a tu perfil</translation>
     </message>
     <message>
         <source>These skins are saved on this PC. Pick the ones you want to add to your profile. They&apos;ll be added without a date.</source>
-        <translation>Estas skins están guardadas en este PC. Elige las que quieras añadir a tu perfil. Se añadirán sin fecha.</translation>
+        <translation>Estas skins están guardadas en esta PC. Elige las que quieras agregar a tu perfil. Se agregarán sin fecha.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -29444,26 +29447,26 @@ Tus propios archivos nunca se modifican.</translation>
     </message>
     <message>
         <source>Add to my profile</source>
-        <translation>Añadir a mi perfil</translation>
+        <translation>Agregar a mi perfil</translation>
     </message>
     <message>
         <source>Add 1 skin</source>
-        <translation>Añadir 1 skin</translation>
+        <translation>Agregar 1 skin</translation>
     </message>
     <message>
         <source>Add %1 skins</source>
-        <translation>Añadir %1 skins</translation>
+        <translation>Agregar %1 skins</translation>
     </message>
 </context>
 <context>
     <name>OptionKeyButton</name>
     <message>
         <source>Press a key</source>
-        <translation>Pulsa una tecla</translation>
+        <translation>Presiona una tecla</translation>
     </message>
     <message>
         <source>Press a key for %1</source>
-        <translation>Pulsa una tecla para %1</translation>
+        <translation>Presiona una tecla para %1</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -29646,7 +29649,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <name>PackChangeRow</name>
     <message>
         <source>Adds %1</source>
-        <translation>Añade %1</translation>
+        <translation>Agrega %1</translation>
     </message>
     <message>
         <source>Changes %1</source>
@@ -29869,7 +29872,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation>Todavía nada. Añade, actualiza o desactiva un mod en esta instancia y vuelve.</translation>
+        <translation>Todavía nada. Agrega, actualiza o desactiva un mod en esta instancia y vuelve.</translation>
     </message>
     <message>
         <source>Only plays</source>
@@ -29897,7 +29900,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Not on Modrinth, so only the owner can add it: %1</source>
-        <translation>No está en Modrinth, así que solo el propietario puede añadirlo: %1</translation>
+        <translation>No está en Modrinth, así que solo el propietario puede agregarlo: %1</translation>
     </message>
     <message>
         <source>Waiting for %1</source>
@@ -29910,7 +29913,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>added %1</source>
         <comment>after You: You added Sodium</comment>
-        <translation>añadiste %1</translation>
+        <translation>agregaste %1</translation>
     </message>
     <message>
         <source>changed %1</source>
@@ -29925,7 +29928,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>added %1</source>
         <comment>after a name: Mia added Sodium</comment>
-        <translation>añadió %1</translation>
+        <translation>agregó %1</translation>
     </message>
     <message>
         <source>changed %1</source>
@@ -30025,7 +30028,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Adding the changes</source>
-        <translation>Añadiendo los cambios</translation>
+        <translation>Agregando los cambios</translation>
     </message>
     <message>
         <source>Open the instance</source>
@@ -30083,7 +30086,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Your own copy doesn&apos;t have them yet. Publishing them as a version adds them there too.</source>
-        <translation>Tu propia copia aún no los tiene. Al publicarlos como versión, también se añaden a ella.</translation>
+        <translation>Tu propia copia aún no los tiene. Al publicarlos como versión, también se agregan a ella.</translation>
     </message>
     <message>
         <source>You started going back to an earlier version but haven&apos;t sent it yet. After your next version, nobody has these changes any more.</source>
@@ -30123,7 +30126,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>A test is a separate instance of the pack, with your settings and without your worlds. Only people who press Try it get it.</source>
-        <translation>Una prueba es una instancia aparte del pack, con tus ajustes y sin tus mundos. Solo la recibe quien pulsa “Probarlo”.</translation>
+        <translation>Una prueba es una instancia aparte del pack, con tus ajustes y sin tus mundos. Solo la recibe quien presiona “Probarlo”.</translation>
     </message>
     <message>
         <source>What do you want to try?</source>
@@ -30186,7 +30189,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Add to the pack</source>
-        <translation>Añadir al pack</translation>
+        <translation>Agregar al pack</translation>
     </message>
     <message>
         <source>Suggest for the pack</source>
@@ -30194,7 +30197,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>%1 can then put mods from Modrinth on the PC of everyone who plays this pack, even while you&apos;re away. You&apos;re told about each change, and can undo it or remove this permission at any time.</source>
-        <translation>%1 podrá entonces poner mods de Modrinth en el PC de todos los que juegan con este pack, incluso cuando no estés. Portal te avisa de cada cambio, y puedes deshacerlo o quitar este permiso cuando quieras.</translation>
+        <translation>%1 podrá entonces poner mods de Modrinth en la PC de todos los que juegan con este pack, incluso cuando no estés. Portal te avisa de cada cambio, y puedes deshacerlo o quitar este permiso cuando quieras.</translation>
     </message>
     <message>
         <source>Stop managing it</source>
@@ -30234,7 +30237,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Add friends on the Friends page first. Only friends can manage a pack with you.</source>
-        <translation>Añade primero amigos en la página Amigos. Solo los amigos pueden gestionar un pack contigo.</translation>
+        <translation>Agrega primero amigos en la página Amigos. Solo los amigos pueden gestionar un pack contigo.</translation>
     </message>
     <message>
         <source>Those you chose find this in Portal once they have your next version of the pack.</source>
@@ -30429,7 +30432,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>What the last update changed on this PC</source>
-        <translation>Lo que cambió la última actualización en este PC</translation>
+        <translation>Lo que cambió la última actualización en esta PC</translation>
     </message>
     <message>
         <source>No note with this version.</source>
@@ -30531,7 +30534,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>You declined these changes, so Play doesn&apos;t add them. You can still add them here.</source>
-        <translation>Rechazaste estos cambios, así que al pulsar Jugar no se añaden. Aún puedes añadirlos aquí.</translation>
+        <translation>Rechazaste estos cambios, así que al presionar Jugar no se agregan. Aún puedes agregarlos aquí.</translation>
     </message>
     <message>
         <source>%1 changed the pack, and %2 allows that. It installs the next time you play. Update now to see the changes first.</source>
@@ -30539,7 +30542,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>You declined version %1, so Play doesn&apos;t install it. You can still install it here.</source>
-        <translation>Rechazaste la versión %1, así que al pulsar Jugar no se instala. Aún puedes instalarla aquí.</translation>
+        <translation>Rechazaste la versión %1, así que al presionar Jugar no se instala. Aún puedes instalarla aquí.</translation>
     </message>
     <message>
         <source>%1 pushed version %2 %3. It installs the next time you play. Update now to see the changes first.</source>
@@ -30578,7 +30581,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>What this version adds and replaces</source>
-        <translation>Qué añade y qué reemplaza esta versión</translation>
+        <translation>Qué agrega y qué reemplaza esta versión</translation>
     </message>
     <message>
         <source>Don&apos;t update</source>
@@ -31240,7 +31243,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Ten un mod o un pack en Modrinth con más de 10 000 descargas, conecta esa cuenta y pulsa Comprobar.</translation>
+        <translation>Ten un mod o un pack en Modrinth con más de 10 000 descargas, conecta esa cuenta y presiona Comprobar.</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -31374,7 +31377,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Portal set these from what this PC has. Change anything that looks wrong.</source>
-        <translation>Portal ajustó esto según lo que tiene este PC. Cambia lo que no te parezca bien.</translation>
+        <translation>Portal ajustó esto según lo que tiene esta PC. Cambia lo que no te parezca bien.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -31398,11 +31401,11 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>How much of this PC&apos;s %1 Minecraft may use. Windows keeps the rest.</source>
-        <translation>Cuánto de los %1 de este PC puede usar Minecraft. Windows se queda con el resto.</translation>
+        <translation>Cuánto de los %1 de esta PC puede usar Minecraft. Windows se queda con el resto.</translation>
     </message>
     <message>
         <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
-        <translation>Cuánto de los %1 de este PC puede usar Minecraft. Tu sistema se queda con el resto.</translation>
+        <translation>Cuánto de los %1 de esta PC puede usar Minecraft. Tu sistema se queda con el resto.</translation>
     </message>
     <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
@@ -31414,7 +31417,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
-        <translation>Portal eligió esto según la memoria que tiene este PC.</translation>
+        <translation>Portal eligió esto según la memoria que tiene esta PC.</translation>
     </message>
     <message>
         <source>Java</source>
@@ -32117,7 +32120,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>This PC is on a network, but nothing gets through. Restart your router, and check whether a firewall or VPN is blocking Portal.</source>
-        <translation>Este PC está en una red, pero nada pasa. Reinicia tu router y comprueba si un firewall o una VPN está bloqueando a Portal.</translation>
+        <translation>Esta PC está en una red, pero nada pasa. Reinicia tu router y comprueba si un firewall o una VPN está bloqueando a Portal.</translation>
     </message>
     <message>
         <source>Downloads will work and take longer. Another download on your network, or weak Wi-Fi, is the usual reason.</source>
@@ -32133,7 +32136,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>This PC is not on a network</source>
-        <translation>Este PC no está conectado a una red</translation>
+        <translation>Esta PC no está conectado a una red</translation>
     </message>
     <message>
         <source>This network wants you to sign in first</source>
@@ -32153,7 +32156,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>This PC&apos;s clock is wrong</source>
-        <translation>El reloj de este PC está mal</translation>
+        <translation>El reloj de esta PC está mal</translation>
     </message>
     <message numerus="yes">
         <source>It is off by %n day(s), and secure connections need the right date. Set the time in your system&apos;s settings, then check again.</source>
@@ -32669,7 +32672,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Mods you added yourself</source>
-        <translation>Mods que añadiste tú</translation>
+        <translation>Mods que agregaste tú</translation>
     </message>
     <message>
         <source>Only files the pack installed are replaced</source>
@@ -32717,7 +32720,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Added to %1</source>
-        <translation>Añadido a %1</translation>
+        <translation>Agregado a %1</translation>
     </message>
     <message>
         <source>%1 updated to %2</source>
@@ -32733,15 +32736,15 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Added to %1, with %2</source>
-        <translation>Añadido a %1, con %2</translation>
+        <translation>Agregado a %1, con %2</translation>
     </message>
     <message>
         <source>Added to the world %1 in %2</source>
-        <translation>Añadido al mundo %1 en %2</translation>
+        <translation>Agregado al mundo %1 en %2</translation>
     </message>
     <message>
         <source>Added to the world %1 in %2, with %3</source>
-        <translation>Añadido al mundo %1 en %2, con %3</translation>
+        <translation>Agregado al mundo %1 en %2, con %3</translation>
     </message>
     <message>
         <source>Skipped, because this instance has no world yet: %1.</source>
@@ -32761,15 +32764,15 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>1 favorite added to %1</source>
-        <translation>1 favorito añadido a %1</translation>
+        <translation>1 favorito agregado a %1</translation>
     </message>
     <message>
         <source>%1 favorites added to %2</source>
-        <translation>%1 favoritos añadidos a %2</translation>
+        <translation>%1 favoritos agregados a %2</translation>
     </message>
     <message>
         <source>%1 added to %2</source>
-        <translation>%1 se añadió a %2</translation>
+        <translation>%1 se agregó a %2</translation>
     </message>
     <message numerus="yes">
         <source>%Ln are new.</source>
@@ -32872,7 +32875,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The world could not be backed up, so nothing was added: %1</source>
-        <translation>No se pudo hacer una copia de seguridad del mundo, así que no se añadió nada: %1</translation>
+        <translation>No se pudo hacer una copia de seguridad del mundo, así que no se agregó nada: %1</translation>
     </message>
     <message>
         <source>Installed</source>
@@ -32896,7 +32899,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>It also needs %1, but this instance has no mod loader. Add one on the instance&apos;s page first.</source>
-        <translation>También necesita %1, pero esta instancia no tiene loader de mods. Añade uno primero en la página de la instancia.</translation>
+        <translation>También necesita %1, pero esta instancia no tiene loader de mods. Agrega uno primero en la página de la instancia.</translation>
     </message>
     <message>
         <source>Skipped, because there&apos;s no version for this instance: %1.</source>
@@ -32979,8 +32982,8 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message numerus="yes">
         <source>%n file(s) that may hold something private stayed on this PC.</source>
         <translation>
-            <numerusform>%n archivo que puede contener algo privado se quedó en este PC.</numerusform>
-            <numerusform>%n archivos que pueden contener algo privado se quedaron en este PC.</numerusform>
+            <numerusform>%n archivo que puede contener algo privado se quedó en esta PC.</numerusform>
+            <numerusform>%n archivos que pueden contener algo privado se quedaron en esta PC.</numerusform>
         </translation>
     </message>
     <message>
@@ -33080,8 +33083,8 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message numerus="yes">
         <source>Added %Ln favorites</source>
         <translation>
-            <numerusform>Se añadió %Ln favorito</numerusform>
-            <numerusform>Se añadieron %Ln favoritos</numerusform>
+            <numerusform>Se agregó %Ln favorito</numerusform>
+            <numerusform>Se agregaron %Ln favoritos</numerusform>
         </translation>
     </message>
 </context>
@@ -33136,11 +33139,11 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>They&apos;re removed on this PC. Update Portal to finish removing them.</source>
-        <translation>Se quitó en este PC. Actualiza Portal para terminar de quitarlo.</translation>
+        <translation>Se quitó en esta PC. Actualiza Portal para terminar de quitarlo.</translation>
     </message>
     <message>
         <source>They&apos;re removed on this PC. Portal will finish removing them when it can connect.</source>
-        <translation>Se quitó en este PC. Portal terminará de quitarlo cuando pueda conectarse.</translation>
+        <translation>Se quitó en esta PC. Portal terminará de quitarlo cuando pueda conectarse.</translation>
     </message>
     <message>
         <source>Sent %1 a new friend request</source>
@@ -33152,7 +33155,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Add them by name to try again.</source>
-        <translation>Añádelo por su nombre para intentarlo de nuevo.</translation>
+        <translation>Agrégelo por su nombre para intentarlo de nuevo.</translation>
     </message>
     <message>
         <source>Unlinked %1</source>
@@ -33164,7 +33167,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>What Portal saw of them stays on this PC.</source>
-        <translation>Lo que Portal vio de esta persona se queda en este PC.</translation>
+        <translation>Lo que Portal vio de esta persona se queda en esta PC.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -33308,7 +33311,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>You can still add them later.</source>
-        <translation>Puedes añadirlo más tarde.</translation>
+        <translation>Puedes agregarlo más tarde.</translation>
     </message>
     <message>
         <source>Could not cancel the request</source>
@@ -33473,7 +33476,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Portal compares it with the PC it runs badly on.</source>
-        <translation>Portal lo compara con el PC donde funciona mal.</translation>
+        <translation>Portal lo compara con la PC donde funciona mal.</translation>
     </message>
     <message>
         <source>%1 would like to help with %2</source>
@@ -33708,7 +33711,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Some component files were not added</source>
-        <translation>No se añadieron algunos archivos de componentes</translation>
+        <translation>No se agregaron algunos archivos de componentes</translation>
     </message>
     <message>
         <source>They are not component descriptions the launcher can read.</source>
@@ -33759,7 +33762,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The file is empty: its download did not finish. Remove it and add it again.</source>
-        <translation>El archivo está vacío: su descarga no terminó. Quítalo y vuelve a añadirlo.</translation>
+        <translation>El archivo está vacío: su descarga no terminó. Quítalo y vuelve a agregarlo.</translation>
     </message>
     <message>
         <source>The same mod as %1, and both are on.</source>
@@ -33775,11 +33778,11 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Added %1</source>
-        <translation>Se añadió %1</translation>
+        <translation>Se agregó %1</translation>
     </message>
     <message>
         <source>Added %1 files</source>
-        <translation>Se añadieron %1 archivos</translation>
+        <translation>Se agregaron %1 archivos</translation>
     </message>
     <message>
         <source>Selected %1 in the game</source>
@@ -34229,7 +34232,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Already on this PC, in %1.</source>
-        <translation>Ya está en este PC, en %1.</translation>
+        <translation>Ya está en esta PC, en %1.</translation>
     </message>
     <message>
         <source>Get Java %1</source>
@@ -34376,11 +34379,11 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>%1 was added</source>
-        <translation>Se añadió %1</translation>
+        <translation>Se agregó %1</translation>
     </message>
     <message>
         <source>%1 files were added</source>
-        <translation>Se añadieron %1 archivos</translation>
+        <translation>Se agregaron %1 archivos</translation>
     </message>
     <message>
         <source>The mods are still being read.</source>
@@ -34539,7 +34542,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>This needs a full Java (a JDK), and none was found on this PC. The smaller Java most games use has no tool for it.</source>
-        <translation>Esto necesita un Java completo (un JDK) y no se encontró ninguno en este PC. El Java reducido que usan la mayoría de los juegos no trae esa herramienta.</translation>
+        <translation>Esto necesita un Java completo (un JDK) y no se encontró ninguno en esta PC. El Java reducido que usan la mayoría de los juegos no trae esa herramienta.</translation>
     </message>
     <message>
         <source>The game did not answer within 20 seconds. It may be too stuck to reply. Try again, or close it.</source>
@@ -34829,8 +34832,8 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message numerus="yes">
         <source>%Ln added</source>
         <translation>
-            <numerusform>%Ln añadido</numerusform>
-            <numerusform>%Ln añadidos</numerusform>
+            <numerusform>%Ln agregado</numerusform>
+            <numerusform>%Ln agregados</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -34928,7 +34931,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The world could not be copied completely, so nothing was added.</source>
-        <translation>No se pudo copiar el mundo por completo, así que no se añadió nada.</translation>
+        <translation>No se pudo copiar el mundo por completo, así que no se agregó nada.</translation>
     </message>
     <message>
         <source>Copied %1</source>
@@ -35202,7 +35205,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
-        <translation>No se pudo añadir a la cola de instalación.</translation>
+        <translation>No se pudo agregar a la cola de instalación.</translation>
     </message>
     <message>
         <source>The download was stopped.</source>
@@ -35229,7 +35232,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The game files can only be downloaded with a Microsoft account added.</source>
-        <translation>Los archivos del juego solo se pueden descargar con una cuenta de Microsoft añadida.</translation>
+        <translation>Los archivos del juego solo se pueden descargar con una cuenta de Microsoft agregada.</translation>
     </message>
     <message>
         <source>Nothing to download</source>
@@ -35273,7 +35276,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Every game file it needs is on this PC.</source>
-        <translation>Todos los archivos del juego que necesita están en este PC.</translation>
+        <translation>Todos los archivos del juego que necesita están en esta PC.</translation>
     </message>
     <message>
         <source>Could not repair the files of %1</source>
@@ -35414,20 +35417,20 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message numerus="yes">
         <source>Add %Ln unchecked files?</source>
         <translation>
-            <numerusform>¿Añadir %Ln archivo sin revisar?</numerusform>
-            <numerusform>¿Añadir %Ln archivos sin revisar?</numerusform>
+            <numerusform>¿Agregar %Ln archivo sin revisar?</numerusform>
+            <numerusform>¿Agregar %Ln archivos sin revisar?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>This pack has %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only add them if you trust where the pack came from.</source>
         <translation>
-            <numerusform>Este pack tiene %Ln archivo que no viene de Modrinth ni de CurseForge, así que ninguno de los dos sitios lo ha comprobado. Añádelo solo si confías en el origen del pack.</numerusform>
-            <numerusform>Este pack tiene %Ln archivos que no vienen de Modrinth ni de CurseForge, así que ninguno de los dos sitios los ha comprobado. Añádelos solo si confías en el origen del pack.</numerusform>
+            <numerusform>Este pack tiene %Ln archivo que no viene de Modrinth ni de CurseForge, así que ninguno de los dos sitios lo ha comprobado. Agrégelo solo si confías en el origen del pack.</numerusform>
+            <numerusform>Este pack tiene %Ln archivos que no vienen de Modrinth ni de CurseForge, así que ninguno de los dos sitios los ha comprobado. Agrégelos solo si confías en el origen del pack.</numerusform>
         </translation>
     </message>
     <message>
         <source>Add them</source>
-        <translation>Añadirlos</translation>
+        <translation>Agregarlos</translation>
     </message>
     <message numerus="yes">
         <source>%Ln problems will stop the game from starting</source>
@@ -35581,7 +35584,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <name>Portal::LogUpload</name>
     <message>
         <source>A scripted run only uploads to a stand-in on this PC.</source>
-        <translation>Una ejecución automatizada solo sube a un servicio simulado en este PC.</translation>
+        <translation>Una ejecución automatizada solo sube a un servicio simulado en esta PC.</translation>
     </message>
     <message>
         <source>The service answered without a link.</source>
@@ -35786,7 +35789,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>%1 added to the test %2</source>
-        <translation>%1 añadidos a la prueba %2</translation>
+        <translation>%1 agregados a la prueba %2</translation>
     </message>
     <message>
         <source>No version of this pack has been shared yet.</source>
@@ -35878,7 +35881,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
-        <translation>No se pudo añadir a la cola de instalación.</translation>
+        <translation>No se pudo agregar a la cola de instalación.</translation>
     </message>
     <message>
         <source>The download was stopped, so nothing was changed.</source>
@@ -35902,7 +35905,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The changes are in, but Portal could not save that. Check that the drive has room, then get them again.</source>
-        <translation>Los cambios se añadieron, pero Portal no pudo guardarlo. Comprueba que la unidad tenga espacio y vuelve a obtenerlos.</translation>
+        <translation>Los cambios se agregaron, pero Portal no pudo guardarlo. Comprueba que la unidad tenga espacio y vuelve a obtenerlos.</translation>
     </message>
     <message>
         <source>Checking that it still starts</source>
@@ -36001,7 +36004,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The pack is in your library without its files. Press Play on it to be asked again, or delete it.</source>
-        <translation>El pack está en tu biblioteca sin sus archivos. Pulsa Jugar en él para que se te vuelva a preguntar, o elimínalo.</translation>
+        <translation>El pack está en tu biblioteca sin sus archivos. Presiona Jugar en él para que se te vuelva a preguntar, o elimínalo.</translation>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading: %1</source>
@@ -36096,7 +36099,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Those skins were not added</source>
-        <translation>No se pudieron añadir esas skins</translation>
+        <translation>No se pudieron agregar esas skins</translation>
     </message>
     <message>
         <source>That skin is still on your profile</source>
@@ -36111,7 +36114,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
-        <translation>No se pudo añadir a la cola de instalación.</translation>
+        <translation>No se pudo agregar a la cola de instalación.</translation>
     </message>
     <message>
         <source>Getting the mods ready</source>
@@ -36143,11 +36146,11 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Add it and play</source>
-        <translation>Añadirlo y jugar</translation>
+        <translation>Agregarlo y jugar</translation>
     </message>
     <message>
         <source>Add them and play</source>
-        <translation>Añadirlos y jugar</translation>
+        <translation>Agregarlos y jugar</translation>
     </message>
     <message>
         <source>Switch it on and play</source>
@@ -36276,24 +36279,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Desactiva uno de los dos para jugar.</translation>
     </message>
     <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>El juego no se iniciará así.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>%Ln problema impedirá que el juego se inicie</numerusform>
-            <numerusform>%Ln problemas impedirán que el juego se inicie</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>Portal puede arreglar %Ln de ellos.</numerusform>
-            <numerusform>Portal puede arreglar %Ln de ellos.</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>%1 is missing, for %2</source>
         <translation>Falta %1, necesario para %2</translation>
     </message>
@@ -36332,7 +36317,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Portal didn&apos;t find it. Add it yourself, or turn off what needs it.</source>
-        <translation>Portal no lo encontró. Añádelo tú o desactiva lo que lo necesita.</translation>
+        <translation>Portal no lo encontró. Agrégelo tú o desactiva lo que lo necesita.</translation>
     </message>
     <message>
         <source>Turn it on yourself, or turn off what needs it.</source>
@@ -36343,16 +36328,8 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Portal no encontró ninguna versión compatible. Desactívalo para jugar sin él.</translation>
     </message>
     <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>La página del mod pide %1.</translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>Arreglar lo que Portal pueda</translation>
-    </message>
-    <message>
         <source>Add it</source>
-        <translation>Añadirlo</translation>
+        <translation>Agregarlo</translation>
     </message>
     <message>
         <source>Turn it on</source>
@@ -36691,7 +36668,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Same as this PC (%1)</source>
-        <translation>Igual que este PC (%1)</translation>
+        <translation>Igual que esta PC (%1)</translation>
     </message>
 </context>
 <context>
@@ -36761,7 +36738,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>That Java is no longer on this PC. Pick another, or let Portal manage Java.</source>
-        <translation>Ese Java ya no está en este PC. Elige otro o deja que Portal gestione Java.</translation>
+        <translation>Ese Java ya no está en esta PC. Elige otro o deja que Portal gestione Java.</translation>
     </message>
     <message>
         <source>Choose a folder</source>
@@ -36821,7 +36798,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Add a Microsoft account that owns Minecraft first.</source>
-        <translation>Añade primero una cuenta de Microsoft que tenga Minecraft.</translation>
+        <translation>Agrega primero una cuenta de Microsoft que tenga Minecraft.</translation>
     </message>
     <message>
         <source>That account could not be made.</source>
@@ -36897,7 +36874,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Anything the game still needs is downloaded the first time you press Play.</source>
-        <translation>Lo que el juego aún necesite se descarga la primera vez que pulses Jugar.</translation>
+        <translation>Lo que el juego aún necesite se descarga la primera vez que presiones Jugar.</translation>
     </message>
     <message>
         <source>The list of Minecraft versions hasn&apos;t loaded yet. Check your connection and try again.</source>
@@ -37039,7 +37016,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then play.</source>
-        <translation>La cuenta de Minecraft con la que usas Portal ya no está en el launcher. Vuelve a añadirla en Ajustes y luego juega.</translation>
+        <translation>La cuenta de Minecraft con la que usas Portal ya no está en el launcher. Vuelve a agregarla en Ajustes y luego juega.</translation>
     </message>
     <message>
         <source>Your session in %1 was saved as a separate world</source>
@@ -37051,11 +37028,11 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>%1 is back on this PC</source>
-        <translation>%1 vuelve a estar en este PC</translation>
+        <translation>%1 vuelve a estar en esta PC</translation>
     </message>
     <message>
         <source>An older save of %1 is back on this PC</source>
-        <translation>Un guardado anterior de %1 vuelve a estar en este PC</translation>
+        <translation>Un guardado anterior de %1 vuelve a estar en esta PC</translation>
     </message>
     <message>
         <source>It&apos;s the save from %1. Google Drive doesn&apos;t have the newer ones any more.</source>
@@ -37099,7 +37076,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Your copy stays on this PC until you choose what to do with it.</source>
-        <translation>Tu copia se queda en este PC hasta que elijas qué hacer con ella.</translation>
+        <translation>Tu copia se queda en esta PC hasta que elijas qué hacer con ella.</translation>
     </message>
     <message>
         <source>Show me</source>
@@ -37107,7 +37084,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Your friends had already continued from another session, so yours couldn&apos;t be added. It&apos;s called &quot;%1&quot;.</source>
-        <translation>Tus amigos ya habían continuado desde otra sesión, así que la tuya no se pudo añadir. Se llama &quot;%1&quot;.</translation>
+        <translation>Tus amigos ya habían continuado desde otra sesión, así que la tuya no se pudo agregar. Se llama &quot;%1&quot;.</translation>
     </message>
     <message>
         <source>%1 is up to date</source>
@@ -37241,7 +37218,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Adding the changes</source>
-        <translation>Añadiendo los cambios</translation>
+        <translation>Agregando los cambios</translation>
     </message>
     <message>
         <source>Removing the pack from Modrinth</source>
@@ -37253,7 +37230,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Another Modrinth account shares it. Sign in with that account to stop sharing, or disconnect the pack on this PC only.</source>
-        <translation>Lo comparte otra cuenta de Modrinth. Inicia sesión con esa cuenta para dejar de compartir, o desvincula el pack solo en este PC.</translation>
+        <translation>Lo comparte otra cuenta de Modrinth. Inicia sesión con esa cuenta para dejar de compartir, o desvincula el pack solo en esta PC.</translation>
     </message>
     <message>
         <source>Disconnect here</source>
@@ -37666,7 +37643,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <name>Portal::SyncedFolders</name>
     <message>
         <source>Pick a folder on this PC for them.</source>
-        <translation>Elige una carpeta en este PC para ellas.</translation>
+        <translation>Elige una carpeta en esta PC para ellas.</translation>
     </message>
     <message>
         <source>A folder for your instances</source>
@@ -37767,7 +37744,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>It was deleted on another PC or the website. Turning it on again in Settings makes a new one.</source>
-        <translation>Se eliminó en otro PC o en el sitio web. Si vuelves a activarla en Ajustes, se crea una nueva.</translation>
+        <translation>Se eliminó en otra PC o en el sitio web. Si vuelves a activarla en Ajustes, se crea una nueva.</translation>
     </message>
     <message>
         <source>%1 invites you to their pack</source>
@@ -37803,7 +37780,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Got your settings from another PC</source>
-        <translation>Llegaron tus ajustes de otro PC</translation>
+        <translation>Llegaron tus ajustes de otra PC</translation>
     </message>
     <message>
         <source>They were newer than the ones here. Folders, memory and Java were not changed.</source>
@@ -37824,13 +37801,13 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message numerus="yes">
         <source>%n file(s) can&apos;t be downloaded from a site, so they stay on this PC. You can get everything else on another PC.</source>
         <translation>
-            <numerusform>%n archivo no se puede descargar de ningún sitio, así que se queda en este PC. Puedes obtener todo lo demás en otro PC.</numerusform>
-            <numerusform>%n archivos no se pueden descargar de ningún sitio, así que se quedan en este PC. Puedes obtener todo lo demás en otro PC.</numerusform>
+            <numerusform>%n archivo no se puede descargar de ningún sitio, así que se queda en esta PC. Puedes obtener todo lo demás en otra PC.</numerusform>
+            <numerusform>%n archivos no se pueden descargar de ningún sitio, así que se quedan en esta PC. Puedes obtener todo lo demás en otra PC.</numerusform>
         </translation>
     </message>
     <message>
         <source>Get it on another PC in Settings, under Account.</source>
-        <translation>Descárgalo en otro PC desde Ajustes, en Cuenta.</translation>
+        <translation>Descárgalo en otra PC desde Ajustes, en Cuenta.</translation>
     </message>
     <message>
         <source>%1 was removed from your account</source>
@@ -37862,7 +37839,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>It&apos;s already on for your other PC.</source>
-        <translation>Ya está activado en tu otro PC.</translation>
+        <translation>Ya está activado en tu otra PC.</translation>
     </message>
     <message>
         <source>Friends who connect theirs will show up in your list.</source>
@@ -37870,7 +37847,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>You can add friends in Minecraft itself.</source>
-        <translation>Puedes añadir amigos en el propio Minecraft.</translation>
+        <translation>Puedes agregar amigos en el propio Minecraft.</translation>
     </message>
     <message>
         <source>You already have all your Minecraft friends here</source>
@@ -37901,7 +37878,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then join.</source>
-        <translation>La cuenta de Minecraft con la que usas Portal ya no está en el launcher. Vuelve a añadirla en Ajustes y luego únete.</translation>
+        <translation>La cuenta de Minecraft con la que usas Portal ya no está en el launcher. Vuelve a agregarla en Ajustes y luego únete.</translation>
     </message>
     <message>
         <source>%1 is joining your world</source>
@@ -37921,7 +37898,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Nothing on this PC was removed.</source>
-        <translation>No se quitó nada de este PC.</translation>
+        <translation>No se quitó nada de esta PC.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -37953,11 +37930,11 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Nothing was removed from this PC, and your Minecraft account is untouched.</source>
-        <translation>No se quitó nada de este PC y tu cuenta de Minecraft sigue intacta.</translation>
+        <translation>No se quitó nada de esta PC y tu cuenta de Minecraft sigue intacta.</translation>
     </message>
     <message>
         <source>Nothing about your worlds on this PC was changed.</source>
-        <translation>No se cambió nada de tus mundos en este PC.</translation>
+        <translation>No se cambió nada de tus mundos en esta PC.</translation>
     </message>
     <message>
         <source>Your play statistics were deleted</source>
@@ -38009,7 +37986,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>This PC shares less than your account does</source>
-        <translation>Este PC comparte menos que tu cuenta</translation>
+        <translation>Esta PC comparte menos que tu cuenta</translation>
     </message>
     <message>
         <source>Do the same here</source>
@@ -38017,7 +37994,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>On your account, %1. This PC keeps its own settings unless you change them.</source>
-        <translation>En tu cuenta, %1. Este PC conserva sus propios ajustes a menos que los cambies.</translation>
+        <translation>En tu cuenta, %1. Esta PC conserva sus propios ajustes a menos que los cambies.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38053,7 +38030,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Your Minecraft friends were not added</source>
-        <translation>No se añadieron tus amigos de Minecraft</translation>
+        <translation>No se agregaron tus amigos de Minecraft</translation>
     </message>
     <message numerus="yes">
         <source>%n of them are in your list already.</source>
@@ -38308,8 +38285,8 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message numerus="yes">
         <source>%Ln files were already on this PC</source>
         <translation>
-            <numerusform>%Ln archivo ya estaba en este PC</numerusform>
-            <numerusform>%Ln archivos ya estaban en este PC</numerusform>
+            <numerusform>%Ln archivo ya estaba en esta PC</numerusform>
+            <numerusform>%Ln archivos ya estaban en esta PC</numerusform>
         </translation>
     </message>
 </context>
@@ -38361,7 +38338,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>It could not be added to the install queue.</source>
-        <translation>No se pudo añadir a la cola de instalación.</translation>
+        <translation>No se pudo agregar a la cola de instalación.</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -38377,7 +38354,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>%1 added</source>
-        <translation>%1 añadidos</translation>
+        <translation>%1 agregados</translation>
     </message>
     <message>
         <source>%1 is now on %2</source>
@@ -38397,7 +38374,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>%1 updated and %2 added in %3</source>
-        <translation>%1 actualizados y %2 añadidos en %3</translation>
+        <translation>%1 actualizados y %2 agregados en %3</translation>
     </message>
     <message numerus="yes">
         <source>%Ln failed. See the queue for details. Undo puts the old versions back.</source>
@@ -38468,7 +38445,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Updated %1 mods, added %2</source>
-        <translation>%1 mods actualizados, %2 añadidos</translation>
+        <translation>%1 mods actualizados, %2 agregados</translation>
     </message>
     <message>
         <source>Updated %1 mods</source>
@@ -38734,7 +38711,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>From Portal&apos;s skins folder on this PC. An account wore it at some point; which one and when is not known.</source>
-        <translation>De la carpeta de skins de Portal en este PC. Una cuenta la usó en algún momento; no se sabe cuál ni cuándo.</translation>
+        <translation>De la carpeta de skins de Portal en esta PC. Una cuenta la usó en algún momento; no se sabe cuál ni cuándo.</translation>
     </message>
     <message>
         <source>Official launcher</source>
@@ -38742,7 +38719,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>From the skins the official Minecraft Launcher keeps on this PC. You picked it as one you wore.</source>
-        <translation>De las skins que el Minecraft Launcher oficial guarda en este PC. La elegiste como una que usaste.</translation>
+        <translation>De las skins que el Minecraft Launcher oficial guarda en esta PC. La elegiste como una que usaste.</translation>
     </message>
     <message>
         <source>Another launcher</source>
@@ -38750,7 +38727,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>From %1 on this PC. You picked it as one you wore.</source>
-        <translation>De %1 en este PC. La elegiste como una que usaste.</translation>
+        <translation>De %1 en esta PC. La elegiste como una que usaste.</translation>
     </message>
     <message>
         <source>Before Portal kept a history</source>
@@ -38781,7 +38758,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Add %1 as a friend</source>
-        <translation>Añadir a %1 como amigo</translation>
+        <translation>Agregar a %1 como amigo</translation>
     </message>
     <message>
         <source>On the Friends page</source>
@@ -38821,7 +38798,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Add %1 to an instance</source>
-        <translation>Añadir %1 a una instancia</translation>
+        <translation>Agregar %1 a una instancia</translation>
     </message>
     <message>
         <source>Pick which one on its page</source>
@@ -38837,11 +38814,11 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Add this version to an instance</source>
-        <translation>Añadir esta versión a una instancia</translation>
+        <translation>Agregar esta versión a una instancia</translation>
     </message>
     <message>
         <source>Add this version of %1</source>
-        <translation>Añadir esta versión de %1</translation>
+        <translation>Agregar esta versión de %1</translation>
     </message>
     <message>
         <source>Pick which instance on its page</source>
@@ -38901,7 +38878,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Nothing to add from the clipboard</source>
-        <translation>No hay nada que añadir desde el portapapeles</translation>
+        <translation>No hay nada que agregar desde el portapapeles</translation>
     </message>
     <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then paste again.</source>
@@ -38982,7 +38959,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>It&apos;s on Minecraft %1 now. Update them before you open a world in it, or you&apos;ll lose what those mods added to your worlds.</source>
-        <translation>Ahora está en Minecraft %1. Actualízalos antes de abrir un mundo en ella, o perderás lo que esos mods añadieron a tus mundos.</translation>
+        <translation>Ahora está en Minecraft %1. Actualízalos antes de abrir un mundo en ella, o perderás lo que esos mods agregaron a tus mundos.</translation>
     </message>
     <message>
         <source>Update them</source>
@@ -39161,8 +39138,8 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message numerus="yes">
         <source>%Ln region files are not on this PC</source>
         <translation>
-            <numerusform>%Ln archivo de región no está en este PC</numerusform>
-            <numerusform>%Ln archivos de región no están en este PC</numerusform>
+            <numerusform>%Ln archivo de región no está en esta PC</numerusform>
+            <numerusform>%Ln archivos de región no están en esta PC</numerusform>
         </translation>
     </message>
     <message>
@@ -39543,7 +39520,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <name>PortalAccount::GoogleDrive</name>
     <message>
         <source>Portal can&apos;t wait for the browser on this PC. A firewall may be in the way.</source>
-        <translation>Portal no puede esperar la respuesta del navegador en este PC. Puede que un firewall lo impida.</translation>
+        <translation>Portal no puede esperar la respuesta del navegador en esta PC. Puede que un firewall lo impida.</translation>
     </message>
     <message>
         <source>Not connected</source>
@@ -39647,7 +39624,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The latest save of this world isn&apos;t on this PC yet.</source>
-        <translation>El último guardado de este mundo aún no está en este PC.</translation>
+        <translation>El último guardado de este mundo aún no está en esta PC.</translation>
     </message>
     <message>
         <source>Your inventory in this world is from another Minecraft version. Join once while someone else hosts it to update it.</source>
@@ -39659,7 +39636,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>That save of the world isn&apos;t on this PC.</source>
-        <translation>Ese guardado del mundo no está en este PC.</translation>
+        <translation>Ese guardado del mundo no está en esta PC.</translation>
     </message>
     <message>
         <source>The latest save isn&apos;t in Google Drive any more. Portal gets it as soon as someone who has it is online.</source>
@@ -39683,7 +39660,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Another Portal on this PC is already getting this world.</source>
-        <translation>Otro Portal en este PC ya está recuperando este mundo.</translation>
+        <translation>Otro Portal en esta PC ya está recuperando este mundo.</translation>
     </message>
     <message>
         <source>The newest save couldn&apos;t be read. Portal keeps trying.</source>
@@ -39703,7 +39680,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>This PC and %1 could not reach each other. A phone&apos;s hotspot or another network often works.</source>
-        <translation>Este PC y %1 no pudieron conectarse entre sí. Suele funcionar con el punto de acceso de un teléfono o con otra red.</translation>
+        <translation>Esta PC y %1 no pudieron conectarse entre sí. Suele funcionar con el punto de acceso de un teléfono o con otra red.</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached right now. Sharing a world needs it once, at the beginning.</source>
@@ -39751,7 +39728,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>your other PC</source>
-        <translation>tu otro PC</translation>
+        <translation>tu otra PC</translation>
     </message>
 </context>
 <context>
@@ -39785,7 +39762,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Minecraft&apos;s services did not say who that player is. Try again in a moment, or add them by name.</source>
-        <translation>Los servicios de Minecraft no dijeron quién es ese jugador. Vuelve a intentarlo en un momento o añádelo por su nombre.</translation>
+        <translation>Los servicios de Minecraft no dijeron quién es ese jugador. Vuelve a intentarlo en un momento o agrégelo por su nombre.</translation>
     </message>
 </context>
 <context>
@@ -39903,15 +39880,15 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Minecraft opened it to every PC on your network instead of to this one only, and Portal could not close it again. Nobody was let in through Portal. Leave the world and enter it again to close it.</source>
-        <translation>Minecraft lo abrió a todos los PC de tu red en lugar de solo a este, y Portal no pudo volver a cerrarlo. Nadie entró a través de Portal. Sal del mundo y vuelve a entrar para cerrarlo.</translation>
+        <translation>Minecraft lo abrió a todos las PC de tu red en lugar de solo a este, y Portal no pudo volver a cerrarlo. Nadie entró a través de Portal. Sal del mundo y vuelve a entrar para cerrarlo.</translation>
     </message>
     <message>
         <source>Minecraft opened it to every PC on your network instead of to this one only, so Portal closed it again. %1</source>
-        <translation>Minecraft lo abrió a todos los PC de tu red en lugar de solo a este, así que Portal volvió a cerrarlo. %1</translation>
+        <translation>Minecraft lo abrió a todos las PC de tu red en lugar de solo a este, así que Portal volvió a cerrarlo. %1</translation>
     </message>
     <message>
         <source>Minecraft started to announce your world to every PC on your network, so Portal closed it again. A mod that changes Open to LAN can do this. %1</source>
-        <translation>Minecraft empezó a anunciar tu mundo a todos los PC de tu red, así que Portal volvió a cerrarlo. Un mod que cambie Abrir en LAN puede hacer esto. %1</translation>
+        <translation>Minecraft empezó a anunciar tu mundo a todos las PC de tu red, así que Portal volvió a cerrarlo. Un mod que cambie Abrir en LAN puede hacer esto. %1</translation>
     </message>
     <message>
         <source>Portal could not make sure that only your friends get in, so your world was not opened. %1</source>
@@ -39951,7 +39928,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>This world is only shared with certain friends. Its owner can add them.</source>
-        <translation>Este mundo solo se comparte con ciertos amigos. Su propietario puede añadirlo.</translation>
+        <translation>Este mundo solo se comparte con ciertos amigos. Su propietario puede agregarlo.</translation>
     </message>
     <message>
         <source>%1 declined your request to join.</source>
@@ -39983,7 +39960,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Your world is open on your other PC</source>
-        <translation>Tu mundo está abierto en tu otro PC</translation>
+        <translation>Tu mundo está abierto en tu otra PC</translation>
     </message>
     <message>
         <source>Friends cannot join this world</source>
@@ -40113,7 +40090,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Sign-in tokens, your account names, this PC&apos;s user name, email and network addresses are taken out. Share uploads it to %1, where anyone with the link can read it.</source>
-        <translation>Se quitan los tokens de inicio de sesión, los nombres de tus cuentas, el nombre de usuario de este PC, el correo y las direcciones de red. Compartir lo sube a %1, donde cualquiera con el enlace puede leerlo.</translation>
+        <translation>Se quitan los tokens de inicio de sesión, los nombres de tus cuentas, el nombre de usuario de esta PC, el correo y las direcciones de red. Compartir lo sube a %1, donde cualquiera con el enlace puede leerlo.</translation>
     </message>
     <message>
         <source>Link on your clipboard: %1</source>
@@ -40129,7 +40106,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>The report, the log of that session and a dump for developers. The dump stays on this PC.</source>
-        <translation>El informe, el registro de esa sesión y un volcado para desarrolladores. El volcado se queda en este PC.</translation>
+        <translation>El informe, el registro de esa sesión y un volcado para desarrolladores. El volcado se queda en esta PC.</translation>
     </message>
     <message>
         <source>All of Portal&apos;s logs</source>
@@ -40329,7 +40306,7 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
     <message>
         <source>Nothing on this PC was changed. %1</source>
-        <translation>No se cambió nada en este PC. %1</translation>
+        <translation>No se cambió nada en esta PC. %1</translation>
     </message>
     <message>
         <source>You stay on it until you choose to go back to updates.</source>
@@ -40913,7 +40890,7 @@ Puedes obtener Portal en su página de versiones: %1</translation>
     </message>
     <message>
         <source>Portal %1 has no download for this computer yet. Try again later.</source>
-        <translation>Portal %1 aún no tiene descarga para este PC. Inténtalo más tarde.</translation>
+        <translation>Portal %1 aún no tiene descarga para esta PC. Inténtalo más tarde.</translation>
     </message>
     <message>
         <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
@@ -41108,11 +41085,11 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     <name>PrivateServers::Store</name>
     <message>
         <source>The list of servers you keep private could not be read (%1). Until it can be, no server leaves this PC.</source>
-        <translation>No se pudo leer la lista de servidores que mantienes en privado (%1). Hasta que se pueda, ningún servidor sale de este PC.</translation>
+        <translation>No se pudo leer la lista de servidores que mantienes en privado (%1). Hasta que se pueda, ningún servidor sale de esta PC.</translation>
     </message>
     <message>
         <source>The list of servers you keep private is damaged. No server leaves this PC until you choose again which ones to keep private.</source>
-        <translation>La lista de servidores que mantienes en privado está dañada. Ningún servidor sale de este PC hasta que vuelvas a elegir cuáles mantener en privado.</translation>
+        <translation>La lista de servidores que mantienes en privado está dañada. Ningún servidor sale de esta PC hasta que vuelvas a elegir cuáles mantener en privado.</translation>
     </message>
     <message>
         <source>That is no server address.</source>
@@ -41214,7 +41191,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>Add a nickname</source>
-        <translation>Añade un apodo</translation>
+        <translation>Agrega un apodo</translation>
     </message>
     <message>
         <source>Nickname</source>
@@ -41222,7 +41199,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>Add pronouns</source>
-        <translation>Añade pronombres</translation>
+        <translation>Agrega pronombres</translation>
     </message>
     <message>
         <source>Pronouns</source>
@@ -41234,7 +41211,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>Add a location</source>
-        <translation>Añade una ubicación</translation>
+        <translation>Agrega una ubicación</translation>
     </message>
     <message>
         <source>Location</source>
@@ -41242,7 +41219,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>Add a description</source>
-        <translation>Añade una descripción</translation>
+        <translation>Agrega una descripción</translation>
     </message>
     <message>
         <source>Change your description</source>
@@ -41642,7 +41619,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>One skin so far. When %1 changes it, the new one is added here.</source>
-        <translation>Una skin hasta ahora. Cuando %1 la cambie, la nueva se añadirá aquí.</translation>
+        <translation>Una skin hasta ahora. Cuando %1 la cambie, la nueva se agregará aquí.</translation>
     </message>
     <message>
         <source>Portal hasn&apos;t checked for capes yet.</source>
@@ -41779,11 +41756,11 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>Mojang no longer shares old names. Portal adds a name when it sees a player change it, so older ones can be missing and a date can be late.</source>
-        <translation>Mojang ya no comparte los nombres anteriores. Portal añade un nombre cuando ve que un jugador lo cambia, así que pueden faltar los más antiguos y una fecha puede ser posterior al cambio.</translation>
+        <translation>Mojang ya no comparte los nombres anteriores. Portal agrega un nombre cuando ve que un jugador lo cambia, así que pueden faltar los más antiguos y una fecha puede ser posterior al cambio.</translation>
     </message>
     <message>
         <source>Seen on this PC %1</source>
-        <translation>Visto en este PC %1</translation>
+        <translation>Visto en esta PC %1</translation>
     </message>
 </context>
 <context>
@@ -42001,7 +41978,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>Add friend</source>
-        <translation>Añadir amigo</translation>
+        <translation>Agregar amigo</translation>
     </message>
     <message>
         <source>Following</source>
@@ -42045,7 +42022,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>What is here comes from this PC, and nobody else can see it.</source>
-        <translation>Lo que hay aquí viene de este PC, y nadie más puede verlo.</translation>
+        <translation>Lo que hay aquí viene de esta PC, y nadie más puede verlo.</translation>
     </message>
     <message>
         <source>Open Settings</source>
@@ -42277,7 +42254,7 @@ Para sobrescribir este bloqueo y continuar con la actualización de todos modos,
     </message>
     <message>
         <source>You&apos;ll stop seeing each other online and can&apos;t compare anymore. Packs you share with them stay shared. Comments you left on each other&apos;s profiles are deleted. You can press Undo on the message that appears. After that, you&apos;d have to send them a new friend request.</source>
-        <translation>Dejarán de verse en línea y ya no podrán compararse. Los packs que compartes con esa persona siguen compartidos. Se eliminan los comentarios que dejaron en el perfil del otro. Puedes pulsar Deshacer en el mensaje que aparece. Después, tendrías que enviarle una solicitud de amistad nueva.</translation>
+        <translation>Dejarán de verse en línea y ya no podrán compararse. Los packs que compartes con esa persona siguen compartidos. Se eliminan los comentarios que dejaron en el perfil del otro. Puedes presionar Deshacer en el mensaje que aparece. Después, tendrías que enviarle una solicitud de amistad nueva.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -42432,11 +42409,11 @@ Estado de HTTP: %2</translation>
     </message>
     <message>
         <source>Every new skin you wear is added here, and everyone can see it. To hide an older one, click it and choose Hide.</source>
-        <translation>Cada skin nueva que te pones se añade aquí y todos pueden verla. Para ocultar una anterior, haz clic en ella y elige “Ocultar”.</translation>
+        <translation>Cada skin nueva que te pones se agrega aquí y todos pueden verla. Para ocultar una anterior, haz clic en ella y elige “Ocultar”.</translation>
     </message>
     <message>
         <source>Everyone can see your capes. Portal adds a cape when it sees you wear it.</source>
-        <translation>Todos pueden ver tus capas. Portal añade una capa cuando ve que la llevas.</translation>
+        <translation>Todos pueden ver tus capas. Portal agrega una capa cuando ve que la llevas.</translation>
     </message>
     <message>
         <source>Save as a picture...</source>
@@ -42503,11 +42480,11 @@ Estado de HTTP: %2</translation>
     </message>
     <message>
         <source>Portal adds a skin when it sees %1 change it, so older ones can be missing.</source>
-        <translation>Portal añade una skin cuando ve que %1 la cambia, así que pueden faltar las más antiguas.</translation>
+        <translation>Portal agrega una skin cuando ve que %1 la cambia, así que pueden faltar las más antiguas.</translation>
     </message>
     <message>
         <source>Add older skins</source>
-        <translation>Añadir skins anteriores</translation>
+        <translation>Agregar skins anteriores</translation>
     </message>
     <message>
         <source>Capes</source>
@@ -42550,7 +42527,7 @@ Estado de HTTP: %2</translation>
     <name>ProfileWordsField</name>
     <message>
         <source>Add a description</source>
-        <translation>Añade una descripción</translation>
+        <translation>Agrega una descripción</translation>
     </message>
     <message>
         <source>Description</source>
@@ -42986,7 +42963,7 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>The specified Java binary didn&apos;t work.&lt;br /&gt;You should press &apos;Detect&apos;, or set the path to the Java executable.&lt;br /&gt;</source>
-        <translation>El binario de Java indicado no funcionó.&lt;br /&gt;Pulsa &apos;Detectar&apos; o indica la ruta al ejecutable de Java.&lt;br /&gt;</translation>
+        <translation>El binario de Java indicado no funcionó.&lt;br /&gt;Presiona &apos;Detectar&apos; o indica la ruta al ejecutable de Java.&lt;br /&gt;</translation>
     </message>
     <message>
         <source>Java checker library could not be found. Please check your installation.</source>
@@ -43210,11 +43187,11 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>The computer ran out of memory to give Java</source>
-        <translation>El PC se quedó sin memoria para dar a Java</translation>
+        <translation>La PC se quedó sin memoria para dar a Java</translation>
     </message>
     <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
-        <translation>Java pidió memoria propia al sistema y no la obtuvo. Eso pasa cuando se le dice al juego que puede tomar la mayor parte de la memoria del PC, y no queda nada para el propio Java.</translation>
+        <translation>Java pidió memoria propia al sistema y no la obtuvo. Eso pasa cuando se le dice al juego que puede tomar la mayor parte de la memoria de la PC, y no queda nada para el propio Java.</translation>
     </message>
     <message>
         <source>Give the game less memory, or close other programs before you play.</source>
@@ -43234,11 +43211,11 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>Update the graphics driver from the maker&apos;s site, then restart the PC.</source>
-        <translation>Actualiza el controlador gráfico desde el sitio del fabricante y reinicia el PC.</translation>
+        <translation>Actualiza el controlador gráfico desde el sitio del fabricante y reinicia la PC.</translation>
     </message>
     <message>
         <source>Update the driver from %1&apos;s site, then restart the PC.</source>
-        <translation>Actualiza el controlador desde el sitio de %1 y reinicia el PC.</translation>
+        <translation>Actualiza el controlador desde el sitio de %1 y reinicia la PC.</translation>
     </message>
     <message>
         <source>Java itself stopped</source>
@@ -43314,7 +43291,7 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>Update your mods, then disable recently added ones until the crash stops.</source>
-        <translation>Actualiza tus mods y luego desactiva los añadidos recientemente hasta que deje de cerrarse.</translation>
+        <translation>Actualiza tus mods y luego desactiva los agregados recientemente hasta que deje de cerrarse.</translation>
     </message>
     <message>
         <source>Update %1 first; if there is no update, disable it and try again.</source>
@@ -43386,7 +43363,7 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
-        <translation>Instala las actualizaciones de tu sistema, que traen el controlador gráfico, y reinicia el PC.</translation>
+        <translation>Instala las actualizaciones de tu sistema, que traen el controlador gráfico, y reinicia la PC.</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -43398,7 +43375,7 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>Update all mods to versions for this exact Minecraft and loader version. If it started after adding or updating one mod, put that one back.</source>
-        <translation>Actualiza todos los mods a versiones para esta versión exacta de Minecraft y del loader. Si empezó tras añadir o actualizar un mod, vuelve a dejar ese como estaba.</translation>
+        <translation>Actualiza todos los mods a versiones para esta versión exacta de Minecraft y del loader. Si empezó tras agregar o actualizar un mod, vuelve a dejar ese como estaba.</translation>
     </message>
     <message>
         <source>%1 failed while the game loaded it</source>
@@ -43771,7 +43748,7 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>%1: %2 added</source>
-        <translation>%1: se añadió %2</translation>
+        <translation>%1: se agregó %2</translation>
     </message>
     <message>
         <source>%1: updated</source>
@@ -43799,7 +43776,7 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>This instance does not have this setting, and none is added.</source>
-        <translation>Esta instancia no tiene este ajuste y no se añade.</translation>
+        <translation>Esta instancia no tiene este ajuste y no se agrega.</translation>
     </message>
     <message>
         <source>This instance writes it as %1, the shared value is %2.</source>
@@ -43983,7 +43960,7 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>The saved multiplayer servers. Missing servers are added to an instance, none are taken away.</source>
-        <translation>Los servidores multijugador guardados. Los que falten se añaden a una instancia; no se quita ninguno.</translation>
+        <translation>Los servidores multijugador guardados. Los que falten se agregan a una instancia; no se quita ninguno.</translation>
     </message>
     <message>
         <source>The server list of this instance could not be read or written, so it was left as it is.</source>
@@ -44139,7 +44116,7 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
     </message>
     <message>
         <source>Could not add %1 to the backup</source>
-        <translation>No se pudo añadir %1 a la copia de seguridad</translation>
+        <translation>No se pudo agregar %1 a la copia de seguridad</translation>
     </message>
     <message>
         <source>Could not finish writing %1</source>
@@ -44263,11 +44240,11 @@ Este mensaje seguirá apareciendo hasta que elimines este argumento de los argum
 %2
 
 Press Play on it to retry the download.</source>
-        <translation>“%1” se añadió a tu lista de instancias, pero la descarga de su contenido no terminó:
+        <translation>“%1” se agregó a tu lista de instancias, pero la descarga de su contenido no terminó:
 
 %2
 
-Pulsa Jugar en ella para volver a intentar la descarga.</translation>
+Presiona Jugar en ella para volver a intentar la descarga.</translation>
     </message>
     <message>
         <source>The download was canceled.</source>
@@ -44315,7 +44292,7 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     </message>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>&quot;%1&quot; ya está en tu lista de instancias. Busca las actualizaciones del propietario cada vez que pulsas Jugar.</translation>
+        <translation>&quot;%1&quot; ya está en tu lista de instancias. Busca las actualizaciones del propietario cada vez que presionas Jugar.</translation>
     </message>
     <message>
         <source>resource pack</source>
@@ -44406,7 +44383,7 @@ Mensaje de error: %3</translation>
     </message>
     <message>
         <source>Could not add %1</source>
-        <translation>No se pudo añadir %1</translation>
+        <translation>No se pudo agregar %1</translation>
     </message>
     <message>
         <source>Could not finish writing the archive</source>
@@ -45011,7 +44988,7 @@ Al actualizar, el launcher se recompila desde el código fuente con todas sus fu
     </message>
     <message>
         <source>The world could not be copied completely, so nothing was added.</source>
-        <translation>No se pudo copiar el mundo por completo, así que no se añadió nada.</translation>
+        <translation>No se pudo copiar el mundo por completo, así que no se agregó nada.</translation>
     </message>
     <message>
         <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
@@ -45070,7 +45047,7 @@ Al actualizar, el launcher se recompila desde el código fuente con todas sus fu
     </message>
     <message>
         <source>Press again to remove your rating</source>
-        <translation>Pulsa otra vez para quitar tu valoración</translation>
+        <translation>Presiona otra vez para quitar tu valoración</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -45402,7 +45379,7 @@ Este recurso tiene un enlace duro en otra ubicación. Si lo editas, también se 
     </message>
     <message>
         <source>The date and time this resource was last changed (or added).</source>
-        <translation>La fecha y hora en que este recurso se cambió (o se añadió) por última vez.</translation>
+        <translation>La fecha y hora en que este recurso se cambió (o se agregó) por última vez.</translation>
     </message>
     <message>
         <source>The source provider of the resource.</source>
@@ -45665,7 +45642,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
 
 %1
 
-¿Quieres buscar las dependencias que faltan y añadirlas a esta actualización?</translation>
+¿Quieres buscar las dependencias que faltan y agregarlas a esta actualización?</translation>
     </message>
     <message>
         <source>Error</source>
@@ -45689,7 +45666,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Warning: Some of the new versions had missing required dependencies. Any that could be resolved were added to the list above.</source>
-        <translation>Aviso: a algunas de las nuevas versiones les faltaban dependencias necesarias. Las que se pudieron resolver se añadieron a la lista de arriba.</translation>
+        <translation>Aviso: a algunas de las nuevas versiones les faltaban dependencias necesarias. Las que se pudieron resolver se agregaron a la lista de arriba.</translation>
     </message>
     <message>
         <source>Warning: The following required dependencies are missing:
@@ -45923,7 +45900,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>You like this review. Press to undo</source>
-        <translation>Te gusta esta reseña. Pulsa para deshacerlo</translation>
+        <translation>Te gusta esta reseña. Presiona para deshacerlo</translation>
     </message>
     <message numerus="yes">
         <source>%Ln likes</source>
@@ -45938,7 +45915,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>You dislike this review. Press to undo</source>
-        <translation>No te gusta esta reseña. Pulsa para deshacerlo</translation>
+        <translation>No te gusta esta reseña. Presiona para deshacerlo</translation>
     </message>
     <message numerus="yes">
         <source>%Ln dislikes</source>
@@ -46224,7 +46201,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Needs a strong PC</source>
-        <translation>Necesita un PC potente</translation>
+        <translation>Necesita una PC potente</translation>
     </message>
     <message>
         <source>Easy to start</source>
@@ -47037,7 +47014,7 @@ Versión instalada actualmente: %1</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -47318,8 +47295,8 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message numerus="yes">
         <source>Connected as %1. %Ln worlds from this PC are stored there, %2.</source>
         <translation>
-            <numerusform>Conectado como %1. Allí se guarda %Ln mundo de este PC, %2.</numerusform>
-            <numerusform>Conectado como %1. Allí se guardan %Ln mundos de este PC, %2.</numerusform>
+            <numerusform>Conectado como %1. Allí se guarda %Ln mundo de esta PC, %2.</numerusform>
+            <numerusform>Conectado como %1. Allí se guardan %Ln mundos de esta PC, %2.</numerusform>
         </translation>
     </message>
     <message>
@@ -47328,7 +47305,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Optional. Lets friends keep playing a shared world while your PC is off.</source>
-        <translation>Opcional. Permite que tus amigos sigan jugando en un mundo compartido con tu PC apagado.</translation>
+        <translation>Opcional. Permite que tus amigos sigan jugando en un mundo compartido con tu PC apagada.</translation>
     </message>
     <message>
         <source>Connect again</source>
@@ -47663,7 +47640,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -47766,7 +47743,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Portal&apos;s log since it started. Sign-in tokens, your account names and this PC&apos;s user name are removed before it&apos;s shown, copied or shared.</source>
-        <translation>El registro de Portal desde que se inició. Los tokens de inicio de sesión, los nombres de tus cuentas y el nombre de usuario de este PC se quitan antes de mostrarlo, copiarlo o compartirlo.</translation>
+        <translation>El registro de Portal desde que se inició. Los tokens de inicio de sesión, los nombres de tus cuentas y el nombre de usuario de esta PC se quitan antes de mostrarlo, copiarlo o compartirlo.</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -48083,11 +48060,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <name>SettingsPaneController</name>
     <message>
         <source>Controller</source>
-        <translation>Mando</translation>
+        <translation>Control</translation>
     </message>
     <message>
         <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
-        <translation>Portal aún no puede leer mandos en este sistema. Minecraft sí puede, con un mod de mandos.</translation>
+        <translation>Portal aún no puede leer controles en este sistema. Minecraft sí puede, con un mod de controles.</translation>
     </message>
     <message>
         <source>Move</source>
@@ -48095,7 +48072,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Works with Xbox controllers, the Steam Deck&apos;s controls, and any controller that Steam presents as an Xbox controller. You can switch between the controller and the mouse or keyboard at any time.</source>
-        <translation>Funciona con mandos de Xbox, los controles de la Steam Deck y cualquier mando que Steam presente como un mando de Xbox. Puedes cambiar entre el mando y el ratón o el teclado cuando quieras.</translation>
+        <translation>Funciona con controles de Xbox, los controles de la Steam Deck y cualquier control que Steam presente como un control de Xbox. Puedes cambiar entre el control y el ratón o el teclado cuando quieras.</translation>
     </message>
     <message>
         <source>Navigation</source>
@@ -48219,19 +48196,19 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Use a controller</source>
-        <translation>Usar un mando</translation>
+        <translation>Usar un control</translation>
     </message>
     <message>
         <source>A controller is connected. Turn this off to leave it to the game or to other apps.</source>
-        <translation>Hay un mando conectado. Desactiva esto para dejárselo al juego o a otras apps.</translation>
+        <translation>Hay un control conectado. Desactiva esto para dejárselo al juego o a otras apps.</translation>
     </message>
     <message>
         <source>No controller is connected right now. Portal notices one as soon as it is plugged in or paired.</source>
-        <translation>Ahora mismo no hay ningún mando conectado. Portal lo detecta en cuanto se conecta o se empareja.</translation>
+        <translation>Ahora mismo no hay ningún control conectado. Portal lo detecta en cuanto se conecta o se empareja.</translation>
     </message>
     <message>
         <source>Controller buttons</source>
-        <translation>Botones del mando</translation>
+        <translation>Botones del control</translation>
     </message>
 </context>
 <context>
@@ -48242,7 +48219,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Where your instances are on this PC, and where Portal keeps everything else.</source>
-        <translation>Dónde están tus instancias en este PC y dónde guarda Portal todo lo demás.</translation>
+        <translation>Dónde están tus instancias en esta PC y dónde guarda Portal todo lo demás.</translation>
     </message>
     <message>
         <source>Instances</source>
@@ -48266,7 +48243,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Every instance is in this folder. Add a second one for another drive; instances already in it show up in your library.</source>
-        <translation>Todas las instancias están en esta carpeta. Añade otra para usar otra unidad; las instancias que ya tenga aparecerán en tu biblioteca.</translation>
+        <translation>Todas las instancias están en esta carpeta. Agrega otra para usar otra unidad; las instancias que ya tenga aparecerán en tu biblioteca.</translation>
     </message>
     <message>
         <source>where are my instances; instances folder; where instances are saved; instance location; move instances to another drive</source>
@@ -48274,7 +48251,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Add folder</source>
-        <translation>Añadir carpeta</translation>
+        <translation>Agregar carpeta</translation>
     </message>
     <message>
         <source>Pick a folder; instances already in it join your library</source>
@@ -48306,7 +48283,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Instance icons you add yourself are copied here.</source>
-        <translation>Los iconos de instancia que añades tú se copian aquí.</translation>
+        <translation>Los iconos de instancia que agregas tú se copian aquí.</translation>
     </message>
     <message>
         <source>Java folder</source>
@@ -48365,7 +48342,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
-        <translation>Los idiomas para los que este sistema no tiene fuente no aparecen. Noto Sans CJK añade chino, japonés y coreano.</translation>
+        <translation>Los idiomas para los que este sistema no tiene fuente no aparecen. Noto Sans CJK agrega chino, japonés y coreano.</translation>
     </message>
     <message>
         <source>Search languages</source>
@@ -48425,7 +48402,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Nothing on this PC was changed.</source>
-        <translation>No se cambió nada en este PC.</translation>
+        <translation>No se cambió nada en esta PC.</translation>
     </message>
     <message>
         <source>You stay on it until you choose to go back to updates.</source>
@@ -48437,7 +48414,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Nothing on this PC was changed. Try again now, or Portal tries by itself at its next check.</source>
-        <translation>No se cambió nada en este PC. Vuelve a intentarlo ahora o Portal lo intentará solo en su próxima comprobación.</translation>
+        <translation>No se cambió nada en esta PC. Vuelve a intentarlo ahora o Portal lo intentará solo en su próxima comprobación.</translation>
     </message>
     <message>
         <source>A newer version of Portal.</source>
@@ -48449,7 +48426,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>The version of Portal on this PC.</source>
-        <translation>La versión de Portal en este PC.</translation>
+        <translation>La versión de Portal en esta PC.</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -48589,7 +48566,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>This Portal was built from source on this PC, from version %1. Updating runs your upgrade script, which builds it again from the newest release.</source>
-        <translation>Este Portal se compiló desde el código fuente en este PC, a partir de la versión %1. Al actualizar se ejecuta tu script de actualización, que lo vuelve a compilar desde la versión más reciente.</translation>
+        <translation>Este Portal se compiló desde el código fuente en esta PC, a partir de la versión %1. Al actualizar se ejecuta tu script de actualización, que lo vuelve a compilar desde la versión más reciente.</translation>
     </message>
     <message>
         <source>Download</source>
@@ -48868,7 +48845,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>of %1 on this PC</source>
-        <translation>de %1 en este PC</translation>
+        <translation>de %1 en esta PC</translation>
     </message>
     <message>
         <source>Java</source>
@@ -48947,23 +48924,23 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.</source>
-        <translation>Esto deja solo %1 para Windows y todo lo demás. El juego puede trabarse cuando el PC se queda sin memoria.</translation>
+        <translation>Esto deja solo %1 para Windows y todo lo demás. El juego puede trabarse cuando la PC se queda sin memoria.</translation>
     </message>
     <message>
         <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
-        <translation>Esto deja solo %1 para tu sistema y todo lo demás. El juego puede trabarse cuando el PC se queda sin memoria.</translation>
+        <translation>Esto deja solo %1 para tu sistema y todo lo demás. El juego puede trabarse cuando la PC se queda sin memoria.</translation>
     </message>
     <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
-        <translation>Más de lo que necesitan la mayoría de los packs. Este PC tiene %1, así que hay margen.</translation>
+        <translation>Más de lo que necesitan la mayoría de los packs. Esta PC tiene %1, así que hay margen.</translation>
     </message>
     <message>
         <source>Fine for vanilla and light packs. This PC has %1.</source>
-        <translation>Suficiente para vanilla y packs ligeros. Este PC tiene %1.</translation>
+        <translation>Suficiente para vanilla y packs ligeros. Esta PC tiene %1.</translation>
     </message>
     <message>
         <source>A good fit for most modpacks. This PC has %1.</source>
-        <translation>Adecuado para la mayoría de los modpacks. Este PC tiene %1.</translation>
+        <translation>Adecuado para la mayoría de los modpacks. Esta PC tiene %1.</translation>
     </message>
     <message>
         <source>Starting memory</source>
@@ -48979,11 +48956,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Warn when the PC is short on memory</source>
-        <translation>Avisar cuando al PC le falte memoria</translation>
+        <translation>Avisar cuando a la PC le falte memoria</translation>
     </message>
     <message>
         <source>Before a launch, Portal checks that the PC really has as much memory free as the game is given, and tells you when it does not.</source>
-        <translation>Antes de iniciar, Portal comprueba que el PC tenga de verdad libre tanta memoria como la que se le da al juego, y te avisa si no.</translation>
+        <translation>Antes de iniciar, Portal comprueba que la PC tenga de verdad libre tanta memoria como la que se le da al juego, y te avisa si no.</translation>
     </message>
     <message>
         <source>Start the game</source>
@@ -49031,7 +49008,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Ready on this PC: %1.</source>
-        <translation>Listo en este PC: %1.</translation>
+        <translation>Listo en esta PC: %1.</translation>
     </message>
     <message>
         <source>Portal downloads Java the first time an instance needs it.</source>
@@ -49043,7 +49020,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Off, Portal only picks among the Java versions already on this PC, and a launch stops when none of them fits.</source>
-        <translation>Desactivado: Portal solo elige entre las versiones de Java que ya hay en este PC, y el inicio se detiene si ninguna es adecuada.</translation>
+        <translation>Desactivado: Portal solo elige entre las versiones de Java que ya hay en esta PC, y el inicio se detiene si ninguna es adecuada.</translation>
     </message>
     <message>
         <source>Only matters while Portal manages Java.</source>
@@ -49083,7 +49060,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Look for Java on this PC</source>
-        <translation>Buscar Java en este PC</translation>
+        <translation>Buscar Java en esta PC</translation>
     </message>
     <message>
         <source>Browse</source>
@@ -49155,11 +49132,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>%1 is on this PC now. Pick it under &quot;Use this Java instead&quot;, or in an instance&apos;s own settings.</source>
-        <translation>Ya tienes %1 en este PC. Elígelo en &quot;Usar este Java&quot;, o en los ajustes de una instancia.</translation>
+        <translation>Ya tienes %1 en esta PC. Elígelo en &quot;Usar este Java&quot;, o en los ajustes de una instancia.</translation>
     </message>
     <message>
         <source>%1 is already on this PC.</source>
-        <translation>%1 ya está en este PC.</translation>
+        <translation>%1 ya está en esta PC.</translation>
     </message>
     <message>
         <source>Java version</source>
@@ -49203,7 +49180,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Extra options added to the command that starts the game, for every instance that has none of its own.</source>
-        <translation>Opciones extra que se añaden al comando que inicia el juego, para todas las instancias que no tengan las suyas.</translation>
+        <translation>Opciones extra que se agregan al comando que inicia el juego, para todas las instancias que no tengan las suyas.</translation>
     </message>
     <message>
         <source>Memory is set above, so leave -Xmx and -Xms out. One wrong option here stops every game from starting.</source>
@@ -49351,11 +49328,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Added on top of the ones Windows already has, for the game and for the commands above. An instance can keep a list of its own.</source>
-        <translation>Se añaden a las que Windows ya tiene, para el juego y para los comandos de arriba. Una instancia puede tener su propia lista.</translation>
+        <translation>Se agregan a las que Windows ya tiene, para el juego y para los comandos de arriba. Una instancia puede tener su propia lista.</translation>
     </message>
     <message>
         <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
-        <translation>Se añaden a las que tu sistema ya tiene, para el juego y para los comandos de arriba. Una instancia puede tener su propia lista.</translation>
+        <translation>Se agregan a las que tu sistema ya tiene, para el juego y para los comandos de arriba. Una instancia puede tener su propia lista.</translation>
     </message>
     <message>
         <source>none</source>
@@ -49375,7 +49352,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Swaps the windowing library the game ships for one installed on this PC. The path can stay empty to let the system find it.</source>
-        <translation>Cambia la biblioteca de ventanas que trae el juego por una instalada en este PC. La ruta puede quedar vacía para que el sistema la encuentre.</translation>
+        <translation>Cambia la biblioteca de ventanas que trae el juego por una instalada en esta PC. La ruta puede quedar vacía para que el sistema la encuentre.</translation>
     </message>
     <message>
         <source>off</source>
@@ -49562,7 +49539,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>When off, a new instance is created right away and Minecraft&apos;s own files are downloaded the first time you press Play.</source>
-        <translation>Si está desactivado, la nueva instancia se crea al momento y los archivos de Minecraft se descargan la primera vez que pulsas Jugar.</translation>
+        <translation>Si está desactivado, la nueva instancia se crea al momento y los archivos de Minecraft se descargan la primera vez que presionas Jugar.</translation>
     </message>
     <message>
         <source>Beta versions count as updates too. They come out sooner but may have more bugs.</source>
@@ -49626,7 +49603,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Only when Portal starts or when you press Check now.</source>
-        <translation>Solo al iniciar Portal o al pulsar Comprobar ahora.</translation>
+        <translation>Solo al iniciar Portal o al presionar Comprobar ahora.</translation>
     </message>
 </context>
 <context>
@@ -50024,7 +50001,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>What Portal changes when it starts the game, in plain words. Switch off any part you do not want, and measure what it does on this PC.</source>
-        <translation>Lo que Portal cambia al iniciar el juego, en palabras sencillas. Desactiva lo que no quieras y mide qué consigue en este PC.</translation>
+        <translation>Lo que Portal cambia al iniciar el juego, en palabras sencillas. Desactiva lo que no quieras y mide qué consigue en esta PC.</translation>
     </message>
     <message>
         <source>Runtime boost</source>
@@ -50032,7 +50009,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Applies the tuning below every time you press Play. It never touches your worlds, your game settings or your mods folder.</source>
-        <translation>Aplica los ajustes de abajo cada vez que pulsas Jugar. Nunca toca tus mundos, tus opciones del juego ni tu carpeta de mods.</translation>
+        <translation>Aplica los ajustes de abajo cada vez que presionas Jugar. Nunca toca tus mundos, tus opciones del juego ni tu carpeta de mods.</translation>
     </message>
     <message>
         <source>Keep the game ready</source>
@@ -50080,7 +50057,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Add performance mods</source>
-        <translation>Añadir mods de rendimiento</translation>
+        <translation>Agregar mods de rendimiento</translation>
     </message>
     <message>
         <source>Portal loads a short list of well-known mods aimed at speed, without changing how the game plays. They are kept outside your mods folder, so they never clutter it, and a mod your pack already has is left alone.</source>
@@ -50088,7 +50065,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>This instance has no mod loader, so there is nothing to add. The other parts of the boost still apply.</source>
-        <translation>Esta instancia no tiene loader de mods, así que no hay nada que añadir. Las otras partes de la mejora siguen aplicándose.</translation>
+        <translation>Esta instancia no tiene loader de mods, así que no hay nada que agregar. Las otras partes de la mejora siguen aplicándose.</translation>
     </message>
     <message>
         <source>Already in this pack, so Portal leaves it alone</source>
@@ -50120,11 +50097,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>This PC has two graphics chips, and Windows sometimes starts Minecraft on the weaker one. Portal asks Windows for the faster one.</source>
-        <translation>Este PC tiene dos chips gráficos, y Windows a veces inicia Minecraft en el más débil. Portal le pide a Windows el más rápido.</translation>
+        <translation>Esta PC tiene dos chips gráficos, y Windows a veces inicia Minecraft en el más débil. Portal le pide a Windows el más rápido.</translation>
     </message>
     <message>
         <source>This PC has one graphics chip, so there is nothing to choose. The switch does nothing here.</source>
-        <translation>Este PC tiene un solo chip gráfico, así que no hay nada que elegir. El interruptor no hace nada aquí.</translation>
+        <translation>Esta PC tiene un solo chip gráfico, así que no hay nada que elegir. El interruptor no hace nada aquí.</translation>
     </message>
     <message>
         <source>Minecraft runs on the %1 instead of the %2.</source>
@@ -50168,7 +50145,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Measure on this PC</source>
-        <translation>Medir en este PC</translation>
+        <translation>Medir en esta PC</translation>
     </message>
     <message>
         <source>Portal starts %1 twice in a test world, once without the boost and once with it, and compares. It takes about three minutes, and the game window opens and closes by itself.</source>
@@ -50208,7 +50185,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Measured on this PC %1, with %2. Other packs and other PCs will give other numbers.</source>
-        <translation>Medido en este PC %1, con %2. Otros packs y otros PC darán otras cifras.</translation>
+        <translation>Medido en esta PC %1, con %2. Otros packs y otros PC darán otras cifras.</translation>
     </message>
     <message>
         <source>Nothing measured for this instance yet.</source>
@@ -50319,7 +50296,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Add an account</source>
-        <translation>Añadir una cuenta</translation>
+        <translation>Agregar una cuenta</translation>
     </message>
     <message>
         <source>Sign in again</source>
@@ -50343,15 +50320,15 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Remove this account from this PC</source>
-        <translation>Quitar esta cuenta de este PC</translation>
+        <translation>Quitar esta cuenta de esta PC</translation>
     </message>
     <message>
         <source>Your sign-ins are encrypted by Windows. Only your own Windows user on this PC can open them.</source>
-        <translation>Windows cifra tus inicios de sesión. Solo tu usuario de Windows en este PC puede abrirlos.</translation>
+        <translation>Windows cifra tus inicios de sesión. Solo tu usuario de Windows en esta PC puede abrirlos.</translation>
     </message>
     <message>
         <source>Your sign-ins are saved in Portal&apos;s folder on this PC. Windows hasn&apos;t encrypted all of them yet. Portal tries again automatically.</source>
-        <translation>Tus inicios de sesión se guardan en la carpeta de Portal en este PC. Windows aún no los ha cifrado todos. Portal volverá a intentarlo automáticamente.</translation>
+        <translation>Tus inicios de sesión se guardan en la carpeta de Portal en esta PC. Windows aún no los ha cifrado todos. Portal volverá a intentarlo automáticamente.</translation>
     </message>
     <message>
         <source>This Portal is portable, so your sign-ins are stored in its folder. Anyone who has the folder can use them.</source>
@@ -50363,23 +50340,23 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Connected as %1, but not signed in on this PC. Sign in here to share packs from it.</source>
-        <translation>Conectado como %1, pero sin sesión iniciada en este PC. Inicia sesión aquí para compartir packs desde este PC.</translation>
+        <translation>Conectado como %1, pero sin sesión iniciada en esta PC. Inicia sesión aquí para compartir packs desde esta PC.</translation>
     </message>
     <message>
         <source>Signed in on this PC as %1. Add a Minecraft account to connect it to Portal.</source>
-        <translation>Sesión iniciada en este PC como %1. Añade una cuenta de Minecraft para conectarla a Portal.</translation>
+        <translation>Sesión iniciada en esta PC como %1. Agrega una cuenta de Minecraft para conectarla a Portal.</translation>
     </message>
     <message>
         <source>Signed in on this PC as %1. Connect it to Portal, and Modrinth friends who connect theirs become your friends here.</source>
-        <translation>Sesión iniciada en este PC como %1. Conéctala a Portal, y los amigos de Modrinth que conecten la suya serán tus amigos aquí.</translation>
+        <translation>Sesión iniciada en esta PC como %1. Conéctala a Portal, y los amigos de Modrinth que conecten la suya serán tus amigos aquí.</translation>
     </message>
     <message>
         <source>Signed in on this PC as %1. You can connect it when Portal is online again.</source>
-        <translation>Sesión iniciada en este PC como %1. Puedes conectarla cuando Portal vuelva a estar en línea.</translation>
+        <translation>Sesión iniciada en esta PC como %1. Puedes conectarla cuando Portal vuelva a estar en línea.</translation>
     </message>
     <message>
         <source>Optional. You need it to share packs, which are stored on Modrinth. Sign in now, and connect it after you add a Minecraft account.</source>
-        <translation>Opcional. La necesitas para compartir packs, que se guardan en Modrinth. Inicia sesión ahora y conéctala cuando añadas una cuenta de Minecraft.</translation>
+        <translation>Opcional. La necesitas para compartir packs, que se guardan en Modrinth. Inicia sesión ahora y conéctala cuando agregues una cuenta de Minecraft.</translation>
     </message>
     <message>
         <source>Optional. You need it to share packs, which are stored on Modrinth. Sign in now, and connect it when Portal is online again.</source>
@@ -50387,7 +50364,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Optional. You need it to share packs, which are stored on Modrinth. Connecting also checks your Modrinth friends once and adds the ones who connected theirs too.</source>
-        <translation>Opcional. La necesitas para compartir packs, que se guardan en Modrinth. Al conectarla, también se consultan una vez tus amigos de Modrinth y se añaden los que ya conectaron la suya.</translation>
+        <translation>Opcional. La necesitas para compartir packs, que se guardan en Modrinth. Al conectarla, también se consultan una vez tus amigos de Modrinth y se agregan los que ya conectaron la suya.</translation>
     </message>
     <message>
         <source>Sign in to see friends, join their packs and share your own. Your friends can use any launcher that supports Modrinth.</source>
@@ -50403,7 +50380,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Friends can find you by your Minecraft name, and your settings and saved instances are available on your other PCs. Portal stores your name, your ID and, unless you turn them off below, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. When this is off, nothing about you is sent and friends see you as offline.</source>
-        <translation>Tus amigos pueden encontrarte por tu nombre de Minecraft, y tus ajustes e instancias guardadas están disponibles en tus otros PC. Portal guarda tu nombre, tu ID y, si no las desactivas abajo, tus estadísticas de juego, que quien administra Portal puede ver. Tu inicio de sesión de Microsoft nunca sale de este PC. Si está desactivado, no se envía nada sobre ti y tus amigos te ven sin conexión.</translation>
+        <translation>Tus amigos pueden encontrarte por tu nombre de Minecraft, y tus ajustes e instancias guardadas están disponibles en tus otros PC. Portal guarda tu nombre, tu ID y, si no las desactivas abajo, tus estadísticas de juego, que quien administra Portal puede ver. Tu inicio de sesión de Microsoft nunca sale de esta PC. Si está desactivado, no se envía nada sobre ti y tus amigos te ven sin conexión.</translation>
     </message>
     <message>
         <source>Your Minecraft sign-in expired. Sign in again and Portal reconnects.</source>
@@ -50427,7 +50404,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>See what Portal keeps about you, download all of it, and manage it away from this PC. Opens signed in, without a password.</source>
-        <translation>Mira lo que Portal guarda sobre ti, descárgalo todo y gestiónalo fuera de este PC. Se abre con la sesión iniciada, sin contraseña.</translation>
+        <translation>Mira lo que Portal guarda sobre ti, descárgalo todo y gestiónalo fuera de esta PC. Se abre con la sesión iniciada, sin contraseña.</translation>
     </message>
     <message>
         <source>Open</source>
@@ -50459,7 +50436,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Your friends list, what you saved to the account and your statistics are deleted from Portal. This can&apos;t be undone. Nothing is deleted from this PC, and your Minecraft account isn&apos;t affected. Type %1 to confirm.</source>
-        <translation>Tu lista de amigos, lo que guardaste en la cuenta y tus estadísticas se eliminan de Portal. Esto no se puede deshacer. No se elimina nada de este PC, y tu cuenta de Minecraft no se ve afectada. Escribe %1 para confirmar.</translation>
+        <translation>Tu lista de amigos, lo que guardaste en la cuenta y tus estadísticas se eliminan de Portal. Esto no se puede deshacer. No se elimina nada de esta PC, y tu cuenta de Minecraft no se ve afectada. Escribe %1 para confirmar.</translation>
     </message>
     <message>
         <source>Delete permanently</source>
@@ -50547,7 +50524,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Go to %1 on your phone or another computer and enter the code. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.</source>
-        <translation>Ve a %1 en tu teléfono u otro PC e introduce el código. Inicia sesión allí con la cuenta de Microsoft que tiene Minecraft, y esta página se actualizará sola.</translation>
+        <translation>Ve a %1 en tu teléfono u otra PC e introduce el código. Inicia sesión allí con la cuenta de Microsoft que tiene Minecraft, y esta página se actualizará sola.</translation>
     </message>
     <message>
         <source>Your browser opened %1. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself. If it asks for a code, use this one.</source>
@@ -50603,11 +50580,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Add your Minecraft account</source>
-        <translation>Añadir tu cuenta de Minecraft</translation>
+        <translation>Agregar tu cuenta de Minecraft</translation>
     </message>
     <message>
         <source>Add another account</source>
-        <translation>Añadir otra cuenta</translation>
+        <translation>Agregar otra cuenta</translation>
     </message>
     <message>
         <source>Microsoft gives Portal a short code, and you enter it on Microsoft&apos;s own page in your browser. Your password goes to Microsoft and never passes through Portal.</source>
@@ -50615,7 +50592,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Add account</source>
-        <translation>Añadir cuenta</translation>
+        <translation>Agregar cuenta</translation>
     </message>
     <message>
         <source>You need an account that owns Minecraft before you can play.</source>
@@ -50627,7 +50604,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Your sign-ins are kept in a file that only your own user on this computer can read.</source>
-        <translation>Tus inicios de sesión se guardan en un archivo que solo tu usuario de este PC puede leer.</translation>
+        <translation>Tus inicios de sesión se guardan en un archivo que solo tu usuario de esta PC puede leer.</translation>
     </message>
     <message>
         <source>sign out of modrinth; connect modrinth; modrinth friends</source>
@@ -50655,7 +50632,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Sign out on this PC</source>
-        <translation>Cerrar sesión en este PC</translation>
+        <translation>Cerrar sesión en esta PC</translation>
     </message>
     <message>
         <source>Google Drive</source>
@@ -50675,11 +50652,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>%1 added as an offline account</source>
-        <translation>Se añadió %1 como cuenta sin conexión</translation>
+        <translation>Se agregó %1 como cuenta sin conexión</translation>
     </message>
     <message>
         <source>Add an offline account</source>
-        <translation>Añadir una cuenta sin conexión</translation>
+        <translation>Agregar una cuenta sin conexión</translation>
     </message>
     <message>
         <source>Player name</source>
@@ -50691,7 +50668,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Sign in to Modrinth with a token</source>
@@ -50707,7 +50684,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Add a Minecraft account first, above.</source>
-        <translation>Primero añade una cuenta de Minecraft, arriba.</translation>
+        <translation>Primero agrega una cuenta de Minecraft, arriba.</translation>
     </message>
     <message>
         <source>Signed in as %1. Reconnecting, so friends see you as offline for now.</source>
@@ -50715,7 +50692,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>If you opened portallauncher.com yourself, on this PC or your phone, it shows a code. Type it here to sign that browser in to your account.</source>
-        <translation>Si abriste portallauncher.com por tu cuenta, en este PC o en tu teléfono, muestra un código. Escríbelo aquí para iniciar sesión con tu cuenta en ese navegador.</translation>
+        <translation>Si abriste portallauncher.com por tu cuenta, en esta PC o en tu teléfono, muestra un código. Escríbelo aquí para iniciar sesión con tu cuenta en ese navegador.</translation>
     </message>
     <message>
         <source>Other PCs</source>
@@ -50823,7 +50800,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
-        <translation>Nadie puede ver tu perfil todavía, solo tus nombres, insignias, skins y capas. Elige quién puede y luego pulsa “Mostrar mi perfil”.</translation>
+        <translation>Nadie puede ver tu perfil todavía, solo tus nombres, insignias, skins y capas. Elige quién puede y luego presiona “Mostrar mi perfil”.</translation>
     </message>
     <message>
         <source>Only your friends on Portal can see your profile. Your names, badges, skins and capes are always public.</source>
@@ -50863,7 +50840,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>sync settings between computers; new pc; restore my settings; cloud settings</source>
-        <translation>sincronizar ajustes entre PC; PC nuevo; restaurar mis ajustes; ajustes en la nube</translation>
+        <translation>sincronizar ajustes entre PC; PC nueva; restaurar mis ajustes; ajustes en la nube</translation>
     </message>
     <message>
         <source>Your instances on your other PCs</source>
@@ -50871,11 +50848,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>move my modpack to another computer; same instance on laptop; copy pack to new pc</source>
-        <translation>llevar mi modpack a otro PC; la misma instancia en el portátil o laptop; copiar el pack a un PC nuevo</translation>
+        <translation>llevar mi modpack a otra PC; la misma instancia en el portátil o laptop; copiar el pack a una PC nueva</translation>
     </message>
     <message>
         <source>Save an instance to your account and fetch it on another PC. Portal saves the list of what to download, not the files, so worlds and configs stay on this PC.</source>
-        <translation>Guarda una instancia en tu cuenta y descárgala en otro PC. Portal guarda la lista de lo que hay que descargar, no los archivos, así que los mundos y las configuraciones se quedan en este PC.</translation>
+        <translation>Guarda una instancia en tu cuenta y descárgala en otra PC. Portal guarda la lista de lo que hay que descargar, no los archivos, así que los mundos y las configuraciones se quedan en esta PC.</translation>
     </message>
     <message>
         <source>Search instances</source>
@@ -50903,7 +50880,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>saved from this PC</source>
-        <translation>guardada desde este PC</translation>
+        <translation>guardada desde esta PC</translation>
     </message>
     <message>
         <source>Save again</source>
@@ -51086,15 +51063,15 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Install %1 on this PC</source>
-        <translation>Instalar %1 en este PC</translation>
+        <translation>Instalar %1 en esta PC</translation>
     </message>
     <message>
         <source>Removes it from your account. The instance on this PC stays, and you can save it again.</source>
-        <translation>La quita de tu cuenta. La instancia de este PC se queda, y puedes volver a guardarla.</translation>
+        <translation>La quita de tu cuenta. La instancia de esta PC se queda, y puedes volver a guardarla.</translation>
     </message>
     <message>
         <source>Removes it from your account. It can only be saved again from the PC it came from.</source>
-        <translation>La quita de tu cuenta. Solo se puede volver a guardar desde el PC de origen.</translation>
+        <translation>La quita de tu cuenta. Solo se puede volver a guardar desde la PC de origen.</translation>
     </message>
     <message>
         <source>If you choose Nobody, new requests are hidden and the people who send them aren&apos;t told. The requests show up if you change this back.</source>
@@ -51154,7 +51131,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Sessions played offline are saved on this PC and sent later.</source>
-        <translation>Las sesiones jugadas sin conexión se guardan en este PC y se envían más tarde.</translation>
+        <translation>Las sesiones jugadas sin conexión se guardan en esta PC y se envían más tarde.</translation>
     </message>
     <message>
         <source>Deletes every session, all world and server counts, and what Help make Portal better sent. New data is still saved if the switches stay on.</source>
@@ -51162,7 +51139,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
-        <translation>Activado hasta que lo desactives. Envía con qué frecuencia usas las funciones de Portal; en qué parte de Descubrir instalaste algo; cuántas veces una búsqueda no encontró nada (nunca lo que buscaste); qué tipo de PC tienes (sistema, memoria y cuánta recibe el juego, núcleos del procesador, marca de la tarjeta gráfica, pantallas, Java, versión de Portal y tu país); cuándo tuviste tu primera instancia, pulsaste Jugar y entraste en una partida por primera vez; cómo fue cada inicio del juego, cuánto tardó y qué lo detuvo; los fotogramas por segundo; cuántos mods había; qué pack era, mientras guardes estadísticas de juego; las instalaciones, actualizaciones, importaciones, inicios de sesión e intentos de unirte a amigos que fallaron y por qué; si el PC o Portal se apagaron mientras jugabas; si se contaron las estadísticas de un servidor; cómo terminó cada sesión; y, cuando el juego se cierra inesperadamente, cuándo ocurrió, de qué tipo fue, la versión de Minecraft y el loader, el código de salida, el mod que lo causó y si “Arreglarlo” funcionó. Quien administra Portal puede verlo. Nunca archivos, registros ni chat. Es independiente de tus estadísticas de juego. Si lo desactivas, se deja de enviar y se elimina lo enviado antes.</translation>
+        <translation>Activado hasta que lo desactives. Envía con qué frecuencia usas las funciones de Portal; en qué parte de Descubrir instalaste algo; cuántas veces una búsqueda no encontró nada (nunca lo que buscaste); qué tipo de PC tienes (sistema, memoria y cuánta recibe el juego, núcleos del procesador, marca de la tarjeta gráfica, pantallas, Java, versión de Portal y tu país); cuándo tuviste tu primera instancia, presionaste Jugar y entraste en una partida por primera vez; cómo fue cada inicio del juego, cuánto tardó y qué lo detuvo; los fotogramas por segundo; cuántos mods había; qué pack era, mientras guardes estadísticas de juego; las instalaciones, actualizaciones, importaciones, inicios de sesión e intentos de unirte a amigos que fallaron y por qué; si la PC o Portal se apagaron mientras jugabas; si se contaron las estadísticas de un servidor; cómo terminó cada sesión; y, cuando el juego se cierra inesperadamente, cuándo ocurrió, de qué tipo fue, la versión de Minecraft y el loader, el código de salida, el mod que lo causó y si “Arreglarlo” funcionó. Quien administra Portal puede verlo. Nunca archivos, registros ni chat. Es independiente de tus estadísticas de juego. Si lo desactivas, se deja de enviar y se elimina lo enviado antes.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so none of this is sent.</source>
@@ -51186,11 +51163,11 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again. This PC has already stopped sending.</source>
-        <translation>Esto aún no se pudo guardar en tu cuenta. Portal volverá a intentarlo. Este PC ya ha dejado de enviar.</translation>
+        <translation>Esto aún no se pudo guardar en tu cuenta. Portal volverá a intentarlo. Esta PC ya ha dejado de enviar.</translation>
     </message>
     <message>
         <source>This will be saved to your account when you&apos;re connected. This PC has already stopped sending.</source>
-        <translation>Esto se guardará en tu cuenta cuando tengas conexión. Este PC ya ha dejado de enviar.</translation>
+        <translation>Esto se guardará en tu cuenta cuando tengas conexión. Esta PC ya ha dejado de enviar.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so no names are sent.</source>
@@ -51202,7 +51179,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>This deletes every session, all world and server counts, and what Help make Portal better sent from your account. This can&apos;t be undone. Your worlds and the play time shown on this PC stay.</source>
-        <translation>Se eliminan de tu cuenta todas las sesiones, todos los recuentos de mundos y servidores, y lo que envió “Ayudar a mejorar Portal”. Esto no se puede deshacer. Se quedan tus mundos y el tiempo jugado que se muestra en este PC.</translation>
+        <translation>Se eliminan de tu cuenta todas las sesiones, todos los recuentos de mundos y servidores, y lo que envió “Ayudar a mejorar Portal”. Esto no se puede deshacer. Se quedan tus mundos y el tiempo jugado que se muestra en esta PC.</translation>
     </message>
     <message>
         <source>Delete account</source>
@@ -51210,7 +51187,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game. A world with a friend in it no longer pauses when you open the menu.</source>
-        <translation>Un amigo que se une se conecta directamente a este PC, así que ambos pueden ver la dirección de internet del otro. Minecraft sigue comprobando que tenga el juego. Un mundo con un amigo dentro ya no se pausa al abrir el menú.</translation>
+        <translation>Un amigo que se une se conecta directamente a esta PC, así que ambos pueden ver la dirección de internet del otro. Minecraft sigue comprobando que tenga el juego. Un mundo con un amigo dentro ya no se pausa al abrir el menú.</translation>
     </message>
     <message>
         <source>Keep my play statistics</source>
@@ -51234,7 +51211,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Adds the names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on, so trouble with one kind of hardware can be found. Never a serial number, or the name of your PC or of you. Turning it off removes the names that were sent.</source>
-        <translation>Añade los nombres de tu procesador y tus tarjetas gráficas, como AMD Ryzen 7 5800X, y con qué tarjeta se ejecutó el juego, para poder encontrar problemas con un tipo de hardware. Nunca un número de serie, ni el nombre de tu PC ni el tuyo. Si lo desactivas, se eliminan los nombres que se enviaron.</translation>
+        <translation>Agrega los nombres de tu procesador y tus tarjetas gráficas, como AMD Ryzen 7 5800X, y con qué tarjeta se ejecutó el juego, para poder encontrar problemas con un tipo de hardware. Nunca un número de serie, ni el nombre de tu PC ni el tuyo. Si lo desactivas, se eliminan los nombres que se enviaron.</translation>
     </message>
     <message>
         <source>What Portal has right now</source>
@@ -51274,7 +51251,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Deletes your profile, statistics and everything else Portal stores for you. You disappear from your friends&apos; lists. Reports that are still open are kept until they&apos;re decided. Your Minecraft account and everything on this PC stay.</source>
-        <translation>Elimina tu perfil, tus estadísticas y todo lo demás que Portal guarda de ti. Desapareces de las listas de tus amigos. Las denuncias abiertas se conservan hasta que se resuelvan. Tu cuenta de Minecraft y todo lo que hay en este PC se quedan.</translation>
+        <translation>Elimina tu perfil, tus estadísticas y todo lo demás que Portal guarda de ti. Desapareces de las listas de tus amigos. Las denuncias abiertas se conservan hasta que se resuelvan. Tu cuenta de Minecraft y todo lo que hay en esta PC se quedan.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -51290,8 +51267,8 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message numerus="yes">
         <source>%Ln more only on the PC it came from</source>
         <translation>
-            <numerusform>%Ln más, solo en el PC de origen</numerusform>
-            <numerusform>%Ln más, solo en el PC de origen</numerusform>
+            <numerusform>%Ln más, solo en la PC de origen</numerusform>
+            <numerusform>%Ln más, solo en la PC de origen</numerusform>
         </translation>
     </message>
     <message>
@@ -51331,7 +51308,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>What other people can see about you, and what leaves this PC.</source>
-        <translation>Lo que otras personas pueden ver de ti y lo que sale de este PC.</translation>
+        <translation>Lo que otras personas pueden ver de ti y lo que sale de esta PC.</translation>
     </message>
     <message>
         <source>Discord</source>
@@ -51543,7 +51520,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>What leaves this PC</source>
-        <translation>Lo que sale de este PC</translation>
+        <translation>Lo que sale de esta PC</translation>
     </message>
     <message>
         <source>Your play statistics are kept with your Portal account</source>
@@ -51838,7 +51815,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Press the focused button or flip the focused switch</source>
-        <translation>Pulsar el botón enfocado o cambiar el interruptor enfocado</translation>
+        <translation>Presionar el botón enfocado o cambiar el interruptor enfocado</translation>
     </message>
     <message>
         <source>Close a menu or dialog</source>
@@ -51993,7 +51970,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Portal checks your library shortly after it starts, and again when files are added to an instance.</source>
-        <translation>Portal comprueba tu biblioteca poco después de iniciarse, y de nuevo cuando se añaden archivos a una instancia.</translation>
+        <translation>Portal comprueba tu biblioteca poco después de iniciarse, y de nuevo cuando se agregan archivos a una instancia.</translation>
     </message>
     <message>
         <source>Each is used by more than one instance but stored once. %1 of shared files in total.</source>
@@ -52087,7 +52064,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Deletes old downloads, and Minecraft versions, their sounds and Java versions that none of your instances has needed for two weeks. They&apos;re downloaded again if needed. Worlds, screenshots, settings, backups and files you added are never touched.</source>
-        <translation>Elimina las descargas antiguas, y las versiones de Minecraft, sus sonidos y las versiones de Java que ninguna de tus instancias ha necesitado en dos semanas. Se vuelven a descargar si hacen falta. Los mundos, las capturas de pantalla, los ajustes, las copias de seguridad y los archivos que añadiste nunca se tocan.</translation>
+        <translation>Elimina las descargas antiguas, y las versiones de Minecraft, sus sonidos y las versiones de Java que ninguna de tus instancias ha necesitado en dos semanas. Se vuelven a descargar si hacen falta. Los mundos, las capturas de pantalla, los ajustes, las copias de seguridad y los archivos que agregaste nunca se tocan.</translation>
     </message>
     <message>
         <source>What was cleaned up</source>
@@ -52511,7 +52488,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>When you close the game, Portal copies what you changed to the other instances. Turn this off to sync only when you press Sync now.</source>
-        <translation>Al cerrar el juego, Portal copia lo que cambiaste a las demás instancias. Desactiva esto para sincronizar solo cuando pulses Sincronizar ahora.</translation>
+        <translation>Al cerrar el juego, Portal copia lo que cambiaste a las demás instancias. Desactiva esto para sincronizar solo cuando presiones Sincronizar ahora.</translation>
     </message>
     <message>
         <source>History</source>
@@ -52747,7 +52724,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Controller</source>
-        <translation>Mando</translation>
+        <translation>Control</translation>
     </message>
     <message>
         <source>About</source>
@@ -53383,7 +53360,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <name>SettingsUndoBar</name>
     <message>
         <source>Press Ctrl Z to undo</source>
-        <translation>Pulsa Ctrl Z para deshacer</translation>
+        <translation>Presiona Ctrl Z para deshacer</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -53395,7 +53372,7 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     </message>
     <message>
         <source>Press Command Z to undo</source>
-        <translation>Pulsa Cmd Z para deshacer</translation>
+        <translation>Presiona Cmd Z para deshacer</translation>
     </message>
 </context>
 <context>
@@ -53754,7 +53731,7 @@ Are you sure?</source>
     <name>ShareDiffList</name>
     <message>
         <source>Added %1</source>
-        <translation>Se añadió %1</translation>
+        <translation>Se agregó %1</translation>
     </message>
     <message>
         <source>Removed %1</source>
@@ -53985,13 +53962,13 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 stays on this PC. %2.</source>
-        <translation>%1 se queda en este PC. %2.</translation>
+        <translation>%1 se queda en esta PC. %2.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln config files stay on this PC, because they look like they hold passwords or keys: %1</source>
         <translation>
-            <numerusform>%Ln archivo de configuración se queda en este PC, porque parece que contiene contraseñas o claves: %1</numerusform>
-            <numerusform>%Ln archivos de configuración se quedan en este PC, porque parece que contienen contraseñas o claves: %1</numerusform>
+            <numerusform>%Ln archivo de configuración se queda en esta PC, porque parece que contiene contraseñas o claves: %1</numerusform>
+            <numerusform>%Ln archivos de configuración se quedan en esta PC, porque parece que contienen contraseñas o claves: %1</numerusform>
         </translation>
     </message>
     <message>
@@ -54189,8 +54166,8 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln new files are not on Modrinth. Members are asked before they are added.</source>
         <translation>
-            <numerusform>%Ln archivo nuevo no está en Modrinth. A los miembros se les pregunta antes de añadirlo.</numerusform>
-            <numerusform>%Ln archivos nuevos no están en Modrinth. A los miembros se les pregunta antes de añadirlos.</numerusform>
+            <numerusform>%Ln archivo nuevo no está en Modrinth. A los miembros se les pregunta antes de agregarlo.</numerusform>
+            <numerusform>%Ln archivos nuevos no están en Modrinth. A los miembros se les pregunta antes de agregarlos.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -54370,7 +54347,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Config files stay on this PC</source>
-        <translation>Los archivos de configuración se quedan en este PC</translation>
+        <translation>Los archivos de configuración se quedan en esta PC</translation>
     </message>
     <message>
         <source>Friends get your mod settings, and yours replace theirs on every update.</source>
@@ -54406,7 +54383,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>These files are sent as they are. Friends are asked before files like these are added later.</source>
-        <translation>Estos archivos se envían tal como están. A tus amigos se les pregunta antes de añadir más archivos como estos.</translation>
+        <translation>Estos archivos se envían tal como están. A tus amigos se les pregunta antes de agregar más archivos como estos.</translation>
     </message>
     <message>
         <source>These stay on your computer.</source>
@@ -54745,15 +54722,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1&apos;s PC disconnected while they had %2 open. Anything built since then is only on their PC.</source>
-        <translation>El PC de %1 se desconectó mientras tenía %2 abierto. Lo que se construyó desde entonces solo está en su PC.</translation>
+        <translation>La PC de %1 se desconectó mientras tenía %2 abierto. Lo que se construyó desde entonces solo está en su PC.</translation>
     </message>
     <message>
         <source>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %3 older.</source>
-        <translation>El último guardado de %1 solo está en el PC de %2. Lo que hay en este PC va %3 por detrás.</translation>
+        <translation>El último guardado de %1 solo está en la PC de %2. Lo que hay en esta PC va %3 por detrás.</translation>
     </message>
     <message>
         <source>If you continue now, everyone continues from the save on this PC. Theirs isn&apos;t lost. It becomes a separate world.</source>
-        <translation>Si continúas ahora, todos continúan desde el guardado de este PC. El suyo no se pierde: se convierte en un mundo aparte.</translation>
+        <translation>Si continúas ahora, todos continúan desde el guardado de esta PC. El suyo no se pierde: se convierte en un mundo aparte.</translation>
     </message>
     <message>
         <source>You can undo this for 30 days.</source>
@@ -54785,7 +54762,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Use this save, or go back to the one before it? If you use it, everyone continues from it. If you go back, it stays on this PC as a separate world.</source>
-        <translation>¿Usar este guardado o volver al anterior? Si lo usas, todos continúan desde él. Si vuelves atrás, se queda en este PC como un mundo aparte.</translation>
+        <translation>¿Usar este guardado o volver al anterior? Si lo usas, todos continúan desde él. Si vuelves atrás, se queda en esta PC como un mundo aparte.</translation>
     </message>
     <message>
         <source>Go back</source>
@@ -54801,7 +54778,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 goes back to how it was %2, for everyone. The newer saves stay on this PC for now, so you can undo this.</source>
-        <translation>%1 vuelve a como estaba %2, para todos. Los guardados más recientes se quedan en este PC por ahora, así que puedes deshacerlo.</translation>
+        <translation>%1 vuelve a como estaba %2, para todos. Los guardados más recientes se quedan en esta PC por ahora, así que puedes deshacerlo.</translation>
     </message>
     <message>
         <source>Restore</source>
@@ -54836,15 +54813,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>The others keep playing without you. %1 can add you again.</source>
-        <translation>Los demás siguen jugando sin ti. %1 puede volver a añadirte.</translation>
+        <translation>Los demás siguen jugando sin ti. %1 puede volver a agregarte.</translation>
     </message>
     <message>
         <source>You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can&apos;t be undone.</source>
-        <translation>Puedes conservar la copia de este PC como un mundo tuyo en Un jugador, o eliminarla. Si la eliminas, no se puede deshacer.</translation>
+        <translation>Puedes conservar la copia de esta PC como un mundo tuyo en Un jugador, o eliminarla. Si la eliminas, no se puede deshacer.</translation>
     </message>
     <message>
         <source>You have the same mods, but different pack scripts and default settings, and those change the rules of the world. Portal can&apos;t copy them from another PC, so get the same version of the pack as the others.</source>
-        <translation>Tienes los mismos mods, pero los scripts y los ajustes predeterminados del pack son distintos, y cambian las reglas del mundo. Portal no puede copiarlos de otro PC, así que consigue la misma versión del pack que los demás.</translation>
+        <translation>Tienes los mismos mods, pero los scripts y los ajustes predeterminados del pack son distintos, y cambian las reglas del mundo. Portal no puede copiarlos de otra PC, así que consigue la misma versión del pack que los demás.</translation>
     </message>
     <message>
         <source>If you changed them on purpose, you can still play, but the others need the same changes to open it.</source>
@@ -54880,7 +54857,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>There is no copy of it on this PC.</source>
-        <translation>No hay ninguna copia en este PC.</translation>
+        <translation>No hay ninguna copia en esta PC.</translation>
     </message>
     <message>
         <source>Delete it</source>
@@ -54965,7 +54942,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You join when someone has it open. No copy is saved on this PC.</source>
-        <translation>Te unes cuando alguien lo tiene abierto. No se guarda ninguna copia en este PC.</translation>
+        <translation>Te unes cuando alguien lo tiene abierto. No se guarda ninguna copia en esta PC.</translation>
     </message>
     <message>
         <source>Join</source>
@@ -54981,7 +54958,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add friends on the Friends page first. Only they can be let into a world.</source>
-        <translation>Primero añade amigos en la página Amigos. Solo ellos pueden entrar en un mundo.</translation>
+        <translation>Primero agrega amigos en la página Amigos. Solo ellos pueden entrar en un mundo.</translation>
     </message>
     <message>
         <source>Members</source>
@@ -55013,7 +54990,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Connect Google Drive so they can play while your PC is off.</source>
-        <translation>Conecta Google Drive para que puedan jugar con tu PC apagado.</translation>
+        <translation>Conecta Google Drive para que puedan jugar con tu PC apagada.</translation>
     </message>
     <message>
         <source>%1 hasn&apos;t connected Google Drive yet. Until then the world only syncs while both PCs are on.</source>
@@ -55040,7 +55017,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Everyone who can host gets a copy of the world and can keep it. It takes about %1 more on this PC.</source>
-        <translation>Todos los que pueden ser anfitriones reciben una copia del mundo y pueden quedársela. Ocupa unos %1 más en este PC.</translation>
+        <translation>Todos los que pueden ser anfitriones reciben una copia del mundo y pueden quedársela. Ocupa unos %1 más en esta PC.</translation>
     </message>
     <message>
         <source>Everyone who can host gets a copy of the world and can keep it.</source>
@@ -55064,11 +55041,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Add %1 as a friend</source>
-        <translation>Añadir a %1 como amigo</translation>
+        <translation>Agregar a %1 como amigo</translation>
     </message>
     <message>
         <source>Connect again</source>
@@ -55119,15 +55096,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>It ran %1. It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
-        <translation>Usaba %1. Se añade allí a tus propios mundos y no se reemplaza nada de lo que hay.</translation>
+        <translation>Usaba %1. Se agrega allí a tus propios mundos y no se reemplaza nada de lo que hay.</translation>
     </message>
     <message>
         <source>It&apos;s added to your own worlds there, and nothing that&apos;s there is replaced.</source>
-        <translation>Se añade allí a tus propios mundos y no se reemplaza nada de lo que hay.</translation>
+        <translation>Se agrega allí a tus propios mundos y no se reemplaza nada de lo que hay.</translation>
     </message>
     <message>
         <source>It runs %1. The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
-        <translation>Usa %1. El mundo se añade a la instancia que elijas. Si los mods no coinciden, Portal prepara una instancia aparte con los correctos.</translation>
+        <translation>Usa %1. El mundo se agrega a la instancia que elijas. Si los mods no coinciden, Portal prepara una instancia aparte con los correctos.</translation>
     </message>
     <message>
         <source>It runs %1, and none of your instances has that version. Portal can make one for it.</source>
@@ -55178,7 +55155,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC, and Portal can&apos;t get it back again.</source>
-        <translation>Los guardados más recientes de %1 ya no existen. Si también eliminas este, el guardado del %2 solo quedará en este PC y Portal no podrá volver a recuperarlo.</translation>
+        <translation>Los guardados más recientes de %1 ya no existen. Si también eliminas este, el guardado del %2 solo quedará en esta PC y Portal no podrá volver a recuperarlo.</translation>
     </message>
     <message>
         <source>Delete now</source>
@@ -55190,7 +55167,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
-        <translation>Después, Portal no podrá recuperar %1. Los mundos de este PC se quedan como están.</translation>
+        <translation>Después, Portal no podrá recuperar %1. Los mundos de esta PC se quedan como están.</translation>
     </message>
     <message>
         <source>Connect Google Drive first</source>
@@ -55230,11 +55207,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. The save from %2 stays in Google Drive until %3, and you can get it back until then.</source>
-        <translation>El guardado más reciente de %1 solo está en este PC y Portal no podrá recuperarlo después. El guardado del %2 se queda en Google Drive hasta el %3 y hasta entonces puedes recuperarlo.</translation>
+        <translation>El guardado más reciente de %1 solo está en esta PC y Portal no podrá recuperarlo después. El guardado del %2 se queda en Google Drive hasta el %3 y hasta entonces puedes recuperarlo.</translation>
     </message>
     <message>
         <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2, and you can get it back until then.</source>
-        <translation>El guardado más reciente de %1 solo está en este PC y Portal no podrá recuperarlo después. Un guardado anterior se queda en Google Drive hasta el %2 y hasta entonces puedes recuperarlo.</translation>
+        <translation>El guardado más reciente de %1 solo está en esta PC y Portal no podrá recuperarlo después. Un guardado anterior se queda en Google Drive hasta el %2 y hasta entonces puedes recuperarlo.</translation>
     </message>
     <message>
         <source>Delete all saves of %1?</source>
@@ -55242,11 +55219,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the save from %2 in Google Drive, and Portal can&apos;t get the world back after this.</source>
-        <translation>El guardado más reciente de %1 solo está en este PC. Se elimina junto con el guardado del %2 de Google Drive y Portal no podrá recuperar el mundo después.</translation>
+        <translation>El guardado más reciente de %1 solo está en esta PC. Se elimina junto con el guardado del %2 de Google Drive y Portal no podrá recuperar el mundo después.</translation>
     </message>
     <message>
         <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
-        <translation>El guardado más reciente de %1 solo está en este PC. Se elimina junto con el guardado anterior de Google Drive y Portal no podrá recuperar el mundo después.</translation>
+        <translation>El guardado más reciente de %1 solo está en esta PC. Se elimina junto con el guardado anterior de Google Drive y Portal no podrá recuperar el mundo después.</translation>
     </message>
     <message>
         <source>Delete the only copy?</source>
@@ -55254,7 +55231,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
-        <translation>Esta es la única copia completa de %1 y está en este PC. Si se elimina, Portal no podrá recuperar el mundo.</translation>
+        <translation>Esta es la única copia completa de %1 y está en esta PC. Si se elimina, Portal no podrá recuperar el mundo.</translation>
     </message>
     <message>
         <source>That didn&apos;t work</source>
@@ -55273,7 +55250,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The latest save of %1 is only on this PC. If you delete it, your friends can only continue from an older one. It syncs while Portal is open here and one of them is online.</source>
-        <translation>El último guardado de %1 solo está en este PC. Si lo eliminas, tus amigos solo podrán continuar desde uno anterior. Se sincroniza mientras Portal está abierto aquí y uno de ellos está en línea.</translation>
+        <translation>El último guardado de %1 solo está en esta PC. Si lo eliminas, tus amigos solo podrán continuar desde uno anterior. Se sincroniza mientras Portal está abierto aquí y uno de ellos está en línea.</translation>
     </message>
     <message>
         <source>Delete anyway</source>
@@ -55348,7 +55325,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Switch or add an account</source>
-        <translation>Cambiar o añadir una cuenta</translation>
+        <translation>Cambiar o agregar una cuenta</translation>
     </message>
     <message>
         <source>Accounts and connections</source>
@@ -55364,7 +55341,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add a Minecraft account</source>
-        <translation>Añadir una cuenta de Minecraft</translation>
+        <translation>Agregar una cuenta de Minecraft</translation>
     </message>
     <message>
         <source>Hidden from friends</source>
@@ -55419,7 +55396,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Enter this code at %1 on your phone or a computer</source>
-        <translation>Escribe este código en %1 desde tu teléfono o un PC</translation>
+        <translation>Escribe este código en %1 desde tu teléfono o una PC</translation>
     </message>
     <message>
         <source>Enter this code at %1</source>
@@ -55467,11 +55444,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your Minecraft account is also your Portal account. Friends can add you by your Minecraft name, see what you play and join your worlds.</source>
-        <translation>Tu cuenta de Minecraft también es tu cuenta de Portal. Tus amigos pueden añadirte por tu nombre de Minecraft, ver a qué juegas y unirse a tus mundos.</translation>
+        <translation>Tu cuenta de Minecraft también es tu cuenta de Portal. Tus amigos pueden agregarte por tu nombre de Minecraft, ver a qué juegas y unirse a tus mundos.</translation>
     </message>
     <message>
         <source>Press I&apos;ll do this later to cancel the sign-in and continue.</source>
-        <translation>Pulsa “Lo haré más tarde” para cancelar el inicio de sesión y continuar.</translation>
+        <translation>Presiona “Lo haré más tarde” para cancelar el inicio de sesión y continuar.</translation>
     </message>
     <message>
         <source>You can do this later. You only need an account to play and to use the wardrobe.</source>
@@ -55483,11 +55460,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal&apos;s service knows your Minecraft name and ID and keeps your play statistics, which you and Portal&apos;s admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.</source>
-        <translation>El servicio de Portal conoce tu nombre e ID de Minecraft y guarda tus estadísticas de juego, que tú y quien administra Portal pueden ver; desactívalas cuando quieras en Ajustes. Tu inicio de sesión de Microsoft se queda en este PC. Si desactivas la cuenta, no se envía nada.</translation>
+        <translation>El servicio de Portal conoce tu nombre e ID de Minecraft y guarda tus estadísticas de juego, que tú y quien administra Portal pueden ver; desactívalas cuando quieras en Ajustes. Tu inicio de sesión de Microsoft se queda en esta PC. Si desactivas la cuenta, no se envía nada.</translation>
     </message>
     <message>
         <source>More accounts can be added later from the account button in the sidebar.</source>
-        <translation>Puedes añadir más cuentas luego desde el botón de cuenta de la barra lateral.</translation>
+        <translation>Puedes agregar más cuentas luego desde el botón de cuenta de la barra lateral.</translation>
     </message>
 </context>
 <context>
@@ -55604,7 +55581,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Agregar a favoritos</translation>
     </message>
     <message>
         <source>More</source>
@@ -55686,7 +55663,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Added %1</source>
-        <translation>Añadida %1</translation>
+        <translation>Agregada %1</translation>
     </message>
     <message>
         <source>On your account, not in your wardrobe</source>
@@ -55702,7 +55679,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Agregar a favoritos</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -55719,7 +55696,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1, added %2</source>
-        <translation>%1, añadida %2</translation>
+        <translation>%1, agregada %2</translation>
     </message>
     <message>
         <source>Paint on this skin</source>
@@ -55877,7 +55854,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Keep the original and add this as another skin</source>
-        <translation>Conservar la original y añadir esta como otra skin</translation>
+        <translation>Conservar la original y agregar esta como otra skin</translation>
     </message>
     <message>
         <source>Save</source>
@@ -56043,11 +56020,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>This list stays on this PC. Portal adds a skin each time it sees %1 wearing one. The skins on your profile are a list of their own.</source>
-        <translation>Esta lista se queda en este PC. Portal añade una skin cada vez que ve a %1 con ella. Las skins de tu perfil son una lista aparte.</translation>
+        <translation>Esta lista se queda en esta PC. Portal agrega una skin cada vez que ve a %1 con ella. Las skins de tu perfil son una lista aparte.</translation>
     </message>
     <message>
         <source>Look on this PC</source>
-        <translation>Buscar en este PC</translation>
+        <translation>Buscar en esta PC</translation>
     </message>
     <message>
         <source>Wearing</source>
@@ -56067,11 +56044,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add older skins</source>
-        <translation>Añadir skins anteriores</translation>
+        <translation>Agregar skins anteriores</translation>
     </message>
     <message>
         <source>Portal&apos;s skins folder and other launchers on this PC may have some. They&apos;re added without dates.</source>
-        <translation>La carpeta de skins de Portal y otros launchers de este PC pueden tener algunas. Se añaden sin fecha.</translation>
+        <translation>La carpeta de skins de Portal y otros launchers de esta PC pueden tener algunas. Se agregan sin fecha.</translation>
     </message>
     <message>
         <source>In your wardrobe</source>
@@ -56107,11 +56084,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>From now on Portal adds each skin it sees %1 wearing. You can also add older ones from Portal&apos;s skins folder and other launchers on this PC.</source>
-        <translation>A partir de ahora, Portal añade cada skin que le vea puesta a %1. También puedes añadir otras anteriores desde la carpeta de skins de Portal y desde otros launchers de este PC.</translation>
+        <translation>A partir de ahora, Portal agrega cada skin que le vea puesta a %1. También puedes agregar otras anteriores desde la carpeta de skins de Portal y desde otros launchers de esta PC.</translation>
     </message>
     <message>
         <source>Portal saves the skins your Microsoft account wears in a list on this PC.</source>
-        <translation>Portal guarda las skins que lleva tu cuenta de Microsoft en una lista en este PC.</translation>
+        <translation>Portal guarda las skins que lleva tu cuenta de Microsoft en una lista en esta PC.</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -56927,11 +56904,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>From Minecraft&apos;s own statistics on this PC. They&apos;re also saved to your Portal account.</source>
-        <translation>De las estadísticas del propio Minecraft en este PC. También se guardan en tu cuenta de Portal.</translation>
+        <translation>De las estadísticas del propio Minecraft en esta PC. También se guardan en tu cuenta de Portal.</translation>
     </message>
     <message>
         <source>From Minecraft&apos;s own statistics on this PC. They aren&apos;t sent anywhere.</source>
-        <translation>De las estadísticas del propio Minecraft en este PC. No se envían a ningún sitio.</translation>
+        <translation>De las estadísticas del propio Minecraft en esta PC. No se envían a ningún sitio.</translation>
     </message>
     <message>
         <source>No statistics yet</source>
@@ -57171,8 +57148,8 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln added</source>
         <translation>
-            <numerusform>%Ln añadido</numerusform>
-            <numerusform>%Ln añadidos</numerusform>
+            <numerusform>%Ln agregado</numerusform>
+            <numerusform>%Ln agregados</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -57594,8 +57571,8 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln mods added</source>
         <translation>
-            <numerusform>%Ln mod añadido</numerusform>
-            <numerusform>%Ln mods añadidos</numerusform>
+            <numerusform>%Ln mod agregado</numerusform>
+            <numerusform>%Ln mods agregados</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -58064,7 +58041,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal can&apos;t count in-game statistics on servers for this version. Worlds on this PC still count.</source>
-        <translation>Portal no puede contar las estadísticas del juego en servidores con esta versión. Los mundos de este PC se siguen contando.</translation>
+        <translation>Portal no puede contar las estadísticas del juego en servidores con esta versión. Los mundos de esta PC se siguen contando.</translation>
     </message>
     <message>
         <source>To count servers, use a Portal account with Keep my play statistics turned on.</source>
@@ -58107,7 +58084,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Choose an instance</source>
@@ -58359,11 +58336,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add to an instance</source>
-        <translation>Añadir a una instancia</translation>
+        <translation>Agregar a una instancia</translation>
     </message>
     <message>
         <source>Add %1 of %2 to an instance</source>
-        <translation>Añadir %1 de %2 a una instancia</translation>
+        <translation>Agregar %1 de %2 a una instancia</translation>
     </message>
     <message>
         <source>Small collections picked by hand.</source>
@@ -58411,7 +58388,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add all to favorites</source>
-        <translation>Añadir todo a favoritos</translation>
+        <translation>Agregar todo a favoritos</translation>
     </message>
     <message>
         <source>They become a list called %1</source>
@@ -59390,7 +59367,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 uploads files while the game is still writing them. That can damage worlds, bring back old versions of files, and slow the game down. A folder that stays on this PC is the safe place for them.</source>
-        <translation>%1 sube los archivos mientras el juego aún los está escribiendo. Eso puede dañar mundos, traer de vuelta versiones antiguas de archivos y ralentizar el juego. Una carpeta que se quede en este PC es el lugar seguro para ellos.</translation>
+        <translation>%1 sube los archivos mientras el juego aún los está escribiendo. Eso puede dañar mundos, traer de vuelta versiones antiguas de archivos y ralentizar el juego. Una carpeta que se quede en esta PC es el lugar seguro para ellos.</translation>
     </message>
     <message>
         <source>Old copy</source>
@@ -59422,7 +59399,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Pick another folder on this PC</source>
-        <translation>Elegir otra carpeta de este PC</translation>
+        <translation>Elegir otra carpeta de esta PC</translation>
     </message>
     <message>
         <source>Removing what was copied so far</source>
@@ -59635,7 +59612,7 @@ falta inheritsFrom</translation>
     <name>TestAddDialog</name>
     <message>
         <source>Add to the test %1</source>
-        <translation>Añadir a la prueba %1</translation>
+        <translation>Agregar a la prueba %1</translation>
     </message>
     <message>
         <source>Everyone testing it gets these. The pack stays as it is.</source>
@@ -59647,11 +59624,11 @@ falta inheritsFrom</translation>
     </message>
     <message>
         <source>Nothing is different here from the test. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation>Aquí no hay nada distinto de la prueba. Añade, actualiza o desactiva un mod en esta instancia y vuelve.</translation>
+        <translation>Aquí no hay nada distinto de la prueba. Agrega, actualiza o desactiva un mod en esta instancia y vuelve.</translation>
     </message>
     <message>
         <source>Not on Modrinth, so it can&apos;t be added: %1</source>
-        <translation>No está en Modrinth, así que no se puede añadir: %1</translation>
+        <translation>No está en Modrinth, así que no se puede agregar: %1</translation>
     </message>
     <message>
         <source>Close</source>
@@ -59660,8 +59637,8 @@ falta inheritsFrom</translation>
     <message numerus="yes">
         <source>Add %Ln changes</source>
         <translation>
-            <numerusform>Añadir %Ln cambio</numerusform>
-            <numerusform>Añadir %Ln cambios</numerusform>
+            <numerusform>Agregar %Ln cambio</numerusform>
+            <numerusform>Agregar %Ln cambios</numerusform>
         </translation>
     </message>
 </context>
@@ -59987,7 +59964,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1. It is added to your library as a new instance.</source>
-        <translation>%1. Se añade a tu Biblioteca como una instancia nueva.</translation>
+        <translation>%1. Se agrega a tu Biblioteca como una instancia nueva.</translation>
     </message>
     <message>
         <source>A pack they share</source>
@@ -60043,7 +60020,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You haven&apos;t added them on this PC, so Portal asks you once. If you let them in, they can join without asking from then on.</source>
-        <translation>No añadiste a esta persona en este PC, así que Portal te pregunta una vez. Si la dejas entrar, a partir de entonces puede unirse sin preguntar.</translation>
+        <translation>No agregaste a esta persona en esta PC, así que Portal te pregunta una vez. Si la dejas entrar, a partir de entonces puede unirse sin preguntar.</translation>
     </message>
     <message>
         <source>They&apos;ll join the world you&apos;re playing now. You can remove them at any time.</source>
@@ -60106,7 +60083,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends you added on this PC can join without asking. Other friends have to ask once.</source>
-        <translation>Los amigos que añadiste en este PC pueden unirse sin preguntar. Los demás tienen que pedirlo una vez.</translation>
+        <translation>Los amigos que agregaste en esta PC pueden unirse sin preguntar. Los demás tienen que pedirlo una vez.</translation>
     </message>
     <message>
         <source>Friends can ask to join. If you accept, they can rejoin until you leave this world.</source>
@@ -60150,7 +60127,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends who join connect directly to this PC, so you can see each other&apos;s internet address.</source>
-        <translation>Los amigos que se unen se conectan directamente a este PC, así que cada uno puede ver la dirección de internet del otro.</translation>
+        <translation>Los amigos que se unen se conectan directamente a esta PC, así que cada uno puede ver la dirección de internet del otro.</translation>
     </message>
     <message>
         <source>Friends can&apos;t join your worlds right now</source>
@@ -60565,11 +60542,11 @@ Cambia a una de las versiones siguientes para esta instancia:</translation>
     </message>
     <message>
         <source>Add to Minecraft.jar</source>
-        <translation>Añadir a Minecraft.jar</translation>
+        <translation>Agregar a Minecraft.jar</translation>
     </message>
     <message>
         <source>Add a mod into the Minecraft jar file.</source>
-        <translation>Añadir un mod al archivo jar de Minecraft.</translation>
+        <translation>Agregar un mod al archivo jar de Minecraft.</translation>
     </message>
     <message>
         <source>Replace Minecraft.jar</source>
@@ -60577,19 +60554,19 @@ Cambia a una de las versiones siguientes para esta instancia:</translation>
     </message>
     <message>
         <source>Add Agents</source>
-        <translation>Añadir agentes</translation>
+        <translation>Agregar agentes</translation>
     </message>
     <message>
         <source>Add Java agents.</source>
-        <translation>Añadir agentes de Java.</translation>
+        <translation>Agregar agentes de Java.</translation>
     </message>
     <message>
         <source>Add Empty</source>
-        <translation>Añadir vacío</translation>
+        <translation>Agregar vacío</translation>
     </message>
     <message>
         <source>Add an empty custom component.</source>
-        <translation>Añadir un componente personalizado vacío.</translation>
+        <translation>Agregar un componente personalizado vacío.</translation>
     </message>
     <message>
         <source>Reload</source>
@@ -60728,8 +60705,8 @@ Esta acción es irreversible y eliminará por completo el componente personaliza
     <message>
         <source>Cannot download Minecraft or update instances unless you have at least one account added.
 Please add a Microsoft account.</source>
-        <translation>No puedes descargar Minecraft ni actualizar instancias si no tienes al menos una cuenta añadida.
-Añade una cuenta de Microsoft.</translation>
+        <translation>No puedes descargar Minecraft ni actualizar instancias si no tienes al menos una cuenta agregada.
+Agrega una cuenta de Microsoft.</translation>
     </message>
     <message>
         <source>Error updating instance</source>
@@ -61125,11 +61102,11 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Its picture was deleted from this PC.</source>
-        <translation>Su imagen se eliminó de este PC.</translation>
+        <translation>Su imagen se eliminó de esta PC.</translation>
     </message>
     <message>
         <source>Their pictures were deleted from this PC.</source>
-        <translation>Sus imágenes se eliminaron de este PC.</translation>
+        <translation>Sus imágenes se eliminaron de esta PC.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -61169,7 +61146,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Press Wear this skin to put the new version on your account.</source>
-        <translation>Pulsa “Usar esta skin” para poner la nueva versión en tu cuenta.</translation>
+        <translation>Presiona “Usar esta skin” para poner la nueva versión en tu cuenta.</translation>
     </message>
     <message>
         <source>Wearing %1</source>
@@ -61249,11 +61226,11 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Add a skin. You can also drop a PNG anywhere, or paste one.</source>
-        <translation>Añade una skin. También puedes soltar un PNG en cualquier parte o pegarlo.</translation>
+        <translation>Agrega una skin. También puedes soltar un PNG en cualquier parte o pegarlo.</translation>
     </message>
     <message>
         <source>From a file</source>
@@ -61289,7 +61266,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Look on this PC for skins worn before</source>
-        <translation>Buscar en este PC skins usadas antes</translation>
+        <translation>Buscar en esta PC skins usadas antes</translation>
     </message>
     <message>
         <source>More</source>
@@ -61297,7 +61274,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Look on this PC</source>
-        <translation>Buscar en este PC</translation>
+        <translation>Buscar en esta PC</translation>
     </message>
     <message>
         <source>Clear the history</source>
@@ -61309,7 +61286,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Add or remove favorite</source>
-        <translation>Añadir o quitar de favoritas</translation>
+        <translation>Agregar o quitar de favoritas</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -61325,11 +61302,11 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>%1 was not added. %2</source>
-        <translation>No se añadió %1. %2</translation>
+        <translation>No se agregó %1. %2</translation>
     </message>
     <message>
         <source>%1 was not added</source>
-        <translation>No se añadió %1</translation>
+        <translation>No se agregó %1</translation>
     </message>
     <message>
         <source>Dismiss</source>
@@ -61381,7 +61358,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Press the star on a skin to keep it here.</source>
-        <translation>Pulsa la estrella de una skin para tenerla aquí.</translation>
+        <translation>Presiona la estrella de una skin para tenerla aquí.</translation>
     </message>
     <message>
         <source>Clear the filter</source>
@@ -61437,7 +61414,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>The skin file is removed from this PC. You can undo it right after.</source>
-        <translation>El archivo de la skin se elimina de este PC. Puedes deshacerlo justo después.</translation>
+        <translation>El archivo de la skin se elimina de esta PC. Puedes deshacerlo justo después.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -61476,7 +61453,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Add to favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Agregar a favoritos</translation>
     </message>
     <message>
         <source>Show in my skins</source>
@@ -61504,7 +61481,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>Drop to add to your wardrobe</source>
-        <translation>Suelta para añadir a tu Armario</translation>
+        <translation>Suelta para agregar a tu Armario</translation>
     </message>
     <message>
         <source>Skin PNG files, a link to one, or a player name</source>
@@ -61567,8 +61544,8 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     <message numerus="yes">
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
         <translation>
-            <numerusform>Se eliminará de este PC %Ln skin y su imagen. Las skins guardadas y tu cuenta no cambian. Puedes deshacerlo justo después.</numerusform>
-            <numerusform>Se eliminarán de este PC %Ln skins y sus imágenes. Las skins guardadas y tu cuenta no cambian. Puedes deshacerlo justo después.</numerusform>
+            <numerusform>Se eliminará de esta PC %Ln skin y su imagen. Las skins guardadas y tu cuenta no cambian. Puedes deshacerlo justo después.</numerusform>
+            <numerusform>Se eliminarán de esta PC %Ln skins y sus imágenes. Las skins guardadas y tu cuenta no cambian. Puedes deshacerlo justo después.</numerusform>
         </translation>
     </message>
 </context>
@@ -61632,6 +61609,35 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     <message>
         <source>Language: %1</source>
         <translation>Idioma: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Words</name>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>Así el juego no va a iniciar.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>La página del mod pide %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln problema impide que el juego inicie</numerusform>
+            <numerusform>%Ln problemas impiden que el juego inicie</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal puede corregir %Ln de ellos.</numerusform>
+            <numerusform>Portal puede corregir %Ln de ellos.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Corregir lo que Portal puede</translation>
     </message>
 </context>
 <context>
@@ -61726,7 +61732,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>The world has files with names that not every PC can keep.</source>
-        <translation>El mundo tiene archivos con nombres que no todos los PC pueden guardar.</translation>
+        <translation>El mundo tiene archivos con nombres que no todos las PC pueden guardar.</translation>
     </message>
     <message>
         <source>What the world says about itself (level.dat) can&apos;t be read.</source>
@@ -61780,7 +61786,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>The copy of %1 on this PC is damaged.</source>
-        <translation>La copia de %1 en este PC está dañada.</translation>
+        <translation>La copia de %1 en esta PC está dañada.</translation>
     </message>
     <message>
         <source>%1 could not be copied: %2</source>
@@ -61815,7 +61821,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>The latest save of this world isn&apos;t on this PC yet.</source>
-        <translation>El último guardado de este mundo aún no está en este PC.</translation>
+        <translation>El último guardado de este mundo aún no está en esta PC.</translation>
     </message>
     <message>
         <source>The world can&apos;t be saved because another program has its folder open.</source>
@@ -61827,7 +61833,7 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     </message>
     <message>
         <source>That save of the world isn&apos;t on this PC.</source>
-        <translation>Ese guardado del mundo no está en este PC.</translation>
+        <translation>Ese guardado del mundo no está en esta PC.</translation>
     </message>
     <message>
         <source>The folder of this world isn&apos;t where Portal left it.</source>
@@ -61912,7 +61918,7 @@ Ruta canónica: %1</translation>
     </message>
     <message>
         <source>Add</source>
-        <translation>Añadir</translation>
+        <translation>Agregar</translation>
     </message>
     <message>
         <source>Join</source>
@@ -62038,7 +62044,7 @@ Estos mundos podrían desaparecer para siempre (MUCHO TIEMPO).
     </message>
     <message>
         <source>No Tools Added</source>
-        <translation>No se han añadido herramientas</translation>
+        <translation>No se han agregado herramientas</translation>
     </message>
     <message>
         <source>Open Settings</source>
@@ -63016,7 +63022,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>One at a time, so the game has the PC to itself.</source>
-        <translation>De uno en uno, para que el juego tenga el PC para él solo.</translation>
+        <translation>De uno en uno, para que el juego tenga la PC para él solo.</translation>
     </message>
     <message>
         <source>Looking for a newer version of the pack</source>
@@ -63053,8 +63059,8 @@ Do you wish to proceed?</source>
     <message numerus="yes">
         <source>%Ln more are added, because those need them.</source>
         <translation>
-            <numerusform>Se añade %Ln más, porque los otros lo necesitan.</numerusform>
-            <numerusform>Se añaden %Ln más, porque los otros los necesitan.</numerusform>
+            <numerusform>Se agrega %Ln más, porque los otros lo necesitan.</numerusform>
+            <numerusform>Se agregan %Ln más, porque los otros los necesitan.</numerusform>
         </translation>
     </message>
     <message>
@@ -63071,11 +63077,11 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The newest version of the pack, for Minecraft %1. The mods you added yourself are included.</source>
-        <translation>La versión más reciente del pack, para Minecraft %1. Incluye los mods que añadiste tú.</translation>
+        <translation>La versión más reciente del pack, para Minecraft %1. Incluye los mods que agregaste tú.</translation>
     </message>
     <message>
         <source>The newest version of the pack. The mods you added yourself are included.</source>
-        <translation>La versión más reciente del pack. Incluye los mods que añadiste tú.</translation>
+        <translation>La versión más reciente del pack. Incluye los mods que agregaste tú.</translation>
     </message>
     <message>
         <source>You have the newest version of the pack, so there is nothing to try yet.</source>
@@ -63303,7 +63309,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Open on your other PC</source>
-        <translation>Abierto en tu otro PC</translation>
+        <translation>Abierto en tu otra PC</translation>
     </message>
     <message>
         <source>Getting it ready</source>
@@ -63374,7 +63380,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The latest save is on %1&apos;s PC</source>
-        <translation>El último guardado está en el PC de %1</translation>
+        <translation>El último guardado está en la PC de %1</translation>
     </message>
     <message>
         <source>The latest save isn&apos;t here yet</source>
@@ -63386,7 +63392,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>%1&apos;s PC disconnected while playing</source>
-        <translation>El PC de %1 se desconectó mientras jugaba</translation>
+        <translation>La PC de %1 se desconectó mientras jugaba</translation>
     </message>
     <message>
         <source>You&apos;re playing it</source>
@@ -63398,7 +63404,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Saved on this PC</source>
-        <translation>Guardado en este PC</translation>
+        <translation>Guardado en esta PC</translation>
     </message>
     <message>
         <source>Minecraft closed unexpectedly</source>
@@ -63462,7 +63468,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The latest save is only on this PC</source>
-        <translation>El último guardado solo está en este PC</translation>
+        <translation>El último guardado solo está en esta PC</translation>
     </message>
     <message>
         <source>Nobody has played it yet</source>
@@ -63526,7 +63532,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>The latest save is in Google Drive, so no one&apos;s PC has to be on</source>
-        <translation>El último guardado está en Google Drive, así que no hace falta que haya ningún PC encendido</translation>
+        <translation>El último guardado está en Google Drive, así que no hace falta que haya ninguna PC encendido</translation>
     </message>
     <message>
         <source>Still waiting for it: %1</source>
@@ -63538,7 +63544,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Add %1</source>
-        <translation>Añadir a %1</translation>
+        <translation>Agregar a %1</translation>
     </message>
     <message>
         <source>Continue without it</source>

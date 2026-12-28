@@ -21,7 +21,7 @@
 
   // welcome
   welcomeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
-  welcomeTitle: "Tritt\nhindurch.",
+  welcomeTitle: "Geh\nhindurch.",
   welcomeLead: "Portal ist ein kostenloser Launcher für Minecraft: Java Edition und hält sich selbst auf dem neuesten Stand.",
   welcomeMeta: (size) => (size ? `${size} · dein Benutzerordner · keine Administratorrechte nötig` : "Dein Benutzerordner · keine Administratorrechte nötig"),
   install: "Portal installieren",

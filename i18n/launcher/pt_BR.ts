@@ -850,7 +850,7 @@ Se você é novo aqui, pode selecionar o botão “Adicionar conta Microsoft” 
     </message>
     <message>
         <source>Enable cat</source>
-        <translation>Habilitar gato</translation>
+        <translation>Ativar gato</translation>
     </message>
     <message>
         <source>Cat Opacity</source>
@@ -999,7 +999,7 @@ Some versions of Minecraft may not launch.
 
 You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the java.io.tmpdir JVM argument to a writeable directory in a filesystem where the &apos;exec&apos; flag is set (e.g., /home/user/.local/tmp)
 </source>
-        <translation>Seu diretório /tmp está atualmente montado com o sinalizador &apos;noexec&apos; habilitado.
+        <translation>Seu diretório /tmp está atualmente montado com o sinalizador &apos;noexec&apos; ativado.
 Algumas versões do Minecraft podem não iniciar.
 
 Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou definindo o argumento de JVM java.io.tmpdir para um diretório gravável em um sistema de arquivos onde o sinalizador &apos;exec&apos; está definido (por exemplo, /home/user/.local/tmp)
@@ -1287,7 +1287,7 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     <name>AtlOptionalModListModel</name>
     <message>
         <source>Are you sure that you want to enable this mod?</source>
-        <translation>Tem certeza de que quer habilitar este mod?</translation>
+        <translation>Tem certeza de que quer ativar este mod?</translation>
     </message>
     <message>
         <source>Warning</source>
@@ -1456,7 +1456,7 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     </message>
     <message>
         <source>Automatic Java updates are enabled</source>
-        <translation>As atualizações automáticas do Java estão habilitadas</translation>
+        <translation>As atualizações automáticas do Java estão ativadas</translation>
     </message>
     <message>
         <source>Unable to check for Java updates: %1</source>
@@ -1487,15 +1487,15 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     </message>
     <message>
         <source>We&apos;ve added a feature to automatically download the correct Java version for each version of Minecraft (this can be changed in the Java Settings). Would you like to enable or disable this feature?</source>
-        <translation>Adicionamos um recurso que baixa automaticamente a versão certa do Java para cada versão do Minecraft (isso pode ser alterado nas configurações de Java). Quer habilitar ou desabilitar esse recurso?</translation>
+        <translation>Adicionamos um recurso que baixa automaticamente a versão certa do Java para cada versão do Minecraft (isso pode ser alterado nas configurações de Java). Quer ativar ou desativar esse recurso?</translation>
     </message>
     <message>
         <source>Enable Auto-Download</source>
-        <translation>Habilitar download automático</translation>
+        <translation>Ativar download automático</translation>
     </message>
     <message>
         <source>Disable Auto-Download</source>
-        <translation>Desabilitar download automático</translation>
+        <translation>Desativar download automático</translation>
     </message>
 </context>
 <context>
@@ -3419,7 +3419,7 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     </message>
     <message>
         <source>Disabling this will still keep the mod loader (ex: Fabric, Quilt, etc.) but erase the mods folder and their configs.</source>
-        <translation>Desabilitar isto manterá o carregador de mods (ex: Fabric, Quilt, etc.) mas apagará todos os mods e suas configurações.</translation>
+        <translation>Desativar isto manterá o carregador de mods (ex: Fabric, Quilt, etc.) mas apagará todos os mods e suas configurações.</translation>
     </message>
     <message>
         <source>Copy mods</source>
@@ -3599,7 +3599,7 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     </message>
     <message>
         <source>Disable &quot;%1&quot;</source>
-        <translation>Desabilitar “%1”</translation>
+        <translation>Desativar “%1”</translation>
     </message>
 </context>
 <context>
@@ -3884,7 +3884,7 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     </message>
     <message>
         <source>The game version, loader and mods come from the file. Files a pack marks as optional are left switched off.</source>
-        <translation>A versão do jogo, o carregador e os mods vêm do arquivo. Arquivos que o pack marca como opcionais ficam desabilitados.</translation>
+        <translation>A versão do jogo, o carregador e os mods vêm do arquivo. Arquivos que o pack marca como opcionais ficam desativados.</translation>
     </message>
     <message>
         <source>%1 build</source>
@@ -4172,7 +4172,7 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     </message>
     <message>
         <source>Is the data pack enabled? (Only valid for ZIPs)</source>
-        <translation>O pacote de dados foi habilitado? (Válido apenas para arquivos ZIP)</translation>
+        <translation>O pacote de dados foi ativado? (Válido apenas para arquivos ZIP)</translation>
     </message>
     <message>
         <source>The name of the data pack.</source>
@@ -4227,7 +4227,7 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     </message>
     <message>
         <source>Data pack updates are unavailable when metadata is disabled!</source>
-        <translation>Atualização de pacote de dados é impossível quando os metadados estão desabilitados!</translation>
+        <translation>Atualização de pacote de dados é impossível quando os metadados estão desativados!</translation>
     </message>
     <message>
         <source>Confirm Update</source>
@@ -9729,7 +9729,7 @@ Iniciar mesmo assim? Isso pode deixar o jogo e o sistema lentos.</translation>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
-        <translation>Listar mods desabilitados como opcionais</translation>
+        <translation>Listar mods desativados como opcionais</translation>
     </message>
     <message>
         <source>Mods, resource packs, shaders and configs are included too. Logs, crash reports and caches aren&apos;t.</source>
@@ -9858,7 +9858,7 @@ Iniciar mesmo assim? Isso pode deixar o jogo e o sistema lentos.</translation>
     </message>
     <message>
         <source>&amp;Mark disabled files as optional</source>
-        <translation>&amp;Marcar arquivos desabilitados como opcionais</translation>
+        <translation>&amp;Marcar arquivos desativados como opcionais</translation>
     </message>
     <message>
         <source>Export Modrinth Pack</source>
@@ -10164,19 +10164,19 @@ Iniciar mesmo assim? Isso pode deixar o jogo e o sistema lentos.</translation>
     </message>
     <message>
         <source>&amp;Enable</source>
-        <translation>Habilitar</translation>
+        <translation>Ativar</translation>
     </message>
     <message>
         <source>Enable all selected items.</source>
-        <translation>Habilitar todos os itens selecionados.</translation>
+        <translation>Ativar todos os itens selecionados.</translation>
     </message>
     <message>
         <source>&amp;Disable</source>
-        <translation>&amp;Desabilitar</translation>
+        <translation>&amp;Desativar</translation>
     </message>
     <message>
         <source>Disable all selected items.</source>
-        <translation>Desabilitar todos os itens selecionados.</translation>
+        <translation>Desativar todos os itens selecionados.</translation>
     </message>
     <message>
         <source>View &amp;Configs</source>
@@ -10323,11 +10323,11 @@ Tem certeza de que quer fazer isso?</translation>
     </message>
     <message>
         <source>%1 installed and enabled</source>
-        <translation>%1 instalado e habilitado</translation>
+        <translation>%1 instalado e ativado</translation>
     </message>
     <message>
         <source>%1 installed, %2 enabled</source>
-        <translation>%1 instalado, %2 habilitado</translation>
+        <translation>%1 instalado, %2 ativado</translation>
     </message>
 </context>
 <context>
@@ -14311,7 +14311,7 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     </message>
     <message>
         <source>Switched off: %1</source>
-        <translation>Desabilitados: %1</translation>
+        <translation>Desativados: %1</translation>
     </message>
     <message>
         <source>On another version: %1</source>
@@ -14488,7 +14488,7 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
     </message>
     <message>
         <source>Missing or switched off: %1.</source>
-        <translation>Faltando ou desabilitados: %1.</translation>
+        <translation>Faltando ou desativados: %1.</translation>
     </message>
     <message>
         <source>%1 is not in the pack, and the crash points at it</source>
@@ -16097,7 +16097,7 @@ Instâncias compartilhadas não são revisadas pelo Modrinth - só aceite convit
         <source>%1 is known to conflict with %2, which is enabled on this instance. Having both enabled at the same time will likely break the instance.
 
 What would you like to do with %2?</source>
-        <translation>Sabe-se que %1 entra em conflito com %2, que está habilitado nesta instância. Com os dois habilitados ao mesmo tempo, a instância provavelmente vai parar de funcionar.
+        <translation>Sabe-se que %1 entra em conflito com %2, que está ativado nesta instância. Com os dois ativados ao mesmo tempo, a instância provavelmente vai parar de funcionar.
 
 O que você gostaria de fazer com %2?</translation>
     </message>
@@ -16107,7 +16107,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Disable it</source>
-        <translation>Desabilitar</translation>
+        <translation>Desativar</translation>
     </message>
     <message>
         <source>Uninstall it</source>
@@ -16274,7 +16274,7 @@ O que você gostaria de fazer com %2?</translation>
     <name>InstanceContentDetail</name>
     <message>
         <source>Turn it on</source>
-        <translation>Habilitar</translation>
+        <translation>Ativar</translation>
     </message>
     <message>
         <source>Remove it</source>
@@ -16282,7 +16282,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Turn this one off</source>
-        <translation>Desabilitar este</translation>
+        <translation>Desativar este</translation>
     </message>
     <message>
         <source>In the folder, but not selected in the game.</source>
@@ -16302,7 +16302,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>%1 (off)</source>
-        <translation>%1 (desabilitado)</translation>
+        <translation>%1 (desativado)</translation>
     </message>
     <message>
         <source>Selected in the game. Packs higher in the list override the ones below.</source>
@@ -16587,7 +16587,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>On twice</source>
-        <translation>Habilitado duas vezes</translation>
+        <translation>Ativado duas vezes</translation>
     </message>
     <message>
         <source>Missing a mod it needs</source>
@@ -16671,7 +16671,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>%1 enabled</source>
-        <translation>%1 habilitado</translation>
+        <translation>%1 ativado</translation>
     </message>
     <message>
         <source>More</source>
@@ -16789,11 +16789,11 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Turned on %1</source>
-        <translation>Habilitado: %1</translation>
+        <translation>Ativado: %1</translation>
     </message>
     <message>
         <source>Turned off %1</source>
-        <translation>Desabilitado: %1</translation>
+        <translation>Desativado: %1</translation>
     </message>
     <message>
         <source>Nothing was added</source>
@@ -17055,7 +17055,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Saves which mods are on now, so you can switch back to them later.</source>
-        <translation>Salva quais mods estão habilitados agora, para você poder voltar a eles depois.</translation>
+        <translation>Salva quais mods estão ativados agora, para você poder voltar a eles depois.</translation>
     </message>
     <message>
         <source>History</source>
@@ -17071,11 +17071,11 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Loadouts: saved sets of enabled mods</source>
-        <translation>Perfis: conjuntos salvos de mods habilitados</translation>
+        <translation>Perfis: conjuntos salvos de mods ativados</translation>
     </message>
     <message>
         <source>Save what is on now as a loadout</source>
-        <translation>Salvar o que está habilitado agora como um perfil</translation>
+        <translation>Salvar o que está ativado agora como um perfil</translation>
     </message>
     <message>
         <source>Add favorites</source>
@@ -17125,11 +17125,11 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Enabled</source>
-        <translation>Habilitado</translation>
+        <translation>Ativado</translation>
     </message>
     <message>
         <source>Disabled</source>
-        <translation>Desabilitado</translation>
+        <translation>Desativado</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -17173,7 +17173,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>On first</source>
-        <translation>Habilitados primeiro</translation>
+        <translation>Ativados primeiro</translation>
     </message>
     <message>
         <source>Author</source>
@@ -17205,7 +17205,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>On and off</source>
-        <translation>Habilitados e desabilitados</translation>
+        <translation>Ativados e desativados</translation>
     </message>
     <message>
         <source>By tag</source>
@@ -17325,11 +17325,11 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Enable</source>
-        <translation>Habilitar</translation>
+        <translation>Ativar</translation>
     </message>
     <message>
         <source>Disable</source>
-        <translation>Desabilitar</translation>
+        <translation>Desativar</translation>
     </message>
     <message>
         <source>Update %1</source>
@@ -17795,11 +17795,11 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Turned on</source>
-        <translation>Habilitado</translation>
+        <translation>Ativado</translation>
     </message>
     <message>
         <source>Turned off</source>
-        <translation>Desabilitado</translation>
+        <translation>Desativado</translation>
     </message>
     <message>
         <source>and %1 more</source>
@@ -18028,19 +18028,19 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Every test so far worked, so this one has every mod on</source>
-        <translation>Todos os testes até agora funcionaram, então este tem todos os mods habilitados</translation>
+        <translation>Todos os testes até agora funcionaram, então este tem todos os mods ativados</translation>
     </message>
     <message>
         <source>%1 of %2 mods on</source>
-        <translation>%1 de %2 mods habilitados</translation>
+        <translation>%1 de %2 mods ativados</translation>
     </message>
     <message>
         <source>Off for this test: %1 and %2 more</source>
-        <translation>Desabilitados neste teste: %1 e mais %2</translation>
+        <translation>Desativados neste teste: %1 e mais %2</translation>
     </message>
     <message>
         <source>Off for this test: %1</source>
-        <translation>Desabilitados neste teste: %1</translation>
+        <translation>Desativados neste teste: %1</translation>
     </message>
     <message>
         <source>Reading how it went.</source>
@@ -18084,7 +18084,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>The game crashes only when these are on together; turning either one off stops it. Every mod is back on for now.</source>
-        <translation>O jogo só fecha inesperadamente quando estes estão habilitados juntos; desabilitar qualquer um deles resolve. Todos os mods voltaram a ficar habilitados por enquanto.</translation>
+        <translation>O jogo só fecha inesperadamente quando estes estão ativados juntos; desativar qualquer um deles resolve. Todos os mods voltaram a ficar ativados por enquanto.</translation>
     </message>
     <message>
         <source>Your friends get the change with your next push.</source>
@@ -18096,19 +18096,19 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Portal turns off some of the %1 mods, then you start the game. Each test rules out about half of them. It takes about %2 tests, a few minutes each.</source>
-        <translation>O Portal desabilita alguns dos %1 mods e você inicia o jogo. Cada teste descarta cerca de metade deles. São cerca de %2 testes, de alguns minutos cada.</translation>
+        <translation>O Portal desativa alguns dos %1 mods e você inicia o jogo. Cada teste descarta cerca de metade deles. São cerca de %2 testes, de alguns minutos cada.</translation>
     </message>
     <message>
         <source>A mod is never turned off without the mods that need it. When the search ends, your mods go back to how they are now, even if Portal is closed halfway. Only the change you choose is made.</source>
-        <translation>Um mod nunca é desabilitado sem os mods que precisam dele. Quando a busca termina, seus mods voltam a ficar como estão agora, mesmo que o Portal seja fechado no meio. Só a mudança que você escolher é feita.</translation>
+        <translation>Um mod nunca é desativado sem os mods que precisam dele. Quando a busca termina, seus mods voltam a ficar como estão agora, mesmo que o Portal seja fechado no meio. Só a mudança que você escolher é feita.</translation>
     </message>
     <message>
         <source>Test %1 crashed, so the problem is one of the mods that were on.</source>
-        <translation>O teste %1 fechou inesperadamente, então o problema é um dos mods que estavam habilitados.</translation>
+        <translation>O teste %1 fechou inesperadamente, então o problema é um dos mods que estavam ativados.</translation>
     </message>
     <message>
         <source>Test %1 worked, so the problem is one of the mods that were off.</source>
-        <translation>O teste %1 funcionou, então o problema é um dos mods que estavam desabilitados.</translation>
+        <translation>O teste %1 funcionou, então o problema é um dos mods que estavam desativados.</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -18116,11 +18116,11 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>This test only has %1 and the mods it needs, to confirm it</source>
-        <translation>Este teste habilita só %1 e os mods de que ele precisa, para confirmar</translation>
+        <translation>Este teste ativa só %1 e os mods de que ele precisa, para confirmar</translation>
     </message>
     <message>
         <source>One mod left. This test only has that mod and the ones it needs, to confirm it</source>
-        <translation>Resta um mod. Este teste habilita só ele e os mods de que ele precisa, para confirmar</translation>
+        <translation>Resta um mod. Este teste ativa só ele e os mods de que ele precisa, para confirmar</translation>
     </message>
     <message>
         <source>%1 mods left to check.</source>
@@ -18136,15 +18136,15 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>The game runs with this mod off. All your mods are back on for now. If you keep this one off, nothing else changes.</source>
-        <translation>O jogo roda com este mod desabilitado. Todos os seus mods estão habilitados de novo por enquanto. Se você deixar este desabilitado, nada mais muda.</translation>
+        <translation>O jogo roda com este mod desativado. Todos os seus mods estão ativados de novo por enquanto. Se você deixar este desativado, nada mais muda.</translation>
     </message>
     <message>
         <source>If you keep a mod off, it comes back with the owner&apos;s next update. Send them the note so they can fix it for everyone.</source>
-        <translation>Se você deixar um mod desabilitado, ele volta na próxima atualização do dono. Envie a nota para que ele possa corrigir para todos.</translation>
+        <translation>Se você deixar um mod desativado, ele volta na próxima atualização do dono. Envie a nota para que ele possa corrigir para todos.</translation>
     </message>
     <message>
         <source>The game ran with every mod on, the same as when it crashed. The crash may be random, or need something the tests didn&apos;t do. Nothing was changed, and you can still try the other fixes for the crash.</source>
-        <translation>O jogo rodou com todos os mods habilitados, do mesmo jeito que estava quando falhou. A falha pode ser aleatória ou depender de algo que os testes não fizeram. Nada foi alterado, e você ainda pode tentar as outras soluções para a falha.</translation>
+        <translation>O jogo rodou com todos os mods ativados, do mesmo jeito que estava quando falhou. A falha pode ser aleatória ou depender de algo que os testes não fizeram. Nada foi alterado, e você ainda pode tentar as outras soluções para a falha.</translation>
     </message>
     <message>
         <source>The game crashed in one test and ran in another with the same mods, so the search can&apos;t name a mod. The crash may be random. Your mods are back the way they were.</source>
@@ -18152,7 +18152,7 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>%1, so the test results no longer apply. Every mod the search turned off is back on.</source>
-        <translation>%1, então os resultados dos testes não valem mais. Todos os mods que a busca desabilitou foram habilitados de novo.</translation>
+        <translation>%1, então os resultados dos testes não valem mais. Todos os mods que a busca desativou foram ativados de novo.</translation>
     </message>
     <message>
         <source>Restore</source>
@@ -18192,11 +18192,11 @@ O que você gostaria de fazer com %2?</translation>
     </message>
     <message>
         <source>Keep %1 off</source>
-        <translation>Manter %1 desabilitado</translation>
+        <translation>Manter %1 desativado</translation>
     </message>
     <message>
         <source>Keep it off</source>
-        <translation>Manter desabilitado</translation>
+        <translation>Manter desativado</translation>
     </message>
     <message>
         <source>Start again</source>
@@ -19225,7 +19225,7 @@ Atualização do pack disponível: %1</translation>
     </message>
     <message>
         <source>%1 switched off</source>
-        <translation>desabilitados: %1</translation>
+        <translation>desativados: %1</translation>
     </message>
     <message>
         <source>Content</source>
@@ -19421,7 +19421,7 @@ Atualização do pack disponível: %1</translation>
     </message>
     <message>
         <source>%1 is off</source>
-        <translation>%1 desabilitado</translation>
+        <translation>%1 desativado</translation>
     </message>
     <message>
         <source>Close the game first</source>
@@ -21499,11 +21499,11 @@ Atualização do pack disponível: %1</translation>
     </message>
     <message>
         <source>%1 on</source>
-        <translation>%1 habilitado</translation>
+        <translation>%1 ativado</translation>
     </message>
     <message>
         <source>%1 off</source>
-        <translation>%1 desabilitado</translation>
+        <translation>%1 desativado</translation>
     </message>
     <message>
         <source> and %1 more</source>
@@ -22273,7 +22273,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>If enabled, the launcher will not check if an instance is compatible with the selected Java version.</source>
-        <translation>Se habilitado, o launcher não verifica se uma instância é compatível com a versão do Java selecionada.</translation>
+        <translation>Se ativado, o launcher não verifica se uma instância é compatível com a versão do Java selecionada.</translation>
     </message>
     <message>
         <source>Skip Java compatibility checks</source>
@@ -22289,7 +22289,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>If enabled, the launcher won&apos;t prompt you to choose a Java version if one is not found on startup.</source>
-        <translation>Se habilitado, o launcher não pede para você escolher uma versão do Java caso nenhuma seja encontrada ao iniciar.</translation>
+        <translation>Se ativado, o launcher não pede para você escolher uma versão do Java caso nenhuma seja encontrada ao iniciar.</translation>
     </message>
     <message>
         <source>Skip Java setup prompt on startup</source>
@@ -23239,7 +23239,7 @@ Você quer jogar a versão de demonstração?</translation>
     </message>
     <message>
         <source>Disable profiler on next launch</source>
-        <translation>Desabilitar o profiler na próxima inicialização</translation>
+        <translation>Desativar o profiler na próxima inicialização</translation>
     </message>
     <message>
         <source>&amp;Launch</source>
@@ -23637,7 +23637,7 @@ Você talvez tenha de consertar os seus mods, pois o jogo ainda está registrand
     </message>
     <message>
         <source>When enabled, in addition to the downloads folder, its sub folders will also be searched when looking for resources (e.g. when looking for blocked mods on CurseForge).</source>
-        <translation>Quando habilitado, os recursos também são procurados nas subpastas da pasta de downloads (por exemplo, mods bloqueados no CurseForge).</translation>
+        <translation>Quando ativado, os recursos também são procurados nas subpastas da pasta de downloads (por exemplo, mods bloqueados no CurseForge).</translation>
     </message>
     <message>
         <source>Check &amp;subfolders for blocked mods</source>
@@ -23645,7 +23645,7 @@ Você talvez tenha de consertar os seus mods, pois o jogo ainda está registrand
     </message>
     <message>
         <source>When enabled, it will move blocked resources instead of copying them.</source>
-        <translation>Quando habilitado, move os recursos bloqueados em vez de copiá-los.</translation>
+        <translation>Quando ativado, move os recursos bloqueados em vez de copiá-los.</translation>
     </message>
     <message>
         <source>Move blocked mods instead of copying them</source>
@@ -23661,7 +23661,7 @@ Você talvez tenha de consertar os seus mods, pois o jogo ainda está registrand
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Warning&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;: Disabling mod metadata may also disable some QoL features, such as mod updating!&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Aviso&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;: desabilitar os metadados de mods também pode desabilitar alguns recursos de conveniência, como a atualização de mods!&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; color:#f5c211;&quot;&gt;Aviso&lt;/span&gt;&lt;span style=&quot; color:#f5c211;&quot;&gt;: desativar os metadados de mods também pode desativar alguns recursos de conveniência, como a atualização de mods!&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Automatically detect, install, and update mod dependencies.</source>
@@ -23721,7 +23721,7 @@ Você talvez tenha de consertar os seus mods, pois o jogo ainda está registrand
     </message>
     <message>
         <source>Downloads required game files while creating the instance. Disable this to skip the initial download and fetch files when the instance is launched instead.</source>
-        <translation>Baixa os arquivos necessários do jogo ao criar a instância. Desabilite isso para pular o download inicial e baixar os arquivos quando a instância for iniciada.</translation>
+        <translation>Baixa os arquivos necessários do jogo ao criar a instância. Desative isso para pular o download inicial e baixar os arquivos quando a instância for iniciada.</translation>
     </message>
     <message>
         <source>Download game files during instance creation</source>
@@ -24829,11 +24829,11 @@ Motivo:
     </message>
     <message>
         <source>Disable mod</source>
-        <translation>Desabilitar mod</translation>
+        <translation>Desativar mod</translation>
     </message>
     <message>
         <source>Could not disable %1 - the file may be in use.</source>
-        <translation>Não foi possível desabilitar %1 - o arquivo pode estar em uso.</translation>
+        <translation>Não foi possível desativar %1 - o arquivo pode estar em uso.</translation>
     </message>
     <message>
         <source>Minecraft Log</source>
@@ -24924,6 +24924,13 @@ Motivo:
     </message>
 </context>
 <context>
+    <name>MMCZip</name>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>Descompactando: %1</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24967,10 +24974,6 @@ Motivo:
     <message>
         <source>Extracting files...</source>
         <translation>Extraindo arquivos...</translation>
-    </message>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>Descompactando: %1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -26548,7 +26551,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Enable Auto-&amp;join</source>
-        <translation>Habilitar entrada automática</translation>
+        <translation>Ativar entrada automática</translation>
     </message>
     <message>
         <source>Singleplayer world:</source>
@@ -26592,7 +26595,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Enable online fixes (experimental)</source>
-        <translation>Habilitar correções online (experimental)</translation>
+        <translation>Ativar correções online (experimental)</translation>
     </message>
     <message>
         <source>&amp;Native Libraries</source>
@@ -26628,19 +26631,19 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable Feral Interactive&apos;s GameMode, to potentially improve gaming performance.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Habilite o Feral Interactive&apos;s GameMode, Para potencialmente melhorar o desempenho do jogo.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ative o Feral Interactive&apos;s GameMode, Para potencialmente melhorar o desempenho do jogo.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Enable Feral GameMode</source>
-        <translation>Habilitar o Feral GameMode</translation>
+        <translation>Ativar o Feral GameMode</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enable MangoHud&apos;s advanced performance overlay.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Habilitar a sobreposição avançada de desempenho do MangoHud.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ativar a sobreposição avançada de desempenho do MangoHud.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Enable MangoHud</source>
-        <translation>Habilitar MangoHud</translation>
+        <translation>Ativar MangoHud</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Use the discrete GPU instead of the primary GPU.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -26750,7 +26753,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Disable Checked</source>
-        <translation>Desabilitar marcados</translation>
+        <translation>Desativar marcados</translation>
     </message>
     <message>
         <source>Delete Checked</source>
@@ -26762,11 +26765,11 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Enabled</source>
-        <translation>Habilitado</translation>
+        <translation>Ativado</translation>
     </message>
     <message>
         <source>Disabled</source>
-        <translation>Desabilitado</translation>
+        <translation>Desativado</translation>
     </message>
     <message>
         <source>Keep (newest)</source>
@@ -27000,7 +27003,7 @@ Isso pode ser permanente.</numerusform>
     </message>
     <message>
         <source>Is the mod enabled?</source>
-        <translation>O mod está habilitado?</translation>
+        <translation>O mod está ativado?</translation>
     </message>
     <message>
         <source>The name of the mod.</source>
@@ -27069,36 +27072,36 @@ Isso pode ser permanente.</numerusform>
     <message>
         <source>Toggling these mod(s) will cause changes to other mods.
 </source>
-        <translation>Habilitar ou desabilitar esses mods vai causar mudanças em outros mods.
+        <translation>Ativar ou desativar esses mods vai causar mudanças em outros mods.
 </translation>
     </message>
     <message numerus="yes">
         <source>%n mod(s) will be enabled
 </source>
         <translation>
-            <numerusform>%n mod será habilitado
+            <numerusform>%n mod será ativado
 </numerusform>
-            <numerusform>%n mods serão habilitados
+            <numerusform>%n mods serão ativados
 </numerusform>
         </translation>
     </message>
     <message>
         <source>The following mods will be enabled:</source>
-        <translation>Os seguintes mods serão habilitados:</translation>
+        <translation>Os seguintes mods serão ativados:</translation>
     </message>
     <message numerus="yes">
         <source>%n mod(s) will be disabled
 </source>
         <translation>
-            <numerusform>%n mod será desabilitado
+            <numerusform>%n mod será desativado
 </numerusform>
-            <numerusform>%n mods serão desabilitados
+            <numerusform>%n mods serão desativados
 </numerusform>
         </translation>
     </message>
     <message>
         <source>The following mods will be disabled:</source>
-        <translation>Os seguintes mods serão desabilitados:</translation>
+        <translation>Os seguintes mods serão desativados:</translation>
     </message>
     <message>
         <source>Do you want to automatically apply these related changes?
@@ -27183,7 +27186,7 @@ Ignorá-las pode causar problemas no jogo.</translation>
     </message>
     <message>
         <source>Save the current enabled set as a named loadout, or switch to a saved one.</source>
-        <translation>Salvar os mods habilitados agora como um perfil com nome, ou trocar para um perfil salvo.</translation>
+        <translation>Salvar os mods ativados agora como um perfil com nome, ou trocar para um perfil salvo.</translation>
     </message>
     <message>
         <source>Only show mods from one group</source>
@@ -27257,7 +27260,7 @@ Tem certeza de que quer fazer isso?</translation>
     </message>
     <message>
         <source>Confirm Disable</source>
-        <translation>Confirmar desabilitação</translation>
+        <translation>Confirmar desativação</translation>
     </message>
     <message>
         <source>The mods you are trying to delete are required by %1 mods.
@@ -27279,7 +27282,7 @@ Quer desabilitá-los?</translation>
     </message>
     <message>
         <source>Mod updates are unavailable when metadata is disabled!</source>
-        <translation>As atualizações de mods não estão disponíveis quando os metadados estão desabilitados!</translation>
+        <translation>As atualizações de mods não estão disponíveis quando os metadados estão desativados!</translation>
     </message>
     <message>
         <source>Confirm Update</source>
@@ -27406,11 +27409,11 @@ Tem certeza de que quer fazer isso?</translation>
     <name>ModHold</name>
     <message>
         <source>The search for the broken mod is still open and has some mods switched off. Finish or stop it first.</source>
-        <translation>A busca pelo mod com problema ainda está aberta e com alguns mods desabilitados. Termine ou pare a busca primeiro.</translation>
+        <translation>A busca pelo mod com problema ainda está aberta e com alguns mods desativados. Termine ou pare a busca primeiro.</translation>
     </message>
     <message>
         <source>The search for the broken mod has some mods switched off. Close the game first.</source>
-        <translation>A busca pelo mod com problema está com alguns mods desabilitados. Feche o jogo primeiro.</translation>
+        <translation>A busca pelo mod com problema está com alguns mods desativados. Feche o jogo primeiro.</translation>
     </message>
     <message>
         <source>What a search for a broken mod left to put back could not be read. Close whatever has .portal-hunt.json open, then try again.</source>
@@ -27418,11 +27421,11 @@ Tem certeza de que quer fazer isso?</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 off, and it could not be switched back on. Close whatever has the file open, then try again.</source>
-        <translation>A busca por um mod com problema tinha desabilitado %1, e não foi possível habilitá-lo de novo. Feche o que estiver com o arquivo aberto e tente de novo.</translation>
+        <translation>A busca por um mod com problema tinha desativado %1, e não foi possível habilitá-lo de novo. Feche o que estiver com o arquivo aberto e tente de novo.</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 mods off, and they could not be switched back on (%2). Close whatever has the files open, then try again.</source>
-        <translation>A busca por um mod com problema tinha desabilitado %1 mods, e não foi possível habilitá-los de novo (%2). Feche o que estiver com os arquivos abertos e tente de novo.</translation>
+        <translation>A busca por um mod com problema tinha desativado %1 mods, e não foi possível habilitá-los de novo (%2). Feche o que estiver com os arquivos abertos e tente de novo.</translation>
     </message>
 </context>
 <context>
@@ -27786,7 +27789,7 @@ Atualize o %1!</translation>
     <message>
         <source>Checked mods are optional: members can disable them on their Mods page and updates will keep them disabled instead of turning them back on.
 Takes effect with your next push.</source>
-        <translation>Os mods marcados são opcionais: os membros podem desabilitá-los na página Mods, e as atualizações vão mantê-los desabilitados em vez de habilitá-los de novo.
+        <translation>Os mods marcados são opcionais: os membros podem desabilitá-los na página Mods, e as atualizações vão mantê-los desativados em vez de habilitá-los de novo.
 Vale a partir da sua próxima publicação.</translation>
     </message>
     <message>
@@ -28019,8 +28022,8 @@ Vale a partir da sua próxima publicação.</translation>
     <message numerus="yes">
         <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
         <translation>
-            <numerusform>%Ln mod que você adicionou é desabilitado, porque o pack também o tem.</numerusform>
-            <numerusform>%Ln mods que você adicionou são desabilitados, porque o pack também os tem.</numerusform>
+            <numerusform>%Ln mod que você adicionou é desativado, porque o pack também o tem.</numerusform>
+            <numerusform>%Ln mods que você adicionou são desativados, porque o pack também os tem.</numerusform>
         </translation>
     </message>
     <message>
@@ -28049,7 +28052,7 @@ Vale a partir da sua próxima publicação.</translation>
     </message>
     <message>
         <source>Yours, switched off</source>
-        <translation>Seu, desabilitado</translation>
+        <translation>Seu, desativado</translation>
     </message>
     <message>
         <source>%1 (yours, replaced)</source>
@@ -28057,7 +28060,7 @@ Vale a partir da sua próxima publicação.</translation>
     </message>
     <message>
         <source>%1 (yours, switched off)</source>
-        <translation>%1 (seu, desabilitado)</translation>
+        <translation>%1 (seu, desativado)</translation>
     </message>
 </context>
 <context>
@@ -28321,7 +28324,7 @@ Vale a partir da sua próxima publicação.</translation>
     </message>
     <message>
         <source>Still off: %1, which you switched off</source>
-        <translation>Continua desabilitado: %1, que você desabilitou</translation>
+        <translation>Continua desativado: %1, que você desativou</translation>
     </message>
     <message>
         <source>The pack was not installed.</source>
@@ -28411,7 +28414,7 @@ Vale a partir da sua próxima publicação.</translation>
     </message>
     <message>
         <source>Switched off your own copy of %1, because the pack has it too</source>
-        <translation>Sua própria cópia de %1 foi desabilitada, porque o pack também tem esse mod</translation>
+        <translation>Sua própria cópia de %1 foi desativada, porque o pack também tem esse mod</translation>
     </message>
     <message>
         <source>The instance&apos;s components could not be read.</source>
@@ -28532,7 +28535,7 @@ Vale a partir da sua próxima publicação.</translation>
     </message>
     <message>
         <source>Pick mods that members may disable; updates then keep their choice instead of re-enabling them.</source>
-        <translation>Escolha mods que os membros podem desabilitar; as atualizações respeitam essa escolha em vez de habilitá-los de novo.</translation>
+        <translation>Escolha mods que os membros podem desativar; as atualizações respeitam essa escolha em vez de habilitá-los de novo.</translation>
     </message>
     <message>
         <source>Shrink resource packs before uploading</source>
@@ -28657,8 +28660,8 @@ Seus próprios arquivos nunca são modificados.</translation>
     <message numerus="yes">
         <source>The owner marked %n mod(s) as optional: disable them on the Mods page and updates will keep your choice.</source>
         <translation>
-            <numerusform>O dono marcou %n mod como opcional: desabilite-o na página Mods e as atualizações vão respeitar sua escolha.</numerusform>
-            <numerusform>O dono marcou %n mods como opcionais: desabilite-os na página Mods e as atualizações vão respeitar sua escolha.</numerusform>
+            <numerusform>O dono marcou %n mod como opcional: desative-o na página Mods e as atualizações vão respeitar sua escolha.</numerusform>
+            <numerusform>O dono marcou %n mods como opcionais: desative-os na página Mods e as atualizações vão respeitar sua escolha.</numerusform>
         </translation>
     </message>
     <message>
@@ -28692,8 +28695,8 @@ Seus próprios arquivos nunca são modificados.</translation>
     <message numerus="yes">
         <source>Note: %n disabled mod(s) were NOT shared. Enable them before pushing if friends should have them too.</source>
         <translation>
-            <numerusform>Observação: %n mod desabilitado NÃO foi compartilhado. Habilite-o antes de publicar se os amigos também precisarem dele.</numerusform>
-            <numerusform>Observação: %n mods desabilitados NÃO foram compartilhados. Habilite-os antes de publicar se os amigos também precisarem deles.</numerusform>
+            <numerusform>Observação: %n mod desativado NÃO foi compartilhado. Ative-o antes de publicar se os amigos também precisarem dele.</numerusform>
+            <numerusform>Observação: %n mods desativados NÃO foram compartilhados. Ative-os antes de publicar se os amigos também precisarem deles.</numerusform>
         </translation>
     </message>
     <message>
@@ -28703,8 +28706,8 @@ Seus próprios arquivos nunca são modificados.</translation>
     <message numerus="yes">
         <source>&lt;b&gt;Everything is already up to date.&lt;/b&gt; (%n disabled mod(s) are not part of the share.)</source>
         <translation>
-            <numerusform>&lt;b&gt;Tudo já está atualizado.&lt;/b&gt; (%n mod desabilitado não faz parte do compartilhamento.)</numerusform>
-            <numerusform>&lt;b&gt;Tudo já está atualizado.&lt;/b&gt; (%n mods desabilitados não fazem parte do compartilhamento.)</numerusform>
+            <numerusform>&lt;b&gt;Tudo já está atualizado.&lt;/b&gt; (%n mod desativado não faz parte do compartilhamento.)</numerusform>
+            <numerusform>&lt;b&gt;Tudo já está atualizado.&lt;/b&gt; (%n mods desativados não fazem parte do compartilhamento.)</numerusform>
         </translation>
     </message>
     <message>
@@ -29486,7 +29489,7 @@ Seus próprios arquivos nunca são modificados.</translation>
     </message>
     <message>
         <source>Unchecked mods will be disabled.</source>
-        <translation>Mods não selecionados serão desabilitados.</translation>
+        <translation>Mods não selecionados serão desativados.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -29869,7 +29872,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Nothing yet. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation>Nada ainda. Adicione, atualize ou desabilite um mod nesta instância e depois volte.</translation>
+        <translation>Nada ainda. Adicione, atualize ou desative um mod nesta instância e depois volte.</translation>
     </message>
     <message>
         <source>Only plays</source>
@@ -32749,7 +32752,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Switched on %1, which it needs.</source>
-        <translation>Habilitado: %1, de que ele precisa.</translation>
+        <translation>Ativado: %1, de que ele precisa.</translation>
     </message>
     <message>
         <source>It also needs %1, which has nothing that fits this instance.</source>
@@ -32796,7 +32799,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Switched on %1, which they need.</source>
-        <translation>Habilitado: %1, de que eles precisam.</translation>
+        <translation>Ativado: %1, de que eles precisam.</translation>
     </message>
     <message>
         <source>%1 is a beta, the only build there is.</source>
@@ -33565,7 +33568,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Switch %1 off</source>
-        <translation>Desabilitar %1</translation>
+        <translation>Desativar %1</translation>
     </message>
     <message>
         <source>Switch the shader off</source>
@@ -33597,7 +33600,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>The file could not be switched on. Another program may have it open.</source>
-        <translation>Não foi possível habilitar o arquivo. Outro programa pode estar com ele aberto.</translation>
+        <translation>Não foi possível ativar o arquivo. Outro programa pode estar com ele aberto.</translation>
     </message>
     <message>
         <source>%1 could not be read. The game writes it when it is first played.</source>
@@ -33617,7 +33620,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>The file could not be switched off.</source>
-        <translation>Não foi possível desabilitar o arquivo.</translation>
+        <translation>Não foi possível desativar o arquivo.</translation>
     </message>
 </context>
 <context>
@@ -33763,15 +33766,15 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>The same mod as %1, and both are on.</source>
-        <translation>O mesmo mod que %1, e os dois estão habilitados.</translation>
+        <translation>O mesmo mod que %1, e os dois estão ativados.</translation>
     </message>
     <message>
         <source>Needs %1, which is switched off.</source>
-        <translation>Precisa de %1, que está desabilitado.</translation>
+        <translation>Precisa de %1, que está desativado.</translation>
     </message>
     <message>
         <source>Needs %1, which are switched off.</source>
-        <translation>Precisa de %1, que estão desabilitados.</translation>
+        <translation>Precisa de %1, que estão desativados.</translation>
     </message>
     <message>
         <source>Added %1</source>
@@ -33807,15 +33810,15 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Another program may have it open. Packs that are folders can&apos;t be turned on or off.</source>
-        <translation>Outro programa pode estar com ele aberto. Packs que são pastas não podem ser habilitados nem desabilitados.</translation>
+        <translation>Outro programa pode estar com ele aberto. Packs que são pastas não podem ser ativados nem desativados.</translation>
     </message>
     <message>
         <source>Enabled %1</source>
-        <translation>Habilitado: %1</translation>
+        <translation>Ativado: %1</translation>
     </message>
     <message>
         <source>Disabled %1</source>
-        <translation>Desabilitado: %1</translation>
+        <translation>Desativado: %1</translation>
     </message>
     <message>
         <source>Could not remove %1</source>
@@ -33843,15 +33846,15 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>%1 is still off</source>
-        <translation>%1 ainda está desabilitado</translation>
+        <translation>%1 ainda está desativado</translation>
     </message>
     <message>
         <source>%1 is still on</source>
-        <translation>%1 ainda está habilitado</translation>
+        <translation>%1 ainda está ativado</translation>
     </message>
     <message>
         <source>%1 of %2 mods on</source>
-        <translation>%1 de %2 mods habilitados</translation>
+        <translation>%1 de %2 mods ativados</translation>
     </message>
     <message>
         <source>%1 files could not be switched</source>
@@ -34053,7 +34056,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Turn off %1</source>
-        <translation>Desabilitar %1</translation>
+        <translation>Desativar %1</translation>
     </message>
     <message>
         <source>The log names %1, which is part of %2.</source>
@@ -34169,11 +34172,11 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>It stopped before test %1. Some mods are still off; they are switched back on before you play.</source>
-        <translation>Ela parou antes do teste %1. Alguns mods ainda estão desabilitados; eles são habilitados de novo antes de você jogar.</translation>
+        <translation>Ela parou antes do teste %1. Alguns mods ainda estão desativados; eles são ativados de novo antes de você jogar.</translation>
     </message>
     <message>
         <source>It stopped before test %1. Your mods are all back on.</source>
-        <translation>Ela parou antes do teste %1. Todos os seus mods estão habilitados de novo.</translation>
+        <translation>Ela parou antes do teste %1. Todos os seus mods estão ativados de novo.</translation>
     </message>
     <message>
         <source>%1 will not load</source>
@@ -34181,7 +34184,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Turn it on</source>
-        <translation>Habilitar</translation>
+        <translation>Ativar</translation>
     </message>
     <message>
         <source>%1 is an empty file</source>
@@ -34213,11 +34216,11 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>It stopped halfway. Some mods are still off; they are switched back on before you play.</source>
-        <translation>Ela parou no meio. Alguns mods ainda estão desabilitados; eles são habilitados de novo antes de você jogar.</translation>
+        <translation>Ela parou no meio. Alguns mods ainda estão desativados; eles são ativados de novo antes de você jogar.</translation>
     </message>
     <message>
         <source>It stopped halfway. Your mods are all back on.</source>
-        <translation>Ela parou no meio. Todos os seus mods estão habilitados de novo.</translation>
+        <translation>Ela parou no meio. Todos os seus mods estão ativados de novo.</translation>
     </message>
     <message>
         <source>It has %1 now.</source>
@@ -34269,11 +34272,11 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Its blocks and items are gone from worlds while it is off.</source>
-        <translation>Os blocos e itens dele somem dos mundos enquanto ele estiver desabilitado.</translation>
+        <translation>Os blocos e itens dele somem dos mundos enquanto ele estiver desativado.</translation>
     </message>
     <message>
         <source>The crash happened inside it, which is likely but not certain to be the cause. Its blocks and items are gone from worlds while it is off.</source>
-        <translation>A falha aconteceu dentro dele, então ele é provavelmente, mas não com certeza, a causa. Os blocos e itens dele somem dos mundos enquanto ele estiver desabilitado.</translation>
+        <translation>A falha aconteceu dentro dele, então ele é provavelmente, mas não com certeza, a causa. Os blocos e itens dele somem dos mundos enquanto ele estiver desativado.</translation>
     </message>
     <message>
         <source>Find the mod that breaks it</source>
@@ -34281,7 +34284,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Switches half the mods off while you test, about %1 times, and puts everything back after.</source>
-        <translation>Desabilita metade dos mods enquanto você testa, umas %1 vezes, e devolve tudo depois.</translation>
+        <translation>Desativa metade dos mods enquanto você testa, umas %1 vezes, e devolve tudo depois.</translation>
     </message>
     <message>
         <source>Copy a note for the owner</source>
@@ -34349,11 +34352,11 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>%1 is turned off</source>
-        <translation>%1 está desabilitado</translation>
+        <translation>%1 está desativado</translation>
     </message>
     <message>
         <source>Turn it back on from the Content tab, or undo it from History.</source>
-        <translation>Habilite de novo pela aba Conteúdo ou desfaça pelo Histórico.</translation>
+        <translation>Ative de novo pela aba Conteúdo ou desfaça pelo Histórico.</translation>
     </message>
     <message>
         <source>Java %1 for this instance</source>
@@ -34388,7 +34391,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>The mods an earlier search had switched off are back on and being read. Try again in a moment.</source>
-        <translation>Os mods que uma busca anterior tinha desabilitado estão habilitados de novo e sendo lidos. Tente de novo daqui a pouco.</translation>
+        <translation>Os mods que uma busca anterior tinha desativado estão ativados de novo e sendo lidos. Tente de novo daqui a pouco.</translation>
     </message>
     <message>
         <source>The game did not start. %1</source>
@@ -34396,7 +34399,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>The search could not be saved in the instance folder, so no mod was switched off. The disk may be full.</source>
-        <translation>Não foi possível salvar a busca na pasta da instância, então nenhum mod foi desabilitado. O disco pode estar cheio.</translation>
+        <translation>Não foi possível salvar a busca na pasta da instância, então nenhum mod foi desativado. O disco pode estar cheio.</translation>
     </message>
     <message>
         <source>%1 was removed</source>
@@ -34408,7 +34411,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>At least two mods have to be turned on.</source>
-        <translation>É preciso ter pelo menos dois mods habilitados.</translation>
+        <translation>É preciso ter pelo menos dois mods ativados.</translation>
     </message>
     <message>
         <source>The unfinished search could not be read. Start a new one.</source>
@@ -34420,7 +34423,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>%1 needs %2, which was off in that test, so the test didn&apos;t count. They&apos;ll be tested together from now on.</source>
-        <translation>%1 precisa de %2, que estava desabilitado naquele teste, então o teste não contou. Daqui em diante, os dois são testados juntos.</translation>
+        <translation>%1 precisa de %2, que estava desativado naquele teste, então o teste não contou. Daqui em diante, os dois são testados juntos.</translation>
     </message>
     <message>
         <source>That answer could not be saved in the instance folder. You can go on, but if Portal closes now, you&apos;ll have to answer it again.</source>
@@ -34436,7 +34439,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>%1 is off</source>
-        <translation>%1 desabilitado</translation>
+        <translation>%1 desativado</translation>
     </message>
     <message>
         <source>Everything else is back the way it was.</source>
@@ -35484,7 +35487,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
-        <translation>O Portal não encontrou uma versão compatível. Desabilite para jogar sem ele.</translation>
+        <translation>O Portal não encontrou uma versão compatível. Desative para jogar sem ele.</translation>
     </message>
     <message>
         <source>Fix what Portal can</source>
@@ -35930,7 +35933,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Not every file could be switched. Another program may have one open; try again in a moment.</source>
-        <translation>Não foi possível habilitar ou desabilitar todos os arquivos. Outro programa pode estar com um deles aberto; tente de novo daqui a pouco.</translation>
+        <translation>Não foi possível ativar ou desativar todos os arquivos. Outro programa pode estar com um deles aberto; tente de novo daqui a pouco.</translation>
     </message>
     <message>
         <source>Another instance is being made. Try again when it is done.</source>
@@ -36151,11 +36154,11 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Switch it on and play</source>
-        <translation>Habilitar e jogar</translation>
+        <translation>Ativar e jogar</translation>
     </message>
     <message>
         <source>Switch them on and play</source>
-        <translation>Habilitar e jogar</translation>
+        <translation>Ativar e jogar</translation>
     </message>
     <message>
         <source>Update it and play</source>
@@ -36167,11 +36170,11 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Switch it off and play</source>
-        <translation>Desabilitar e jogar</translation>
+        <translation>Desativar e jogar</translation>
     </message>
     <message>
         <source>Switch them off and play</source>
-        <translation>Desabilitar e jogar</translation>
+        <translation>Desativar e jogar</translation>
     </message>
     <message>
         <source>Fix it and play</source>
@@ -36199,7 +36202,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>%1 is switched off</source>
-        <translation>%1 está desabilitado</translation>
+        <translation>%1 está desativado</translation>
     </message>
     <message>
         <source>%1 cannot run without it.</source>
@@ -36269,29 +36272,11 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>According to %1, the game won&apos;t start with both turned on.</source>
-        <translation>Segundo %1, o jogo não inicia com os dois habilitados.</translation>
+        <translation>Segundo %1, o jogo não inicia com os dois ativados.</translation>
     </message>
     <message>
         <source>Turn one of them off to play.</source>
-        <translation>Desabilite um deles para jogar.</translation>
-    </message>
-    <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>O jogo não vai iniciar assim.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>%Ln problema vai impedir o jogo de iniciar</numerusform>
-            <numerusform>%Ln problemas vão impedir o jogo de iniciar</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>O Portal pode resolver %Ln deles.</numerusform>
-            <numerusform>O Portal pode resolver %Ln deles.</numerusform>
-        </translation>
+        <translation>Desative um deles para jogar.</translation>
     </message>
     <message>
         <source>%1 is missing, for %2</source>
@@ -36299,12 +36284,12 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>%1 is switched off, and %2 can&apos;t run without it</source>
-        <translation>%1 está desabilitado, e não dá para rodar %2 sem ele</translation>
+        <translation>%1 está desativado, e não dá para rodar %2 sem ele</translation>
     </message>
     <message>
         <source>%1 is switched off, and %2 can&apos;t run without it</source>
         <comment>several mods</comment>
-        <translation>%1 está desabilitado, e não dá para rodar %2 sem ele</translation>
+        <translation>%1 está desativado, e não dá para rodar %2 sem ele</translation>
     </message>
     <message>
         <source>%1 %2 is the wrong version for %3</source>
@@ -36332,23 +36317,15 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Portal didn&apos;t find it. Add it yourself, or turn off what needs it.</source>
-        <translation>O Portal não o encontrou. Adicione você mesmo ou desabilite o que precisa dele.</translation>
+        <translation>O Portal não o encontrou. Adicione você mesmo ou desative o que precisa dele.</translation>
     </message>
     <message>
         <source>Turn it on yourself, or turn off what needs it.</source>
-        <translation>Habilite você mesmo ou desabilite o que precisa dele.</translation>
+        <translation>Ative você mesmo ou desative o que precisa dele.</translation>
     </message>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
-        <translation>O Portal não encontrou uma versão compatível. Desabilite para jogar sem ele.</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>A página do mod pede %1.</translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>Resolver o que der</translation>
+        <translation>O Portal não encontrou uma versão compatível. Desative para jogar sem ele.</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -36356,7 +36333,7 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Turn it on</source>
-        <translation>Habilitar</translation>
+        <translation>Ativar</translation>
     </message>
     <message>
         <source>Update it</source>
@@ -36364,11 +36341,11 @@ Tem certeza?</translation>
     </message>
     <message>
         <source>Update or turn off</source>
-        <translation>Atualizar ou desabilitar</translation>
+        <translation>Atualizar ou desativar</translation>
     </message>
     <message>
         <source>Update or turn it off</source>
-        <translation>Atualizar ou desabilitar</translation>
+        <translation>Atualizar ou desativar</translation>
     </message>
 </context>
 <context>
@@ -40287,7 +40264,7 @@ Tem certeza?</translation>
     <name>PortalSocial</name>
     <message>
         <source>Disabled in this instance, so it is left out.</source>
-        <translation>Desabilitado nesta instância, então fica de fora.</translation>
+        <translation>Desativado nesta instância, então fica de fora.</translation>
     </message>
     <message>
         <source>Shader pack</source>
@@ -43314,11 +43291,11 @@ Essa mensagem vai aparecer até que você remova isso dos seus argumentos da JVM
     </message>
     <message>
         <source>Update your mods, then disable recently added ones until the crash stops.</source>
-        <translation>Atualize seus mods e depois desabilite os adicionados recentemente até a falha parar.</translation>
+        <translation>Atualize seus mods e depois desative os adicionados recentemente até a falha parar.</translation>
     </message>
     <message>
         <source>Update %1 first; if there is no update, disable it and try again.</source>
-        <translation>Atualize %1 primeiro; se não houver atualização, desabilite-o e tente de novo.</translation>
+        <translation>Atualize %1 primeiro; se não houver atualização, desative-o e tente de novo.</translation>
     </message>
     <message>
         <source>They include it themselves, and no version works for all of them.</source>
@@ -43446,7 +43423,7 @@ Essa mensagem vai aparecer até que você remova isso dos seus argumentos da JVM
     </message>
     <message>
         <source>Nothing in the log names a mod, so the way to find one is to switch mods off until it stops.</source>
-        <translation>Nada no registro aponta um mod, então o jeito de encontrar é desabilitar mods até o problema parar.</translation>
+        <translation>Nada no registro aponta um mod, então o jeito de encontrar é desativar mods até o problema parar.</translation>
     </message>
     <message>
         <source>Watch video</source>
@@ -43493,7 +43470,7 @@ Essa mensagem vai aparecer até que você remova isso dos seus argumentos da JVM
     <message>
         <source>Disabled</source>
         <comment>Account status</comment>
-        <translation>Desabilitado</translation>
+        <translation>Desativado</translation>
     </message>
     <message>
         <source>Gone</source>
@@ -43967,7 +43944,7 @@ Essa mensagem vai aparecer até que você remova isso dos seus argumentos da JVM
     </message>
     <message>
         <source>Which resource packs are on and in what order, limited to packs each instance has.</source>
-        <translation>Quais pacotes de recursos estão habilitados e em que ordem, limitado aos pacotes que cada instância tem.</translation>
+        <translation>Quais pacotes de recursos estão ativados e em que ordem, limitado aos pacotes que cada instância tem.</translation>
     </message>
     <message>
         <source>Shader and performance mods</source>
@@ -45370,7 +45347,7 @@ Provavelmente o autor bloqueou launchers de terceiros.</translation>
     <message>
         <source>If you enable/disable this resource while the game is running it may crash your game.
 Are you sure you want to do this?</source>
-        <translation>Habilitar ou desabilitar este recurso com o jogo aberto pode fazer o jogo fechar inesperadamente.
+        <translation>Ativar ou desativar este recurso com o jogo aberto pode fazer o jogo fechar inesperadamente.
 Tem certeza de que quer fazer isso?</translation>
     </message>
     <message>
@@ -45390,7 +45367,7 @@ Este recurso tem um link físico em outro lugar. Editá-lo também altera o orig
     <message>
         <source>Is the resource enabled?</source>
         <extracomment>Here, resource is a generic term for external resources, like Mods, Resource Packs, Shader Packs, etc.</extracomment>
-        <translation>O recurso está habilitado?</translation>
+        <translation>O recurso está ativado?</translation>
     </message>
     <message>
         <source>The name of the resource.</source>
@@ -45490,7 +45467,7 @@ Este recurso tem um link físico em outro lugar. Editá-lo também altera o orig
     </message>
     <message>
         <source>Is the resource pack enabled?</source>
-        <translation>O pacote de recursos está habilitado?</translation>
+        <translation>O pacote de recursos está ativado?</translation>
     </message>
     <message>
         <source>The name of the resource pack.</source>
@@ -45545,7 +45522,7 @@ Este recurso tem um link físico em outro lugar. Editá-lo também altera o orig
     </message>
     <message>
         <source>Resource pack updates are unavailable when metadata is disabled!</source>
-        <translation>As atualizações de pacotes de recursos não estão disponíveis quando os metadados estão desabilitados!</translation>
+        <translation>As atualizações de pacotes de recursos não estão disponíveis quando os metadados estão desativados!</translation>
     </message>
     <message>
         <source>Confirm Update</source>
@@ -45748,7 +45725,7 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
     </message>
     <message>
         <source>Mod was disabled as it may be already installed.</source>
-        <translation>O mod foi desabilitado, pois ele pode já estar instalado.</translation>
+        <translation>O mod foi desativado, pois ele pode já estar instalado.</translation>
     </message>
     <message>
         <source>Provider: %1</source>
@@ -46023,7 +46000,7 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
     </message>
     <message>
         <source>Mod was disabled as it may be already installed.</source>
-        <translation>O mod foi desabilitado, pois ele pode já estar instalado.</translation>
+        <translation>O mod foi desativado, pois ele pode já estar instalado.</translation>
     </message>
     <message>
         <source>Filename: %1</source>
@@ -53587,7 +53564,7 @@ Tem certeza?</numerusform>
     </message>
     <message>
         <source>Shader pack updates are unavailable when metadata is disabled!</source>
-        <translation>Atualizações de pacotes de shaders estão indisponíveis quando os metadados estão desabilitados!</translation>
+        <translation>Atualizações de pacotes de shaders estão indisponíveis quando os metadados estão desativados!</translation>
     </message>
     <message>
         <source>Confirm Update</source>
@@ -54350,7 +54327,7 @@ Tem certeza?</numerusform>
     </message>
     <message>
         <source>Turn a mod on in the instance if friends should get it.</source>
-        <translation>Habilite um mod na instância se os amigos devem recebê-lo.</translation>
+        <translation>Ative um mod na instância se os amigos devem recebê-lo.</translation>
     </message>
     <message>
         <source>Resource packs are shrunk first</source>
@@ -54474,8 +54451,8 @@ Tem certeza?</numerusform>
     <message numerus="yes">
         <source>%Ln disabled mods are left out</source>
         <translation>
-            <numerusform>%Ln mod desabilitado fica de fora</numerusform>
-            <numerusform>%Ln mods desabilitados ficam de fora</numerusform>
+            <numerusform>%Ln mod desativado fica de fora</numerusform>
+            <numerusform>%Ln mods desativados ficam de fora</numerusform>
         </translation>
     </message>
     <message>
@@ -54587,8 +54564,8 @@ Tem certeza?</numerusform>
     <message numerus="yes">
         <source>%Ln disabled mods are left out.</source>
         <translation>
-            <numerusform>%Ln mod desabilitado fica de fora.</numerusform>
-            <numerusform>%Ln mods desabilitados ficam de fora.</numerusform>
+            <numerusform>%Ln mod desativado fica de fora.</numerusform>
+            <numerusform>%Ln mods desativados ficam de fora.</numerusform>
         </translation>
     </message>
 </context>
@@ -59647,7 +59624,7 @@ inheritsFrom está ausente</translation>
     </message>
     <message>
         <source>Nothing is different here from the test. Add, update or switch off a mod in this instance, then come back.</source>
-        <translation>Nada aqui é diferente do teste. Adicione, atualize ou desabilite um mod nesta instância e depois volte.</translation>
+        <translation>Nada aqui é diferente do teste. Adicione, atualize ou desative um mod nesta instância e depois volte.</translation>
     </message>
     <message>
         <source>Not on Modrinth, so it can&apos;t be added: %1</source>
@@ -59724,7 +59701,7 @@ inheritsFrom está ausente</translation>
     </message>
     <message>
         <source>Is the texture pack enabled?</source>
-        <translation>O pacote de texturas está habilitado?</translation>
+        <translation>O pacote de texturas está ativado?</translation>
     </message>
     <message>
         <source>The name of the texture pack.</source>
@@ -59783,7 +59760,7 @@ inheritsFrom está ausente</translation>
     </message>
     <message>
         <source>Texture pack updates are unavailable when metadata is disabled!</source>
-        <translation>As atualizações de pacotes de texturas não estão disponíveis quando os metadados estão desabilitados!</translation>
+        <translation>As atualizações de pacotes de texturas não estão disponíveis quando os metadados estão desativados!</translation>
     </message>
     <message>
         <source>Confirm Update</source>
@@ -60471,7 +60448,7 @@ Troque para uma das seguintes versões do Java para esta instância:</translatio
     </message>
     <message>
         <source>Go to instance Java settings to change your Java version or disable the Java compatibility check if you know what you&apos;re doing.</source>
-        <translation>Vá às configurações de Java da instância para mudar a versão do Java, ou desabilite a verificação de compatibilidade do Java se você sabe o que está fazendo.</translation>
+        <translation>Vá às configurações de Java da instância para mudar a versão do Java, ou desative a verificação de compatibilidade do Java se você sabe o que está fazendo.</translation>
     </message>
     <message>
         <source>Incompatible Java major version</source>
@@ -61635,6 +61612,35 @@ Tem certeza?</translation>
     </message>
 </context>
 <context>
+    <name>Words</name>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>O jogo não vai abrir assim.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>A página do mod pede %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln problema impede o jogo de abrir</numerusform>
+            <numerusform>%Ln problemas impedem o jogo de abrir</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>O Portal pode corrigir %Ln deles.</numerusform>
+            <numerusform>O Portal pode corrigir %Ln deles.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Corrigir o que o Portal consegue</translation>
+    </message>
+</context>
+<context>
     <name>WorldKeep</name>
     <message>
         <source>It became shorter while it was read.</source>
@@ -62579,11 +62585,11 @@ Quer continuar?</translation>
     </message>
     <message>
         <source>Portal found nothing from it in your world. Without the new version it is switched off.</source>
-        <translation>O Portal não encontrou nada dele no seu mundo. Sem a versão nova, ele é desabilitado.</translation>
+        <translation>O Portal não encontrou nada dele no seu mundo. Sem a versão nova, ele é desativado.</translation>
     </message>
     <message>
         <source>Not all of your world could be read, so whether it has something from this mod can&apos;t be told. Without the new version it is switched off.</source>
-        <translation>Não foi possível ler todo o seu mundo, então não dá para saber se ele tem algo deste mod. Sem a versão nova, ele é desabilitado.</translation>
+        <translation>Não foi possível ler todo o seu mundo, então não dá para saber se ele tem algo deste mod. Sem a versão nova, ele é desativado.</translation>
     </message>
     <message>
         <source>%1 is not in %2</source>
@@ -62977,7 +62983,7 @@ Quer continuar?</translation>
     </message>
     <message>
         <source>Switched off, because there is no new version of it in the test: %1.</source>
-        <translation>Desabilitados, porque não há versão nova deles no teste: %1.</translation>
+        <translation>Desativados, porque não há versão nova deles no teste: %1.</translation>
     </message>
     <message numerus="yes">
         <source>%1 and %Ln more</source>

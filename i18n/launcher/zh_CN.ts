@@ -24755,6 +24755,13 @@ Reason:
     </message>
 </context>
 <context>
+    <name>MMCZip</name>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>正在解压：%1</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24798,10 +24805,6 @@ Reason:
     <message>
         <source>Extracting files...</source>
         <translation>正在解压文件...</translation>
-    </message>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>正在解压：%1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -36025,22 +36028,6 @@ Are you sure?</source>
         <translation>关闭其中一个即可开始游戏。</translation>
     </message>
     <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>这样游戏无法启动。</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>%Ln 个问题会导致游戏无法启动</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>Portal 可以修复其中 %Ln 个。</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>%1 is missing, for %2</source>
         <translation>缺少 %2 所需的 %1</translation>
     </message>
@@ -36088,14 +36075,6 @@ Are you sure?</source>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>Portal 没有找到合适的版本。关闭它即可继续游戏。</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>该 Mod 的页面要求 %1。</translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>修复 Portal 能修复的</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -61197,6 +61176,33 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>语言：%1</translation>
+    </message>
+</context>
+<context>
+    <name>Words</name>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>这样游戏无法启动。</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>Mod 页面注明需要 %1。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>有 %Ln 个问题会导致游戏无法启动</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal 可以修复其中 %Ln 个。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>修复 Portal 能修复的问题</translation>
     </message>
 </context>
 <context>

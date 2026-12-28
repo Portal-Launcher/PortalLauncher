@@ -136,7 +136,7 @@
     </message>
     <message>
         <source>No loader version set for modpack!</source>
-        <translation>Aucune version du chargeur définie pour le pack de mods&#xa0;!</translation>
+        <translation>Aucune version du chargeur définie pour le modpack&#xa0;!</translation>
     </message>
     <message>
         <source>Unknown or unsupported download type: %1</source>
@@ -204,7 +204,7 @@
     </message>
     <message>
         <source>Installing modpack</source>
-        <translation>Installation du pack de mods</translation>
+        <translation>Installation du modpack</translation>
     </message>
     <message>
         <source>Failed to create libraries component</source>
@@ -1298,7 +1298,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     <name>AtlPage</name>
     <message>
         <source>Warning: This is still a work in progress. If you run into issues with the imported modpack, it may be a bug.</source>
-        <translation>Attention&#xa0;: cette fonctionnalité est toujours en développement. Si vous rencontrez des problèmes avec le pack de mods importé, il peut s’agir d’un bug.</translation>
+        <translation>Attention&#xa0;: cette fonctionnalité est toujours en développement. Si vous rencontrez des problèmes avec le modpack importé, il peut s’agir d’un bug.</translation>
     </message>
     <message>
         <source>Search and filter...</source>
@@ -2166,7 +2166,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Browse modpacks</source>
-        <translation>Parcourir les packs de mods</translation>
+        <translation>Parcourir les modpacks</translation>
     </message>
     <message>
         <source>Modrinth and CurseForge</source>
@@ -2602,7 +2602,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Modpack</source>
-        <translation>Pack de mods</translation>
+        <translation>Modpack</translation>
     </message>
     <message>
         <source>No longer listed, in Favorites</source>
@@ -2678,7 +2678,7 @@ Vous pouvez résoudre ce problème en remontant /tmp en tant que «&#xa0;exec&#x
     </message>
     <message>
         <source>Find modpacks called &quot;%1&quot;</source>
-        <translation>Trouver des packs de mods nommés «&#xa0;%1&#xa0;»</translation>
+        <translation>Trouver des modpacks nommés «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Search or run a command</source>
@@ -4408,7 +4408,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance</source>
-        <translation>Les packs de mods s’installent comme instance à part</translation>
+        <translation>Les modpacks s’installent comme instance à part</translation>
     </message>
     <message>
         <source>No %1 version</source>
@@ -4851,7 +4851,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>Packs de mods</translation>
+        <translation>Modpacks</translation>
     </message>
     <message>
         <source>No longer listed</source>
@@ -5249,7 +5249,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Search modpacks</source>
-        <translation>Rechercher des packs de mods</translation>
+        <translation>Rechercher des modpacks</translation>
     </message>
     <message>
         <source>Search resource packs</source>
@@ -6415,7 +6415,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Each modpack installs as its own instance.</source>
-        <translation>Chaque pack de mods s’installe comme instance à part.</translation>
+        <translation>Chaque modpack s’installe comme instance à part.</translation>
     </message>
     <message>
         <source>Sort by</source>
@@ -6824,7 +6824,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Farming modpacks</source>
-        <translation>Packs de mods de ferme</translation>
+        <translation>Modpacks de ferme</translation>
     </message>
     <message>
         <source>Grow crops, cook and keep animals at your own speed.</source>
@@ -6852,7 +6852,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Adventure modpacks</source>
-        <translation>Packs de mods d’aventure</translation>
+        <translation>Modpacks d’aventure</translation>
     </message>
     <message>
         <source>Big worlds with quests, bosses and gear to earn.</source>
@@ -6892,7 +6892,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Create modpacks</source>
-        <translation>Packs de mods Create</translation>
+        <translation>Modpacks Create</translation>
     </message>
     <message>
         <source>Machines, trains and factories built with the Create mod.</source>
@@ -6924,7 +6924,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Horror modpacks</source>
-        <translation>Packs de mods d’horreur</translation>
+        <translation>Modpacks d’horreur</translation>
     </message>
     <message>
         <source>Made to scare you, alone or with friends.</source>
@@ -6992,7 +6992,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Hard survival modpacks</source>
-        <translation>Packs de mods de survie difficile</translation>
+        <translation>Modpacks de survie difficile</translation>
     </message>
     <message>
         <source>For players who find normal survival too easy.</source>
@@ -7028,7 +7028,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Cobblemon modpacks</source>
-        <translation>Packs de mods Cobblemon</translation>
+        <translation>Modpacks Cobblemon</translation>
     </message>
     <message>
         <source>Catch, train and battle Pokémon in Minecraft.</source>
@@ -7064,7 +7064,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks for more FPS</source>
-        <translation>Packs de mods pour plus de FPS</translation>
+        <translation>Modpacks pour plus de FPS</translation>
     </message>
     <message>
         <source>Normal Minecraft that runs faster.</source>
@@ -8108,7 +8108,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The shader made for the Fear Nightfall modpack</source>
-        <translation>Le shader créé pour le pack de mods Fear Nightfall</translation>
+        <translation>Le shader créé pour le modpack Fear Nightfall</translation>
     </message>
     <message>
         <source>A newer shader by the maker of Insanity</source>
@@ -8828,7 +8828,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Tech and magic modpacks</source>
-        <translation>Packs de mods de technologie et de magie</translation>
+        <translation>Modpacks de technologie et de magie</translation>
     </message>
     <message>
         <source>Machines and spells, from light packs to very big ones.</source>
@@ -9882,11 +9882,11 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
     </message>
     <message>
         <source>Modrinth pack</source>
-        <translation>Pack de mods de Modrinth</translation>
+        <translation>Modpack de Modrinth</translation>
     </message>
     <message>
         <source>CurseForge pack</source>
-        <translation>Pack de mods de CurseForge</translation>
+        <translation>Modpack de CurseForge</translation>
     </message>
     <message>
         <source>Error</source>
@@ -10552,7 +10552,7 @@ Are you sure you want to do this?</source>
     <name>FTBImportAPP::ImportFTBPage</name>
     <message>
         <source>Note: Many recent FTB modpacks are also available from CurseForge! Also, if your FTB instances are not in the default location, select it using the button next to search.</source>
-        <translation>Remarque&#xa0;: de nombreux packs de mods FTB récents sont également disponibles sur CurseForge&#xa0;! Aussi, si vos instances FTB ne se trouvent pas à l’emplacement par défaut, sélectionnez-le à l’aide du bouton situé à côté de la zone de recherche.</translation>
+        <translation>Remarque&#xa0;: de nombreux modpacks FTB récents sont également disponibles sur CurseForge&#xa0;! Aussi, si vos instances FTB ne se trouvent pas à l’emplacement par défaut, sélectionnez-le à l’aide du bouton situé à côté de la zone de recherche.</translation>
     </message>
     <message>
         <source>Search and filter...</source>
@@ -10663,7 +10663,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpack</source>
-        <translation>Pack de mods</translation>
+        <translation>Modpack</translation>
     </message>
     <message>
         <source>Not in any instance</source>
@@ -10843,7 +10843,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance: %1</source>
-        <translation>Les packs de mods s’installent comme instance à part&#xa0;: %1</translation>
+        <translation>Les modpacks s’installent comme instance à part&#xa0;: %1</translation>
     </message>
     <message>
         <source>Will be added, with anything they need</source>
@@ -10956,8 +10956,8 @@ Are you sure you want to do this?</source>
     <message numerus="yes">
         <source>%Ln are modpacks</source>
         <translation>
-            <numerusform>%Ln est un pack de mods</numerusform>
-            <numerusform>%Ln sont des packs de mods</numerusform>
+            <numerusform>%Ln est un modpack</numerusform>
+            <numerusform>%Ln sont des modpacks</numerusform>
         </translation>
     </message>
 </context>
@@ -11152,7 +11152,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>A popular modpack</source>
-        <translation>Un pack de mods populaire</translation>
+        <translation>Un modpack populaire</translation>
     </message>
     <message>
         <source>The most downloaded right now. Its mods and settings come with it.</source>
@@ -11164,7 +11164,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Couldn&apos;t load modpacks. You can find them in Discover when you&apos;re online.</source>
-        <translation>Impossible de charger les packs de mods. Vous les trouverez dans Découvrir une fois en ligne.</translation>
+        <translation>Impossible de charger les modpacks. Vous les trouverez dans Découvrir une fois en ligne.</translation>
     </message>
     <message>
         <source>%1, Minecraft %2, %3</source>
@@ -11297,7 +11297,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The specified overrides folder (%1) is missing. Maybe the modpack was already used before?</source>
-        <translation>Le dossier «&#xa0;overrides&#xa0;» spécifié (%1) est manquant. Peut-être que le pack de mods a déjà été utilisé auparavant&#xa0;?</translation>
+        <translation>Le dossier «&#xa0;overrides&#xa0;» spécifié (%1) est manquant. Peut-être que le modpack a déjà été utilisé auparavant&#xa0;?</translation>
     </message>
     <message>
         <source>Unknown mod loader in manifest: %1</source>
@@ -11313,7 +11313,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>No loader version set for modpack!</source>
-        <translation>Aucune version du chargeur définie pour le pack de mods&#xa0;!</translation>
+        <translation>Aucune version du chargeur définie pour le modpack&#xa0;!</translation>
     </message>
     <message>
         <source>Failed to get local metadata index for %1</source>
@@ -11329,7 +11329,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The recommended memory of the modpack exceeds 90% of your system RAM—reducing it from %1 MiB to %2 MiB!</source>
-        <translation>La mémoire recommandée pour le pack de mods dépasse 90&#xa0;% de la RAM du système&#xa0;: elle passe de %1 Mio à %2 Mio.</translation>
+        <translation>La mémoire recommandée pour le modpack dépasse 90&#xa0;% de la RAM du système&#xa0;: elle passe de %1 Mio à %2 Mio.</translation>
     </message>
     <message>
         <source>Unable to resolve mod IDs:
@@ -11351,7 +11351,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The modpack is trying to download a file outside of the instance folder (%1). This is a security risk and isn&apos;t allowed.</source>
-        <translation>Le pack de mods essaye de télécharger un fichier en dehors du dossier de l’instance (%1). Cela constitue un risque de sécurité, et n’est pas autorisé.</translation>
+        <translation>Le modpack essaye de télécharger un fichier en dehors du dossier de l’instance (%1). Cela constitue un risque de sécurité, et n’est pas autorisé.</translation>
     </message>
     <message>
         <source>%1 out of %2 complete</source>
@@ -11384,7 +11384,7 @@ Are you sure you want to do this?</source>
     <name>FlameManagedPackPage</name>
     <message>
         <source>&lt;h1&gt;Hey there!&lt;/h1&gt;&lt;h4&gt;It seems like your Pack ID is null. This is because of a bug in older versions of the launcher.&lt;br/&gt;Unfortunately, we can&apos;t do the proper API requests without this information.&lt;br/&gt;&lt;br/&gt;So, in order for this feature to work, you will need to re-download the modpack from the built-in downloader.&lt;br/&gt;&lt;br/&gt;Don&apos;t worry though, it will ask you to update this instance instead, so you&apos;ll not lose this instance!&lt;/h4&gt;</source>
-        <translation>&lt;h1&gt;Hé là&#xa0;!&lt;/h1&gt;&lt;h4&gt;Il semblerait que votre ID de pack soit nul. Ceci est dû à un bug présent dans les anciennes versions du launcher.&lt;br/&gt;Malheureusement, nous ne pouvons pas faire les bonnes requêtes API sans ces informations.&lt;br/&gt;&lt;br/&gt;Pour que cette fonctionnalité soit opérationnelle, vous devrez télécharger à nouveau le pack de mods depuis le téléchargeur intégré.&lt;br/&gt;&lt;br/&gt;Mais ne vous inquiétez pas, il vous demandera plutôt de mettre à jour cette instance, vous ne la perdrez donc pas&#xa0;!&lt;/h4&gt;</translation>
+        <translation>&lt;h1&gt;Hé là&#xa0;!&lt;/h1&gt;&lt;h4&gt;Il semblerait que votre ID de pack soit nul. Ceci est dû à un bug présent dans les anciennes versions du launcher.&lt;br/&gt;Malheureusement, nous ne pouvons pas faire les bonnes requêtes API sans ces informations.&lt;br/&gt;&lt;br/&gt;Pour que cette fonctionnalité soit opérationnelle, vous devrez télécharger à nouveau le modpack depuis le téléchargeur intégré.&lt;br/&gt;&lt;br/&gt;Mais ne vous inquiétez pas, il vous demandera plutôt de mettre à jour cette instance, vous ne la perdrez donc pas&#xa0;!&lt;/h4&gt;</translation>
     </message>
     <message>
         <source>%1 (Current)</source>
@@ -11396,7 +11396,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>CurseForge pack</source>
-        <translation>Pack de mods de CurseForge</translation>
+        <translation>Modpack de CurseForge</translation>
     </message>
 </context>
 <context>
@@ -11442,7 +11442,7 @@ Are you sure you want to do this?</source>
     <name>FlamePage</name>
     <message>
         <source>Note: CurseForge allows creators to block access to third-party launchers like this one. As such, you may need to manually download some mods to be able to install a modpack.</source>
-        <translation>Remarque&#xa0;: CurseForge permet aux créateurs de bloquer l’accès aux launchers tiers comme celui-ci. Vous devrez donc peut-être télécharger certains mods à la main pour installer un pack de mods.</translation>
+        <translation>Remarque&#xa0;: CurseForge permet aux créateurs de bloquer l’accès aux launchers tiers comme celui-ci. Vous devrez donc peut-être télécharger certains mods à la main pour installer un modpack.</translation>
     </message>
     <message>
         <source>Filter options</source>
@@ -13361,7 +13361,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Modpack invites</source>
-        <translation>Invitations à des packs de mods</translation>
+        <translation>Invitations à des modpacks</translation>
     </message>
     <message>
         <source>%1 (double-click to join)</source>
@@ -13551,7 +13551,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Note: Many recent FTB modpacks are also available from CurseForge!</source>
-        <translation>Remarque&#xa0;: de nombreux packs de mods FTB récents sont également disponibles sur CurseForge&#xa0;!</translation>
+        <translation>Remarque&#xa0;: de nombreux modpacks FTB récents sont également disponibles sur CurseForge&#xa0;!</translation>
     </message>
 </context>
 <context>
@@ -13671,7 +13671,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>%1 chunks</source>
-        <translation>%1 tronçons</translation>
+        <translation>%1 chunks</translation>
     </message>
     <message>
         <source>%1 fps</source>
@@ -13793,7 +13793,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Modpack</source>
-        <translation>Pack de mods</translation>
+        <translation>Modpack</translation>
     </message>
     <message>
         <source>Testing</source>
@@ -14343,11 +14343,11 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Sees %1 chunks far</source>
-        <translation>Distance d’affichage&#xa0;: %1 tronçons</translation>
+        <translation>Distance d’affichage&#xa0;: %1 chunks</translation>
     </message>
     <message>
         <source>%1 chunks are alive</source>
-        <translation>Distance de simulation&#xa0;: %1 tronçons</translation>
+        <translation>Distance de simulation&#xa0;: %1 chunks</translation>
     </message>
     <message>
         <source>A shader is on</source>
@@ -14583,7 +14583,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>They see %1 chunks far, and where it runs well it is %2.</source>
-        <translation>Sa distance d’affichage est de %1 tronçons, contre %2 là où ça tourne bien.</translation>
+        <translation>Sa distance d’affichage est de %1 chunks, contre %2 là où ça tourne bien.</translation>
     </message>
     <message>
         <source>%1 is not in the pack.</source>
@@ -14627,11 +14627,11 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>%1 chunks, and you see %2.</source>
-        <translation>%1 tronçons, contre %2 chez vous.</translation>
+        <translation>%1 chunks, contre %2 chez vous.</translation>
     </message>
     <message>
         <source>%1 chunks.</source>
-        <translation>%1 tronçons.</translation>
+        <translation>%1 chunks.</translation>
     </message>
     <message>
         <source>The game has less memory than yours</source>
@@ -15552,7 +15552,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <name>HomeWelcome</name>
     <message>
         <source>Browse modpacks</source>
-        <translation>Parcourir les packs de mods</translation>
+        <translation>Parcourir les modpacks</translation>
     </message>
     <message>
         <source>Ready-made packs from Modrinth and CurseForge</source>
@@ -15640,7 +15640,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>Packs de mods</translation>
+        <translation>Modpacks</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -15742,7 +15742,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>- CurseForge modpacks (ZIP / curseforge:// URL)</source>
-        <translation>- Packs de mods de CurseForge (ZIP / URL curseforge://)</translation>
+        <translation>- Modpacks de CurseForge (ZIP / URL curseforge://)</translation>
     </message>
     <message>
         <source>- CurseForge shared profiles (paste the share code)</source>
@@ -15750,7 +15750,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>- Modrinth modpacks (ZIP and mrpack)</source>
-        <translation>- Packs de mods de Modrinth (ZIP et mrpack)</translation>
+        <translation>- Modpacks de Modrinth (ZIP et mrpack)</translation>
     </message>
     <message>
         <source>- Modrinth shared pack invites (modrinth.com/share links)</source>
@@ -15762,7 +15762,7 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>- Technic modpacks (ZIP)</source>
-        <translation>- Packs de mods Technic (ZIP)</translation>
+        <translation>- Modpacks Technic (ZIP)</translation>
     </message>
     <message>
         <source>Local file, direct download link, or CurseForge share code:</source>
@@ -15774,19 +15774,19 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     </message>
     <message>
         <source>The modpack %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>Le pack de mods %1 est bloqué pour les tiers&#xa0;! Téléchargez-le vous-même.</translation>
+        <translation>Le modpack %1 est bloqué pour les tiers&#xa0;! Téléchargez-le vous-même.</translation>
     </message>
     <message>
         <source>This url isn&apos;t a valid modpack !</source>
-        <translation>Cette URL n’est pas un pack de mods valide&#xa0;!</translation>
+        <translation>Cette URL n’est pas un modpack valide&#xa0;!</translation>
     </message>
     <message>
         <source>CurseForge modpack</source>
-        <translation>Pack de mods CurseForge</translation>
+        <translation>Modpack CurseForge</translation>
     </message>
     <message>
         <source>%1&apos;s modpack</source>
-        <translation>Pack de mods de %1</translation>
+        <translation>Modpack de %1</translation>
     </message>
     <message>
         <source>Supported files</source>
@@ -15795,11 +15795,11 @@ Les instances partagées ne sont pas vérifiées par Modrinth - n’acceptez que
     <message>
         <source>Modrinth pack</source>
         <extracomment>Option for filtering for *.mrpack files when importing</extracomment>
-        <translation>Pack de mods de Modrinth</translation>
+        <translation>Modpack de Modrinth</translation>
     </message>
     <message>
         <source>Choose modpack</source>
-        <translation>Choisir le pack de mods</translation>
+        <translation>Choisir le modpack</translation>
     </message>
     <message>
         <source>Import</source>
@@ -16508,7 +16508,7 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
     <message>
         <source>The modpack sets this version. If you update it here, the pack&apos;s next update changes it back.</source>
-        <translation>Le pack de mods fixe cette version. Si vous la mettez à jour ici, la prochaine mise à jour du pack la rétablira.</translation>
+        <translation>Le modpack fixe cette version. Si vous la mettez à jour ici, la prochaine mise à jour du pack la rétablira.</translation>
     </message>
     <message>
         <source>Also installs %1, which it now needs.</source>
@@ -17849,7 +17849,7 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
     <message>
         <source>Modpack versions and updates</source>
-        <translation>Versions et mises à jour du pack de mods</translation>
+        <translation>Versions et mises à jour du modpack</translation>
     </message>
     <message>
         <source>Shared</source>
@@ -18212,12 +18212,12 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     <message>
         <source>Downloading modpack:
 %1</source>
-        <translation>Téléchargement du pack de mods&#xa0;:
+        <translation>Téléchargement du modpack&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>Téléchargement du pack de mods</translation>
+        <translation>Téléchargement du modpack</translation>
     </message>
     <message>
         <source>Attempting to determine instance type</source>
@@ -18225,15 +18225,15 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
     <message>
         <source>Unable to open supplied modpack zip file.</source>
-        <translation>Impossible d’ouvrir le fichier zip du pack de mods fourni.</translation>
+        <translation>Impossible d’ouvrir le fichier zip du modpack fourni.</translation>
     </message>
     <message>
         <source>Archive does not contain a recognized modpack type.</source>
-        <translation>L’archive ne contient pas un type de pack de mods reconnu.</translation>
+        <translation>L’archive ne contient pas un type de modpack reconnu.</translation>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>Extraction du pack de mods</translation>
+        <translation>Extraction du modpack</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
@@ -18821,7 +18821,7 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
     </message>
     <message>
         <source>Modpack versions and updates</source>
-        <translation>Versions et mises à jour du pack de mods</translation>
+        <translation>Versions et mises à jour du modpack</translation>
     </message>
     <message>
         <source>Select</source>
@@ -19185,11 +19185,11 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
     </message>
     <message>
         <source>Modpack from %1</source>
-        <translation>Pack de mods de %1</translation>
+        <translation>Modpack de %1</translation>
     </message>
     <message>
         <source>Modpack</source>
-        <translation>Pack de mods</translation>
+        <translation>Modpack</translation>
     </message>
     <message>
         <source>Open the pack on %1</source>
@@ -23633,7 +23633,7 @@ Vous devrez peut-être réparer vos mods, car le jeu continue d’écrire dans s
     </message>
     <message>
         <source>Mods and Modpacks</source>
-        <translation>Mods et packs de mods</translation>
+        <translation>Mods et modpacks</translation>
     </message>
     <message>
         <source>When enabled, in addition to the downloads folder, its sub folders will also be searched when looking for resources (e.g. when looking for blocked mods on CurseForge).</source>
@@ -23681,19 +23681,19 @@ Vous devrez peut-être réparer vos mods, car le jeu continue d’écrire dans s
     </message>
     <message>
         <source>When creating a new modpack instance, suggest updating an existing instance instead.</source>
-        <translation>Lors de la création d’une nouvelle instance de pack de mods, proposer plutôt de mettre à jour une instance existante.</translation>
+        <translation>Lors de la création d’une nouvelle instance de modpack, proposer plutôt de mettre à jour une instance existante.</translation>
     </message>
     <message>
         <source>Suggest to update an existing instance during modpack installation</source>
-        <translation>Suggérer de mettre à jour une instance existante lors de l’installation du pack de mods</translation>
+        <translation>Suggérer de mettre à jour une instance existante lors de l’installation du modpack</translation>
     </message>
     <message>
         <source>Check installed Modrinth and CurseForge modpacks for new versions after starting the launcher, and mark instances that have an update.</source>
-        <translation>Rechercher de nouvelles versions des packs de mods Modrinth et CurseForge installés au démarrage du launcher, et signaler les instances qui ont une mise à jour.</translation>
+        <translation>Rechercher de nouvelles versions des modpacks Modrinth et CurseForge installés au démarrage du launcher, et signaler les instances qui ont une mise à jour.</translation>
     </message>
     <message>
         <source>Check for modpack updates on launch</source>
-        <translation>Rechercher les mises à jour des packs de mods au lancement</translation>
+        <translation>Rechercher les mises à jour des modpacks au lancement</translation>
     </message>
     <message>
         <source>Select the preferred release channel when checking for mod updates.</source>
@@ -23984,15 +23984,15 @@ Réessayez.</translation>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>Extraction du pack de mods</translation>
+        <translation>Extraction du modpack</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>Échec de l’extraction du pack de mods&#xa0;: %1</translation>
+        <translation>Échec de l’extraction du modpack&#xa0;: %1</translation>
     </message>
     <message>
         <source>Installing modpack</source>
-        <translation>Installation du pack de mods</translation>
+        <translation>Installation du modpack</translation>
     </message>
     <message>
         <source>Failed to move unpacked Minecraft!</source>
@@ -24372,7 +24372,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Browse modpacks</source>
-        <translation>Parcourir les packs de mods</translation>
+        <translation>Parcourir les modpacks</translation>
     </message>
     <message>
         <source>Import a file or link</source>
@@ -24924,6 +24924,13 @@ Raison&#xa0;:
     </message>
 </context>
 <context>
+    <name>MMCZip</name>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>Décompression : %1</translation>
+    </message>
+</context>
+<context>
     <name>MMCZip::ExportToZipTask</name>
     <message>
         <source>Adding files...</source>
@@ -24967,10 +24974,6 @@ Raison&#xa0;:
     <message>
         <source>Extracting files...</source>
         <translation>Extraction des fichiers...</translation>
-    </message>
-    <message>
-        <source>Unpacking: %1</source>
-        <translation>Décompression&#xa0;: %1</translation>
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
@@ -25273,7 +25276,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Join a modpack a friend shared with you via a modrinth.com/share link.</source>
-        <translation>Rejoindre un pack de mods qu’un ami vous a partagé via un lien modrinth.com/share.</translation>
+        <translation>Rejoindre un modpack qu’un ami vous a partagé via un lien modrinth.com/share.</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -25289,7 +25292,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>A newer version of this modpack is available. Open the pack page to update.</source>
-        <translation>Une nouvelle version de ce pack de mods est disponible. Ouvrez la page du pack pour le mettre à jour.</translation>
+        <translation>Une nouvelle version de ce modpack est disponible. Ouvrez la page du pack pour le mettre à jour.</translation>
     </message>
     <message>
         <source>S&amp;haring...</source>
@@ -25733,7 +25736,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>You received a modpack invite - open Friends to join it.</source>
-        <translation>Vous avez reçu une invitation à un pack de mods - ouvrez Amis pour le rejoindre.</translation>
+        <translation>Vous avez reçu une invitation à un modpack - ouvrez Amis pour le rejoindre.</translation>
     </message>
     <message>
         <source>&amp;Create instance</source>
@@ -25793,11 +25796,11 @@ Raison&#xa0;:
 %1 currently only supports modpack links such as modrinth://modpack/fabulously-optimized.</source>
         <translation>Lien Modrinth non pris en charge.
 
-%1 ne prend actuellement en charge que les liens de packs de mods comme modrinth://modpack/fabulously-optimized.</translation>
+%1 ne prend actuellement en charge que les liens de modpacks comme modrinth://modpack/fabulously-optimized.</translation>
     </message>
     <message>
         <source>The modpack, mod, or resource %1 is blocked for third-parties! Please download it manually.</source>
-        <translation>Ce pack de mods, mod ou ressource %1 est bloqué pour les tiers&#xa0;! Téléchargez-le vous-même.</translation>
+        <translation>Ce modpack, mod ou ressource %1 est bloqué pour les tiers&#xa0;! Téléchargez-le vous-même.</translation>
     </message>
     <message>
         <source>Invalid import link: missing &apos;url&apos; parameter.</source>
@@ -25809,7 +25812,7 @@ Raison&#xa0;:
     </message>
     <message>
         <source>Install modpack</source>
-        <translation>Installer le pack de mods</translation>
+        <translation>Installer le modpack</translation>
     </message>
     <message>
         <source>Do you want to download and import a modpack from:
@@ -25817,7 +25820,7 @@ Raison&#xa0;:
 
 URL:
 %2</source>
-        <translation>Souhaitez-vous télécharger et importer un pack de mods depuis&#xa0;:
+        <translation>Souhaitez-vous télécharger et importer un modpack depuis&#xa0;:
 %1
 
 URL&#xa0;:
@@ -25825,7 +25828,7 @@ URL&#xa0;:
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>Téléchargement du pack de mods</translation>
+        <translation>Téléchargement du modpack</translation>
     </message>
     <message>
         <source>No instance!</source>
@@ -26010,7 +26013,7 @@ Si vous choisissez Non, vos amis gardent la dernière version publiée, mais plu
     </message>
     <message>
         <source>Snapshots are currently not supported by CurseForge modpacks.</source>
-        <translation>Les snapshots ne sont actuellement pas pris en charge par les packs de mods de CurseForge.</translation>
+        <translation>Les snapshots ne sont actuellement pas pris en charge par les modpacks de CurseForge.</translation>
     </message>
     <message>
         <source>Your instance folder contains &apos;!&apos; and this is known to cause Java problems!</source>
@@ -26097,7 +26100,7 @@ Si vous choisissez Non, vos amis gardent la dernière version publiée, mais plu
     </message>
     <message>
         <source>Stop tracking this instance as a managed modpack. The instance and its files stay; platform updates stop.</source>
-        <translation>Ne plus suivre cette instance comme pack de mods géré. L’instance et ses fichiers restent&#xa0;; les mises à jour de la plateforme s’arrêtent.</translation>
+        <translation>Ne plus suivre cette instance comme modpack géré. L’instance et ses fichiers restent&#xa0;; les mises à jour de la plateforme s’arrêtent.</translation>
     </message>
     <message>
         <source>URL:</source>
@@ -26113,7 +26116,7 @@ This can be updated either using a file in %1 format or an URL.
 Do not use a different format than the one mentioned as it may break the instance.
 Make sure you also trust the URL.
 </source>
-        <translation>Il s’agit d’un pack de mods local.
+        <translation>Il s’agit d’un modpack local.
 Vous pouvez le mettre à jour soit à l’aide d’un fichier au format %1, soit via une URL.
 N’utilisez pas un format différent de celui indiqué, car cela pourrait endommager l’instance.
 Assurez-vous également que l’URL est fiable.
@@ -26145,7 +26148,7 @@ Assurez-vous également que l’URL est fiable.
 The instance and all of its files stay exactly as they are, but the launcher will no longer offer pack updates for it, and the link cannot be restored from inside the launcher.
 
 Unlink it?</source>
-        <translation>«&#xa0;%1&#xa0;» ne sera plus suivi comme pack de mods %2.
+        <translation>«&#xa0;%1&#xa0;» ne sera plus suivi comme modpack %2.
 
 L’instance et tous ses fichiers restent exactement tels quels, mais le launcher ne proposera plus de mises à jour du pack pour elle, et le lien ne pourra pas être rétabli depuis le launcher.
 
@@ -26165,7 +26168,7 @@ La dissocier&#xa0;?</translation>
     </message>
     <message>
         <source>Failed to request changelog data for this modpack.</source>
-        <translation>Impossible de récupérer le journal des modifications de ce pack de mods.</translation>
+        <translation>Impossible de récupérer le journal des modifications de ce modpack.</translation>
     </message>
     <message>
         <source>Cannot update!</source>
@@ -26193,7 +26196,7 @@ La dissocier&#xa0;?</translation>
     </message>
     <message>
         <source>Enter the download URL of the modpack file:</source>
-        <translation>Saisissez l’URL de téléchargement du fichier du pack de mods&#xa0;:</translation>
+        <translation>Saisissez l’URL de téléchargement du fichier du modpack&#xa0;:</translation>
     </message>
     <message>
         <source>Invalid URL</source>
@@ -26209,7 +26212,7 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>Vous allez mettre à jour le pack de mods vers une nouvelle version.
+        <translation>Vous allez mettre à jour le modpack vers une nouvelle version.
 Les fichiers de l’instance pourraient subir des changements irréversibles.
 Il est fortement recommandé de faire une sauvegarde de l’instance.
 
@@ -26221,7 +26224,7 @@ Irreversible changes may be made to the instance&apos;s files.
 As such, it is strongly recommended to create a backup copy of the instance.
 
 Are you sure?</source>
-        <translation>Vous allez mettre à jour le pack de mods vers la version «&#xa0;%1&#xa0;».
+        <translation>Vous allez mettre à jour le modpack vers la version «&#xa0;%1&#xa0;».
 Les fichiers de l’instance pourraient subir des changements irréversibles.
 Il est donc fortement recommandé de faire une sauvegarde de l’instance.
 
@@ -26236,7 +26239,7 @@ Voulez-vous continuer&#xa0;?</translation>
     <name>ManagedPackUpdateTask</name>
     <message>
         <source>This instance is not a managed modpack.</source>
-        <translation>Cette instance n’est pas un pack de mods géré.</translation>
+        <translation>Cette instance n’est pas un modpack géré.</translation>
     </message>
     <message>
         <source>Only Modrinth and CurseForge packs can update automatically.</source>
@@ -27483,7 +27486,7 @@ Voulez-vous vraiment changer la version&#xa0;?</translation>
     </message>
     <message>
         <source>A network error occurred. Could not load modpacks.</source>
-        <translation>Une erreur de réseau s’est produite. Impossible de charger les packs de mods.</translation>
+        <translation>Une erreur de réseau s’est produite. Impossible de charger les modpacks.</translation>
     </message>
     <message>
         <source>API version too old!
@@ -27691,7 +27694,7 @@ Mettez à jour %1&#xa0;!</translation>
     </message>
     <message>
         <source>Paste the invite link a friend sent you (it looks like &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;The modpack appears as a normal instance and updates itself whenever they push changes.</source>
-        <translation>Collez le lien d’invitation qu’un ami vous a envoyé (il ressemble à &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;Le pack de mods apparaît comme une instance normale et se met à jour tout seul à chaque fois qu’il publie des changements.</translation>
+        <translation>Collez le lien d’invitation qu’un ami vous a envoyé (il ressemble à &lt;i&gt;modrinth.com/share/…&lt;/i&gt;).&lt;br&gt;Le modpack apparaît comme une instance normale et se met à jour tout seul à chaque fois qu’il publie des changements.</translation>
     </message>
     <message>
         <source>https://modrinth.com/share/…</source>
@@ -27774,7 +27777,7 @@ Mettez à jour %1&#xa0;!</translation>
     </message>
     <message>
         <source>Modrinth pack</source>
-        <translation>Pack de mods de Modrinth</translation>
+        <translation>Modpack de Modrinth</translation>
     </message>
 </context>
 <context>
@@ -32361,7 +32364,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <name>Portal::Discover</name>
     <message>
         <source>Modpacks</source>
-        <translation>Packs de mods</translation>
+        <translation>Modpacks</translation>
     </message>
     <message>
         <source>Mods</source>
@@ -33521,11 +33524,11 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Set render distance to %1 chunks</source>
-        <translation>Régler la distance d’affichage sur %1 tronçons</translation>
+        <translation>Régler la distance d’affichage sur %1 chunks</translation>
     </message>
     <message>
         <source>Set simulation distance to %1 chunks</source>
-        <translation>Régler la distance de simulation sur %1 tronçons</translation>
+        <translation>Régler la distance de simulation sur %1 chunks</translation>
     </message>
     <message>
         <source>Portal could not read this instance&apos;s Minecraft version and loader.</source>
@@ -35518,11 +35521,11 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Modrinth pack</source>
-        <translation>Pack de mods de Modrinth</translation>
+        <translation>Modpack de Modrinth</translation>
     </message>
     <message>
         <source>CurseForge pack</source>
-        <translation>Pack de mods de CurseForge</translation>
+        <translation>Modpack de CurseForge</translation>
     </message>
     <message>
         <source>CurseForge does not take packs for snapshots.</source>
@@ -36276,24 +36279,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Désactivez l’un des deux pour jouer.</translation>
     </message>
     <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>Le jeu ne démarrera pas ainsi.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>%Ln problème empêchera le jeu de démarrer</numerusform>
-            <numerusform>%Ln problèmes empêcheront le jeu de démarrer</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>Portal peut en corriger %Ln.</numerusform>
-            <numerusform>Portal peut en corriger %Ln.</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>%1 is missing, for %2</source>
         <translation>Il manque %1, nécessaire à %2</translation>
     </message>
@@ -36341,14 +36326,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>Portal n’a trouvé aucune version compatible. Désactivez-le pour jouer sans lui.</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>La page du mod demande %1.</translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>Corriger ce qui peut l’être</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -36698,7 +36675,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <name>Portal::SettingsDiscord</name>
     <message>
         <source>My modpack</source>
-        <translation>Mon pack de mods</translation>
+        <translation>Mon modpack</translation>
     </message>
 </context>
 <context>
@@ -38805,7 +38782,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>The modpack %1</source>
-        <translation>Le pack de mods %1</translation>
+        <translation>Le modpack %1</translation>
     </message>
     <message>
         <source>Open %1 in Discover</source>
@@ -38813,7 +38790,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Modrinth modpack</source>
-        <translation>Pack de mods Modrinth</translation>
+        <translation>Modpack Modrinth</translation>
     </message>
     <message>
         <source>%1 on Modrinth</source>
@@ -39066,8 +39043,8 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message numerus="yes">
         <source>%Ln chunks cannot be read</source>
         <translation>
-            <numerusform>%Ln tronçon est illisible</numerusform>
-            <numerusform>%Ln tronçons sont illisibles</numerusform>
+            <numerusform>%Ln chunk est illisible</numerusform>
+            <numerusform>%Ln chunks sont illisibles</numerusform>
         </translation>
     </message>
     <message>
@@ -39096,7 +39073,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Minecraft leaves empty space when a chunk moves. Removing it doesn&apos;t change any blocks. Every chunk is checked before the old file is deleted.</source>
-        <translation>Minecraft laisse de l’espace vide quand un tronçon change de place. Le retirer ne change aucun bloc. Chaque tronçon est vérifié avant la suppression de l’ancien fichier.</translation>
+        <translation>Minecraft laisse de l’espace vide quand un chunk change de place. Le retirer ne change aucun bloc. Chaque chunk est vérifié avant la suppression de l’ancien fichier.</translation>
     </message>
     <message>
         <source>Close the game first</source>
@@ -40026,7 +40003,7 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>See the modpack</source>
-        <translation>Voir le pack de mods</translation>
+        <translation>Voir le modpack</translation>
     </message>
     <message>
         <source>Get Portal Launcher</source>
@@ -42910,13 +42887,13 @@ Nouveau nom&#x202f;: %2</translation>
     </message>
     <message>
         <source>Similar modpack was found!</source>
-        <translation>Un pack de mods similaire a été trouvé&#xa0;!</translation>
+        <translation>Un modpack similaire a été trouvé&#xa0;!</translation>
     </message>
     <message>
         <source>One or more of your instances are from this same modpack%1. Do you want to create a separate instance, or update the existing one?
 
 NOTE: Make sure you made a backup of your important instance data before updating, as worlds can be corrupted and some configuration may be lost (due to pack overrides).</source>
-        <translation>Au moins une de vos instances vient du même pack de mods%1. Voulez-vous créer une instance séparée, ou mettre à jour l’existante&#xa0;?
+        <translation>Au moins une de vos instances vient du même modpack%1. Voulez-vous créer une instance séparée, ou mettre à jour l’existante&#xa0;?
 
 REMARQUE&#xa0;: assurez-vous d’avoir fait une sauvegarde de vos données importantes de l’instance avant de mettre à jour, étant donné que les mondes peuvent se corrompre et certaines configurations peuvent se perdre (en raison des remplacements du pack).</translation>
     </message>
@@ -42935,7 +42912,7 @@ REMARQUE&#xa0;: assurez-vous d’avoir fait une sauvegarde de vos données impor
     <message>
         <source>An earlier version of this mod pack installed save files.
 Would you like to remove those existing saves as part of this update?</source>
-        <translation>Une version antérieure de ce pack de mods a installé des fichiers de sauvegarde.
+        <translation>Une version antérieure de ce modpack a installé des fichiers de sauvegarde.
 Voulez-vous supprimer ces sauvegardes existantes durant cette mise à jour&#xa0;?</translation>
     </message>
     <message>
@@ -43262,7 +43239,7 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
     </message>
     <message>
         <source>Java hit its memory limit and the game could not continue. Big modpacks and high render distances need more memory than the default.</source>
-        <translation>Java a atteint sa limite de mémoire et le jeu n’a pas pu continuer. Les gros packs de mods et les grandes distances d’affichage demandent plus de mémoire que la valeur par défaut.</translation>
+        <translation>Java a atteint sa limite de mémoire et le jeu n’a pas pu continuer. Les gros modpacks et les grandes distances d’affichage demandent plus de mémoire que la valeur par défaut.</translation>
     </message>
     <message>
         <source>Raise the maximum memory in Settings &gt; Java &gt; Memory (or this instance&apos;s Settings &gt; Java). 6-8 GB is a good range for large packs; avoid giving Java more than half your RAM.</source>
@@ -48939,11 +48916,11 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>The most memory Minecraft may use. Big modpacks need more. Giving it far more than it needs does not make it faster.</source>
-        <translation>La mémoire maximale que Minecraft peut utiliser. Les gros packs de mods en demandent plus. Lui en donner bien plus que nécessaire ne le rend pas plus rapide.</translation>
+        <translation>La mémoire maximale que Minecraft peut utiliser. Les gros modpacks en demandent plus. Lui en donner bien plus que nécessaire ne le rend pas plus rapide.</translation>
     </message>
     <message>
         <source>Most modpacks will not start with less than %1.</source>
-        <translation>La plupart des packs de mods ne démarrent pas avec moins de %1.</translation>
+        <translation>La plupart des modpacks ne démarrent pas avec moins de %1.</translation>
     </message>
     <message>
         <source>This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.</source>
@@ -48963,7 +48940,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>A good fit for most modpacks. This PC has %1.</source>
-        <translation>Convient à la plupart des packs de mods. Ce PC a %1.</translation>
+        <translation>Convient à la plupart des modpacks. Ce PC a %1.</translation>
     </message>
     <message>
         <source>Starting memory</source>
@@ -49231,7 +49208,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Lets a game start on a Java that its Minecraft version says it does not support. It usually crashes; some old modpacks need it.</source>
-        <translation>Permet à une partie de démarrer sur un Java que sa version de Minecraft dit ne pas prendre en charge. Cela plante en général&#xa0;; certains vieux packs de mods en ont besoin.</translation>
+        <translation>Permet à une partie de démarrer sur un Java que sa version de Minecraft dit ne pas prendre en charge. Cela plante en général&#xa0;; certains vieux modpacks en ont besoin.</translation>
     </message>
     <message>
         <source>Game log</source>
@@ -49462,19 +49439,19 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>How Portal installs and updates mods and modpacks, and what it does with a mod you have to fetch yourself.</source>
-        <translation>Comment Portal installe et met à jour les mods et packs de mods, et ce qu’il fait d’un mod que vous devez récupérer vous-même.</translation>
+        <translation>Comment Portal installe et met à jour les mods et modpacks, et ce qu’il fait d’un mod que vous devez récupérer vous-même.</translation>
     </message>
     <message>
         <source>Modpacks</source>
-        <translation>Packs de mods</translation>
+        <translation>Modpacks</translation>
     </message>
     <message>
         <source>Look for modpack updates</source>
-        <translation>Rechercher les mises à jour des packs de mods</translation>
+        <translation>Rechercher les mises à jour des modpacks</translation>
     </message>
     <message>
         <source>Check Modrinth and CurseForge for newer modpack versions. Open an instance and choose Pack versions to see available versions and updates.</source>
-        <translation>Rechercher sur Modrinth et CurseForge des versions plus récentes des packs de mods. Ouvrez une instance et choisissez «&#xa0;Versions du pack&#xa0;» pour voir les versions et mises à jour disponibles.</translation>
+        <translation>Rechercher sur Modrinth et CurseForge des versions plus récentes des modpacks. Ouvrez une instance et choisissez «&#xa0;Versions du pack&#xa0;» pour voir les versions et mises à jour disponibles.</translation>
     </message>
     <message>
         <source>Offer to update a pack I already have</source>
@@ -49482,7 +49459,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>When you install a modpack that is already in your library, Portal offers to update that instance instead of making a second one.</source>
-        <translation>Quand vous installez un pack de mods déjà présent dans votre bibliothèque, Portal propose de mettre à jour cette instance au lieu d’en créer une seconde.</translation>
+        <translation>Quand vous installez un modpack déjà présent dans votre bibliothèque, Portal propose de mettre à jour cette instance au lieu d’en créer une seconde.</translation>
     </message>
     <message>
         <source>Download game files when an instance is made</source>
@@ -50013,7 +49990,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Sent along when Portal asks the Technic platform for a modpack.</source>
-        <translation>Envoyé quand Portal demande un pack de mods à la plateforme Technic.</translation>
+        <translation>Envoyé quand Portal demande un modpack à la plateforme Technic.</translation>
     </message>
 </context>
 <context>
@@ -50871,7 +50848,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>move my modpack to another computer; same instance on laptop; copy pack to new pc</source>
-        <translation>déplacer mon pack de mods sur un autre ordinateur; même instance sur le portable; copier un pack sur un nouveau pc</translation>
+        <translation>déplacer mon modpack sur un autre ordinateur; même instance sur le portable; copier un pack sur un nouveau pc</translation>
     </message>
     <message>
         <source>Save an instance to your account and fetch it on another PC. Portal saves the list of what to download, not the files, so worlds and configs stay on this PC.</source>
@@ -51451,7 +51428,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Picture of the modpack</source>
-        <translation>Image du pack de mods</translation>
+        <translation>Image du modpack</translation>
     </message>
     <message>
         <source>The square logo it has on Modrinth or CurseForge. Other instances show Portal&apos;s logo.</source>
@@ -51479,7 +51456,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Button to the modpack&apos;s page</source>
-        <translation>Bouton vers la page du pack de mods</translation>
+        <translation>Bouton vers la page du modpack</translation>
     </message>
     <message>
         <source>Friends can open the pack on Modrinth or CurseForge. Only for instances made from a pack there.</source>
@@ -51603,7 +51580,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>The picture and the button still show which modpack it is.</source>
-        <translation>L’image et le bouton montrent toujours de quel pack de mods il s’agit.</translation>
+        <translation>L’image et le bouton montrent toujours de quel modpack il s’agit.</translation>
     </message>
     <message>
         <source>Not shown if the instance&apos;s name already includes it.</source>
@@ -52249,7 +52226,7 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     </message>
     <message>
         <source>Downloaded modpack files, pictures and pages from browsing, and maps of your worlds. They&apos;re downloaded or drawn again when needed. A big world&apos;s map takes a few minutes.</source>
-        <translation>Fichiers de packs de mods téléchargés, images et pages vues en naviguant, et cartes de vos mondes. Ils sont téléchargés ou dessinés à nouveau si nécessaire. La carte d’un grand monde prend quelques minutes.</translation>
+        <translation>Fichiers de modpacks téléchargés, images et pages vues en naviguant, et cartes de vos mondes. Ils sont téléchargés ou dessinés à nouveau si nécessaire. La carte d’un grand monde prend quelques minutes.</translation>
     </message>
     <message>
         <source>Version lists</source>
@@ -58133,7 +58110,7 @@ Are you sure?</source>
     <name>StoreCard</name>
     <message>
         <source>Modpack</source>
-        <translation>Pack de mods</translation>
+        <translation>Modpack</translation>
     </message>
     <message>
         <source>Mod</source>
@@ -58168,8 +58145,8 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln modpacks</source>
         <translation>
-            <numerusform>%Ln pack de mods</numerusform>
-            <numerusform>%Ln packs de mods</numerusform>
+            <numerusform>%Ln modpack</numerusform>
+            <numerusform>%Ln modpacks</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -58391,7 +58368,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modpacks install as their own instance</source>
-        <translation>Les packs de mods s’installent comme instance à part</translation>
+        <translation>Les modpacks s’installent comme instance à part</translation>
     </message>
     <message>
         <source>Make an instance</source>
@@ -59516,20 +59493,20 @@ Are you sure?</source>
     <message>
         <source>Downloading modpack:
 %1</source>
-        <translation>Téléchargement du pack de mods&#xa0;:
+        <translation>Téléchargement du modpack&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>Modpack download</source>
-        <translation>Téléchargement du pack de mods</translation>
+        <translation>Téléchargement du modpack</translation>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>Extraction du pack de mods</translation>
+        <translation>Extraction du modpack</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>Échec de l’extraction du pack de mods&#xa0;: %1</translation>
+        <translation>Échec de l’extraction du modpack&#xa0;: %1</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
@@ -59544,11 +59521,11 @@ Are you sure?</source>
     <name>Technic::SolderPackInstallTask</name>
     <message>
         <source>Resolving modpack files</source>
-        <translation>Résolution des fichiers du pack de mods</translation>
+        <translation>Résolution des fichiers du modpack</translation>
     </message>
     <message>
         <source>Downloading modpack</source>
-        <translation>Téléchargement du pack de mods</translation>
+        <translation>Téléchargement du modpack</translation>
     </message>
     <message>
         <source>Could not understand pack manifest:
@@ -59558,11 +59535,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Extracting modpack</source>
-        <translation>Extraction du pack de mods</translation>
+        <translation>Extraction du modpack</translation>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation>Échec de l’extraction du pack de mods&#xa0;: %1</translation>
+        <translation>Échec de l’extraction du modpack&#xa0;: %1</translation>
     </message>
     <message>
         <source>Could not fix permissions for %1</source>
@@ -60344,15 +60321,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The modpack you are installing includes mods which are not hosted on Modrinth or CurseForge:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Le pack de mods que vous installez contient des mods qui ne sont pas hébergés sur Modrinth ou CurseForge&#xa0;:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Le modpack que vous installez contient des mods qui ne sont pas hébergés sur Modrinth ou CurseForge&#xa0;:&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Malicious mods are often distributed through links sent on platforms such as Discord.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;We strongly recommend only importing modpacks from trusted sources.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Des mods malveillants sont souvent diffusés via des liens envoyés sur des plateformes telles que Discord.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Nous recommandons vivement de n’importer des packs de mods qu’à partir de sources fiables.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;b&gt;Des mods malveillants sont souvent diffusés via des liens envoyés sur des plateformes telles que Discord.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Nous recommandons vivement de n’importer des modpacks qu’à partir de sources fiables.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>I trust this modpack and wish to proceed regardless</source>
-        <translation>Je fais confiance à ce pack de mods et je souhaite poursuivre malgré tout</translation>
+        <translation>Je fais confiance à ce modpack et je souhaite poursuivre malgré tout</translation>
     </message>
 </context>
 <context>
@@ -60394,7 +60371,7 @@ Are you sure?</source>
     <name>Updates</name>
     <message>
         <source>The modpack sets this version. The next pack update puts its own back.</source>
-        <translation>Le pack de mods impose cette version. La prochaine mise à jour du pack remet la sienne.</translation>
+        <translation>Le modpack impose cette version. La prochaine mise à jour du pack remet la sienne.</translation>
     </message>
     <message>
         <source>%1 needs the version you have now.</source>
@@ -61588,7 +61565,7 @@ Ceci est permanent et va complètement annuler vos personnalisations.
     </message>
     <message>
         <source>Modrinth modpack</source>
-        <translation>Pack de mods Modrinth</translation>
+        <translation>Modpack Modrinth</translation>
     </message>
     <message>
         <source>Modrinth project</source>
@@ -61632,6 +61609,35 @@ Ceci est permanent et va complètement annuler vos personnalisations.
     <message>
         <source>Language: %1</source>
         <translation>Langue&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Words</name>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>Le jeu ne se lancera pas comme ça.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>La page du mod demande %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln problème empêche le jeu de se lancer</numerusform>
+            <numerusform>%Ln problèmes empêchent le jeu de se lancer</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal peut en corriger %Ln.</numerusform>
+            <numerusform>Portal peut en corriger %Ln.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Corriger ce que Portal peut</translation>
     </message>
 </context>
 <context>
@@ -62367,7 +62373,7 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     </message>
     <message>
         <source>256 KB a chunk</source>
-        <translation>256 Ko par tronçon</translation>
+        <translation>256 Ko par chunk</translation>
     </message>
     <message>
         <source>100 hours</source>
@@ -62538,8 +62544,8 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     <message numerus="yes">
         <source>%Ln chunks</source>
         <translation>
-            <numerusform>%Ln tronçon</numerusform>
-            <numerusform>%Ln tronçons</numerusform>
+            <numerusform>%Ln chunk</numerusform>
+            <numerusform>%Ln chunks</numerusform>
         </translation>
     </message>
     <message>
@@ -62608,8 +62614,8 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     <message numerus="yes">
         <source>Portal read all %Ln chunks of your world and compared them with the mods for this version.</source>
         <translation>
-            <numerusform>Portal a lu %Ln tronçon de votre monde et l’a comparé aux mods pour cette version.</numerusform>
-            <numerusform>Portal a lu les %Ln tronçons de votre monde et les a comparés aux mods pour cette version.</numerusform>
+            <numerusform>Portal a lu %Ln chunk de votre monde et l’a comparé aux mods pour cette version.</numerusform>
+            <numerusform>Portal a lu les %Ln chunks de votre monde et les a comparés aux mods pour cette version.</numerusform>
         </translation>
     </message>
     <message>
@@ -62657,8 +62663,8 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     <message numerus="yes">
         <source>The game threw %Ln chunks away</source>
         <translation>
-            <numerusform>Le jeu a jeté %Ln tronçon</numerusform>
-            <numerusform>Le jeu a jeté %Ln tronçons</numerusform>
+            <numerusform>Le jeu a jeté %Ln chunk</numerusform>
+            <numerusform>Le jeu a jeté %Ln chunks</numerusform>
         </translation>
     </message>
     <message>
@@ -62683,8 +62689,8 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     <message numerus="yes">
         <source>The game itself opened %1 of %Ln chunks</source>
         <translation>
-            <numerusform>Le jeu lui-même a ouvert %1 tronçon sur %Ln</numerusform>
-            <numerusform>Le jeu lui-même a ouvert %1 tronçons sur %Ln</numerusform>
+            <numerusform>Le jeu lui-même a ouvert %1 chunk sur %Ln</numerusform>
+            <numerusform>Le jeu lui-même a ouvert %1 chunks sur %Ln</numerusform>
         </translation>
     </message>
     <message>
@@ -62752,8 +62758,8 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     <message numerus="yes">
         <source>%Ln chunks or files of your world could not be read</source>
         <translation>
-            <numerusform>%Ln tronçon ou fichier de votre monde n’a pas pu être lu</numerusform>
-            <numerusform>%Ln tronçons ou fichiers de votre monde n’ont pas pu être lus</numerusform>
+            <numerusform>%Ln chunk ou fichier de votre monde n’a pas pu être lu</numerusform>
+            <numerusform>%Ln chunks ou fichiers de votre monde n’ont pas pu être lus</numerusform>
         </translation>
     </message>
     <message>

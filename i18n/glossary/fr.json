@@ -14,8 +14,8 @@
   "instance": "instance",
   "instances": "instances",
   "shared instance": "instance partagée",
-  "modpack": "pack de mods",
-  "modpacks": "packs de mods",
+  "modpack": "modpack",
+  "modpacks": "modpacks",
   "pack": "pack",
   "shared pack": "pack partagé",
   "mod": "mod",
@@ -155,12 +155,13 @@
   },
   "_notes": {
     "skin": "Masculin : le skin, vos skins (comme Minecraft : « Personnalisation du skin »).",
-    "modpack": "Masculin : un pack de mods (terme de Prism). « pack » seul quand le contexte est clair.",
+    "modpack": "Masculin : un modpack, le mot que tous les joueurs emploient ; pas « pack de mods ». « pack » seul quand le contexte est clair.",
     "instance": "Féminin : une instance.",
     "cheats": "Minecraft en français appelle l’option « Commandes ».",
     "backup": "« sauvegarde » = copie de secours d’un monde ; pour enregistrer un réglage, dites « enregistrer », pas « sauvegarder ».",
     "undo": "« Annuler » sert aussi pour Cancel ; si les deux boutons sont côte à côte, utilisez « Défaire » pour Undo.",
-    "loader": "Masculin : le chargeur de mods. Fabric, Forge, NeoForge et Quilt restent tels quels."
+    "loader": "Masculin : le chargeur de mods. Fabric, Forge, NeoForge et Quilt restent tels quels.",
+    "chunk": "« chunk », comme dans Minecraft en français ; pas « tronçon »."
   },
   "_site_words": {
     "Start here": "Pour commencer",

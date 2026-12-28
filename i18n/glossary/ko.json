@@ -14,8 +14,8 @@
   "instance": "인스턴스",
   "instances": "인스턴스",
   "shared instance": "공유 인스턴스",
-  "modpack": "모드 팩",
-  "modpacks": "모드 팩",
+  "modpack": "모드팩",
+  "modpacks": "모드팩",
   "pack": "팩",
   "shared pack": "공유 팩",
   "mod": "모드",
@@ -156,7 +156,7 @@
   "_notes": {
     "crash": "'충돌'은 모드 간 충돌(conflict)에 쓰이므로 크래시에는 쓰지 않는다. 문장에서는 '게임이 튕겼어요'.",
     "world": "Minecraft 공식 표기 '세계'. '월드'라고 쓰지 않는다.",
-    "modpack": "Prism과 같이 '모드 팩'(리소스 팩, 데이터 팩과 같은 띄어쓰기).",
+    "modpack": "'모드팩'으로 붙여 쓴다. 플레이어와 커뮤니티 모두 이렇게 쓴다(리소스 팩, 데이터 팩은 Minecraft 표기대로 띄어 쓴다).",
     "elytra": "Minecraft 공식 표기 '겉날개'.",
     "advancements": "Minecraft 공식 표기 '발전 과제'. '업적'이 아니다.",
     "sign in": "Prism과 같이 '로그인'."
@@ -168,7 +168,7 @@
     "Make it yours": "나만의 설정",
     "Accounts and friends": "계정과 친구",
     "Help and safety": "도움말과 안전",
-    "Step through": "한 걸음, 저 너머로",
+    "Step through": "포털 속으로",
     "_about": "The help sections on portallauncher.com, and the tagline the launcher's welcome button, the installer's first screen and the home page share. Use exactly these."
   }
 }

@@ -9,22 +9,22 @@
     "Nie übersetzen: Portal, Portal Launcher, Minecraft, Modrinth, CurseForge, Fabric, Forge, NeoForge, Quilt, Microsoft, Discord, Java.",
     "Deutsch wird lang: knappe Wörter wählen, Nominalstil auf Schaltflächen vermeiden, keine doppelten Verben.",
     "Schaltflächen im Infinitiv (Installieren, Spielen); Seitennamen als Substantiv (Bibliothek, Einstellungen).",
-    "Mod ist maskulin (der Mod, den Mod), wie in den meisten Prism-Texten; Skin ist maskulin (der Skin)."
+    "Mod ist feminin (die Mod, eine Mod, der Mod im Dativ), wie Spieler und Wikipedia es schreiben: kurz für Modifikation. Skin ist maskulin (der Skin). Modpack und Pack sind Neutra (das Modpack, die Modpacks)."
   ],
   "instance": "Instanz",
   "instances": "Instanzen",
   "shared instance": "geteilte Instanz",
-  "modpack": "Modpaket",
-  "modpacks": "Modpakete",
-  "pack": "Paket",
-  "shared pack": "geteiltes Paket",
+  "modpack": "Modpack",
+  "modpacks": "Modpacks",
+  "pack": "Pack",
+  "shared pack": "geteiltes Pack",
   "mod": "Mod",
   "mods": "Mods",
   "optional mods": "optionale Mods",
   "resource pack": "Ressourcenpaket",
   "resource packs": "Ressourcenpakete",
-  "shader pack": "Shaderpaket",
-  "shader packs": "Shaderpakete",
+  "shader pack": "Shaderpack",
+  "shader packs": "Shaderpacks",
   "shaders": "Shader",
   "data pack": "Datenpaket",
   "data packs": "Datenpakete",
@@ -155,7 +155,7 @@
   },
   "_notes": {
     "loader": "Prism schreibt teils „Mod Lader“; das ist falsch. Immer „Mod-Loader“ bzw. „Loader“ (der Loader).",
-    "modpack": "Prism-Begriff „Modpaket“ (passt zu Ressourcen-/Daten-/Shaderpaket). Kurzform „Paket“.",
+    "modpack": "„Modpack“, wie es alle Spieler sagen, kurz „Pack“. Nicht „Modpaket“ oder „Paket“: das klingt nach Post. Ressourcenpaket und Datenpaket heißen dagegen so, weil Minecraft sie so nennt.",
     "theme": "„Design“ wie in Windows und Prism. Skins heißen nie „Design“.",
     "backup": "Minecraft sagt „Sicherheitskopie“; im Launcher kürzer „Sicherung“ / „sichern“.",
     "memory": "RAM für das Spiel = Arbeitsspeicher. „Speicherplatz“ ist nur Festplatte.",
@@ -165,11 +165,11 @@
   "_site_words": {
     "Start here": "Leg los",
     "Your game": "Dein Spiel",
-    "Mods and packs": "Mods und Pakete",
+    "Mods and packs": "Mods und Packs",
     "Make it yours": "Mach es zu deinem",
     "Accounts and friends": "Konten und Freunde",
     "Help and safety": "Hilfe und Sicherheit",
-    "Step through": "Tritt hindurch",
+    "Step through": "Geh hindurch",
     "_about": "The help sections on portallauncher.com, and the tagline the launcher's welcome button, the installer's first screen and the home page share. Use exactly these."
   }
 }

@@ -151,7 +151,7 @@
       body: (v, o) => `Se comprobaron los ${N(o.files)} archivos y ${P(o.fixed, { one: `se reemplazó ${N(o.fixed)} archivo dañado`, other: `se reemplazaron ${N(o.fixed)} archivos dañados` })}.`,
     },
     repairClean: { title: "Todo bien.", body: (v, o) => `Se comprobaron los ${N(o.files)} archivos. No hubo que arreglar nada.` },
-    uninstall: { title: "Quitado.", body: () => "Portal ya no está en este PC. Tus mundos e instancias siguen en tu carpeta de datos, por si vuelves." },
+    uninstall: { title: "Quitado.", body: () => "Portal ya no está en esta PC. Tus mundos e instancias siguen en tu carpeta de datos, por si vuelves." },
   },
   whereBoth: " con accesos directos en el escritorio y en el menú Inicio",
   whereDesktop: " con un acceso directo en el escritorio",
@@ -193,24 +193,24 @@
     update: (v, size) => ({ title: `Actualizar a ${v}`, sub: size ? `Solo lo que cambió: ${size}.` : "Solo lo que cambió." }),
     version: { title: "Cambiar de versión", sub: "Más nueva o más antigua. Solo se descarga lo que cambia." },
     repair: { title: "Reparar", sub: "Comprueba cada archivo y reemplaza los dañados." },
-    remove: { title: "Quitar", sub: "Quita Portal de este PC. Tus mundos se quedan." },
+    remove: { title: "Quitar", sub: "Quita Portal de esta PC. Tus mundos se quedan." },
   },
 
   // uninstall
   removeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
   removeTitle: "¿Quitar Portal?",
-  removeLead: (v) => `Esto quita Portal ${v} de este PC, con sus accesos directos y su entrada en Configuración.`,
+  removeLead: (v) => `Esto quita Portal ${v} de esta PC, con sus accesos directos y su entrada en Configuración.`,
   removeKeep: { head: "Tus mundos, instancias y ajustes se quedan", body: "Están en tu carpeta de datos, listos por si vuelves." },
   keepPortal: "Conservar Portal",
-  holdRemove: "Mantén pulsado para quitar",
-  holdHelp: "Mantén pulsado un segundo para quitar Portal.",
+  holdRemove: "Mantén presionado para quitar",
+  holdHelp: "Mantén presionado un segundo para quitar Portal.",
   holdAgain: "Quitar ahora",
-  holdAgainSay: "Pulsa de nuevo para quitar Portal.",
+  holdAgainSay: "Presiona de nuevo para quitar Portal.",
 
   // errors
   offline: {
     title: "Estás sin conexión",
-    lead: "Portal no puede conectarse a internet. No cambió nada en este PC.",
+    lead: "Portal no puede conectarse a internet. No cambió nada en esta PC.",
   },
   retryIn: (s) => `Reintentando en ${s} ${P(s, { one: "segundo", other: "segundos" })}`,
   tries: (n) => `${n} ${P(n, { one: "intento", other: "intentos" })}`,
@@ -234,7 +234,7 @@
   },
   failed: {
     title: "Eso no funcionó",
-    still: (v) => (v ? `No cambió nada en este PC. Portal ${v} sigue funcionando.` : "No cambió nada en este PC."),
+    still: (v) => (v ? `No cambió nada en esta PC. Portal ${v} sigue funcionando.` : "No cambió nada en esta PC."),
     checksum: "Un archivo seguía llegando dañado, así que no se usó.",
     server: "No se pudo acceder a la lista de versiones ni en GitHub ni en portallauncher.com.",
     folder: "Portal no pudo escribir en esa carpeta.",

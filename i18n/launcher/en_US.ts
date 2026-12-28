@@ -1996,23 +1996,6 @@ This may be permanent.</numerusform>
     </message>
 </context>
 <context>
-    <name>Portal::PlayMods</name>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>%Ln problem will stop the game from starting</numerusform>
-            <numerusform>%Ln problems will stop the game from starting</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>Portal can fix %Ln of them.</numerusform>
-            <numerusform>Portal can fix %Ln of them.</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>Portal::ServerCopies</name>
     <message numerus="yes">
         <source>Removed from %n server list(s)</source>
@@ -3411,6 +3394,23 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln skin and its picture are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</numerusform>
             <numerusform>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Words</name>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln problem will stop the game from starting</numerusform>
+            <numerusform>%Ln problems will stop the game from starting</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal can fix %Ln of them.</numerusform>
+            <numerusform>Portal can fix %Ln of them.</numerusform>
         </translation>
     </message>
 </context>

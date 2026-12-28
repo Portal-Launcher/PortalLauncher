@@ -298,12 +298,12 @@
     <name>AccountList</name>
     <message>
         <source>Your accounts are safe in it, and Portal keeps trying. Until it opens, a new sign-in lasts only while Portal is open. Another program may be using it, or your PC does not let Portal read it.</source>
-        <translation>Ваши учётные записи в нём целы, и Portal продолжает попытки. Пока он не откроется, новый вход действует, только пока открыт Portal. Возможно, файл занят другой программой или ПК не даёт Portal его прочитать.</translation>
+        <translation>Ваши аккаунты в нём целы, и Portal продолжает попытки. Пока он не откроется, новый вход действует, только пока открыт Portal. Возможно, файл занят другой программой или ПК не даёт Portal его прочитать.</translation>
     </message>
     <message>
         <source>MSA</source>
         <comment>Account type</comment>
-        <translation>Учётная запись Microsoft</translation>
+        <translation>Аккаунт Microsoft</translation>
     </message>
     <message>
         <source>Offline</source>
@@ -329,19 +329,19 @@
     </message>
     <message>
         <source>Minecraft username associated with the account.</source>
-        <translation>Имя пользователя Minecraft, связанное с учётной записью.</translation>
+        <translation>Имя пользователя Minecraft, связанное с аккаунтом.</translation>
     </message>
     <message>
         <source>Type of the account (MSA or Offline)</source>
-        <translation>Тип учётной записи (MSA или автономная)</translation>
+        <translation>Тип аккаунта (MSA или автономная)</translation>
     </message>
     <message>
         <source>Current status of the account.</source>
-        <translation>Текущий статус учётной записи.</translation>
+        <translation>Текущий статус аккаунта.</translation>
     </message>
     <message>
         <source>There is no sign-in saved for this account. Sign in again to use it.</source>
-        <translation>Для этой учётной записи не сохранён вход. Войдите снова, чтобы пользоваться ею.</translation>
+        <translation>Для этого аккаунта не сохранён вход. Войдите снова, чтобы пользоваться ею.</translation>
     </message>
     <message>
         <source>It couldn&apos;t be read, so you&apos;re signed out. Sign in again to continue.</source>
@@ -384,7 +384,7 @@
     </message>
     <message>
         <source>Refresh the account tokens</source>
-        <translation>Обновить токены учётной записи</translation>
+        <translation>Обновить токены аккаунта</translation>
     </message>
     <message>
         <source>Remo&amp;ve</source>
@@ -402,7 +402,7 @@
         <source>Welcome!
 If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to link your Microsoft account.</source>
         <translation>Добро пожаловать!
-Если вы здесь впервые, можете нажать кнопку «Войти через Microsoft», чтобы связать свою учётную запись Microsoft.</translation>
+Если вы здесь впервые, можете нажать кнопку «Войти через Microsoft», чтобы связать свой аккаунт Microsoft.</translation>
     </message>
     <message>
         <source>No Microsoft Authentication client ID was set.</source>
@@ -418,23 +418,23 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>You must add a Microsoft account that owns Minecraft before you can add an offline account.&lt;br&gt;&lt;br&gt;If you have lost your account you can contact Microsoft for support.</source>
-        <translation>Прежде чем добавлять автономную учётную запись, необходимо добавить учётную запись компании Microsoft, которая владеет правами на Minecraft.&lt;br&gt;&lt;br&gt;Если вы потеряли свою учётную запись, можно обратиться в Microsoft за поддержкой.</translation>
+        <translation>Прежде чем добавлять автономную аккаунт, необходимо добавить аккаунт компании Microsoft, которая владеет правами на Minecraft.&lt;br&gt;&lt;br&gt;Если вы потеряли свой аккаунт, можно обратиться в Microsoft за поддержкой.</translation>
     </message>
     <message>
         <source>Please enter your desired username to add your offline account.</source>
-        <translation>Введите имя пользователя для создания автономной учётной записи.</translation>
+        <translation>Введите имя пользователя для создания автономной аккаунта.</translation>
     </message>
     <message>
         <source>Remove account?</source>
-        <translation>Удалить учётную запись?</translation>
+        <translation>Удалить аккаунт?</translation>
     </message>
     <message>
         <source>Do you really want to delete this account?</source>
-        <translation>Удалить эту учётную запись?</translation>
+        <translation>Удалить этот аккаунт?</translation>
     </message>
     <message>
         <source>Accounts</source>
-        <translation>Учётные записи</translation>
+        <translation>Аккаунты</translation>
     </message>
 </context>
 <context>
@@ -548,7 +548,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>That is your own account.</source>
-        <translation>Это ваша собственная учётная запись.</translation>
+        <translation>Это ваша собственная аккаунт.</translation>
     </message>
     <message>
         <source>That was a lot of requests in a short time. Try %1 again later.</source>
@@ -1012,7 +1012,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>The shortcut plays as %1, and no account here has that name. Sign in with it, or make the shortcut again.</source>
-        <translation>Ярлык запускает игру от имени %1, а учётной записи с таким именем здесь нет. Войдите в неё или создайте ярлык заново.</translation>
+        <translation>Ярлык запускает игру от имени %1, а аккаунта с таким именем здесь нет. Войдите в неё или создайте ярлык заново.</translation>
     </message>
     <message>
         <source>There is no instance &quot;%1&quot; here any more. It may have been removed or renamed.</source>
@@ -1148,11 +1148,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again.</source>
-        <translation>Если открыть два сразу, они могут перезаписать настройки, учётные записи и экземпляры друг друга. Закройте другой и попробуйте снова.</translation>
+        <translation>Если открыть два сразу, они могут перезаписать настройки, аккаунты и экземпляры друг друга. Закройте другой и попробуйте снова.</translation>
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation>Если открыть два сразу, они могут перезаписать настройки, учётные записи и экземпляры друг друга. Закройте другой и попробуйте снова. Если тот ПК выключили, не закрыв его, всё равно откройте.</translation>
+        <translation>Если открыть два сразу, они могут перезаписать настройки, аккаунты и экземпляры друг друга. Закройте другой и попробуйте снова. Если тот ПК выключили, не закрыв его, всё равно откройте.</translation>
     </message>
     <message>
         <source>Open anyway</source>
@@ -1350,7 +1350,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Failed to authenticate. The account no longer exists.</source>
-        <translation>Ошибка аутентификации. Такой учётной записи больше не существует.</translation>
+        <translation>Ошибка аутентификации. Такой аккаунта больше не существует.</translation>
     </message>
     <message>
         <source>...</source>
@@ -1358,7 +1358,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Unknown account task state: %1</source>
-        <translation>Неизвестное состояние запроса на учётную запись: %1</translation>
+        <translation>Неизвестное состояние запроса на аккаунт: %1</translation>
     </message>
 </context>
 <context>
@@ -1585,7 +1585,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Connect your Modrinth account first.</source>
-        <translation>Сначала подключите учётную запись Modrinth.</translation>
+        <translation>Сначала подключите аккаунт Modrinth.</translation>
     </message>
     <message>
         <source>New</source>
@@ -1712,11 +1712,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>CapeCard</name>
     <message>
         <source>%1, on your account</source>
-        <translation>%1, в вашей учётной записи</translation>
+        <translation>%1, в вашем аккаунте</translation>
     </message>
     <message>
         <source>On your account</source>
-        <translation>В вашей учётной записи</translation>
+        <translation>В вашем аккаунте</translation>
     </message>
 </context>
 <context>
@@ -1762,7 +1762,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>No capes on this account</source>
-        <translation>В этой учётной записи нет плащей</translation>
+        <translation>В этом аккаунте нет плащей</translation>
     </message>
     <message>
         <source>Sign in to see your capes</source>
@@ -1770,11 +1770,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Minecraft gives capes away at events and on special days. Once your account has one, you can put it on here.</source>
-        <translation>Minecraft дарит плащи на мероприятиях и в особые дни. Когда в вашей учётной записи появится плащ, его можно будет надеть здесь.</translation>
+        <translation>Minecraft дарит плащи на мероприятиях и в особые дни. Когда в вашем аккаунте появится плащ, его можно будет надеть здесь.</translation>
     </message>
     <message>
         <source>Capes belong to your Minecraft account.</source>
-        <translation>Плащи привязаны к вашей учётной записи Minecraft.</translation>
+        <translation>Плащи привязаны к вашему аккаунту Minecraft.</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -1785,7 +1785,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <name>CapeSwatch</name>
     <message>
         <source>%1, on your account</source>
-        <translation>%1, в вашей учётной записи</translation>
+        <translation>%1, в вашем аккаунте</translation>
     </message>
 </context>
 <context>
@@ -1868,7 +1868,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>For moving a Mojang account to a Microsoft account.</source>
-        <translation>За перенос учётной записи Mojang в учётную запись Microsoft.</translation>
+        <translation>За перенос аккаунта Mojang в аккаунт Microsoft.</translation>
     </message>
     <message>
         <source>For owning both Java and Bedrock Edition before June 2022.</source>
@@ -1916,7 +1916,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>For playing Bedrock Edition with a Microsoft account.</source>
-        <translation>За игру в Bedrock Edition с учётной записью Microsoft.</translation>
+        <translation>За игру в Bedrock Edition с аккаунтом Microsoft.</translation>
     </message>
     <message>
         <source>Free for every player.</source>
@@ -2205,7 +2205,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Manage accounts</source>
-        <translation>Управление учётными записями</translation>
+        <translation>Управление аккаунтами</translation>
     </message>
     <message>
         <source>Sign in, switch or remove</source>
@@ -3202,7 +3202,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Your play statistics aren&apos;t saved to your account, so there&apos;s nothing to compare.</source>
-        <translation>Ваша игровая статистика не сохраняется в учётной записи, поэтому сравнивать нечего.</translation>
+        <translation>Ваша игровая статистика не сохраняется в аккаунте, поэтому сравнивать нечего.</translation>
     </message>
     <message>
         <source>Your side is empty because you haven&apos;t chosen who can see your profile yet.</source>
@@ -3214,7 +3214,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Your statistics are still uploading to your account. Check back later.</source>
-        <translation>Ваша статистика ещё отправляется в учётную запись. Загляните позже.</translation>
+        <translation>Ваша статистика ещё отправляется в аккаунт. Загляните позже.</translation>
     </message>
     <message>
         <source>What to compare</source>
@@ -3961,11 +3961,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Use a different account than the default specified.</source>
-        <translation>Используйте другую учётную запись, отличную от установленной по умолчанию.</translation>
+        <translation>Используйте другой аккаунт, отличную от установленной по умолчанию.</translation>
     </message>
     <message>
         <source>Override the default account</source>
-        <translation>Переопределение учётной записи по умолчанию</translation>
+        <translation>Переопределение аккаунта по умолчанию</translation>
     </message>
     <message>
         <source>Specify a world or server to automatically join on launch.</source>
@@ -9307,7 +9307,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>They fetch it from your Drive, so they may see the name, the picture and perhaps the address of your Google account.</source>
-        <translation>Они скачивают мир с вашего Google Drive, поэтому могут увидеть имя, картинку и, возможно, адрес вашей учётной записи Google.</translation>
+        <translation>Они скачивают мир с вашего Google Drive, поэтому могут увидеть имя, картинку и, возможно, адрес вашего аккаунта Google.</translation>
     </message>
     <message>
         <source>Your shared worlds are saved there automatically.</source>
@@ -9406,7 +9406,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Another PC of yours stays connected. To disconnect all of them, remove Portal&apos;s access in your Google account.</source>
-        <translation>Другой ваш ПК останется подключённым. Чтобы отключить все, отзовите доступ Portal в своей учётной записи Google.</translation>
+        <translation>Другой ваш ПК останется подключённым. Чтобы отключить все, отзовите доступ Portal в своём аккаунте Google.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -12029,7 +12029,7 @@ Are you sure you want to do this?</source>
     <name>FriendLead</name>
     <message>
         <source>Deleted account</source>
-        <translation>Удалённая учётная запись</translation>
+        <translation>Удалённая аккаунт</translation>
     </message>
     <message>
         <source>You have this pack</source>
@@ -12124,7 +12124,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Only you see these. They follow your Portal account to your other PCs.</source>
-        <translation>Это видите только вы. Имена и метки переходят на другие ваши ПК вместе с учётной записью Portal.</translation>
+        <translation>Это видите только вы. Имена и метки переходят на другие ваши ПК вместе с аккаунтом Portal.</translation>
     </message>
     <message>
         <source>What you call them</source>
@@ -12171,7 +12171,7 @@ Are you sure you want to do this?</source>
     <name>FriendPick</name>
     <message>
         <source>Deleted account</source>
-        <translation>Удалённая учётная запись</translation>
+        <translation>Удалённая аккаунт</translation>
     </message>
     <message>
         <source>Can ask</source>
@@ -12202,7 +12202,7 @@ Are you sure you want to do this?</source>
     <name>FriendProfile</name>
     <message>
         <source>Deleted account</source>
-        <translation>Удалённая учётная запись</translation>
+        <translation>Удалённая аккаунт</translation>
     </message>
     <message>
         <source>Saved %1&apos;s skin to your wardrobe</source>
@@ -12238,7 +12238,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Account deleted</source>
-        <translation>Учётная запись удалена</translation>
+        <translation>Аккаунт удалена</translation>
     </message>
     <message>
         <source>Friend on Portal</source>
@@ -12246,7 +12246,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Deleted Modrinth account</source>
-        <translation>Удалённая учётная запись Modrinth</translation>
+        <translation>Удалённая аккаунт Modrinth</translation>
     </message>
     <message>
         <source>%1 on Modrinth</source>
@@ -12414,11 +12414,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>This Portal account was deleted</source>
-        <translation>Эта учётная запись Portal удалена</translation>
+        <translation>Этот аккаунт Portal удалена</translation>
     </message>
     <message>
         <source>This Modrinth account was deleted</source>
-        <translation>Эта учётная запись Modrinth удалена</translation>
+        <translation>Этот аккаунт Modrinth удалена</translation>
     </message>
     <message>
         <source>It stays on your list until you remove it. A request to their Minecraft name reaches them if they come back.</source>
@@ -12454,7 +12454,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Asked %1. The account may have been deleted. What Portal saw before stays here. If they play on another account, link that one.</source>
-        <translation>Запрошено %1. Возможно, учётная запись удалена. То, что Portal видел раньше, остаётся здесь. Если друг играет с другой учётной записи, привяжите её.</translation>
+        <translation>Запрошено %1. Возможно, аккаунт удалена. То, что Portal видел раньше, остаётся здесь. Если друг играет с другого аккаунта, привяжите её.</translation>
     </message>
     <message>
         <source>just now</source>
@@ -12586,15 +12586,15 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Link a different Minecraft account...</source>
-        <translation>Привязать другую учётную запись Minecraft...</translation>
+        <translation>Привязать другой аккаунт Minecraft...</translation>
     </message>
     <message>
         <source>Link a Minecraft account</source>
-        <translation>Привязать учётную запись Minecraft</translation>
+        <translation>Привязать аккаунт Minecraft</translation>
     </message>
     <message>
         <source>Unlink Minecraft account</source>
-        <translation>Отвязать учётную запись Minecraft</translation>
+        <translation>Отвязать аккаунт Minecraft</translation>
     </message>
     <message>
         <source>Block...</source>
@@ -12738,7 +12738,7 @@ Are you sure you want to do this?</source>
     <name>FriendsOverlay</name>
     <message>
         <source>Friends, without a second account</source>
-        <translation>Друзья без второй учётной записи</translation>
+        <translation>Друзья без второго аккаунта</translation>
     </message>
     <message>
         <source>Portal can show your Minecraft friends and let you play in each other&apos;s worlds. It is off, and nothing is sent, until you switch it on.</source>
@@ -12810,7 +12810,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The pack is kept on Modrinth, and your friends&apos; launchers get it and its updates from there. You need a free Modrinth account for it, and so does everybody who joins the pack.</source>
-        <translation>Сборка хранится на Modrinth, и лаунчеры друзей получают её и обновления оттуда. Для этого нужна бесплатная учётная запись Modrinth — и вам, и каждому, кто присоединяется к сборке.</translation>
+        <translation>Сборка хранится на Modrinth, и лаунчеры друзей получают её и обновления оттуда. Для этого нужна бесплатный аккаунт Modrinth — и вам, и каждому, кто присоединяется к сборке.</translation>
     </message>
     <message>
         <source>Finish signing in in your browser. Portal continues automatically.</source>
@@ -12862,11 +12862,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
-        <translation>Ваша учётная запись Portal — это ваша учётная запись Minecraft. Друзья добавляют вас по имени в Minecraft, а вы — их. Отключить её можно в настройках, в разделе «Учётная запись».</translation>
+        <translation>Ваш аккаунт Portal — это ваш аккаунт Minecraft. Друзья добавляют вас по имени в Minecraft, а вы — их. Отключить её можно в настройках, в разделе «Аккаунт».</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
-        <translation>Друзья добавляют вас по имени в Minecraft. Ваша игровая статистика тоже хранится, и администратор Portal может её видеть. Что видят друзья и хранить ли статистику, решаете вы: «Настройки», раздел «Учётная запись».</translation>
+        <translation>Друзья добавляют вас по имени в Minecraft. Ваша игровая статистика тоже хранится, и администратор Portal может её видеть. Что видят друзья и хранить ли статистику, решаете вы: «Настройки», раздел «Аккаунт».</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -12909,15 +12909,15 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Change linked Minecraft account...</source>
-        <translation>Сменить привязанную учётную запись Minecraft...</translation>
+        <translation>Сменить привязанную аккаунт Minecraft...</translation>
     </message>
     <message>
         <source>Link Minecraft account...</source>
-        <translation>Привязать учётную запись Minecraft...</translation>
+        <translation>Привязать аккаунт Minecraft...</translation>
     </message>
     <message>
         <source>Unlink Minecraft account</source>
-        <translation>Отвязать учётную запись Minecraft</translation>
+        <translation>Отвязать аккаунт Minecraft</translation>
     </message>
     <message>
         <source>Block...</source>
@@ -12993,7 +12993,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>They&apos;re removed from your friends list and can&apos;t send you requests, see when you&apos;re online or ask to join your world. They aren&apos;t told. You can undo it in Settings, under Account.</source>
-        <translation>Этот игрок исчезнет из списка друзей и больше не сможет отправлять вам заявки, видеть, когда вы в сети, и проситься в ваш мир. Ему об этом не сообщат. Отменить можно в настройках, в разделе «Учётная запись».</translation>
+        <translation>Этот игрок исчезнет из списка друзей и больше не сможет отправлять вам заявки, видеть, когда вы в сети, и проситься в ваш мир. Ему об этом не сообщат. Отменить можно в настройках, в разделе «Аккаунт».</translation>
     </message>
     <message>
         <source>Block</source>
@@ -13029,7 +13029,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Your Minecraft account, on Portal</source>
-        <translation>Ваша учётная запись Minecraft в Portal</translation>
+        <translation>Ваш аккаунт Minecraft в Portal</translation>
     </message>
     <message>
         <source>Signed in to Modrinth</source>
@@ -13037,7 +13037,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Open my account on the website</source>
-        <translation>Открыть мою учётную запись на сайте</translation>
+        <translation>Открыть мою аккаунт на сайте</translation>
     </message>
     <message>
         <source>Open my Modrinth profile</source>
@@ -13129,7 +13129,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add your Minecraft account</source>
-        <translation>Добавить учётную запись Minecraft</translation>
+        <translation>Добавить аккаунт Minecraft</translation>
     </message>
     <message>
         <source>Signing in to Portal</source>
@@ -13161,7 +13161,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Your Portal account is switched off</source>
-        <translation>Ваша учётная запись Portal отключена</translation>
+        <translation>Ваш аккаунт Portal отключена</translation>
     </message>
     <message>
         <source>Waiting for you to finish signing in. Your browser opened a Modrinth page.</source>
@@ -13169,7 +13169,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.</source>
-        <translation>Для друзей и общих сборок нужна учётная запись Modrinth. Друзья в Modrinth App тоже могут присоединяться к вашим сборкам.</translation>
+        <translation>Для друзей и общих сборок нужна аккаунт Modrinth. Друзья в Modrinth App тоже могут присоединяться к вашим сборкам.</translation>
     </message>
     <message>
         <source>Check your connection, then try again.</source>
@@ -13177,7 +13177,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Add an account</source>
-        <translation>Добавить учётную запись</translation>
+        <translation>Добавить аккаунт</translation>
     </message>
     <message>
         <source>Check for updates</source>
@@ -13213,7 +13213,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Account settings</source>
-        <translation>Настройки учётной записи</translation>
+        <translation>Настройки аккаунта</translation>
     </message>
     <message>
         <source>Find a player</source>
@@ -13317,11 +13317,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
-        <translation>В Portal друзей находят по именам в Minecraft. Войдите через Microsoft, и учётная запись Portal создастся автоматически.</translation>
+        <translation>В Portal друзей находят по именам в Minecraft. Войдите через Microsoft, и аккаунт Portal создастся автоматически.</translation>
     </message>
     <message>
         <source>Confirming that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.</source>
-        <translation>Подтверждаем, что эта учётная запись Minecraft ваша. Вход через Microsoft остаётся на этом ПК.</translation>
+        <translation>Подтверждаем, что этот аккаунт Minecraft ваша. Вход через Microsoft остаётся на этом ПК.</translation>
     </message>
     <message>
         <source>Your Minecraft sign-in expired. Sign in again to see your friends.</source>
@@ -13341,7 +13341,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>You need it for friends, joining each other&apos;s worlds and syncing to your other PCs. Switch it on to sign in with your Minecraft account.</source>
-        <translation>Она нужна для друзей, игры в мирах друг друга и синхронизации с другими вашими ПК. Включите её, чтобы войти с учётной записью Minecraft.</translation>
+        <translation>Она нужна для друзей, игры в мирах друг друга и синхронизации с другими вашими ПК. Включите её, чтобы войти с аккаунтом Minecraft.</translation>
     </message>
     <message>
         <source>Signing in</source>
@@ -14136,7 +14136,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>You need a friend with a Portal account to ask for help. Add one on the Friends page.</source>
-        <translation>Попросить о помощи можно друга с учётной записью Portal. Добавьте его на странице «Друзья».</translation>
+        <translation>Попросить о помощи можно друга с аккаунтом Portal. Добавьте его на странице «Друзья».</translation>
     </message>
     <message>
         <source>%1, made the pack</source>
@@ -14777,7 +14777,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Never your files, logs, chat or what you search for. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
-        <translation>Никаких файлов, журналов, чата и того, что вы ищете. Данные хранятся вместе с вашей учётной записью Portal, а передумать можно в любой момент в «Настройках».</translation>
+        <translation>Никаких файлов, журналов, чата и того, что вы ищете. Данные хранятся вместе с вашим аккаунтом Portal, а передумать можно в любой момент в «Настройках».</translation>
     </message>
     <message>
         <source>See exactly what is sent</source>
@@ -14785,14 +14785,14 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
-        <translation>Portal сейчас не подключён к учётной записи, поэтому ваш ответ пока хранится на этом ПК.</translation>
+        <translation>Portal сейчас не подключён к аккаунту, поэтому ваш ответ пока хранится на этом ПК.</translation>
     </message>
 </context>
 <context>
     <name>HistoryFillDialog</name>
     <message>
         <source>this account</source>
-        <translation>этой учётной записи</translation>
+        <translation>этого аккаунта</translation>
     </message>
     <message>
         <source>Skins on this PC that %1 may have worn</source>
@@ -14808,7 +14808,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Pick the ones %1 wore. A launcher does not say which account wore a skin or when, so these go in without a date.</source>
-        <translation>Выберите те, что были у %1. Лаунчеры не хранят, какая учётная запись и когда носила скин, поэтому они добавятся без даты.</translation>
+        <translation>Выберите те, что были у %1. Лаунчеры не хранят, какой аккаунт и когда носила скин, поэтому они добавятся без даты.</translation>
     </message>
     <message>
         <source>In the history already</source>
@@ -14816,7 +14816,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Saved to Portal&apos;s skins folder by an account</source>
-        <translation>Сохранён в папку скинов Portal одной из учётных записей</translation>
+        <translation>Сохранён в папку скинов Portal одной из аккаунтов</translation>
     </message>
     <message>
         <source>Close</source>
@@ -15306,7 +15306,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Add your Minecraft account to see who is online.</source>
-        <translation>Добавьте учётную запись Minecraft, чтобы видеть, кто в сети.</translation>
+        <translation>Добавьте аккаунт Minecraft, чтобы видеть, кто в сети.</translation>
     </message>
     <message>
         <source>Sign in to Minecraft again and your friends come back.</source>
@@ -15326,11 +15326,11 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Your Portal account is switched off. Switch it on to see who is online.</source>
-        <translation>Ваша учётная запись Portal выключена. Включите её, чтобы видеть, кто в сети.</translation>
+        <translation>Ваш аккаунт Portal выключена. Включите её, чтобы видеть, кто в сети.</translation>
     </message>
     <message>
         <source>See who is online and join their worlds, with your Minecraft account.</source>
-        <translation>Смотрите, кто в сети, и заходите в их миры со своей учётной записью Minecraft.</translation>
+        <translation>Смотрите, кто в сети, и заходите в их миры со своим аккаунтом Minecraft.</translation>
     </message>
     <message>
         <source>Sign in to Modrinth to see who is online and what they are playing.</source>
@@ -15338,7 +15338,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Add an account</source>
-        <translation>Добавить учётную запись</translation>
+        <translation>Добавить аккаунт</translation>
     </message>
     <message>
         <source>Sign in again</source>
@@ -16347,7 +16347,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>an account of its own</source>
-        <translation>своя учётная запись</translation>
+        <translation>свой аккаунт</translation>
     </message>
 </context>
 <context>
@@ -18417,7 +18417,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Play as another account</source>
-        <translation>Играть с другой учётной записи</translation>
+        <translation>Играть с другого аккаунта</translation>
     </message>
     <message>
         <source>Join a server on launch</source>
@@ -18774,11 +18774,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Anyone with the link can read it. Portal first removes sign-in tokens, your Windows user name and your account names, including in folder paths.</source>
-        <translation>Прочитать его сможет любой, у кого есть ссылка. Portal сначала удалит токены входа, ваше имя пользователя Windows и имена учётных записей, в том числе из путей к папкам.</translation>
+        <translation>Прочитать его сможет любой, у кого есть ссылка. Portal сначала удалит токены входа, ваше имя пользователя Windows и имена аккаунтов, в том числе из путей к папкам.</translation>
     </message>
     <message>
         <source>Anyone with the link can read it. Portal first removes sign-in tokens, your user name on this computer and your account names, including in folder paths.</source>
-        <translation>Прочитать его сможет любой, у кого есть ссылка. Portal сначала удалит токены входа, ваше имя пользователя на этом компьютере и имена учётных записей, в том числе из путей к папкам.</translation>
+        <translation>Прочитать его сможет любой, у кого есть ссылка. Portal сначала удалит токены входа, ваше имя пользователя на этом компьютере и имена аккаунтов, в том числе из путей к папкам.</translation>
     </message>
     <message>
         <source>Uploads to %1, the service chosen in Settings under Network. You won&apos;t be asked again for this service.</source>
@@ -20529,15 +20529,15 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Account</source>
-        <translation>Учётная запись</translation>
+        <translation>Аккаунт</translation>
     </message>
     <message>
         <source>This instance always starts with this account, whichever one is the default.</source>
-        <translation>Этот экземпляр всегда запускается с этой учётной записью, какая бы ни была выбрана по умолчанию.</translation>
+        <translation>Этот экземпляр всегда запускается с этим аккаунтом, какая бы ни была выбрана по умолчанию.</translation>
     </message>
     <message>
         <source>Starts with your default account.</source>
-        <translation>Запускается с вашей учётной записью по умолчанию.</translation>
+        <translation>Запускается с вашим аккаунтом по умолчанию.</translation>
     </message>
     <message>
         <source>Default (%1)</source>
@@ -20549,7 +20549,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Account to play with</source>
-        <translation>Учётная запись для игры</translation>
+        <translation>Аккаунт для игры</translation>
     </message>
     <message>
         <source>Game options</source>
@@ -23227,19 +23227,19 @@ You can change the Java version in the settings later.
     </message>
     <message>
         <source>No Accounts</source>
-        <translation>Нет учётной записи</translation>
+        <translation>Нет аккаунта</translation>
     </message>
     <message>
         <source>In order to play Minecraft, you must have at least one Microsoft account which owns Minecraft logged in. Would you like to open the account manager to add an account now?</source>
-        <translation>Чтобы играть в Minecraft необходимо войти хотя бы в одну учётную запись компани Microsoft, которая владеет правами на Minecraft. Открыть менеджер учётных записей, чтобы добавить новую?</translation>
+        <translation>Чтобы играть в Minecraft необходимо войти хотя бы в один аккаунт компани Microsoft, которая владеет правами на Minecraft. Открыть менеджер аккаунтов, чтобы добавить новую?</translation>
     </message>
     <message>
         <source>Which account would you like to use?</source>
-        <translation>Какую учётную запись необходимо использовать?</translation>
+        <translation>Какой аккаунт необходимо использовать?</translation>
     </message>
     <message>
         <source>%1 does not own Minecraft.</source>
-        <translation>На учётной записи %1 нет Minecraft.</translation>
+        <translation>На аккаунте %1 нет Minecraft.</translation>
     </message>
     <message>
         <source>The sign-in for %1 could not be checked.</source>
@@ -23255,7 +23255,7 @@ You can change the Java version in the settings later.
     </message>
     <message>
         <source>Microsoft does not know %1 any more.</source>
-        <translation>Microsoft больше не знает учётную запись %1.</translation>
+        <translation>Microsoft больше не знает аккаунт %1.</translation>
     </message>
     <message>
         <source>The sign-in for %1 has run out. Sign in again to play.</source>
@@ -23267,7 +23267,7 @@ You can change the Java version in the settings later.
     </message>
     <message>
         <source>&apos;%1&apos; no longer exists on the servers; sign in with another account</source>
-        <translation>«%1» больше нет на серверах; войдите с другой учётной записью</translation>
+        <translation>«%1» больше нет на серверах; войдите с другим аккаунтом</translation>
     </message>
     <message>
         <source>The sign-in for &apos;%1&apos; could not be checked. Press Play to try again.</source>
@@ -23280,12 +23280,12 @@ You can change the Java version in the settings later.
     <message>
         <source>This account does not own Minecraft.
 You need to purchase the game first to play the full version.</source>
-        <translation>Эта учётная запись не владеет Minecraft.
+        <translation>Этот аккаунт не владеет Minecraft.
 Вам необходимо сначала приобрести игру, чтобы играть в полную версию.</translation>
     </message>
     <message>
         <source>No account was selected for launch.</source>
-        <translation>Не выбрана учётная запись для запуска.</translation>
+        <translation>Не выбрана аккаунт для запуска.</translation>
     </message>
     <message>
         <source>
@@ -23341,19 +23341,19 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>This account does not own Minecraft.</source>
-        <translation>На этой учётной записи нет Minecraft.</translation>
+        <translation>На этом аккаунте нет Minecraft.</translation>
     </message>
     <message>
         <source>No account to play with. Sign in first.</source>
-        <translation>Нет учётной записи для игры. Сначала войдите.</translation>
+        <translation>Нет аккаунта для игры. Сначала войдите.</translation>
     </message>
     <message>
         <source>No account selected for launch</source>
-        <translation>Не выбрана учётная запись для запуска</translation>
+        <translation>Не выбрана аккаунт для запуска</translation>
     </message>
     <message>
         <source>This Microsoft account has no Minecraft profile yet. Make one at minecraft.net, then press Play again.</source>
-        <translation>У этой учётной записи Microsoft ещё нет профиля Minecraft. Создайте его на minecraft.net, затем снова нажмите «Играть».</translation>
+        <translation>У этого аккаунта Microsoft ещё нет профиля Minecraft. Создайте его на minecraft.net, затем снова нажмите «Играть».</translation>
     </message>
     <message>
         <source>Sign in again</source>
@@ -25043,15 +25043,15 @@ Reason:
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt; font-weight:600;&quot;&gt;Add Microsoft account&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt; font-weight:600;&quot;&gt;Добавить учётную запись Microsoft&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:14pt; font-weight:600;&quot;&gt;Добавить аккаунт Microsoft&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>In order to play Minecraft, you must have at least one Microsoft account logged in. Do you want to log in now?</source>
-        <translation>Чтобы играть в Minecraft, необходимо иметь хотя бы одну учётную запись Microsoft. Войти сейчас?</translation>
+        <translation>Чтобы играть в Minecraft, необходимо иметь хотя бы один аккаунт Microsoft. Войти сейчас?</translation>
     </message>
     <message>
         <source>Add Microsoft account</source>
-        <translation>Добавить учётную запись Microsoft</translation>
+        <translation>Добавить аккаунт Microsoft</translation>
     </message>
 </context>
 <context>
@@ -25090,6 +25090,13 @@ Reason:
     <message>
         <source>%1 to %2</source>
         <translation>%1 – %2</translation>
+    </message>
+</context>
+<context>
+    <name>MMCZip</name>
+    <message>
+        <source>Unpacking: %1</source>
+        <translation>Распаковка: %1</translation>
     </message>
 </context>
 <context>
@@ -25138,10 +25145,6 @@ Reason:
         <translation>Извлечение файлов...</translation>
     </message>
     <message>
-        <source>Unpacking: %1</source>
-        <translation>Распаковка: %1</translation>
-    </message>
-    <message>
         <source>There was nothing to unpack in this archive.</source>
         <translation>В этом архиве нечего распаковывать.</translation>
     </message>
@@ -25154,7 +25157,7 @@ Reason:
     <name>MSADeviceCodeStep</name>
     <message>
         <source>Logging in with Microsoft account(device code).</source>
-        <translation>Вход через учётную запись Microsoft (код устройства).</translation>
+        <translation>Вход через аккаунт Microsoft (код устройства).</translation>
     </message>
     <message>
         <source>Device authorization failed: %1</source>
@@ -25177,7 +25180,7 @@ Reason:
     <name>MSALoginDialog</name>
     <message>
         <source>Add Microsoft Account</source>
-        <translation>Добавить учётную запись Microsoft</translation>
+        <translation>Добавить аккаунт Microsoft</translation>
     </message>
     <message>
         <source>Please wait...</source>
@@ -25240,11 +25243,11 @@ Reason:
     </message>
     <message>
         <source>Logging in with Microsoft account.</source>
-        <translation>Вход через учётную запись Microsoft.</translation>
+        <translation>Вход через аккаунт Microsoft.</translation>
     </message>
     <message>
         <source>There is no sign-in saved for this account. Sign in again to use it.</source>
-        <translation>Для этой учётной записи не сохранён вход. Войдите снова, чтобы пользоваться ею.</translation>
+        <translation>Для этого аккаунта не сохранён вход. Войдите снова, чтобы пользоваться ею.</translation>
     </message>
     <message>
         <source>This sign-in was made for another launcher. Sign in again to use it here.</source>
@@ -25394,7 +25397,7 @@ Reason:
     </message>
     <message>
         <source>&amp;Accounts</source>
-        <translation>&amp;Учётные записи</translation>
+        <translation>&amp;Аккаунты</translation>
     </message>
     <message>
         <source>&amp;Help</source>
@@ -25506,7 +25509,7 @@ Reason:
     </message>
     <message>
         <source>&amp;Manage Accounts...</source>
-        <translation>&amp;Управление учётными записями…</translation>
+        <translation>&amp;Управление аккаунтами…</translation>
     </message>
     <message>
         <source>&amp;Launch</source>
@@ -25626,11 +25629,11 @@ Reason:
     </message>
     <message>
         <source>No accounts added!</source>
-        <translation>Учётная запись не добавлена!</translation>
+        <translation>Аккаунт не добавлена!</translation>
     </message>
     <message>
         <source>No Default Account</source>
-        <translation>Без учётной записи по умолчанию</translation>
+        <translation>Без аккаунта по умолчанию</translation>
     </message>
     <message>
         <source>Ctrl+0</source>
@@ -25794,7 +25797,7 @@ Reason:
     </message>
     <message>
         <source>Accounts</source>
-        <translation>Учётные записи</translation>
+        <translation>Аккаунты</translation>
     </message>
     <message>
         <source>&amp;Widget Themes</source>
@@ -26557,7 +26560,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Account has no Minecraft profile.</source>
-        <translation>В учётной записи отсутствует профиль Minecraft.</translation>
+        <translation>В аккаунте отсутствует профиль Minecraft.</translation>
     </message>
     <message>
         <source>Minecraft Java profile acquisition failed: %1</source>
@@ -26710,11 +26713,11 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Override &amp;Default Account</source>
-        <translation>Переопределение &amp;учётной записи по умолчанию</translation>
+        <translation>Переопределение &amp;аккаунта по умолчанию</translation>
     </message>
     <message>
         <source>Account:</source>
-        <translation>Учётная запись:</translation>
+        <translation>Аккаунт:</translation>
     </message>
     <message>
         <source>Enable Auto-&amp;join</source>
@@ -27881,7 +27884,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>Invites sent to your Modrinth account:</source>
-        <translation>Приглашения на вашу учётную запись Modrinth:</translation>
+        <translation>Приглашения на ваш аккаунт Modrinth:</translation>
     </message>
     <message>
         <source>Accept selected invite</source>
@@ -28811,7 +28814,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Modrinth account: &lt;b&gt;%1&lt;/b&gt;</source>
-        <translation>Учётная запись Modrinth: &lt;b&gt;%1&lt;/b&gt;</translation>
+        <translation>Аккаунт Modrinth: &lt;b&gt;%1&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Not signed in to Modrinth - sign in to share or join packs.</source>
@@ -28955,7 +28958,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Modrinth would not delete this shared pack. It has probably been deleted already, or it belongs to another account.</source>
-        <translation>Modrinth не стал удалять эту общую сборку. Вероятно, она уже удалена или принадлежит другой учётной записи.</translation>
+        <translation>Modrinth не стал удалять эту общую сборку. Вероятно, она уже удалена или принадлежит другого аккаунта.</translation>
     </message>
     <message>
         <source>The shared pack could not be deleted on Modrinth right now.</source>
@@ -28994,7 +28997,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>%1 is now connected to the Modrinth account %2.&lt;br&gt;You can close this tab.</source>
-        <translation>%1 теперь подключён к учётной записи Modrinth %2.&lt;br&gt;Эту вкладку можно закрыть.</translation>
+        <translation>%1 теперь подключён к аккаунту Modrinth %2.&lt;br&gt;Эту вкладку можно закрыть.</translation>
     </message>
     <message>
         <source>Modrinth did not accept this sign-in. Go back to %1 and sign in again.</source>
@@ -30896,7 +30899,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Account</source>
-        <translation>Учётная запись</translation>
+        <translation>Аккаунт</translation>
     </message>
     <message>
         <source>Storage</source>
@@ -31000,11 +31003,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft accounts</source>
-        <translation>Учётные записи Minecraft</translation>
+        <translation>Аккаунты Minecraft</translation>
     </message>
     <message>
         <source>Modrinth account</source>
-        <translation>Учётная запись Modrinth</translation>
+        <translation>Аккаунт Modrinth</translation>
     </message>
     <message>
         <source>Archive old instances</source>
@@ -31458,7 +31461,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Подключите учётную запись Modrinth, где у вашего мода или сборки больше 10&#xa0;000 загрузок, и нажмите «Проверить».</translation>
+        <translation>Подключите аккаунт Modrinth, где у вашего мода или сборки больше 10&#xa0;000 загрузок, и нажмите «Проверить».</translation>
     </message>
     <message>
         <source>Contributor</source>
@@ -31838,7 +31841,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft needs a Microsoft account that owns the game. Signing in takes a code from your browser.</source>
-        <translation>Для Minecraft нужна учётная запись Microsoft, на которой есть игра. Для входа понадобится код из браузера.</translation>
+        <translation>Для Minecraft нужна аккаунт Microsoft, на которой есть игра. Для входа понадобится код из браузера.</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -31862,23 +31865,23 @@ Are you sure?</source>
     </message>
     <message>
         <source>No game on this account</source>
-        <translation>На этой учётной записи нет игры</translation>
+        <translation>На этом аккаунте нет игры</translation>
     </message>
     <message>
         <source>This account does not own Minecraft</source>
-        <translation>На этой учётной записи нет Minecraft</translation>
+        <translation>На этом аккаунте нет Minecraft</translation>
     </message>
     <message>
         <source>Sign in with the Microsoft account that bought the game.</source>
-        <translation>Войдите с учётной записью Microsoft, на которой куплена игра.</translation>
+        <translation>Войдите с аккаунтом Microsoft, на которой куплена игра.</translation>
     </message>
     <message>
         <source>%1 has no copy of Minecraft. Sign in with the Microsoft account that bought the game.</source>
-        <translation>У %1 нет копии Minecraft. Войдите с учётной записью Microsoft, на которой куплена игра.</translation>
+        <translation>У %1 нет копии Minecraft. Войдите с аккаунтом Microsoft, на которой куплена игра.</translation>
     </message>
     <message>
         <source>Use another account</source>
-        <translation>Другая учётная запись</translation>
+        <translation>Другой аккаунт</translation>
     </message>
     <message>
         <source>Already running</source>
@@ -31914,7 +31917,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>No account is the default, so pick the one to play with this time.</source>
-        <translation>Учётная запись по умолчанию не выбрана, так что выберите, с какой играть в этот раз.</translation>
+        <translation>Аккаунт по умолчанию не выбрана, так что выберите, с какой играть в этот раз.</translation>
     </message>
     <message>
         <source>Java missing</source>
@@ -32084,7 +32087,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Microsoft confirmed the account just now.</source>
-        <translation>Учётная запись только что подтверждена Microsoft.</translation>
+        <translation>Аккаунт только что подтверждена Microsoft.</translation>
     </message>
     <message>
         <source>Microsoft could not be reached</source>
@@ -33390,7 +33393,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>their Minecraft account</source>
-        <translation>учётная запись Minecraft</translation>
+        <translation>аккаунт Minecraft</translation>
     </message>
     <message>
         <source>What Portal saw of them stays on this PC.</source>
@@ -33478,7 +33481,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That was with your other account</source>
-        <translation>Это было в другой вашей учётной записи</translation>
+        <translation>Это было в другой вашего аккаунта</translation>
     </message>
     <message>
         <source>Switch back to it to change it.</source>
@@ -35472,7 +35475,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The game files can only be downloaded with a Microsoft account added.</source>
-        <translation>Файлы игры можно скачать, только если добавлена учётная запись Microsoft.</translation>
+        <translation>Файлы игры можно скачать, только если добавлена аккаунт Microsoft.</translation>
     </message>
     <message>
         <source>Nothing to download</source>
@@ -36318,7 +36321,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The account is still connected</source>
-        <translation>Учётная запись всё ещё подключена</translation>
+        <translation>Аккаунт всё ещё подключена</translation>
     </message>
     <message>
         <source>Portal did not answer. Checking whether your choice was saved.</source>
@@ -36526,26 +36529,6 @@ Are you sure?</source>
         <translation>Чтобы играть, отключите один из них.</translation>
     </message>
     <message>
-        <source>The game won&apos;t start like this.</source>
-        <translation>В таком виде игра не запустится.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln problems will stop the game from starting</source>
-        <translation>
-            <numerusform>Игре не даёт запуститься %Ln проблема</numerusform>
-            <numerusform>Игре не дают запуститься %Ln проблемы</numerusform>
-            <numerusform>Игре не дают запуститься %Ln проблем</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Portal can fix %Ln of them.</source>
-        <translation>
-            <numerusform>Portal может исправить %Ln из них.</numerusform>
-            <numerusform>Portal может исправить %Ln из них.</numerusform>
-            <numerusform>Portal может исправить %Ln из них.</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>%1 is missing, for %2</source>
         <translation>Не хватает %1 для %2</translation>
     </message>
@@ -36593,14 +36576,6 @@ Are you sure?</source>
     <message>
         <source>Portal found no version that fits. Turn it off to play without it.</source>
         <translation>Portal не нашёл подходящей версии. Отключите его, чтобы играть без него.</translation>
-    </message>
-    <message>
-        <source>The mod&apos;s page asks for %1.</source>
-        <translation>На странице мода указано, что нужен %1.</translation>
-    </message>
-    <message>
-        <source>Fix what Portal can</source>
-        <translation>Исправить что можно</translation>
     </message>
     <message>
         <source>Add it</source>
@@ -37070,15 +37045,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>The accounts could not be read.</source>
-        <translation>Не удалось прочитать учётные записи.</translation>
+        <translation>Не удалось прочитать аккаунты.</translation>
     </message>
     <message>
         <source>Add a Microsoft account that owns Minecraft first.</source>
-        <translation>Сначала добавьте учётную запись Microsoft, на которой куплен Minecraft.</translation>
+        <translation>Сначала добавьте аккаунт Microsoft, на которой куплен Minecraft.</translation>
     </message>
     <message>
         <source>That account could not be made.</source>
-        <translation>Не удалось создать эту учётную запись.</translation>
+        <translation>Не удалось создать этот аккаунт.</translation>
     </message>
 </context>
 <context>
@@ -37298,7 +37273,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then play.</source>
-        <translation>Учётной записи Minecraft, с которой вы пользуетесь Portal, больше нет в лаунчере. Добавьте её снова в настройках и играйте.</translation>
+        <translation>Аккаунта Minecraft, с которой вы пользуетесь Portal, больше нет в лаунчере. Добавьте её снова в настройках и играйте.</translation>
     </message>
     <message>
         <source>Your session in %1 was saved as a separate world</source>
@@ -37513,7 +37488,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Another Modrinth account shares it. Sign in with that account to stop sharing, or disconnect the pack on this PC only.</source>
-        <translation>Сборкой делится другая учётная запись Modrinth. Войдите в неё, чтобы закрыть общий доступ, или отвяжите сборку только на этом ПК.</translation>
+        <translation>Сборкой делится другой аккаунт Modrinth. Войдите в неё, чтобы закрыть общий доступ, или отвяжите сборку только на этом ПК.</translation>
     </message>
     <message>
         <source>Disconnect here</source>
@@ -38025,7 +38000,7 @@ Are you sure?</source>
     <name>Portal::Together</name>
     <message>
         <source>Your Portal account was deleted</source>
-        <translation>Ваша учётная запись Portal удалена</translation>
+        <translation>Ваш аккаунт Portal удалена</translation>
     </message>
     <message>
         <source>It was deleted on another PC or the website. Turning it on again in Settings makes a new one.</source>
@@ -38081,7 +38056,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 was saved to your account</source>
-        <translation>«%1» сохранён в вашей учётной записи</translation>
+        <translation>«%1» сохранён в вашем аккаунте</translation>
     </message>
     <message numerus="yes">
         <source>%n file(s) can&apos;t be downloaded from a site, so they stay on this PC. You can get everything else on another PC.</source>
@@ -38093,11 +38068,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Get it on another PC in Settings, under Account.</source>
-        <translation>Скачать на другом ПК можно в настройках, в разделе «Учётная запись».</translation>
+        <translation>Скачать на другом ПК можно в настройках, в разделе «Аккаунт».</translation>
     </message>
     <message>
         <source>%1 was removed from your account</source>
-        <translation>«%1» удалён из вашей учётной записи</translation>
+        <translation>«%1» удалён из вашего аккаунта</translation>
     </message>
     <message>
         <source>%1 could not be downloaded</source>
@@ -38109,7 +38084,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Other PCs sign in again automatically the next time Portal opens there with your Minecraft account.</source>
-        <translation>Другие ПК автоматически войдут снова, когда Portal откроется там с вашей учётной записью Minecraft.</translation>
+        <translation>Другие ПК автоматически войдут снова, когда Portal откроется там с вашим аккаунтом Minecraft.</translation>
     </message>
     <message>
         <source>Go back to your browser. You can sign it out under Other PCs.</source>
@@ -38129,7 +38104,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends who connect theirs will show up in your list.</source>
-        <translation>Друзья, которые тоже подключат свою учётную запись, появятся в вашем списке.</translation>
+        <translation>Друзья, которые тоже подключат свой аккаунт, появятся в вашем списке.</translation>
     </message>
     <message>
         <source>You can add friends in Minecraft itself.</source>
@@ -38165,7 +38140,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The Minecraft account you use with Portal is not in the launcher any more. Add it again in Settings, then join.</source>
-        <translation>Учётной записи Minecraft, с которой вы пользуетесь Portal, больше нет в лаунчере. Добавьте её снова в настройках, затем присоединитесь.</translation>
+        <translation>Аккаунта Minecraft, с которой вы пользуетесь Portal, больше нет в лаунчере. Добавьте её снова в настройках, затем присоединитесь.</translation>
     </message>
     <message>
         <source>%1 is joining your world</source>
@@ -38181,7 +38156,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That instance was not saved to your account</source>
-        <translation>Этот экземпляр не сохранён в вашей учётной записи</translation>
+        <translation>Этот экземпляр не сохранён в вашем аккаунте</translation>
     </message>
     <message>
         <source>Nothing on this PC was removed.</source>
@@ -38213,11 +38188,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your Portal account was not deleted</source>
-        <translation>Ваша учётная запись Portal не удалена</translation>
+        <translation>Ваш аккаунт Portal не удалена</translation>
     </message>
     <message>
         <source>Nothing was removed from this PC, and your Minecraft account is untouched.</source>
-        <translation>С этого ПК ничего не удалено, ваша учётная запись Minecraft не затронута.</translation>
+        <translation>С этого ПК ничего не удалено, ваш аккаунт Minecraft не затронута.</translation>
     </message>
     <message>
         <source>Nothing about your worlds on this PC was changed.</source>
@@ -38273,7 +38248,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This PC shares less than your account does</source>
-        <translation>На этом ПК открыто меньше, чем в учётной записи</translation>
+        <translation>На этом ПК открыто меньше, чем в аккаунте</translation>
     </message>
     <message>
         <source>Do the same here</source>
@@ -38281,7 +38256,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On your account, %1. This PC keeps its own settings unless you change them.</source>
-        <translation>В вашей учётной записи %1. На этом ПК останутся свои настройки, пока вы их не измените.</translation>
+        <translation>В вашем аккаунте %1. На этом ПК останутся свои настройки, пока вы их не измените.</translation>
     </message>
     <message>
         <source>The website could not be opened</source>
@@ -38798,7 +38773,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is being uploaded to your account</source>
-        <translation>«%1» загружается в вашу учётную запись</translation>
+        <translation>«%1» загружается в ваш аккаунт</translation>
     </message>
     <message>
         <source>%1 was not renamed</source>
@@ -38834,7 +38809,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is on your account right now</source>
-        <translation>«%1» сейчас на вашей учётной записи</translation>
+        <translation>«%1» сейчас на вашем аккаунте</translation>
     </message>
     <message>
         <source>Wear another skin first, then delete this one.</source>
@@ -38906,7 +38881,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sign in with a Microsoft account first.</source>
-        <translation>Сначала войдите с учётной записью Microsoft.</translation>
+        <translation>Сначала войдите с аккаунтом Microsoft.</translation>
     </message>
     <message>
         <source>That skin file could not be read.</source>
@@ -38953,7 +38928,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On your account now</source>
-        <translation>Сейчас на вашей учётной записи</translation>
+        <translation>Сейчас на вашем аккаунте</translation>
     </message>
     <message>
         <source>Last seen %1</source>
@@ -38993,7 +38968,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal first saw your account wearing it %1.</source>
-        <translation>Portal впервые увидел его на вашей учётной записи %1.</translation>
+        <translation>Portal впервые увидел его на вашем аккаунте %1.</translation>
     </message>
     <message>
         <source>Skins folder</source>
@@ -39001,7 +38976,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>From Portal&apos;s skins folder on this PC. An account wore it at some point; which one and when is not known.</source>
-        <translation>Из папки скинов Portal на этом ПК. Какая-то учётная запись его надевала; какая и когда — неизвестно.</translation>
+        <translation>Из папки скинов Portal на этом ПК. Какая-то аккаунт его надевала; какая и когда — неизвестно.</translation>
     </message>
     <message>
         <source>Official launcher</source>
@@ -40063,7 +40038,7 @@ Are you sure?</source>
     <name>PortalAccount::PeopleApi</name>
     <message>
         <source>The account was switched before the request went out. Nothing was sent.</source>
-        <translation>Учётная запись сменилась до отправки запроса. Ничего не отправлено.</translation>
+        <translation>Аккаунт сменилась до отправки запроса. Ничего не отправлено.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s services did not say who that player is. Try again in a moment, or add them by name.</source>
@@ -40082,15 +40057,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sign in to your Minecraft account again. Portal uses it to know who you are.</source>
-        <translation>Снова войдите в учётную запись Minecraft. По ней Portal узнаёт, кто вы.</translation>
+        <translation>Снова войдите в аккаунт Minecraft. По ней Portal узнаёт, кто вы.</translation>
     </message>
     <message>
         <source>Portal&apos;s account service could not be reached.</source>
-        <translation>Не удалось связаться с сервисом учётных записей Portal.</translation>
+        <translation>Не удалось связаться с сервисом аккаунтов Portal.</translation>
     </message>
     <message>
         <source>The account service did not identify itself correctly.</source>
-        <translation>Сервис учётных записей неправильно себя идентифицировал.</translation>
+        <translation>Сервис аккаунтов неправильно себя идентифицировал.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s services did not answer. Portal tries again by itself.</source>
@@ -40102,15 +40077,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>This version of Portal is too old for Portal accounts. Update Portal, and your friends, worlds and sync are back.</source>
-        <translation>Эта версия Portal слишком старая для учётных записей Portal. Обновите Portal — и друзья, миры и синхронизация вернутся.</translation>
+        <translation>Эта версия Portal слишком старая для аккаунтов Portal. Обновите Portal — и друзья, миры и синхронизация вернутся.</translation>
     </message>
     <message>
         <source>Update Portal to use your Portal account.</source>
-        <translation>Обновите Portal, чтобы пользоваться учётной записью Portal.</translation>
+        <translation>Обновите Portal, чтобы пользоваться аккаунтом Portal.</translation>
     </message>
     <message>
         <source>This copy of Portal has no account service.</source>
-        <translation>В этой копии Portal нет сервиса учётных записей.</translation>
+        <translation>В этой копии Portal нет сервиса аккаунтов.</translation>
     </message>
     <message>
         <source>The connection to Portal was lost.</source>
@@ -40157,7 +40132,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal is signed in with another account now, so the connection to %1&apos;s world was closed.</source>
-        <translation>В Portal теперь другая учётная запись, поэтому соединение с миром %1 закрыто.</translation>
+        <translation>В Portal теперь другой аккаунт, поэтому соединение с миром %1 закрыто.</translation>
     </message>
     <message>
         <source>Portal isn&apos;t signed in any more, so the connection to %1&apos;s world was closed.</source>
@@ -40395,7 +40370,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sign-in tokens, your account names, this PC&apos;s user name, email and network addresses are taken out. Share uploads it to %1, where anyone with the link can read it.</source>
-        <translation>Токены входа, имена ваших учётных записей, имя пользователя этого ПК, адреса почты и сетевые адреса удаляются. «Поделиться» загружает это на %1, где прочитать может любой, у кого есть ссылка.</translation>
+        <translation>Токены входа, имена ваших аккаунтов, имя пользователя этого ПК, адреса почты и сетевые адреса удаляются. «Поделиться» загружает это на %1, где прочитать может любой, у кого есть ссылка.</translation>
     </message>
     <message>
         <source>Link on your clipboard: %1</source>
@@ -41653,7 +41628,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Accounts you signed in to, so people know they&apos;re yours.</source>
-        <translation>Учётные записи, в которые вы вошли. Так все знают, что они ваши.</translation>
+        <translation>Аккаунты, в которые вы вошли. Так все знают, что они ваши.</translation>
     </message>
     <message>
         <source>Background</source>
@@ -41735,11 +41710,11 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>This account was deleted</source>
-        <translation>Эта учётная запись удалена</translation>
+        <translation>Этот аккаунт удалена</translation>
     </message>
     <message>
         <source>You can&apos;t link a Minecraft player to a deleted account.</source>
-        <translation>К удалённой учётной записи нельзя привязать игрока Minecraft.</translation>
+        <translation>К удалённой аккаунта нельзя привязать игрока Minecraft.</translation>
     </message>
     <message>
         <source>Or pick a player from your games</source>
@@ -41783,7 +41758,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Link %1&apos;s Minecraft account to see their skin here. Portal then keeps a history of their names and skins.</source>
-        <translation>Привяжите учётную запись Minecraft, на которой играет %1, чтобы видеть здесь скин. После этого Portal будет вести историю имён и скинов.</translation>
+        <translation>Привяжите аккаунт Minecraft, на которой играет %1, чтобы видеть здесь скин. После этого Portal будет вести историю имён и скинов.</translation>
     </message>
     <message>
         <source>they</source>
@@ -42107,7 +42082,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>People who open it have to sign in, and only see what this profile shows them.</source>
-        <translation>Чтобы открыть ссылку, нужно войти в учётную запись. Видно будет только то, что показывает этот профиль.</translation>
+        <translation>Чтобы открыть ссылку, нужно войти в аккаунт. Видно будет только то, что показывает этот профиль.</translation>
     </message>
     <message>
         <source>Profile of %1</source>
@@ -42147,7 +42122,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Your play statistics aren&apos;t saved to your account, so other people can&apos;t see them. You can turn that on in Settings.</source>
-        <translation>Ваша игровая статистика не сохраняется в учётной записи, поэтому другие её не видят. Включить это можно в настройках.</translation>
+        <translation>Ваша игровая статистика не сохраняется в аккаунте, поэтому другие её не видят. Включить это можно в настройках.</translation>
     </message>
     <message>
         <source>Several players reported it. It stays hidden until Portal staff have checked it, even if you change it.</source>
@@ -42191,7 +42166,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Parts of your profile are open to everyone, so they could still see those with a second account.</source>
-        <translation>Некоторые части вашего профиля открыты для всех, поэтому увидеть их можно и со второй учётной записи.</translation>
+        <translation>Некоторые части вашего профиля открыты для всех, поэтому увидеть их можно и со второго аккаунта.</translation>
     </message>
     <message>
         <source>You</source>
@@ -42323,7 +42298,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Your Portal account is off</source>
-        <translation>Ваша учётная запись Portal отключена</translation>
+        <translation>Ваш аккаунт Portal отключена</translation>
     </message>
     <message>
         <source>Portal can&apos;t be reached right now</source>
@@ -42598,7 +42573,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <name>ProfileSelectDialog</name>
     <message>
         <source>Select an Account</source>
-        <translation>Выберите учётную запись</translation>
+        <translation>Выберите аккаунт</translation>
     </message>
     <message>
         <source>Select a profile.</source>
@@ -42631,7 +42606,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <source>You just need to take one more step to be able to play Minecraft on this account.
 
 Choose your name carefully:</source>
-        <translation>До возможности играть в Minecraft на этой учётной записи остался один шаг.
+        <translation>До возможности играть в Minecraft на этом аккаунте остался один шаг.
 
 Внимательно выберите имя:</translation>
     </message>
@@ -42690,7 +42665,7 @@ HTTP Status: %2</source>
     </message>
     <message>
         <source>Sign in with your Minecraft account first.</source>
-        <translation>Сначала войдите в учётную запись Minecraft.</translation>
+        <translation>Сначала войдите в аккаунт Minecraft.</translation>
     </message>
     <message>
         <source>Show</source>
@@ -42818,7 +42793,7 @@ HTTP Status: %2</source>
     </message>
     <message>
         <source>This changes the skin on your Minecraft account. The skin you wear now stays in your wardrobe.</source>
-        <translation>Это сменит скин в вашей учётной записи Minecraft. Скин, который на вас сейчас, останется в гардеробе.</translation>
+        <translation>Это сменит скин в вашем аккаунте Minecraft. Скин, который на вас сейчас, останется в гардеробе.</translation>
     </message>
     <message>
         <source>Portal staff will check it. The player isn&apos;t told who reported them.</source>
@@ -46144,7 +46119,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Sends which features you use, what kind of PC you have with the names of its processor and graphics card, how your games run and what goes wrong, so problems can be found and fixed. Never your files, logs or chat. It is saved with your Portal account, and you can change your mind any time in Settings.</source>
-        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, как работают ваши игры и что идёт не так, чтобы находить и исправлять проблемы. Никаких файлов, журналов и чата. Данные хранятся вместе с вашей учётной записью Portal, а передумать можно в любой момент в «Настройках».</translation>
+        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК, с названиями процессора и видеокарты, как работают ваши игры и что идёт не так, чтобы находить и исправлять проблемы. Никаких файлов, журналов и чата. Данные хранятся вместе с вашим аккаунтом Portal, а передумать можно в любой момент в «Настройках».</translation>
     </message>
     <message>
         <source>See exactly what is sent</source>
@@ -46165,9 +46140,9 @@ Do you want to look up the missing dependencies and add them to this update?</so
     <message numerus="yes">
         <source>%Ln accounts</source>
         <translation>
-            <numerusform>%Ln учётная запись</numerusform>
-            <numerusform>%Ln учётные записи</numerusform>
-            <numerusform>%Ln учётных записей</numerusform>
+            <numerusform>%Ln аккаунт</numerusform>
+            <numerusform>%Ln аккаунты</numerusform>
+            <numerusform>%Ln аккаунтов</numerusform>
         </translation>
     </message>
 </context>
@@ -46784,7 +46759,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Reviews need a Portal account</source>
-        <translation>Для отзывов нужна учётная запись Portal</translation>
+        <translation>Для отзывов нужна аккаунт Portal</translation>
     </message>
     <message>
         <source>No reviews with this answer</source>
@@ -46792,7 +46767,7 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Sign in with your Minecraft account to read reviews and rate what you have played.</source>
-        <translation>Войдите с учётной записью Minecraft, чтобы читать отзывы и оценивать то, во что вы играли.</translation>
+        <translation>Войдите с аккаунтом Minecraft, чтобы читать отзывы и оценивать то, во что вы играли.</translation>
     </message>
     <message>
         <source>Be the first to write one.</source>
@@ -47028,7 +47003,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>A launcher keeps its signed-in accounts in this file</source>
-        <translation>В этом файле лаунчер хранит учётные записи, в которые выполнен вход</translation>
+        <translation>В этом файле лаунчер хранит аккаунты, в которые выполнен вход</translation>
     </message>
     <message>
         <source>Saved sign-ins</source>
@@ -48089,7 +48064,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal&apos;s log since it started. Sign-in tokens, your account names and this PC&apos;s user name are removed before it&apos;s shown, copied or shared.</source>
-        <translation>Журнал Portal с момента запуска. Токены входа, имена ваших учётных записей и имя пользователя этого ПК удаляются, прежде чем журнал показывается, копируется или отправляется.</translation>
+        <translation>Журнал Portal с момента запуска. Токены входа, имена ваших аккаунтов и имя пользователя этого ПК удаляются, прежде чем журнал показывается, копируется или отправляется.</translation>
     </message>
     <message>
         <source>What&apos;s new</source>
@@ -50544,7 +50519,7 @@ Are you sure?</source>
     <name>SettingsPanePortal</name>
     <message>
         <source>Portal account</source>
-        <translation>Учётная запись Portal</translation>
+        <translation>Аккаунт Portal</translation>
     </message>
     <message>
         <source>Signing in</source>
@@ -50552,7 +50527,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Needs a Minecraft account</source>
-        <translation>Нужна учётная запись Minecraft</translation>
+        <translation>Нужна аккаунт Minecraft</translation>
     </message>
     <message>
         <source>Waiting for your Minecraft sign-in</source>
@@ -50596,7 +50571,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Delete your Portal account?</source>
-        <translation>Удалить учётную запись Portal?</translation>
+        <translation>Удалить аккаунт Portal?</translation>
     </message>
     <message>
         <source>Your Minecraft name</source>
@@ -50612,7 +50587,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That browser can then see and download what Portal keeps about you, and delete your account. Only go on if the code is on portallauncher.com, on a screen in front of you. Nobody from Portal will ever ask you to type a code.</source>
-        <translation>Тогда этот браузер сможет видеть и скачивать то, что Portal хранит о вас, и удалить вашу учётную запись. Продолжайте, только если код показан на portallauncher.com на экране перед вами. Никто из Portal никогда не попросит вас ввести код.</translation>
+        <translation>Тогда этот браузер сможет видеть и скачивать то, что Portal хранит о вас, и удалить ваш аккаунт. Продолжайте, только если код показан на portallauncher.com на экране перед вами. Никто из Portal никогда не попросит вас ввести код.</translation>
     </message>
     <message>
         <source>Sign that browser in</source>
@@ -50620,15 +50595,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Account</source>
-        <translation>Учётная запись</translation>
+        <translation>Аккаунт</translation>
     </message>
     <message>
         <source>Use a Portal account</source>
-        <translation>Использовать учётную запись Portal</translation>
+        <translation>Использовать аккаунт Portal</translation>
     </message>
     <message>
         <source>portal account; sign in; friends; turn off account; log out of portal</source>
-        <translation>учётная запись portal; войти; друзья; отключить учётную запись; выйти из portal</translation>
+        <translation>аккаунт portal; войти; друзья; отключить аккаунт; выйти из portal</translation>
     </message>
     <message>
         <source>Signing in.</source>
@@ -50644,7 +50619,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add an account</source>
-        <translation>Добавить учётную запись</translation>
+        <translation>Добавить аккаунт</translation>
     </message>
     <message>
         <source>Sign in again</source>
@@ -50660,15 +50635,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your accounts, what your friends see, and what syncs to your other PCs. Your Portal account is your Minecraft account, with no extra password.</source>
-        <translation>Ваши учётные записи, что видят друзья и что синхронизируется с другими вашими ПК. Учётная запись Portal — это ваша учётная запись Minecraft, без отдельного пароля.</translation>
+        <translation>Ваши аккаунты, что видят друзья и что синхронизируется с другими вашими ПК. Аккаунт Portal — это ваш аккаунт Minecraft, без отдельного пароля.</translation>
     </message>
     <message>
         <source>The accounts you play with, and the Modrinth account your friends see.</source>
-        <translation>Учётные записи, с которых вы играете, и учётная запись Modrinth, которую видят ваши друзья.</translation>
+        <translation>Аккаунты, с которых вы играете, и аккаунт Modrinth, которую видят ваши друзья.</translation>
     </message>
     <message>
         <source>Remove this account from this PC</source>
-        <translation>Удалить эту учётную запись с этого ПК</translation>
+        <translation>Удалить этот аккаунт с этого ПК</translation>
     </message>
     <message>
         <source>Your sign-ins are encrypted by Windows. Only your own Windows user on this PC can open them.</source>
@@ -50692,19 +50667,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Signed in on this PC as %1. Add a Minecraft account to connect it to Portal.</source>
-        <translation>На этом ПК вы вошли как %1. Чтобы подключить эту учётную запись к Portal, добавьте учётную запись Minecraft.</translation>
+        <translation>На этом ПК вы вошли как %1. Чтобы подключить этот аккаунт к Portal, добавьте аккаунт Minecraft.</translation>
     </message>
     <message>
         <source>Signed in on this PC as %1. Connect it to Portal, and Modrinth friends who connect theirs become your friends here.</source>
-        <translation>На этом ПК вы вошли как %1. Подключите эту учётную запись к Portal, и друзья с Modrinth, которые подключат свои, станут вашими друзьями здесь.</translation>
+        <translation>На этом ПК вы вошли как %1. Подключите этот аккаунт к Portal, и друзья с Modrinth, которые подключат свои, станут вашими друзьями здесь.</translation>
     </message>
     <message>
         <source>Signed in on this PC as %1. You can connect it when Portal is online again.</source>
-        <translation>На этом ПК вы вошли как %1. Подключить эту учётную запись можно, когда Portal снова будет в сети.</translation>
+        <translation>На этом ПК вы вошли как %1. Подключить этот аккаунт можно, когда Portal снова будет в сети.</translation>
     </message>
     <message>
         <source>Optional. You need it to share packs, which are stored on Modrinth. Sign in now, and connect it after you add a Minecraft account.</source>
-        <translation>Необязательно. Нужно, чтобы делиться сборками: они хранятся на Modrinth. Войдите сейчас, а подключите, когда добавите учётную запись Minecraft.</translation>
+        <translation>Необязательно. Нужно, чтобы делиться сборками: они хранятся на Modrinth. Войдите сейчас, а подключите, когда добавите аккаунт Minecraft.</translation>
     </message>
     <message>
         <source>Optional. You need it to share packs, which are stored on Modrinth. Sign in now, and connect it when Portal is online again.</source>
@@ -50712,7 +50687,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Optional. You need it to share packs, which are stored on Modrinth. Connecting also checks your Modrinth friends once and adds the ones who connected theirs too.</source>
-        <translation>Необязательно. Нужно, чтобы делиться сборками: они хранятся на Modrinth. При подключении Portal один раз проверит ваших друзей с Modrinth и добавит тех, кто тоже подключил свою учётную запись.</translation>
+        <translation>Необязательно. Нужно, чтобы делиться сборками: они хранятся на Modrinth. При подключении Portal один раз проверит ваших друзей с Modrinth и добавит тех, кто тоже подключил свой аккаунт.</translation>
     </message>
     <message>
         <source>Sign in to see friends, join their packs and share your own. Your friends can use any launcher that supports Modrinth.</source>
@@ -50720,11 +50695,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth friends who haven&apos;t connected their account yet. Removing someone here changes nothing on Modrinth.</source>
-        <translation>Друзья с Modrinth, которые ещё не подключили свою учётную запись. Если убрать кого-то отсюда, на Modrinth ничего не изменится.</translation>
+        <translation>Друзья с Modrinth, которые ещё не подключили свой аккаунт. Если убрать кого-то отсюда, на Modrinth ничего не изменится.</translation>
     </message>
     <message>
         <source>A name without a sign-in, for playing alone, on a LAN, or on a test server that doesn&apos;t check accounts. It can&apos;t join normal servers.</source>
-        <translation>Имя без входа в учётную запись — для игры в одиночку, по локальной сети или на тестовом сервере, который не проверяет учётные записи. На обычные серверы с ним не зайти.</translation>
+        <translation>Имя без входа в аккаунт — для игры в одиночку, по локальной сети или на тестовом сервере, который не проверяет аккаунты. На обычные серверы с ним не зайти.</translation>
     </message>
     <message>
         <source>Friends can find you by your Minecraft name, and your settings and saved instances are available on your other PCs. Portal stores your name, your ID and, unless you turn them off below, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. When this is off, nothing about you is sent and friends see you as offline.</source>
@@ -50748,7 +50723,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your account on the website</source>
-        <translation>Ваша учётная запись на сайте</translation>
+        <translation>Ваш аккаунт на сайте</translation>
     </message>
     <message>
         <source>See what Portal keeps about you, download all of it, and manage it away from this PC. Opens signed in, without a password.</source>
@@ -50784,7 +50759,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your friends list, what you saved to the account and your statistics are deleted from Portal. This can&apos;t be undone. Nothing is deleted from this PC, and your Minecraft account isn&apos;t affected. Type %1 to confirm.</source>
-        <translation>Ваш список друзей, всё, что вы сохранили в учётной записи, и статистика удалятся из Portal. Это нельзя отменить. С этого ПК ничего не удаляется, а учётная запись Minecraft не затрагивается. Введите %1 для подтверждения.</translation>
+        <translation>Ваш список друзей, всё, что вы сохранили в аккаунте, и статистика удалятся из Portal. Это нельзя отменить. С этого ПК ничего не удаляется, а аккаунт Minecraft не затрагивается. Введите %1 для подтверждения.</translation>
     </message>
     <message>
         <source>Delete permanently</source>
@@ -50796,7 +50771,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Signed-in accounts</source>
-        <translation>Учётные записи со входом</translation>
+        <translation>Аккаунты со входом</translation>
     </message>
     <message>
         <source>Signing in again. The code is just below.</source>
@@ -50808,15 +50783,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sign in again before you can play with this account.</source>
-        <translation>Войдите снова, чтобы играть с этой учётной записью.</translation>
+        <translation>Войдите снова, чтобы играть с этим аккаунтом.</translation>
     </message>
     <message>
         <source>%1 account</source>
-        <translation>Учётная запись %1</translation>
+        <translation>Аккаунт %1</translation>
     </message>
     <message>
         <source>sign out; log out; remove an account; switch account</source>
-        <translation>выйти; выйти из учётной записи; удалить учётную запись; сменить учётную запись; sign out; log out</translation>
+        <translation>выйти; выйти из аккаунта; удалить аккаунт; сменить аккаунт; sign out; log out</translation>
     </message>
     <message>
         <source>Default</source>
@@ -50872,11 +50847,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Go to %1 on your phone or another computer and enter the code. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself.</source>
-        <translation>Откройте %1 на телефоне или другом компьютере и введите код. Войдите там в учётную запись Microsoft, которой принадлежит Minecraft, и эта страница обновится сама.</translation>
+        <translation>Откройте %1 на телефоне или другом компьютере и введите код. Войдите там в аккаунт Microsoft, которой принадлежит Minecraft, и эта страница обновится сама.</translation>
     </message>
     <message>
         <source>Your browser opened %1. Sign in there with the Microsoft account that owns Minecraft, and this page updates by itself. If it asks for a code, use this one.</source>
-        <translation>В браузере открылась страница %1. Войдите там в учётную запись Microsoft, которой принадлежит Minecraft, и эта страница обновится сама. Если понадобится код, введите этот.</translation>
+        <translation>В браузере открылась страница %1. Войдите там в аккаунт Microsoft, которой принадлежит Minecraft, и эта страница обновится сама. Если понадобится код, введите этот.</translation>
     </message>
     <message>
         <source>This only takes a moment.</source>
@@ -50920,19 +50895,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Off, a game starts with the default account unless its instance picks another.</source>
-        <translation>Если выключено, игра запускается с учётной записью по умолчанию, если в экземпляре не выбрана другая.</translation>
+        <translation>Если выключено, игра запускается с аккаунтом по умолчанию, если в экземпляре не выбрана другая.</translation>
     </message>
     <message>
         <source>No account is the default. Portal asks which one to use each time a game starts.</source>
-        <translation>Учётная запись по умолчанию не выбрана. Portal спрашивает, какую использовать, при каждом запуске игры.</translation>
+        <translation>Аккаунт по умолчанию не выбрана. Portal спрашивает, какую использовать, при каждом запуске игры.</translation>
     </message>
     <message>
         <source>Add your Minecraft account</source>
-        <translation>Добавить учётную запись Minecraft</translation>
+        <translation>Добавить аккаунт Minecraft</translation>
     </message>
     <message>
         <source>Add another account</source>
-        <translation>Добавить ещё учётную запись</translation>
+        <translation>Добавить ещё аккаунт</translation>
     </message>
     <message>
         <source>Microsoft gives Portal a short code, and you enter it on Microsoft&apos;s own page in your browser. Your password goes to Microsoft and never passes through Portal.</source>
@@ -50940,11 +50915,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add account</source>
-        <translation>Добавить учётную запись</translation>
+        <translation>Добавить аккаунт</translation>
     </message>
     <message>
         <source>You need an account that owns Minecraft before you can play.</source>
-        <translation>Чтобы играть, нужна учётная запись, которой принадлежит Minecraft.</translation>
+        <translation>Чтобы играть, нужна аккаунт, которой принадлежит Minecraft.</translation>
     </message>
     <message>
         <source>Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.</source>
@@ -51000,11 +50975,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 added as an offline account</source>
-        <translation>Добавлена офлайн-учётная запись %1</translation>
+        <translation>Добавлена офлайн-аккаунт %1</translation>
     </message>
     <message>
         <source>Add an offline account</source>
-        <translation>Добавить офлайн-учётную запись</translation>
+        <translation>Добавить офлайн-аккаунт</translation>
     </message>
     <message>
         <source>Player name</source>
@@ -51012,7 +50987,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Name for the offline account</source>
-        <translation>Имя для офлайн-учётной записи</translation>
+        <translation>Имя для офлайн-аккаунта</translation>
     </message>
     <message>
         <source>Add</source>
@@ -51032,7 +51007,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Add a Minecraft account first, above.</source>
-        <translation>Сначала добавьте выше учётную запись Minecraft.</translation>
+        <translation>Сначала добавьте выше аккаунт Minecraft.</translation>
     </message>
     <message>
         <source>Signed in as %1. Reconnecting, so friends see you as offline for now.</source>
@@ -51040,7 +51015,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>If you opened portallauncher.com yourself, on this PC or your phone, it shows a code. Type it here to sign that browser in to your account.</source>
-        <translation>Если вы сами открыли portallauncher.com на этом ПК или на телефоне, там показан код. Введите его здесь, чтобы войти в свою учётную запись в том браузере.</translation>
+        <translation>Если вы сами открыли portallauncher.com на этом ПК или на телефоне, там показан код. Введите его здесь, чтобы войти в свой аккаунт в том браузере.</translation>
     </message>
     <message>
         <source>Other PCs</source>
@@ -51048,7 +51023,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Signs your Portal account out on every other PC and browser. They sign in again by themselves the next time Portal opens there with your Minecraft account.</source>
-        <translation>Выполняет выход из учётной записи Portal на всех других ПК и в браузерах. Там вход выполнится сам, когда Portal в следующий раз откроется с вашей учётной записью Minecraft.</translation>
+        <translation>Выполняет выход из аккаунта Portal на всех других ПК и в браузерах. Там вход выполнится сам, когда Portal в следующий раз откроется с вашим аккаунтом Minecraft.</translation>
     </message>
     <message>
         <source>Sign out elsewhere</source>
@@ -51144,7 +51119,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Only you: your play statistics are not kept with your account.</source>
-        <translation>Только вы: ваша игровая статистика не хранится в учётной записи.</translation>
+        <translation>Только вы: ваша игровая статистика не хранится в аккаунте.</translation>
     </message>
     <message>
         <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then press Show my profile.</source>
@@ -51200,7 +51175,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Save an instance to your account and fetch it on another PC. Portal saves the list of what to download, not the files, so worlds and configs stay on this PC.</source>
-        <translation>Сохраните экземпляр в учётной записи и получите его на другом ПК. Portal сохраняет список того, что скачать, а не сами файлы, поэтому миры и конфиги остаются на этом ПК.</translation>
+        <translation>Сохраните экземпляр в аккаунте и получите его на другом ПК. Portal сохраняет список того, что скачать, а не сами файлы, поэтому миры и конфиги остаются на этом ПК.</translation>
     </message>
     <message>
         <source>Search instances</source>
@@ -51212,7 +51187,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Instance to save to your account</source>
-        <translation>Экземпляр для сохранения в учётной записи</translation>
+        <translation>Экземпляр для сохранения в аккаунте</translation>
     </message>
     <message>
         <source>Save</source>
@@ -51236,7 +51211,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Replaces what the account has with how the instance is now</source>
-        <translation>Заменяет данные в учётной записи текущим состоянием экземпляра</translation>
+        <translation>Заменяет данные в аккаунте текущим состоянием экземпляра</translation>
     </message>
     <message>
         <source>Save %1 again</source>
@@ -51268,7 +51243,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Remove %1 from your account</source>
-        <translation>Удалить «%1» из учётной записи</translation>
+        <translation>Удалить «%1» из аккаунта</translation>
     </message>
     <message>
         <source>Who can send you friend requests</source>
@@ -51348,7 +51323,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Everyone with a Portal account can see your whole profile.</source>
-        <translation>Все, у кого есть учётная запись Portal, могут видеть весь ваш профиль.</translation>
+        <translation>Все, у кого есть аккаунт Portal, могут видеть весь ваш профиль.</translation>
     </message>
     <message>
         <source>Each part has its own setting below.</source>
@@ -51384,7 +51359,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>
-        <translation>%1: это смогут увидеть все, у кого есть учётная запись Portal, в том числе незнакомые вам игроки. Вернуть всё обратно можно в любой момент, но кто-то уже мог это увидеть.</translation>
+        <translation>%1: это смогут увидеть все, у кого есть аккаунт Portal, в том числе незнакомые вам игроки. Вернуть всё обратно можно в любой момент, но кто-то уже мог это увидеть.</translation>
     </message>
     <message>
         <source>Sync my launcher settings</source>
@@ -51392,7 +51367,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your language, theme and accent, library layout, and what friends and Discord see are saved to your account and used on your other PCs. Folders, memory, Java and window size stay separate on each PC. If two PCs change different settings, both changes are kept.</source>
-        <translation>Язык, тема и акцентный цвет, вид библиотеки и то, что видят друзья и Discord, сохраняются в вашей учётной записи и действуют на других ваших ПК. Папки, память, Java и размер окна на каждом ПК свои. Если на двух ПК изменить разные настройки, сохранятся оба изменения.</translation>
+        <translation>Язык, тема и акцентный цвет, вид библиотеки и то, что видят друзья и Discord, сохраняются в вашем аккаунте и действуют на других ваших ПК. Папки, память, Java и размер окна на каждом ПК свои. Если на двух ПК изменить разные настройки, сохранятся оба изменения.</translation>
     </message>
     <message>
         <source>Install</source>
@@ -51416,11 +51391,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Removes it from your account. The instance on this PC stays, and you can save it again.</source>
-        <translation>Удаляет его из учётной записи. Экземпляр на этом ПК останется, и его можно будет сохранить снова.</translation>
+        <translation>Удаляет его из аккаунта. Экземпляр на этом ПК останется, и его можно будет сохранить снова.</translation>
     </message>
     <message>
         <source>Removes it from your account. It can only be saved again from the PC it came from.</source>
-        <translation>Удаляет его из учётной записи. Сохранить его снова можно только с исходного ПК.</translation>
+        <translation>Удаляет его из аккаунта. Сохранить его снова можно только с исходного ПК.</translation>
     </message>
     <message>
         <source>If you choose Nobody, new requests are hidden and the people who send them aren&apos;t told. The requests show up if you change this back.</source>
@@ -51444,7 +51419,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
-        <translation>В Minecraft 26.2 и новее есть список друзей. Каждому из него отправится одна заявка в друзья Portal — от учётной записи, с которой вы сейчас играете. В Minecraft ничего не изменится, и Portal прочитает список только один раз.</translation>
+        <translation>В Minecraft 26.2 и новее есть список друзей. Каждому из него отправится одна заявка в друзья Portal — от аккаунта, с которой вы сейчас играете. В Minecraft ничего не изменится, и Portal прочитает список только один раз.</translation>
     </message>
     <message>
         <source>Blocked players</source>
@@ -51476,7 +51451,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On by default with a Portal account. Saves each session to your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. The hours and numbers on your profile come from this, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was saved.</source>
-        <translation>С учётной записью Portal включено по умолчанию. Сохраняет в учётной записи каждый сеанс: когда и как долго, сборку и её моды, время запуска, публичные серверы, на которые вы заходили, друзей, с которыми играли, и счётчики самого Minecraft, например добытые блоки и полученные достижения. Никаких названий миров, сидов, координат и чата. Отсюда берутся часы и числа в вашем профиле, и администратор Portal это видит. Если выключить, запись прекратится, а «Удалить» стирает сохранённое.</translation>
+        <translation>С аккаунтом Portal включено по умолчанию. Сохраняет в аккаунте каждый сеанс: когда и как долго, сборку и её моды, время запуска, публичные серверы, на которые вы заходили, друзей, с которыми играли, и счётчики самого Minecraft, например добытые блоки и полученные достижения. Никаких названий миров, сидов, координат и чата. Отсюда берутся часы и числа в вашем профиле, и администратор Portal это видит. Если выключить, запись прекратится, а «Удалить» стирает сохранённое.</translation>
     </message>
     <message>
         <source>Sessions played offline are saved on this PC and sent later.</source>
@@ -51504,19 +51479,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again, and nothing is sent before then.</source>
-        <translation>Пока не удалось сохранить это в вашей учётной записи. Portal попробует ещё раз, а до тех пор ничего не отправляется.</translation>
+        <translation>Пока не удалось сохранить это в вашем аккаунте. Portal попробует ещё раз, а до тех пор ничего не отправляется.</translation>
     </message>
     <message>
         <source>This will be saved to your account when you&apos;re connected. Nothing is sent before then.</source>
-        <translation>Это сохранится в вашей учётной записи, когда появится подключение. До тех пор ничего не отправляется.</translation>
+        <translation>Это сохранится в вашем аккаунте, когда появится подключение. До тех пор ничего не отправляется.</translation>
     </message>
     <message>
         <source>This couldn&apos;t be saved to your account yet. Portal will try again. This PC has already stopped sending.</source>
-        <translation>Пока не удалось сохранить это в вашей учётной записи. Portal попробует ещё раз. С этого ПК уже ничего не отправляется.</translation>
+        <translation>Пока не удалось сохранить это в вашем аккаунте. Portal попробует ещё раз. С этого ПК уже ничего не отправляется.</translation>
     </message>
     <message>
         <source>This will be saved to your account when you&apos;re connected. This PC has already stopped sending.</source>
-        <translation>Это сохранится в вашей учётной записи, когда появится подключение. С этого ПК уже ничего не отправляется.</translation>
+        <translation>Это сохранится в вашем аккаунте, когда появится подключение. С этого ПК уже ничего не отправляется.</translation>
     </message>
     <message>
         <source>You haven&apos;t chosen yet, so no names are sent.</source>
@@ -51528,11 +51503,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>This deletes every session, all world and server counts, and what Help make Portal better sent from your account. This can&apos;t be undone. Your worlds and the play time shown on this PC stay.</source>
-        <translation>Из вашей учётной записи удалятся все сеансы, все данные о мирах и серверах и всё, что отправила настройка «Помогать делать Portal лучше». Это нельзя отменить. Ваши миры и время в игре на этом ПК останутся.</translation>
+        <translation>Из вашего аккаунта удалятся все сеансы, все данные о мирах и серверах и всё, что отправила настройка «Помогать делать Portal лучше». Это нельзя отменить. Ваши миры и время в игре на этом ПК останутся.</translation>
     </message>
     <message>
         <source>Delete account</source>
-        <translation>Удаление учётной записи</translation>
+        <translation>Удаление аккаунта</translation>
     </message>
     <message>
         <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game. A world with a friend in it no longer pauses when you open the menu.</source>
@@ -51572,7 +51547,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Asks Portal&apos;s service what it keeps with your account. Your account on the website shows the same, and lets you download all of it.</source>
-        <translation>Запрашивает у сервиса Portal, что он хранит с вашей учётной записью. То же самое видно в вашей учётной записи на сайте, там же всё это можно скачать.</translation>
+        <translation>Запрашивает у сервиса Portal, что он хранит с вашим аккаунтом. То же самое видно в вашем аккаунте на сайте, там же всё это можно скачать.</translation>
     </message>
     <message>
         <source>Show</source>
@@ -51596,11 +51571,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Delete your Portal account</source>
-        <translation>Удалить учётную запись Portal</translation>
+        <translation>Удалить аккаунт Portal</translation>
     </message>
     <message>
         <source>Deletes your profile, statistics and everything else Portal stores for you. You disappear from your friends&apos; lists. Reports that are still open are kept until they&apos;re decided. Your Minecraft account and everything on this PC stay.</source>
-        <translation>Удаляет ваш профиль, статистику и всё остальное, что Portal хранит о вас. Вы исчезнете из списков друзей. Нерассмотренные жалобы сохранятся до решения. Ваша учётная запись Minecraft и всё на этом ПК останутся.</translation>
+        <translation>Удаляет ваш профиль, статистику и всё остальное, что Portal хранит о вас. Вы исчезнете из списков друзей. Нерассмотренные жалобы сохранятся до решения. Ваш аккаунт Minecraft и всё на этом ПК останутся.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -51624,7 +51599,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Everyone with a Portal account can see your profile, except your statistics.</source>
-        <translation>Все, у кого есть учётная запись Portal, могут видеть ваш профиль, кроме статистики.</translation>
+        <translation>Все, у кого есть аккаунт Portal, могут видеть ваш профиль, кроме статистики.</translation>
     </message>
     <message>
         <source>Who sees your statistics</source>
@@ -51839,7 +51814,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This applies once you have friends: on Portal with your Minecraft account, or on Modrinth.</source>
-        <translation>Это действует, когда у вас появятся друзья: в Portal с вашей учётной записью Minecraft или на Modrinth.</translation>
+        <translation>Это действует, когда у вас появятся друзья: в Portal с вашим аккаунтом Minecraft или на Modrinth.</translation>
     </message>
     <message>
         <source>What I am playing</source>
@@ -51875,7 +51850,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your play statistics are kept with your Portal account</source>
-        <translation>Ваша игровая статистика хранится в учётной записи Portal</translation>
+        <translation>Ваша игровая статистика хранится в аккаунте Portal</translation>
     </message>
     <message>
         <source>Portal collects no usage statistics</source>
@@ -51887,7 +51862,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so what you play is not recorded.</source>
-        <translation>Portal обращается к Microsoft для входа, к Modrinth и CurseForge для поиска и загрузки содержимого, а к Discord — только пока включён переключатель выше. Учётная запись Portal хранит ваше имя в Minecraft, ваших друзей, а также в сети ли вы и во что играете, — пока она включена. Игровая статистика выключена, поэтому то, во что вы играете, не записывается.</translation>
+        <translation>Portal обращается к Microsoft для входа, к Modrinth и CurseForge для поиска и загрузки содержимого, а к Discord — только пока включён переключатель выше. Аккаунт Portal хранит ваше имя в Minecraft, ваших друзей, а также в сети ли вы и во что играете, — пока она включена. Игровая статистика выключена, поэтому то, во что вы играете, не записывается.</translation>
     </message>
     <message>
         <source>What Portal sends, and to whom, in Portal&apos;s help</source>
@@ -51983,7 +51958,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in Settings, under Account.</source>
-        <translation>Он обращается к Microsoft, чтобы вы могли войти, к Modrinth и CurseForge, чтобы искать и скачивать контент, и к Discord, только пока включён переключатель выше. Учётная запись Portal хранит ваше имя в Minecraft, ваших друзей и то, в сети ли вы и во что играете. В ней хранится и ваша игровая статистика: сеансы, сборки и моды, а также счётчики, которые Minecraft ведёт в ваших мирах и на серверах. Её видите вы и администратор Portal. Отключить или удалить её можно в настройках, в разделе «Учётная запись».</translation>
+        <translation>Он обращается к Microsoft, чтобы вы могли войти, к Modrinth и CurseForge, чтобы искать и скачивать контент, и к Discord, только пока включён переключатель выше. Аккаунт Portal хранит ваше имя в Minecraft, ваших друзей и то, в сети ли вы и во что играете. В ней хранится и ваша игровая статистика: сеансы, сборки и моды, а также счётчики, которые Minecraft ведёт в ваших мирах и на серверах. Её видите вы и администратор Portal. Отключить или удалить её можно в настройках, в разделе «Аккаунт».</translation>
     </message>
     <message>
         <source>Details</source>
@@ -53071,7 +53046,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Account</source>
-        <translation>Учётная запись</translation>
+        <translation>Аккаунт</translation>
     </message>
     <message>
         <source>Sync</source>
@@ -55703,7 +55678,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Account: %1</source>
-        <translation>Учётная запись: %1</translation>
+        <translation>Аккаунт: %1</translation>
     </message>
     <message>
         <source>not signed in</source>
@@ -55719,7 +55694,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Accounts</source>
-        <translation>Учётные записи</translation>
+        <translation>Аккаунты</translation>
     </message>
     <message>
         <source>Your profile</source>
@@ -55727,11 +55702,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Switch or add an account</source>
-        <translation>Сменить или добавить учётную запись</translation>
+        <translation>Сменить или добавить аккаунт</translation>
     </message>
     <message>
         <source>Accounts and connections</source>
-        <translation>Учётные записи и подключения</translation>
+        <translation>Аккаунты и подключения</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -55739,11 +55714,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 account</source>
-        <translation>Учётная запись %1</translation>
+        <translation>Аккаунт %1</translation>
     </message>
     <message>
         <source>Add a Minecraft account</source>
-        <translation>Добавить учётную запись Minecraft</translation>
+        <translation>Добавить аккаунт Minecraft</translation>
     </message>
     <message>
         <source>Hidden from friends</source>
@@ -55758,7 +55733,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft belongs to your Microsoft account. You sign in on Microsoft&apos;s own page, so Portal never sees your password.</source>
-        <translation>Minecraft привязан к вашей учётной записи Microsoft. Вы входите на странице самой Microsoft, поэтому Portal никогда не видит ваш пароль.</translation>
+        <translation>Minecraft привязан к вашему аккаунту Microsoft. Вы входите на странице самой Microsoft, поэтому Portal никогда не видит ваш пароль.</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -55830,11 +55805,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Signed in with Microsoft. Minecraft: Java Edition is on this account.</source>
-        <translation>Вход через Microsoft выполнен. На этой учётной записи есть Minecraft: Java Edition.</translation>
+        <translation>Вход через Microsoft выполнен. На этом аккаунте есть Minecraft: Java Edition.</translation>
     </message>
     <message>
         <source>Use a different account</source>
-        <translation>Другая учётная запись</translation>
+        <translation>Другой аккаунт</translation>
     </message>
     <message>
         <source>Sign-in did not finish</source>
@@ -55846,7 +55821,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your Minecraft account is also your Portal account. Friends can add you by your Minecraft name, see what you play and join your worlds.</source>
-        <translation>Ваша учётная запись Minecraft — это и ваша учётная запись Portal. Друзья могут добавлять вас по имени в Minecraft, видеть, во что вы играете, и заходить в ваши миры.</translation>
+        <translation>Ваш аккаунт Minecraft — это и ваш аккаунт Portal. Друзья могут добавлять вас по имени в Minecraft, видеть, во что вы играете, и заходить в ваши миры.</translation>
     </message>
     <message>
         <source>Press I&apos;ll do this later to cancel the sign-in and continue.</source>
@@ -55854,7 +55829,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You can do this later. You only need an account to play and to use the wardrobe.</source>
-        <translation>Это можно сделать позже. Учётная запись нужна только для игры и гардероба.</translation>
+        <translation>Это можно сделать позже. Аккаунт нужна только для игры и гардероба.</translation>
     </message>
     <message>
         <source>Friends on Portal</source>
@@ -55862,11 +55837,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal&apos;s service knows your Minecraft name and ID and keeps your play statistics, which you and Portal&apos;s admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.</source>
-        <translation>Сервис Portal знает ваше имя в Minecraft и ID и хранит игровую статистику, которую видите вы и администратор Portal; отключить её можно в любой момент в настройках. Ваш вход Microsoft остаётся на этом ПК. Если отключить учётную запись, ничего не отправляется.</translation>
+        <translation>Сервис Portal знает ваше имя в Minecraft и ID и хранит игровую статистику, которую видите вы и администратор Portal; отключить её можно в любой момент в настройках. Ваш вход Microsoft остаётся на этом ПК. Если отключить аккаунт, ничего не отправляется.</translation>
     </message>
     <message>
         <source>More accounts can be added later from the account button in the sidebar.</source>
-        <translation>Другие учётные записи можно добавить позже кнопкой учётной записи на боковой панели.</translation>
+        <translation>Другие аккаунты можно добавить позже кнопкой аккаунта на боковой панели.</translation>
     </message>
 </context>
 <context>
@@ -56033,7 +56008,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>From your account</source>
-        <translation>С вашей учётной записи</translation>
+        <translation>С вашего аккаунта</translation>
     </message>
     <message>
         <source>From a file</source>
@@ -56069,7 +56044,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>On your account, not in your wardrobe</source>
-        <translation>На учётной записи, но не в гардеробе</translation>
+        <translation>На аккаунте, но не в гардеробе</translation>
     </message>
     <message>
         <source>Sign in to wear skins and capes</source>
@@ -56134,7 +56109,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>This account has no capes.</source>
-        <translation>У этой учётной записи нет плащей.</translation>
+        <translation>У этого аккаунта нет плащей.</translation>
     </message>
     <message>
         <source>Sign in to pick a cape.</source>
@@ -56411,7 +56386,7 @@ Are you sure?</source>
     <name>SkinHistoryList</name>
     <message>
         <source>this account</source>
-        <translation>этой учётной записи</translation>
+        <translation>этого аккаунта</translation>
     </message>
     <message>
         <source>The history file was damaged and could not be read, so a new one was started. The old one is kept beside it as %1.</source>
@@ -56463,7 +56438,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Put this skin on your account</source>
-        <translation>Установить этот скин на учётную запись</translation>
+        <translation>Установить этот скин на аккаунт</translation>
     </message>
     <message>
         <source>More</source>
@@ -56471,7 +56446,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Offline accounts have no skin history</source>
-        <translation>У офлайн-учётных записей нет истории скинов</translation>
+        <translation>У офлайн-аккаунтов нет истории скинов</translation>
     </message>
     <message>
         <source>No skins in the history yet</source>
@@ -56483,7 +56458,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>An offline account has no skin on Minecraft&apos;s servers, so there is nothing to keep. Switch to a Microsoft account to see the skins it wore.</source>
-        <translation>У офлайн-учётной записи нет скина на серверах Minecraft, так что сохранять нечего. Переключитесь на учётную запись Microsoft, чтобы увидеть скины, которые она носила.</translation>
+        <translation>У офлайн-аккаунта нет скина на серверах Minecraft, так что сохранять нечего. Переключитесь на аккаунт Microsoft, чтобы увидеть скины, которые она носила.</translation>
     </message>
     <message>
         <source>From now on Portal adds each skin it sees %1 wearing. You can also add older ones from Portal&apos;s skins folder and other launchers on this PC.</source>
@@ -56491,7 +56466,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal saves the skins your Microsoft account wears in a list on this PC.</source>
-        <translation>Portal сохраняет скины, которые носит ваша учётная запись Microsoft, в списке на этом ПК.</translation>
+        <translation>Portal сохраняет скины, которые носит ваш аккаунт Microsoft, в списке на этом ПК.</translation>
     </message>
     <message>
         <source>Sign in</source>
@@ -57320,7 +57295,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>From Minecraft&apos;s own statistics on this PC. They&apos;re also saved to your Portal account.</source>
-        <translation>Из статистики самого Minecraft на этом ПК. Она также сохраняется в вашей учётной записи Portal.</translation>
+        <translation>Из статистики самого Minecraft на этом ПК. Она также сохраняется в вашем аккаунте Portal.</translation>
     </message>
     <message>
         <source>From Minecraft&apos;s own statistics on this PC. They aren&apos;t sent anywhere.</source>
@@ -57372,7 +57347,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal account</source>
-        <translation>Учётная запись Portal</translation>
+        <translation>Аккаунт Portal</translation>
     </message>
     <message>
         <source>last played %1</source>
@@ -58481,7 +58456,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>To count servers, use a Portal account with Keep my play statistics turned on.</source>
-        <translation>Чтобы учитывать серверы, нужна учётная запись Portal с включённой настройкой «Сохранять мою игровую статистику».</translation>
+        <translation>Чтобы учитывать серверы, нужна аккаунт Portal с включённой настройкой «Сохранять мою игровую статистику».</translation>
     </message>
     <message>
         <source>To count servers, turn on Keep my play statistics.</source>
@@ -58938,7 +58913,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>They may have closed their account on the site.</source>
-        <translation>Возможно, учётная запись на сайте закрыта.</translation>
+        <translation>Возможно, аккаунт на сайте закрыта.</translation>
     </message>
     <message>
         <source>Check your connection and try again.</source>
@@ -61158,8 +61133,8 @@ Are you sure?</source>
     <message>
         <source>Cannot download Minecraft or update instances unless you have at least one account added.
 Please add a Microsoft account.</source>
-        <translation>Невозможно скачать Minecraft или обновить экземпляры, пока не будет добавлена хотя бы одна учётная запись.
-Добавьте учётную запись Microsoft.</translation>
+        <translation>Невозможно скачать Minecraft или обновить экземпляры, пока не будет добавлена хотя бы один аккаунт.
+Добавьте аккаунт Microsoft.</translation>
     </message>
     <message>
         <source>Error updating instance</source>
@@ -61421,7 +61396,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That looks like a cape, not a skin: it has no body in it. Capes come with your account and are picked beside Cape.</source>
-        <translation>Похоже, это плащ, а не скин: в нём нет тела. Плащи идут вместе с учётной записью и выбираются рядом с пунктом «Плащ».</translation>
+        <translation>Похоже, это плащ, а не скин: в нём нет тела. Плащи идут вместе с аккаунтом и выбираются рядом с пунктом «Плащ».</translation>
     </message>
     <message>
         <source>That picture has no body in it, so there is nothing for Minecraft to wear.</source>
@@ -61444,7 +61419,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Only a Microsoft account can change its skin.</source>
-        <translation>Сменить скин можно только у учётной записи Microsoft.</translation>
+        <translation>Сменить скин можно только у аккаунта Microsoft.</translation>
     </message>
     <message>
         <source>Checking your sign-in</source>
@@ -61492,11 +61467,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft did not accept your sign-in. Open Settings, Account, sign in again and try once more.</source>
-        <translation>Minecraft не принял ваш вход. Откройте «Настройки», раздел «Учётная запись», войдите снова и повторите.</translation>
+        <translation>Minecraft не принял ваш вход. Откройте «Настройки», раздел «Аккаунт», войдите снова и повторите.</translation>
     </message>
     <message>
         <source>Your Microsoft sign-in could not be renewed. Open Settings, Account, sign in again and try once more.</source>
-        <translation>Не удалось обновить ваш вход Microsoft. Откройте «Настройки», раздел «Учётная запись», войдите снова и повторите.</translation>
+        <translation>Не удалось обновить ваш вход Microsoft. Откройте «Настройки», раздел «Аккаунт», войдите снова и повторите.</translation>
     </message>
     <message>
         <source>The skin change was cancelled.</source>
@@ -61599,7 +61574,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Press Wear this skin to put the new version on your account.</source>
-        <translation>Нажмите «Надеть этот скин», чтобы установить новую версию на учётную запись.</translation>
+        <translation>Нажмите «Надеть этот скин», чтобы установить новую версию на аккаунт.</translation>
     </message>
     <message>
         <source>Wearing %1</source>
@@ -61859,11 +61834,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>This skin is on your account right now. Wear another skin first, then delete this one.</source>
-        <translation>Этот скин сейчас установлен на учётной записи. Сначала наденьте другой, потом удалите этот.</translation>
+        <translation>Этот скин сейчас установлен на аккаунте. Сначала наденьте другой, потом удалите этот.</translation>
     </message>
     <message>
         <source>Your account keeps wearing it until you wear something else.</source>
-        <translation>Он останется на учётной записи, пока вы не наденете что-то другое.</translation>
+        <translation>Он останется на аккаунте, пока вы не наденете что-то другое.</translation>
     </message>
     <message>
         <source>The skin file is removed from this PC. You can undo it right after.</source>
@@ -62000,9 +61975,9 @@ Are you sure?</source>
     <message numerus="yes">
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
         <translation>
-            <numerusform>С этого ПК удалится %Ln скин вместе с картинкой. Сохранённые скины и учётная запись не изменятся. Это можно сразу отменить.</numerusform>
-            <numerusform>С этого ПК удалятся %Ln скина вместе с картинками. Сохранённые скины и учётная запись не изменятся. Это можно сразу отменить.</numerusform>
-            <numerusform>С этого ПК удалятся %Ln скинов вместе с картинками. Сохранённые скины и учётная запись не изменятся. Это можно сразу отменить.</numerusform>
+            <numerusform>С этого ПК удалится %Ln скин вместе с картинкой. Сохранённые скины и аккаунт не изменятся. Это можно сразу отменить.</numerusform>
+            <numerusform>С этого ПК удалятся %Ln скина вместе с картинками. Сохранённые скины и аккаунт не изменятся. Это можно сразу отменить.</numerusform>
+            <numerusform>С этого ПК удалятся %Ln скинов вместе с картинками. Сохранённые скины и аккаунт не изменятся. Это можно сразу отменить.</numerusform>
         </translation>
     </message>
 </context>
@@ -62066,6 +62041,37 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>Язык: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Words</name>
+    <message>
+        <source>The game won&apos;t start like this.</source>
+        <translation>Так игра не запустится.</translation>
+    </message>
+    <message>
+        <source>The mod&apos;s page asks for %1.</source>
+        <translation>На странице мода указано, что нужно: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln problems will stop the game from starting</source>
+        <translation>
+            <numerusform>%Ln проблема не даст игре запуститься</numerusform>
+            <numerusform>%Ln проблемы не дадут игре запуститься</numerusform>
+            <numerusform>%Ln проблем не дадут игре запуститься</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can fix %Ln of them.</source>
+        <translation>
+            <numerusform>Portal может исправить %Ln из них.</numerusform>
+            <numerusform>Portal может исправить %Ln из них.</numerusform>
+            <numerusform>Portal может исправить %Ln из них.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Исправить то, что может Portal</translation>
     </message>
 </context>
 <context>
@@ -63882,7 +63888,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>Your Google account isn&apos;t allowed to share files, so friends can only host while your PC is on</source>
-        <translation>Вашей учётной записи Google нельзя делиться файлами, поэтому друзья могут открывать мир, только пока ваш ПК включён</translation>
+        <translation>Вашего аккаунта Google нельзя делиться файлами, поэтому друзья могут открывать мир, только пока ваш ПК включён</translation>
     </message>
     <message>
         <source>Uploading to your Google Drive, %1</source>
@@ -64073,7 +64079,7 @@ Do you wish to proceed?</source>
     </message>
     <message>
         <source>This Microsoft account does not have an Xbox Live profile. Buy the game on %1 first.</source>
-        <translation>У этой учётной записи Microsoft нет профиля Xbox Live. Сначала купите игру на %1.</translation>
+        <translation>У этого аккаунта Microsoft нет профиля Xbox Live. Сначала купите игру на %1.</translation>
     </message>
     <message>
         <source>Xbox Live is not available in your country. You&apos;ve been blocked.</source>
@@ -64083,29 +64089,29 @@ Do you wish to proceed?</source>
         <source>This Microsoft account is underaged and is not linked to a family.
 
 Please set up your account according to %1.</source>
-        <translation>Это детская учётная запись Microsoft, и она не добавлена в семейную группу.
+        <translation>Это детская аккаунт Microsoft, и она не добавлена в семейную группу.
 
 Настройте её по инструкции: %1.</translation>
     </message>
     <message>
         <source>This Microsoft account requires proof of age to play. Please login to %1 to provide proof of age.</source>
-        <translation>Эта учётная запись Microsoft требует подтверждения возраста для игры. Войдите в %1, чтобы подтвердить возраст.</translation>
+        <translation>Этот аккаунт Microsoft требует подтверждения возраста для игры. Войдите в %1, чтобы подтвердить возраст.</translation>
     </message>
     <message>
         <source>This Microsoft account has reached its limit for playtime. This Microsoft account has been blocked from logging in.</source>
-        <translation>Эта учётная запись Microsoft достигла ограничения времени игры. Вход в неё заблокирован.</translation>
+        <translation>Этот аккаунт Microsoft достигла ограничения времени игры. Вход в неё заблокирован.</translation>
     </message>
     <message>
         <source>This Microsoft account was banned by Xbox for violating one or more Community Standards for Xbox and is unable to be used.</source>
-        <translation>Эта учётная запись Microsoft была заблокирована за нарушение правил сообщества Xbox и больше не может быть использована для игры.</translation>
+        <translation>Этот аккаунт Microsoft была заблокирована за нарушение правил сообщества Xbox и больше не может быть использована для игры.</translation>
     </message>
     <message>
         <source>This Microsoft account is currently restricted and your guardian has not given you permission to play online. Login to %1 and have your guardian change your permissions.</source>
-        <translation>Эта учётная запись Microsoft ограничена, так как ваш родитель или опекун не разрешил вам играть онлайн. Войдите на сайт %1 и попросите своего родителя или опекуна выдать вам разрешение.</translation>
+        <translation>Этот аккаунт Microsoft ограничена, так как ваш родитель или опекун не разрешил вам играть онлайн. Войдите на сайт %1 и попросите своего родителя или опекуна выдать вам разрешение.</translation>
     </message>
     <message>
         <source>This Microsoft account has not accepted Xbox&apos;s Terms of Service. Please login and accept them.</source>
-        <translation>На этой учётной записи Microsoft не приняты Условия использования Xbox. Войдите в неё и примите их.</translation>
+        <translation>На этом аккаунте Microsoft не приняты Условия использования Xbox. Войдите в неё и примите их.</translation>
     </message>
     <message>
         <source>XSTS authentication ended with unrecognized error(s):
@@ -64120,7 +64126,7 @@ Please set up your account according to %1.</source>
     <name>XboxUserStep</name>
     <message>
         <source>Logging in as an Xbox user.</source>
-        <translation>Вход через учётную запись Xbox.</translation>
+        <translation>Вход через аккаунт Xbox.</translation>
     </message>
     <message>
         <source>Xbox user authentication failed: %1</source>
