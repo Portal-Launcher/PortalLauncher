@@ -184,8 +184,9 @@ class Service : public Account {
 
     void follow();
     void signIn();
-    void askForCertificate(const QString& minecraftToken, const QString& challenge);
-    void askForProfile(const QJsonObject& certificate, const QString& challenge);
+    void askForCertificate(const QString& minecraftToken);
+    void askForProfile(const QJsonObject& certificate);
+    void askForChallenge(const QJsonObject& certificate, const QJsonObject& profile);
     void finishSignIn(const QJsonObject& answer, const QJsonObject& profile, const QString& challenge);
     void signedInNow(const QJsonObject& signedProfile = {});
     void fail(const QString& problem, bool again = true);
@@ -238,6 +239,10 @@ class Service : public Account {
     QList<Callback> m_meThen;
     bool m_signingIn = false;
     int m_failures = 0;
+    // Whose failures m_failures counts, and the time before which nothing is tried again for them: an account that
+    // drops out of view for a moment and comes back (while Minecraft renews it) is still the same account that failed.
+    QString m_failuresOf;
+    qint64 m_notBefore = 0;
     QTimer m_again;
     QTimer m_sayLater;
 
