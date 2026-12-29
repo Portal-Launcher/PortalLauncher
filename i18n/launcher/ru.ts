@@ -26021,6 +26021,14 @@ Reason:
         <translation>Темы</translation>
     </message>
     <message>
+        <source>UI Style</source>
+        <translation>Стиль интерфейса</translation>
+    </message>
+    <message>
+        <source>Switch between the Portal and Prism styles.</source>
+        <translation>Переключиться между стилями Portal и Prism.</translation>
+    </message>
+    <message>
         <source>Report a Bug or Suggest a Feature</source>
         <translation>Сообщить об ошибке или предложить функцию</translation>
     </message>
@@ -26371,6 +26379,38 @@ Please create a new instance before attempting to install this resource again.</
 Please check your trashbin to manually restore them.</source>
         <translation>Некоторые экземпляры и ярлыки не удалось восстановить.
 Восстановите их из корзины вручную.</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>Сначала закройте игру</translation>
+    </message>
+    <message>
+        <source>Portal cannot restart while a game is running.</source>
+        <translation>Portal нельзя перезапустить, пока запущена игра.</translation>
+    </message>
+    <message>
+        <source>Switch to the Portal style?</source>
+        <translation>Перейти на стиль Portal?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in its own window. You can switch back in Settings, under Appearance.</source>
+        <translation>Portal перезапустится в своём окне. Вернуть прежний стиль можно в настройках, в разделе «Внешний вид».</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Сменить и перезапустить</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Отмена (%1)</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Portal не смог перезапуститься</translation>
+    </message>
+    <message>
+        <source>Close it and open it again to use the new settings.</source>
+        <translation>Закройте и снова откройте Portal, чтобы применить новые настройки.</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -48668,6 +48708,34 @@ Are you sure?</source>
         <translation>Внешний вид Portal. Изменения применяются сразу.</translation>
     </message>
     <message>
+        <source>Switch to the Prism style?</source>
+        <translation>Перейти на стиль Prism?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.</source>
+        <translation>Portal перезапустится в классическом окне Prism Launcher. Чтобы вернуться, выберите Portal в меню «Стиль интерфейса» на его панели инструментов.</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Отмена (%1)</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Сменить и перезапустить</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>Стиль интерфейса</translation>
+    </message>
+    <message>
+        <source>go back to the old look; old interface; classic UI</source>
+        <translation>вернуть старое оформление; старый интерфейс; классический интерфейс</translation>
+    </message>
+    <message>
+        <source>Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.</source>
+        <translation>Portal — это оформление, которое вы видите сейчас. Prism — классическое окно Prism Launcher. При смене стиля Portal перезапускается.</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
@@ -54174,6 +54242,10 @@ Are you sure?</source>
     <message>
         <source>Title bar</source>
         <translation>Заголовок окна</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>Стиль интерфейса</translation>
     </message>
     <message>
         <source>Dates and numbers</source>

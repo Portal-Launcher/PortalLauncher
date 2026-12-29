@@ -25853,6 +25853,14 @@ Motivo:
         <translation>Temas</translation>
     </message>
     <message>
+        <source>UI Style</source>
+        <translation>Estilo da interface</translation>
+    </message>
+    <message>
+        <source>Switch between the Portal and Prism styles.</source>
+        <translation>Alterna entre os estilos Portal e Prism.</translation>
+    </message>
+    <message>
         <source>Report a Bug or Suggest a Feature</source>
         <translation>Relatar um bug ou sugerir um recurso</translation>
     </message>
@@ -26203,6 +26211,38 @@ Crie uma instância e tente instalar o recurso de novo.</translation>
 Please check your trashbin to manually restore them.</source>
         <translation>Não foi possível restaurar algumas instâncias e atalhos.
 Restaure-os manualmente pela Lixeira.</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>Feche o jogo primeiro</translation>
+    </message>
+    <message>
+        <source>Portal cannot restart while a game is running.</source>
+        <translation>O Portal não pode reiniciar enquanto um jogo está rodando.</translation>
+    </message>
+    <message>
+        <source>Switch to the Portal style?</source>
+        <translation>Mudar para o estilo Portal?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in its own window. You can switch back in Settings, under Appearance.</source>
+        <translation>O Portal reinicia na própria janela. Você pode voltar em Configurações, na página Aparência.</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Mudar e reiniciar</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Cancelar (%1)</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Não foi possível reiniciar o Portal</translation>
+    </message>
+    <message>
+        <source>Close it and open it again to use the new settings.</source>
+        <translation>Feche e abra de novo para usar as configurações novas.</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -48352,6 +48392,34 @@ Tem certeza?</numerusform>
         <translation>A aparência do Portal. As mudanças valem na hora.</translation>
     </message>
     <message>
+        <source>Switch to the Prism style?</source>
+        <translation>Mudar para o estilo Prism?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.</source>
+        <translation>O Portal reinicia na janela clássica do Prism Launcher. Para voltar, escolha Portal em “Estilo da interface”, na barra de ferramentas dela.</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Cancelar (%1)</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Mudar e reiniciar</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>Estilo da interface</translation>
+    </message>
+    <message>
+        <source>go back to the old look; old interface; classic UI</source>
+        <translation>voltar ao visual antigo; interface antiga; interface clássica</translation>
+    </message>
+    <message>
+        <source>Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.</source>
+        <translation>Portal é o visual que você vê agora. Prism é a janela clássica do Prism Launcher. O Portal reinicia quando você muda.</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
@@ -53829,6 +53897,10 @@ Tem certeza?</numerusform>
     <message>
         <source>Title bar</source>
         <translation>Barra de título</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>Estilo da interface</translation>
     </message>
     <message>
         <source>Dates and numbers</source>

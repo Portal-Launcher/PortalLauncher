@@ -71,7 +71,7 @@ Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endors
 - **Play with a controller.** Started from Steam Big Picture, or on a TV, Portal opens full screen and large, and every page works with a gamepad.
 - **Discord** shows the pack you are playing, with its logo and a link to it.
 - **Themes**, a Servers tab with live ping and player counts, world backups, a command line for scripts (`--list`, `--launch`, `--export`, with `--json`), and Undo on nearly everything that deletes.
-- The classic Prism Launcher window still ships with it: start Portal with `--classic`.
+- The classic Prism Launcher window still ships with it: pick the Prism UI style in Settings, Appearance, or start Portal with `--classic`.
 
 ## Download
 

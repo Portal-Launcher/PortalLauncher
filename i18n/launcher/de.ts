@@ -25850,6 +25850,14 @@ Grund:
         <translation>Designs</translation>
     </message>
     <message>
+        <source>UI Style</source>
+        <translation>UI-Stil</translation>
+    </message>
+    <message>
+        <source>Switch between the Portal and Prism styles.</source>
+        <translation>Zwischen dem Portal- und dem Prism-Stil wechseln.</translation>
+    </message>
+    <message>
         <source>Report a Bug or Suggest a Feature</source>
         <translation>Einen Fehler melden oder eine Funktion vorschlagen</translation>
     </message>
@@ -26200,6 +26208,38 @@ Erstelle zuerst eine Instanz und installiere die Ressource dann erneut.</transla
 Please check your trashbin to manually restore them.</source>
         <translation>Einige Instanzen und Verknüpfungen konnten nicht wiederhergestellt werden.
 Sieh im Papierkorb nach, um sie von Hand wiederherzustellen.</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>Schließe zuerst das Spiel</translation>
+    </message>
+    <message>
+        <source>Portal cannot restart while a game is running.</source>
+        <translation>Portal kann nicht neu starten, solange ein Spiel läuft.</translation>
+    </message>
+    <message>
+        <source>Switch to the Portal style?</source>
+        <translation>Zum Portal-Stil wechseln?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in its own window. You can switch back in Settings, under Appearance.</source>
+        <translation>Portal startet in seinem eigenen Fenster neu. Zurückwechseln kannst du in den Einstellungen unter „Darstellung“.</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Wechseln und neu starten</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Abbrechen (%1)</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Portal konnte nicht neu starten</translation>
+    </message>
+    <message>
+        <source>Close it and open it again to use the new settings.</source>
+        <translation>Schließe es und öffne es wieder, um die neuen Einstellungen zu verwenden.</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -48349,6 +48389,34 @@ Bist du sicher?</numerusform>
         <translation>Wie Portal aussieht. Änderungen gelten sofort.</translation>
     </message>
     <message>
+        <source>Switch to the Prism style?</source>
+        <translation>Zum Prism-Stil wechseln?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.</source>
+        <translation>Portal startet im klassischen Fenster von Prism Launcher neu. Um zurückzukommen, wähle dort in der Werkzeugleiste unter „UI-Stil“ Portal aus.</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Abbrechen (%1)</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Wechseln und neu starten</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>UI-Stil</translation>
+    </message>
+    <message>
+        <source>go back to the old look; old interface; classic UI</source>
+        <translation>zurück zum alten Aussehen; alte Oberfläche; klassische Oberfläche</translation>
+    </message>
+    <message>
+        <source>Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.</source>
+        <translation>Portal ist das Aussehen, das du gerade siehst. Prism ist das klassische Fenster von Prism Launcher. Beim Wechseln startet Portal neu.</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>Design</translation>
     </message>
@@ -53826,6 +53894,10 @@ Bist du sicher?</numerusform>
     <message>
         <source>Title bar</source>
         <translation>Titelleiste</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>UI-Stil</translation>
     </message>
     <message>
         <source>Dates and numbers</source>

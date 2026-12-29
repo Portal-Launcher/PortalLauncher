@@ -25682,6 +25682,14 @@ Sebab:
         <translation>Tema</translation>
     </message>
     <message>
+        <source>UI Style</source>
+        <translation>Gaya UI</translation>
+    </message>
+    <message>
+        <source>Switch between the Portal and Prism styles.</source>
+        <translation>Tukar antara gaya Portal dan Prism.</translation>
+    </message>
+    <message>
         <source>Report a Bug or Suggest a Feature</source>
         <translation>Laporkan pepijat atau cadangkan ciri</translation>
     </message>
@@ -26032,6 +26040,38 @@ Buat instance baharu sebelum cuba memasangnya semula.</translation>
 Please check your trashbin to manually restore them.</source>
         <translation>Sesetengah instance dan pintasan tidak dapat dipulihkan.
 Semak Tong Sampah anda untuk memulihkannya secara manual.</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>Tutup permainan dahulu</translation>
+    </message>
+    <message>
+        <source>Portal cannot restart while a game is running.</source>
+        <translation>Portal tidak boleh dimulakan semula semasa permainan berjalan.</translation>
+    </message>
+    <message>
+        <source>Switch to the Portal style?</source>
+        <translation>Tukar ke gaya Portal?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in its own window. You can switch back in Settings, under Appearance.</source>
+        <translation>Portal dimulakan semula dalam tetingkapnya sendiri. Anda boleh menukarnya kembali dalam Tetapan, di bawah Penampilan.</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Tukar dan mulakan semula</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Batal (%1)</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Portal tidak dapat dimulakan semula</translation>
+    </message>
+    <message>
+        <source>Close it and open it again to use the new settings.</source>
+        <translation>Tutup dan buka semula untuk menggunakan tetapan baharu.</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -48026,6 +48066,34 @@ Teruskan?</numerusform>
         <translation>Rupa Portal. Perubahan berkuat kuasa serta-merta.</translation>
     </message>
     <message>
+        <source>Switch to the Prism style?</source>
+        <translation>Tukar ke gaya Prism?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.</source>
+        <translation>Portal dimulakan semula dalam tetingkap klasik Prism Launcher. Untuk kembali, pilih Portal di bawah “Gaya UI” pada bar alatnya.</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Batal (%1)</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Tukar dan mulakan semula</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>Gaya UI</translation>
+    </message>
+    <message>
+        <source>go back to the old look; old interface; classic UI</source>
+        <translation>kembali ke gaya lama; antara muka lama; UI klasik</translation>
+    </message>
+    <message>
+        <source>Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.</source>
+        <translation>Portal ialah gaya yang anda lihat sekarang. Prism ialah tetingkap klasik Prism Launcher. Portal dimulakan semula apabila anda menukar gaya.</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
@@ -53474,6 +53542,10 @@ Teruskan?</numerusform>
     <message>
         <source>Title bar</source>
         <translation>Bar tajuk</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>Gaya UI</translation>
     </message>
     <message>
         <source>Dates and numbers</source>

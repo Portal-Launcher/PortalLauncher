@@ -1415,6 +1415,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     m_settings->registerSetting("ShellWindowGeometry", "");
     m_settings->registerSetting("ShellCustomTitleBar", true);
     m_settings->registerSetting("ClassicInterface", false);
+    // A change counts from the next start.
+    m_shellUnavailable = m_shellUnavailable || m_settings->get("ClassicInterface").toBool();
         m_settings->registerSetting("MainWindowGeometry", "");
 
         m_settings->registerSetting("ConsoleWindowState", "");
@@ -1530,7 +1532,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Settings loaded.";
 
         // The graphics driver is woken beside the rest of start-up when the new window is coming.
-        if (!m_shellUnavailable && !m_settings->get("ClassicInterface").toBool() && m_instanceIdToLaunch.isEmpty())
+        if (!m_shellUnavailable && m_instanceIdToLaunch.isEmpty())
             Portal::warmGraphics();
     }
 
@@ -1622,8 +1624,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // instances at once still gets them here: one named on the command line, something to
         // import, the classic window, and the first run (which asks how many there are).
         const QString firstRun = m_settings->getOrRegisterSetting(Onboarding::kSeenKey, QString())->get().toString();
-        const bool later = !m_shellUnavailable && !m_settings->get("ClassicInterface").toBool() && m_instanceIdToLaunch.isEmpty() &&
-                           m_instanceIdToShowWindowOf.isEmpty() && m_urlsToImport.isEmpty() && !m_cli.isQuery() && !firstRun.isEmpty() &&
+        const bool later = !m_shellUnavailable && m_instanceIdToLaunch.isEmpty() && m_instanceIdToShowWindowOf.isEmpty() &&
+                           m_urlsToImport.isEmpty() && !m_cli.isQuery() && !firstRun.isEmpty() &&
                            firstRun != QLatin1String(Onboarding::kStarted);
         if (later) {
             qInfo() << "Loading instances once the window is up.";
@@ -1908,7 +1910,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 bool Application::createSetupWizard()
 {
     // The new window has a first run of its own; this wizard belongs to the classic one.
-    if (!m_shellUnavailable && !m_settings->get("ClassicInterface").toBool()) {
+    if (!m_shellUnavailable) {
         Onboarding::applyDefaultsInsteadOfWizard();
         return false;
     }
@@ -2869,7 +2871,7 @@ void Application::shellFailed(const QString& reason)
 
 MainWindow* Application::showMainWindow(bool minimized)
 {
-    if (!m_shellUnavailable && !m_settings->get("ClassicInterface").toBool()) {
+    if (!m_shellUnavailable) {
         if (m_closingShell) {
             delete m_closingShell;
             m_closingShell = nullptr;

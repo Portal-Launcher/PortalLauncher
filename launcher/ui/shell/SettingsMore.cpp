@@ -130,7 +130,7 @@ QString fileWords(PortalSettings::PathState state, const QString& path)
 const QStringList& SettingsMore::restartOnly()
 {
     static const QStringList keys = { QStringLiteral("javaDir"), QStringLiteral("skinsDir"), QStringLiteral("systemTitleBar"),
-                                      QStringLiteral("systemLocale") };
+                                      QStringLiteral("systemLocale"), QStringLiteral("uiStyle") };
     return keys;
 }
 

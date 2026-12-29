@@ -25853,6 +25853,14 @@ Raison&#xa0;:
         <translation>Thèmes</translation>
     </message>
     <message>
+        <source>UI Style</source>
+        <translation>Style d’interface</translation>
+    </message>
+    <message>
+        <source>Switch between the Portal and Prism styles.</source>
+        <translation>Passer du style Portal au style Prism, ou l’inverse.</translation>
+    </message>
+    <message>
         <source>Report a Bug or Suggest a Feature</source>
         <translation>Signaler un bug ou suggérer une fonctionnalité</translation>
     </message>
@@ -26203,6 +26211,38 @@ Créez une nouvelle instance avant d’essayer d’installer à nouveau cette re
 Please check your trashbin to manually restore them.</source>
         <translation>Certaines instances et certains raccourcis n’ont pas pu être restaurés.
 Cherchez dans la corbeille pour les restaurer vous-même.</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>Fermez d’abord le jeu</translation>
+    </message>
+    <message>
+        <source>Portal cannot restart while a game is running.</source>
+        <translation>Portal ne peut pas redémarrer pendant qu’un jeu est lancé.</translation>
+    </message>
+    <message>
+        <source>Switch to the Portal style?</source>
+        <translation>Passer au style Portal&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in its own window. You can switch back in Settings, under Appearance.</source>
+        <translation>Portal redémarre dans sa propre fenêtre. Vous pouvez revenir en arrière dans les paramètres, sous Apparence.</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Changer et redémarrer</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Annuler (%1)</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Portal n’a pas pu redémarrer</translation>
+    </message>
+    <message>
+        <source>Close it and open it again to use the new settings.</source>
+        <translation>Fermez-le et rouvrez-le pour utiliser les nouveaux paramètres.</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -48353,6 +48393,34 @@ Ils disparaîtront définitivement de votre liste.
         <translation>L’apparence de Portal. Les changements s’appliquent tout de suite.</translation>
     </message>
     <message>
+        <source>Switch to the Prism style?</source>
+        <translation>Passer au style Prism&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.</source>
+        <translation>Portal redémarre dans la fenêtre classique de Prism Launcher. Pour revenir, choisissez Portal sous «&#xa0;Style d’interface&#xa0;» dans sa barre d’outils.</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>Annuler (%1)</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>Changer et redémarrer</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>Style d’interface</translation>
+    </message>
+    <message>
+        <source>go back to the old look; old interface; classic UI</source>
+        <translation>revenir à l’ancien style; ancienne interface; interface classique</translation>
+    </message>
+    <message>
+        <source>Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.</source>
+        <translation>Portal est le style que vous voyez maintenant. Prism est la fenêtre classique de Prism Launcher. Portal redémarre quand vous changez.</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>Thème</translation>
     </message>
@@ -53830,6 +53898,10 @@ Ils disparaîtront définitivement de votre liste.
     <message>
         <source>Title bar</source>
         <translation>Barre de titre</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>Style d’interface</translation>
     </message>
     <message>
         <source>Dates and numbers</source>

@@ -56,6 +56,7 @@
    <addaction name="actionSettings"/>
    <addaction name="actionHelpButton"/>
    <addaction name="actionCheckUpdate"/>
+   <addaction name="actionUiStyle"/>
    <addaction name="actionCAT"/>
    <addaction name="actionAccountsButton"/>
   </widget>
@@ -176,6 +177,7 @@
      <bool>true</bool>
     </property>
     <addaction name="actionChangeTheme"/>
+    <addaction name="actionUiStyle"/>
     <addaction name="separator"/>
     <addaction name="actionCAT"/>
     <addaction name="actionToggleStatusBar"/>
@@ -675,6 +677,17 @@
   <action name="actionChangeTheme">
    <property name="text">
     <string>Themes</string>
+   </property>
+  </action>
+  <action name="actionUiStyle">
+   <property name="icon">
+    <iconset theme="appearance"/>
+   </property>
+   <property name="text">
+    <string>UI Style</string>
+   </property>
+   <property name="toolTip">
+    <string>Switch between the Portal and Prism styles.</string>
    </property>
   </action>
   <action name="actionReportBug">

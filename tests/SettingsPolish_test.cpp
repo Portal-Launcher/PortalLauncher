@@ -70,7 +70,7 @@ class SettingsPolishTest : public QObject {
         const QVariantMap map = levels(launcherCatalog());
         // What a player who never read a guide may still want.
         for (const char* key : { "quitWhenGameEnds", "recordPlayTime", "checkPackUpdates", "askPackUpdates", "modUpdateTypes", "modUpdatesOnStart", "modUpdatesEvery",
-                                 "gcTuning", "systemLocale", "systemTitleBar", "proxyType", "concurrentDownloads", "downloadLimit",
+                                 "gcTuning", "systemLocale", "systemTitleBar", "uiStyle", "proxyType", "concurrentDownloads", "downloadLimit",
                                  "downloadLimitWhen", "discordLauncher", "discordName",
                                  "discordVersion", "discordLoader", "discordElapsed", "discordPlayed", "discordIcon", "discordButton",
                                  "discordGetPortal", "discordLine1", "discordLine2" })
@@ -85,7 +85,7 @@ class SettingsPolishTest : public QObject {
         int basic = 0;
         for (const QVariant& level : map)
             basic += level.toString() == QLatin1String("basic") ? 1 : 0;
-        QCOMPARE(basic, 25);
+        QCOMPARE(basic, 26);
         QCOMPARE(levels(launcherCatalog(), { "environment" }).value("environment").toString(), QStringLiteral("advanced"));
         QVERIFY(!advancedKeys(launcherCatalog()).contains("modUpdateTypes"));
         QVERIFY(advancedKeys(launcherCatalog()).contains("requestTimeout"));
