@@ -25304,6 +25304,14 @@ Reason:
         <translation>主题</translation>
     </message>
     <message>
+        <source>UI Style</source>
+        <translation>界面风格</translation>
+    </message>
+    <message>
+        <source>Switch between the Portal and Prism styles.</source>
+        <translation>在 Portal 和 Prism 风格之间切换。</translation>
+    </message>
+    <message>
         <source>Report a Bug or Suggest a Feature</source>
         <translation>报告 Bug 或建议新功能 (&amp;B)</translation>
     </message>
@@ -25654,6 +25662,38 @@ Please create a new instance before attempting to install this resource again.</
 Please check your trashbin to manually restore them.</source>
         <translation>部分实例和快捷方式无法还原。
 打开回收站手动还原它们。</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>先关闭游戏</translation>
+    </message>
+    <message>
+        <source>Portal cannot restart while a game is running.</source>
+        <translation>游戏运行时 Portal 无法重启。</translation>
+    </message>
+    <message>
+        <source>Switch to the Portal style?</source>
+        <translation>切换到 Portal 风格？</translation>
+    </message>
+    <message>
+        <source>Portal restarts in its own window. You can switch back in Settings, under Appearance.</source>
+        <translation>Portal 会重启并使用自己的窗口。你可以在设置的“外观”中换回来。</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>切换并重启</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>取消 (%1)</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Portal 无法重启</translation>
+    </message>
+    <message>
+        <source>Close it and open it again to use the new settings.</source>
+        <translation>关闭再重新打开，即可使用新设置。</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -47507,6 +47547,34 @@ Are you sure?</source>
         <translation>Portal 的外观。更改会立即生效。</translation>
     </message>
     <message>
+        <source>Switch to the Prism style?</source>
+        <translation>切换到 Prism 风格？</translation>
+    </message>
+    <message>
+        <source>Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.</source>
+        <translation>Portal 会重启并使用经典的 Prism Launcher 窗口。要换回来，在它工具栏的“界面风格”中选择 Portal。</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>取消 (%1)</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>切换并重启</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>界面风格</translation>
+    </message>
+    <message>
+        <source>go back to the old look; old interface; classic UI</source>
+        <translation>换回旧外观; 旧界面; 经典界面</translation>
+    </message>
+    <message>
+        <source>Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.</source>
+        <translation>Portal 是你现在看到的外观。Prism 是经典的 Prism Launcher 窗口。切换时 Portal 会重启。</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>主题</translation>
     </message>
@@ -52913,6 +52981,10 @@ Are you sure?</source>
     <message>
         <source>Title bar</source>
         <translation>标题栏</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>界面风格</translation>
     </message>
     <message>
         <source>Dates and numbers</source>

@@ -145,6 +145,7 @@ QtObject {
         javaDir: qsTr("Java folder"),
         skinsDir: qsTr("Skins folder"),
         systemTitleBar: qsTr("Title bar"),
+        uiStyle: qsTr("UI style"),
         systemLocale: qsTr("Dates and numbers")
     })
     // { key: sentence } for a value that cannot work as it stands.
