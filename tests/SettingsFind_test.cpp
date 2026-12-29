@@ -206,6 +206,7 @@ class SettingsFindTest : public QObject {
         QTest::newRow("json editor") << "json editor" << "Editor for component files";
         QTest::newRow("glfw") << "glfw" << "Use the system's GLFW";
         QTest::newRow("animations") << "animations" << "Reduce motion";
+        QTest::newRow("classic ui") << "classic ui" << "UI style";
     }
 
     void findsWhatPeopleAskFor()
@@ -282,6 +283,17 @@ class SettingsFindTest : public QObject {
         QCOMPARE(toPage(*entry, true).toBool(), false);
         QCOMPARE(toStored(*entry, true).toBool(), false);
         QCOMPARE(toStored(*entry, toPage(*entry, true)).toBool(), true);
+    }
+
+    void uiStyleIsTheClassicWindowOrNot()
+    {
+        const CatalogEntry* entry = findEntry(launcherCatalog(), "uiStyle");
+        QVERIFY(entry);
+        QCOMPARE(QString::fromLatin1(entry->id), QStringLiteral("ClassicInterface"));
+        QCOMPARE(toPage(*entry, false).toString(), QStringLiteral("portal"));
+        QCOMPARE(toPage(*entry, true).toString(), QStringLiteral("prism"));
+        QCOMPARE(toStored(*entry, "prism").toBool(), true);
+        QCOMPARE(toStored(*entry, "portal").toBool(), false);
     }
 
     void modsFolderIsOneLine()

@@ -25307,6 +25307,14 @@ Reason:
         <translation>테마</translation>
     </message>
     <message>
+        <source>UI Style</source>
+        <translation>UI 스타일</translation>
+    </message>
+    <message>
+        <source>Switch between the Portal and Prism styles.</source>
+        <translation>Portal 스타일과 Prism 스타일을 서로 바꿔요.</translation>
+    </message>
+    <message>
         <source>Report a Bug or Suggest a Feature</source>
         <translation>버그 보고 및 기능 제안</translation>
     </message>
@@ -25657,6 +25665,38 @@ Please create a new instance before attempting to install this resource again.</
 Please check your trashbin to manually restore them.</source>
         <translation>일부 인스턴스와 바로 가기를 복원하지 못했어요.
 휴지통에서 직접 복원하세요.</translation>
+    </message>
+    <message>
+        <source>Close the game first</source>
+        <translation>먼저 게임을 종료하세요</translation>
+    </message>
+    <message>
+        <source>Portal cannot restart while a game is running.</source>
+        <translation>게임이 실행 중일 때는 Portal을 다시 시작할 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Switch to the Portal style?</source>
+        <translation>Portal 스타일로 바꿀까요?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in its own window. You can switch back in Settings, under Appearance.</source>
+        <translation>Portal이 자체 창으로 다시 시작돼요. 설정의 &apos;모양&apos;에서 되돌릴 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>바꾸고 다시 시작</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>취소 (%1)</translation>
+    </message>
+    <message>
+        <source>Portal could not restart</source>
+        <translation>Portal을 다시 시작하지 못했어요</translation>
+    </message>
+    <message>
+        <source>Close it and open it again to use the new settings.</source>
+        <translation>새 설정을 쓰려면 닫았다가 다시 여세요.</translation>
     </message>
     <message>
         <source>Instance not editable</source>
@@ -47510,6 +47550,34 @@ Are you sure?</source>
         <translation>Portal의 모양이에요. 바꾸면 바로 적용돼요.</translation>
     </message>
     <message>
+        <source>Switch to the Prism style?</source>
+        <translation>Prism 스타일로 바꿀까요?</translation>
+    </message>
+    <message>
+        <source>Portal restarts in the classic Prism Launcher window. To come back, pick Portal under UI Style in its toolbar.</source>
+        <translation>Portal이 클래식 Prism Launcher 창으로 다시 시작돼요. 돌아오려면 그 창의 도구 모음에 있는 &apos;UI 스타일&apos;에서 Portal을 고르세요.</translation>
+    </message>
+    <message>
+        <source>Cancel (%1)</source>
+        <translation>취소 (%1)</translation>
+    </message>
+    <message>
+        <source>Switch and restart</source>
+        <translation>바꾸고 다시 시작</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>UI 스타일</translation>
+    </message>
+    <message>
+        <source>go back to the old look; old interface; classic UI</source>
+        <translation>예전 모양으로 돌아가기; 이전 인터페이스; 클래식 UI</translation>
+    </message>
+    <message>
+        <source>Portal is the look you see now. Prism is the classic Prism Launcher window. Portal restarts when you switch.</source>
+        <translation>Portal은 지금 보이는 모양이에요. Prism은 클래식 Prism Launcher 창이에요. 바꾸면 Portal이 다시 시작돼요.</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>테마</translation>
     </message>
@@ -52916,6 +52984,10 @@ Are you sure?</source>
     <message>
         <source>Title bar</source>
         <translation>제목 표시줄</translation>
+    </message>
+    <message>
+        <source>UI style</source>
+        <translation>UI 스타일</translation>
     </message>
     <message>
         <source>Dates and numbers</source>
