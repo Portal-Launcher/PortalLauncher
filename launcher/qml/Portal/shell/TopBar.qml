@@ -158,7 +158,7 @@ Item {
         height: parent.height
 
         Item {
-            width: 84 + (offlineMark.visible ? offlineMark.width + 2 : 0) + (snowButton.visible ? snowButton.width + 2 : 0)
+            width: 84 + (offlineMark.visible ? offlineMark.width + 2 : 0) + (snowButton.visible ? snowButton.width + 2 : 0) + (messagesButton.visible ? messagesButton.width + 2 : 0)
             height: parent.height
 
             Row {
@@ -217,6 +217,25 @@ Item {
                     onClicked: {
                         Connection.check()
                         bar.navigate("settings", { section: "network" })
+                    }
+                }
+                // Only once Portal has messages: nothing of them is here before.
+                IconButton {
+                    id: messagesButton
+                    objectName: "messagesButton"
+                    visible: Chat.on
+                    iconName: "message-circle"
+                    active: Chat.shown
+                    quiet: true
+                    iconColor: Chat.unread > 0 ? Theme.accentText : Chat.shown || hovered ? Theme.text : Theme.textMuted
+                    tip: qsTr("Messages")
+                    shortcut: "Ctrl M"
+                    showTip: !Chat.shown
+                    Accessible.description: Chat.unread > 0 ? qsTr("%Ln new", "", Chat.unread) : ""
+                    onClicked: Chat.toggle()
+
+                    IconCount {
+                        count: Chat.unread
                     }
                 }
                 IconButton {

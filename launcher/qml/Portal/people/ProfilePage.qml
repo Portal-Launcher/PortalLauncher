@@ -606,6 +606,14 @@ FocusScope {
                         onClicked: People.follow(page.personId, page.name, page.facts.follows !== true)
                     }
                     Button {
+                        objectName: "personWrite"
+                        visible: page.isFriend && Chat.on
+                        onArt: true
+                        iconName: "message-circle"
+                        text: qsTr("Message")
+                        onClicked: Chat.open(page.personId)
+                    }
+                    Button {
                         objectName: "personInviteToWorld"
                         visible: page.isFriend && Together.hosting && page.friend.presence !== "offline"
                         onArt: true

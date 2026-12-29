@@ -748,6 +748,7 @@ Item {
     Shortcut { sequences: ["Alt+Left", "Back"]; onActivated: shell.back() }
     Shortcut { sequences: ["Alt+Right", "Forward"]; onActivated: shell.forward() }
     Shortcut { sequence: "Ctrl+N"; onActivated: shell.newInstance() }
+    Shortcut { sequence: "Ctrl+M"; enabled: Chat.on; onActivated: Chat.toggle() }
     // The message that offers Undo cannot take keyboard focus, so this does it.
     Shortcut {
         sequences: [StandardKey.Undo]
@@ -1853,7 +1854,7 @@ Item {
             if (c.pass > 0)
                 Winter.passed(c.pass)
             break
-        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods": case "worlds": case "crew": case "help":
+        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods": case "worlds": case "crew": case "help": case "chat":
             if (social.item) {
                 social.item.lab(c)
             } else {

@@ -93,6 +93,7 @@ Person Person::read(const QJsonObject& from)
     out.friendsSince = number(from, "friendsSince");
     // a service that does not say it lets every friend in
     out.confirmed = from.value(QStringLiteral("confirmed")).toBool(true);
+    out.chat = text(from, "chat");
     out.readPresence(from);
     return out;
 }
@@ -161,6 +162,19 @@ People::Change People::apply(const QJsonObject& message)
         const Person before = person;
         person.readPresence(message);
         return person == before ? Change::None : Change::Presence;
+    }
+    // Messages were switched on or off, by them or for everybody, or they have a Portal that knows them now.
+    if (kind == QLatin1String("chat.can")) {
+        const Person* known = find(id);
+        if (!known || known->chat == text(message, "chat"))
+            return Change::None;
+        m_friends[known - m_friends.constData()].chat = text(message, "chat");
+        return Change::Presence;
+    }
+    if (kind == QLatin1String("chat.off")) {
+        for (Person& person : m_friends)
+            person.chat.clear();
+        return Change::Presence;
     }
     if (kind == QLatin1String("friend")) {
         dropById(m_incoming, id);

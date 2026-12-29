@@ -38,6 +38,8 @@ struct Person {
     enum class Join { No, Open, Ask } join = Join::No;
     // False: the service lets them into a world open to friends only after a yes to them in particular.
     bool confirmed = true;
+    // Whether they can be written to: "yes", or why not ("off", "old", "unsure"). Empty while Portal has no messages.
+    QString chat;
 
     static Person read(const QJsonObject& from);
     void readPresence(const QJsonObject& from);

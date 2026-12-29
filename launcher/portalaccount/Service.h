@@ -17,6 +17,7 @@
 #include "Account.h"
 #include "People.h"
 #include "AccountStore.h"
+#include "Chat.h"
 
 class QNetworkReply;
 class QWebSocket;
@@ -114,6 +115,9 @@ class Service : public Account {
     // A message on the live line that wants an answer. Fails at once when the line is down.
     void ask(QObject* ctx, QJsonObject message, const Callback& then = {});
 
+    // Messages with friends. It is there without a window too, so what comes during a game is kept.
+    Chat& chat() { return *m_chat; }
+
     // The account's profile as Mojang signs it now; empty when Mojang does not answer.
     void signedProfile(QObject* ctx, std::function<void(const QJsonObject& profile)> then);
 
@@ -121,6 +125,8 @@ class Service : public Account {
     void setEnabled(bool enabled);
     // Tries now instead of at the next turn.
     void retry();
+    // The classic window took the new one's place: the line opens again as one without messages.
+    void windowChanged();
     // Ends every other sign-in of this account: other PCs and browsers.
     void signOutOthers(QObject* ctx, const Callback& then);
 
@@ -184,8 +190,9 @@ class Service : public Account {
 
     void follow();
     void signIn();
-    void askForCertificate(const QString& minecraftToken, const QString& challenge);
-    void askForProfile(const QJsonObject& certificate, const QString& challenge);
+    void askForCertificate(const QString& minecraftToken);
+    void askForProfile(const QJsonObject& certificate);
+    void askForChallenge(const QJsonObject& certificate, const QJsonObject& profile);
     void finishSignIn(const QJsonObject& answer, const QJsonObject& profile, const QString& challenge);
     void signedInNow(const QJsonObject& signedProfile = {});
     void fail(const QString& problem, bool again = true);
@@ -215,7 +222,14 @@ class Service : public Account {
 
     void answered(QNetworkReply* reply, const Waiting& asked, const QString& token);
 
+    // Where the messages of an account are kept. The file is only made once Portal has messages.
+    static QString messagesOf(const QString& profileId);
+    void chatHeard(const QString& kind, const QJsonObject& message);
+    void nameTalks();
+    void hideBlocked();
+
     AccountStore m_box;
+    Chat* m_chat = nullptr;
     State m_state = State::Off;
     QString m_problem;
     bool m_accountStale = false;
@@ -238,6 +252,10 @@ class Service : public Account {
     QList<Callback> m_meThen;
     bool m_signingIn = false;
     int m_failures = 0;
+    // Whose failures m_failures counts, and the time before which nothing is tried again for them: an account that
+    // drops out of view for a moment and comes back (while Minecraft renews it) is still the same account that failed.
+    QString m_failuresOf;
+    qint64 m_notBefore = 0;
     QTimer m_again;
     QTimer m_sayLater;
 
