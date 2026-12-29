@@ -54,6 +54,7 @@ T.Popup {
         { title: qsTr("Find a player"), hint: qsTr("Any Minecraft name: their skin, cape and profile"), icon: "search", keys: "", more: "look up lookup somebody username profile skin friend follow", run: () => People.findPlayer() },
         { title: qsTr("Badges"), hint: qsTr("Every badge, and which of yours you show"), icon: "award", keys: "", more: "profile staff early supporter earn", run: () => People.showBadges() },
         { title: qsTr("Add a friend"), hint: Friends.source === "portal" ? qsTr("By their Minecraft name") : qsTr("By their Modrinth name"), icon: "user-round-plus", keys: "", more: "invite request", shown: available("friends"), run: () => commander.navigate("friends", { add: true }) },
+        { title: qsTr("Messages"), hint: qsTr("Write to your friends"), icon: "message-circle", keys: "Ctrl M", more: "chat write message talk dm friend", shown: Chat.on, run: () => Chat.open("") },
         { title: qsTr("Join a friend's shared pack"), hint: qsTr("Paste the invite link they sent"), icon: "users", keys: "", more: "code invite link", shown: available("friends"), run: () => commander.navigate("friends", { invite: true }) },
         { title: qsTr("Change skin"), hint: qsTr("Open the wardrobe"), icon: "shirt", keys: available("wardrobe") ? "Ctrl 4" : "", more: "cape", run: () => available("wardrobe") ? commander.navigate("wardrobe", {}) : App.openLegacy("skins") },
         { title: Theme.dark ? qsTr("Switch to light appearance") : qsTr("Switch to dark appearance"), hint: "", icon: Theme.dark ? "sun" : "moon", keys: "", more: "theme mode look", run: () => Theme.dark = !Theme.dark },
@@ -442,9 +443,10 @@ T.Popup {
                 rows.push({
                     s: s, title: f.name,
                     hint: f.presence === "playing" ? qsTr("Playing now") : f.presence === "offline" ? qsTr("Offline") : qsTr("Online"),
-                    icon: "user-round", image: f.avatar, keys: "", verb: verbOpen, altVerb: "",
+                    icon: "user-round", image: f.avatar, keys: "", verb: verbOpen, altVerb: Chat.on && Friends.source === "portal" ? qsTr("Message") : "",
                     // A friend on Portal has a profile; one from Modrinth is found in the list.
-                    run: () => People.available && Friends.source === "portal" ? People.open(f.userId, f.name) : commander.navigate("friends", { userId: f.userId }), alt: null
+                    run: () => People.available && Friends.source === "portal" ? People.open(f.userId, f.name) : commander.navigate("friends", { userId: f.userId }),
+                    alt: Chat.on && Friends.source === "portal" ? () => Chat.open(f.userId) : null
                 })
             }
             add(7, qsTr("Friends"), 4, rows)

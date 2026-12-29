@@ -1158,6 +1158,68 @@ SettingsSection {
             }
         }
 
+        SettingsToggleRow {
+            present: Together.available && Chat.on
+            label: qsTr("Messages from friends")
+            answers: qsTr("turn off chat; stop messages; direct messages; who can message me")
+            description: qsTr("Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it's for gets it, for %Ln days at most.", "", Chat.keptDays)
+            keywords: "messages chat dm write friends turn off mute talk"
+            switchName: "portalMessages"
+            dim: !pane.on || Chat.me === "muted"
+            checked: Chat.me === "friends"
+            onFlipped: on => Chat.setMe(on)
+        }
+
+        SettingsToggleRow {
+            present: Together.available && Chat.on
+            label: qsTr("Show my messages on the website")
+            description: qsTr("While Portal is open on this PC, your account page on portallauncher.com can show them to you. Nobody else sees that page.")
+            keywords: "messages chat website account page history"
+            switchName: "portalMessagesWebsite"
+            dim: !pane.on
+            checked: Chat.showsPages
+            onFlipped: on => Chat.showsPages = on
+        }
+
+        SettingRow {
+            present: Together.available && Chat.kept > 0
+            label: qsTr("Delete all messages on this PC")
+            description: qsTr("Your friends keep their copies, and so do your other PCs.")
+            keywords: "messages chat delete clear history remove"
+
+            Button {
+                objectName: "portalMessagesDelete"
+                variant: "dangerQuiet"
+                iconName: "trash-2"
+                text: qsTr("Delete...")
+                onClicked: messagesAsk.open()
+            }
+        }
+        LazyDialog {
+            id: messagesAsk
+            dialog: Dialog {
+                objectName: "portalMessagesDeleteDialog"
+                title: qsTr("Delete all messages on this PC?")
+                subtitle: qsTr("This can't be undone. Your friends keep their copies, and so do your other PCs.")
+                actions: [
+                    Button {
+                        text: qsTr("Cancel")
+                        onClicked: messagesAsk.close()
+                    },
+                    Button {
+                        objectName: "portalMessagesDeleteConfirm"
+                        variant: "danger"
+                        iconName: "trash-2"
+                        text: qsTr("Delete")
+                        onClicked: {
+                            messagesAsk.close()
+                            Chat.clearAll()
+                        }
+                    }
+                ]
+            }
+        }
+
         SettingRow {
             present: Together.available
             label: qsTr("Friends you have in Minecraft")

@@ -1168,6 +1168,10 @@ SET(LAUNCHER_SOURCES
     portalaccount/KeepLink.h
     portalaccount/PeerLink.cpp
     portalaccount/PeerLink.h
+    portalaccount/Chat.cpp
+    portalaccount/Chat.h
+    portalaccount/ChatBook.cpp
+    portalaccount/ChatBook.h
     portalaccount/People.cpp
     portalaccount/People.h
     portalaccount/PeopleApi.cpp
@@ -1838,6 +1842,10 @@ set(LAUNCHER_SOURCES
     ui/shell/FriendsBackend.h
     ui/shell/TogetherBackend.cpp
     ui/shell/TogetherBackend.h
+    ui/shell/ChatBackend.cpp
+    ui/shell/ChatBackend.h
+    ui/shell/ChatLines.cpp
+    ui/shell/ChatLines.h
     ui/shell/HelpDesk.cpp
     ui/shell/HelpDesk.h
     ui/shell/PackCrew.cpp

@@ -1993,6 +1993,361 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
 </context>
 <context>
+    <name>ChatBubble</name>
+    <message>
+        <source>Sending</source>
+        <translation>Sedang dihantar</translation>
+    </message>
+    <message>
+        <source>Goes out when you&apos;re back online</source>
+        <translation>Dihantar apabila anda kembali dalam talian</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Dihantar</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>Sudah sampai</translation>
+    </message>
+    <message>
+        <source>It may not have reached them.</source>
+        <translation>Mesej ini mungkin tidak sampai.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Anda: %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Tidak dihantar.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>Mesej baharu</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+</context>
+<context>
+    <name>ChatList</name>
+    <message>
+        <source>Other friends</source>
+        <translation>Rakan lain</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mesej</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>Anda di luar talian. Mesej dihantar apabila anda kembali.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Anda sudah mematikan mesej.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Pasukan Portal sudah menyekat akaun ini daripada menulis.</translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>Hidupkan</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln mesej baharu</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>Draf: %1</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Tidak dihantar.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Anda: %1</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Belum ada mesej</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Tambah rakan, dan anda boleh berbalas mesej di sini.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Belum ada rakan anda yang boleh menerima mesej. Mereka memerlukan Portal yang lebih baharu.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Mesej anda disimpan pada PC anda. Portal hanya menyimpan sesuatu mesej sehingga rakan anda menerimanya, paling lama %Ln hari.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mesej dengan %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mesej</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>ChatReport</name>
+    <message>
+        <source>Report messages</source>
+        <translation>Laporkan mesej</translation>
+    </message>
+    <message>
+        <source>Portal staff see the messages you pick, and nothing else you wrote. %1 isn&apos;t told.</source>
+        <translation>Pasukan Portal hanya nampak mesej yang anda pilih, bukan mesej anda yang lain. %1 tidak akan diberitahu.</translation>
+    </message>
+    <message>
+        <source>Pick the messages it is about.</source>
+        <translation>Pilih mesej yang anda mahu laporkan.</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Anda: %1</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Menghina atau berbaur kebencian</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Berunsur seksual</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Mendedahkan perkara peribadi</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>Menyamar sebagai orang lain</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Sebab lain</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>Laporkan</translation>
+    </message>
+</context>
+<context>
+    <name>ChatTalk</name>
+    <message>
+        <source>The message could not be kept</source>
+        <translation>Mesej tidak dapat disimpan</translation>
+    </message>
+    <message>
+        <source>Your drive may be full. What you wrote is still in the field.</source>
+        <translation>Pemacu anda mungkin penuh. Apa yang anda tulis masih ada dalam medan.</translation>
+    </message>
+    <message>
+        <source>All messages</source>
+        <translation>Semua mesej</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Lihat profil</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Bermain %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>Dalam permainan</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Luar talian</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Tidak aktif</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Dalam talian</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Lagi</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mesej dengan %1</translation>
+    </message>
+    <message>
+        <source>This is the start of your messages with %1.</source>
+        <translation>Mesej anda dengan %1 bermula di sini.</translation>
+    </message>
+    <message>
+        <source>Never send a password or a sign-in code to anyone, friends included.</source>
+        <translation>Jangan hantar kata laluan atau kod log masuk kepada sesiapa, termasuk rakan.</translation>
+    </message>
+    <message>
+        <source>New messages</source>
+        <translation>Mesej baharu</translation>
+    </message>
+    <message>
+        <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
+        <translation>Anda di luar talian. Mesej dihantar apabila anda kembali.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Anda sudah mematikan mesej.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Pasukan Portal sudah menyekat akaun ini daripada menulis.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 isn&apos;t on Portal right now. They get it when they&apos;re back, for up to %Ln days.</source>
+        <translation>
+            <numerusform>%1 tiada di Portal sekarang. Mesej disimpan sehingga %Ln hari dan sampai apabila dia kembali.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switch on</source>
+        <translation>Hidupkan</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <translation>Mesej kepada %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln characters left</source>
+        <translation>
+            <numerusform>%Ln aksara lagi</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Hantar</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Hidupkan pemberitahuan</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Senyapkan</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>Laporkan…</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>Sekat…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>Padam perbualan…</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Salin</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Padam</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>Buka pautan ini?</translation>
+    </message>
+    <message>
+        <source>It leads to %1, which isn&apos;t part of Portal.</source>
+        <translation>Pautan ini menuju ke %1, yang bukan sebahagian daripada Portal.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>Hantar ini?</translation>
+    </message>
+    <message>
+        <source>It looks like a sign-in code or a key. Whoever has it could get into your account. Nobody from Portal ever asks for one.</source>
+        <translation>Ini nampak seperti kod log masuk atau kunci. Sesiapa yang memilikinya mungkin boleh memasuki akaun anda. Tiada sesiapa daripada Portal akan memintanya.</translation>
+    </message>
+    <message>
+        <source>Send anyway</source>
+        <translation>Hantar juga</translation>
+    </message>
+    <message>
+        <source>Delete this conversation?</source>
+        <translation>Padam perbualan ini?</translation>
+    </message>
+    <message>
+        <source>It goes from this PC. %1 keeps their copy.</source>
+        <translation>Perbualan ini hilang daripada PC ini. %1 masih menyimpan salinannya.</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>Sekat %1?</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list, and you can&apos;t write to each other any more. They aren&apos;t told.</source>
+        <translation>Dia dikeluarkan daripada senarai rakan anda, dan anda berdua tidak boleh berbalas mesej lagi. Dia tidak diberitahu.</translation>
+    </message>
+    <message>
+        <source>Report first</source>
+        <translation>Laporkan dahulu</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Sekat</translation>
+    </message>
+</context>
+<context>
     <name>CheckJava</name>
     <message>
         <source>Java path is not valid.</source>
@@ -2240,6 +2595,14 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     <message>
         <source>By their Modrinth name</source>
         <translation>Dengan nama Modrinth</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mesej</translation>
+    </message>
+    <message>
+        <source>Write to your friends</source>
+        <translation>Hantar mesej kepada rakan anda</translation>
     </message>
     <message>
         <source>Join a friend&apos;s shared pack</source>
@@ -2648,6 +3011,10 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     <message>
         <source>Online</source>
         <translation>Dalam talian</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Hantar mesej</translation>
     </message>
     <message>
         <source>Pasted</source>
@@ -11948,6 +12315,10 @@ Teruskan juga?</translation>
         <translation>Profil</translation>
     </message>
     <message>
+        <source>Message</source>
+        <translation>Hantar mesej</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>Lagi</translation>
     </message>
@@ -13076,6 +13447,10 @@ Teruskan juga?</translation>
     <message>
         <source>Not on Portal yet. They&apos;re added to your friends when they sign in to Portal.</source>
         <translation>Belum ada di Portal. Dia ditambah kepada rakan anda apabila dia log masuk ke Portal.</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Hantar mesej</translation>
     </message>
     <message>
         <source>More</source>
@@ -31794,6 +32169,130 @@ Teruskan?</translation>
     </message>
 </context>
 <context>
+    <name>Portal::ChatBackend</name>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Pemain Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 doesn&apos;t take messages.</source>
+        <translation>%1 tidak menerima mesej.</translation>
+    </message>
+    <message>
+        <source>%1 needs a newer Portal for messages.</source>
+        <translation>%1 perlukan Portal yang lebih baharu untuk mesej.</translation>
+    </message>
+    <message>
+        <source>You can write to each other once you have both added each other in the launcher.</source>
+        <translation>Anda berdua boleh berbalas mesej selepas saling menambah sebagai rakan dalam launcher.</translation>
+    </message>
+    <message>
+        <source>You can only write to friends.</source>
+        <translation>Anda hanya boleh menghantar mesej kepada rakan.</translation>
+    </message>
+    <message>
+        <source>You switched messages off.</source>
+        <translation>Anda sudah mematikan mesej.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Pasukan Portal sudah menyekat akaun ini daripada menulis.</translation>
+    </message>
+    <message>
+        <source>That message is too long.</source>
+        <translation>Mesej itu terlalu panjang.</translation>
+    </message>
+    <message>
+        <source>A lot of messages wait for them already. Write again once they have been on Portal.</source>
+        <translation>Sudah banyak mesej menunggunya. Tulis lagi selepas dia membuka Portal.</translation>
+    </message>
+    <message>
+        <source>You wrote a lot today. Write again tomorrow.</source>
+        <translation>Anda sudah banyak menulis hari ini. Sambung esok.</translation>
+    </message>
+    <message>
+        <source>Messages are switched off right now.</source>
+        <translation>Mesej dimatikan buat masa ini.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new messages</source>
+        <translation>
+            <numerusform>%Ln mesej baharu</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Balas</translation>
+    </message>
+    <message>
+        <source>%1 friends wrote to you</source>
+        <translation>%1 rakan menghantar mesej kepada anda</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Tidak berjaya</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Try again in a moment.</source>
+        <translation>Portal tidak dapat dihubungi. Cuba lagi sebentar nanti.</translation>
+    </message>
+    <message>
+        <source>%1 is muted</source>
+        <translation>%1 disenyapkan</translation>
+    </message>
+    <message>
+        <source>No notices when %1 writes.</source>
+        <translation>Tiada pemberitahuan apabila %1 menghantar mesej.</translation>
+    </message>
+    <message>
+        <source>%1 is not muted any more</source>
+        <translation>%1 tidak lagi disenyapkan</translation>
+    </message>
+    <message>
+        <source>You get notices again when %1 writes.</source>
+        <translation>Anda akan diberitahu semula apabila %1 menghantar mesej.</translation>
+    </message>
+    <message>
+        <source>All messages on this PC are deleted</source>
+        <translation>Semua mesej pada PC ini telah dipadam</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies.</source>
+        <translation>Rakan anda masih menyimpan salinan mereka.</translation>
+    </message>
+    <message>
+        <source>Reported</source>
+        <translation>Dilaporkan</translation>
+    </message>
+    <message>
+        <source>Portal staff will check it. %1 isn&apos;t told.</source>
+        <translation>Pasukan Portal akan menyemaknya. %1 tidak diberitahu.</translation>
+    </message>
+    <message>
+        <source>Not reported</source>
+        <translation>Tidak dilaporkan</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this. Nothing was sent.</source>
+        <translation>Portal tidak dapat mengesahkan bahawa dia yang menulisnya. Tiada apa-apa dihantar.</translation>
+    </message>
+    <message>
+        <source>You reported a lot today. Try again tomorrow.</source>
+        <translation>Anda sudah banyak melapor hari ini. Cuba lagi esok.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ChatLines</name>
+    <message>
+        <source>Today</source>
+        <translation>Hari ini</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Semalam</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
@@ -39086,6 +39585,18 @@ Teruskan?</translation>
         <translation>%1 pemain yang anda tolak</translation>
     </message>
     <message>
+        <source>Messages</source>
+        <translation>Mesej</translation>
+    </message>
+    <message>
+        <source>1 message waiting for your PC</source>
+        <translation>1 mesej menunggu PC anda</translation>
+    </message>
+    <message>
+        <source>%1 messages waiting for your PC</source>
+        <translation>%1 mesej menunggu PC anda</translation>
+    </message>
+    <message>
         <source>Where you are signed in</source>
         <translation>Tempat anda log masuk</translation>
     </message>
@@ -41676,6 +42187,10 @@ Untuk menimpa kunci ini dan tetap meneruskan kemas kini, pilih “Abaikan” di 
     <message>
         <source>Follow</source>
         <translation>Ikuti</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Hantar mesej</translation>
     </message>
     <message>
         <source>Invite to your world</source>
@@ -50771,6 +51286,48 @@ Teruskan?</numerusform>
         <translation>Luar talian</translation>
     </message>
     <message>
+        <source>Messages from friends</source>
+        <translation>Mesej daripada rakan</translation>
+    </message>
+    <message>
+        <source>turn off chat; stop messages; direct messages; who can message me</source>
+        <translation>matikan sembang; hentikan mesej; mesej terus; siapa boleh menghantar mesej kepada saya</translation>
+    </message>
+    <message numerus="yes">
+        <source>Friends can write to you, here and on the website. Your messages are kept on this PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
+        <translation>
+            <numerusform>Rakan boleh menghantar mesej kepada anda, di sini dan di laman web. Mesej anda disimpan pada PC ini. Portal hanya menyimpan sesuatu mesej sehingga rakan anda menerimanya, paling lama %Ln hari.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show my messages on the website</source>
+        <translation>Tunjukkan mesej saya di laman web</translation>
+    </message>
+    <message>
+        <source>While Portal is open on this PC, your account page on portallauncher.com can show them to you. Nobody else sees that page.</source>
+        <translation>Selagi Portal terbuka pada PC ini, halaman akaun anda di portallauncher.com boleh menunjukkannya kepada anda. Tiada orang lain melihat halaman itu.</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC</source>
+        <translation>Padam semua mesej pada PC ini</translation>
+    </message>
+    <message>
+        <source>Your friends keep their copies, and so do your other PCs.</source>
+        <translation>Rakan anda dan PC anda yang lain masih menyimpan salinan masing-masing.</translation>
+    </message>
+    <message>
+        <source>Delete...</source>
+        <translation>Padam…</translation>
+    </message>
+    <message>
+        <source>Delete all messages on this PC?</source>
+        <translation>Padam semua mesej pada PC ini?</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone. Your friends keep their copies, and so do your other PCs.</source>
+        <translation>Ini tidak boleh dibuat asal. Rakan anda dan PC anda yang lain masih menyimpan salinan masing-masing.</translation>
+    </message>
+    <message>
         <source>Minecraft 26.2 and newer have a friends list. This sends everyone on it one Portal friend request, from the account you&apos;re playing on now. Nothing changes in Minecraft, and Portal only reads the list this once.</source>
         <translation>Minecraft 26.2 dan lebih baharu ada senarai rakan. Pilihan ini menghantar satu permintaan rakan Portal kepada semua orang dalam senarai itu, daripada akaun yang anda gunakan untuk bermain sekarang. Tiada apa-apa berubah dalam Minecraft, dan Portal hanya membaca senarai itu sekali ini.</translation>
     </message>
@@ -59776,6 +60333,10 @@ Teruskan?</numerusform>
     <message>
         <source>You can still play what&apos;s installed. Opens the connection check.</source>
         <translation>Anda masih boleh memainkan apa yang sudah dipasang. Membuka semakan sambungan.</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mesej</translation>
     </message>
     <message>
         <source>Activity</source>

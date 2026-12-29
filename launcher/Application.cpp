@@ -1298,6 +1298,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Whether friends see what you are playing, on Portal and on Modrinth. It was first only for Modrinth,
         // and its old name is still read, so the choice made then stays.
         m_settings->registerSetting(QStringList{ "ShowWhatIPlay", "ModrinthPresenceEnabled" }, true);
+        // Whether the player's own account page on the website may show the messages that are kept on this PC
+        m_settings->registerSetting("MessagesOnWebsite", true);
 
         // The Portal account: the chosen Minecraft account, on Portal's own service. It is the Microsoft account,
         // one to one, so it is on from the first sign-in; setup and a one-time note say so, and Settings switches it off.
@@ -2858,6 +2860,8 @@ void Application::shellFailed(const QString& reason)
     m_shellUnavailable = true;
     m_instances->finishLoading();
     failed->deleteLater();
+    if (PortalAccount::Service::available() && !StartupGuard::safeMode())
+        PortalAccount::Service::get()->windowChanged();
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run has nothing more to do once it is known which window opens. This is
     // said first: the classic window can stop to ask something before it is up.

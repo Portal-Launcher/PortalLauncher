@@ -19,6 +19,7 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "SetAside.h"
+#include "ChatBackend.h"
 #include "ContentImageProvider.h"
 #include "DiscoverBackend.h"
 #include "DiscoverImageProvider.h"
@@ -181,6 +182,7 @@ void registerBackend()
     qmlRegisterSingletonType<JoinMods>(uri, 1, 0, "JoinMods", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JoinMods::of(Window::active())); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
     qmlRegisterSingletonType<HelpDesk>(uri, 1, 0, "HelpDesk", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(HelpDesk::of(Window::active())); });
+    qmlRegisterSingletonType<ChatBackend>(uri, 1, 0, "Chat", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(ChatBackend::of(Window::active())); });
     qmlRegisterSingletonType<PackCrew>(uri, 1, 0, "Crew", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PackCrew::of(Window::active())); });
     qmlRegisterSingletonType<SharedWorlds>(uri, 1, 0, "SharedWorlds", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SharedWorlds::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
@@ -271,6 +273,8 @@ bool Window::load()
     CreatorsBackend::startFor(this);
     // A friend who asks to compare is on the bell, whether or not a page about people was opened.
     PeopleBackend::of(this);
+    // The same for a friend who wrote.
+    ChatBackend::of(this);
     ReviewsBackend::startFor(this);
     // The skin somebody plays in belongs in their history, whether or not the wardrobe was opened: making the backend looks at it.
     connect(m_library, &Library::launchStarting, this, [this] { wardrobe(); });

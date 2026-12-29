@@ -75,6 +75,9 @@ QVariantList heldWords(const QJsonObject& me, const QJsonObject& friends, const 
                                several(countOf(friends, "imported"), tr("1 Modrinth friend not on Portal"), tr("%1 Modrinth friends not on Portal")),
                                several(countOf(friends, "blocked"), tr("1 blocked player"), tr("%1 blocked players")),
                                several(countOf(friends, "turnedDown"), tr("1 player you turned down"), tr("%1 players you turned down")) }));
+    // Only while there are any. What was said is on the player's PCs.
+    if (number(friends, "messagesWaiting") > 0)
+        add(tr("Messages"), several(number(friends, "messagesWaiting"), tr("1 message waiting for your PC"), tr("%1 messages waiting for your PC")));
     add(tr("Where you are signed in"), several(countOf(sessions, "sessions"), tr("1 PC or browser"), tr("%1 PCs and browsers")));
 
     QStringList links;

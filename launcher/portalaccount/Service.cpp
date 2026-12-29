@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QEvent>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLoggingCategory>
@@ -197,6 +198,9 @@ bool Service::available()
 
 Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLICATION->dataRoot(), "portal-account.json"))
 {
+    m_chat = new Chat({ [this](const QJsonObject& message, const Callback& then) { ask(this, message, then); }, [] { return QDateTime::currentMSecsSinceEpoch(); } }, this);
+    // The messages' file is closed while there is still a program around it.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_chat->open({}); });
     m_again.setSingleShot(true);
     connect(&m_again, &QTimer::timeout, this, &Service::signIn);
     m_answerBy.setSingleShot(true);
@@ -229,6 +233,10 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
 
     if (!available())
         return;
+    if (const auto shown = APPLICATION->settings()->getSetting("MessagesOnWebsite")) {
+        m_chat->setShowsPages(shown->get().toBool());
+        connect(shown.get(), &Setting::SettingChanged, this, [this](const Setting&, const QVariant& value) { m_chat->setShowsPages(value.toBool()); });
+    }
     // The switch that decides what friends see of the game takes effect at once, not at the next change of state.
     if (const auto shown = APPLICATION->settings()->getSetting("ShowWhatIPlay"))
         connect(shown.get(), &Setting::SettingChanged, this, [this] { sharingChanged(); });
@@ -239,8 +247,10 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
         if (signedIn())
             return;
         // The look-again that was planned for a Minecraft sign-in that did not move is not needed: it moved.
-        if (std::exchange(m_onMinecraft, false))
+        if (std::exchange(m_onMinecraft, false)) {
             m_again.stop();
+            m_notBefore = 0;
+        }
         follow();
     });
     connect(APPLICATION->accounts(), &AccountList::accountLeaving, this, &Service::accountLeft);
@@ -347,9 +357,16 @@ void Service::follow()
     if (id != m_id) {
         forget();
         m_id = id;
+        if (!id.isEmpty() && id != m_failuresOf) {
+            m_failures = 0;
+            m_notBefore = 0;
+            m_failuresOf = id;
+        }
         m_name = !lab.isEmpty() ? lab.at(1) : usable ? account->profileName() : QString();
         m_token = id.isEmpty() ? QString() : !lab.isEmpty() ? lab.at(2) : m_box.token(id);
         setState(id.isEmpty() ? State::NoAccount : State::Connecting);
+        if (!id.isEmpty() && QFile::exists(messagesOf(id)))
+            m_chat->open(messagesOf(id));
         emit peopleChanged(true);
     }
     if (id.isEmpty()) {
@@ -364,11 +381,48 @@ void Service::follow()
         signedInNow();
 }
 
+QString Service::messagesOf(const QString& profileId)
+{
+    return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("messages"), profileId + QStringLiteral(".sqlite"));
+}
+
+// A friend who is no friend any more still has a name in the messages that are here.
+void Service::nameTalks()
+{
+    if (!m_chat->isOpen())
+        return;
+    for (const ChatTalk& talk : m_chat->book().talks())
+        m_chat->setName(talk.peer, nameFor(talk.peer));
+}
+
+void Service::chatHeard(const QString& kind, const QJsonObject& message)
+{
+    const bool hello = kind == QLatin1String("hello");
+    const QJsonObject chat = message.value(QStringLiteral("chat")).toObject();
+    if (!chat.isEmpty() && (hello || kind == QLatin1String("chat.on")) && !m_chat->isOpen())
+        m_chat->open(messagesOf(m_id));
+    if (hello || kind == QLatin1String("block") || kind == QLatin1String("friend.gone") || kind == QLatin1String("friend"))
+        hideBlocked();
+    if (hello)
+        m_chat->begin(chat);
+    else
+        m_chat->heard(message);
+    if (hello || kind == QLatin1String("chat") || kind == QLatin1String("chat.mine") || kind == QLatin1String("chat.give"))
+        nameTalks();
+}
+
+void Service::hideBlocked()
+{
+    QSet<QString> blocked;
+    for (const Request& one : m_people.blocked())
+        blocked.insert(one.id);
+    m_chat->setHidden(blocked);
+}
+
 void Service::forget()
 {
     ++m_round;
     m_signingIn = false;
-    m_failures = 0;
     m_again.stop();
     dropLine();
     m_lineAgain.stop();
@@ -379,6 +433,7 @@ void Service::forget()
     m_token.clear();
     m_me = {};
     m_people.clear();
+    m_chat->open({});
 }
 
 void Service::accountLeft(const QString& profileId)
@@ -437,6 +492,7 @@ void Service::retry()
 {
     m_outdated = false;
     m_failures = 0;
+    m_notBefore = 0;
     m_lineFailures = 0;
     m_again.stop();
     if (signedIn())
@@ -452,6 +508,14 @@ void Service::signIn()
 {
     if (m_signingIn || signedIn() || m_id.isEmpty() || m_outdated)
         return;
+    // Whatever brought this here early (the account list moving, the account coming back into view), the pause after
+    // a failure is kept: only somebody pressing Try again, or Minecraft's own sign-in moving, ends it sooner.
+    const qint64 wait = m_notBefore - QDateTime::currentMSecsSinceEpoch();
+    if (wait > 1000) {
+        if (!m_again.isActive())
+            m_again.start(static_cast<int>(std::min<qint64>(wait, 60 * 60 * 1000)));
+        return;
+    }
     const MinecraftAccountPtr account = APPLICATION->accounts()->defaultAccount();
     if (!account)
         return;
@@ -484,10 +548,53 @@ void Service::signIn()
             return;
     }
     m_signingIn = true;
-    const int round = ++m_round;
+    ++m_round;
     setState(State::Connecting);
-    const QString minecraftToken = account->accessToken();
-    call(this, "POST", QStringLiteral("/auth/challenge"), {}, [this, round, minecraftToken](const Reply& reply) {
+    // Minecraft's part comes first: while Mojang cannot vouch for the player, Portal's service is not asked for anything.
+    askForCertificate(account->accessToken());
+}
+
+void Service::askForCertificate(const QString& minecraftToken)
+{
+    QNetworkRequest request = requestTo(QUrl(QStringLiteral("https://api.minecraftservices.com/player/certificates")));
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    request.setRawHeader("Authorization", "Bearer " + minecraftToken.toUtf8());
+    QNetworkReply* reply = APPLICATION->network()->post(request, QByteArray("{}"));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round] {
+        reply->deleteLater();
+        if (round != m_round)
+            return;
+        if (reply->error() != QNetworkReply::NoError) {
+            qCWarning(portalLog) << "player certificate:" << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() << reply->error();
+            fail(tr("Minecraft's services did not answer. Portal tries again by itself."));
+            return;
+        }
+        askForProfile(QJsonDocument::fromJson(reply->readAll()).object());
+    });
+}
+
+// The profile, signed by Mojang, is where Portal takes the player's name from.
+void Service::askForProfile(const QJsonObject& certificate)
+{
+    const QUrl address(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(m_id));
+    QNetworkReply* reply = APPLICATION->network()->get(requestTo(address));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round, certificate] {
+        reply->deleteLater();
+        if (round != m_round)
+            return;
+        if (reply->error() != QNetworkReply::NoError) {
+            qCWarning(portalLog) << "player profile:" << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() << reply->error();
+            fail(tr("Minecraft's services did not answer. Portal tries again by itself."));
+            return;
+        }
+        askForChallenge(certificate, QJsonDocument::fromJson(reply->readAll()).object());
+    });
+}
+
+// Only now, with Mojang's answers in hand, is Portal's service asked for something to sign.
+void Service::askForChallenge(const QJsonObject& certificate, const QJsonObject& profile)
+{
+    call(this, "POST", QStringLiteral("/auth/challenge"), {}, [this, round = m_round, certificate, profile](const Reply& reply) {
         if (round != m_round)
             return;
         if (!reply.ok) {
@@ -499,44 +606,7 @@ void Service::signIn()
             fail(tr("The account service did not identify itself correctly."), false);
             return;
         }
-        askForCertificate(minecraftToken, reply.body.value(QStringLiteral("challenge")).toString());
-    });
-}
-
-void Service::askForCertificate(const QString& minecraftToken, const QString& challenge)
-{
-    QNetworkRequest request = requestTo(QUrl(QStringLiteral("https://api.minecraftservices.com/player/certificates")));
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    request.setRawHeader("Authorization", "Bearer " + minecraftToken.toUtf8());
-    QNetworkReply* reply = APPLICATION->network()->post(request, QByteArray("{}"));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round, challenge] {
-        reply->deleteLater();
-        if (round != m_round)
-            return;
-        if (reply->error() != QNetworkReply::NoError) {
-            qCWarning(portalLog) << "player certificate:" << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() << reply->error();
-            fail(tr("Minecraft's services did not answer. Portal tries again by itself."));
-            return;
-        }
-        askForProfile(QJsonDocument::fromJson(reply->readAll()).object(), challenge);
-    });
-}
-
-// The profile, signed by Mojang, is where Portal takes the player's name from.
-void Service::askForProfile(const QJsonObject& certificate, const QString& challenge)
-{
-    const QUrl address(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(m_id));
-    QNetworkReply* reply = APPLICATION->network()->get(requestTo(address));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, round = m_round, challenge, certificate] {
-        reply->deleteLater();
-        if (round != m_round)
-            return;
-        if (reply->error() != QNetworkReply::NoError) {
-            qCWarning(portalLog) << "player profile:" << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() << reply->error();
-            fail(tr("Minecraft's services did not answer. Portal tries again by itself."));
-            return;
-        }
-        finishSignIn(certificate, QJsonDocument::fromJson(reply->readAll()).object(), challenge);
+        finishSignIn(certificate, profile, reply.body.value(QStringLiteral("challenge")).toString());
     });
 }
 
@@ -631,8 +701,12 @@ void Service::fail(const QString& problem, bool again)
     // Asked again on every failure (at most every two minutes), since a service can go down while this PC keeps
     // failing for the same reason; once whatever failed has said whether the account ran out.
     QTimer::singleShot(0, this, &Service::askWhoElse);
-    if (again)
-        m_again.start(held(pauseBefore(m_failures++, 30 * 1000, 30 * 60 * 1000)));
+    if (again) {
+        const int pause = held(pauseBefore(m_failures++, 30 * 1000, 30 * 60 * 1000));
+        m_failuresOf = m_id;
+        m_notBefore = QDateTime::currentMSecsSinceEpoch() + pause;
+        m_again.start(pause);
+    }
 }
 
 // The service said "slower" a moment ago: nothing is tried again before the time it named.
@@ -917,8 +991,10 @@ void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString
             m_slowUntil = std::max(m_slowUntil, QDateTime::currentMSecsSinceEpoch() + std::min(out.retryAfter, 3600) * 1000LL);
     }
     const bool current = !token.isEmpty() && token == m_token;
-    if (out.ok && current)
+    if (out.ok && current) {
         m_failures = 0;
+        m_notBefore = 0;
+    }
     // The account is suspended. Said as it is, once: coming back again and again changes nothing.
     if (out.status == 403 && out.error == QLatin1String("suspended") && current && m_state == State::SignedIn) {
         ++m_round;
@@ -936,7 +1012,10 @@ void Service::answered(QNetworkReply* reply, const Waiting& asked, const QString
         ++m_round;
         dropLine();
         setState(State::Connecting);
-        m_again.start(held(pauseBefore(m_failures++, 2 * 1000, 10 * 60 * 1000)));
+        const int pause = held(pauseBefore(m_failures++, 2 * 1000, 10 * 60 * 1000));
+        m_failuresOf = m_id;
+        m_notBefore = QDateTime::currentMSecsSinceEpoch() + pause;
+        m_again.start(pause);
     }
     asked.answer(out);
 }
@@ -948,7 +1027,10 @@ void Service::openLine()
 {
     if (m_line || !signedIn())
         return;
-    QUrl address(serviceAddress() + QStringLiteral("/live"));
+    // What this launcher knows about is part of the address, so saying it costs no message. The classic window has
+    // nowhere to show messages: they wait on Portal until the new one is back, and nobody is told they arrived.
+    const bool chats = ChatBook::possible() && APPLICATION->wantsShell();
+    QUrl address(serviceAddress() + QStringLiteral("/live") + (chats ? QStringLiteral("?chat=1") : QString()));
     address.setScheme(address.scheme() == QLatin1String("https") ? QStringLiteral("wss") : QStringLiteral("ws"));
     QNetworkRequest request(address);
     request.setHeader(QNetworkRequest::UserAgentHeader, APPLICATION->getUserAgent().toUtf8());
@@ -1005,6 +1087,14 @@ void Service::flushLine()
         m_line->flush();
 }
 
+void Service::windowChanged()
+{
+    if (!m_line)
+        return;
+    dropLine();
+    openLine();
+}
+
 void Service::dropLine()
 {
     m_beat.stop();
@@ -1023,6 +1113,7 @@ void Service::dropLine()
     if (!was)
         return;
     m_people.lineLost();
+    m_chat->lost();
     emit lineChanged();
     emit peopleChanged(false);
 }
@@ -1102,6 +1193,7 @@ void Service::lineMessage(const QString& text)
     }
     if (change != People::Change::None)
         emit peopleChanged(change == People::Change::List);
+    chatHeard(kind, message);
     emit heard(message);
 }
 
@@ -1133,6 +1225,7 @@ void Service::refreshPeople()
         m_people.reset(reply.body);
         if (!m_lineReady)
             m_people.lineLost();
+        hideBlocked();
         emit peopleChanged(true);
         moreRequests(reply.body.value(QStringLiteral("incomingNext")));
     });

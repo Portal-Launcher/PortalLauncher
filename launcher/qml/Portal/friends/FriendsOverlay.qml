@@ -336,10 +336,26 @@ Item {
         onNavigate: (page, args) => overlay.navigate(page, args)
     }
 
+    // Messages with friends, from the first time they are asked for. Under the notices, which move aside for it.
+    Loader {
+        id: chat
+        readonly property real taken: item ? item.taken : 0
+        y: 52
+        width: parent.width
+        height: parent.height - y
+        active: Chat.shown || item !== null
+        source: active ? "../chat/ChatPanel.qml" : ""
+        // The panel stands at the right of this; the rest of it is the page's.
+        onLoaded: {
+            item.height = Qt.binding(() => chat.height)
+            item.navigate.connect((page, args) => overlay.navigate(page, args))
+        }
+    }
+
     SocialToasts {
         id: notices
         anchors.right: parent.right
-        anchors.rightMargin: 20
+        anchors.rightMargin: 20 + chat.taken
         y: 64
         // During a game no card comes up where nobody looks; the bell sums it up afterwards.
         quiet: ShareFlow.friendsVisible || Notices.holding
@@ -354,7 +370,7 @@ Item {
         readonly property bool low: overlay.width < 1100
         visible: Together.signedIn && together.any && !ShareFlow.friendsVisible
         anchors.right: parent.right
-        anchors.rightMargin: 20
+        anchors.rightMargin: 20 + chat.taken
         y: low ? overlay.height - height - 20 : notices.y + notices.height + (notices.height > 0 ? 8 : 0)
         width: low ? 340 : 372
         showWorld: false
@@ -477,6 +493,7 @@ Item {
             Friends.lab(c)
             break
         case "sharing": Sharing.lab(c); break
+        case "chat": Chat.lab(c); break
         case "joinMods": JoinMods.lab(c); break
         case "worlds":
             if (c.worlds)
