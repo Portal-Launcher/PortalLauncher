@@ -125,6 +125,8 @@ class Service : public Account {
     void setEnabled(bool enabled);
     // Tries now instead of at the next turn.
     void retry();
+    // The classic window took the new one's place: the line opens again as one without messages.
+    void windowChanged();
     // Ends every other sign-in of this account: other PCs and browsers.
     void signOutOthers(QObject* ctx, const Callback& then);
 

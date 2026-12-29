@@ -2860,6 +2860,8 @@ void Application::shellFailed(const QString& reason)
     m_shellUnavailable = true;
     m_instances->finishLoading();
     failed->deleteLater();
+    if (PortalAccount::Service::available() && !StartupGuard::safeMode())
+        PortalAccount::Service::get()->windowChanged();
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run has nothing more to do once it is known which window opens. This is
     // said first: the classic window can stop to ask something before it is up.

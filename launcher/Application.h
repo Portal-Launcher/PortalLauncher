@@ -201,6 +201,8 @@ class Application : public QApplication {
     /// It still runs the dialogs and flows the new interface has not replaced.
     MainWindow* legacyMainWindow();
     bool usingShell() const { return m_shell != nullptr; }
+    // The new window is the one this run shows, open or not. False once the classic one took its place.
+    bool wantsShell() const { return !m_shellUnavailable; }
     /// Closes every window the launcher has, the new main window included. Used by
     /// "close the launcher after the game starts"; what is running keeps going.
     void closeInterface();
