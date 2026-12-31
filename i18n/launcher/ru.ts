@@ -2039,6 +2039,13 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>Эмодзи</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2049,8 +2056,16 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Сообщения</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Закрыть</translation>
+        <source>Online</source>
+        <translation>В сети</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Не в сети</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>Найти друга</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2067,6 +2082,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Switch on</source>
         <translation>Включить</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Играет в %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>В игре</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Нет на месте</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2093,12 +2120,20 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Пока нет сообщений</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>Никого с таким именем</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>Добавьте друга, и вы сможете писать друг другу здесь.</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>Пока никто из ваших друзей не может получать сообщения. Им нужен Portal поновее.</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>Здесь только друзья, которым можно писать.</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2122,6 +2157,30 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>Выберите переписку</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Пока нет сообщений</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>Или друга из списка, чтобы написать ему впервые.</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Добавьте друга, и вы сможете писать друг другу здесь.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Пока никто из ваших друзей не может получать сообщения. Им нужен Portal поновее.</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Закрыть</translation>
     </message>
 </context>
 <context>
@@ -2214,10 +2273,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Ещё</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Закрыть</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>Переписка: %1</translation>
     </message>
@@ -2268,6 +2323,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
             <numerusform>Осталось %Ln символа</numerusform>
             <numerusform>Осталось %Ln символов</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>Эмодзи</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2356,6 +2415,21 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Block</source>
         <translation>Заблокировать</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Переписка: %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Сообщения</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -61243,18 +61317,6 @@ Are you sure?</source>
             <numerusform>%Ln новых</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>Свернуть</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>Развернуть</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Закрыть</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -62636,6 +62698,21 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>Язык: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>Свернуть</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>Развернуть</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
     </message>
 </context>
 <context>

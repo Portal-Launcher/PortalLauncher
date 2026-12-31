@@ -11,6 +11,8 @@ FocusScope {
 
     // As the friends list has them; null for somebody who is not on it.
     property var friend: null
+    // The list is not beside it, so there is a way back to it.
+    property bool alone: false
 
     readonly property string standing: Chat.revision >= 0 && Chat.peer.length > 0 ? Chat.standing(Chat.peer) : ""
     readonly property bool away: friend !== null && friend.presence === "offline" && Friends.presenceKnown && Chat.up
@@ -37,7 +39,7 @@ FocusScope {
         if (field.visible && field.enabled)
             field.forceActiveFocus(Qt.OtherFocusReason)
         else
-            goBack.forceActiveFocus(Qt.OtherFocusReason)
+            moreButton.forceActiveFocus(Qt.OtherFocusReason)
     }
     // Only what is really on the screen of somebody who is there counts as read.
     function look() {
@@ -63,8 +65,19 @@ FocusScope {
             field.clear()
             toEnd()
         } else {
-            App.toast("error", qsTr("The message could not be kept"), qsTr("Your drive may be full. What you wrote is still in the field."))
+            Chat.say("error", qsTr("The message could not be kept"), qsTr("Your drive may be full. What you wrote is still in the field."))
         }
+    }
+    // At the cursor, in place of what is selected.
+    function put(emoji) {
+        if (field.selectedText.length > 0)
+            field.remove(field.selectionStart, field.selectionEnd)
+        field.insert(field.cursorPosition, emoji)
+    }
+    // Their profile is a page of the launcher.
+    function profile() {
+        People.open(Chat.peer, friend ? friend.name : Chat.peerName)
+        Chat.toLauncher()
     }
     function openLink(address) {
         const link = Chat.linkAt(address)
@@ -117,26 +130,25 @@ FocusScope {
         IconButton {
             id: goBack
             objectName: "chatBack"
+            visible: talk.alone
             anchors.verticalCenter: parent.verticalCenter
             iconName: "arrow-left"
             tip: qsTr("All messages")
-            onClicked: Chat.open("")
+            onClicked: Chat.show("")
         }
         // Who it is, and the way to their profile.
         T.Button {
             id: who
             objectName: "chatWho"
-            x: 38
-            width: ways.x - x - 4
+            x: talk.alone ? 38 : 0
+            // No wider than what it says, so the empty part of the strip is not a button.
+            width: Math.min(ways.x - x - 8, 62 + Math.max(whoName.implicitWidth, line.implicitWidth))
             height: 44
             anchors.verticalCenter: parent.verticalCenter
             hoverEnabled: true
             focusPolicy: Qt.StrongFocus
             Keys.onReturnPressed: click()
-            onClicked: {
-                People.open(Chat.peer, talk.friend ? talk.friend.name : Chat.peerName)
-                Chat.close()
-            }
+            onClicked: talk.profile()
             Accessible.role: Accessible.Button
             Accessible.name: [Chat.peerName, line.text].filter(s => s.length > 0).join(", ")
             Accessible.description: qsTr("View profile")
@@ -155,6 +167,7 @@ FocusScope {
                     presence: talk.friend ? talk.friend.presence : "offline"
                 }
                 Label {
+                    id: whoName
                     x: 48
                     y: line.visible ? 4 : 13
                     width: parent.width - 54
@@ -192,7 +205,11 @@ FocusScope {
                 server: talk.friend ? talk.friend.server || "" : ""
                 world: Together.canJoinWorlds ? talk.world : ""
                 friendId: Chat.peer
-                onClicked: Friends.join(Chat.peer)
+                // What it asks before the game starts, and how the start goes, is in the launcher.
+                onClicked: {
+                    Friends.join(Chat.peer)
+                    Chat.toLauncher()
+                }
             }
             IconButton {
                 id: moreButton
@@ -200,12 +217,6 @@ FocusScope {
                 iconName: "ellipsis"
                 tip: qsTr("More")
                 onClicked: more.popup(moreButton, 0, moreButton.height + 6)
-            }
-            IconButton {
-                objectName: "chatCloseTalk"
-                iconName: "x"
-                tip: qsTr("Close")
-                onClicked: Chat.close()
             }
         }
     }
@@ -353,12 +364,6 @@ FocusScope {
         anchors.bottom: parent.bottom
         width: parent.width
 
-        Rectangle {
-            x: 1
-            width: parent.width - 1
-            height: 1
-            color: Theme.line
-        }
         ChatNote {
             id: note
             objectName: "chatNote"
@@ -376,13 +381,13 @@ FocusScope {
         Item {
             visible: talk.mayWrite
             width: parent.width
-            height: visible ? box.height + 24 : 0
+            height: visible ? box.height + 22 : 0
 
             Rectangle {
                 id: box
-                x: 14
-                y: 12
-                width: parent.width - 28
+                x: 16
+                y: 6
+                width: parent.width - 32
                 height: Math.max(42, Math.min(field.contentHeight + 20, 140))
                 radius: 12
                 color: field.activeFocus ? Theme.window : boxHover.hovered ? Theme.hover : Theme.raised
@@ -396,7 +401,7 @@ FocusScope {
                 Flickable {
                     id: scroll
                     anchors.fill: parent
-                    anchors.rightMargin: 44
+                    anchors.rightMargin: 80
                     contentWidth: width
                     contentHeight: field.height
                     clip: true
@@ -478,7 +483,7 @@ FocusScope {
                 // Only near the end does it matter how long it is.
                 Label {
                     visible: talk.length > Chat.longest * 0.85
-                    anchors.right: go.left
+                    anchors.right: smile.left
                     anchors.rightMargin: 2
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 4
@@ -487,6 +492,28 @@ FocusScope {
                     tabular: true
                     color: talk.tooLong ? Theme.danger : Theme.textDim
                     Accessible.name: qsTr("%Ln characters left", "", Math.max(0, Chat.longest - talk.length))
+                }
+                IconButton {
+                    id: smile
+                    objectName: "chatSmile"
+                    anchors.right: go.left
+                    anchors.rightMargin: 2
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 4
+                    iconName: "smile"
+                    tip: qsTr("Emoji")
+                    showTip: !emoji.visible
+                    active: emoji.visible
+                    quiet: true
+                    onClicked: emoji.visible ? emoji.close() : emoji.open()
+
+                    ChatEmoji {
+                        id: emoji
+                        x: smile.width - width
+                        y: -height - 8
+                        onPicked: one => talk.put(one)
+                        onClosed: field.forceActiveFocus(Qt.OtherFocusReason)
+                    }
                 }
                 IconButton {
                     id: go
@@ -511,7 +538,7 @@ FocusScope {
         MenuItem {
             text: qsTr("View profile")
             iconName: "user-round"
-            onTriggered: who.click()
+            onTriggered: talk.profile()
         }
         MenuItem {
             objectName: "chatMute"
@@ -703,7 +730,7 @@ FocusScope {
                     onClicked: {
                         blockAsk.close()
                         Together.block(Chat.peer, talk.friend ? talk.friend.name : Chat.peerName)
-                        Chat.open("")
+                        Chat.show("")
                     }
                 }
             ]

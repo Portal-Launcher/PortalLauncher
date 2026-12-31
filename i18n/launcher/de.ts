@@ -2036,6 +2036,13 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>Emoji</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2046,8 +2053,16 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
         <translation>Nachrichten</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>Freund suchen</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2064,6 +2079,18 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
     <message>
         <source>Switch on</source>
         <translation>Einschalten</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Spielt %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>In einem Spiel</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Abwesend</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2089,12 +2116,20 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
         <translation>Noch keine Nachrichten</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>Niemand mit diesem Namen</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>Füge einen Freund hinzu, dann könnt ihr euch hier schreiben.</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>Noch kann keiner deiner Freunde Nachrichten bekommen. Sie brauchen ein neueres Portal.</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>Hier stehen nur Freunde, die Nachrichten bekommen können.</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2117,6 +2152,30 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>Unterhaltung auswählen</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Noch keine Nachrichten</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>Oder einen Freund aus der Liste, um ihm zum ersten Mal zu schreiben.</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Füge einen Freund hinzu, dann könnt ihr euch hier schreiben.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Noch kann keiner deiner Freunde Nachrichten bekommen. Sie brauchen ein neueres Portal.</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>
@@ -2209,10 +2268,6 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
         <translation>Mehr</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>Nachrichten mit %1</translation>
     </message>
@@ -2261,6 +2316,10 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
             <numerusform>Noch %Ln Zeichen</numerusform>
             <numerusform>Noch %Ln Zeichen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>Emoji</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2349,6 +2408,21 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
     <message>
         <source>Block</source>
         <translation>Blockieren</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Nachrichten mit %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Nachrichten</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -60820,18 +60894,6 @@ Bist du sicher?</numerusform>
             <numerusform>%Ln neu</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>Minimieren</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>Maximieren</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -62206,6 +62268,21 @@ Bist du sicher?</translation>
     <message>
         <source>Language: %1</source>
         <translation>Sprache: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>Minimieren</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>Maximieren</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>

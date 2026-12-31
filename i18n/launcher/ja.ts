@@ -2033,6 +2033,13 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>絵文字</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2043,8 +2050,16 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>メッセージ</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>閉じる</translation>
+        <source>Online</source>
+        <translation>オンライン</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>フレンドを検索</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2061,6 +2076,18 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>Switch on</source>
         <translation>オンにする</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>%1をプレイ中</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>ゲーム中</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>離席中</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2085,12 +2112,20 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>メッセージはまだありません</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>その名前のフレンドはいません</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>フレンドを追加すると、ここでメッセージをやり取りできます。</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>メッセージを受け取れるフレンドはまだいません。フレンドのPortalを新しくする必要があります。</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>ここに表示されるのは、メッセージを受け取れるフレンドだけです。</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2112,6 +2147,30 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>%1: %2</source>
         <translation>%1：%2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>会話を選択</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>メッセージはまだありません</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>一覧からフレンドを選ぶと、初めてのメッセージを送れます。</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>フレンドを追加すると、ここでメッセージをやり取りできます。</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>メッセージを受け取れるフレンドはまだいません。フレンドのPortalを新しくする必要があります。</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>閉じる</translation>
     </message>
 </context>
 <context>
@@ -2204,10 +2263,6 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>その他</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>閉じる</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>%1とのメッセージ</translation>
     </message>
@@ -2254,6 +2309,10 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>
             <numerusform>残り%Ln文字</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>絵文字</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2342,6 +2401,21 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>Block</source>
         <translation>ブロック</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>%1とのメッセージ</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>メッセージ</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -60389,18 +60463,6 @@ Are you sure?</source>
             <numerusform>新着%Ln件</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>最小化</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>最大化</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>閉じる</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -61768,6 +61830,21 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>言語：%1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>最小化</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>最大化</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
     </message>
 </context>
 <context>

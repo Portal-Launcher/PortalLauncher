@@ -2039,6 +2039,13 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>Emoji</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2049,8 +2056,16 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
         <translation>Mga message</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Isara</translation>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>Maghanap ng kaibigan</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2067,6 +2082,18 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <message>
         <source>Switch on</source>
         <translation>I-on</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Naglalaro ng %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>Nasa laro</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Naka-idle</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2092,12 +2119,20 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
         <translation>Wala pang message</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>Walang may ganyang pangalan</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>Magdagdag ng kaibigan, at makakapag-message na kayo rito.</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>Wala pa sa mga kaibigan mo ang puwedeng makatanggap ng message. Kailangan nila ng mas bagong Portal.</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>Mga kaibigan lang na puwedeng makatanggap ng message ang nandito.</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2120,6 +2155,30 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>Pumili ng usapan</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Wala pang message</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>O pumili ng kaibigan sa listahan para sulatan siya sa unang pagkakataon.</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Magdagdag ng kaibigan, at makakapag-message na kayo rito.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Wala pa sa mga kaibigan mo ang puwedeng makatanggap ng message. Kailangan nila ng mas bagong Portal.</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>I-dismiss</translation>
     </message>
 </context>
 <context>
@@ -2212,10 +2271,6 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
         <translation>Higit pa</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Isara</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>Mga message ninyo ni %1</translation>
     </message>
@@ -2264,6 +2319,10 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
             <numerusform>%Ln character na lang</numerusform>
             <numerusform>%Ln character na lang</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>Emoji</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2352,6 +2411,21 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <message>
         <source>Block</source>
         <translation>I-block</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mga message ninyo ni %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mga message</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -60824,18 +60898,6 @@ Sigurado ka ba?</numerusform>
             <numerusform>%Ln bago</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>I-minimize</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>I-maximize</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Isara</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -62210,6 +62272,21 @@ Sigurado ka ba?</translation>
     <message>
         <source>Language: %1</source>
         <translation>Wika: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>I-minimize</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>I-maximize</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Isara</translation>
     </message>
 </context>
 <context>

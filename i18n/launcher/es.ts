@@ -2039,6 +2039,13 @@ Para solucionarlo, vuelve a montar /tmp con “exec” o apunta el argumento de 
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>Emojis</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2049,8 +2056,16 @@ Para solucionarlo, vuelve a montar /tmp con “exec” o apunta el argumento de 
         <translation>Mensajes</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
+        <source>Online</source>
+        <translation>En línea</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>Buscar a un amigo</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2067,6 +2082,18 @@ Para solucionarlo, vuelve a montar /tmp con “exec” o apunta el argumento de 
     <message>
         <source>Switch on</source>
         <translation>Activar</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Jugando a %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>En una partida</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Ausente</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2092,12 +2119,20 @@ Para solucionarlo, vuelve a montar /tmp con “exec” o apunta el argumento de 
         <translation>Todavía no hay mensajes</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>No hay nadie con ese nombre</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>Agrega a un amigo y podrán escribirse aquí.</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>Ninguno de tus amigos puede recibir mensajes todavía. Necesitan un Portal más nuevo.</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>Aquí solo aparecen los amigos que pueden recibir mensajes.</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2120,6 +2155,30 @@ Para solucionarlo, vuelve a montar /tmp con “exec” o apunta el argumento de 
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>Elige una conversación</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Todavía no hay mensajes</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>O elige a un amigo de la lista para escribirle por primera vez.</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Agrega a un amigo y podrán escribirse aquí.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Ninguno de tus amigos puede recibir mensajes todavía. Necesitan un Portal más nuevo.</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Descartar</translation>
     </message>
 </context>
 <context>
@@ -2212,10 +2271,6 @@ Para solucionarlo, vuelve a montar /tmp con “exec” o apunta el argumento de 
         <translation>Más</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>Mensajes con %1</translation>
     </message>
@@ -2264,6 +2319,10 @@ Para solucionarlo, vuelve a montar /tmp con “exec” o apunta el argumento de 
             <numerusform>Queda %Ln carácter</numerusform>
             <numerusform>Quedan %Ln caracteres</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>Emojis</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2352,6 +2411,21 @@ Para solucionarlo, vuelve a montar /tmp con “exec” o apunta el argumento de 
     <message>
         <source>Block</source>
         <translation>Bloquear</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mensajes con %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mensajes</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -60824,18 +60898,6 @@ Are you sure?</source>
             <numerusform>%Ln nuevas</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>Minimizar</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>Maximizar</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -62210,6 +62272,21 @@ Esta acción es permanente y eliminará por completo tus personalizaciones.
     <message>
         <source>Language: %1</source>
         <translation>Idioma: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>Minimizar</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>Maximizar</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
     </message>
 </context>
 <context>

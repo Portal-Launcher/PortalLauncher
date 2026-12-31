@@ -19,11 +19,16 @@
 #include "SecretScan.h"
 #include "ShellApp.h"
 #include "ShellWindow.h"
+#include "WindowFrame.h"
+#include "WindowPlace.h"
 #include "portalaccount/Chat.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/SocialLink.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#endif
 
 namespace Portal {
 
@@ -39,6 +44,7 @@ constexpr int kPage = 60;
 constexpr qint64 kSpeakAgain = 10 * 60 * 1000;
 constexpr int kMostReported = 20;
 const char* kSetting = "MessagesOnWebsite";
+const char* kPlace = "ChatWindowGeometry";
 const QString kAction = QStringLiteral("chat.open");
 const QString kSource = QStringLiteral("messages");
 
@@ -50,6 +56,16 @@ QString str(const char* text)
 PortalAccount::Chat& chat()
 {
     return Service::get()->chat();
+}
+
+// A scripted run, whose windows stay where nobody sees them.
+bool scripted()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    return UiDriver::requested();
+#else
+    return false;
+#endif
 }
 
 // Portal's friends are known by their Minecraft id; one that came from somewhere else cannot be written to.
@@ -120,6 +136,9 @@ ChatBackend::ChatBackend(Window* window) : QObject(window), m_window(window), m_
     connect(messages, &PortalAccount::Chat::arrived, this, [this](const QString& peer, const QList<ChatNote>& notes) {
         if (m_shown && peer == m_peer && !notes.isEmpty())
             emit spoken(nameOf(peer), notes.constLast().text);
+        // Its button on the taskbar lights up until somebody looks.
+        if (m_shown && m_out && !m_out->isActive() && !chat().quiet(peer) && !scripted())
+            m_out->alert(0);
     });
     // Who can be written to, and what they are called.
     connect(service, &Service::peopleChanged, this, [this] { m_soon.start(); });
@@ -130,6 +149,14 @@ ChatBackend::ChatBackend(Window* window) : QObject(window), m_window(window), m_
     });
     if (const auto setting = APPLICATION->settings()->getSetting(QString::fromLatin1(kSetting)))
         connect(setting.get(), &Setting::SettingChanged, this, &ChatBackend::showsPagesChanged);
+    m_still.setSingleShot(true);
+    m_still.setInterval(250);
+    connect(&m_still, &QTimer::timeout, this, [this] {
+        if (m_out && m_out->visibility() == QWindow::Windowed)
+            m_shape = m_out->geometry();
+    });
+    // The launcher closes, and this window goes with it.
+    connect(window, &Window::closing, this, &ChatBackend::keepPlace);
     m_soon.start();
 }
 
@@ -361,7 +388,92 @@ void ChatBackend::tellBell()
     NoticeCentre::get()->publish(kSource, all);
 }
 
-// ---- the panel
+// ---- the window
+
+void ChatBackend::adopt(QQuickWindow* window)
+{
+    if (!window || window == m_out)
+        return;
+    m_out = window;
+    window->setTransientParent(nullptr);
+#ifdef LAUNCHER_UI_DRIVER
+    if (scripted()) {
+        UiDriver::park(window);
+        window->setVisible(m_shown);
+        return;
+    }
+#endif
+    place();
+    // A move comes before the word that the window is maximized now, so its shape counts once it has been still.
+    const auto moved = [this] { m_still.start(); };
+    connect(window, &QWindow::xChanged, this, moved);
+    connect(window, &QWindow::yChanged, this, moved);
+    connect(window, &QWindow::widthChanged, this, moved);
+    connect(window, &QWindow::heightChanged, this, moved);
+#ifdef Q_OS_WIN
+    if (App* app = m_window->app(); app && app->customChrome() && m_window->window()) {
+        window->create();
+        auto* frame = new WindowFrame(window, window);
+        connect(app, &App::frameTinted, frame, &WindowFrame::setBorderColor);
+        QMetaObject::invokeMethod(m_window->window(), "tintFrame");
+    }
+#endif
+    if (m_shown)
+        front();
+}
+
+void ChatBackend::place()
+{
+    const SavedPlace saved = SavedPlace::read(APPLICATION->settings()->get(str(kPlace)).toString());
+    const QQuickWindow* launcher = m_window->window();
+    const QScreen* known = screenOf(saved.rect);
+    const QScreen* home = known ? known : launcher ? launcher->screen() : QGuiApplication::primaryScreen();
+    if (!home)
+        return;
+    const QSize usual = m_out->size();
+    // The first time over the launcher's lower right corner, so it is plain that it is a window of its own.
+    const QRect beside = launcher ? QRect(launcher->geometry().bottomRight() - QPoint(usual.width() - 40, usual.height() - 40), usual) : QRect();
+    m_shape = openingRect(known ? saved.rect : beside, home->availableGeometry(), usual, m_out->minimumSize());
+    m_out->setGeometry(m_shape);
+    if (saved.maximized)
+        m_out->setWindowStates(Qt::WindowMaximized);
+}
+
+void ChatBackend::keepPlace()
+{
+    if (!m_out || !m_shape.isValid() || scripted())
+        return;
+    if (m_out->visibility() == QWindow::Windowed)
+        m_shape = m_out->geometry();
+    APPLICATION->settings()->set(str(kPlace), SavedPlace{ m_shape, m_out->windowStates().testFlag(Qt::WindowMaximized) }.text());
+}
+
+void ChatBackend::front()
+{
+    if (!m_out)
+        return;
+    if (m_out->windowStates().testFlag(Qt::WindowMinimized))
+        m_out->setWindowStates(m_out->windowStates() & ~Qt::WindowMinimized);
+    m_out->setVisible(true);
+    if (scripted())
+        return;
+    m_out->raise();
+    m_out->requestActivate();
+}
+
+void ChatBackend::toLauncher()
+{
+    if (!scripted())
+        m_window->raise();
+}
+
+void ChatBackend::say(const QString& kind, const QString& title, const QString& detail)
+{
+    if (m_shown && m_out)
+        emit said(kind, title, detail);
+    else if (App* app = m_window->app())
+        app->toast(kind, title, detail);
+}
 
 void ChatBackend::setPeer(const QString& id)
 {
@@ -378,7 +490,7 @@ void ChatBackend::setPeer(const QString& id)
     m_soon.start();
 }
 
-void ChatBackend::open(const QString& id)
+void ChatBackend::show(const QString& id)
 {
     if (!on())
         return;
@@ -386,19 +498,32 @@ void ChatBackend::open(const QString& id)
     if (!who.isEmpty())
         chat().setName(who, Service::get()->nameFor(who));
     setPeer(who);
+    emit changed();
+}
+
+void ChatBackend::open(const QString& id)
+{
+    if (!on())
+        return;
+    show(id.isEmpty() ? m_peer : id);
     if (!m_shown) {
         m_shown = true;
+        // Makes the window the first time, which comes to the front by itself.
         emit shownChanged();
+        emit changed();
     }
-    emit changed();
+    front();
 }
 
 void ChatBackend::close()
 {
     if (!m_shown)
         return;
+    keepPlace();
     m_shown = false;
     emit shownChanged();
+    if (m_out)
+        m_out->hide();
     // The mark says what was new when it was opened; the next time it is something else.
     m_readTo = 0;
     m_soon.start();
@@ -406,10 +531,11 @@ void ChatBackend::close()
 
 void ChatBackend::toggle()
 {
-    if (m_shown)
+    // Behind something, or minimized, it is wanted back and not gone.
+    if (m_shown && (!m_out || m_out->isActive() || scripted()))
         close();
     else
-        open(m_peer);
+        open();
 }
 
 void ChatBackend::look()
@@ -526,7 +652,7 @@ void ChatBackend::follow(const QString& text)
     if (linkAt(text).value(str("own")).toBool() && link.valid()) {
         // An invite shows what it is and asks, as it does from everywhere else.
         if (Friends* friends = Friends::forWindow(m_window)) {
-            close();
+            toLauncher();
             friends->deliverLink(PortalSocial::kindName(link.kind), link.id);
             return;
         }
@@ -546,15 +672,12 @@ void ChatBackend::mute(const QString& id, bool quiet)
 {
     const QString who = plain(id);
     chat().mute(who, quiet, [this, name = nameOf(who), quiet](const Reply& reply) {
-        App* app = m_window->app();
-        if (!app)
-            return;
         if (!reply.ok)
-            app->toast(str("error"), tr("That didn't work"), tr("Portal could not be reached. Try again in a moment."));
+            say(str("error"), tr("That didn't work"), tr("Portal could not be reached. Try again in a moment."));
         else if (quiet)
-            app->toast(str("success"), tr("%1 is muted").arg(name), tr("No notices when %1 writes.").arg(name));
+            say(str("success"), tr("%1 is muted").arg(name), tr("No notices when %1 writes.").arg(name));
         else
-            app->toast(str("success"), tr("%1 is not muted any more").arg(name), tr("You get notices again when %1 writes.").arg(name));
+            say(str("success"), tr("%1 is not muted any more").arg(name), tr("You get notices again when %1 writes.").arg(name));
     });
 }
 
@@ -574,8 +697,8 @@ void ChatBackend::clearAll()
 void ChatBackend::setMe(bool friends)
 {
     Service::get()->setPref(this, str("chat"), friends ? str("friends") : str("nobody"), [this](const Reply& reply) {
-        if (App* app = m_window->app(); app && !reply.ok)
-            app->toast(str("error"), tr("That didn't work"), tr("Portal could not be reached. Try again in a moment."));
+        if (!reply.ok)
+            say(str("error"), tr("That didn't work"), tr("Portal could not be reached. Try again in a moment."));
     });
 }
 
@@ -611,18 +734,15 @@ void ChatBackend::report(const QString& id, const QStringList& messages, const Q
     }
     Service::get()->call(this, "POST", str("/chat/report"), { { str("about"), who }, { str("why"), why }, { str("messages"), said } },
                          [this, name = nameOf(who)](const Reply& reply) {
-                             App* app = m_window->app();
-                             if (!app)
-                                 return;
                              if (reply.ok)
-                                 app->toast(str("success"), tr("Reported"), tr("Portal staff will check it. %1 isn't told.").arg(name));
+                                 say(str("success"), tr("Reported"), tr("Portal staff will check it. %1 isn't told.").arg(name));
                              else if (reply.error == QLatin1String("not_theirs"))
-                                 app->toast(str("error"), tr("Not reported"),
-                                            tr("Portal couldn't confirm that they wrote this. Nothing was sent."));
+                                 say(str("error"), tr("Not reported"),
+                                     tr("Portal couldn't confirm that they wrote this. Nothing was sent."));
                              else
-                                 app->toast(str("error"), tr("Not reported"),
-                                            reply.status == 429 ? tr("You reported a lot today. Try again tomorrow.")
-                                                                : tr("Portal could not be reached. Try again in a moment."));
+                                 say(str("error"), tr("Not reported"),
+                                     reply.status == 429 ? tr("You reported a lot today. Try again tomorrow.")
+                                                         : tr("Portal could not be reached. Try again in a moment."));
                          });
 }
 

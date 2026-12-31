@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../people"
 
 // One message, with the day above it where a new one begins and how far it got under the player's newest.
 Item {
@@ -83,12 +84,22 @@ Item {
             width: parent.width
             height: plate.height
 
+            // Whose words they are, once beside the last of several in a row.
+            PersonFace {
+                visible: !row.mine && row.last
+                x: 16
+                anchors.bottom: plate.bottom
+                size: 28
+                uuid: row.mine ? "" : Chat.peer
+                name: Chat.peerName
+            }
             Rectangle {
                 id: plate
-                readonly property real most: Math.floor(row.width * 0.78) - 28
+                // A line of text much longer than this is hard to follow, however wide the window is.
+                readonly property real most: Math.min(560, Math.floor((row.width - (row.mine ? 0 : 38)) * 0.8) - 28)
                 anchors.right: row.mine ? parent.right : undefined
                 anchors.rightMargin: 16
-                x: 16
+                x: 54
                 width: said.width + (row.big ? 0 : 26)
                 height: said.height + (row.big ? 4 : 16)
                 color: row.big ? "transparent" : row.failed ? Theme.alpha(Theme.danger, 0.14) : row.mine ? Theme.button : Theme.raised

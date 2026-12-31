@@ -1413,6 +1413,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("MainWindowState", "");
     // The new interface: where its window was, whether it draws its own title bar, and the way back to the old window
     m_settings->registerSetting("ShellWindowGeometry", "");
+    m_settings->registerSetting("ChatWindowGeometry", "");
     m_settings->registerSetting("ShellCustomTitleBar", true);
     m_settings->registerSetting("ClassicInterface", false);
     // A change counts from the next start.

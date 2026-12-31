@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QGuiApplication>
 #include <QRect>
+#include <QScreen>
 #include <QSize>
+#include <QString>
+#include <QStringList>
 
 namespace Portal {
 
@@ -33,5 +37,39 @@ inline QRect openingRect(const QRect& saved, const QRect& screen, const QSize& u
     const int y = qBound(screen.top(), saved.y(), screen.bottom() - had.height() + 1);
     return QRect(x, y, had.width(), had.height());
 }
+
+// The screen a saved shape is mostly on. Null when that screen is not there any more, or nothing was saved.
+inline const QScreen* screenOf(const QRect& saved)
+{
+    const QScreen* home = nullptr;
+    qint64 most = 0;
+    for (const QScreen* screen : QGuiApplication::screens()) {
+        const QRect shared = screen->availableGeometry().intersected(saved);
+        const qint64 area = shared.isValid() ? qint64(shared.width()) * shared.height() : 0;
+        if (area > most) {
+            most = area;
+            home = screen;
+        }
+    }
+    return home;
+}
+
+// A window's shape and whether it was maximized, as one line in the settings: "x,y,width,height,1".
+struct SavedPlace {
+    QRect rect;
+    bool maximized = false;
+
+    static SavedPlace read(const QString& text)
+    {
+        const QStringList parts = text.split(QLatin1Char(','));
+        if (parts.size() != 5)
+            return {};
+        return { QRect(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), parts[3].toInt()), parts[4] == QLatin1String("1") };
+    }
+    QString text() const
+    {
+        return QStringLiteral("%1,%2,%3,%4,%5").arg(rect.x()).arg(rect.y()).arg(rect.width()).arg(rect.height()).arg(maximized ? 1 : 0);
+    }
+};
 
 }  // namespace Portal

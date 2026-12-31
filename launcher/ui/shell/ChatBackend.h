@@ -3,6 +3,9 @@
 
 #include <QHash>
 #include <QObject>
+#include <QPointer>
+#include <QQuickWindow>
+#include <QRect>
 #include <QSet>
 #include <QString>
 #include <QTimer>
@@ -20,8 +23,8 @@ namespace Portal {
 
 class Window;
 
-// Messages between friends, in QML as `Chat`. What they are and how they travel is PortalAccount::Chat; here is what the
-// window shows of them (chat/ChatPanel.qml) and what the bell says about new ones.
+// Messages between friends, in QML as `Chat`. What they are and how they travel is PortalAccount::Chat; here is what is
+// shown of them, the window they are in (chat/ChatWindow.qml), and what the bell says about new ones.
 //
 // The website says the same things in the same words: src/js/_account-chat.js in portal-web.
 class ChatBackend : public QObject {
@@ -42,7 +45,7 @@ class ChatBackend : public QObject {
     // Whether anything was ever said on this PC.
     Q_PROPERTY(int kept READ kept NOTIFY changed)
 
-    // The panel is out, and whose conversation it shows; empty for the list.
+    // Their window is open, and whose conversation it shows; empty for none.
     Q_PROPERTY(bool shown READ shown NOTIFY shownChanged)
     Q_PROPERTY(QString peer READ peer NOTIFY peerChanged)
     Q_PROPERTY(QString peerName READ peerName NOTIFY changed)
@@ -81,8 +84,19 @@ class ChatBackend : public QObject {
     // How many new ones from one friend, quiet or not.
     Q_INVOKABLE int unreadFrom(const QString& id) const;
 
-    // Brings the panel out: with a conversation, or with the list.
+    // The window for them, made the first time it is needed. It has its own place on the taskbar and stays where it is
+    // when the launcher is minimized.
+    Q_INVOKABLE void adopt(QQuickWindow* window);
+    QQuickWindow* window() const { return m_out; }
+    // The launcher comes to the front: what was asked for in a conversation goes on there.
+    Q_INVOKABLE void toLauncher();
+    // Something about messages, said in their window while that is open and in the launcher otherwise.
+    Q_INVOKABLE void say(const QString& kind, const QString& title, const QString& detail = {});
+
+    // Brings the window up: with a conversation, or with the one that was open last.
     Q_INVOKABLE void open(const QString& id = {});
+    // Shows a conversation in it, or none. Nothing is brought to the front.
+    Q_INVOKABLE void show(const QString& id);
     Q_INVOKABLE void close();
     Q_INVOKABLE void toggle();
     // Somebody is really looking at the conversation: the window is in front and the newest message on the screen.
@@ -127,6 +141,7 @@ class ChatBackend : public QObject {
     void shownChanged();
     void peerChanged();
     void showsPagesChanged();
+    void said(const QString& kind, const QString& title, const QString& detail);
     // The words came in while the conversation was on the screen: read out for whoever cannot see it.
     void spoken(const QString& name, const QString& words);
 
@@ -138,11 +153,18 @@ class ChatBackend : public QObject {
     void readLines();
     void tellBell();
     void setPeer(const QString& id);
+    void place();
+    void keepPlace();
+    void front();
     QString nameOf(const QString& id) const;
     QString whyWords(const QString& code, const QString& name) const;
     static QString whenWords(qint64 at);
 
     Window* m_window;
+    QPointer<QQuickWindow> m_out;
+    // The window's shape while it is neither maximized nor minimized.
+    QRect m_shape;
+    QTimer m_still;
     ChatLines m_lines;
     QTimer m_soon;
     QVariantList m_talks;
