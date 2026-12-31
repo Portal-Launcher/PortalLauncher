@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 
 // Stand-in picture for a mod, pack or project that has no icon: a small
-// pixel pattern made from its name, so the same thing always looks the same
+// thing of pixels made from its name, so the same thing always looks the same
 // and a list of them does not read as a column of letters.
 ShaderEffect {
     id: glyph

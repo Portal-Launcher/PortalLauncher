@@ -4,11 +4,13 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QVariantMap>
 
 #include <atomic>
 
 class QQmlApplicationEngine;
 class QQuickWindow;
+class QWindow;
 
 namespace Portal {
 
@@ -50,6 +52,17 @@ class Window : public QObject {
     // caller then falls back to the classic window. Loading is not the end of it:
     // drawing the first frame can still fail, which `failed` reports.
     bool load();
+    // For the classic window: everything that feeds the scene, and no scene. What would be a page there is
+    // a window of its own here (see ui/classic/ClassicPages.h).
+    void loadBehindClassic();
+    bool behindClassic() const { return m_behind; }
+
+    // Behind the classic window: says what was asked for, with pageWanted.
+    void openPage(const QString& page, const QVariantMap& args = {});
+    // Holds a shutdown of the PC until a shared world is saved. Windows wants a window to say it in.
+    void waitForUploads(QWindow* window);
+    // A scripted run beside the classic window starts once that one is there.
+    void runScript();
 
     void show(bool minimized = false);
     void raise();
@@ -81,11 +94,15 @@ class Window : public QObject {
     void closing();
     // The first frame was drawn, so the interface is really up.
     void ready();
+    // Behind the classic window: the name and the place of a page of the new one, for the classic one to open its own.
+    void pageWanted(const QString& page, const QVariantMap& args);
     // The scene cannot draw (no usable graphics). The caller falls back to the classic window.
     void failed(const QString& reason);
 
    private:
-    void waitForUploads();
+    void makeBackend();
+    void makeEngine();
+    bool loadScene();
     void restoreGeometry();
     void saveGeometry();
     void handleSceneError(const QString& reason);
@@ -118,7 +135,8 @@ class Window : public QObject {
     // The engine owns it.
     QPointer<DiscoverImageProvider> m_discoverImages;
     bool m_failed = false;
-
+    bool m_behind = false;
+    QString m_devDir;
 };
 
 }  // namespace Portal

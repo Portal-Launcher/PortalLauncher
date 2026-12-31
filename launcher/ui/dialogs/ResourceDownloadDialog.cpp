@@ -355,6 +355,13 @@ void ResourceDownloadDialog::setResourceMetadata(const std::shared_ptr<Metadata:
     page->openProject(meta->projectId);
 }
 
+void ResourceDownloadDialog::findProject(ModPlatform::ResourceProvider provider, const QString& projectId)
+{
+    selectPage(provider == ModPlatform::ResourceProvider::FLAME ? Flame::id() : Modrinth::id());
+    if (auto* page = selectedPage())
+        page->search("#" + projectId);
+}
+
 GetModDependenciesTask::Ptr ResourceDownloadDialog::getModDependenciesTask()
 {
     if (!APPLICATION->settings()->get("ModDependenciesDisabled").toBool()) {  // dependencies

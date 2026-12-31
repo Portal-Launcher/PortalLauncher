@@ -707,7 +707,8 @@ void Settings::applyLook()
 void Settings::applyWidgetTheme()
 {
     ThemeManager* themes = APPLICATION->themeManager();
-    if (!themes)
+    // The classic window has a theme of its own, and its pages follow that.
+    if (!themes || !APPLICATION->wantsShell())
         return;
     const QString wanted = PortalSettings::widgetThemeFor(m_dark, value("ApplicationTheme").toString());
     if (wanted.isEmpty() || !themes->isValidApplicationTheme(wanted))

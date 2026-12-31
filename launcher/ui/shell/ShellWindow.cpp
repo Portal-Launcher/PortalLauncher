@@ -7,6 +7,7 @@
 #include <QGuiApplication>
 #include <QJSEngine>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -229,6 +230,16 @@ bool Window::load()
         return false;
 #endif
 
+    makeBackend();
+#ifdef Q_OS_WIN
+    m_app->setCustomChrome(APPLICATION->settings()->get("ShellCustomTitleBar").toBool());
+#endif
+    makeEngine();
+    return loadScene();
+}
+
+void Window::makeBackend()
+{
     initResources();
     static bool styled = false;
     if (!styled) {
@@ -279,11 +290,11 @@ bool Window::load()
     // The skin somebody plays in belongs in their history, whether or not the wardrobe was opened: making the backend looks at it.
     connect(m_library, &Library::launchStarting, this, [this] { wardrobe(); });
     s_active = this;
-#ifdef Q_OS_WIN
-    m_app->setCustomChrome(APPLICATION->settings()->get("ShellCustomTitleBar").toBool());
-#endif
-
     qDebug() << "<> Shell: backend made.";
+}
+
+void Window::makeEngine()
+{
     // Qt's script engine collects garbage in slices by default. Now and then a page that was
     // built while such a collection was under way lost the properties of what is inside its
     // dialogs: "Cannot find member data" warnings, labels reading undefined, and once a crash
@@ -304,6 +315,7 @@ bool Window::load()
     // and no page opens until a restart. Has to be said before the engine exists.
     if (fromDisk && !qEnvironmentVariableIsSet("QML_DISK_CACHE"))
         qputenv("QML_DISK_CACHE", "aot");
+    m_devDir = fromDisk ? devDir : QString();
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
@@ -321,14 +333,19 @@ bool Window::load()
         m_app->setHeadless(true);
     }
 #endif
+    m_engine->addImportPath(fromDisk ? devDir : QStringLiteral("qrc:/portal/qml"));
+}
 
-    if (fromDisk) {
-        m_engine->addImportPath(devDir);
-        m_engine->load(QUrl::fromLocalFile(QDir(devDir).filePath(QStringLiteral("Portal/shell/AppWindow.qml"))));
-    } else {
-        m_engine->addImportPath(QStringLiteral("qrc:/portal/qml"));
-        m_engine->load(QUrl(QStringLiteral("qrc:/portal/qml/Portal/shell/AppWindow.qml")));
-    }
+// A file of the interface, from the source tree while somebody works on it.
+static QUrl sceneFile(const QString& devDir, const QString& name)
+{
+    return devDir.isEmpty() ? QUrl(QStringLiteral("qrc:/portal/qml/Portal/shell/") + name)
+                            : QUrl::fromLocalFile(QDir(devDir).filePath(QStringLiteral("Portal/shell/") + name));
+}
+
+bool Window::loadScene()
+{
+    m_engine->load(sceneFile(m_devDir, QStringLiteral("AppWindow.qml")));
     if (m_engine->rootObjects().isEmpty())
         return false;
     qDebug() << "<> Shell: scene loaded.";
@@ -352,7 +369,7 @@ bool Window::load()
         QMetaObject::invokeMethod(m_window, "tintFrame");
     }
 #endif
-    waitForUploads();
+    waitForUploads(m_window);
     connect(m_window, &QQuickWindow::closing, this, [this] {
         // The window asks first while something on the activity list is not finished (AppWindow's
         // onClosing turns this close down by the same rule), and closes for good once it is.
@@ -393,12 +410,53 @@ bool Window::load()
     return true;
 }
 
-// The newest save of a shared world gets to Google Drive before the PC turns off, as far as the system lets it.
-void Window::waitForUploads()
+void Window::loadBehindClassic()
 {
-    if (m_driver || !PortalAccount::Service::available())
+    m_behind = true;
+    makeBackend();
+    m_app->setClassic(true);
+    makeEngine();
+
+    // What the bell lists is put together by the interface. It draws nothing, so it runs without a window.
+    QQmlComponent sources(m_engine, sceneFile(m_devDir, QStringLiteral("NoticeSources.qml")));
+    if (QObject* made = sources.create())
+        made->setParent(m_engine);
+    else
+        qWarning() << "The bell only has part of its list:" << sources.errorString();
+
+    // The classic window starts its games itself, so the skin somebody plays in is looked at from here.
+    connect(APPLICATION, &Application::updateAllowedChanged, this, [this](bool idle) {
+        if (!idle)
+            wardrobe();
+    });
+    connect(m_app, &App::navigateRequested, this, &Window::openPage);
+    deliverNotices();
+}
+
+void Window::runScript()
+{
+#ifdef LAUNCHER_UI_DRIVER
+    // It has the classic window's own dialogs to work with, and a window without anything in it to keep its time.
+    if (m_driver) {
+        m_window = new QQuickWindow;
+        m_driver->attach(m_window);
+        m_driver->show();
+    }
+#endif
+}
+
+void Window::openPage(const QString& page, const QVariantMap& args)
+{
+    if (m_behind)
+        emit pageWanted(page, args);
+}
+
+// The newest save of a shared world gets to Google Drive before the PC turns off, as far as the system lets it.
+void Window::waitForUploads(QWindow* window)
+{
+    if (m_driver || m_shutdown || !PortalAccount::Service::available())
         return;
-    m_shutdown = new ShutdownWait(ShutdownPort::make(m_window), this);
+    m_shutdown = new ShutdownWait(ShutdownPort::make(window), this);
     PortalAccount::Keeper* keeper = PortalAccount::Keeper::get();
     connect(keeper, &PortalAccount::Keeper::changed, m_shutdown, [this, keeper] { m_shutdown->setUploading(keeper->uploading()); });
     // The updater listens to the same and goes on hearing it: nothing is installed while the PC turns off.
@@ -472,7 +530,7 @@ void Window::deliverNotices()
 
 void Window::say(const QString& kind, const QString& title, const QString& detail)
 {
-    QTimer::singleShot(m_framed ? 0 : 900, this, [this, kind, title, detail] { m_app->toast(kind, title, detail); });
+    QTimer::singleShot(m_framed || m_behind ? 0 : 900, this, [this, kind, title, detail] { m_app->toast(kind, title, detail); });
 }
 
 void Window::restoreGeometry()
@@ -534,6 +592,10 @@ void Window::show(bool minimized)
 
 void Window::raise()
 {
+    if (m_behind) {
+        APPLICATION->showMainWindow();
+        return;
+    }
     if (!m_window)
         return;
     if (m_window->visibility() == QWindow::Minimized)

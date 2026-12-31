@@ -116,6 +116,8 @@ class ResourcePage : public QWidget, public BasePage {
 
     void setSuppressInitialSearch(bool suppress);
 
+    void search(const QString& term);
+
    protected slots:
     virtual void triggerSearch() = 0;
 

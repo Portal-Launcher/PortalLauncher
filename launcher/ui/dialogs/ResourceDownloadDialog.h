@@ -81,6 +81,8 @@ class ResourceDownloadDialog : public QDialog, public BasePageProvider {
 
     bool selectPage(QString pageId);
     ResourcePage* selectedPage();
+    // Opens with the search on one project.
+    void findProject(ModPlatform::ResourceProvider provider, const QString& projectId);
 
     void addResource(const ModPlatform::IndexedPack::Ptr&,
                      ModPlatform::IndexedVersion&,

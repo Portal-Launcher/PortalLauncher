@@ -48,8 +48,10 @@
 #include "tasks/Task.h"
 
 #include "Json.h"
+#include "ui/classic/SkinHistoryDialog.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/shell/ShellWindow.h"
 
 SkinManageDialog::SkinManageDialog(QWidget* parent, MinecraftAccountPtr acct)
     : QDialog(parent), m_acct(acct), m_ui(new Ui::SkinManageDialog), m_list(this, APPLICATION->settings()->get("SkinsDir").toString(), acct)
@@ -87,6 +89,17 @@ SkinManageDialog::SkinManageDialog(QWidget* parent, MinecraftAccountPtr acct)
         }
         on_capeCombo_currentIndexChanged(0);
     });
+
+    if (auto* window = Portal::Window::active(); window && window->behindClassic()) {
+        auto* history = new QPushButton(tr("History..."), this);
+        history->setToolTip(tr("Every skin you have worn, to use one again"));
+        m_ui->buttonsHLayout->insertWidget(m_ui->buttonsHLayout->indexOf(m_ui->fileBtn) + 1, history);
+        connect(history, &QPushButton::clicked, this, [this, window] {
+            SkinHistoryDialog dialog(window->wardrobe(), this);
+            if (dialog.exec() == QDialog::Accepted && !dialog.file().isEmpty())
+                m_list.installSkin(dialog.file());
+        });
+    }
 
     setupCapes();
 

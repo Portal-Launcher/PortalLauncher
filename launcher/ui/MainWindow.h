@@ -59,7 +59,12 @@ class BaseProfilerFactory;
 class InstanceView;
 class KonamiCode;
 class InstanceTask;
+class MessageBar;
+class NoticeList;
 
+namespace Portal {
+class Window;
+}
 namespace Ui {
 class MainWindow;
 }
@@ -79,6 +84,10 @@ class MainWindow : public QMainWindow {
     void updatesAllowedChanged(bool allowed);
 
     void processURLs(QList<QUrl> urls);
+
+    /// Gives this window what the new one runs on, and with it friends, notifications and the pages it opens.
+    /// Before the window state is restored: the Friends panel is part of that.
+    void useBackend(Portal::Window* backend);
    signals:
     void isClosing();
 
@@ -279,6 +288,16 @@ class MainWindow : public QMainWindow {
     class QLineEdit* m_searchBar = nullptr;
     class QLineEdit* m_menuSearchBar = nullptr;  // menu-bar corner twin, for when the toolbar is hidden
     void updateShareQuickActions();
+    void makePortalMenu();
+    void showNotices();
+    void messagePressed(const QString& key);
+    void updateChecked();
+    bool leaveJobs();
+    Portal::Window* m_backend = nullptr;
+    MessageBar* m_messages = nullptr;
+    NoticeList* m_notices = nullptr;
+    class ClassicPages* m_pages = nullptr;
+    bool m_checkingForUpdates = false;
     void updateResumeButton();
     QString m_currentInstIcon;
 

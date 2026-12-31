@@ -1027,9 +1027,9 @@ void Service::openLine()
 {
     if (m_line || !signedIn())
         return;
-    // What this launcher knows about is part of the address, so saying it costs no message. The classic window has
-    // nowhere to show messages: they wait on Portal until the new one is back, and nobody is told they arrived.
-    const bool chats = ChatBook::possible() && APPLICATION->wantsShell();
+    // What this launcher knows about is part of the address, so saying it costs no message. Before there is anything
+    // to show messages in, they wait on Portal, and nobody is told they arrived.
+    const bool chats = ChatBook::possible() && (APPLICATION->wantsShell() || APPLICATION->classicBackend());
     QUrl address(serviceAddress() + QStringLiteral("/live") + (chats ? QStringLiteral("?chat=1") : QString()));
     address.setScheme(address.scheme() == QLatin1String("https") ? QStringLiteral("wss") : QStringLiteral("ws"));
     QNetworkRequest request(address);

@@ -24,6 +24,8 @@ class App : public QObject {
     Q_PROPERTY(bool customChrome READ customChrome CONSTANT)
     Q_PROPERTY(QStringList pages READ pages CONSTANT)
     Q_PROPERTY(QString discordUrl READ discordUrl CONSTANT)
+    // The classic window is the main one, and there is no other.
+    Q_PROPERTY(bool classic READ classic CONSTANT)
 
    public:
     App(Library* library, QObject* parent = nullptr);
@@ -34,6 +36,8 @@ class App : public QObject {
 
     void setWindow(QWindow* window) { m_window = window; }
     void setCustomChrome(bool on) { m_customChrome = on; }
+    void setClassic(bool on) { m_classic = on; }
+    bool classic() const { return m_classic; }
     // Scripted runs leave the older dialogs and the browser alone.
     void setHeadless(bool on) { m_headless = on; }
     bool headless() const { return m_headless; }
@@ -75,6 +79,7 @@ class App : public QObject {
     // A page that could not be loaded is read anew the next time it is asked for (see PageLoader.qml).
     Q_INVOKABLE void forgetFailedPages();
 
+
     bool eventFilter(QObject* watched, QEvent* event) override;
 
    signals:
@@ -82,6 +87,8 @@ class App : public QObject {
     void toastActionRequested(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel,
                               const QString& actionKey);
     void toastsWithdrawn(const QString& prefix);
+    // The same for the classic window's message bar. Without a button both of the last are empty.
+    void classicToast(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel, const QString& actionKey);
     // Emitted by the toast itself when its button is pressed.
     void toastActionTriggered(const QString& actionKey);
     // The message with this button is gone from the screen, pressed or not.
@@ -100,6 +107,7 @@ class App : public QObject {
     Library* m_library;
     QPointer<QWindow> m_window;
     bool m_customChrome = false;
+    bool m_classic = false;
     bool m_headless = false;
     QVariantList m_toastLog;
 };

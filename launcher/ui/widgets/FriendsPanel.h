@@ -1,25 +1,42 @@
 // SPDX-License-Identifier: GPL-3.0-only
 /*
- *  Prism Launcher fork - Modrinth Shared Instances support
- *
- *  Dockable friends panel, in the spirit of the Modrinth App's friends list:
- *  who is online, what they are playing, requests, and adding friends.
+ *  Dockable friends panel of the classic window: who is online, what they are
+ *  playing, whose world can be joined, what waits for an answer, and adding
+ *  friends. The people come from Portal, or from Modrinth without a Portal
+ *  account, the same as on the Friends page of the new window.
  */
 #pragma once
 
 #include <QAction>
 #include <QDockWidget>
+#include <QHash>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPointer>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeWidget>
+#include <QVariantMap>
+
+#include <functional>
+
+class QMenu;
+class QVBoxLayout;
+
+namespace Portal {
+class ChatBackend;
+class Friends;
+class Sharing;
+class Together;
+class Window;
+}  // namespace Portal
 
 class FriendsPanel : public QDockWidget {
     Q_OBJECT
    public:
-    explicit FriendsPanel(QWidget* parent = nullptr);
+    explicit FriendsPanel(Portal::Window* backend, QWidget* parent = nullptr);
 
     /** Action that shows and hides the panel.
      *
@@ -28,6 +45,13 @@ class FriendsPanel : public QDockWidget {
      *  button, which would leave the Friends button permanently greyed out.
      */
     QAction* viewAction() const { return m_viewAction; }
+    void joinFriend(const QString& userId);
+    // The name of somebody whose link was opened, ready to be asked.
+    void addSoon(const QString& name);
+
+   signals:
+    // Something for the message bar, with a button when `key` is set.
+    void said(const QString& kind, const QString& title, const QString& detail, const QString& button, const QString& key);
 
    protected:
     void showEvent(QShowEvent* event) override;
@@ -39,32 +63,56 @@ class FriendsPanel : public QDockWidget {
     void addFriendClicked();
     void showContextMenu(const QPoint& pos);
     void itemDoubleClicked(QTreeWidgetItem* item, int column);
-    void reloadInvites();
 
    private:
-    void acceptRequest(const QString& userId, const QString& username);
-    void joinInvite(const QString& instanceId, const QString& instanceName);
-    /** joinSharedServer: also connect to the pack's first shared server, when
-     *  the share carries one (the "play along" default). */
-    void launchLocalInstance(const QString& instanceId, bool joinSharedServer);
-    /** Badge the toolbar action with pending invites + incoming requests. */
-    void updateViewAction(int attentionCount);
-    void signOutClicked();
-
-    struct Invite {
-        QString instanceId;
-        QString instanceName;
+    struct CardButton {
+        QString text;
+        std::function<void()> press;
     };
-    QList<Invite> m_invites;
+    struct Card {
+        QString key;
+        QString title;
+        QString detail;
+        QList<CardButton> buttons;
+        double progress = -2;  // -2 for none, below 0 while nobody knows how far
+    };
+
+    QList<Card> waiting() const;
+    void rebuildCards();
+    void rebuildTree();
+    void showAdded(const QString& name, const QString& outcome, const QString& detail);
+    void fillOptions();
+    void fillFriendMenu(QMenu& menu, const QVariantMap& person);
+    void addInviteMenu(QMenu& menu, const QVariantMap& person);
+    void editNotes(const QVariantMap& person);
+    void openProfile(const QVariantMap& person);
+    /** Badge the toolbar action with what waits for an answer and new messages. */
+    void updateViewAction(int attentionCount);
+    bool fromPortal() const;
+
+    QPointer<Portal::Window> m_backend;
+    Portal::Friends* m_friends;
+    Portal::Together* m_together;
+    Portal::ChatBackend* m_chat;
+    Portal::Sharing* m_sharing;
 
     QAction* m_viewAction;
     QLabel* m_headerLabel;
+    QToolButton* m_messagesButton;
     QToolButton* m_refreshButton;
     QToolButton* m_menuButton;
     QPushButton* m_signInButton;
+    QMenu* m_options;
+    QWidget* m_cards;
+    QVBoxLayout* m_cardColumn;
+    QString m_cardsAre;  // what the cards say, so they are only made again when that changes
+    QHash<QString, QProgressBar*> m_bars;
     QTreeWidget* m_tree;
+    QLabel* m_addAnswer;
     QLineEdit* m_addEdit;
     QPushButton* m_addButton;
     QTimer m_rebuildTimer;  // coalesces bursts of presence updates into one rebuild
+    QSet<QString> m_folded;
+    QString m_asked;  // the name whose request is on its way
     int m_lastAttentionCount = -1;
 };

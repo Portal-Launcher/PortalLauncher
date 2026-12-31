@@ -139,6 +139,8 @@ class ChatBackend : public QObject {
     void stateChanged();
     void changed();
     void shownChanged();
+    // The messages were asked for and have no window of the new interface: the classic one shows its own.
+    void wanted();
     void peerChanged();
     void showsPagesChanged();
     void said(const QString& kind, const QString& title, const QString& detail);

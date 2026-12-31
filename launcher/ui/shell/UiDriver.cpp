@@ -4,10 +4,12 @@
 #include "Application.h"
 #include "InstanceList.h"
 #include "minecraft/MinecraftInstance.h"
+#include "ui/classic/SkinHistoryDialog.h"
 #include "ui/shell/ChatBackend.h"
 #include "ui/shell/ShellWindow.h"
 
 #include <QAbstractNativeEventFilter>
+#include <QAction>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
@@ -31,6 +33,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QTabWidget>
 #include <QThread>
 #include <QTimer>
 #include <QVariantAnimation>
@@ -1406,6 +1409,75 @@ void UiDriver::next()
             note(step, row);
             proceed();
         });
+    } else if (what == "action") {
+        // Beside the classic window: one of its menu entries, by its words or its object name.
+        const QString wanted = step["text"].toString();
+        QAction* found = nullptr;
+        for (QWidget* window : QApplication::topLevelWidgets()) {
+            for (QAction* action : window->findChildren<QAction*>()) {
+                if (!found && (action->objectName() == wanted || QString(action->text()).remove(QLatin1Char('&')) == wanted))
+                    found = action;
+            }
+        }
+        if (found) {
+            // It may open a dialog, which must not hold up the script.
+            QTimer::singleShot(0, found, &QAction::trigger);
+        } else {
+            note(step, { { "error", "no such action" }, { "text", wanted } });
+        }
+        proceed();
+    } else if (what == "open") {
+        // A page behind the classic window, by the name the new interface has for it.
+        const QString page = step["page"].toString();
+        const QVariantMap args = step["args"].toObject().toVariantMap();
+        QTimer::singleShot(0, this, [page, args] {
+            Window* window = Window::active();
+            if (window && page == QLatin1String("skin-history")) {
+                // Sits behind the skin manager, which wants an account that is signed in.
+                auto* dialog = new SkinHistoryDialog(window->wardrobe());
+                dialog->setAttribute(Qt::WA_DeleteOnClose);
+                dialog->show();
+            } else if (window) {
+                window->openPage(page, args);
+            }
+        });
+        proceed();
+    } else if (what == "lab") {
+        // The stand-in of one of the parts behind the classic window, by its class.
+        QObject* found = nullptr;
+        const QByteArray kind = QByteArrayLiteral("Portal::") + step["of"].toString().toLatin1();
+        for (QObject* part : Window::active() ? Window::active()->findChildren<QObject*>() : QObjectList()) {
+            if (part->inherits(kind))
+                found = part;
+        }
+        if (!found || !QMetaObject::invokeMethod(found, "lab", Qt::QueuedConnection, Q_ARG(QVariantMap, step["args"].toObject().toVariantMap())))
+            note(step, { { "error", "no such part" } });
+        proceed();
+    } else if (what == "grab") {
+        // A picture of a widget window, by its class.
+        const QByteArray kind = step["class"].toString("MainWindow").toLatin1();
+        QWidget* found = nullptr;
+        for (QWidget* window : QApplication::topLevelWidgets()) {
+            if (window->inherits(kind) && window->isVisible())
+                found = window;
+        }
+        if (found) {
+            if (step.contains("w"))
+                found->resize(step["w"].toInt(), step["h"].toInt());
+            if (step.contains("tab")) {
+                for (QTabWidget* tabs : found->findChildren<QTabWidget*>()) {
+                    if (tabs->isVisible())
+                        tabs->setCurrentIndex(step["tab"].toInt());
+                }
+            }
+            QCoreApplication::processEvents();
+            const QString path = QDir(m_out).filePath(step["name"].toString("grab") + QStringLiteral(".png"));
+            const bool saved = found->grab().save(path);
+            note(step, { { "file", path }, { "saved", saved } });
+        } else {
+            note(step, { { "error", "no such window" } });
+        }
+        proceed();
     } else {
         note(step, { { "error", "unknown step" } });
         proceed();

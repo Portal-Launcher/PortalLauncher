@@ -52,6 +52,9 @@ Setup::Setup(Window* window) : QObject(window), m_window(window), m_importer(new
         emit hardwareChanged();
     });
     wire();
+    // The classic window has a first run of its own.
+    if (window->behindClassic())
+        return;
 
     SettingsObject* settings = APPLICATION->settings();
     settings->getOrRegisterSetting(Onboarding::kSeenKey, QString());

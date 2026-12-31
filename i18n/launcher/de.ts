@@ -2518,6 +2518,30 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
         <source>Make an instance</source>
         <translation>Instanz erstellen</translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1 beitreten</translation>
+    </message>
+    <message>
+        <source>the same pack</source>
+        <translation>dasselbe Pack</translation>
+    </message>
+    <message>
+        <source>same version and loader</source>
+        <translation>gleiche Version und gleicher Loader</translation>
+    </message>
+    <message>
+        <source>same version, but another loader, so mods may not match</source>
+        <translation>gleiche Version, aber anderer Loader, die Mods passen also vielleicht nicht</translation>
+    </message>
+    <message>
+        <source>%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader, then join again.</source>
+        <translation>%1 spielt auf %2, und keine deiner Instanzen hat diese Spielversion. Erstelle eine mit derselben Version und demselben Loader und tritt dann noch einmal bei.</translation>
+    </message>
+    <message>
+        <source>Get the pack...</source>
+        <translation>Pack holen …</translation>
+    </message>
 </context>
 <context>
     <name>ChooseOfflineNameDialog</name>
@@ -2575,6 +2599,172 @@ Du kannst das beheben, indem du /tmp mit „exec“ neu einhängst oder das JVM-
     <message>
         <source>Try to automatically use other providers if the chosen one fails</source>
         <translation>Automatisch andere Quellen probieren, falls die gewählte fehlschlägt</translation>
+    </message>
+</context>
+<context>
+    <name>Classic</name>
+    <message>
+        <source>under a minute</source>
+        <translation>unter einer Minute</translation>
+    </message>
+    <message>
+        <source>0 min</source>
+        <translation>0 Min.</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 Min.</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 Std.</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 Std. %2 Min.</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 km</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+</context>
+<context>
+    <name>ClassicPages</name>
+    <message>
+        <source>That instance is not in your library</source>
+        <translation>Diese Instanz ist nicht in deiner Bibliothek</translation>
+    </message>
+    <message>
+        <source>Make an instance first</source>
+        <translation>Erstelle zuerst eine Instanz</translation>
+    </message>
+    <message>
+        <source>Then open the link again to add it there.</source>
+        <translation>Öffne den Link danach noch einmal, um es dort hinzuzufügen.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Add to an instance</source>
+        <translation>Zu einer Instanz hinzufügen</translation>
+    </message>
+    <message>
+        <source>Which instance should it go into?</source>
+        <translation>In welche Instanz soll es?</translation>
+    </message>
+    <message>
+        <source>No mod loader</source>
+        <translation>Kein Mod-Loader</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; has no mod loader, so it can&apos;t use mods. Install one on its Version page first.</source>
+        <translation>„%1“ hat keinen Mod-Loader und kann keine Mods nutzen. Installiere zuerst einen auf der Seite „Version“.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>&amp;Herunterladen</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Fehler</translation>
+    </message>
+    <message>
+        <source>Playing together</source>
+        <translation>Zusammen spielen</translation>
+    </message>
+    <message>
+        <source>Playing together connects your two PCs</source>
+        <translation>Zusammen spielen verbindet eure beiden PCs</translation>
+    </message>
+    <message>
+        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.
+
+On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
+        <translation>Wenn du in der Welt eines Freundes spielst oder ein Freund in deiner, geht das Spiel direkt von einem PC zum anderen. Es ist verschlüsselt und läuft nicht über Portal.
+
+Bei einer direkten Verbindung kann jeder die Internetadresse des anderen sehen, wie auf jedem Spielserver. Spiele so mit Leuten, die du kennst. Niemand kommt in eine Welt, wenn ihr Besitzer ihn nicht hereinlässt, und Minecraft prüft weiterhin, ob er das Spiel besitzt.</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <source>Helping a friend with a crash</source>
+        <translation>Einem Freund bei einem Absturz helfen</translation>
+    </message>
+    <message>
+        <source>Looking after a pack together</source>
+        <translation>Gemeinsam ein Pack pflegen</translation>
+    </message>
+    <message>
+        <source>%1 is only in the Portal style so far. You can switch with View &gt; UI Style, and back again in its settings.</source>
+        <translation>%1 gibt es bisher nur im Portal-Stil. Du kannst mit Ansicht &gt; UI-Stil wechseln und in den Einstellungen dort wieder zurück.</translation>
+    </message>
+    <message>
+        <source>Sign in to add %1</source>
+        <translation>Melde dich an, um %1 hinzuzufügen</translation>
+    </message>
+    <message>
+        <source>The name is ready as soon as you are signed in.</source>
+        <translation>Der Name steht bereit, sobald du angemeldet bist.</translation>
+    </message>
+    <message>
+        <source>Friends, without a second account</source>
+        <translation>Freunde, ohne zweites Konto</translation>
+    </message>
+    <message>
+        <source>Portal can show your Minecraft friends and let you play in each other&apos;s worlds. It is off, and nothing is sent, until you switch it on.</source>
+        <translation>Portal kann dir deine Minecraft-Freunde zeigen, und ihr könnt gegenseitig in euren Welten spielen. Es ist aus, und nichts wird gesendet, bis du es einschaltest.</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Ansehen</translation>
+    </message>
+    <message>
+        <source>You&apos;re on Portal as %1</source>
+        <translation>Auf Portal bist du %1</translation>
+    </message>
+    <message>
+        <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Portal Account.</source>
+        <translation>Dein Portal-Konto ist dein Minecraft-Konto. Freunde fügen dich über deinen Minecraft-Namen hinzu und du sie über ihren. Ausschalten kannst du es in den Einstellungen unter „Portal-Konto“.</translation>
+    </message>
+    <message>
+        <source>Find friends</source>
+        <translation>Freunde finden</translation>
+    </message>
+    <message>
+        <source>Share the names of your processor and graphics card?</source>
+        <translation>Namen von Prozessor und Grafikkarte teilen?</translation>
+    </message>
+    <message>
+        <source>You help make Portal better. It can now also send the names of your processor and graphics card. This is off until you switch it on.</source>
+        <translation>Du hilfst, Portal besser zu machen. Portal kann jetzt auch die Namen deines Prozessors und deiner Grafikkarte senden. Das ist aus, bis du es einschaltest.</translation>
+    </message>
+    <message>
+        <source>Open settings</source>
+        <translation>Einstellungen öffnen</translation>
+    </message>
+    <message>
+        <source>You help make Portal better</source>
+        <translation>Du hilfst, Portal besser zu machen</translation>
+    </message>
+    <message>
+        <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
+        <translation>Portal sendet jetzt auch Bildraten, Arten von Abstürzen, was nicht geklappt hat und von wo aus du installierst. Alles ansehen oder ausschalten kannst du in den Einstellungen.</translation>
+    </message>
+    <message>
+        <source>Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings.</source>
+        <translation>Portal sendet, welche Funktionen du nutzt, wie Spiele laufen und die Namen von Prozessor und Grafikkarte. In den Einstellungen kannst du es ausschalten.</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Das hat nicht geklappt</translation>
     </message>
 </context>
 <context>
@@ -9719,6 +9909,192 @@ Bist du sicher?</numerusform>
         <source>Connect</source>
         <translation>Verbinden</translation>
     </message>
+    <message>
+        <source>Google Drive</source>
+        <translation>Google Drive</translation>
+    </message>
+    <message>
+        <source>Friends can play your shared worlds while your PC is off. The latest save of each world is kept in your Google Drive, and Portal gets it from there.
+
+Portal sees only its own folder. A world takes up its full size once, then only what changes, and 2 GB always stay free. The worlds are encrypted: only friends who can host can open them. Google could too, because the key is in your Drive. Friends may see the name, the picture and perhaps the address of your Google account.</source>
+        <translation>Freunde können deine geteilten Welten spielen, während dein PC aus ist. Der neueste Stand jeder Welt liegt in deinem Google Drive, und Portal holt ihn von dort.
+
+Portal sieht nur seinen eigenen Ordner. Eine Welt braucht einmal ihre volle Größe, danach nur, was sich ändert, und 2 GB bleiben immer frei. Die Welten sind verschlüsselt: Nur Freunde, die hosten dürfen, können sie öffnen. Google könnte es auch, weil der Schlüssel in deinem Drive liegt. Freunde sehen eventuell Name, Bild und vielleicht die Adresse deines Google-Kontos.</translation>
+    </message>
+    <message>
+        <source>Worlds that ended</source>
+        <translation>Beendete Welten</translation>
+    </message>
+    <message>
+        <source>When a shared world ends, your copy stays in Google Drive for 30 days.</source>
+        <translation>Wenn eine geteilte Welt endet, bleibt deine Kopie noch 30 Tage in Google Drive.</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>Welt</translation>
+    </message>
+    <message>
+        <source>Until</source>
+        <translation>Bis</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>Spielstand davor holen</translation>
+    </message>
+    <message>
+        <source>Delete now...</source>
+        <translation>Jetzt löschen …</translation>
+    </message>
+    <message>
+        <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
+        <translation>Google hat nicht geantwortet, daher ist dort noch nicht alles gelöscht. Versuch es gleich noch einmal.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n world(s) aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>%n Welt ist nicht vollständig auf diesem PC</numerusform>
+            <numerusform>%n Welten sind nicht vollständig auf diesem PC</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal hasn&apos;t deleted anything in Google Drive. Get these worlds first, or leave them there.</source>
+        <translation>Portal hat nichts in Google Drive gelöscht. Hol diese Welten zuerst, oder lass sie dort.</translation>
+    </message>
+    <message>
+        <source>Get them first</source>
+        <translation>Zuerst holen</translation>
+    </message>
+    <message>
+        <source>Leave them there and disconnect</source>
+        <translation>Dort lassen und trennen</translation>
+    </message>
+    <message>
+        <source>Google disconnected %1. Friends can only keep playing while your PC is on.</source>
+        <translation>Google hat die Verbindung zu %1 getrennt. Freunde können nur weiterspielen, während dein PC an ist.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Connected as %1. %n world(s) from this PC are stored there, %2.</source>
+        <translation>
+            <numerusform>Verbunden als %1. %n Welt von diesem PC liegt dort, %2.</numerusform>
+            <numerusform>Verbunden als %1. %n Welten von diesem PC liegen dort, %2.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Connected as %1.</source>
+        <translation>Verbunden als %1.</translation>
+    </message>
+    <message>
+        <source>Not connected.</source>
+        <translation>Nicht verbunden.</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <translation>Erneut verbinden</translation>
+    </message>
+    <message>
+        <source>Disconnect...</source>
+        <translation>Trennen …</translation>
+    </message>
+    <message>
+        <source>%1 (getting it back)</source>
+        <translation>%1 (wird zurückgeholt)</translation>
+    </message>
+    <message>
+        <source>%1 (getting it back, %2 left)</source>
+        <translation>%1 (wird zurückgeholt, noch %2)</translation>
+    </message>
+    <message>
+        <source>%1 (nothing left of it)</source>
+        <translation>%1 (nichts mehr übrig)</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>Aus dieser Liste entfernen</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <source>Get it back</source>
+        <translation>Zurückholen</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive for now.</source>
+        <translation>Der neueste Stand von %1 liegt nur auf diesem PC, und Portal kann ihn danach nicht zurückholen. Ein älterer Stand bleibt vorerst in Google Drive.</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>Das ist die einzige vollständige Kopie von %1, und sie ist auf diesem PC. Wird sie gelöscht, kann Portal die Welt nicht mehr zurückholen.</translation>
+    </message>
+    <message>
+        <source>Delete the newest save?</source>
+        <translation>Den neuesten Spielstand löschen?</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>Die einzige Kopie löschen?</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>Stoppen und löschen</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>Zurückholen von %1 stoppen?</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both stay there until %1, and you can get them back until then.</source>
+        <translation>In Google Drive liegt auch ein älterer Stand. Beide bleiben bis zum %1 dort, und bis dahin kannst du sie zurückholen.</translation>
+    </message>
+    <message>
+        <source>Disconnect Google Drive?</source>
+        <translation>Google Drive trennen?</translation>
+    </message>
+    <message>
+        <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
+        <translation>Deine Welten bleiben auf diesem PC. Freunde bekommen sie nur, während er an ist.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Trennen</translation>
+    </message>
+    <message>
+        <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on. Portal can also delete the copies in Google Drive, and checks first that every world is on this PC.</source>
+        <translation>Deine Welten bleiben auf diesem PC. Freunde bekommen sie nur, solange er an ist. Portal kann auch die Kopien in Google Drive löschen und prüft vorher, dass jede Welt auf diesem PC ist.</translation>
+    </message>
+    <message>
+        <source>Delete them and disconnect</source>
+        <translation>Löschen und trennen</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2.</source>
+        <translation>Der neueste Stand von %1 liegt nur auf diesem PC, und Portal kann ihn danach nicht zurückholen. Ein älterer Stand bleibt bis zum %2 in Google Drive.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Der neueste Spielstand von %1 ist nur auf diesem PC. Er wird zusammen mit dem älteren Spielstand in Google Drive gelöscht, und Portal kann die Welt danach nicht mehr zurückholen.</translation>
+    </message>
+    <message>
+        <source>The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC.</source>
+        <translation>Die neuesten Stände von %1 sind schon weg. Wenn du diesen auch löschst, bleibt nur der Stand vom %2 auf diesem PC.</translation>
+    </message>
+    <message>
+        <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
+        <translation>Danach kann Portal %1 nicht mehr zurückholen. Welten auf diesem PC bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Delete %1 for good?</source>
+        <translation>%1 endgültig löschen?</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>Jetzt löschen</translation>
+    </message>
 </context>
 <context>
     <name>DriveLeaveDialog</name>
@@ -11474,6 +11850,41 @@ Willst du das wirklich tun?</translation>
     <message>
         <source>Find</source>
         <translation>Finden</translation>
+    </message>
+</context>
+<context>
+    <name>FindPlayerDialog</name>
+    <message>
+        <source>Find a Player</source>
+        <translation>Spieler suchen</translation>
+    </message>
+    <message>
+        <source>&amp;Minecraft name. They don&apos;t have to use Portal.</source>
+        <translation>&amp;Minecraft-Name. Portal muss er nicht nutzen.</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Finden</translation>
+    </message>
+    <message>
+        <source>Minecraft names have up to 16 letters, numbers and underscores.</source>
+        <translation>Minecraft-Namen haben bis zu 16 Buchstaben, Ziffern und Unterstriche.</translation>
+    </message>
+    <message>
+        <source>Looking...</source>
+        <translation>Suche läuft …</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. They may have changed their name.</source>
+        <translation>In Minecraft gibt es keinen Spieler namens „%1“. Vielleicht wurde der Name geändert.</translation>
+    </message>
+    <message>
+        <source>Mojang&apos;s servers are busy. Try again in a minute.</source>
+        <translation>Mojangs Server sind gerade überlastet. Versuch es in einer Minute noch einmal.</translation>
+    </message>
+    <message>
+        <source>Mojang could not be reached. Try again in a moment.</source>
+        <translation>Mojang war nicht erreichbar. Versuch es gleich noch einmal.</translation>
     </message>
 </context>
 <context>
@@ -13704,28 +14115,12 @@ Willst du das wirklich tun?</translation>
         <translation>Freunde</translation>
     </message>
     <message>
-        <source>Show your Modrinth friends, who is online, and what they are playing.</source>
-        <translation>Zeigt deine Modrinth-Freunde, wer online ist und was sie spielen.</translation>
-    </message>
-    <message>
         <source>Refresh the friend list and invites</source>
         <translation>Freundesliste und Einladungen aktualisieren</translation>
     </message>
     <message>
         <source>Friends options</source>
         <translation>Optionen für Freunde</translation>
-    </message>
-    <message>
-        <source>Sign in…</source>
-        <translation>Anmelden …</translation>
-    </message>
-    <message>
-        <source>Share what I&apos;m playing</source>
-        <translation>Zeigen, was ich spiele</translation>
-    </message>
-    <message>
-        <source>When off, friends see you online but not which pack you are playing.</source>
-        <translation>Wenn das aus ist, sehen Freunde zwar, dass du online bist, aber nicht, welches Pack du spielst.</translation>
     </message>
     <message>
         <source>Sign out</source>
@@ -13736,40 +14131,48 @@ Willst du das wirklich tun?</translation>
         <translation>Modrinth-Benutzername</translation>
     </message>
     <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Show your friends, who is online, and what they are playing.</source>
+        <translation>Zeigt deine Freunde, wer online ist und was sie spielen.</translation>
+    </message>
+    <message>
+        <source>Set up friends...</source>
+        <translation>Freunde einrichten …</translation>
+    </message>
+    <message>
         <source>Add friend</source>
         <translation>Freund hinzufügen</translation>
+    </message>
+    <message>
+        <source>You can join %1&apos;s world</source>
+        <translation>Du kannst der Welt von %1 beitreten</translation>
+    </message>
+    <message>
+        <source>%1 is playing %2</source>
+        <translation>%1 spielt gerade %2</translation>
+    </message>
+    <message>
+        <source>You&apos;re invited to a pack</source>
+        <translation>Du bist zu einem Pack eingeladen</translation>
+    </message>
+    <message>
+        <source>%1 invites you to a pack</source>
+        <translation>%1 lädt dich zu einem Pack ein</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
         <translation>Freunde (%1)</translation>
     </message>
     <message>
-        <source>Sign out of Modrinth? Shared packs stop syncing and your friends list goes away until you sign in again.</source>
-        <translation>Von Modrinth abmelden? Geteilte Packs werden nicht mehr synchronisiert und deine Freundesliste verschwindet, bis du dich wieder anmeldest.</translation>
-    </message>
-    <message>
-        <source>Your Modrinth session expired - sign in again.</source>
-        <translation>Deine Modrinth-Sitzung ist abgelaufen. Melde dich erneut an.</translation>
-    </message>
-    <message>
-        <source>Sign in to see your Modrinth friends.</source>
-        <translation>Melde dich an, um deine Modrinth-Freunde zu sehen.</translation>
-    </message>
-    <message>
-        <source>Modpack invites</source>
-        <translation>Modpack-Einladungen</translation>
-    </message>
-    <message>
-        <source>%1 (double-click to join)</source>
-        <translation>%1 (Doppelklick zum Beitreten)</translation>
-    </message>
-    <message>
         <source>Friend requests</source>
         <translation>Freundschaftsanfragen</translation>
-    </message>
-    <message>
-        <source>%1 (double-click to accept)</source>
-        <translation>%1 (Doppelklick zum Annehmen)</translation>
     </message>
     <message>
         <source>Sent requests</source>
@@ -13784,76 +14187,532 @@ Willst du das wirklich tun?</translation>
         <translation>Online</translation>
     </message>
     <message>
+        <source>Minecraft name</source>
+        <translation>Minecraft-Name</translation>
+    </message>
+    <message>
+        <source>Messages (%1 new)</source>
+        <translation>Nachrichten (%1 neu)</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Nachrichten</translation>
+    </message>
+    <message>
+        <source>Connecting to Portal...</source>
+        <translation>Verbindung zu Portal …</translation>
+    </message>
+    <message>
+        <source>See who is online, join their worlds and share packs.</source>
+        <translation>Sieh, wer online ist, tritt ihren Welten bei und teile Packs.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - can&apos;t reach your friends right now, trying again</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - deine Freunde sind gerade nicht erreichbar, neuer Versuch läuft</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - loading...</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - lädt …</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - reconnecting...</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - verbindet neu …</translation>
+    </message>
+    <message>
+        <source>%1 wants to join your world</source>
+        <translation>%1 möchte deiner Welt beitreten</translation>
+    </message>
+    <message>
+        <source>You haven&apos;t added them on this PC, so Portal asks you once. If you let them in, they can join without asking from then on.</source>
+        <translation>Du hast diese Person nicht auf diesem PC hinzugefügt, daher fragt Portal dich einmal. Wenn du sie reinlässt, kann sie danach ohne Anfrage beitreten.</translation>
+    </message>
+    <message>
+        <source>They&apos;ll join the world you&apos;re playing now. You can remove them at any time.</source>
+        <translation>Die Person tritt der Welt bei, die du gerade spielst. Du kannst sie jederzeit entfernen.</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>Annehmen</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Nicht jetzt</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>Asking %1</source>
+        <translation>%1 wird gefragt</translation>
+    </message>
+    <message>
+        <source>Waiting for %1</source>
+        <translation>Wartet auf %1</translation>
+    </message>
+    <message>
+        <source>Connecting to %1</source>
+        <translation>Verbinde mit %1</translation>
+    </message>
+    <message>
+        <source>Matching mods with %1</source>
+        <translation>Mods werden mit %1 abgeglichen</translation>
+    </message>
+    <message>
+        <source>Ready to join %1</source>
+        <translation>Bereit, %1 beizutreten</translation>
+    </message>
+    <message>
+        <source>Starting %1</source>
+        <translation>%1 wird gestartet</translation>
+    </message>
+    <message>
+        <source>You left %1&apos;s world</source>
+        <translation>Du hast die Welt von %1 verlassen</translation>
+    </message>
+    <message>
+        <source>You are in %1&apos;s world</source>
+        <translation>Du bist in der Welt von %1</translation>
+    </message>
+    <message>
+        <source>Could not join %1</source>
+        <translation>Beitritt zu %1 hat nicht geklappt</translation>
+    </message>
+    <message>
+        <source>Looking for their world.</source>
+        <translation>Die Welt wird gesucht.</translation>
+    </message>
+    <message>
+        <source>They need to accept your request.</source>
+        <translation>Die Person muss deine Anfrage annehmen.</translation>
+    </message>
+    <message>
+        <source>Connecting your two PCs directly. Each of you can see the other&apos;s internet address.</source>
+        <translation>Eure beiden PCs werden direkt verbunden. Jeder von euch kann die Internetadresse des anderen sehen.</translation>
+    </message>
+    <message>
+        <source>You need the same mods to join, so Portal checks them first. You have half an hour to join.</source>
+        <translation>Zum Beitreten brauchst du dieselben Mods, daher prüft Portal sie zuerst. Du hast eine halbe Stunde Zeit, um beizutreten.</translation>
+    </message>
+    <message>
+        <source>%1 is already running. In Multiplayer, choose Direct Connection and paste this address:
+%2</source>
+        <translation>%1 läuft schon. Wähle im Mehrspielermodus „Direkte Verbindung“ und füge diese Adresse ein:
+%2</translation>
+    </message>
+    <message>
+        <source>The game opens and joins by itself. Nothing to type.</source>
+        <translation>Das Spiel öffnet sich und tritt von selbst bei. Du musst nichts eintippen.</translation>
+    </message>
+    <message>
+        <source>Your game is still open. To go back, choose Direct Connection in Multiplayer and paste this address:
+%1</source>
+        <translation>Dein Spiel ist noch offen. Um zurückzukehren, wähle im Mehrspielermodus „Direkte Verbindung“ und füge diese Adresse ein:
+%1</translation>
+    </message>
+    <message>
+        <source>If you lose the connection, use this address to join again:
+%1</source>
+        <translation>Falls die Verbindung abbricht, tritt mit dieser Adresse wieder bei:
+%1</translation>
+    </message>
+    <message>
+        <source>Something went wrong.</source>
+        <translation>Etwas ist schiefgelaufen.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <source>Copy address</source>
+        <translation>Adresse kopieren</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Trennen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>A pack they share</source>
+        <translation>Ein geteiltes Pack</translation>
+    </message>
+    <message>
+        <source>They are playing now</source>
+        <translation>Spielt gerade</translation>
+    </message>
+    <message>
+        <source>It is added to your library as a new instance.</source>
+        <translation>Es kommt als neue Instanz in deine Bibliothek.</translation>
+    </message>
+    <message>
+        <source>Shared packs use Modrinth, so you need to sign in there to get it.</source>
+        <translation>Geteilte Packs laufen über Modrinth, also musst du dich dort anmelden, um es zu bekommen.</translation>
+    </message>
+    <message>
+        <source>%1 invites you to their world</source>
+        <translation>Einladung in die Welt von %1</translation>
+    </message>
+    <message>
+        <source>Get the pack</source>
+        <translation>Pack holen</translation>
+    </message>
+    <message>
+        <source>Getting the pack</source>
+        <translation>Pack wird abgerufen</translation>
+    </message>
+    <message>
+        <source>It&apos;s in your library now.</source>
+        <translation>Es ist jetzt in deiner Bibliothek.</translation>
+    </message>
+    <message>
+        <source>The pack could not be installed.</source>
+        <translation>Das Pack konnte nicht installiert werden.</translation>
+    </message>
+    <message>
+        <source>You&apos;re invited to this pack.</source>
+        <translation>Du bist zu diesem Pack eingeladen.</translation>
+    </message>
+    <message>
+        <source>%1 invited you to this pack.</source>
+        <translation>%1 hat dich zu diesem Pack eingeladen.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not review shared packs, so only join people you trust.</source>
+        <translation>Modrinth prüft geteilte Packs nicht. Tritt also nur Leuten bei, denen du vertraust.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more pack invite(s)</source>
+        <translation>
+            <numerusform>%n weitere Pack-Einladung</numerusform>
+            <numerusform>%n weitere Pack-Einladungen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Your world</source>
+        <translation>Deine Welt</translation>
+    </message>
+    <message>
+        <source>Your world in %1</source>
+        <translation>Deine Welt in %1</translation>
+    </message>
+    <message>
+        <source>Nobody has joined yet.</source>
+        <translation>Noch ist niemand beigetreten.</translation>
+    </message>
+    <message>
+        <source>With you: %1</source>
+        <translation>Bei dir: %1</translation>
+    </message>
+    <message>
+        <source>Who can join...</source>
+        <translation>Wer beitreten kann …</translation>
+    </message>
+    <message>
+        <source>Nobody</source>
+        <translation>Niemand</translation>
+    </message>
+    <message>
+        <source>Friends, once I accept</source>
+        <translation>Freunde, wenn ich zustimme</translation>
+    </message>
+    <message>
+        <source>Friends, without asking</source>
+        <translation>Freunde, ohne zu fragen</translation>
+    </message>
+    <message>
+        <source>Send %1 away</source>
+        <translation>%1 hinausschicken</translation>
+    </message>
+    <message>
+        <source>Double-click to accept, or right-click for more.</source>
+        <translation>Doppelklicke zum Annehmen oder rechtsklicke für mehr.</translation>
+    </message>
+    <message numerus="yes">
+        <source> (%n new message(s))</source>
+        <translation>
+            <numerusform> (%n neue Nachricht)</numerusform>
+            <numerusform> (%n neue Nachrichten)</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1 - playing %2</source>
         <translation>%1 spielt %2</translation>
     </message>
     <message>
-        <source>%1 - playing %2 (double-click to play too)</source>
-        <translation>%1 spielt %2 (Doppelklick zum Mitspielen)</translation>
+        <source>Decline request</source>
+        <translation>Anfrage ablehnen</translation>
     </message>
     <message>
-        <source>%1 - playing %2 (double-click to join)</source>
-        <translation>%1 spielt %2 (Doppelklick zum Beitreten)</translation>
+        <source>Join their world</source>
+        <translation>Tritt ihrer Welt bei</translation>
+    </message>
+    <message>
+        <source>Ask to join their world</source>
+        <translation>Um Beitritt zur Welt bitten</translation>
+    </message>
+    <message>
+        <source>Play &quot;%1&quot; with them</source>
+        <translation>„%1“ zusammen spielen</translation>
+    </message>
+    <message>
+        <source>Get &quot;%1&quot; and play along</source>
+        <translation>„%1“ holen und mitspielen</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Profil ansehen</translation>
+    </message>
+    <message>
+        <source>Modrinth profile</source>
+        <translation>Modrinth-Profil</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Nachricht schreiben</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Aus Favoriten entfernen</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Zu Favoriten hinzufügen</translation>
+    </message>
+    <message>
+        <source>Name and labels...</source>
+        <translation>Name und Labels …</translation>
+    </message>
+    <message>
+        <source>Stop telling me about their world</source>
+        <translation>Nicht mehr über diese Welt benachrichtigen</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>Benachrichtigen, wenn ich dieser Welt beitreten kann</translation>
+    </message>
+    <message>
+        <source>You&apos;ll be told when you can join %1&apos;s world</source>
+        <translation>Du bekommst Bescheid, wenn du der Welt von %1 beitreten kannst</translation>
+    </message>
+    <message>
+        <source>Not while you&apos;re in a game yourself.</source>
+        <translation>Aber nicht, während du selbst spielst.</translation>
+    </message>
+    <message>
+        <source>Invite to your world</source>
+        <translation>In deine Welt einladen</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>Blockieren …</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>%1 blockieren?</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list and can&apos;t send you requests, see when you&apos;re online or ask to join your world. They aren&apos;t told. You can undo it in Settings, under Portal Account.</source>
+        <translation>Er verschwindet aus deiner Freundesliste und kann dir keine Anfragen schicken, nicht sehen, wann du online bist, und nicht um Beitritt zu deiner Welt bitten. Er erfährt nichts davon. Rückgängig machen kannst du es in den Einstellungen unter „Portal-Konto“.</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Blockieren</translation>
+    </message>
+    <message>
+        <source>Remove friend...</source>
+        <translation>Freund entfernen …</translation>
+    </message>
+    <message>
+        <source>You stop seeing each other online. Packs you share with them stay shared. You can undo this in the message that appears.</source>
+        <translation>Ihr seht einander nicht mehr online. Packs, die du mit ihm teilst, bleiben geteilt. In der Meldung, die erscheint, kannst du es rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Ent&amp;fernen</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>In ein Pack einladen</translation>
+    </message>
+    <message>
+        <source>%1 (joined)</source>
+        <translation>%1 (beigetreten)</translation>
+    </message>
+    <message>
+        <source>%1 (invited)</source>
+        <translation>%1 (eingeladen)</translation>
+    </message>
+    <message>
+        <source>Share &quot;%1&quot; too?</source>
+        <translation>„%1“ auch teilen?</translation>
+    </message>
+    <message>
+        <source>You keep that server private, but the pack as it was last sent still has it in its server list. Send an update first to leave it out.</source>
+        <translation>Diesen Server behältst du für dich, aber im zuletzt gesendeten Pack steht er noch in der Serverliste. Sende zuerst ein Update, um ihn wegzulassen.</translation>
+    </message>
+    <message>
+        <source>Invite anyway</source>
+        <translation>Trotzdem einladen</translation>
+    </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>%1 zu %2 eingeladen</translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>Die Person sieht es in Portal, sobald sie wieder online ist.</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>Die Person bekommt eine Benachrichtigung auf Modrinth.</translation>
+    </message>
+    <message>
+        <source>You are not sharing a pack yet</source>
+        <translation>Du teilst noch kein Pack</translation>
+    </message>
+    <message>
+        <source>Name and labels for %1</source>
+        <translation>Name und Etiketten für %1</translation>
+    </message>
+    <message>
+        <source>Only you see these.</source>
+        <translation>Nur du siehst sie.</translation>
+    </message>
+    <message>
+        <source>school, skyblock</source>
+        <translation>schule, skyblock</translation>
+    </message>
+    <message>
+        <source>&amp;Name:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <source>&amp;Labels:</source>
+        <translation>&amp;Etiketten:</translation>
     </message>
     <message>
         <source>Offline</source>
         <translation>Offline</translation>
     </message>
     <message>
-        <source>You have a pending invite for &quot;%1&quot; - double-click to join and play along.</source>
-        <translation>Du hast eine offene Einladung für „%1“. Doppelklick zum Beitreten und Mitspielen.</translation>
-    </message>
-    <message>
-        <source>You have &quot;%1&quot; installed - double-click to launch it and play along.</source>
-        <translation>Du hast „%1“ installiert. Doppelklick zum Starten und Mitspielen.</translation>
-    </message>
-    <message>
         <source>No friends yet - add one below.</source>
         <translation>Noch keine Freunde. Füge unten einen hinzu.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;%1&lt;/b&gt; - reconnecting…</source>
-        <translation>&lt;b&gt;%1&lt;/b&gt; – Verbindung wird wiederhergestellt …</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; – %2 online</translation>
     </message>
     <message>
+        <source>Double-click to join their world.</source>
+        <translation>Doppelklicke, um der Welt beizutreten.</translation>
+    </message>
+    <message>
+        <source>Double-click to ask to join their world.</source>
+        <translation>Doppelklicke, um den Beitritt zur Welt zu erbitten.</translation>
+    </message>
+    <message>
+        <source>Double-click to play along.</source>
+        <translation>Doppelklicke, um mitzuspielen.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Lädt …</translation>
+    </message>
+    <message>
+        <source>Request sent to %1. If they do not use Portal yet, it waits for them.</source>
+        <translation>Anfrage an %1 gesendet. Nutzt die Person Portal noch nicht, wartet die Anfrage auf sie.</translation>
+    </message>
+    <message>
+        <source>Request sent to %1. They show up in your list once they accept.</source>
+        <translation>Anfrage an %1 gesendet. Sobald sie angenommen ist, erscheint die Person in deiner Liste.</translation>
+    </message>
+    <message>
+        <source>You and %1 are already friends.</source>
+        <translation>Du und %1 seid schon befreundet.</translation>
+    </message>
+    <message>
+        <source>You already asked %1. Waiting for them to accept.</source>
+        <translation>Du hast %1 schon angefragt. Die Anfrage ist noch offen.</translation>
+    </message>
+    <message>
+        <source>%1 already sent you a request. Double-click it above to accept.</source>
+        <translation>%1 hat dir schon eine Anfrage geschickt. Doppelklicke sie oben, um sie anzunehmen.</translation>
+    </message>
+    <message>
+        <source>That is your own account.</source>
+        <translation>Das ist dein eigenes Konto.</translation>
+    </message>
+    <message>
+        <source>That was a lot of requests in a short time. Try %1 again later.</source>
+        <translation>Das waren viele Anfragen in kurzer Zeit. Versuch es später noch einmal mit %1.</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. Check the spelling.</source>
+        <translation>In Minecraft gibt es keinen Spieler namens „%1“. Prüfe die Schreibweise.</translation>
+    </message>
+    <message>
+        <source>Nobody on Modrinth is called &quot;%1&quot;. Check the spelling.</source>
+        <translation>Auf Modrinth heißt niemand „%1“. Prüfe die Schreibweise.</translation>
+    </message>
+    <message>
+        <source>That is not a Minecraft name. They have up to 16 letters, numbers and underscores.</source>
+        <translation>Das ist kein Minecraft-Name. Er hat bis zu 16 Buchstaben, Ziffern und Unterstriche.</translation>
+    </message>
+    <message>
+        <source>That is not a Modrinth username.</source>
+        <translation>Das ist kein Modrinth-Benutzername.</translation>
+    </message>
+    <message>
+        <source>Could not reach Portal. Try again in a moment.</source>
+        <translation>Portal ist nicht erreichbar. Versuch es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Could not reach Modrinth. Try again in a moment.</source>
+        <translation>Modrinth ist nicht erreichbar. Versuch es gleich noch einmal.</translation>
+    </message>
+    <message>
+        <source>Find a player...</source>
+        <translation>Spieler suchen …</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>Dein Profil</translation>
+    </message>
+    <message>
+        <source>Portal account settings...</source>
+        <translation>Einstellungen des Portal-Kontos …</translation>
+    </message>
+    <message>
+        <source>Sign in to Modrinth...</source>
+        <translation>Bei Modrinth anmelden …</translation>
+    </message>
+    <message>
+        <source>Show my Modrinth friends what I&apos;m playing</source>
+        <translation>Meinen Modrinth-Freunden zeigen, was ich spiele</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth</source>
+        <translation>Von Modrinth abmelden</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth?</source>
+        <translation>Von Modrinth abmelden?</translation>
+    </message>
+    <message>
+        <source>Shared packs stop syncing and your Modrinth friends go away until you sign in again.</source>
+        <translation>Geteilte Packs gleichen sich nicht mehr ab und deine Modrinth-Freunde verschwinden, bis du dich wieder anmeldest.</translation>
+    </message>
+    <message>
         <source>Accept request</source>
         <translation>Anfrage annehmen</translation>
-    </message>
-    <message>
-        <source>Already running</source>
-        <translation>Läuft bereits</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is already running.</source>
-        <translation>„%1“ läuft bereits.</translation>
-    </message>
-    <message>
-        <source>Join &quot;%1&quot;?</source>
-        <translation>„%1“ beitreten?</translation>
-    </message>
-    <message>
-        <source>You are about to install &quot;%1&quot; from a shared instance.
-
-Shared instances are not reviewed by Modrinth - only accept invites from people you trust.</source>
-        <translation>Du installierst gleich „%1“ aus einer geteilten Instanz.
-
-Geteilte Instanzen werden nicht von Modrinth geprüft. Nimm nur Einladungen von Leuten an, denen du vertraust.</translation>
-    </message>
-    <message>
-        <source>Join failed</source>
-        <translation>Beitreten fehlgeschlagen</translation>
-    </message>
-    <message>
-        <source>Joined!</source>
-        <translation>Beigetreten</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>„%1“ ist jetzt in deiner Instanzliste. Bei jedem Klick auf „Spielen“ wird nach Updates des Besitzers gesucht.</translation>
     </message>
     <message>
         <source>Join</source>
@@ -13862,54 +14721,6 @@ Geteilte Instanzen werden nicht von Modrinth geprüft. Nimm nur Einladungen von 
     <message>
         <source>Decline</source>
         <translation>Ablehnen</translation>
-    </message>
-    <message>
-        <source>Decline invite</source>
-        <translation>Einladung ablehnen</translation>
-    </message>
-    <message>
-        <source>Ignore request</source>
-        <translation>Anfrage ignorieren</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; and join %2</source>
-        <translation>„%1“ starten und %2 beitreten</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; only</source>
-        <translation>Nur „%1“ starten</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; and play along</source>
-        <translation>„%1“ starten und mitspielen</translation>
-    </message>
-    <message>
-        <source>Join their pack &quot;%1&quot;</source>
-        <translation>Dem Pack „%1“ beitreten</translation>
-    </message>
-    <message>
-        <source>Invite to</source>
-        <translation>Einladen zu</translation>
-    </message>
-    <message>
-        <source>Invite</source>
-        <translation>Einladen</translation>
-    </message>
-    <message>
-        <source>Could not invite %1: %2</source>
-        <translation>%1 konnte nicht eingeladen werden: %2</translation>
-    </message>
-    <message>
-        <source>Invite sent</source>
-        <translation>Einladung gesendet</translation>
-    </message>
-    <message>
-        <source>%1 was invited to &quot;%2&quot; - they&apos;ll get a Modrinth notification and can accept it from their launcher.</source>
-        <translation>%1 wurde zu „%2“ eingeladen. Die Einladung kommt als Modrinth-Benachrichtigung und lässt sich im Launcher annehmen.</translation>
-    </message>
-    <message>
-        <source>Remove friend</source>
-        <translation>Freund entfernen</translation>
     </message>
     <message>
         <source>Remove %1 from your friends?</source>
@@ -23318,6 +24129,92 @@ Du kannst die Java-Version später in den Einstellungen ändern.
         <source>Get %1, %2</source>
         <translation>%1 holen, %2</translation>
     </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>Quelle</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Get them and join</source>
+        <translation>Holen und beitreten</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1 beitreten</translation>
+    </message>
+    <message>
+        <source>Some mods have to be downloaded by you</source>
+        <translation>Einige Mods musst du selbst herunterladen</translation>
+    </message>
+    <message>
+        <source>Their authors only allow downloads from CurseForge itself. Open each page and download the file. Portal finds it in your Downloads folder and goes on by itself.</source>
+        <translation>Ihre Autoren erlauben Downloads nur von CurseForge selbst. Öffne jede Seite und lade die Datei herunter. Portal findet sie in deinem Download-Ordner und macht von allein weiter.</translation>
+    </message>
+    <message>
+        <source>It runs %1. Portal can put the same mods into an instance of their own, &quot;%2&quot;. Your other instances stay as they are.</source>
+        <translation>Dort läuft %1. Portal kann dieselben Mods in eine eigene Instanz legen, „%2“. Deine anderen Instanzen bleiben, wie sie sind.</translation>
+    </message>
+    <message>
+        <source>Portal brings &quot;%1&quot; up to date.</source>
+        <translation>Portal bringt „%1“ auf den neuesten Stand.</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>Gefunden</translation>
+    </message>
+    <message>
+        <source>Needed</source>
+        <translation>Benötigt</translation>
+    </message>
+    <message>
+        <source>CurseForge&apos;s page</source>
+        <translation>Seite von CurseForge</translation>
+    </message>
+    <message>
+        <source>%1 (optional)</source>
+        <translation>%1 (optional)</translation>
+    </message>
+    <message>
+        <source>%1, you have %2</source>
+        <translation>%1, %2 davon hast du</translation>
+    </message>
+    <message numerus="yes">
+        <source>Also get the %n optional mod(s)</source>
+        <translation>
+            <numerusform>Auch %n optionale Mod holen</numerusform>
+            <numerusform>Auch %n optionale Mods holen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them aren&apos;t on Modrinth or CurseForge, so Portal can&apos;t download them. You may not get in without them.</source>
+        <translation>
+            <numerusform>%n davon ist weder auf Modrinth noch auf CurseForge, Portal kann sie also nicht herunterladen. Ohne sie kommst du vielleicht nicht hinein.</numerusform>
+            <numerusform>%n davon sind weder auf Modrinth noch auf CurseForge, Portal kann sie also nicht herunterladen. Ohne sie kommst du vielleicht nicht hinein.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Get them and join (%1)</source>
+        <translation>Holen und beitreten (%1)</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Spielen</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Beitreten</translation>
+    </message>
 </context>
 <context>
     <name>KeptFile</name>
@@ -26083,12 +26980,68 @@ Grund:
         <translation>Gesamtspielzeit: 0 s</translation>
     </message>
     <message>
-        <source>%1 is online</source>
-        <translation>%1 ist online</translation>
+        <source>&amp;Portal</source>
+        <translation>Portal</translation>
     </message>
     <message>
-        <source>You received a modpack invite - open Friends to join it.</source>
-        <translation>Du hast eine Modpack-Einladung erhalten – öffne „Freunde“, um beizutreten.</translation>
+        <source>&amp;Messages</source>
+        <translation>Nachrichten</translation>
+    </message>
+    <message>
+        <source>Shared &amp;Worlds...</source>
+        <translation>Geteilte &amp;Welten …</translation>
+    </message>
+    <message>
+        <source>Your &amp;Profile</source>
+        <translation>Dein &amp;Profil</translation>
+    </message>
+    <message>
+        <source>Find a P&amp;layer...</source>
+        <translation>Spieler s&amp;uchen …</translation>
+    </message>
+    <message>
+        <source>&amp;Statistics</source>
+        <translation>Statistiken</translation>
+    </message>
+    <message>
+        <source>Stora&amp;ge...</source>
+        <translation>&amp;Speicher …</translation>
+    </message>
+    <message>
+        <source>Portal &amp;Account...</source>
+        <translation>Portal-&amp;Konto …</translation>
+    </message>
+    <message>
+        <source>Portal</source>
+        <translation>Portal</translation>
+    </message>
+    <message>
+        <source>Messages, shared worlds, statistics and your Portal account.</source>
+        <translation>Nachrichten, geteilte Welten, Statistik und dein Portal-Konto.</translation>
+    </message>
+    <message>
+        <source>You have the newest Portal</source>
+        <translation>Du hast das neueste Portal</translation>
+    </message>
+    <message>
+        <source>Version %1.</source>
+        <translation>Version %1.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t look for updates</source>
+        <translation>Suche nach Updates fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>Portal stays on %1</source>
+        <translation>Portal bleibt bei %1</translation>
+    </message>
+    <message>
+        <source>Portal %1 is out</source>
+        <translation>Portal %1 ist da</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
     </message>
     <message>
         <source>&amp;Create instance</source>
@@ -26233,6 +27186,10 @@ Erstelle zuerst eine Instanz und installiere die Ressource dann erneut.</transla
 Please check your trashbin to manually restore them.</source>
         <translation>Einige Instanzen und Verknüpfungen konnten nicht wiederhergestellt werden.
 Sieh im Papierkorb nach, um sie von Hand wiederherzustellen.</translation>
+    </message>
+    <message>
+        <source>Looking for a newer Portal</source>
+        <translation>Suche nach einem neueren Portal</translation>
     </message>
     <message>
         <source>Close the game first</source>
@@ -26398,6 +27355,22 @@ Wenn du Nein wählst, behalten Freunde die zuletzt veröffentlichte Version, abe
     <message>
         <source>Snapshots are currently not supported by CurseForge modpacks.</source>
         <translation>Snapshots werden von CurseForge-Modpacks derzeit nicht unterstützt.</translation>
+    </message>
+    <message>
+        <source>Still working</source>
+        <translation>Noch beschäftigt</translation>
+    </message>
+    <message>
+        <source>Closing now stops what is not finished:</source>
+        <translation>Wenn du jetzt schließt, bricht ab, was nicht fertig ist:</translation>
+    </message>
+    <message>
+        <source>Keep open</source>
+        <translation>Offen lassen</translation>
+    </message>
+    <message>
+        <source>Stop and close</source>
+        <translation>Abbrechen und schließen</translation>
     </message>
     <message>
         <source>Your instance folder contains &apos;!&apos; and this is known to cause Java problems!</source>
@@ -26644,6 +27617,226 @@ Bist du sicher?</translation>
     <message>
         <source>Updating the pack to %1…</source>
         <translation>Pack wird auf %1 aktualisiert …</translation>
+    </message>
+</context>
+<context>
+    <name>MessageBar</name>
+    <message>
+        <source>Dismiss</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>%1 (%2 times)</source>
+        <translation>%1 (%2-mal)</translation>
+    </message>
+</context>
+<context>
+    <name>MessagesDialog</name>
+    <message>
+        <source>Messages</source>
+        <translation>Nachrichten</translation>
+    </message>
+    <message>
+        <source>Conversations</source>
+        <translation>Unterhaltungen</translation>
+    </message>
+    <message>
+        <source>Choose a conversation, or right-click a friend in the Friends panel and choose Message.</source>
+        <translation>Wähle eine Unterhaltung oder rechtsklicke im Freundefenster einen Freund und wähle „Nachricht“.</translation>
+    </message>
+    <message>
+        <source>More for this conversation</source>
+        <translation>Mehr zu dieser Unterhaltung</translation>
+    </message>
+    <message>
+        <source>Write a message</source>
+        <translation>Nachricht schreiben</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Senden</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>Entwurf: %1</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Du: %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2 new)</source>
+        <translation>%1 (%2 neu)</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Noch keine Nachrichten</translation>
+    </message>
+    <message>
+        <source>Show earlier messages</source>
+        <translation>Frühere Nachrichten zeigen</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Neu</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Du</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Nicht gesendet.</translation>
+    </message>
+    <message>
+        <source>Not sent. %1</source>
+        <translation>Nicht gesendet. %1</translation>
+    </message>
+    <message>
+        <source>Send again</source>
+        <translation>Erneut senden</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Ent&amp;fernen</translation>
+    </message>
+    <message>
+        <source>Sending...</source>
+        <translation>Wird gesendet …</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>Zugestellt</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Gesendet</translation>
+    </message>
+    <message numerus="yes">
+        <source>Nothing written yet. Messages are kept on both of your PCs, and for %n day(s) on Portal until they are delivered.</source>
+        <translation>
+            <numerusform>Noch nichts geschrieben. Nachrichten liegen auf euren beiden PCs und bis zur Zustellung %n Tag bei Portal.</numerusform>
+            <numerusform>Noch nichts geschrieben. Nachrichten liegen auf euren beiden PCs und bis zur Zustellung %n Tage bei Portal.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You switched messages off. You can turn them on in the settings, under Portal Account.</source>
+        <translation>Du hast Nachrichten ausgeschaltet. Einschalten kannst du sie in den Einstellungen unter „Portal-Konto“.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Das Portal-Team hat für dieses Konto das Schreiben ausgeschaltet.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) too long.</source>
+        <translation>
+            <numerusform>%n Zeichen zu lang.</numerusform>
+            <numerusform>%n Zeichen zu lang.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This looks like a password or a sign-in. Whoever has it can use your account.</source>
+        <translation>Das sieht nach einem Passwort oder einer Anmeldung aus. Wer das hat, kann dein Konto benutzen.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. What you write goes out when it can.</source>
+        <translation>Portal ist gerade nicht erreichbar. Was du schreibst, geht hinaus, sobald es geht.</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>Wirklich senden?</translation>
+    </message>
+    <message>
+        <source>The message could not be kept, so it was not sent. Try again.</source>
+        <translation>Die Nachricht ließ sich nicht speichern und wurde deshalb nicht gesendet. Versuche es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>Diesen Link öffnen?</translation>
+    </message>
+    <message>
+        <source>It leads to %1:
+
+%2</source>
+        <translation>Der Link führt zu %1:
+
+%2</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Profil ansehen</translation>
+    </message>
+    <message>
+        <source>Join them</source>
+        <translation>Beitreten</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Stummschaltung aufheben</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Stummschalten</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>Melden …</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>Unterhaltung löschen …</translation>
+    </message>
+    <message>
+        <source>Delete conversation?</source>
+        <translation>Unterhaltung löschen?</translation>
+    </message>
+    <message>
+        <source>All messages with %1 are deleted from this PC. This can&apos;t be undone. They keep their copy.</source>
+        <translation>Alle Nachrichten mit %1 werden von diesem PC gelöscht. Das lässt sich nicht rückgängig machen. Die andere Seite behält ihre Kopie.</translation>
+    </message>
+    <message>
+        <source>Report %1</source>
+        <translation>%1 melden</translation>
+    </message>
+    <message>
+        <source>Choose the messages Portal&apos;s staff should see. Only those are sent. %1 isn&apos;t told.</source>
+        <translation>Wähle die Nachrichten, die das Portal-Team sehen soll. Nur diese werden gesendet. %1 erfährt nichts davon.</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3</source>
+        <translation>%1, %2: %3</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Es ist gemein oder hasserfüllt</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Es ist sexuell</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Es verrät etwas Privates</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>Es gibt sich als jemand anderes aus</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Etwas anderes</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>Melden</translation>
     </message>
 </context>
 <context>
@@ -29573,6 +30766,217 @@ Deine eigenen Dateien werden nie verändert.</translation>
     </message>
 </context>
 <context>
+    <name>NoticeList</name>
+    <message>
+        <source>Just now</source>
+        <translation>Gerade eben</translation>
+    </message>
+    <message>
+        <source>%1 min ago</source>
+        <translation>vor %1 Min.</translation>
+    </message>
+    <message>
+        <source>%1 h ago</source>
+        <translation>vor %1 Std.</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Gestern</translation>
+    </message>
+    <message>
+        <source>%1 days ago</source>
+        <translation>vor %1 Tagen</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Benachrichtigungen</translation>
+    </message>
+    <message>
+        <source>What waits for you: requests, invites, updates and problems.</source>
+        <translation>Was auf dich wartet: Anfragen, Einladungen, Updates und Probleme.</translation>
+    </message>
+    <message>
+        <source>What&apos;s new</source>
+        <translation>Neuigkeiten</translation>
+    </message>
+    <message>
+        <source>Notifications (%1)</source>
+        <translation>Benachrichtigungen (%1)</translation>
+    </message>
+    <message>
+        <source>Portal %1 had trouble opening after the update</source>
+        <translation>Portal %1 hatte nach dem Update Probleme beim Öffnen</translation>
+    </message>
+    <message>
+        <source>Portal %1 couldn&apos;t be installed</source>
+        <translation>Portal %1 konnte nicht installiert werden</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t go back to %1</source>
+        <translation>Die Rückkehr zu %1 hat nicht geklappt</translation>
+    </message>
+    <message>
+        <source>Ready to go back to %1</source>
+        <translation>Bereit für die Rückkehr zu %1</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1 to go back</source>
+        <translation>Portal %1 wird für die Rückkehr heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Portal %1 is ready</source>
+        <translation>Portal %1 ist bereit</translation>
+    </message>
+    <message>
+        <source>Staying on %1</source>
+        <translation>Bleibt bei %1</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t download Portal %1</source>
+        <translation>Portal %1 konnte nicht heruntergeladen werden</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1</source>
+        <translation>Portal %1 wird heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Portal %1 is out</source>
+        <translation>Portal %1 ist da</translation>
+    </message>
+    <message>
+        <source>Portal closed while it was opening after the update. If it happens again, go back to %1 until a fixed version is out.</source>
+        <translation>Portal wurde nach dem Update beim Öffnen geschlossen. Wenn das erneut passiert, geh zurück zu %1, bis eine korrigierte Version da ist.</translation>
+    </message>
+    <message>
+        <source>The update failed partway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>Das Update ist mittendrin fehlgeschlagen, daher hat das Installationsprogramm Portal repariert. Du nutzt jetzt %1.</translation>
+    </message>
+    <message>
+        <source>The update was undone. You&apos;re still on %1.</source>
+        <translation>Das Update wurde rückgängig gemacht. Du nutzt weiterhin %1.</translation>
+    </message>
+    <message>
+        <source>Nothing on this PC was changed. %1</source>
+        <translation>Auf diesem PC wurde nichts geändert. %1</translation>
+    </message>
+    <message>
+        <source>You stay on it until you choose to go back to updates.</source>
+        <translation>Du bleibst bei dieser Version, bis du Updates wieder einschaltest.</translation>
+    </message>
+    <message>
+        <source>You chose to stay on this version, so Portal does not update.</source>
+        <translation>Du hast entschieden, bei dieser Version zu bleiben, also aktualisiert sich Portal nicht.</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal.</source>
+        <translation>Eine neuere Version von Portal.</translation>
+    </message>
+    <message>
+        <source>Paused while you play. It continues when the game closes.</source>
+        <translation>Pausiert, während du spielst. Geht weiter, wenn das Spiel geschlossen wird.</translation>
+    </message>
+    <message>
+        <source>Preparing the download</source>
+        <translation>Download wird vorbereitet</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 von %2</translation>
+    </message>
+    <message>
+        <source>The installer is using Portal right now, so this waits until it&apos;s done.</source>
+        <translation>Das Installationsprogramm nutzt Portal gerade, daher wartet das hier, bis es fertig ist.</translation>
+    </message>
+    <message>
+        <source>Portal restarts as soon as it has finished opening.</source>
+        <translation>Portal startet neu, sobald es vollständig geöffnet ist.</translation>
+    </message>
+    <message>
+        <source>Portal restarts once you close Minecraft.</source>
+        <translation>Portal startet neu, sobald du Minecraft schließt.</translation>
+    </message>
+    <message>
+        <source>Portal updates once you close Minecraft.</source>
+        <translation>Portal aktualisiert sich, sobald du Minecraft schließt.</translation>
+    </message>
+    <message>
+        <source>Minecraft is running. A restart waits until it closes.</source>
+        <translation>Minecraft läuft. Ein Neustart wartet, bis es geschlossen ist.</translation>
+    </message>
+    <message>
+        <source>It only installs when you try again.</source>
+        <translation>Es wird erst installiert, wenn du es erneut versuchst.</translation>
+    </message>
+    <message>
+        <source>It installs when you close Portal, or now if you restart.</source>
+        <translation>Es wird installiert, wenn du Portal schließt, oder sofort, wenn du neu startest.</translation>
+    </message>
+    <message>
+        <source>It installs when you restart Portal.</source>
+        <translation>Es wird installiert, wenn du Portal neu startest.</translation>
+    </message>
+    <message>
+        <source>Restart now</source>
+        <translation>Jetzt neu starten</translation>
+    </message>
+    <message>
+        <source>Go back to %1</source>
+        <translation>Zurück zu %1</translation>
+    </message>
+    <message>
+        <source>Go back to updates</source>
+        <translation>Updates wieder einschalten</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Aktualisieren</translation>
+    </message>
+    <message>
+        <source>Don&apos;t restart</source>
+        <translation>Nicht neu starten</translation>
+    </message>
+    <message>
+        <source>Don&apos;t update</source>
+        <translation>Nicht aktualisieren</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>%1 behalten</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <source>Nothing is waiting for you.</source>
+        <translation>Nichts wartet auf dich.</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Anzeigen</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Weniger anzeigen</translation>
+    </message>
+    <message>
+        <source>Show all of them</source>
+        <translation>Alle anzeigen</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Schließen</translation>
+    </message>
+</context>
+<context>
     <name>NoticeSources</name>
     <message>
         <source>%1 invites you to a pack</source>
@@ -31981,6 +33385,25 @@ Bist du sicher?</translation>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1. Start abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>PlayChart</name>
+    <message>
+        <source>Play time, %1 in all</source>
+        <translation>Spielzeit, insgesamt %1</translation>
+    </message>
+    <message>
+        <source>Week of %1</source>
+        <translation>Woche vom %1</translation>
+    </message>
+    <message>
+        <source>Not played</source>
+        <translation>Nicht gespielt</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -40575,6 +41998,331 @@ Bist du sicher?</translation>
     </message>
 </context>
 <context>
+    <name>PortalPage</name>
+    <message>
+        <source>Description:</source>
+        <translation>Beschreibung:</translation>
+    </message>
+    <message>
+        <source>Nickname and pronouns:</source>
+        <translation>Spitzname und Pronomen:</translation>
+    </message>
+    <message>
+        <source>Location:</source>
+        <translation>&amp;Speicherort:</translation>
+    </message>
+    <message>
+        <source>Links:</source>
+        <translation>Links:</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft:</source>
+        <translation>Minecraft-Stunden:</translation>
+    </message>
+    <message>
+        <source>Statistics:</source>
+        <translation>Statistik:</translation>
+    </message>
+    <message>
+        <source>Packs you play:</source>
+        <translation>Packs, die du spielst:</translation>
+    </message>
+    <message>
+        <source>Comments:</source>
+        <translation>Kommentare:</translation>
+    </message>
+    <message>
+        <source>Friends:</source>
+        <translation>Freunde:</translation>
+    </message>
+    <message>
+        <source>Followers:</source>
+        <translation>Follower:</translation>
+    </message>
+    <message>
+        <source>You in lists of followers:</source>
+        <translation>Du in Follower-Listen:</translation>
+    </message>
+    <message>
+        <source>When you joined:</source>
+        <translation>Beitrittsdatum:</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Konto</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>Freunde</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <translation>Datenschutz</translation>
+    </message>
+    <message>
+        <source>Portal account</source>
+        <translation>Portal-Konto</translation>
+    </message>
+    <message>
+        <source>&amp;Use a Portal account</source>
+        <translation>Portal-Konto verwenden</translation>
+    </message>
+    <message>
+        <source>Friends can find you by your Minecraft name, and your settings and saved instances are available on your other PCs. Portal stores your name, your ID and, unless you turn them off under Privacy, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. When this is off, nothing about you is sent and friends see you as offline.</source>
+        <translation>Freunde finden dich über deinen Minecraft-Namen, und deine Einstellungen und gespeicherten Instanzen gibt es auch auf deinen anderen PCs. Portal speichert deinen Namen, deine ID und, wenn du sie nicht unter „Datenschutz“ ausschaltest, deine Spielstatistik, die der Portal-Admin sehen kann. Deine Microsoft-Anmeldung verlässt diesen PC nie. Ist das aus, wird nichts über dich gesendet und Freunde sehen dich als offline.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <source>Open on the &amp;website</source>
+        <translation>Auf der &amp;Website öffnen</translation>
+    </message>
+    <message>
+        <source>Sign out on &amp;other PCs</source>
+        <translation>Auf &amp;anderen PCs abmelden</translation>
+    </message>
+    <message>
+        <source>&amp;Delete account...</source>
+        <translation>Konto &amp;löschen …</translation>
+    </message>
+    <message>
+        <source>Modrinth</source>
+        <translation>Mod&amp;rinth</translation>
+    </message>
+    <message>
+        <source>Sharing packs with friends uses Modrinth.</source>
+        <translation>Packs mit Freunden zu teilen läuft über Modrinth.</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth?</source>
+        <translation>Von Modrinth abmelden?</translation>
+    </message>
+    <message>
+        <source>Shared packs stop syncing until you sign in again.</source>
+        <translation>Geteilte Packs gleichen sich nicht mehr ab, bis du dich wieder anmeldest.</translation>
+    </message>
+    <message>
+        <source>Sign out</source>
+        <translation>Abmelden</translation>
+    </message>
+    <message>
+        <source>Show my profile</source>
+        <translation>Mein Profil zeigen</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then select Show my profile.</source>
+        <translation>Noch kann niemand dein Profil sehen, nur deine Namen, Abzeichen, Skins und Umhänge. Wähle, wer es darf, und dann „Mein Profil zeigen“.</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>Wer dein Profil sieht</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
+        <source>Friends only</source>
+        <translation>Nur Freunde</translation>
+    </message>
+    <message>
+        <source>Only you</source>
+        <translation>Nur du</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name, badges, skins and capes always show.</source>
+        <translation>Dein Minecraft-Name, Abzeichen, Skins und Umhänge sind immer zu sehen.</translation>
+    </message>
+    <message>
+        <source>Others can send me friend &amp;requests</source>
+        <translation>Andere können mir Freundschafts&amp;anfragen schicken</translation>
+    </message>
+    <message>
+        <source>Let friends see when I&apos;m &amp;online and what I play</source>
+        <translation>Freunden zeigen, wann ich &amp;online bin und was ich spiele</translation>
+    </message>
+    <message>
+        <source>Friends can write me &amp;messages</source>
+        <translation>Freunde können mir &amp;Nachrichten schreiben</translation>
+    </message>
+    <message>
+        <source>Your world</source>
+        <translation>Deine Welt</translation>
+    </message>
+    <message>
+        <source>&amp;Who can join the world you play:</source>
+        <translation>&amp;Wer deiner Welt beitreten kann:</translation>
+    </message>
+    <message>
+        <source>Nobody</source>
+        <translation>Niemand</translation>
+    </message>
+    <message>
+        <source>Friends, once I accept</source>
+        <translation>Freunde, wenn ich zustimme</translation>
+    </message>
+    <message>
+        <source>Friends, without asking</source>
+        <translation>Freunde, ohne zu fragen</translation>
+    </message>
+    <message>
+        <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game.</source>
+        <translation>Ein Freund, der beitritt, verbindet sich direkt mit diesem PC, ihr könnt also die Internetadresse des anderen sehen. Minecraft prüft weiterhin, ob er das Spiel besitzt.</translation>
+    </message>
+    <message>
+        <source>Blocked players</source>
+        <translation>Blockierte Spieler</translation>
+    </message>
+    <message>
+        <source>U&amp;nblock</source>
+        <translation>Blockierung aufheben</translation>
+    </message>
+    <message>
+        <source>Your other PCs</source>
+        <translation>Deine anderen PCs</translation>
+    </message>
+    <message>
+        <source>&amp;Sync my launcher settings</source>
+        <translation>Meine Launcher-Einstellungen synchronisieren</translation>
+    </message>
+    <message>
+        <source>Play statistics</source>
+        <translation>Spielstatistiken</translation>
+    </message>
+    <message>
+        <source>&amp;Keep my play statistics with my account</source>
+        <translation>Meine Spielstatistik beim Konto &amp;speichern</translation>
+    </message>
+    <message>
+        <source>&amp;Remove my statistics...</source>
+        <translation>Meine Statistik &amp;entfernen …</translation>
+    </message>
+    <message>
+        <source>On by default with a Portal account. Saves each session to your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. The hours and numbers on your profile come from this, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was saved.</source>
+        <translation>Mit einem Portal-Konto standardmäßig an. Speichert jede Sitzung in deinem Konto: wann und wie lange, das Pack und seine Mods, die Startdauer, die öffentlichen Server, denen du beigetreten bist, die Freunde, mit denen du gespielt hast, und Minecrafts eigene Zähler wie abgebaute Blöcke und erreichte Fortschritte. Nie Weltnamen, Seeds, Koordinaten oder Chats. Die Stunden und Zahlen in deinem Profil kommen daher, und Portals Admin kann sie sehen. Ausschalten beendet die Aufzeichnung, und „Entfernen“ löscht, was gespeichert wurde.</translation>
+    </message>
+    <message>
+        <source>Making Portal better</source>
+        <translation>Portal besser machen</translation>
+    </message>
+    <message>
+        <source>&amp;Help make Portal better</source>
+        <translation>Portal besser machen</translation>
+    </message>
+    <message>
+        <source>&amp;Name my processor and graphics card</source>
+        <translation>Meinen Prozessor und meine Grafikkarte nennen</translation>
+    </message>
+    <message>
+        <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>An, bis du es ausschaltest. Sendet, wie oft du Portals Funktionen nutzt, wo in „Entdecken“ du etwas installiert hast, wie oft eine Suche nichts gefunden hat (nie, wonach du gesucht hast), was für einen PC du hast (System, Arbeitsspeicher und wie viel davon das Spiel bekommt, Prozessorkerne, Grafikmarke, Bildschirme, Java, Portals Version und dein Land), wann du zum ersten Mal eine Instanz hattest, auf „Spielen“ gedrückt hast und in ein Spiel gekommen bist, wie jeder Start des Spiels lief, wie lange er dauerte und woran er gescheitert ist, die Bildrate, wie viele Mods es waren, welches Pack es war, solange du Spielstatistiken speicherst, Installationen, Updates, Importe, Anmeldungen und Beitritte zu Freunden, die nicht geklappt haben, und warum, ob der PC oder Portal ausging, während du gespielt hast, ob die Statistiken eines Servers gezählt wurden, wie jede Sitzung endete, und wenn ein Spiel abstürzt, wann das war, welche Art von Absturz es war, die Minecraft-Version und den Loader, den Exit-Code, die schuldige Mod und ob „Beheben“ geholfen hat. Portals Admin kann es sehen. Nie Dateien, Logs oder Chats. Das ist unabhängig von deinen Spielstatistiken. Wenn du es ausschaltest, wird nichts mehr gesendet und das bisher Gesendete gelöscht.</translation>
+    </message>
+    <message>
+        <source>Adds the names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on, so trouble with one kind of hardware can be found. Never a serial number, or the name of your PC or of you. Turning it off removes the names that were sent.</source>
+        <translation>Ergänzt die Namen deines Prozessors und deiner Grafikkarten, zum Beispiel AMD Ryzen 7 5800X, und auf welcher Karte das Spiel lief, damit sich Probleme mit bestimmter Hardware finden lassen. Nie eine Seriennummer, den Namen deines PCs oder deinen eigenen. Wenn du es ausschaltest, werden die gesendeten Namen entfernt.</translation>
+    </message>
+    <message>
+        <source>Remove your play statistics?</source>
+        <translation>Deine Spielstatistiken entfernen?</translation>
+    </message>
+    <message>
+        <source>This deletes every session, all world and server counts, and what Help make Portal better sent from your account. This can&apos;t be undone. Your worlds and the play time shown on this PC stay.</source>
+        <translation>Das löscht alle Sitzungen, alle Zähler zu Welten und Servern und alles, was „Portal besser machen“ von deinem Konto gesendet hat. Das lässt sich nicht rückgängig machen. Deine Welten und die Spielzeit, die auf diesem PC angezeigt wird, bleiben.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Ent&amp;fernen</translation>
+    </message>
+    <message>
+        <source>This version of Portal has no accounts.</source>
+        <translation>Diese Version von Portal hat keine Konten.</translation>
+    </message>
+    <message>
+        <source>Add a Minecraft account first, under Accounts.</source>
+        <translation>Füge zuerst unter „Konten“ ein Minecraft-Konto hinzu.</translation>
+    </message>
+    <message>
+        <source>Connecting...</source>
+        <translation>Verbindung wird hergestellt …</translation>
+    </message>
+    <message>
+        <source>Your Minecraft sign-in expired. Sign in again under Accounts and Portal reconnects.</source>
+        <translation>Deine Minecraft-Anmeldung ist abgelaufen. Melde dich unter „Konten“ neu an, dann verbindet sich Portal wieder.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached.</source>
+        <translation>Portal war nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>Signed in as %1.</source>
+        <translation>Angemeldet als %1.</translation>
+    </message>
+    <message>
+        <source>Signed in as %1. Reconnecting, so friends see you as offline for now.</source>
+        <translation>Angemeldet als %1. Die Verbindung wird neu aufgebaut, daher sehen Freunde dich vorerst als offline.</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser.</source>
+        <translation>Schließe die Anmeldung im Browser ab.</translation>
+    </message>
+    <message>
+        <source>Not signed in.</source>
+        <translation>Nicht angemeldet.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Sign in...</source>
+        <translation>Anmelden …</translation>
+    </message>
+    <message>
+        <source>Show it to everyone?</source>
+        <translation>Allen zeigen?</translation>
+    </message>
+    <message>
+        <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>
+        <translation>%1: Alle mit einem Portal-Konto können das dann sehen, auch Leute, die du nicht kennst. Du kannst es jederzeit zurückstellen, aber vielleicht haben es manche dann schon gesehen.</translation>
+    </message>
+    <message>
+        <source>Show to everyone</source>
+        <translation>Allen zeigen</translation>
+    </message>
+    <message>
+        <source>Delete your Portal account?</source>
+        <translation>Portal-Konto löschen?</translation>
+    </message>
+    <message>
+        <source>Your friends list, what you saved to the account and your statistics are deleted from Portal. This can&apos;t be undone.
+Nothing is deleted from this PC, and your Minecraft account isn&apos;t affected.
+
+Type %1 to delete it:</source>
+        <translation>Deine Freundesliste, was du im Konto gespeichert hast und deine Statistik werden bei Portal gelöscht. Das lässt sich nicht rückgängig machen.
+Von diesem PC wird nichts gelöscht, und dein Minecraft-Konto ist nicht betroffen.
+
+Tippe %1, um es zu löschen:</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted</source>
+        <translation>Es wurde nichts gelöscht</translation>
+    </message>
+    <message>
+        <source>That is not the name of this account.</source>
+        <translation>Das ist nicht der Name dieses Kontos.</translation>
+    </message>
+    <message>
+        <source>Portal Account</source>
+        <translation>Portal-Konto</translation>
+    </message>
+</context>
+<context>
     <name>PortalReportDialog</name>
     <message>
         <source>while it was starting</source>
@@ -41798,6 +43546,352 @@ Um diese Sperre zu überschreiben und trotzdem mit diesem Update fortzufahren, k
     <message>
         <source>Worn %1 times</source>
         <translation>%1-mal getragen</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileDialog</name>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Abgebaute Blöcke</translation>
+    </message>
+    <message>
+        <source>Blocks placed</source>
+        <translation>Platzierte Blöcke</translation>
+    </message>
+    <message>
+        <source>Items crafted</source>
+        <translation>Hergestellte Gegenstände</translation>
+    </message>
+    <message>
+        <source>Items enchanted</source>
+        <translation>Verzauberte Gegenstände</translation>
+    </message>
+    <message>
+        <source>Walked</source>
+        <translation>Gelaufen</translation>
+    </message>
+    <message>
+        <source>Flown with elytra</source>
+        <translation>Mit Elytren geflogen</translation>
+    </message>
+    <message>
+        <source>Traveled by boat</source>
+        <translation>Mit dem Boot gefahren</translation>
+    </message>
+    <message>
+        <source>Ridden</source>
+        <translation>Geritten</translation>
+    </message>
+    <message>
+        <source>Swum</source>
+        <translation>Geschwommen</translation>
+    </message>
+    <message>
+        <source>Jumps</source>
+        <translation>Sprünge</translation>
+    </message>
+    <message>
+        <source>Monsters killed</source>
+        <translation>Getötete Monster</translation>
+    </message>
+    <message>
+        <source>Raids won</source>
+        <translation>Gewonnene Überfälle</translation>
+    </message>
+    <message>
+        <source>Fish caught</source>
+        <translation>Gefangene Fische</translation>
+    </message>
+    <message>
+        <source>Animals bred</source>
+        <translation>Gezüchtete Tiere</translation>
+    </message>
+    <message>
+        <source>Villager trades</source>
+        <translation>Handel mit Dorfbewohnern</translation>
+    </message>
+    <message>
+        <source>Nights slept</source>
+        <translation>Durchschlafene Nächte</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Fortschritte</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>Tode</translation>
+    </message>
+    <message>
+        <source>Portal staff</source>
+        <translation>Portal-Team</translation>
+    </message>
+    <message>
+        <source>Early supporter</source>
+        <translation>Früher Unterstützer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n year(s) on Portal</source>
+        <translation>
+            <numerusform>%n Jahr bei Portal</numerusform>
+            <numerusform>%n Jahre bei Portal</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Creator</source>
+        <translation>Ersteller</translation>
+    </message>
+    <message>
+        <source>Christmas</source>
+        <translation>Weihnachten</translation>
+    </message>
+    <message>
+        <source>Contributor</source>
+        <translation>Mitwirkender</translation>
+    </message>
+    <message>
+        <source>Curator</source>
+        <translation>Kurator</translation>
+    </message>
+    <message>
+        <source>Bug hunter</source>
+        <translation>Bugjäger</translation>
+    </message>
+    <message>
+        <source>Translator</source>
+        <translation>Übersetzer</translation>
+    </message>
+    <message>
+        <source>Tester</source>
+        <translation>Tester</translation>
+    </message>
+    <message>
+        <source>Locksmith</source>
+        <translation>Schlüsseldienst</translation>
+    </message>
+    <message>
+        <source>A badge</source>
+        <translation>Ein Abzeichen</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Über</translation>
+    </message>
+    <message>
+        <source>In Minecraft</source>
+        <translation>In Minecraft</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Anzahl</translation>
+    </message>
+    <message>
+        <source>Statistics</source>
+        <translation>Statistiken</translation>
+    </message>
+    <message>
+        <source>Pack</source>
+        <translation>Pack</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Zeit</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>Gespielt</translation>
+    </message>
+    <message>
+        <source>Write a comment</source>
+        <translation>Schreib einen Kommentar</translation>
+    </message>
+    <message>
+        <source>Post</source>
+        <translation>Posten</translation>
+    </message>
+    <message>
+        <source>Comments</source>
+        <translation>Kommentare</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Edit description...</source>
+        <translation>Beschreibung bearbeiten …</translation>
+    </message>
+    <message>
+        <source>Add friend</source>
+        <translation>Freund hinzufügen</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Nachricht schreiben</translation>
+    </message>
+    <message>
+        <source>Follow</source>
+        <translation>Folgen</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>Melden …</translation>
+    </message>
+    <message>
+        <source>Who sees this...</source>
+        <translation>Wer das sieht …</translation>
+    </message>
+    <message>
+        <source>Delete this comment?</source>
+        <translation>Diesen Kommentar löschen?</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone.</source>
+        <translation>Das lässt sich nicht rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>Not posted</source>
+        <translation>Nicht veröffentlicht</translation>
+    </message>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Minecraft-Spieler</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>Dein Profil</translation>
+    </message>
+    <message>
+        <source>Profile of %1</source>
+        <translation>Profil von %1</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Spielt %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>In einem Spiel</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>You need a Portal account to see profiles. You can turn it on in the settings, under Portal Account.</source>
+        <translation>Für Profile brauchst du ein Portal-Konto. Einschalten kannst du es in den Einstellungen unter „Portal-Konto“.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Lädt …</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>Portal ist gerade nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>The profile could not be opened.</source>
+        <translation>Das Profil ließ sich nicht öffnen.</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep their profile private.</source>
+        <translation>Entweder nutzt diese Person Portal nicht oder ihr Profil ist privat.</translation>
+    </message>
+    <message>
+        <source>You haven&apos;t written anything about yourself yet.</source>
+        <translation>Du hast noch nichts über dich geschrieben.</translation>
+    </message>
+    <message>
+        <source>Played Minecraft for %1</source>
+        <translation>%1 Minecraft gespielt</translation>
+    </message>
+    <message>
+        <source>In Minecraft since %1</source>
+        <translation>In Minecraft seit %1</translation>
+    </message>
+    <message>
+        <source>On Portal since %1</source>
+        <translation>Auf Portal seit %1</translation>
+    </message>
+    <message>
+        <source>Friends: %1</source>
+        <translation>Freunde: %1</translation>
+    </message>
+    <message>
+        <source>Followers: %1</source>
+        <translation>Follower: %1</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Abzeichen</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Links</translation>
+    </message>
+    <message>
+        <source>Earlier names</source>
+        <translation>Frühere Namen</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>No comments yet.</source>
+        <translation>Noch keine Kommentare.</translation>
+    </message>
+    <message>
+        <source>Accept request</source>
+        <translation>Anfrage annehmen</translation>
+    </message>
+    <message>
+        <source>Request sent</source>
+        <translation>Anfrage gesendet</translation>
+    </message>
+    <message>
+        <source>Unfollow</source>
+        <translation>Entfolgen</translation>
+    </message>
+    <message>
+        <source>Edit description</source>
+        <translation>Beschreibung bearbeiten</translation>
+    </message>
+    <message>
+        <source>What others read about you on your profile:</source>
+        <translation>Was andere auf deinem Profil über dich lesen:</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Es ist gemein oder hasserfüllt</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Es ist sexuell</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Es verrät etwas Privates</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Etwas anderes</translation>
+    </message>
+    <message>
+        <source>Report this profile</source>
+        <translation>Dieses Profil melden</translation>
+    </message>
+    <message>
+        <source>What is wrong with what they wrote? Portal&apos;s staff look at it. They aren&apos;t told.</source>
+        <translation>Was stimmt mit dem Text nicht? Das Portal-Team sieht ihn sich an. Die Person erfährt nichts davon.</translation>
     </message>
 </context>
 <context>
@@ -55192,6 +57286,41 @@ Bist du sicher?</numerusform>
     </message>
 </context>
 <context>
+    <name>ShareWorldDialog</name>
+    <message>
+        <source>Share a World</source>
+        <translation>Welt teilen</translation>
+    </message>
+    <message>
+        <source>You and your friends take turns hosting the world. Everyone who can host gets a copy of it and can keep it. The others join whoever has it open.</source>
+        <translation>Du und deine Freunde hostet die Welt abwechselnd. Alle, die hosten dürfen, bekommen eine Kopie und können sie behalten. Die anderen treten dem bei, der sie gerade offen hat.</translation>
+    </message>
+    <message>
+        <source>&amp;Instance:</source>
+        <translation>&amp;Instanz:</translation>
+    </message>
+    <message>
+        <source>&amp;World:</source>
+        <translation>Welt:</translation>
+    </message>
+    <message>
+        <source>Friend</source>
+        <translation>Freund</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Zugriff</translation>
+    </message>
+    <message>
+        <source>Share world</source>
+        <translation>Welt teilen</translation>
+    </message>
+    <message>
+        <source>Add friends in the Friends panel first</source>
+        <translation>Füge zuerst im Freundefenster Freunde hinzu</translation>
+    </message>
+</context>
+<context>
     <name>SharedPackCard</name>
     <message>
         <source>Shared by you</source>
@@ -55877,6 +58006,573 @@ Bist du sicher?</numerusform>
     <message>
         <source>Delete anyway</source>
         <translation>Trotzdem löschen</translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldsDialog</name>
+    <message>
+        <source>Open on your other PC</source>
+        <translation>Auf deinem anderen PC offen</translation>
+    </message>
+    <message>
+        <source>You&apos;re playing it</source>
+        <translation>Du spielst sie gerade</translation>
+    </message>
+    <message>
+        <source>Getting it ready</source>
+        <translation>Wird vorbereitet</translation>
+    </message>
+    <message>
+        <source>Saving your world</source>
+        <translation>Deine Welt wird gespeichert</translation>
+    </message>
+    <message>
+        <source>Saved on this PC</source>
+        <translation>Auf diesem PC gespeichert</translation>
+    </message>
+    <message>
+        <source>Minecraft closed unexpectedly</source>
+        <translation>Minecraft wurde unerwartet beendet</translation>
+    </message>
+    <message>
+        <source>Nobody has it open</source>
+        <translation>Niemand hat sie offen</translation>
+    </message>
+    <message>
+        <source>Portal is offline</source>
+        <translation>Portal ist offline</translation>
+    </message>
+    <message>
+        <source>No longer shared</source>
+        <translation>Nicht mehr geteilt</translation>
+    </message>
+    <message>
+        <source>Shared Worlds</source>
+        <translation>Geteilte Welten</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>Welt</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <translation>Mitglieder</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Zugriff</translation>
+    </message>
+    <message>
+        <source>Earlier saves</source>
+        <translation>Frühere Spielstände</translation>
+    </message>
+    <message>
+        <source>&amp;Restore...</source>
+        <translation>&amp;Wiederherstellen …</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>Gespeichert</translation>
+    </message>
+    <message>
+        <source>By</source>
+        <translation>Von</translation>
+    </message>
+    <message>
+        <source>&amp;Share a world...</source>
+        <translation>Welt &amp;teilen …</translation>
+    </message>
+    <message>
+        <source>&amp;Google Drive...</source>
+        <translation>&amp;Google Drive …</translation>
+    </message>
+    <message>
+        <source>No shared worlds yet</source>
+        <translation>Noch keine geteilten Welten</translation>
+    </message>
+    <message>
+        <source>Sign in to Portal first</source>
+        <translation>Melde dich zuerst bei Portal an</translation>
+    </message>
+    <message>
+        <source>Play a world together</source>
+        <translation>Zusammen in einer Welt spielen</translation>
+    </message>
+    <message>
+        <source>Played in %1. %2</source>
+        <translation>Gespielt in %1. %2</translation>
+    </message>
+    <message>
+        <source>You and your friends take turns hosting the world. The others join whoever has it open, and everyone gets the changes. Only one person can have it open at a time.</source>
+        <translation>Du und deine Freunde hostet die Welt abwechselnd. Die anderen treten der Person bei, die sie offen hat, und alle bekommen die Änderungen. Es kann sie immer nur eine Person offen haben.</translation>
+    </message>
+    <message>
+        <source>Only join</source>
+        <translation>Nur beitreten</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>Nein danke</translation>
+    </message>
+    <message>
+        <source>Stop sharing...</source>
+        <translation>Nicht mehr teilen …</translation>
+    </message>
+    <message>
+        <source>Leave...</source>
+        <translation>Verlassen …</translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <translation>%1 (du)</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>Besitzer</translation>
+    </message>
+    <message>
+        <source>Can host</source>
+        <translation>Darf hosten</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>Offen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n save(s) left out</source>
+        <translation>
+            <numerusform>%n Stand ausgelassen</numerusform>
+            <numerusform>%n Stände ausgelassen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Someone has %1 open, or their PC disconnected while they were playing.</source>
+        <translation>Jemand hat %1 offen, oder der PC dort hat beim Spielen die Verbindung verloren.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC disconnected while they had %2 open. Anything built since then is only on their PC.</source>
+        <translation>Der PC von %1 hat die Verbindung verloren, während %2 dort offen war. Was seitdem gebaut wurde, ist nur auf dem anderen PC.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %n save(s) older.</source>
+        <translation>
+            <numerusform>Der neueste Stand von %1 liegt nur auf dem PC von %2. Der auf diesem PC ist %n Stand älter.</numerusform>
+            <numerusform>Der neueste Stand von %1 liegt nur auf dem PC von %2. Der auf diesem PC ist %n Stände älter.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Continue without the latest save?</source>
+        <translation>Ohne den neuesten Spielstand weiterspielen?</translation>
+    </message>
+    <message>
+        <source>Continue without %1&apos;s latest save?</source>
+        <translation>Ohne den neuesten Spielstand von %1 weiterspielen?</translation>
+    </message>
+    <message>
+        <source>If you continue now, everyone continues from the save on this PC. Theirs isn&apos;t lost. It becomes a separate world.</source>
+        <translation>Wenn du jetzt weiterspielst, geht es für alle mit dem Spielstand auf diesem PC weiter. Der andere geht nicht verloren. Er wird zu einer eigenen Welt.</translation>
+    </message>
+    <message>
+        <source>You can undo this for 30 days.</source>
+        <translation>Du kannst das 30 Tage lang rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>Continue without it</source>
+        <translation>Ohne ihn weiterspielen</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>%1 invited you to this world</source>
+        <translation>%1 hat dich zu dieser Welt eingeladen</translation>
+    </message>
+    <message>
+        <source>Finish setup to host it</source>
+        <translation>Schließe die Einrichtung ab, um sie zu hosten</translation>
+    </message>
+    <message>
+        <source>Its instance is missing</source>
+        <translation>Ihre Instanz fehlt</translation>
+    </message>
+    <message>
+        <source>Not in an instance yet</source>
+        <translation>Noch in keiner Instanz</translation>
+    </message>
+    <message>
+        <source>It&apos;s free</source>
+        <translation>Sie ist frei</translation>
+    </message>
+    <message>
+        <source>Downloading, %1%</source>
+        <translation>Wird heruntergeladen, %1 %</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Wird heruntergeladen</translation>
+    </message>
+    <message>
+        <source>The latest save is in Google Drive</source>
+        <translation>Der neueste Spielstand ist in Google Drive</translation>
+    </message>
+    <message>
+        <source>The latest save is on %1&apos;s PC</source>
+        <translation>Der neueste Spielstand ist auf dem PC von %1</translation>
+    </message>
+    <message>
+        <source>The latest save isn&apos;t here yet</source>
+        <translation>Der neueste Spielstand ist noch nicht hier</translation>
+    </message>
+    <message>
+        <source>Someone is playing it</source>
+        <translation>Jemand spielt sie gerade</translation>
+    </message>
+    <message>
+        <source>%1 is playing it</source>
+        <translation>%1 spielt es gerade</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC disconnected while playing</source>
+        <translation>Der PC von %1 hat beim Spielen die Verbindung verloren</translation>
+    </message>
+    <message>
+        <source>The folder with your latest save is missing</source>
+        <translation>Der Ordner mit deinem neuesten Spielstand fehlt</translation>
+    </message>
+    <message>
+        <source>Something is wrong with its folder</source>
+        <translation>Mit dem Ordner stimmt etwas nicht</translation>
+    </message>
+    <message>
+        <source>Sending to %1</source>
+        <translation>Wird an %1 gesendet</translation>
+    </message>
+    <message>
+        <source>Sending to %1, %2</source>
+        <translation>Wird an %1 gesendet, %2</translation>
+    </message>
+    <message>
+        <source>Your Google Drive is full, so friends can only host while your PC is on.</source>
+        <translation>Dein Google Drive ist voll, Freunde können also nur hosten, solange dein PC an ist.</translation>
+    </message>
+    <message>
+        <source>Your Google account isn&apos;t allowed to share files, so friends can only host while your PC is on.</source>
+        <translation>Dein Google-Konto darf keine Dateien teilen, Freunde können also nur hosten, solange dein PC an ist.</translation>
+    </message>
+    <message>
+        <source>Uploading to your Google Drive</source>
+        <translation>Wird in dein Google Drive hochgeladen</translation>
+    </message>
+    <message>
+        <source>Uploading to your Google Drive, %1</source>
+        <translation>Wird in dein Google Drive hochgeladen, %1</translation>
+    </message>
+    <message>
+        <source>You can host it when no one else is playing, or only join when someone has it open. If you host, a copy is saved on this PC.</source>
+        <translation>Du kannst sie hosten, wenn sonst niemand spielt, oder nur beitreten, wenn jemand sie offen hat. Wenn du hostest, wird eine Kopie auf diesem PC gespeichert.</translation>
+    </message>
+    <message>
+        <source>You can join whenever someone has it open. No copy is saved on this PC.</source>
+        <translation>Du kannst beitreten, wann immer jemand sie offen hat. Auf diesem PC wird keine Kopie gespeichert.</translation>
+    </message>
+    <message>
+        <source>It was deleted or moved. Your earlier saves are safe.</source>
+        <translation>Sie wurde gelöscht oder verschoben. Deine früheren Stände sind sicher.</translation>
+    </message>
+    <message>
+        <source>With Google Drive you can play when everyone else is offline.</source>
+        <translation>Mit Google Drive kannst du spielen, wenn alle anderen offline sind.</translation>
+    </message>
+    <message>
+        <source>The others get it when Portal is back online.</source>
+        <translation>Die anderen bekommen ihn, wenn Portal wieder online ist.</translation>
+    </message>
+    <message>
+        <source>You can join when someone opens it.</source>
+        <translation>Du kannst beitreten, wenn jemand sie öffnet.</translation>
+    </message>
+    <message>
+        <source>You and %1 aren&apos;t friends on Portal yet.</source>
+        <translation>Du und %1 seid bei Portal noch keine Freunde.</translation>
+    </message>
+    <message>
+        <source>You can continue without it from %1.</source>
+        <translation>Ab %1 kannst du ohne ihn weiterspielen.</translation>
+    </message>
+    <message>
+        <source>You can open it once a friend who has the key is online with you.</source>
+        <translation>Du kannst sie öffnen, sobald ein Freund, der den Schlüssel hat, mit dir online ist.</translation>
+    </message>
+    <message>
+        <source>You appear offline, so Portal can&apos;t get it from your friends.</source>
+        <translation>Du wirkst offline, deshalb kann Portal sie nicht von deinen Freunden holen.</translation>
+    </message>
+    <message>
+        <source>You and %1 aren&apos;t friends on Portal, so it can&apos;t come from their PC.</source>
+        <translation>Du und %1 seid bei Portal keine Freunde, deshalb kann sie nicht von dessen PC kommen.</translation>
+    </message>
+    <message>
+        <source>It downloads when you&apos;re both online.</source>
+        <translation>Sie wird heruntergeladen, wenn ihr beide online seid.</translation>
+    </message>
+    <message>
+        <source>Nobody has played it yet.</source>
+        <translation>Noch hat sie niemand gespielt.</translation>
+    </message>
+    <message>
+        <source>You played last, on %1.</source>
+        <translation>Du hast zuletzt gespielt, am %1.</translation>
+    </message>
+    <message>
+        <source>%1 played last, on %2.</source>
+        <translation>%1 hat zuletzt gespielt, am %2.</translation>
+    </message>
+    <message>
+        <source>Add %1 as a friend</source>
+        <translation>%1 als Freund hinzufügen</translation>
+    </message>
+    <message>
+        <source>Continue without it...</source>
+        <translation>Ohne weitermachen …</translation>
+    </message>
+    <message>
+        <source>Join and host</source>
+        <translation>Beitreten und hosten</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>Annehmen</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive...</source>
+        <translation>Google Drive verbinden …</translation>
+    </message>
+    <message>
+        <source>Choose an instance...</source>
+        <translation>Instanz wählen …</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Spielen</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Beitreten</translation>
+    </message>
+    <message>
+        <source>Play anyway...</source>
+        <translation>Trotzdem spielen …</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Wählen …</translation>
+    </message>
+    <message>
+        <source>Check again</source>
+        <translation>Erneut prüfen</translation>
+    </message>
+    <message>
+        <source>Invited to host, no answer yet</source>
+        <translation>Zum Hosten eingeladen, noch keine Antwort</translation>
+    </message>
+    <message>
+        <source>Invited to join, no answer yet</source>
+        <translation>Zum Beitreten eingeladen, noch keine Antwort</translation>
+    </message>
+    <message>
+        <source>Has it open now</source>
+        <translation>Hat sie gerade offen</translation>
+    </message>
+    <message>
+        <source>Has no copy yet</source>
+        <translation>Hat noch keine Kopie</translation>
+    </message>
+    <message>
+        <source>Has the latest save</source>
+        <translation>Hat den neuesten Stand</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n save(s) behind</source>
+        <translation>
+            <numerusform>%n Stand zurück</numerusform>
+            <numerusform>%n Stände zurück</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No access</source>
+        <translation>Kein Zugriff</translation>
+    </message>
+    <message>
+        <source>Play %1 without Portal?</source>
+        <translation>%1 ohne Portal spielen?</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t check if someone else is playing it. If no one is, your progress syncs when Portal is back online. If someone is, yours becomes a separate world.</source>
+        <translation>Portal kann nicht prüfen, ob gerade jemand anderes spielt. Wenn nicht, wird dein Fortschritt synchronisiert, sobald Portal wieder online ist. Wenn doch, wird deiner zu einer eigenen Welt.</translation>
+    </message>
+    <message>
+        <source>Play anyway</source>
+        <translation>Trotzdem spielen</translation>
+    </message>
+    <message>
+        <source>Use this save, or go back to the one before it? If you use it, everyone continues from it. If you go back, it stays on this PC as a separate world.</source>
+        <translation>Diesen Spielstand verwenden oder zum vorherigen zurückkehren? Wenn du ihn verwendest, geht es für alle von dort weiter. Wenn du zurückkehrst, bleibt er auf diesem PC als eigene Welt.</translation>
+    </message>
+    <message>
+        <source>Portal checked this save and found:</source>
+        <translation>Portal hat diesen Spielstand geprüft und Folgendes gefunden:</translation>
+    </message>
+    <message>
+        <source>Minecraft closed unexpectedly in %1</source>
+        <translation>Minecraft wurde in %1 unerwartet beendet</translation>
+    </message>
+    <message>
+        <source>Use this save</source>
+        <translation>Spielstand verwenden</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Restore an earlier save?</source>
+        <translation>Früheren Spielstand wiederherstellen?</translation>
+    </message>
+    <message>
+        <source>%1 goes back to how it was on %2, for everyone. The newer saves stay on this PC for now, so you can undo this.</source>
+        <translation>%1 wird für alle wieder so, wie es am %2 war. Die neueren Stände bleiben vorerst auf diesem PC, du kannst das also rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+    <message numerus="yes">
+        <source>Restore %n save(s)?</source>
+        <translation>
+            <numerusform>%n Stand wiederherstellen?</numerusform>
+            <numerusform>%n Stände wiederherstellen?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 goes back to where it was before someone continued without it, for everyone. What was played since is kept too, so you can undo this.</source>
+        <translation>%1 geht für alle auf den Stand zurück, bevor jemand ohne diesen Spielstand weitergespielt hat. Was seitdem gespielt wurde, bleibt auch erhalten, du kannst das also rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>It stays on your PC as your own world. Friends who can host keep their copy, and Portal can&apos;t delete it from their PCs.</source>
+        <translation>Sie bleibt als deine eigene Welt auf deinem PC. Freunde, die hosten dürfen, behalten ihre Kopie, und Portal kann sie nicht von ihren PCs löschen.</translation>
+    </message>
+    <message>
+        <source>There is no copy of it on this PC.</source>
+        <translation>Auf diesem PC gibt es keine Kopie davon.</translation>
+    </message>
+    <message>
+        <source>Your copy in Google Drive stays for 30 days.</source>
+        <translation>Deine Kopie in Google Drive bleibt noch 30 Tage.</translation>
+    </message>
+    <message>
+        <source>Stop sharing %1?</source>
+        <translation>%1 nicht mehr teilen?</translation>
+    </message>
+    <message>
+        <source>Stop sharing</source>
+        <translation>Teilen beenden</translation>
+    </message>
+    <message>
+        <source>Leave %1?</source>
+        <translation>%1 verlassen?</translation>
+    </message>
+    <message>
+        <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
+        <translation>Die anderen spielen ohne dich weiter. Du kannst deine Kopie als eigene Welt behalten oder löschen.</translation>
+    </message>
+    <message>
+        <source>The others keep playing without you. %1 can add you again.</source>
+        <translation>Die anderen spielen ohne dich weiter. %1 kann dich wieder hinzufügen.</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Verlassen</translation>
+    </message>
+    <message>
+        <source>%1 is no longer shared with you</source>
+        <translation>%1 wird nicht mehr mit dir geteilt</translation>
+    </message>
+    <message>
+        <source>You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can&apos;t be undone.</source>
+        <translation>Du kannst die Kopie auf diesem PC als eigene Welt im Einzelspieler behalten oder löschen. Löschen lässt sich nicht rückgängig machen.</translation>
+    </message>
+    <message>
+        <source>Keep as my own world</source>
+        <translation>Als eigene Welt behalten</translation>
+    </message>
+    <message>
+        <source>Delete it</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <source>%1 is no longer shared with you. There is no copy of it on this PC.</source>
+        <translation>%1 wird nicht mehr mit dir geteilt. Auf diesem PC ist keine Kopie davon.</translation>
+    </message>
+    <message>
+        <source>%1 needs the same pack</source>
+        <translation>%1 braucht dasselbe Pack</translation>
+    </message>
+    <message>
+        <source>You have the same mods, but different pack scripts and default settings, and those change the rules of the world. Portal can&apos;t copy them from another PC, so get the same version of the pack as the others.</source>
+        <translation>Du hast dieselben Mods, aber andere Skripte und Standardeinstellungen des Packs, und die ändern die Regeln der Welt. Portal kann sie nicht von einem anderen PC kopieren, also hol dir dieselbe Version des Packs wie die anderen.</translation>
+    </message>
+    <message>
+        <source>If you changed them on purpose, you can still play, but the others need the same changes to open it.</source>
+        <translation>Wenn du sie absichtlich geändert hast, kannst du trotzdem spielen, aber die anderen brauchen dieselben Änderungen, um die Welt zu öffnen.</translation>
+    </message>
+    <message>
+        <source>Create an instance for it</source>
+        <translation>Eine Instanz dafür erstellen</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>the same pack</source>
+        <translation>dasselbe Pack</translation>
+    </message>
+    <message>
+        <source>same version and mod loader</source>
+        <translation>gleiche Version und gleicher Mod-Loader</translation>
+    </message>
+    <message>
+        <source>same version, another mod loader</source>
+        <translation>gleiche Version, anderer Mod-Loader</translation>
+    </message>
+    <message>
+        <source>It&apos;s added to your own worlds in the instance you choose, and nothing that&apos;s there is replaced.</source>
+        <translation>Sie kommt zu deinen eigenen Welten in der Instanz, die du wählst, und ersetzt dort nichts.</translation>
+    </message>
+    <message>
+        <source>The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
+        <translation>Die Welt kommt in die Instanz, die du wählst. Passen die Mods nicht, richtet Portal eine eigene Instanz mit den richtigen ein.</translation>
+    </message>
+    <message>
+        <source>Choose an instance for %1</source>
+        <translation>Wähle eine Instanz für %1</translation>
+    </message>
+    <message>
+        <source>It runs %1.</source>
+        <translation>Dort läuft %1.</translation>
     </message>
 </context>
 <context>
@@ -56627,6 +59323,29 @@ Bist du sicher?</numerusform>
     </message>
 </context>
 <context>
+    <name>SkinHistoryDialog</name>
+    <message>
+        <source>Skin History</source>
+        <translation>Skin-Verlauf</translation>
+    </message>
+    <message>
+        <source>Add to my skins</source>
+        <translation>Zu meinen Skins hinzufügen</translation>
+    </message>
+    <message>
+        <source>Nothing here yet. Portal remembers every skin you wear from now on.</source>
+        <translation>Hier ist noch nichts. Portal merkt sich ab jetzt jeden Skin, den du trägst.</translation>
+    </message>
+    <message>
+        <source>Skins this account has worn.</source>
+        <translation>Skins, die dieses Konto getragen hat.</translation>
+    </message>
+    <message>
+        <source>Skins %1 has worn.</source>
+        <translation>Skins, die %1 getragen hat.</translation>
+    </message>
+</context>
+<context>
     <name>SkinHistoryList</name>
     <message>
         <source>this account</source>
@@ -56817,6 +59536,14 @@ Bist du sicher?</numerusform>
     <message>
         <source>F2</source>
         <translation>F2</translation>
+    </message>
+    <message>
+        <source>History...</source>
+        <translation>Verlauf …</translation>
+    </message>
+    <message>
+        <source>Every skin you have worn, to use one again</source>
+        <translation>Jeder Skin, den du getragen hast, um ihn wieder zu nutzen</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -57515,6 +60242,17 @@ Bist du sicher?</translation>
     <message>
         <source>Done</source>
         <translation>Fertig</translation>
+    </message>
+</context>
+<context>
+    <name>StatsDialog</name>
+    <message>
+        <source>Statistics</source>
+        <translation>Statistiken</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>
@@ -58345,6 +61083,240 @@ Bist du sicher?</translation>
     </message>
 </context>
 <context>
+    <name>StatsView</name>
+    <message>
+        <source>Deleted instance</source>
+        <translation>Gelöschte Instanz</translation>
+    </message>
+    <message>
+        <source>&amp;Show:</source>
+        <translation>&amp;Zeigen:</translation>
+    </message>
+    <message>
+        <source>All instances</source>
+        <translation>Alle Instanzen</translation>
+    </message>
+    <message>
+        <source>Total play time:</source>
+        <translation>Gesamte Spielzeit:</translation>
+    </message>
+    <message>
+        <source>Last played:</source>
+        <translation>Zuletzt gespielt:</translation>
+    </message>
+    <message>
+        <source>Today:</source>
+        <translation>Heute:</translation>
+    </message>
+    <message>
+        <source>Last session:</source>
+        <translation>Letzte Sitzung:</translation>
+    </message>
+    <message>
+        <source>Last 30 days:</source>
+        <translation>Letzte 30 Tage:</translation>
+    </message>
+    <message>
+        <source>Longest session:</source>
+        <translation>Längste Sitzung:</translation>
+    </message>
+    <message>
+        <source>Sessions:</source>
+        <translation>Sitzungen:</translation>
+    </message>
+    <message>
+        <source>Days in a row:</source>
+        <translation>Tage in Folge:</translation>
+    </message>
+    <message>
+        <source>Days played:</source>
+        <translation>Gespielte Tage:</translation>
+    </message>
+    <message>
+        <source>Crashes:</source>
+        <translation>Abstürze:</translation>
+    </message>
+    <message>
+        <source>Last 30 days</source>
+        <translation>Letzte 30 Tage</translation>
+    </message>
+    <message>
+        <source>Last 12 weeks</source>
+        <translation>Letzte 12 Wochen</translation>
+    </message>
+    <message>
+        <source>Last 12 months</source>
+        <translation>Letzte 12 Monate</translation>
+    </message>
+    <message>
+        <source>Time the chart shows</source>
+        <translation>Zeitraum im Diagramm</translation>
+    </message>
+    <message>
+        <source>Play Time</source>
+        <translation>Spielzeit</translation>
+    </message>
+    <message>
+        <source>Instance</source>
+        <translation>Instanz</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Zeit</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>Sitzungen</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Zuletzt gespielt</translation>
+    </message>
+    <message>
+        <source>Double-click an instance to see its own statistics.</source>
+        <translation>Doppelklicke eine Instanz, um ihre eigene Statistik zu sehen.</translation>
+    </message>
+    <message>
+        <source>Instances</source>
+        <translation>Instanzen</translation>
+    </message>
+    <message>
+        <source>World or server</source>
+        <translation>Welt oder Server</translation>
+    </message>
+    <message>
+        <source>Mined</source>
+        <translation>Abgebaut</translation>
+    </message>
+    <message>
+        <source>Placed</source>
+        <translation>Platziert</translation>
+    </message>
+    <message>
+        <source>Mobs killed</source>
+        <translation>Getötete Kreaturen</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>Tode</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Strecke</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Fortschritte</translation>
+    </message>
+    <message>
+        <source>Most mined</source>
+        <translation>Am meisten abgebaut</translation>
+    </message>
+    <message>
+        <source>Most placed</source>
+        <translation>Am meisten platziert</translation>
+    </message>
+    <message>
+        <source>Most crafted</source>
+        <translation>Am meisten hergestellt</translation>
+    </message>
+    <message>
+        <source>Most used</source>
+        <translation>Am meisten benutzt</translation>
+    </message>
+    <message>
+        <source>Most worn out</source>
+        <translation>Am meisten verschlissen</translation>
+    </message>
+    <message>
+        <source>Most picked up</source>
+        <translation>Am meisten aufgehoben</translation>
+    </message>
+    <message>
+        <source>Most dropped</source>
+        <translation>Am meisten fallen gelassen</translation>
+    </message>
+    <message>
+        <source>Most killed</source>
+        <translation>Am meisten getötet</translation>
+    </message>
+    <message>
+        <source>Killed by</source>
+        <translation>Getötet von</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Anzahl</translation>
+    </message>
+    <message>
+        <source>Worlds and Servers</source>
+        <translation>Welten und Server</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>Noch keine</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nie</translation>
+    </message>
+    <message>
+        <source>%1, on %2</source>
+        <translation>%1, am %2</translation>
+    </message>
+    <message>
+        <source>%1 (most: %2)</source>
+        <translation>%1 (am meisten: %2)</translation>
+    </message>
+    <message>
+        <source>Nothing has been played yet. How long and when you play shows up here.</source>
+        <translation>Noch wurde nichts gespielt. Wie lange und wann du spielst, erscheint hier.</translation>
+    </message>
+    <message>
+        <source>This instance has not been played yet.</source>
+        <translation>Diese Instanz wurde noch nicht gespielt.</translation>
+    </message>
+    <message>
+        <source>Play time is not being recorded. You can turn it on in the settings, under Minecraft.</source>
+        <translation>Die Spielzeit wird nicht aufgezeichnet. Einschalten kannst du das in den Einstellungen unter „Minecraft“.</translation>
+    </message>
+    <message>
+        <source>The play history file could not be read, so earlier sessions are missing.</source>
+        <translation>Die Datei mit dem Spielverlauf ließ sich nicht lesen, frühere Sitzungen fehlen deshalb.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Reading your worlds...</source>
+        <translation>Deine Welten werden gelesen …</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own counts for each world show up here once you have played in one.</source>
+        <translation>Minecrafts eigene Zahlen zu jeder Welt erscheinen hier, sobald du in einer gespielt hast.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n world(s) could not be read.</source>
+        <translation>
+            <numerusform>%n Welt konnte nicht gelesen werden.</numerusform>
+            <numerusform>%n Welten konnten nicht gelesen werden.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <translation>in %1</translation>
+    </message>
+    <message>
+        <source>in all of them together</source>
+        <translation>in allen zusammen</translation>
+    </message>
+</context>
+<context>
     <name>StatsWords</name>
     <message>
         <source>Under a minute</source>
@@ -58809,6 +61781,221 @@ Bist du sicher?</translation>
     <message>
         <source>Servers are not counted: this instance starts without the Portal agent.</source>
         <translation>Server werden nicht gezählt: Diese Instanz startet ohne den Portal-Agenten.</translation>
+    </message>
+</context>
+<context>
+    <name>StoragePage</name>
+    <message>
+        <source>&amp;Measure again</source>
+        <translation>Erneut messen</translation>
+    </message>
+    <message>
+        <source>&amp;Clear caches...</source>
+        <translation>&amp;Caches leeren …</translation>
+    </message>
+    <message>
+        <source>Kept on this PC</source>
+        <translation>Auf diesem PC gespeichert</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Instances</source>
+        <translation>Instanzen</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Zuletzt gespielt</translation>
+    </message>
+    <message>
+        <source>&amp;Archive</source>
+        <translation>Archiv</translation>
+    </message>
+    <message>
+        <source>Pack the instance into one file and take it out of your library. You can restore it at any time.</source>
+        <translation>Packt die Instanz in eine Datei und nimmt sie aus deiner Bibliothek. Du kannst sie jederzeit wiederherstellen.</translation>
+    </message>
+    <message>
+        <source>&amp;Restore</source>
+        <translation>Wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Put an archived instance back into your library.</source>
+        <translation>Holt eine archivierte Instanz zurück in deine Bibliothek.</translation>
+    </message>
+    <message>
+        <source>Move to &amp;trash...</source>
+        <translation>In den &amp;Papierkorb …</translation>
+    </message>
+    <message>
+        <source>Shared files</source>
+        <translation>Geteilte Dateien</translation>
+    </message>
+    <message>
+        <source>Look for &amp;duplicates</source>
+        <translation>&amp;Duplikate suchen</translation>
+    </message>
+    <message>
+        <source>Check &amp;files</source>
+        <translation>Dateien prüfen</translation>
+    </message>
+    <message>
+        <source>Checks every stored file for damage and downloads damaged ones again.</source>
+        <translation>Prüft jede gespeicherte Datei auf Schäden und lädt beschädigte neu herunter.</translation>
+    </message>
+    <message>
+        <source>Clean up a&amp;utomatically</source>
+        <translation>Automatisch aufräumen</translation>
+    </message>
+    <message>
+        <source>Deletes old downloads, and Minecraft and Java versions none of your instances has needed for two weeks.
+They are downloaded again if needed.</source>
+        <translation>Löscht alte Downloads sowie Minecraft- und Java-Versionen, die seit zwei Wochen keine deiner Instanzen gebraucht hat.
+Bei Bedarf werden sie neu heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>Move to trash?</source>
+        <translation>In den Papierkorb verschieben?</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; goes to the trash with its worlds, mods and settings.</source>
+        <translation>„%1“ kommt mit Welten, Mods und Einstellungen in den Papierkorb.</translation>
+    </message>
+    <message>
+        <source>Move to trash</source>
+        <translation>In den Papierkorb</translation>
+    </message>
+    <message>
+        <source>Archived %1. %2 freed.</source>
+        <translation>%1 archiviert. %2 freigegeben.</translation>
+    </message>
+    <message>
+        <source>%1 is in your library again.</source>
+        <translation>%1 ist wieder in deiner Bibliothek.</translation>
+    </message>
+    <message>
+        <source>%1 is in the trash.</source>
+        <translation>%1 ist im Papierkorb.</translation>
+    </message>
+    <message>
+        <source>Measuring...</source>
+        <translation>Wird gemessen …</translation>
+    </message>
+    <message>
+        <source>Portal uses %1 on this PC.</source>
+        <translation>Portal belegt %1 auf diesem PC.</translation>
+    </message>
+    <message>
+        <source>Instances: worlds, mods, resource packs and settings</source>
+        <translation>Instanzen: Welten, Mods, Ressourcenpakete und Einstellungen</translation>
+    </message>
+    <message>
+        <source>Shared files: mods several instances use, and the game&apos;s own files</source>
+        <translation>Gemeinsame Dateien: Mods, die mehrere Instanzen nutzen, und die Dateien des Spiels selbst</translation>
+    </message>
+    <message>
+        <source>Caches: can be downloaded again</source>
+        <translation>Caches: können neu heruntergeladen werden</translation>
+    </message>
+    <message>
+        <source>Java versions</source>
+        <translation>Java-Versionen</translation>
+    </message>
+    <message>
+        <source>World backups</source>
+        <translation>Weltsicherungen</translation>
+    </message>
+    <message>
+        <source>Archived instances</source>
+        <translation>Archivierte Instanzen</translation>
+    </message>
+    <message>
+        <source>%1 (archived)</source>
+        <translation>%1 (archiviert)</translation>
+    </message>
+    <message>
+        <source>archived %1</source>
+        <translation>archiviert am %1</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nie</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>Looking through your instances...</source>
+        <translation>Deine Instanzen werden durchsucht …</translation>
+    </message>
+    <message>
+        <source>Checking the stored files, %1%...</source>
+        <translation>Gespeicherte Dateien werden geprüft, %1 % …</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) used by more than one instance are stored once. That saves %1.</source>
+        <translation>
+            <numerusform>%n Datei, die mehrere Instanzen nutzen, ist nur einmal gespeichert. Das spart %1.</numerusform>
+            <numerusform>%n Dateien, die mehrere Instanzen nutzen, sind nur einmal gespeichert. Das spart %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Mods that several instances use are stored once. Portal looks for them shortly after it starts.</source>
+        <translation>Mods, die mehrere Instanzen nutzen, sind nur einmal gespeichert. Portal sucht kurz nach dem Start danach.</translation>
+    </message>
+    <message>
+        <source>Damaged and not found online: %1.</source>
+        <translation>Beschädigt und online nicht gefunden: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) were damaged. Portal gets good copies.</source>
+        <translation>
+            <numerusform>%n Datei war beschädigt. Portal holt eine gute Kopie.</numerusform>
+            <numerusform>%n Dateien waren beschädigt. Portal holt gute Kopien.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The last check found no damage.</source>
+        <translation>Die letzte Prüfung fand keine Schäden.</translation>
+    </message>
+    <message>
+        <source>Clear caches</source>
+        <translation>Caches leeren</translation>
+    </message>
+    <message>
+        <source>What should be cleared? Portal downloads what it needs again, so you have to be online the next time you start a game.</source>
+        <translation>Was soll geleert werden? Portal lädt neu herunter, was es braucht, du musst beim nächsten Spielstart also online sein.</translation>
+    </message>
+    <message>
+        <source>Downloaded packs and pictures</source>
+        <translation>Heruntergeladene Packs und Bilder</translation>
+    </message>
+    <message>
+        <source>Version lists</source>
+        <translation>Versionslisten</translation>
+    </message>
+    <message>
+        <source>Logs and crash reports older than 30 days</source>
+        <translation>Protokolle und Absturzberichte, die älter als 30 Tage sind</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Leeren</translation>
+    </message>
+    <message>
+        <source>Storage</source>
+        <translation>Speicherplatz</translation>
     </message>
 </context>
 <context>
