@@ -477,30 +477,19 @@ void Window::say(const QString& kind, const QString& title, const QString& detai
 
 void Window::restoreGeometry()
 {
-    const QStringList parts = APPLICATION->settings()->get("ShellWindowGeometry").toString().split(QLatin1Char(','));
-    const QRect saved = parts.size() == 5 ? QRect(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), parts[3].toInt()) : QRect();
-
-    // The screen the saved shape is mostly on, if that screen is still connected.
-    const QScreen* home = QGuiApplication::primaryScreen();
-    qint64 most = 0;
-    for (const QScreen* screen : QGuiApplication::screens()) {
-        const QRect shared = screen->availableGeometry().intersected(saved);
-        const qint64 area = shared.isValid() ? qint64(shared.width()) * shared.height() : 0;
-        if (area > most) {
-            most = area;
-            home = screen;
-        }
-    }
+    const SavedPlace saved = SavedPlace::read(APPLICATION->settings()->get("ShellWindowGeometry").toString());
+    const QScreen* known = screenOf(saved.rect);
+    const QScreen* home = known ? known : QGuiApplication::primaryScreen();
     if (!home)
         return;
 
     const QSize usual(m_window->width(), m_window->height());
     const QSize least(m_window->minimumWidth(), m_window->minimumHeight());
-    const QRect rect = openingRect(most > 0 ? saved : QRect(), home->availableGeometry(), usual, least);
+    const QRect rect = openingRect(known ? saved.rect : QRect(), home->availableGeometry(), usual, least);
     m_window->setGeometry(rect);
     // The shape the window goes back to from maximized, and the one saved on the way out.
     m_window->setProperty("normalGeometry", QRectF(rect));
-    if (parts.size() == 5 && parts[4] == QLatin1String("1"))
+    if (saved.maximized)
         m_window->setProperty("startMaximized", true);
 }
 
@@ -516,12 +505,7 @@ void Window::saveGeometry()
     const QRect rect = ordinary ? m_window->geometry() : m_window->property("normalGeometry").toRectF().toRect();
     if (!rect.isValid())
         return;
-    APPLICATION->settings()->set("ShellWindowGeometry", QStringLiteral("%1,%2,%3,%4,%5")
-                                                             .arg(rect.x())
-                                                             .arg(rect.y())
-                                                             .arg(rect.width())
-                                                             .arg(rect.height())
-                                                             .arg(maximized ? 1 : 0));
+    APPLICATION->settings()->set("ShellWindowGeometry", SavedPlace{ rect, maximized }.text());
 }
 
 void Window::show(bool minimized)

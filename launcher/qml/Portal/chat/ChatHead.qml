@@ -1,11 +1,12 @@
 import QtQuick
 import Portal
 
-// The strip along the top of the panel, as high as the window's own.
+// The strip along the top of the list and of the conversation, equally high so they line up.
 Item {
     id: head
 
     default property alias content: slot.data
+    property bool ruled: true
 
     width: parent ? parent.width : 0
     height: 56
@@ -17,9 +18,9 @@ Item {
         anchors.rightMargin: 10
     }
     Rectangle {
+        visible: head.ruled
         anchors.bottom: parent.bottom
-        x: 1
-        width: parent.width - 1
+        width: parent.width
         height: 1
         color: Theme.line
     }

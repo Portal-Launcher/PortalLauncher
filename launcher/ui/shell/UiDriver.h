@@ -39,6 +39,8 @@ class UiDriver : public QObject {
     // The window fell back to the classic one, so there is no script to run. Writes
     // what happened and ends the process with a code of its own (3).
     static void finishAfterFallback(const QString& reason);
+    // A window of a scripted run goes where nobody sees it.
+    static void park(QQuickWindow* window);
 
     explicit UiDriver(QQmlEngine* engine, QObject* parent = nullptr);
     ~UiDriver() override;

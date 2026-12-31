@@ -2036,6 +2036,13 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>Emoji</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2046,8 +2053,16 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
         <translation>Mesej</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
+        <source>Online</source>
+        <translation>Dalam talian</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Luar talian</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>Cari rakan</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2064,6 +2079,18 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     <message>
         <source>Switch on</source>
         <translation>Hidupkan</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Bermain %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>Dalam permainan</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Tidak aktif</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2088,12 +2115,20 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
         <translation>Belum ada mesej</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>Tiada sesiapa dengan nama itu</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>Tambah rakan, dan anda boleh berbalas mesej di sini.</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>Belum ada rakan anda yang boleh menerima mesej. Mereka memerlukan Portal yang lebih baharu.</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>Hanya rakan yang boleh menerima mesej ada di sini.</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2115,6 +2150,30 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>Pilih perbualan</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Belum ada mesej</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>Atau pilih rakan daripada senarai untuk menulis kepadanya buat kali pertama.</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Tambah rakan, dan anda boleh berbalas mesej di sini.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Belum ada rakan anda yang boleh menerima mesej. Mereka memerlukan Portal yang lebih baharu.</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Ketepikan</translation>
     </message>
 </context>
 <context>
@@ -2207,10 +2266,6 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
         <translation>Lagi</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>Mesej dengan %1</translation>
     </message>
@@ -2257,6 +2312,10 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
         <translation>
             <numerusform>%Ln aksara lagi</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>Emoji</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2345,6 +2404,21 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     <message>
         <source>Block</source>
         <translation>Sekat</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mesej dengan %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mesej</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -60393,18 +60467,6 @@ Teruskan?</numerusform>
             <numerusform>%Ln baharu</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>Minimumkan</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>Maksimumkan</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Tutup</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -61772,6 +61834,21 @@ Teruskan?</translation>
     <message>
         <source>Language: %1</source>
         <translation>Bahasa: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>Minimumkan</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>Maksimumkan</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
     </message>
 </context>
 <context>

@@ -2039,6 +2039,13 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>Emojis</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2049,8 +2056,16 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
         <translation>Mensagens</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Fechar</translation>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>Encontrar um amigo</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2067,6 +2082,18 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
     <message>
         <source>Switch on</source>
         <translation>Ligar</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Jogando %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>Em um jogo</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Ausente</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2092,12 +2119,20 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
         <translation>Nenhuma mensagem ainda</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>Ninguém com esse nome</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>Adicione um amigo e vocês podem conversar aqui.</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>Nenhum dos seus amigos pode receber mensagens ainda. Eles precisam de um Portal mais novo.</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>Só aparecem aqui os amigos que podem receber mensagens.</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2120,6 +2155,30 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>Escolha uma conversa</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Nenhuma mensagem ainda</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>Ou um amigo da lista, para escrever para ele pela primeira vez.</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>Adicione um amigo e vocês podem conversar aqui.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>Nenhum dos seus amigos pode receber mensagens ainda. Eles precisam de um Portal mais novo.</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Dispensar</translation>
     </message>
 </context>
 <context>
@@ -2212,10 +2271,6 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
         <translation>Mais</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Fechar</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>Mensagens com %1</translation>
     </message>
@@ -2264,6 +2319,10 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
             <numerusform>Resta %Ln caractere</numerusform>
             <numerusform>Restam %Ln caracteres</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>Emojis</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2352,6 +2411,21 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
     <message>
         <source>Block</source>
         <translation>Bloquear</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Mensagens com %1</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mensagens</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -60823,18 +60897,6 @@ Tem certeza?</numerusform>
             <numerusform>%Ln novas</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>Minimizar</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>Maximizar</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Fechar</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -62209,6 +62271,21 @@ Tem certeza?</translation>
     <message>
         <source>Language: %1</source>
         <translation>Idioma: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>Minimizar</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>Maximizar</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
     </message>
 </context>
 <context>

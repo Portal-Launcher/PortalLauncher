@@ -4,6 +4,8 @@
 #include "Application.h"
 #include "InstanceList.h"
 #include "minecraft/MinecraftInstance.h"
+#include "ui/shell/ChatBackend.h"
+#include "ui/shell/ShellWindow.h"
 
 #include <QAbstractNativeEventFilter>
 #include <QCoreApplication>
@@ -989,14 +991,19 @@ void UiDriver::attach(QQuickWindow* window)
         Qt::DirectConnection);
 }
 
+// Just inside the bottom-right corner, see-through, never focused, ignoring the real mouse: the person using this PC
+// never sees it.
+void UiDriver::park(QQuickWindow* window)
+{
+    window->setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput);
+    window->setOpacity(0.02);
+    const QRect screen = QGuiApplication::primaryScreen()->geometry();
+    window->setPosition(screen.x() + screen.width() - 2, screen.y() + screen.height() - 2);
+}
+
 void UiDriver::show()
 {
-    // Parked just inside the bottom-right corner, see-through, never focused,
-    // ignoring the real mouse: the person using this PC never sees it.
-    m_window->setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput);
-    m_window->setOpacity(0.02);
-    const QRect screen = QGuiApplication::primaryScreen()->geometry();
-    m_window->setPosition(screen.x() + screen.width() - 2, screen.y() + screen.height() - 2);
+    park(m_window);
     m_window->show();
 
     // Qt is told this is the focus window without asking the system to focus it.
@@ -1098,6 +1105,18 @@ void UiDriver::next()
             note(step, { { "spent", spentSince(m_traceFrom) }, { "origins", origins(step["top"].toInt(25)) } });
         }
         proceed();
+    } else if (what == "shot" && step["window"].toString() == QLatin1String("chat")) {
+        // The window with the messages, `wide` and `high` as somebody may have pulled it.
+        QPointer<QQuickWindow> chat = ChatBackend::of(Window::active())->window();
+        if (chat && step.contains("wide"))
+            chat->resize(step["wide"].toInt(), step["high"].toInt(chat->height()));
+        QTimer::singleShot(step["ms"].toInt(1500), this, [this, step, chat, proceed] {
+            const QImage image = chat ? chat->grabWindow() : QImage();
+            image.save(QDir(m_out).filePath(step["name"].toString("chat") + QStringLiteral(".png")));
+            note(step, { { "w", image.width() }, { "h", image.height() } });
+            proceed();
+        });
+        return;
     } else if (what == "shot") {
         // A run for pictures (a real-looking library, see run-ui-script.ps1) photographs a page once it is all
         // there, however slow the PC is today. `now` takes it as it is; `settled` asks for the wait anywhere.
@@ -1253,6 +1272,17 @@ void UiDriver::next()
         proceed();
     } else if (what == "animate") {
         animate(step, proceed);
+    } else if (what == "tap" && step["window"].toString() == QLatin1String("chat")) {
+        QQuickWindow* chat = ChatBackend::of(Window::active())->window();
+        if (QQuickItem* item = chat ? find(chat->contentItem(), step["object"].toString()) : nullptr) {
+            const QPoint pos = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+            QTest::mouseMove(chat, pos);
+            QTest::mouseClick(chat, Qt::LeftButton, {}, pos);
+        } else {
+            note(step, { { "error", "target not found" } });
+        }
+        QTimer::singleShot(step["after"].toInt(1000), this, proceed);
+        return;
     } else if (what == "tap") {
         // A click while frames are being forced, timed from a moment before it:
         // whatever the click makes the window do shows up as long frames.

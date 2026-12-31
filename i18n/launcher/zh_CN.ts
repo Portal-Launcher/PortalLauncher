@@ -2033,6 +2033,13 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>表情</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2043,8 +2050,16 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>消息</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>关闭</translation>
+        <source>Online</source>
+        <translation>在线</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>离线</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>查找好友</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2061,6 +2076,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Switch on</source>
         <translation>开启</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>正在玩 %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>正在游戏中</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>离开</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2085,12 +2112,20 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>还没有消息</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>没有叫这个名字的好友</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>添加好友后，你们就可以在这里互相发消息。</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>你的好友目前都还不能接收消息，他们需要更新的 Portal。</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>这里只显示能收到消息的好友。</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2112,6 +2147,30 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1: %2</source>
         <translation>%1：%2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>选择一个对话</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>还没有消息</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>也可以从列表里选一位好友，第一次给对方发消息。</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>添加好友后，你们就可以在这里互相发消息。</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>你的好友目前都还不能接收消息，他们需要更新的 Portal。</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>关闭</translation>
     </message>
 </context>
 <context>
@@ -2204,10 +2263,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>更多</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>关闭</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>与 %1 的消息</translation>
     </message>
@@ -2254,6 +2309,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>
             <numerusform>还可以输入 %Ln 个字符</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>表情</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2342,6 +2401,21 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Block</source>
         <translation>屏蔽</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>与 %1 的消息</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>消息</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -60389,18 +60463,6 @@ Are you sure?</source>
             <numerusform>%Ln 项新内容</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>最小化</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>最大化</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>关闭</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -61768,6 +61830,21 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>语言：%1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>最小化</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>最大化</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
     </message>
 </context>
 <context>

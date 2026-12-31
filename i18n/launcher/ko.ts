@@ -2036,6 +2036,13 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
+    <name>ChatEmoji</name>
+    <message>
+        <source>Emoji</source>
+        <translation>이모지</translation>
+    </message>
+</context>
+<context>
     <name>ChatList</name>
     <message>
         <source>Other friends</source>
@@ -2046,8 +2053,16 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>메시지</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>닫기</translation>
+        <source>Online</source>
+        <translation>온라인</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>오프라인</translation>
+    </message>
+    <message>
+        <source>Find a friend</source>
+        <translation>친구 찾기</translation>
     </message>
     <message>
         <source>You&apos;re offline. Messages go out when you&apos;re back.</source>
@@ -2064,6 +2079,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Switch on</source>
         <translation>켜기</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>%1 플레이 중</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>게임 중</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>자리 비움</translation>
     </message>
     <message numerus="yes">
         <source>%Ln new messages</source>
@@ -2088,12 +2115,20 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>아직 메시지가 없어요</translation>
     </message>
     <message>
+        <source>Nobody by that name</source>
+        <translation>그런 이름의 친구가 없어요</translation>
+    </message>
+    <message>
         <source>Add a friend, and you can write to each other here.</source>
         <translation>친구를 추가하면 여기서 메시지를 주고받을 수 있어요.</translation>
     </message>
     <message>
         <source>None of your friends can get messages yet. They need a newer Portal.</source>
         <translation>아직 메시지를 받을 수 있는 친구가 없어요. 친구에게 더 새로운 Portal이 필요해요.</translation>
+    </message>
+    <message>
+        <source>Only friends who can get messages are here.</source>
+        <translation>메시지를 받을 수 있는 친구만 여기에 보여요.</translation>
     </message>
     <message numerus="yes">
         <source>Your messages are kept on your PC. Portal only holds one until the friend it&apos;s for gets it, for %Ln days at most.</source>
@@ -2115,6 +2150,30 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Pick a conversation</source>
+        <translation>대화 선택</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>아직 메시지가 없어요</translation>
+    </message>
+    <message>
+        <source>Or a friend from the list, to write to them for the first time.</source>
+        <translation>목록에서 친구를 골라 처음으로 메시지를 보낼 수도 있어요.</translation>
+    </message>
+    <message>
+        <source>Add a friend, and you can write to each other here.</source>
+        <translation>친구를 추가하면 여기서 메시지를 주고받을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>None of your friends can get messages yet. They need a newer Portal.</source>
+        <translation>아직 메시지를 받을 수 있는 친구가 없어요. 친구에게 더 새로운 Portal이 필요해요.</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>닫기</translation>
     </message>
 </context>
 <context>
@@ -2207,10 +2266,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>더 보기</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>닫기</translation>
-    </message>
-    <message>
         <source>Messages with %1</source>
         <translation>%1 님과의 메시지</translation>
     </message>
@@ -2257,6 +2312,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>
             <numerusform>%Ln자 남음</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>이모지</translation>
     </message>
     <message>
         <source>Send</source>
@@ -2345,6 +2404,21 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Block</source>
         <translation>차단</translation>
+    </message>
+</context>
+<context>
+    <name>ChatWindow</name>
+    <message>
+        <source>Messages with %1</source>
+        <translation>%1 님과의 메시지</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>메시지</translation>
+    </message>
+    <message>
+        <source>(%1) %2</source>
+        <translation>(%1) %2</translation>
     </message>
 </context>
 <context>
@@ -60392,18 +60466,6 @@ Are you sure?</source>
             <numerusform>새 항목 %Ln개</numerusform>
         </translation>
     </message>
-    <message>
-        <source>Minimize</source>
-        <translation>최소화</translation>
-    </message>
-    <message>
-        <source>Maximize</source>
-        <translation>최대화</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>닫기</translation>
-    </message>
     <message numerus="yes">
         <source>%Ln jobs failed</source>
         <translation>
@@ -61771,6 +61833,21 @@ Are you sure?</source>
     <message>
         <source>Language: %1</source>
         <translation>언어: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowButtons</name>
+    <message>
+        <source>Minimize</source>
+        <translation>최소화</translation>
+    </message>
+    <message>
+        <source>Maximize</source>
+        <translation>최대화</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
     </message>
 </context>
 <context>
