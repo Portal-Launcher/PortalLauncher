@@ -87,6 +87,9 @@ void LogParser::clearError()
     m_error = {};  // clear previous error
 }
 
+/// How much of an event that has not ended yet is held back, in characters.
+static constexpr qsizetype s_maxPartial = 128 * 1024;
+
 /// Does this slice begin a log4j event?
 ///
 /// Data reaches the parser one whole line at a time (see LogParser::appendLine) and log4j's XMLLayout
@@ -157,41 +160,36 @@ std::optional<LogParser::ParsedItem> LogParser::parseNext()
     }
 
     if (isCompleteLog4j) {
-        return parseLog4J();
-    } else {
-        if (isPotentialLog4JStart(m_buffer)) {
+        auto entry = parseLog4J();
+        if (!entry.has_value()) {
+            // An event without what it must have. Kept, it would be found wanting again with every line that follows.
+            m_buffer.clear();
+        }
+        return entry;
+    }
+
+    // What could be the start of an event waits for the rest of it, unless it can never become one: its XML is broken, or it
+    // goes on for longer than anything log4j writes.
+    const bool isBroken = m_parser.hasError() && m_parser.error() != QXmlStreamReader::PrematureEndOfDocumentError;
+    if (!isBroken && m_buffer.length() <= s_maxPartial) {
+        // log4j's XMLLayout begins every event on a line of its own, behind some whitespace at most. In the middle of a line it is
+        // something a player wrote in the chat, and waiting for its end would hold back everything the game says after it.
+        qsizetype start = 0;
+        while (start < m_buffer.length() && m_buffer.at(start).isSpace()) {
+            start++;
+        }
+        if (isPotentialLog4JStart(QStringView(m_buffer).mid(start))) {
+            m_buffer.remove(0, start);
             m_partialData = QString(m_buffer);
             return LogParser::Partial{ QString(m_buffer) };
         }
-
-        int start = 0;
-        auto bufView = QStringView(m_buffer);
-        while (start < bufView.length()) {
-            if (qsizetype pos = bufView.right(bufView.length() - start).indexOf('<'); pos != -1) {
-                auto slicestart = start + pos;
-                auto slice = bufView.right(bufView.length() - slicestart);
-                if (isPotentialLog4JStart(slice)) {
-                    if (slicestart > 0) {
-                        auto text = m_buffer.left(slicestart);
-                        m_buffer = m_buffer.right(m_buffer.length() - slicestart);
-                        if (!text.trimmed().isEmpty()) {
-                            return LogParser::PlainText{ text };
-                        }
-                    }
-                    m_partialData = QString(m_buffer);
-                    return LogParser::Partial{ QString(m_buffer) };
-                }
-                start = slicestart + 1;
-            } else {
-                break;
-            }
-        }
-
-        // no log4j found, all plain text
-        auto text = QString(m_buffer);
-        m_buffer.clear();
-        return LogParser::PlainText{ text };
     }
+
+    // no log4j found, all plain text: one line at a time, in case it was held back as the start of an event
+    const auto lineEnd = m_buffer.indexOf('\n');
+    auto text = lineEnd < 0 ? QString(m_buffer) : m_buffer.left(lineEnd);
+    m_buffer = lineEnd < 0 ? QString() : m_buffer.mid(lineEnd + 1);
+    return LogParser::PlainText{ text };
 }
 
 QList<LogParser::ParsedItem> LogParser::parseAvailable()

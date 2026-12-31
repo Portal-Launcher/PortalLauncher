@@ -40,13 +40,15 @@ class SettingsSyncBackend : public QObject {
 
     Q_PROPERTY(QString scope READ scope NOTIFY optionsChanged)
     Q_PROPERTY(QStringList chosen READ chosen WRITE setChosen NOTIFY optionsChanged)
-    Q_PROPERTY(int memberCount READ memberCount NOTIFY optionsChanged)
+    Q_PROPERTY(int memberCount READ memberCount NOTIFY memberCountChanged)
 
     Q_PROPERTY(bool automatic READ automatic WRITE setAutomatic NOTIFY optionsChanged)
     Q_PROPERTY(QString rule READ rule WRITE setRule NOTIFY optionsChanged)
     Q_PROPERTY(QString fixedSource READ fixedSource WRITE setFixedSource NOTIFY optionsChanged)
     Q_PROPERTY(QString firstSource READ firstSource NOTIFY optionsChanged)
     Q_PROPERTY(QObject* source READ source NOTIFY sourceChanged)
+    // The names of the kinds switched on lately that are not copied by themselves yet, as of the last look
+    Q_PROPERTY(QStringList unseen READ unseen NOTIFY unseenChanged)
 
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
@@ -105,6 +107,7 @@ class SettingsSyncBackend : public QObject {
     void setFixedSource(const QString& id);
     QString firstSource() const;
     QObject* source() const;
+    QStringList unseen() const { return m_unseen; }
 
     QString state() const { return m_state; }
     double progress() const { return m_progress; }
@@ -128,6 +131,8 @@ class SettingsSyncBackend : public QObject {
     Q_INVOKABLE bool isMember(const QString& instanceId) const;
     Q_INVOKABLE void setMember(const QString& instanceId, bool on);
     Q_INVOKABLE void setScope(const QString& scope);
+    // This instance only: whoever takes part besides it goes on doing so. Written from the instance page.
+    Q_INVOKABLE void leaveOut(const QString& instanceId);
     Q_INVOKABLE void setSkipped(const QStringList& changeIds, bool on);
 
     // The categories an instance sits out of: { key: true }. Written from the instance page.
@@ -150,8 +155,10 @@ class SettingsSyncBackend : public QObject {
 
    signals:
     void optionsChanged();
+    void memberCountChanged();
     void switchesChanged();
     void sourceChanged();
+    void unseenChanged();
     void stateChanged();
     void progressChanged();
     void pendingChanged();
@@ -165,6 +172,8 @@ class SettingsSyncBackend : public QObject {
    private:
     bool switchOn(int index) const;
     void setSwitch(int index, bool on);
+    void switchKind(Sync::Category category, bool on);
+    InstanceItem* giverOf(Sync::Category category) const;
     void changeOptions(const std::function<void(Sync::Options&)>& edit);
     QList<Sync::Facts> collectFacts() const;
     Sync::Facts factsFor(InstanceItem* item) const;
@@ -175,6 +184,7 @@ class SettingsSyncBackend : public QObject {
     void refreshHistory();
     void startSync(bool quiet, const QStringList& leaveOut = {});
     void finishCheck();
+    void refreshUnseen();
     void finishSync();
     void finishUndo();
     void tellProblems(const QString& title, const QStringList& problems, const QString& kind = QStringLiteral("warning"));
@@ -192,6 +202,7 @@ class SettingsSyncBackend : public QObject {
     QStringList m_pendingIds;
     QVariantMap m_skipped;
     QStringList m_problems;
+    QStringList m_unseen;
     QVariantList m_history;
     QTimer m_checkTimer;
     bool m_recheck = false;

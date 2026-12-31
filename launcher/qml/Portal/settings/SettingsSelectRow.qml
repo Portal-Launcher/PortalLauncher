@@ -14,7 +14,7 @@ SettingRow {
     property real listWidth: 0
     property alias selectName: select.objectName
 
-    signal picked(var value)
+    signal picked(var value, var before)
 
     function indexOfValue(v) {
         for (let i = 0; i < options.length; i++) {
@@ -44,10 +44,11 @@ SettingRow {
         Accessible.description: displayText
         onActivated: index => {
             const v = row.options[index].value
+            const before = row.value
             currentIndex = Qt.binding(() => row.indexOfValue(row.value))
             if (row.store !== null && row.settingKey.length > 0)
                 row.store[row.settingKey] = v
-            row.picked(v)
+            row.picked(v, before)
         }
     }
 }

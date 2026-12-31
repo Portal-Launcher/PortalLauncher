@@ -23,8 +23,6 @@ Dialog {
         const cover = target.coverChosen ? (String(target.cover).length > 0 ? target.cover : target.posterMark) : ""
         before = { name: target.name, icon: target.icon, cover: cover, group: target.group }
         nameField.text = target.name
-        const groups = Library.groups.filter(g => g.name.length > 0)
-        groupSelect.currentIndex = Math.max(0, groups.findIndex(g => g.name === target.group) + 1)
         open()
     }
 
@@ -65,12 +63,15 @@ Dialog {
             }
             Select {
                 id: groupSelect
+                readonly property var named: Library.groups.filter(g => g.name.length > 0)
                 width: parent.width
-                model: [qsTr("No group")].concat(Library.groups.filter(g => g.name.length > 0).map(g => g.title))
-                onActivated: index => {
-                    const groups = Library.groups.filter(g => g.name.length > 0)
-                    Library.setGroup(dialog.instance, index > 0 ? groups[index - 1].name : "")
+                model: [qsTr("No group")].concat(named.map(g => g.title))
+                // A new list puts a Select on its first row, so it asks again after one.
+                currentIndex: {
+                    const m = model
+                    return Math.max(0, named.findIndex(g => g.name === (dialog.instance ? dialog.instance.group : "")) + 1)
                 }
+                onActivated: index => Library.setGroup(dialog.instance, index > 0 ? named[index - 1].name : "")
             }
         }
 

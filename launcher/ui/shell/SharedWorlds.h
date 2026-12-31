@@ -64,11 +64,16 @@ class SharedWorlds : public QObject {
     Q_INVOKABLE QStringList inInstance(const QString& instanceId) const;
     // Their folders among Minecraft's worlds, while they are there.
     Q_INVOKABLE QStringList foldersIn(const QString& instanceId) const;
+    // The same, with every name those folders had: while a world is kept with friends, backups under them are not of a
+    // deleted world.
+    Q_INVOKABLE static QStringList formerFolders(const QString& instanceId);
     // Everybody it could be: [{ id, name, uuid, may: ""|"play"|"carry", agreed }], those who are in it first.
     Q_INVOKABLE QVariantList friendsFor(const QString& id) const;
 
-    // people: [{ id, carries }]
-    Q_INVOKABLE void share(const QString& instanceId, const QString& folder, const QString& name, const QVariantList& people);
+    // people: [{ id, carries }]. Says under which ID, or nothing when it said already why it can't be.
+    Q_INVOKABLE QString share(const QString& instanceId, const QString& folder, const QString& name, const QVariantList& people);
+    // Not after all, while it isn't through yet.
+    Q_INVOKABLE void unshare(const QString& id);
     Q_INVOKABLE void let(const QString& id, const QString& who, bool carries);
     Q_INVOKABLE void unlet(const QString& id, const QString& who);
     Q_INVOKABLE void agree(const QString& id, bool yes, bool carries);
@@ -140,6 +145,7 @@ class SharedWorlds : public QObject {
     SharedWorlds(Window* window, Library* library, App* app);
     bool mine() const;
     void follow();
+    void tidyNotices();
     void followDrive();
     void followWork(const QList<PortalAccount::Keeper::Shown>& all);
     void start(const QString& world, const QString& instanceId, const QString& folder, bool running);
@@ -165,6 +171,7 @@ class SharedWorlds : public QObject {
     QStringList m_toAsk;
     QString m_asking;
     bool m_making = false;
+    bool m_tidied = false;
     // What each world runs, from the last time it was not what is here.
     QHash<QString, PortalAccount::WorldNeeds> m_needs;
     // Rows on the list of running work, by world: "keep" while an evening is put away, "give" while it travels.

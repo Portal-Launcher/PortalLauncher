@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "RunStage.h"
 
+#include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
 #include <QStringList>
 
 namespace RunStage {
@@ -20,6 +23,18 @@ int reached(const QString& log)
     if (has("[portal] window-create") || has("Backend library: LWJGL version"))
         return Window;
     return Started;
+}
+
+QString logSince(const QString& path, double since, qint64 bytes)
+{
+    if (static_cast<double>(QFileInfo(path).lastModified().toMSecsSinceEpoch()) < since)
+        return {};
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    if (file.size() > bytes)
+        file.seek(file.size() - bytes);
+    return QString::fromUtf8(file.readAll());
 }
 
 bool past(int crash, int test)

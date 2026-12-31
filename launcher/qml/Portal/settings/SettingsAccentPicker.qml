@@ -21,6 +21,11 @@ Column {
     readonly property bool custom: presetIndex < 0
     readonly property string currentName: custom ? qsTr("Custom") : Settings.accentChoices[presetIndex].name
     readonly property string currentHex: String(Settings.accent).toLowerCase()
+    // Changed somewhere else (an Undo, a theme with its own accent): the field says the new one.
+    onCurrentHexChanged: {
+        if (!hexField.activeFocus)
+            hexField.text = currentHex.substring(1)
+    }
     readonly property bool tooDark: SettingsText.luminance(Settings.accent.r, Settings.accent.g, Settings.accent.b) < 0.2
 
     width: parent ? parent.width : 0

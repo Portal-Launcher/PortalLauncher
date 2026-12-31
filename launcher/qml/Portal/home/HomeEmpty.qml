@@ -54,8 +54,6 @@ Item {
             text: empty.actionText
             trailingIconName: "arrow-right"
             onClicked: empty.action()
-            Keys.onReturnPressed: clicked()
-            Keys.onEnterPressed: clicked()
             Accessible.onPressAction: clicked()
         }
     }

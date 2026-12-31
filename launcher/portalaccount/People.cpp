@@ -16,17 +16,6 @@ qint64 number(const QJsonObject& from, const char* key)
     return static_cast<qint64>(from.value(QLatin1String(key)).toDouble());
 }
 
-Request readRequest(const QJsonObject& from)
-{
-    return { text(from, "id"), text(from, "name"), number(from, "created") };
-}
-
-Invite readInvite(const QJsonObject& from)
-{
-    return { text(from, "id"),   text(from, "from"), text(from, "name"), text(from, "kind"), Game::read(from.value(QStringLiteral("game")).toObject()),
-             number(from, "expires") };
-}
-
 // The invites this launcher has a screen for. Any other kind is not shown and cannot be accepted: an invite
 // starts the game, and nothing a friend sends may start it somewhere the person was never shown.
 bool offered(const Invite& invite)
@@ -98,12 +87,55 @@ Person Person::read(const QJsonObject& from)
     return out;
 }
 
+qint64 People::aheadOf(qint64 theirs, qint64 here)
+{
+    constexpr qint64 minute = 60 * 1000;
+    return theirs > 0 ? qRound64(static_cast<double>(theirs - here) / minute) * minute : 0;
+}
+
+bool People::clockMoved(qint64 then, qint64 here, qint64 passed)
+{
+    return qAbs(here - then - passed) > 30 * 1000;
+}
+
+Person People::readPerson(const QJsonObject& from) const
+{
+    Person out = Person::read(from);
+    if (out.since > 0)
+        out.since -= m_ahead;
+    return out;
+}
+
+Invite People::readInvite(const QJsonObject& from) const
+{
+    return { text(from, "id"),   text(from, "from"), text(from, "name"), text(from, "kind"), Game::read(from.value(QStringLiteral("game")).toObject()),
+             number(from, "expires") - m_ahead };
+}
+
+Request People::readRequest(const QJsonObject& from) const
+{
+    Request out{ text(from, "id"), text(from, "name"), number(from, "created") };
+    if (out.created > 0)
+        out.created -= m_ahead;
+    return out;
+}
+
+void People::clear()
+{
+    // Said once when the line opens, and as true of the lists that come after it.
+    const bool each = m_eachInvite;
+    const qint64 ahead = m_ahead;
+    *this = People();
+    m_eachInvite = each;
+    m_ahead = ahead;
+}
+
 void People::reset(const QJsonObject& all)
 {
     clear();
     m_loaded = true;
     for (const auto& value : all.value(QStringLiteral("friends")).toArray())
-        m_friends.append(Person::read(value.toObject()));
+        m_friends.append(readPerson(value.toObject()));
     m_whereKnown = false;
     const auto requests = [&](const char* key, QList<Request>& into) {
         for (const auto& value : all.value(QLatin1String(key)).toArray())
@@ -151,6 +183,7 @@ People::Change People::apply(const QJsonObject& message)
     const QString kind = text(message, "t");
     const QString id = text(message, "id");
     if (kind == QLatin1String("hello")) {
+        m_eachInvite = message.value(QStringLiteral("eachInvite")).toBool();
         reset(message);
         return Change::List;
     }
@@ -161,6 +194,8 @@ People::Change People::apply(const QJsonObject& message)
         Person& person = m_friends[known - m_friends.constData()];
         const Person before = person;
         person.readPresence(message);
+        if (person.since > 0)
+            person.since -= m_ahead;
         return person == before ? Change::None : Change::Presence;
     }
     // Messages were switched on or off, by them or for everybody, or they have a Portal that knows them now.
@@ -180,7 +215,7 @@ People::Change People::apply(const QJsonObject& message)
         dropById(m_incoming, id);
         dropById(m_outgoing, id);
         dropById(m_friends, id);
-        m_friends.append(Person::read(message));
+        m_friends.append(readPerson(message));
         m_whereKnown = false;
         return Change::List;
     }
@@ -195,14 +230,21 @@ People::Change People::apply(const QJsonObject& message)
         m_incoming.prepend(readRequest(message));
         return Change::List;
     }
-    if (kind == QLatin1String("request.gone"))
-        return dropById(m_incoming, id) ? Change::List : Change::None;
+    // theirs, or one sent from here that was taken back on another PC
+    if (kind == QLatin1String("request.gone")) {
+        const bool theirs = dropById(m_incoming, id);
+        return dropById(m_outgoing, id) || theirs ? Change::List : Change::None;
+    }
     if (kind == QLatin1String("invite")) {
         const Invite invite = readInvite(message);
         if (!offered(invite))
             return Change::None;
-        // a newer one from the same person takes the place of the old
-        m_invites.removeIf([&](const Invite& old) { return old.from == invite.from; });
+        // A newer one from the same person to the same thing takes the place of the old. A pack goes by its name: the link
+        // is another one in every invite.
+        m_invites.removeIf([&](const Invite& old) {
+            const bool same = old.kind == invite.kind && (invite.kind != QLatin1String("pack") || old.game.name == invite.game.name);
+            return old.from == invite.from && (same || !m_eachInvite);
+        });
         m_invites.prepend(invite);
         return Change::List;
     }

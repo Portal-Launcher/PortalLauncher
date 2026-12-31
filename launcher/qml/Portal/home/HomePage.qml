@@ -140,6 +140,8 @@ FocusScope {
     readonly property var shelfInstances: recents.filter(i => i !== heroInstance && (heldIds === null ? pictured.indexOf(i.instanceId) < 0 : heldIds.indexOf(i.instanceId) >= 0))
     // What the height of the hero goes by. It is known from the start, so Play stands still while worlds are read.
     readonly property bool fewPacks: recents.length <= 3
+    // Or not empty at all: the drive with the instances is not connected.
+    readonly property bool away: empty && Library.missingFolder.length > 0
 
     readonly property int gutter: 28
     readonly property int gap: 16
@@ -756,7 +758,7 @@ FocusScope {
         objectName: "homeScroll"
         anchors.fill: parent
         contentWidth: width
-        contentHeight: (page.empty ? welcome.height : sections.height) + 24 + 44 + snow.room
+        contentHeight: (page.away ? awayNote.height : page.empty ? welcome.height : sections.height) + 24 + 44 + snow.room
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
@@ -788,15 +790,26 @@ FocusScope {
             id: welcome
             y: 24
             width: flick.width
-            active: page.empty
+            active: page.empty && !page.away
             visible: active
-            focus: page.empty
+            focus: page.empty && !page.away
             sourceComponent: HomeWelcome {
                 gutter: page.gutter
                 room: flick.height
                 focus: true
                 onRequested: how => page.create(how)
             }
+        }
+
+        Loader {
+            id: awayNote
+            y: 24
+            width: flick.width
+            height: Math.max(360, flick.height - 24 - 44)
+            active: page.away
+            visible: active
+            focus: page.away
+            sourceComponent: InstancesAway {}
         }
 
         // The same shapes the shell shows while a page is built, until the library has been read.

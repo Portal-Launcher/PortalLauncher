@@ -49,11 +49,13 @@ class SharedPack : public QObject {
     Q_PROPERTY(QString ownerId READ ownerId NOTIFY changed)
     Q_PROPERTY(QString ownerName READ ownerName NOTIFY changed)
     Q_PROPERTY(QUrl ownerAvatar READ ownerAvatar NOTIFY changed)
-    // [{ userId, name, avatar, role, you, via, version, lastPlayed, shares, crash }]; the last five are always empty.
+    // [{ userId, name, avatar, role, you, via, version, lastPlayed, shares, crash, friendId }]; from `via` to `crash` they
+    // are always empty. friendId: the Portal friend who came in with an invite from here, as Modrinth does not say who that is.
     Q_PROPERTY(QVariantList members READ members NOTIFY changed)
     // False until Modrinth has answered with the member list.
     Q_PROPERTY(bool membersKnown READ membersKnown NOTIFY changed)
-    // People invited from this window who have not shown up in the member list yet.
+    // People invited from this window who have not shown up in the member list yet:
+    // [{ userId, name, avatar, sentAt, inviteId, accepted }]; the last two for an invite through Portal.
     Q_PROPERTY(QVariantList pending READ pending NOTIFY changed)
     Q_PROPERTY(QString link READ link NOTIFY changed)
     // 0 when the link was made somewhere that did not write down its limits.
@@ -165,6 +167,8 @@ class SharedPack : public QObject {
     bool m_membersKnown = false;
     QVariantList m_members;
     QVariantList m_pending;
+    // Modrinth's id of a member to their id at Portal, for those who came in with an invite from here.
+    QHash<QString, QString> m_friendOf;
     bool m_linkBusy = false;
     // Owner
     bool m_unpushed = false;
@@ -308,6 +312,7 @@ class Sharing : public QObject {
     Q_INVOKABLE void copyLink(QObject* pack);
     // The same invite as a portal:// address, which opens this launcher straight away.
     Q_INVOKABLE QString portalLink(QObject* pack) const;
+    // Says how it went once it is known: a toast, and invitesFailed for the ones it did not reach.
     Q_INVOKABLE void invite(QObject* pack, const QStringList& userIds);
     // Owner: a server you keep private that the pack, as friends get it now, may still list: it was in the pack's server
     // list when you last sent it, and made private since. By name; empty when there is none.
@@ -357,6 +362,7 @@ class Sharing : public QObject {
    signals:
     void changed();
     void linkCopied(QObject* pack);
+    void invitesFailed(QObject* pack, const QStringList& userIds);
     void memberJoined(QObject* pack, const QString& name);
     void pushEnded(const QString& packId, bool went);
     // What friends get now, once it is known for sure. It can come a moment after the push. `before` is what the last one held, when that was written down.
@@ -383,7 +389,11 @@ class Sharing : public QObject {
     void apply(const QList<Local>& locals, const QVariantList& damaged, bool askModrinth);
     void askAbout(SharedPack* pack);
     void askMembers(SharedPack* pack);
-    void inviteThroughPortal(SharedPack* pack, const QString& friendId);
+    void inviteThroughPortal(SharedPack* pack, const QString& friendId, const std::function<void(bool)>& then);
+    void invitesAnswered(SharedPack* pack, const QStringList& out, const QStringList& failed);
+    // What a friend said to an invite that was sent through Portal.
+    void inviteHeard(const QJsonObject& message);
+    static void addPending(SharedPack* pack, const QVariantMap& row);
     void applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId);
     void askVersion(SharedPack* pack);
     void tellVersion(SharedPack* pack, bool ended, const std::optional<PortalSocial::RemoteVersion>& remote);

@@ -7,9 +7,11 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QJsonArray>
 #include <QLocale>
 #include <QStorageInfo>
 #include <QtConcurrentRun>
+#include <algorithm>
 #include <utility>
 
 #include "Application.h"
@@ -34,15 +36,12 @@ namespace Portal {
 
 namespace {
 
-Updates::Build buildOf(const Updates::SwapStep& step)
-{
-    const QJsonObject raw = step.install.value(QStringLiteral("raw")).toObject();
-    return step.install.value(QStringLiteral("site")).toString() == QLatin1String("curseforge") ? Updates::flameBuild(raw) : Updates::modrinthBuild(raw);
-}
-
 // Writes the index entry for a step's new file: the same entry an install from Discover writes.
 bool writeIndex(const Updates::SwapStep& step)
 {
+    // The same file as before, only switched on: what is noted about it stays.
+    if (step.woken())
+        return true;
     const QJsonObject install = step.install;
     const QJsonObject raw = install.value(QStringLiteral("raw")).toObject();
     const bool flame = install.value(QStringLiteral("site")).toString() == QLatin1String("curseforge");
@@ -63,6 +62,12 @@ bool writeIndex(const Updates::SwapStep& step)
     Discovery::writeIndexEntry(out);
     const QString plain = step.newName.endsWith(QLatin1String(".disabled")) ? step.newName.chopped(9) : step.newName;
     return !Updates::entriesNaming(step.indexDir, plain).isEmpty();
+}
+
+// Whether a mod that needs this one can do with what is there when the step is let go. Not with one that is switched off.
+bool oldOneDoes(const Updates::SwapStep& step)
+{
+    return !step.oldName.isEmpty() && !step.along() && !step.switchesOn();
 }
 
 // What went wrong in a few words that can follow a mod's name: "Krypton: it arrived damaged".
@@ -88,6 +93,10 @@ QString clauseFor(const QString& problem)
         return UpdateRun::tr("Portal isn't allowed to write to the folder");
     if (problem == QLatin1String("missing"))
         return UpdateRun::tr("the old file is gone");
+    if (problem == QLatin1String("needs"))
+        return UpdateRun::tr("something it needs is not in yet");
+    if (problem == QLatin1String("held"))
+        return UpdateRun::tr("an older version of it is pinned");
     return UpdateRun::tr("it could not be installed");
 }
 
@@ -146,6 +155,10 @@ UpdateRun::UpdateRun(UpdatesBackend* owner, const QString& instanceId, Updates::
 
 UpdateRun::~UpdateRun()
 {
+    if (m_listing) {
+        disconnect(m_listing.get(), nullptr, this, nullptr);
+        m_listing->abort();
+    }
     for (Item& item : m_items)
         stopNet(item);
 }
@@ -154,6 +167,17 @@ void UpdateRun::setJob(DiscoverJob* job)
 {
     m_job = job;
     publish();
+}
+
+Updates::Build UpdateRun::buildOf(const Updates::SwapStep& step)
+{
+    const QJsonObject raw = step.install.value(QStringLiteral("raw")).toObject();
+    return step.install.value(QStringLiteral("site")).toString() == QLatin1String("curseforge") ? Updates::flameBuild(raw) : Updates::modrinthBuild(raw);
+}
+
+bool UpdateRun::hasFile(const Updates::SwapStep& step)
+{
+    return step.woken() || !step.install.value(QStringLiteral("raw")).toObject().isEmpty();
 }
 
 QStringList UpdateRun::unfinishedKeys() const
@@ -200,23 +224,106 @@ QString UpdateRun::urlOf(int at) const
 QString UpdateRun::pageOf(int at) const
 {
     const Updates::SwapStep& step = m_journal.steps.at(at);
-    const Updates::Build build = buildOf(step);
-    const QString slug = step.install.value(QStringLiteral("slug")).toString();
-    if (build.site == QLatin1String("curseforge"))
-        return QStringLiteral("https://www.curseforge.com/minecraft/mc-mods/%1/files/%2").arg(slug, build.id);
-    return QStringLiteral("https://modrinth.com/mod/%1/version/%2").arg(slug, build.id);
+    return Updates::filePage(buildOf(step), step.install.value(QStringLiteral("type")).toString(), step.folder, step.install.value(QStringLiteral("slug")).toString());
 }
 
-void UpdateRun::addStep(const Updates::SwapStep& step)
+void UpdateRun::addStep(const Updates::SwapStep& step, const QString& problem)
 {
-    if (m_started || indexOf(step.key) >= 0)
+    int at = indexOf(step.key);
+    if (m_ended || (at >= 0 && hasFile(m_journal.steps.at(at))))
         return;
-    m_journal.steps.append(step);
-    Item item;
-    item.key = step.key;
-    item.size = buildOf(step).size;
-    m_items.append(item);
+    if (at < 0) {
+        at = static_cast<int>(m_items.size());
+        m_journal.steps.append(step);
+        Item item;
+        item.key = step.key;
+        m_items.append(item);
+    } else {
+        m_journal.steps[at] = step;
+    }
+    Item& item = m_items[at];
+    item.size = step.woken() ? QFileInfo(QDir(step.folder).filePath(step.oldName)).size() : buildOf(step).size;
+    // One let go or paused meanwhile stays that way.
+    if (item.state != QLatin1String("cancelled") && item.state != QLatin1String("paused")) {
+        item.state = problem.isEmpty() ? QStringLiteral("queued") : QStringLiteral("failed");
+        item.problem = problem;
+        waitOut(item);
+    }
     publish();
+}
+
+void UpdateRun::dropStep(const QString& key)
+{
+    const int at = indexOf(key);
+    if (at < 0 || hasFile(m_journal.steps.at(at)))
+        return;
+    takeOut(at);
+    publish();
+}
+
+void UpdateRun::takeOut(int at)
+{
+    stopNet(m_items[at]);
+    m_items.removeAt(at);
+    m_journal.steps.removeAt(at);
+}
+
+void UpdateRun::setNeeds(const QString& key, const QStringList& needs)
+{
+    const int at = indexOf(key);
+    if (at < 0 || m_journal.steps.at(at).needs() == needs)
+        return;
+    m_journal.steps[at].install.insert(QStringLiteral("needs"), QJsonArray::fromStringList(needs));
+}
+
+void UpdateRun::switchOn(const QString& key)
+{
+    const int at = indexOf(key);
+    if (at >= 0)
+        m_journal.steps[at].install.insert(QStringLiteral("switchOn"), true);
+}
+
+QList<int> UpdateRun::placeable() const
+{
+    QList<int> staged;
+    QStringList letGo;
+    for (int at = 0; at < m_items.size(); at++) {
+        if (m_items.at(at).state == QLatin1String("staged"))
+            staged.append(at);
+        // Somebody chose to stay on the old one, and it is there.
+        else if (m_items.at(at).state == QLatin1String("cancelled") && oldOneDoes(m_journal.steps.at(at)))
+            letGo.append(m_items.at(at).key);
+    }
+    return Updates::placeable(m_journal, staged, letGo);
+}
+
+// What a file goes on from when it is tried again: one that is here only has to be put in place.
+QString UpdateRun::again(int at) const
+{
+    const Updates::SwapStep& step = m_journal.steps.at(at);
+    // One stuck between two moves has its new file in the folder or where it was fetched to; that is put right first.
+    const bool stuck = step.state == QLatin1String("out") || step.state == QLatin1String("in");
+    return stuck || (step.state == QLatin1String("staged") && QFileInfo::exists(step.staged)) ? QStringLiteral("staged") : QStringLiteral("queued");
+}
+
+// Trying a file again tries what it waits for again too, also what was let go: it does not go in without it.
+void UpdateRun::reviveNeeds(int at)
+{
+    for (const QString& key : m_journal.steps.at(at).needs()) {
+        const int place = indexOf(key);
+        if (place < 0 || place == at)
+            continue;
+        Item& item = m_items[place];
+        const Updates::SwapStep& step = m_journal.steps.at(place);
+        // An update that was let go is not waited for, the old one is there.
+        const bool letGo = item.state == QLatin1String("cancelled") && !oldOneDoes(step);
+        if (item.state != QLatin1String("failed") && !letGo)
+            continue;
+        item.retryIn = 0;
+        item.problem.clear();
+        item.state = again(place);
+        reviveNeeds(place);
+    }
 }
 
 void UpdateRun::begin()
@@ -275,8 +382,56 @@ void UpdateRun::fetch(int at)
     item.problem.clear();
     item.received = 0;
     item.fromPool = false;
-    step.staged = QDir(m_journal.newDir()).filePath(QString::number(at) + QLatin1Char('-') + build.fileName);
+    if (!hasFile(step)) {
+        // Its site is asked once more what there is of it, and it is fetched when that comes back with something.
+        const auto asked = [this, key = item.key] {
+            const int at = indexOf(key);
+            if (at >= 0 && m_items.at(at).state == QLatin1String("fetching") && !hasFile(m_journal.steps.at(at))) {
+                m_items[at].state = QStringLiteral("failed");
+                m_items[at].problem = QStringLiteral("server");
+            }
+            publish();
+            pump();
+            settleIfIdle();
+        };
+        // Not from here: whoever hands out the places is still at it.
+        QMetaObject::invokeMethod(
+            this,
+            [this, asked] {
+                if (m_owner)
+                    m_owner->prepare(this, asked);
+                else
+                    asked();
+            },
+            Qt::QueuedConnection);
+        return;
+    }
+    step.staged = QDir(m_journal.newDir()).filePath(QString::number(at) + QLatin1Char('-') + (step.woken() ? step.newName : build.fileName));
     QFile::remove(step.staged);
+    if (step.woken()) {
+        const QDir folder(step.folder);
+        const QString plain = step.newName;
+        const QString to = step.staged;
+        const auto copied = std::make_shared<bool>(false);
+        workOn(at, new WorkerTask([folder, plain, to, copied](WorkerTask::Job&) -> Result<> {
+                   const QString off = folder.filePath(plain + QStringLiteral(".disabled"));
+                   *copied = QFile::copy(QFileInfo::exists(off) ? off : folder.filePath(plain), to);
+                   return {};
+               }),
+               [this, copied](int at) {
+                   m_items[at].fromPool = *copied;
+                   if (*copied) {
+                       staged(at);
+                       return;
+                   }
+                   m_items[at].state = QStringLiteral("failed");
+                   m_items[at].problem = QStringLiteral("missing");
+                   publish();
+                   pump();
+                   settleIfIdle();
+               });
+        return;
+    }
 
     if (m_fault == QLatin1String("offline")) {
         QMetaObject::invokeMethod(this, [this, at] { fetched(at, false, 0, QStringLiteral("offline")); }, Qt::QueuedConnection);
@@ -327,7 +482,15 @@ void UpdateRun::download(int at)
     if (build.browserOnly()) {
         item.state = QStringLiteral("browser");
         item.problem = QStringLiteral("browser");
-        QMetaObject::invokeMethod(this, [this] { settleIfIdle(); }, Qt::QueuedConnection);
+        // It took a place among the downloads and gives it back at once, or the ones behind it would never be started.
+        // Not from here: whoever hands out the places is still at it.
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                pump();
+                settleIfIdle();
+            },
+            Qt::QueuedConnection);
         return;
     }
 
@@ -434,6 +597,15 @@ void UpdateRun::fetched(int at, bool ok, int status, const QString& reason)
     }
     if (item.problem == QStringLiteral("browser"))
         item.state = QStringLiteral("browser");
+    waitOut(item);
+    item.detail = reason;
+    publish();
+    pump();
+    settleIfIdle();
+}
+
+void UpdateRun::waitOut(Item& item)
+{
     // A site that asked us to slow down is asked again by itself, once, after a pause.
     if (item.problem == QLatin1String("rateLimited")) {
         item.retryIn = 30;
@@ -444,10 +616,6 @@ void UpdateRun::fetched(int at, bool ok, int status, const QString& reason)
         item.retryIn = Net::Online::HELLO_MS / 1000 + 1;
         m_retryTimer.start();
     }
-    item.detail = reason;
-    publish();
-    pump();
-    settleIfIdle();
 }
 
 void UpdateRun::staged(int at)
@@ -490,11 +658,9 @@ void UpdateRun::settleIfIdle()
 {
     if (!m_started || m_ended || m_swapping)
         return;
-    bool staged = false;
     for (const Item& item : std::as_const(m_items)) {
         if (item.state == QLatin1String("fetching") || item.state == QLatin1String("queued") || item.state == QLatin1String("paused"))
             return;
-        staged = staged || item.state == QLatin1String("staged");
         // A file that is waited out (a site that asked us to slow down) is still to come.
         if (item.state == QLatin1String("failed") && item.retryIn > 0)
             return;
@@ -503,7 +669,8 @@ void UpdateRun::settleIfIdle()
         end();
         return;
     }
-    if (staged) {
+    // Fetched, but with something it needs still missing, a file waits: without that the game would not start.
+    if (!placeable().isEmpty()) {
         swap();
         return;
     }
@@ -534,6 +701,20 @@ void UpdateRun::settleIfIdle()
         publish();
         return;
     }
+    for (int at = 0; at < m_items.size(); at++) {
+        Item& item = m_items[at];
+        if (item.state != QLatin1String("staged"))
+            continue;
+        // What only comes along goes with the mod it came for. Trying that again brings it back.
+        if (m_journal.steps.at(at).along()) {
+            item.state = QStringLiteral("cancelled");
+            continue;
+        }
+        item.state = QStringLiteral("failed");
+        item.problem = QStringLiteral("needs");
+    }
+    // Every file was let go one by one: that is the whole run cancelled.
+    m_cancelled = !m_items.isEmpty() && std::all_of(m_items.cbegin(), m_items.cend(), [](const Item& item) { return item.state == QLatin1String("cancelled"); });
     end();
 }
 
@@ -630,36 +811,59 @@ void UpdateRun::swap()
     m_saveTimer.stop();
     m_journal.save();
     m_swapping = true;
-    for (int at = 0; at < m_items.size(); at++) {
-        if (m_items.at(at).state == QLatin1String("staged"))
-            m_items[at].state = QStringLiteral("placing");
-    }
+    const QList<int> order = placeable();
+    for (const int at : order)
+        m_items[at].state = QStringLiteral("placing");
     if (m_job)
         m_job->setStage(tr("Installing the new files"));
     publish();
 
     const Updates::Journal journal = m_journal;
     const Updates::FileOps fileOps = ops();
-    auto* watcher = new QFutureWatcher<QPair<Updates::Journal, QHash<int, Updates::FileProblem>>>(this);
+    const QString loader = item ? m_owner->targetOf(item).loader : QString();
+    const QStringList held = item ? m_owner->pinnedFiles(m_instanceId) : QStringList();
+    auto* watcher = new QFutureWatcher<Placed>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
-        const auto result = watcher->result();
+        const Placed result = watcher->result();
         watcher->deleteLater();
-        swapped(result.first, result.second);
+        swapped(result);
     });
-    watcher->setFuture(QtConcurrent::run([copy = journal, fileOps] {
-        Updates::Journal journal = copy;
-        QHash<int, Updates::FileProblem> problems;
-        for (int at = 0; at < journal.steps.size(); at++) {
-            if (journal.steps.at(at).state != QLatin1String("staged"))
+    watcher->setFuture(QtConcurrent::run([journal, fileOps, order, loader, held] {
+        Placed out;
+        out.journal = journal;
+        // What did not go in, and what therefore does not either.
+        QStringList without;
+        for (const int at : order) {
+            const QString key = out.journal.steps.at(at).key;
+            const QStringList needs = out.journal.steps.at(at).needs();
+            if (std::any_of(needs.cbegin(), needs.cend(), [&without](const QString& need) { return without.contains(need); })) {
+                without.append(key);
                 continue;
-            const Updates::FileProblem problem = Updates::swapOne(journal, at, fileOps);
-            if (problem != Updates::FileProblem::None)
-                problems.insert(at, problem);
+            }
+            bool isHeld = false;
+            if (Updates::alreadyThere(out.journal, at, loader, held, &isHeld)) {
+                out.there.append(key);
+                continue;
+            }
+            if (isHeld) {
+                out.held.append(key);
+                without.append(key);
+                continue;
+            }
+            QList<int> on;
+            Updates::FileProblem problem = Updates::switchOnFor(out.journal, at, fileOps, &on);
+            if (problem == Updates::FileProblem::None)
+                problem = Updates::swapOne(out.journal, at, fileOps);
+            if (problem != Updates::FileProblem::None) {
+                Updates::switchBack(out.journal, on, fileOps);
+                out.problems.insert(key, problem);
+                without.append(key);
+            }
         }
         // A mod whose old file could not even be put back is put back once more before anyone hears of it,
         // the way a start after a crash would.
-        Updates::repair(journal, Updates::FileOps::real(writeIndex));
-        return qMakePair(journal, problems);
+        Updates::repair(out.journal, Updates::FileOps::real(writeIndex));
+        return out;
     }));
 }
 
@@ -671,29 +875,40 @@ void UpdateRun::giveTurnBack()
     m_asked = false;
 }
 
-void UpdateRun::swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems)
+void UpdateRun::swapped(const Placed& placed)
 {
     m_swapping = false;
     giveTurnBack();
-    for (int at = 0; at < m_items.size(); at++) {
-        Item& item = m_items[at];
-        if (item.state != QLatin1String("placing"))
+    // Only the files that were being placed: others can have come in meanwhile, which the copy does not know.
+    for (const Updates::SwapStep& step : placed.journal.steps) {
+        const int at = indexOf(step.key);
+        if (at < 0 || m_items.at(at).state != QLatin1String("placing"))
             continue;
-        // Only the files that were being placed: others can have come in meanwhile, which the copy does not know.
-        m_journal.steps[at] = journal.steps.at(at);
-        if (m_journal.steps.at(at).finished()) {
+        if (placed.there.contains(step.key)) {
+            QFile::remove(step.staged);
+            takeOut(at);
+            continue;
+        }
+        Item& item = m_items[at];
+        m_journal.steps[at] = step;
+        if (step.finished()) {
             item.state = QStringLiteral("done");
             item.problem.clear();
+        } else if (placed.held.contains(step.key)) {
+            item.state = QStringLiteral("failed");
+            item.problem = QStringLiteral("held");
+        } else if (!placed.problems.contains(step.key)) {
+            // It was its turn after something it needs, and that did not go in.
+            item.state = QStringLiteral("staged");
         } else {
             item.state = QStringLiteral("failed");
-            item.problem = Updates::problemWord(problems.value(at, Updates::FileProblem::Other));
-            // The staged file is still there; a retry only has to put it in place.
-            if (QFileInfo::exists(m_journal.steps.at(at).staged))
-                m_journal.steps[at].state = QStringLiteral("staged");
+            item.problem = Updates::problemWord(placed.problems.value(step.key));
         }
     }
     m_journal.save();
     publish();
+    // One tried again while the others went in was not started then.
+    pump();
     settleIfIdle();
 }
 
@@ -716,13 +931,18 @@ void UpdateRun::end()
     m_journal.state = done > 0 ? QStringLiteral("done") : m_cancelled ? QStringLiteral("cancelled") : QStringLiteral("failed");
     // Files that were fetched and not used are let go; what was set aside stays for undo. A file that
     // only failed to go in stays fetched for this session, so trying again does not fetch it again.
-    bool keepStaged = false;
+    // So does everything while an old file could not be put back: the folder has the only copy, and the next start tries.
+    const bool stuck = Updates::keepsOldFile(m_journal);
+    bool keepStaged = stuck;
     for (int at = 0; at < m_items.size(); at++)
         keepStaged = keepStaged || (m_items.at(at).state == QLatin1String("failed") && m_journal.steps.at(at).state == QLatin1String("staged"));
     if (!keepStaged)
         QDir(m_journal.newDir()).removeRecursively();
     if (done > 0 || keepStaged) {
-        m_journal.save();
+        Updates::Journal written = m_journal;
+        if (stuck)
+            written.state = QStringLiteral("running");
+        written.save();
     } else {
         QDir(m_journal.dir).removeRecursively();
         // A download stopped a moment ago can still put its folder back as it lets go; the empty folder goes too.
@@ -825,11 +1045,12 @@ void UpdateRun::retryFile(const QString& key)
     const int at = indexOf(key);
     item->retryIn = 0;
     item->problem.clear();
-    // Fetched already and only the swap went wrong: no need to fetch it again.
-    item->state = m_journal.steps.at(at).state == QLatin1String("staged") && QFileInfo::exists(m_journal.steps.at(at).staged) ? QStringLiteral("staged")
-                                                                                                                              : QStringLiteral("queued");
+    item->state = again(at);
+    reviveNeeds(at);
     if (m_ended) {
+        // It starts anew, with another look at what the new versions need.
         m_ended = false;
+        m_started = false;
         if (Discover* discover = Discover::active())
             discover->reopenExternal(m_job);
         return;
@@ -843,32 +1064,67 @@ void UpdateRun::retryFailed()
 {
     for (int at = 0; at < m_items.size(); at++) {
         Item& item = m_items[at];
-        if (item.state != QLatin1String("failed") && item.state != QLatin1String("cancelled") && item.state != QLatin1String("browser"))
+        // One that was cancelled was let go on purpose; it has a retry of its own.
+        if (item.state != QLatin1String("failed") && item.state != QLatin1String("browser"))
             continue;
         item.retryIn = 0;
         item.problem.clear();
-        item.state = m_journal.steps.at(at).state == QLatin1String("staged") && QFileInfo::exists(m_journal.steps.at(at).staged) ? QStringLiteral("staged")
-                                                                                                                                 : QStringLiteral("queued");
+        item.state = again(at);
+        reviveNeeds(at);
     }
+    if (m_ended)
+        m_started = false;
     m_ended = false;
     m_fault.clear();
 }
 
 void UpdateRun::offerDownloads(const QString& folder)
 {
-    if (folder.isEmpty())
+    if (folder.isEmpty() || m_listing || std::none_of(m_items.cbegin(), m_items.cend(), [](const Item& item) { return item.state == QLatin1String("browser") && !item.work; }))
         return;
+    const auto found = std::make_shared<QList<Download>>();
+    auto* list = new WorkerTask([folder, found](WorkerTask::Job& job) -> Result<> {
+        for (const QFileInfo& info : QDir(folder).entryInfoList(QDir::Files)) {
+            if (job.stopped())
+                return {};
+            found->append({ info.fileName(), info.size(), info.lastModified().toMSecsSinceEpoch() });
+        }
+        return {};
+    });
+    m_listing = Task::Ptr(list);
+    connect(list, &Task::finished, this, [this, folder, found] {
+        m_listing.reset();
+        if (!m_ended && !m_cancelled)
+            matchDownloads(folder, *found);
+    });
+    list->start();
+}
+
+void UpdateRun::matchDownloads(const QString& folder, const QList<Download>& downloads)
+{
     for (int at = 0; at < m_items.size(); at++) {
         Item& item = m_items[at];
         if (item.state != QLatin1String("browser") || item.work)
             continue;
         const Updates::Build build = buildOf(m_journal.steps.at(at));
-        const QString path = QDir(folder).filePath(build.fileName);
-        const QFileInfo info(path);
-        // A browser writes a download in pieces: one that is not right yet is looked at again once there is more of it.
-        const std::pair<qint64, qint64> look(info.size(), info.lastModified().toMSecsSinceEpoch());
-        if (!info.isFile() || item.looked == look)
+        // Under its own name, or as the second copy a browser calls "mod (1).jar". That one is only told by what is in it,
+        // so it takes a file whose hash the site gave.
+        const Download* next = nullptr;
+        for (const Download& one : downloads) {
+            const bool named = one.name == build.fileName;
+            if (!named && (build.hash.isEmpty() || build.size <= 0 || one.size != build.size))
+                continue;
+            // A browser writes a download in pieces: one that is not right yet is looked at again once there is more of it.
+            if (const auto before = item.looked.constFind(one.name); before != item.looked.constEnd() && before.value() == std::make_pair(one.size, one.modified))
+                continue;
+            if (named || !next)
+                next = &one;
+        }
+        if (!next)
             continue;
+        const QString name = next->name;
+        const std::pair<qint64, qint64> look(next->size, next->modified);
+        const QString path = QDir(folder).filePath(name);
         const QString staged = QDir(m_journal.newDir()).filePath(QString::number(at) + QLatin1Char('-') + build.fileName);
         QDir().mkpath(m_journal.newDir());
         m_journal.steps[at].staged = staged;
@@ -893,9 +1149,9 @@ void UpdateRun::offerDownloads(const QString& folder)
                 *found = Is::Right;
             return {};
         });
-        workOn(at, check, [this, found, look, size = build.size](int at) {
+        workOn(at, check, [this, found, name, look, size = build.size](int at) {
             if (*found == Is::Another)
-                m_items[at].looked = look;
+                m_items[at].looked.insert(name, look);
             if (*found != Is::Right)
                 return;
             m_items[at].problem.clear();
@@ -970,6 +1226,16 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         *fixLabel = tr("Check again");
         return tr("The old file is gone from the folder");
     }
+    if (problem == QLatin1String("needs")) {
+        *fix = tr("The game would not start without that, so this was left as it was. Try again.");
+        *fixLabel = tr("Try again");
+        return tr("Something it needs is not in yet");
+    }
+    if (problem == QLatin1String("held")) {
+        *fix = tr("The updates that need it wait for a newer one. Unpin it, then try again.");
+        *fixLabel = tr("Try again");
+        return tr("An older version of it is pinned");
+    }
     *fix = tr("Nothing was changed. Try again.");
     *fixLabel = tr("Try again");
     return tr("It could not be installed");
@@ -996,7 +1262,7 @@ void UpdateRun::publish()
                                   { "title", step.title },
                                   { "from", step.fromVersion },
                                   { "to", step.toVersion },
-                                  { "isNew", step.oldName.isEmpty() },
+                                  { "isNew", step.oldName.isEmpty() || step.woken() },
                                   { "state", item.state },
                                   { "problem", item.problem },
                                   { "problemText", problemText },

@@ -84,11 +84,22 @@ QString materializeDataUri(const QString& uri)
     return temp.fileName();
 }
 
-/** Forge versions that still carry the game version ("1.16.5-36.2.0"). */
-QString stripGameVersionPrefix(QString version, const QString& mcVersion)
+/** The loader's own version out of one that carries the game version as well ("1.16.5-36.2.0", "0.16.0-1.20.1"). */
+QString plainLoaderVersion(const QString& loaderUid, QString version, const QString& mcVersion)
 {
-    if (!mcVersion.isEmpty() && version.startsWith(mcVersion + '-'))
+    if (loaderUid == QLatin1String("net.minecraftforge")) {
+        // Forge up to 1.12.2 has four numbers, with all kinds of things written around them ("10.13.4.1614-1.7.10",
+        // "12.18.0.2000-1.10.0").
+        static const QRegularExpression s_fourNumbers("(?<![\\d.])\\d+(?:\\.\\d+){3}(?![\\d.])");
+        if (const auto m = s_fourNumbers.match(version); m.hasMatch())
+            return m.captured(0);
+    }
+    if (mcVersion.isEmpty())
+        return version;
+    if (version.startsWith(mcVersion + '-'))
         version = version.mid(mcVersion.size() + 1);
+    if (version.endsWith('-' + mcVersion))
+        version.chop(mcVersion.size() + 1);
     return version;
 }
 
@@ -230,15 +241,22 @@ FoundInstance parseCurseForgeInstance(const QString& dir)
     inst.mcVersion = root.value("gameVersion").toString();
     const auto loader = root.value("baseModLoader").toObject();
     if (!loader.isEmpty()) {
-        // "forge-47.2.0", "fabric-0.15.3", "neoforge-21.1.65"
-        const QString full = loader.value("name").toString();
+        // Files from the Twitch days write these with a capital.
+        const auto text = [&loader](const QString& key) {
+            const QString value = loader.value(key).toString();
+            return value.isEmpty() ? loader.value(QString(key.at(0).toUpper() + key.mid(1))).toString() : value;
+        };
+        if (inst.mcVersion.isEmpty())
+            inst.mcVersion = text(QStringLiteral("minecraftVersion"));
+        // "forge-47.2.0", "neoforge-21.1.65", but "fabric-0.16.0-1.20.1"; the version stands alone in "forgeVersion",
+        // whatever the loader is.
+        const QString full = text(QStringLiteral("name"));
         const int dash = full.indexOf('-');
         if (dash > 0) {
             inst.loaderUid = loaderUidFor(full.left(dash));
-            inst.loaderVersion = stripGameVersionPrefix(full.mid(dash + 1), inst.mcVersion);
+            const QString alone = text(QStringLiteral("forgeVersion"));
+            inst.loaderVersion = plainLoaderVersion(inst.loaderUid, alone.isEmpty() ? full.mid(dash + 1) : alone, inst.mcVersion);
         }
-        if (inst.mcVersion.isEmpty())
-            inst.mcVersion = loader.value("minecraftVersion").toString();
     }
     for (const QString& candidate : { QStringLiteral("minecraftinstance.json"), QStringLiteral("modlist.html"),
                                       QStringLiteral(".curseclient"), QStringLiteral("profileImage.png") })
@@ -265,7 +283,7 @@ FoundInstance parseATLauncherInstance(const QString& dir)
     const auto loader = launcher.value("loaderVersion").toObject();
     if (!loader.isEmpty()) {
         inst.loaderUid = loaderUidFor(loader.value("type").toString());
-        inst.loaderVersion = stripGameVersionPrefix(loader.value("version").toString(), inst.mcVersion);
+        inst.loaderVersion = plainLoaderVersion(inst.loaderUid, loader.value("version").toString(), inst.mcVersion);
         if (inst.mcVersion.isEmpty())
             inst.mcVersion = loader.value("minecraft").toString();
     }
@@ -299,7 +317,7 @@ FoundInstance parseXMCLInstance(const QString& dir)
         const QString version = runtime.value(QLatin1String(l.key)).toString();
         if (!version.isEmpty()) {
             inst.loaderUid = loaderUidFor(QLatin1String(l.name));
-            inst.loaderVersion = stripGameVersionPrefix(version, inst.mcVersion);
+            inst.loaderVersion = plainLoaderVersion(inst.loaderUid, version, inst.mcVersion);
             break;
         }
     }
@@ -344,7 +362,7 @@ FoundInstance parseGDLauncherInstance(const QString& dir)
         if (type.isEmpty())
             type = first.value("type").toString();
         inst.loaderUid = loaderUidFor(type);
-        inst.loaderVersion = stripGameVersionPrefix(first.value("version").toString(), inst.mcVersion);
+        inst.loaderVersion = plainLoaderVersion(inst.loaderUid, first.value("version").toString(), inst.mcVersion);
     }
     inst.iconPath = existingIcon(FS::PathCombine(dir, "icon.png"));
     if (inst.iconPath.isEmpty())
@@ -366,7 +384,7 @@ FoundInstance parseGDLauncherLegacyInstance(const QString& dir)
     inst.gameDir = dir;
     inst.mcVersion = loader.value("mcVersion").toString();
     inst.loaderUid = loaderUidFor(loader.value("loaderType").toString());
-    inst.loaderVersion = stripGameVersionPrefix(loader.value("loaderVersion").toString(), inst.mcVersion);
+    inst.loaderVersion = plainLoaderVersion(inst.loaderUid, loader.value("loaderVersion").toString(), inst.mcVersion);
     inst.excludes = { QStringLiteral("config.json"), QStringLiteral("background.png"), QStringLiteral("thumbnail.png") };
     inst.iconPath = existingIcon(FS::PathCombine(dir, "thumbnail.png"));
     return inst;
@@ -481,7 +499,8 @@ bool parseVanillaVersionId(const QString& id, QString& loaderUid, QString& loade
     m = s_forge.match(id);
     if (m.hasMatch()) {
         loaderUid = loaderUidFor(QStringLiteral("forge"));
-        loaderVersion = m.captured(1);
+        // "1.7.10-Forge10.13.4.1614-1.7.10", "1.12.2-forge1.12.2-14.23.5.2847"
+        loaderVersion = plainLoaderVersion(loaderUid, m.captured(1), {});
         return true;
     }
     return false;
@@ -541,9 +560,10 @@ QList<FoundInstance> parseVanillaRoot(const QString& dotMinecraft)
                 // fabric-loader-X-<mc> and <mc>-forge-X carry the game version in the id
                 static const QRegularExpression s_trailingMc("-(\\d+\\.\\d+(?:\\.\\d+)?)$");
                 static const QRegularExpression s_leadingMc("^(\\d+\\.\\d+(?:\\.\\d+)?)-");
-                auto m = s_trailingMc.match(versionId);
+                // The front first: what "1.20.1-forge-47.2.0" ends in is Forge's version.
+                auto m = s_leadingMc.match(versionId);
                 if (!m.hasMatch())
-                    m = s_leadingMc.match(versionId);
+                    m = s_trailingMc.match(versionId);
                 if (m.hasMatch())
                     inst.mcVersion = m.captured(1);
             }

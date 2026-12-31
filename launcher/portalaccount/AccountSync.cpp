@@ -176,9 +176,8 @@ void AccountSync::settle()
             pull(it.key());
             continue;
         }
-        if (state.known)
-            continue;
         state.known = true;
+        // Also when it was known before: what could not be sent while the line was down goes now.
         if (state.unsent && !m_waiting.contains(it.key())) {
             m_waiting.append(it.key());
             m_soon.start();
@@ -197,6 +196,8 @@ void AccountSync::load(State& state)
     state.busy = false;
     state.again = false;
     state.tries = 0;
+    state.resting = false;
+    state.misses = 0;
 
     if (state.source.ofThisPc) {
         // Whose choices this PC's values are right now. Another account's: they are not changes this one made.
@@ -352,12 +353,40 @@ void AccountSync::pull(const QString& key)
         // Switched off, or nothing to apply it to, while the answer was on its way.
         if (!wanted(now))
             return;
+        if (reply.ok || reply.status == 404)
+            now.misses = 0;
         if (reply.ok)
             take(now, reply.body.value(QStringLiteral("rev")).toInt(), Kept::read(reply.body.value(QStringLiteral("body")).toObject()));
         else if (reply.status == 404)
             take(now, 0, {});
-        // Anything else: not reached. The next change, or the next sign-in, tries again.
+        else {
+            // Not reached. What the account has is not known until it is read, so nothing is sent over it either.
+            now.known = false;
+            tryAgain(key, reply);
+        }
     });
+}
+
+bool AccountSync::tryAgain(const QString& key, const Reply& reply)
+{
+    if (reply.status != 0 && reply.status != 429 && reply.status < 500)
+        return false;
+    State& state = m_states[key];
+    if (state.resting)
+        return true;
+    state.resting = true;
+    // Longer each time, up to sixteen times as long: a PC may be without a connection for hours.
+    const int rest = m_againAfter * (1 << std::min(state.misses, 4));
+    ++state.misses;
+    QTimer::singleShot(std::max(rest, reply.retryAfter * 1000), this, [this, key, account = m_account] {
+        const auto found = m_states.find(key);
+        if (found == m_states.end() || account != m_account)
+            return;
+        found->resting = false;
+        if (!found->busy && (found->unsent || !found->known))
+            push(key);
+    });
+    return true;
 }
 
 void AccountSync::push(const QString& key)
@@ -389,6 +418,7 @@ void AccountSync::push(const QString& key)
         if (reply.ok) {
             now.rev = reply.body.value(QStringLiteral("rev")).toInt();
             now.tries = 0;
+            now.misses = 0;
             // Changed while this was on its way: that is still to go, whatever happens to Portal before it does.
             now.unsent = now.again || m_waiting.contains(key);
             save(now);
@@ -410,6 +440,10 @@ void AccountSync::push(const QString& key)
                 if (account == m_account)
                     push(key);
             });
+            return;
+        } else if (reply.status != 409 && tryAgain(key, reply)) {
+            // What changed meanwhile goes with it.
+            now.again = false;
             return;
         }
         if (now.again) {

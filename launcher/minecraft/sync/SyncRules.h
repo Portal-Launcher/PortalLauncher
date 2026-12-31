@@ -82,4 +82,13 @@ CategoryInfo categoryInfo(Category category);
  */
 bool isLegacyVersion(const QString& minecraftVersion);
 
+/** The clouds were a plain switch before 1.8, which takes the word "fast" for off. False for an unknown version. */
+bool readsFastClouds(const QString& minecraftVersion);
+
+/**
+ * True from 1.19 on: a number in options.txt that the game's own slider does not reach is thrown away when the file
+ * is read, and the default is written in its place. Older versions take it. An unknown version is taken for a new one.
+ */
+bool resetsOutOfRange(const QString& minecraftVersion);
+
 }  // namespace Sync

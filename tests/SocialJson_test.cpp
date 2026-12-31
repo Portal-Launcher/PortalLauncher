@@ -244,6 +244,42 @@ class SocialJsonTest : public QObject {
         QVERIFY(table.apply(R"({ "type": "friend_statuses", "statuses": [ { "user_id": "z", "profile_name": null } ] })"));
         QCOMPARE(table.onlineIds(), (QSet<QString>{ QStringLiteral("z") }));
     }
+
+    // Portal's ids and Modrinth's never match, so an invite's row goes with whoever joins next.
+    void invitesGoWhenFriendsJoin()
+    {
+        const double day = 24.0 * 3600 * 1000;
+        const auto row = [](const char* friendId, const char* name, double sentAt, bool accepted) {
+            return QVariant(QVariantMap{ { QStringLiteral("userId"), QString::fromLatin1(friendId) },
+                                         { QStringLiteral("name"), QString::fromLatin1(name) },
+                                         { QStringLiteral("sentAt"), sentAt },
+                                         { QStringLiteral("inviteId"), QString::fromLatin1(friendId) + QStringLiteral("-invite") },
+                                         { QStringLiteral("accepted"), accepted } });
+        };
+        const auto left = [](const QVariantList& rows) {
+            QStringList out;
+            for (const QVariant& one : rows)
+                out.append(one.toMap().value(QStringLiteral("userId")).toString());
+            return out;
+        };
+        QVariantList waiting{ row("ann", "Ann", 0, false), row("bob", "Bob", day, true), row("cat", "Cat", 2 * day, true) };
+        // An invite on Modrinth has no such row number and is none of this.
+        waiting.append(QVariantMap{ { QStringLiteral("userId"), QStringLiteral("m9") }, { QStringLiteral("name"), QStringLiteral("Ann") }, { QStringLiteral("sentAt"), 0.0 } });
+        const QVariantList all = waiting;
+
+        QVERIFY(settleInvites(waiting, {}, 3 * day).isEmpty());
+        QCOMPARE(waiting, all);
+        // One goes by another name on Modrinth, the other by the same.
+        const QHash<QString, QString> came = settleInvites(waiting, { { QStringLiteral("m1"), QStringLiteral("SomeoneElse") }, { QStringLiteral("m2"), QStringLiteral("cat") } }, 3 * day);
+        QCOMPARE(came, (QHash<QString, QString>{ { QStringLiteral("m1"), QStringLiteral("bob") }, { QStringLiteral("m2"), QStringLiteral("cat") } }));
+        QCOMPARE(left(waiting), (QStringList{ QStringLiteral("ann"), QStringLiteral("m9") }));
+        // Nobody said yes: a stranger with the link takes nobody's place.
+        QVERIFY(settleInvites(waiting, { { QStringLiteral("m3"), QStringLiteral("Zoe") } }, 3 * day).isEmpty());
+        QCOMPARE(left(waiting), (QStringList{ QStringLiteral("ann"), QStringLiteral("m9") }));
+        // The invite's week is over.
+        QVERIFY(settleInvites(waiting, {}, 8 * day).isEmpty());
+        QCOMPARE(left(waiting), QStringList{ QStringLiteral("m9") });
+    }
 };
 
 QTEST_GUILESS_MAIN(SocialJsonTest)

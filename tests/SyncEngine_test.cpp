@@ -531,6 +531,25 @@ class SyncEngineTest : public QObject {
         QCOMPARE(Rig::read(a, kOptions), Testing::fixture(fixtureName));
     }
 
+    void cloudsSetToFastReachTheVersionsThatKnowTheWord()
+    {
+        Harness h;
+        const Participant a = h.inst("a", "1.16.5", "options-1.12.2.txt");
+        const Participant old = h.inst("old", "1.7.10", "options-1.8.9.txt");
+        const QString clouds = QStringLiteral("renderClouds");
+        h.share(kOptions, clouds, "fast", "src", "1.16.5");
+        const Plan plan = h.plan(a);
+        QCOMPARE(keysOf(plan.changes), QStringList{ clouds });
+        QCOMPARE(plan.changes.first().to, QStringLiteral("fast"));
+        // 1.7.10 would take the word for off
+        QVERIFY(h.plan(old).changes.isEmpty());
+        QVERIFY(findSkip(h.plan(old).skipped, clouds, SkipReason::ShapeMismatch));
+        // and the way back
+        QCOMPARE(h.engine->apply(plan).outcome, Outcome::Ok);
+        h.share(kOptions, clouds, "false", "src", "1.16.5");
+        QCOMPARE(keysOf(h.plan(a).changes), QStringList{ clouds });
+    }
+
     void keyModifiersTravelOnlyToLoadersThatReadThem()
     {
         Harness h;
@@ -554,6 +573,49 @@ class SyncEngineTest : public QObject {
         QVERIFY(plain);
         QCOMPARE(plain->from, QStringLiteral("key.keyboard.k:CONTROL"));
         QCOMPARE(plain->to, QStringLiteral("key.keyboard.j"));
+    }
+
+    void aValueTheGameWouldResetIsNeitherCopiedNorTakenBackAsAChoice()
+    {
+        Harness h;
+        const QString gamma = QStringLiteral("gamma");
+        const QString distance = QStringLiteral("renderDistance");
+        const Participant bright = h.inst("bright", "1.18.2", "options-1.12.2.txt");
+        const Participant modern = h.inst("modern", "1.21.1", "options-1.21.1.txt");
+        h.baseline(bright);
+        QVERIFY(Rig::write(bright, kOptions, Testing::setLine(Rig::read(bright, kOptions), "gamma", "10.0")));
+        h.clock.advance(60);
+        QCOMPARE(h.engine->harvest(bright).stored.size(), qsizetype(1));
+        h.share(kOptions, distance, "48");
+
+        const Plan plan = h.plan(modern);
+        QVERIFY(plan.changes.isEmpty());
+        const Skip* skip = findSkip(plan.skipped, gamma, SkipReason::OutOfRange);
+        QVERIFY(skip);
+        QCOMPARE(skip->storeValue, QStringLiteral("10.0"));
+        QVERIFY(findSkip(plan.skipped, distance, SkipReason::OutOfRange));
+
+        // an instance that goes further itself has a mod that lets it
+        const Participant modded = h.inst("modded", "1.21.1", "options-1.21.1.txt");
+        QVERIFY(Rig::write(modded, kOptions, Testing::setLine(Rig::read(modded, kOptions), "renderDistance", "64")));
+        QCOMPARE(keysOf(h.plan(modded).changes), QStringList{ distance });
+
+        // One that was given such a value before, and whose game has put its default there since.
+        const Participant given = h.inst("given", "1.21.1", "options-1.21.1.txt");
+        QVERIFY(Rig::write(given, kOptions, Testing::setLine(Rig::read(given, kOptions), "gamma", "10.0")));
+        QCOMPARE(h.engine->harvest(given).outcome, Outcome::Ok);
+        QVERIFY(Rig::write(given, kOptions, Testing::setLine(Rig::read(given, kOptions), "gamma", "0.5")));
+        h.clock.advance(60);
+        const HarvestResult reset = h.engine->harvest(given);
+        QVERIFY(reset.stored.isEmpty());
+        QVERIFY(findSkip(reset.notStored, gamma, SkipReason::OutOfRange));
+        QCOMPARE(h.store->find(kOptions, gamma)->value, QStringLiteral("10.0"));
+
+        // what the player chooses there afterwards is a choice
+        QVERIFY(Rig::write(given, kOptions, Testing::setLine(Rig::read(given, kOptions), "gamma", "0.75")));
+        h.clock.advance(60);
+        QCOMPARE(h.engine->harvest(given).stored.size(), qsizetype(1));
+        QCOMPARE(h.store->find(kOptions, gamma)->value, QStringLiteral("0.75"));
     }
 
     // ---- resource packs and shader packs -----------------------------------
@@ -1478,6 +1540,46 @@ class SyncEngineTest : public QObject {
         QVERIFY(h.engine->harvest(a).stored.isEmpty());
     }
 
+    void aKindSwitchedOnLaterStartsFromWhatOneInstanceHas()
+    {
+        Harness h;
+        const Participant a = sampleInstance(h, "a");
+        const Participant b = sampleInstance(h, "b");
+        h.config.enabled = Category::Controls;
+        h.baseline(a);
+        h.baseline(b);
+        h.share(kOptions, "fov", "0.9", "old");
+        h.share(kOptions, "key_key.jump", "key.keyboard.x", "old");
+        // what the player changed while the kind was off, and a key bind nobody has collected yet
+        QByteArray played = Testing::setLine(Rig::read(a, kOptions), "fov", "0.25");
+        played = Testing::setLine(played, "key_key.sneak", "key.keyboard.y");
+        QVERIFY(Rig::write(a, kOptions, played));
+        h.clock.advance(60);
+
+        QVERIFY(h.engine->dropShared(Category::Video));
+        QVERIFY(!h.store->find(kOptions, QStringLiteral("fov")));
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("key_key.jump"))->value, QStringLiteral("key.keyboard.x"));
+
+        const HarvestResult given = h.engine->share(a, Category::Video);
+        QCOMPARE(given.outcome, Outcome::Ok);
+        QVERIFY(!given.stored.isEmpty());
+        for (const Change& change : given.stored)
+            QCOMPARE(change.category, Category::Video);
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("0.25"));
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("fov"))->sourceId, QStringLiteral("a"));
+        // what is shared already stays, so asking twice changes nothing
+        QVERIFY(h.engine->share(b, Category::Video).stored.isEmpty());
+
+        h.config.enabled = Category::Controls | Category::Video;
+        const HarvestResult rest = h.engine->harvest(a);
+        QCOMPARE(keysOf(rest.stored), QStringList{ "key_key.sneak" });
+        QCOMPARE(findChange(h.plan(b), QStringLiteral("fov"))->to, QStringLiteral("0.25"));
+        // held back, it is collected and not copied
+        h.config.heldBack = Category::Video;
+        QVERIFY(!findChange(h.plan(b), QStringLiteral("fov")));
+        QVERIFY(findChange(h.plan(b), QStringLiteral("key_key.sneak")));
+    }
+
     void aChangeThatNoLongerDiffersFromTheStoreIsNotStoredAgain()
     {
         Harness h;
@@ -1968,6 +2070,37 @@ class SyncEngineTest : public QObject {
         QCOMPARE(keysOf(h.sync(main).applied), QStringList{ "fov" });
         QCOMPARE(Testing::valueOf(Rig::read(main, kOptions), QStringLiteral("fov")), QStringLiteral("0.5"));
         // once: then it is the one that gives again
+        QCOMPARE(h.plan(main).outcome, Outcome::FixedSourceOnly);
+    }
+
+    // What was held back was not put back, and what the pack wrote must not become the shared value meanwhile.
+    void aKindThatIsHeldBackIsPutBackLaterAfterAnUpdateOfThePack()
+    {
+        Harness h;
+        h.config.policy = ConflictPolicy::FixedSource;
+        h.config.fixedSourceId = QStringLiteral("main");
+        const Participant main = h.inst("main", "1.21.1", "options-1.21.1.txt");
+        QVERIFY(!h.engine->harvest(main).stored.isEmpty());
+        const QString chat = Testing::valueOf(Rig::read(main, kOptions), QStringLiteral("chatOpacity"));
+
+        QByteArray packs = Testing::setLine(Rig::read(main, kOptions), "fov", "0.1");
+        packs = Testing::setLine(packs, "chatOpacity", "0.3");
+        QVERIFY(Rig::write(main, kOptions, packs));
+        QVERIFY(h.engine->filesReplaced(main, false));
+        h.config.heldBack = Category::Video;
+        for (const QStringList& expected : { QStringList{ "chatOpacity" }, QStringList() }) {
+            h.clock.advance(60);
+            QVERIFY(h.engine->harvest(main).stored.isEmpty());
+            QCOMPARE(keysOf(h.sync(main).applied), expected);
+        }
+        QCOMPARE(Testing::valueOf(Rig::read(main, kOptions), QStringLiteral("chatOpacity")), chat);
+
+        h.config.heldBack = Categories();
+        h.clock.advance(60);
+        QVERIFY(h.engine->harvest(main).stored.isEmpty());
+        QCOMPARE(h.store->find(kOptions, QStringLiteral("fov"))->value, QStringLiteral("0.5"));
+        QCOMPARE(keysOf(h.sync(main).applied), QStringList{ "fov" });
+        QCOMPARE(Testing::valueOf(Rig::read(main, kOptions), QStringLiteral("fov")), QStringLiteral("0.5"));
         QCOMPARE(h.plan(main).outcome, Outcome::FixedSourceOnly);
     }
 

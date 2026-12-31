@@ -108,7 +108,7 @@ Item {
             readonly property bool open: index === strip.current
             // What the rest of Discover knows about it, for the place it would go to.
             readonly property string target: hit && hit.type !== "modpack" ? strip.host.contextId : ""
-            readonly property var job: Discover.queue.length > 0 && hit ? Discover.jobFor(hit.id, target) : null
+            readonly property var job: Discover.queue.length > 0 && Discover.revision >= 0 && hit ? Discover.jobFor(hit.id, target) : null
             readonly property string state: {
                 if (job !== null && (job.phase === "queued" || job.phase === "working" || job.phase === "failed"))
                     return job.phase

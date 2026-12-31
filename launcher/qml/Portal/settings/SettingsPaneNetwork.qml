@@ -122,6 +122,7 @@ SettingsSection {
             label: qsTr("Proxy")
             description: pane.more === null ? "" : pane.more.proxyType === "system" ? (Qt.platform.os === "windows" ? qsTr("Portal uses the proxy Windows is set up with, if there is one.") : qsTr("Portal uses the proxy your system is set up with, if there is one."))
                        : pane.more.proxyType === "none" ? (Qt.platform.os === "windows" ? qsTr("Portal connects directly and ignores the proxy settings in Windows.") : qsTr("Portal connects directly and ignores your system's proxy settings."))
+                       : pane.more.proxyType === "socks5" && Qt.platform.os === "windows" ? qsTr("Everything Portal downloads goes through the server below, except Portal's own updates. The game makes its own connections.")
                        : qsTr("Everything Portal downloads goes through the server below. The game makes its own connections.")
             keywords: "proxy socks5 http network vpn connection firewall"
             store: pane.more
@@ -415,17 +416,6 @@ SettingsSection {
             settingKey: "curseforgeKey"
             fieldName: "curseforgeKeyField"
             secret: true
-            mono: true
-            fieldWidth: 290
-            placeholder: qsTr("Portal's own")
-        }
-
-        SettingsTextRow {
-            label: qsTr("Technic client ID")
-            description: qsTr("Sent along when Portal asks the Technic platform for a modpack.")
-            keywords: "technic solder client id api"
-            store: pane.more
-            settingKey: "technicClientId"
             mono: true
             fieldWidth: 290
             placeholder: qsTr("Portal's own")

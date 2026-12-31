@@ -36,6 +36,8 @@
 #include "MSAStep.h"
 
 #include <QAbstractOAuth2>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QOAuthHttpServerReplyHandler>
@@ -70,6 +72,22 @@ bool isSchemeHandlerRegistered()
     return true;
 }
 
+// Logs a token request that failed and gives the one word a server has for refusing it (RFC 6749, section 5.2), or nothing
+// for any other fault. The body is only looked at, because Qt reads it after this.
+static QString refusalIn(QNetworkReply* reply)
+{
+    if (reply->error() == QNetworkReply::NoError) {
+        return {};
+    }
+    const QByteArray body = reply->peek(reply->bytesAvailable());
+    qWarning() << "OAuth2 request failed:" << body;
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status < 400 || status >= 500) {
+        return {};
+    }
+    return QJsonDocument::fromJson(body).object().value(QLatin1String("error")).toString();
+}
+
 class CustomOAuthOobReplyHandler : public QOAuthOobReplyHandler {
     Q_OBJECT
 
@@ -87,9 +105,7 @@ class CustomOAuthOobReplyHandler : public QOAuthOobReplyHandler {
    protected:
     void networkReplyFinished(QNetworkReply* reply) override
     {
-        if (reply->error() != QNetworkReply::NoError) {
-            qWarning() << "OAuth2 request failed:" << reply->readAll();
-        }
+        refusalIn(reply);
 
         QOAuthOobReplyHandler::networkReplyFinished(reply);
     }
@@ -101,11 +117,14 @@ class LoggingOAuthHttpServerReplyHandler final : public QOAuthHttpServerReplyHan
    public:
     explicit LoggingOAuthHttpServerReplyHandler(QObject* parent = nullptr) : QOAuthHttpServerReplyHandler(parent) {}
 
+   signals:
+    void refused(const QString& error);
+
    protected:
     void networkReplyFinished(QNetworkReply* reply) override
     {
-        if (reply->error() != QNetworkReply::NoError) {
-            qWarning() << "OAuth2 request failed:" << reply->readAll();
+        if (const QString error = refusalIn(reply); !error.isEmpty()) {
+            emit refused(error);
         }
 
         QOAuthHttpServerReplyHandler::networkReplyFinished(reply);
@@ -123,6 +142,7 @@ MSAStep::MSAStep(AccountData* data, bool silent) : AuthStep(data), m_silent(sile
     // <binary name>://oauth/microsoft registered as a redirect URI.
     {
         auto replyHandler = new LoggingOAuthHttpServerReplyHandler(this);
+        connect(replyHandler, &LoggingOAuthHttpServerReplyHandler::refused, this, [this](const QString& error) { m_refusal = error; });
         if (BuildConfig.LOGIN_CALLBACK_URL.isEmpty()) {
             replyHandler->setCallbackText(
                 QString(R"XXX(<!DOCTYPE html>
@@ -165,23 +185,27 @@ main{text-align:center}h1{font-size:22px;font-weight:600;margin:0 0 8px}p{margin
     connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::requestFailed, this, [this, silent](const QAbstractOAuth2::Error err) {
         auto state = AccountTaskState::STATE_FAILED_HARD;
         if (m_oauth2.status() == QAbstractOAuth::Status::Granted || silent) {
-            if (err == QAbstractOAuth2::Error::NetworkError) {
+            state = stateOfRefusal(m_refusal);
+            if (state == AccountTaskState::STATE_FAILED_SOFT && err == QAbstractOAuth2::Error::NetworkError) {
                 state = AccountTaskState::STATE_OFFLINE;
-            } else {
-                state = AccountTaskState::STATE_FAILED_SOFT;
             }
         }
         auto message = tr("Microsoft user authentication failed.");
         if (silent) {
             message = tr("Failed to refresh token.");
         }
-        qWarning() << message;
-        emit finished(state, message);
+        qWarning() << message << m_refusal;
+        fail(state, message);
     });
     connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::error, this,
-            [this](const QString& error, const QString& errorDescription, const QUrl& uri) {
+            [this, silent](const QString& error, const QString& errorDescription, const QUrl& uri) {
                 qWarning() << "Failed to login because" << error << errorDescription;
-                emit finished(AccountTaskState::STATE_FAILED_HARD, errorDescription);
+                // Newer versions of Qt come here for a refused token too, before requestFailed.
+                if (silent) {
+                    fail(stateOfRefusal(error), tr("Failed to refresh token."));
+                } else {
+                    fail(AccountTaskState::STATE_FAILED_HARD, errorDescription);
+                }
             });
 
     connect(&m_oauth2, &QOAuth2AuthorizationCodeFlow::extraTokensChanged, this,
@@ -194,6 +218,20 @@ main{text-align:center}h1{font-size:22px;font-weight:600;margin:0 0 8px}p{margin
 QString MSAStep::describe()
 {
     return tr("Logging in with Microsoft account.");
+}
+
+AccountTaskState MSAStep::stateOfRefusal(const QString& error)
+{
+    const bool over =
+        error == QLatin1String("invalid_grant") || error == QLatin1String("interaction_required") || error == QLatin1String("consent_required");
+    return over ? AccountTaskState::STATE_FAILED_HARD : AccountTaskState::STATE_FAILED_SOFT;
+}
+
+void MSAStep::fail(AccountTaskState state, const QString& message)
+{
+    if (!m_answered) {
+        emit finished(state, message);
+    }
 }
 
 void MSAStep::perform()

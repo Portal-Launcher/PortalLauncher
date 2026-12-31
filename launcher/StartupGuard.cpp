@@ -601,6 +601,40 @@ void watch()
     }
 }
 
+// A window of another Portal that its own thread answers for: one of Qt's, the one on the screen first. Never the small
+// one that says Portal is opening, which has a thread of its own and answers for a Portal that hangs.
+HWND windowOf(const std::vector<DWORD>& pids)
+{
+    struct Look {
+        const std::vector<DWORD>& pids;
+        HWND any;
+        HWND shown;
+    } look{ pids, nullptr, nullptr };
+    EnumWindows(
+        [](HWND w, LPARAM data) -> BOOL {
+            auto* l = reinterpret_cast<Look*>(data);
+            DWORD pid = 0;
+            GetWindowThreadProcessId(w, &pid);
+            wchar_t kind[64] = {};
+            if (std::find(l->pids.begin(), l->pids.end(), pid) == l->pids.end() || !GetClassNameW(w, kind, 64) || wcsncmp(kind, L"Qt", 2) != 0)
+                return TRUE;
+            if (!l->any)
+                l->any = w;
+            if (!IsWindowVisible(w))
+                return TRUE;
+            l->shown = w;
+            return FALSE;
+        },
+        reinterpret_cast<LPARAM>(&look));
+    return look.shown ? look.shown : look.any;
+}
+
+bool answers(HWND w)
+{
+    DWORD_PTR ignored = 0;
+    return SendMessageTimeoutW(w, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 500, &ignored) != 0;
+}
+
 bool alive(DWORD pid)
 {
     HANDLE p = OpenProcess(SYNCHRONIZE, FALSE, pid);
@@ -784,10 +818,21 @@ HandOver handOverFailed()
             return HandOver::Quit;
         return endOthers(otherPortals());
     }
-    // The other one may only be slow to answer (busy starting): give it a few more seconds.
-    for (int i = 0; i < 6; i++) {
-        if (otherPortals().empty())
+    // The other one may only be slow to answer (starting, or busy with a big pack): once its window answers, it does what
+    // it was asked to as well, and all there is to do here is to bring it forward.
+    showOpening();
+    for (const ULONGLONG until = GetTickCount64() + 10000; GetTickCount64() < until;) {
+        const std::vector<DWORD> running = otherPortals();
+        if (running.empty())
             return HandOver::StartHere;
+        if (const HWND w = windowOf(running); w && answers(w)) {
+            if (IsWindowVisible(w)) {
+                if (IsIconic(w))
+                    ShowWindowAsync(w, SW_RESTORE);
+                SetForegroundWindow(w);
+            }
+            return HandOver::Quit;
+        }
         Sleep(500);
     }
     const std::vector<DWORD> others = otherPortals();
@@ -802,7 +847,7 @@ HandOver handOverFailed()
 
     if (ask(L"Portal Launcher is already open, but it is not answering.\n\n"
             L"End it and start Portal Launcher again?",
-            MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1) != IDYES)
+            MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
         return HandOver::Quit;
     return endOthers(others);
 }

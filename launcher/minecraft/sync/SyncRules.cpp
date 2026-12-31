@@ -295,7 +295,11 @@ CategoryInfo categoryInfo(Category category)
     return {};
 }
 
-bool isLegacyVersion(const QString& minecraftVersion)
+namespace {
+
+// Whether a version is older than 1.`minorWanted`, whose first weekly snapshot was `yearWanted`w`weekWanted`.
+// False for one nobody can tell.
+bool isBefore(const QString& minecraftVersion, int minorWanted, int yearWanted, int weekWanted)
 {
     const QString version = minecraftVersion.trimmed();
     if (version.isEmpty())
@@ -305,14 +309,14 @@ bool isLegacyVersion(const QString& minecraftVersion)
     if (version.at(0).isLetter())
         return true;
 
-    // weekly snapshots, "17w43a" being the first one on the 1.13 code
+    // weekly snapshots
     if (version.size() >= 6 && version.at(2) == QLatin1Char('w')) {
         bool yearOk = false;
         bool weekOk = false;
         const int year = version.left(2).toInt(&yearOk);
         const int week = version.mid(3, 2).toInt(&weekOk);
         if (yearOk && weekOk)
-            return year < 17 || (year == 17 && week < 43);
+            return year < yearWanted || (year == yearWanted && week < weekWanted);
     }
 
     // releases: "1.12.2", "1.21.11", "26.1", also "1.14.4-pre3"
@@ -329,7 +333,25 @@ bool isLegacyVersion(const QString& minecraftVersion)
         ++digits;
     bool minorOk = false;
     const int minor = minorText.left(digits).toInt(&minorOk);
-    return minorOk && minor < 13;
+    return minorOk && minor < minorWanted;
+}
+
+}  // namespace
+
+bool isLegacyVersion(const QString& minecraftVersion)
+{
+    // "17w43a" was the first one on the 1.13 code
+    return isBefore(minecraftVersion, 13, 17, 43);
+}
+
+bool readsFastClouds(const QString& minecraftVersion)
+{
+    return !minecraftVersion.trimmed().isEmpty() && !isBefore(minecraftVersion, 8, 14, 2);
+}
+
+bool resetsOutOfRange(const QString& minecraftVersion)
+{
+    return !isBefore(minecraftVersion, 19, 22, 12);
 }
 
 }  // namespace Sync

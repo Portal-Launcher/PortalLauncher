@@ -534,8 +534,9 @@ Dialog {
                             visible: dialog.update === null && dialog.instance !== null
                             text: qsTr("Open instance")
                             onClicked: {
+                                const id = dialog.pack.instanceId
                                 dialog.close()
-                                dialog.navigate("instance", { id: dialog.pack.instanceId })
+                                dialog.navigate("instance", { id: id })
                             }
                         }
                         Button {

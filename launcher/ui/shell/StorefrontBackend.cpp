@@ -24,6 +24,7 @@
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "SettingsBackend.h"
 #include "ShellWindow.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverMatch.h"
@@ -32,6 +33,7 @@
 #include "discover/FrontPicks.h"
 #include "net/Online.h"
 #include "portalaccount/Service.h"
+#include "translations/TranslationsModel.h"
 
 namespace Portal {
 
@@ -60,6 +62,13 @@ QString cacheFile(const QString& name)
 QString today()
 {
     return QDate::currentDate().toString(Qt::ISODate);
+}
+
+// Its words are in one language, and its numbers are written the way of another setting.
+QString wordsOf()
+{
+    const TranslationsModel* words = APPLICATION->translations();
+    return (words ? words->selectedLanguage() : QString()) + QLatin1Char('/') + QLocale().name();
 }
 
 QString facets(const QList<QStringList>& all)
@@ -272,6 +281,8 @@ struct StorefrontBackend::Run {
     QVariantMap subject;
     QString own;
     bool kindsAsked = false;
+    // The language it was begun in, as m_wording counts them.
+    int wording = 0;
 };
 
 StorefrontBackend::StorefrontBackend(Library* library, Discover* discover, QObject* parent) : QObject(parent), m_library(library), m_discover(discover)
@@ -312,7 +323,12 @@ StorefrontBackend* StorefrontBackend::of(Window* window)
     if (auto* there = window->findChild<StorefrontBackend*>(QString(), Qt::FindDirectChildrenOnly))
         return there;
     Discover* discover = Discover::ensure(window->library(), window->app(), window);
-    return discover ? new StorefrontBackend(window->library(), discover, window) : nullptr;
+    if (!discover)
+        return nullptr;
+    auto* made = new StorefrontBackend(window->library(), discover, window);
+    if (window->settings())
+        connect(window->settings(), &Settings::retranslated, made, &StorefrontBackend::reword);
+    return made;
 }
 
 QString StorefrontBackend::state() const
@@ -370,7 +386,7 @@ bool StorefrontBackend::read(const QString& type, Page* out) const
     const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
     // Its words are in the language it was made in.
     const int format = root.value(QStringLiteral("format")).toInt();
-    if ((format != 1 && format != 2) || root.value(QStringLiteral("language")).toString() != QLocale().name())
+    if ((format != 1 && format != 2) || root.value(QStringLiteral("language")).toString() != wordsOf())
         return false;
     out->made = static_cast<qint64>(root.value(QStringLiteral("made")).toDouble());
     // One made before the sections had another order is still worth showing, while today's is made.
@@ -387,7 +403,7 @@ void StorefrontBackend::write(const QString& type, const Page& page) const
     QSaveFile file(fileFor(type));
     if (!file.open(QIODevice::WriteOnly))
         return;
-    const QJsonObject root{ { "format", 2 }, { "language", QLocale().name() }, { "made", static_cast<double>(page.made) }, { "day", page.day }, { "about", page.about },
+    const QJsonObject root{ { "format", 2 }, { "language", wordsOf() }, { "made", static_cast<double>(page.made) }, { "day", page.day }, { "about", page.about },
                             { "sections", QJsonArray::fromVariantList(page.sections) }, { "wholes", QJsonObject::fromVariantMap(page.wholes) } };
     file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
     file.commit();
@@ -509,6 +525,23 @@ void StorefrontBackend::load(const QString& type)
     emit changed();
 }
 
+void StorefrontBackend::reword()
+{
+    m_wording++;
+    m_runs.clear();
+    m_pages.clear();
+    m_next.clear();
+    m_shown.clear();
+    m_problem.clear();
+    const QStringList beside = std::exchange(m_relatedOrder, {});
+    m_related.clear();
+    m_relatedMissed.clear();
+    for (const QString& id : beside)
+        emit relatedChanged(id);
+    if (!m_type.isEmpty())
+        load(m_type);
+}
+
 // Another day, other picks, or a page that something was missing from a while ago.
 bool StorefrontBackend::due(const QString& type) const
 {
@@ -543,6 +576,7 @@ void StorefrontBackend::build(const QString& type)
         return;
     auto run = std::make_shared<Run>();
     run->type = type;
+    run->wording = m_wording;
     m_runs.insert(type, run);
 
     const QString kind = QStringLiteral("project_type:") + type;
@@ -574,7 +608,7 @@ void StorefrontBackend::build(const QString& type)
 
 void StorefrontBackend::step(const RunPtr& run)
 {
-    if (--run->waiting > 0)
+    if (--run->waiting > 0 || run->wording != m_wording)
         return;
     if (run->subject.isEmpty())
         finish(run);
@@ -940,6 +974,7 @@ QVariantMap StorefrontBackend::related(const QVariantMap& hit)
         m_related.remove(m_relatedOrder.takeFirst());
 
     auto run = std::make_shared<Run>();
+    run->wording = m_wording;
     run->type = hit.value(QStringLiteral("type")).toString();
     run->subject = hit;
     const QString other = hit.value(QStringLiteral("alsoId")).toString();
@@ -1555,6 +1590,8 @@ void StorefrontBackend::tryLarge(const RunPtr& run, const QVariantList& good, co
 
 void StorefrontBackend::publish(const RunPtr& run, const Page& settled)
 {
+    if (run->wording != m_wording)
+        return;
     Page page = settled;
     page.day = run->missed.isEmpty() ? today() : QString();
     m_runs.remove(run->type);

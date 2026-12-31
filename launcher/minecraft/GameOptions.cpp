@@ -369,6 +369,19 @@ QString groupTitle(const QString& group)
     return words(QT_TRANSLATE_NOOP("GameOptions", "Everything else"));
 }
 
+bool withinReach(const QString& key, const QString& value)
+{
+    const Scale* scale = key == QLatin1String("guiScale") ? nullptr : scaleOf(key);
+    bool isNumber = false;
+    const double number = value.toDouble(&isNumber);
+    if (!scale || !isNumber || !std::isfinite(number))
+        return true;
+    // A little room for what a share of 100 loses on its way through a decimal.
+    constexpr double kRoom = 0.001;
+    const double shown = number * scale->factor;
+    return shown >= scale->from - kRoom && shown <= scale->to + kRoom;
+}
+
 Value valueFor(const Option& option, const QString& input)
 {
     const QString text = input.trimmed();

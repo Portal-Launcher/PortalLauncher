@@ -32,7 +32,7 @@ struct Filters {
     static Filters fromVariant(const QVariantMap& map);
 
     // The game versions and loaders a search should hold results to, with the
-    // instance's needs taken in. Quilt runs Fabric mods too.
+    // instance's needs taken in, and every loader whose mods run there.
     QStringList versionsWanted() const;
     QStringList loadersWanted() const;
     // CurseForge cannot express every filter. When it cannot, it is left out of the

@@ -41,12 +41,14 @@ class FakeGoogle : public QObject {
     };
     std::map<QString, File> files;
     std::map<QString, Session> sessions;
+    std::map<QString, QString> finished;  // which file came of a session; Google goes on saying it
     // What was asked, "PUT /upload", and how much went up.
     QStringList asked;
     qint64 uploaded = 0;
     // ---- what goes wrong
     bool down = false;
     bool noLinks = false;
+    bool linksDown = false;  // for now
     bool revoked = false;
     qint64 room = -1;      // -1: no end
     qint64 now = 0;        // the time at Google, in ms. 0: the real one
@@ -216,6 +218,8 @@ class FakeGoogle : public QObject {
         }
         if (in.method == "POST" && path.endsWith("/permissions")) {
             // What an account of a school says.
+            if (linksDown)
+                return say(to, 503, QJsonObject());
             if (noLinks)
                 return say(to, 403, error("publishOutNotPermitted"));
             file->second.shared = true;
@@ -243,6 +247,8 @@ class FakeGoogle : public QObject {
     void part(QTcpSocket* to, const Asked& in, const QString& name)
     {
         const auto at = sessions.find(name);
+        if (const auto done = finished.find(name); done != finished.end() && files.contains(done->second))
+            return say(to, 200, shown(files[done->second]));
         if (at == sessions.end())
             return say(to, 404, QJsonObject());
         Session& session = at->second;
@@ -262,6 +268,7 @@ class FakeGoogle : public QObject {
             return say(to, 308, QByteArray(), session.bytes.isEmpty() ? QByteArray() : "Range: bytes=0-" + QByteArray::number(session.bytes.size() - 1) + "\r\n");
         File made{ nextId(), session.owner, session.name, session.properties, session.bytes, false, false, m_count, now };
         files[made.id] = made;
+        finished[name] = made.id;
         sessions.erase(at);
         say(to, 200, shown(made));
     }

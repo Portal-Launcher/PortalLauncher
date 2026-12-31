@@ -210,7 +210,8 @@ bool plainNumber(const QString& version)
     return shape.match(version).hasMatch();
 }
 
-/** False only when the version is clearly outside of all the ranges. */
+}  // namespace
+
 bool allows(bool maven, const QStringList& ranges, const QString& version)
 {
     // Everything from the '+' on is only a label. Anything else that is not a number is read by each loader in its own way.
@@ -223,8 +224,6 @@ bool allows(bool maven, const QStringList& ranges, const QString& version)
         return fabricRangeAllows(range, plain);
     });
 }
-
-}  // namespace
 
 JarSays readJar(const RangeReader& read, qint64 size)
 {

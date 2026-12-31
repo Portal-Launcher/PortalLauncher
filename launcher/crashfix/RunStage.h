@@ -19,6 +19,10 @@ enum Stage {
 // exactly when the boost is on; without them the game's plain lines are read.
 int reached(const QString& logText);
 
+// The end of the log at `path`, at most `bytes` of it, when something was written to it at `since` (milliseconds since
+// 1970) or later. Else nothing: until a game opens its log, the file there is the one of the run before.
+QString logSince(const QString& path, double since, qint64 bytes);
+
 // A test that got to `test` shows it got past a crash that happened at `crash`: it went further, and
 // at least to the first frames (a start that dies before its window tells nothing yet).
 bool past(int crash, int test);

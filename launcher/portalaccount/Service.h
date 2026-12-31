@@ -107,7 +107,8 @@ class Service : public Account {
     const People& people() const { return m_people; }
     // Asks for the whole list again. The line keeps it current; this is for after a change made here.
     void refreshPeople();
-    void inviteAnswered(const QString& inviteId);
+    // `reply`: what the service said to the answer. An invite it did not get to stays.
+    void inviteAnswered(const QString& inviteId, const Reply& reply);
 
     // A call to the service. `path` starts with a slash. The answer never comes once `ctx` is gone.
     void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override;
@@ -140,8 +141,8 @@ class Service : public Account {
     // The "show friends what I play" switch moved.
     void sharingChanged()
     {
+        m_sharingMoved = true;
         sayState();
-        emit sharingSaid();
     }
 
     AccountStore& box() override { return m_box; }
@@ -258,6 +259,8 @@ class Service : public Account {
     qint64 m_notBefore = 0;
     QTimer m_again;
     QTimer m_sayLater;
+    // The switch moved, and what it says now was not told to the service yet.
+    bool m_sharingMoved = false;
 
     QWebSocket* m_line = nullptr;
     bool m_lineReady = false;
@@ -269,6 +272,10 @@ class Service : public Account {
     int m_pushedOut = 0;
     QElapsedTimer m_lineSince;
     QElapsedTimer m_lineHeard;
+    // This PC's clock when it was last compared with the service's, and the time since; 0 when the service did not say.
+    void compareClocks(const QJsonObject& said);
+    qint64 m_clockThen = 0;
+    QElapsedTimer m_clockSince;
     QTimer m_lineAgain;
     QTimer m_beat;
     // Ends the wait for answers on the line that never came.

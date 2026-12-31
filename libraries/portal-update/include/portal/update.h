@@ -186,6 +186,10 @@ struct Options {
     std::string by = "installer";                                       ///< written to portal-install.json: "installer" or "launcher"
     std::string channel = "stable";
 
+    /// An HTTP proxy to go through, "host:port", and the name and password for it if it asks. Empty: the one Windows is
+    /// set up with, if there is one.
+    std::string proxy, proxyUser, proxyPassword;
+
     /// Plain http to 127.0.0.1 and nothing else. For the tests and benchmarks; never set it in a program.
     bool allowLoopbackHttp = false;
 };

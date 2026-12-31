@@ -2,6 +2,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
@@ -280,6 +281,53 @@ class OnboardingTest : public QObject {
         const auto kept = withoutInside(list, { own });
         QCOMPARE(kept.size(), 1);
         QCOMPARE(kept[0].name, QString("x"));
+    }
+
+    // Looking in one more folder finds everything again: the ticks and what came in already stay.
+    void anotherLookKeepsWhatWasChosen()
+    {
+        QTemporaryDir dir;
+        const QString kept = dir.filePath("p/instances/Kept");
+        const QString unticked = dir.filePath("p/instances/Unticked");
+        const QString finished = dir.filePath("p/instances/Finished");
+        const QString game = dir.filePath("minecraft");
+        const auto prism = LauncherImport::Source::Prism;
+        const auto vanilla = LauncherImport::Source::Vanilla;
+        QList<LauncherImport::FoundInstance> list{ found(prism, "Kept", kept), found(prism, "Unticked", unticked), found(prism, "Finished", finished),
+                                                   found(vanilla, "Latest", game) };
+        QList<ImportCandidate> before;
+        for (const ImportGroup& group : groupFound(list))
+            before += group.instances;
+        for (ImportCandidate& candidate : before) {
+            QVERIFY(candidate.selected && !candidate.done);
+            if (candidate.found.name == "Unticked" || candidate.found.name == "Latest")
+                candidate.selected = false;
+            if (candidate.found.name == "Finished") {
+                candidate.selected = false;
+                candidate.done = true;
+                candidate.madeId = "Finished-1";
+            }
+        }
+
+        // The second time one folder is spelled another way, and there are two that are new: one
+        // of them a profile in a game folder that was there before.
+        list[2].gameDir = dir.filePath("p/instances/../instances/Finished/");
+        list << found(LauncherImport::Source::CurseForge, "New", dir.filePath("cf/New")) << found(vanilla, "Snapshot", game);
+        QList<ImportGroup> groups = groupFound(list);
+        keepChoices(groups, before);
+        QHash<QString, ImportCandidate> now;
+        for (const ImportGroup& group : std::as_const(groups)) {
+            for (const ImportCandidate& candidate : group.instances)
+                now.insert(candidate.found.name, candidate);
+        }
+        QCOMPARE(now.size(), 6);
+        QVERIFY(now.value("Kept").selected && !now.value("Kept").done);
+        QVERIFY(!now.value("Unticked").selected && !now.value("Unticked").done);
+        QVERIFY(!now.value("Finished").selected && now.value("Finished").done);
+        QCOMPARE(now.value("Finished").madeId, QString("Finished-1"));
+        QVERIFY(!now.value("Latest").selected);
+        QVERIFY(now.value("New").selected && !now.value("New").done);
+        QVERIFY(now.value("Snapshot").selected);
     }
 
     void loaderNames()

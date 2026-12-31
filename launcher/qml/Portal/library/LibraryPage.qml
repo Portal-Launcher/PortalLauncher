@@ -223,19 +223,40 @@ Item {
         menu.popup(item, x, y)
     }
 
+    // Where the keyboard goes on from once these are gone: the next card after the one it is on, else the one before.
+    function neighbourOf(going) {
+        const at = lib.flatIndexOf(page.selected)
+        if (at < 0)
+            return null
+        for (let i = at + 1; i < lib.matchCount; i++) {
+            if (going.indexOf(lib.flatAt(i)) < 0)
+                return lib.flatAt(i)
+        }
+        for (let i = at - 1; i >= 0; i--) {
+            if (going.indexOf(lib.flatAt(i)) < 0)
+                return lib.flatAt(i)
+        }
+        return null
+    }
+
     // To the recycle bin; the toast that follows can undo it. When the bin will not
     // take it the shell asks before anything is deleted for good.
     function removeInstance(instance) {
         if (!instance)
             return
         if (page.selected === instance && !instance.running && !instance.launching)
-            page.selected = null
+            page.selected = neighbourOf([instance])
         menu.remove(instance)
     }
 
     // Many at once go together: one message, one Undo for all of them.
     function removeMany(instances) {
         const going = instances.filter(i => !i.running && !i.launching)
+        const busy = instances.filter(i => i.running || i.launching)
+        if (busy.length === 1)
+            menu.remove(busy[0])
+        else if (busy.length > 1)
+            App.toast("warning", qsTr("%Ln instances are running", "", busy.length), qsTr("Stop them before deleting them."))
         if (going.length === 0)
             return
         if (going.length === 1) {
@@ -243,7 +264,7 @@ Item {
             return
         }
         if (page.selected !== null && going.indexOf(page.selected) >= 0)
-            page.selected = null
+            page.selected = neighbourOf(going)
         lib.clearSelection()
         Library.removeMany(going)
     }
@@ -673,6 +694,8 @@ Item {
                 Library.setGroupMany(pending, name)
             else if (pending)
                 Library.setGroup(pending, name)
+            else
+                Library.setGroupMany(joining, name)
             pending = null
         }
     }
@@ -816,6 +839,9 @@ Item {
             else
                 page.openInstance(page.target)
         } else if (event.key === Qt.Key_Delete && (page.target || lib.selectedCount > 0)) {
+            // Held down it would take one card after the other.
+            if (event.isAutoRepeat)
+                return
             if (lib.selectedCount > 1)
                 page.removeMany(lib.selectedItems())
             else
@@ -923,13 +949,21 @@ Item {
             width: Math.max(150, Math.min(320, Math.round(page.width * 0.26)))
             placeholderText: qsTr("Filter instances")
             // With nothing to move to the arrow stays here, so Esc still clears the text.
-            Keys.onDownPressed: event => {
-                if (lib.matchCount === 0) {
-                    event.accepted = true
+            function intoList() {
+                if (lib.matchCount === 0)
                     return
-                }
                 list.forceActiveFocus()
                 page.moveSelection(0)
+            }
+            Keys.onDownPressed: intoList()
+            // Taken here: the page would start the card it is on, which need not be the one looked for.
+            Keys.onReturnPressed: event => {
+                if (!event.isAutoRepeat)
+                    intoList()
+            }
+            Keys.onEnterPressed: event => {
+                if (!event.isAutoRepeat)
+                    intoList()
             }
         }
 
@@ -1439,7 +1473,7 @@ Item {
         } else if (kind === "cards" && target !== null) {
             Library.setGroupMany(what, target)
             const group = Library.groups.find(g => g.name === target)
-            App.toast("success", what.length === 1 ? qsTr("%1 moved to %2").arg(what[0].name).arg(group ? group.title : target)
+            App.toast("success", what.length === 1 ? Format.fill(qsTr("%1 moved to %2"), what[0].name, group ? group.title : target)
                                                    : qsTr("%Ln instances moved to %1", "", what.length).arg(group ? group.title : target), "")
         } else if (kind === "group" && target !== null) {
             const names = Library.groups.map(g => g.name).filter(n => n.length > 0 && n !== what)
@@ -1596,7 +1630,7 @@ Item {
     ListView {
         id: list
         objectName: "libraryList"
-        anchors.top: header.bottom
+        anchors.top: awayLine.bottom
         anchors.bottom: parent.bottom
         width: parent.width
         clip: true
@@ -1689,7 +1723,7 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: parent.width
-        visible: page.empty && downloads.count === 0
+        visible: page.empty && downloads.count === 0 && Library.missingFolder.length === 0
         art: true
         title: qsTr("Your library is empty")
         detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")
@@ -1707,10 +1741,56 @@ Item {
         }
     }
 
+    InstancesAway {
+        anchors.top: header.bottom
+        anchors.bottom: parent.bottom
+        width: parent.width
+        visible: page.empty && Library.missingFolder.length > 0
+    }
+
+    // The same in one line, while the instances of another folder are here.
+    Item {
+        id: awayLine
+        objectName: "libraryAway"
+        anchors.top: header.bottom
+        width: parent.width
+        height: visible ? 44 : 0
+        visible: !page.empty && Library.missingFolder.length > 0
+
+        Icon {
+            id: awayMark
+            x: page.gutter
+            anchors.verticalCenter: parent.verticalCenter
+            name: "triangle-alert"
+            size: 16
+            color: Theme.warning
+        }
+        Label {
+            anchors.left: awayMark.right
+            anchors.leftMargin: 10
+            anchors.right: awayLook.left
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("The instance folder %1 is not there. Is its drive connected?").arg(Library.missingFolder)
+            color: Theme.textMuted
+        }
+        Button {
+            id: awayLook
+            anchors.right: parent.right
+            anchors.rightMargin: page.gutter
+            anchors.verticalCenter: parent.verticalCenter
+            size: "sm"
+            iconName: "refresh-cw"
+            text: qsTr("Look again")
+            busy: Library.lookingForFolder
+            onClicked: Library.lookForFolder()
+        }
+    }
+
     // A search or a filter that found nothing: words only, nothing is wrong.
     EmptyState {
         objectName: "libraryNoMatch"
-        anchors.top: header.bottom
+        anchors.top: awayLine.bottom
         anchors.bottom: parent.bottom
         width: parent.width
         visible: Library.count > 0 && lib.matchCount === 0 && lib.rowTotal === 0

@@ -5,6 +5,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 #include <expected>
 #include <optional>
@@ -52,10 +53,14 @@ class KeptWorld {
     // The folder the game plays in, when it is with the game.
     QString playing() const { return m_folder.isEmpty() ? QString() : m_worlds + QLatin1Char('/') + m_folder; }
     QString worlds() const { return m_worlds; }
+    // Every name its folder had among Minecraft's worlds, for as long as it is kept: backups from before lie under them.
+    const QStringList& folders() const { return m_folders; }
     QString saves() const { return m_home + QStringLiteral("/saves"); }
     QString incoming() const { return m_home + QStringLiteral("/incoming"); }
     QList<Kept> all(QList<int>* closed = nullptr) const { return savesIn(saves(), closed); }
     std::optional<Kept> save(const QByteArray& mark) const;
+    // Something lies among the saves, and not one of them can be read. That is no reason to remove it.
+    bool unread() const;
     // Made during this taking and not in the line yet, the last one last.
     const QList<QByteArray>& waiting() const { return m_waiting; }
 
@@ -69,9 +74,25 @@ class KeptWorld {
 
     // The first save of a world of the player's own. It stays where it is and theirs until begin() is through.
     std::expected<Made, QString> first(const QString& world, SaveList about, const Watch& watch = {});
+    // What the folder the first save was made from is by now. Another world can have its name.
+    enum class Source {
+        There,
+        Begun,    // begin() was through with it, or had it moved already
+        Gone,     // no folder of that name
+        Other,    // there is one, and it is not that world
+        Unclear,  // that can't be told right now
+    };
+    Source source(const QString& folder) const;
     // The service has it: from now on the world lives beside its saves. `world` is the folder it was made from, which goes
     // there as it is.
     PutAway begin(const QString& world, const QByteArray& mark);
+    // It isn't shared after all, and what is here of it may go. When the folder isn't that world any more, the copy is
+    // all there is of it: then it becomes a world of the player's own first, and `kept` is set.
+    struct CalledOff {
+        QString problem;  // empty when it worked; else it is asked again
+        bool kept = false;
+    };
+    CalledOff callOff(const QString& folder, const QString& name, const Watch& watch = {});
 
     // The world is out to this PC. Brings the played folder to that save, makes `uuid` its host and gives it to the game.
     // Can be asked again after it was interrupted.
@@ -127,6 +148,7 @@ class KeptWorld {
    private:
     bool write();
     void read();
+    void called(const QString& folder);
     QString home(const QString& folder) const;
     QString freeName(const QString& wanted) const;
     QString letOut(const QString& folder, const QString& name);
@@ -138,6 +160,7 @@ class KeptWorld {
     std::optional<Taken> m_taken;
     // Its folder among Minecraft's worlds, from before it is moved there until after it is moved back.
     QString m_folder;
+    QStringList m_folders;
     // The save the folder at home is, when nothing has been in it since.
     QByteArray m_same;
     // What the folder was like when it was given to the game.

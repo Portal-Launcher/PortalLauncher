@@ -43,6 +43,21 @@ QString commonFolder(const QStringList& paths)
     return QDir::toNativeSeparators(common.join('/'));
 }
 
+// The same instance in two looks, told apart as LauncherImport::addUnique does it: by folder and
+// name, since several vanilla profiles share one game folder.
+bool sameInstance(const LauncherImport::FoundInstance& a, const LauncherImport::FoundInstance& b)
+{
+    if (a.name != b.name)
+        return false;
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    const Qt::CaseSensitivity spelling = Qt::CaseInsensitive;
+#else
+    const Qt::CaseSensitivity spelling = Qt::CaseSensitive;
+#endif
+    return QDir::cleanPath(QFileInfo(a.location()).absoluteFilePath())
+               .compare(QDir::cleanPath(QFileInfo(b.location()).absoluteFilePath()), spelling) == 0;
+}
+
 }  // namespace
 
 QString groupIdFor(Source source)
@@ -137,6 +152,21 @@ QList<LauncherImport::FoundInstance> withoutInside(const QList<LauncherImport::F
             out.append(inst);
     }
     return out;
+}
+
+void keepChoices(QList<ImportGroup>& groups, const QList<ImportCandidate>& before)
+{
+    for (ImportGroup& group : groups) {
+        for (ImportCandidate& candidate : group.instances) {
+            const auto known = std::find_if(before.begin(), before.end(),
+                                            [&candidate](const ImportCandidate& old) { return sameInstance(old.found, candidate.found); });
+            if (known == before.end())
+                continue;
+            candidate.selected = known->selected;
+            candidate.done = known->done;
+            candidate.madeId = known->madeId;
+        }
+    }
 }
 
 QString iconKeyFor(const LauncherImport::FoundInstance& inst)

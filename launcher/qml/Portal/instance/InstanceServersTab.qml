@@ -97,6 +97,8 @@ FocusScope {
         function onAllChanged() {
             tab.carriedId = ""
             tab.gap = -1
+            // After the last row is gone, the one above it is the last.
+            tab.cursor = Math.min(tab.cursor, tab.servers.all.length - 1)
         }
     }
     property real carryY: 0
@@ -134,6 +136,7 @@ FocusScope {
         servers.move(servers.all[from], to)
         if (cursor === from)
             cursor = to
+        bringInSight(to)
     }
 
     Connections {
@@ -147,6 +150,9 @@ FocusScope {
     // Moves the keyboard to another row and keeps that row in sight below the bar.
     function moveTo(index) {
         cursor = index
+        bringInSight(index)
+    }
+    function bringInSight(index) {
         list.positionViewAtIndex(index, ListView.Contain)
         const at = list.itemAtIndex(index)
         if (at && at.y < list.contentY + host.inset + barHeight)
@@ -188,7 +194,15 @@ FocusScope {
         anchors.fill: parent
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
-        model: tab.built ? tab.servers.all : null
+        // A list with other rows is a new model, which would put the view back at its top.
+        readonly property var wanted: tab.built ? tab.servers.all : null
+        onWantedChanged: {
+            const y = contentY
+            const kept = count > 0 && wanted !== null
+            model = wanted
+            if (kept)
+                contentY = Math.max(originY - topMargin, Math.min(y, originY + contentHeight - height + bottomMargin))
+        }
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         keyNavigationEnabled: false
@@ -544,6 +558,8 @@ FocusScope {
         id: editor
 
         property var server: null
+        // The player moved the switch. Until then it says what is so for the address, and nothing is taken back.
+        property bool privacyChosen: false
         readonly property bool valid: addressField.text.trim().length > 0 && addressField.text.trim().indexOf(" ") < 0
 
         objectName: "serverDialog"
@@ -552,8 +568,16 @@ FocusScope {
         onOpened: {
             nameField.text = server ? server.name : ""
             addressField.text = server ? server.address : ""
-            privateSwitch.checked = server ? server.keptPrivate : false
+            privacyChosen = false
+            followPrivacy()
             addressField.forceActiveFocus()
+        }
+
+        // The list of private servers is one for all instances, so the address may be on it already. One that gets another
+        // address stays private.
+        function followPrivacy() {
+            if (!privacyChosen)
+                privateSwitch.checked = (!!server && server.keptPrivate) || tab.servers.isKeptPrivate(addressField.text.trim())
         }
 
         function commit() {
@@ -561,15 +585,13 @@ FocusScope {
                 return
             const address = addressField.text.trim()
             // First, so nothing else gets to read the list with an address in it that is to stay here.
-            if (privateSwitch.checked !== tab.servers.isKeptPrivate(address) && !tab.servers.keepPrivate(address, privateSwitch.checked)) {
+            if ((privateSwitch.checked || privacyChosen) && privateSwitch.checked !== tab.servers.isKeptPrivate(address) && !tab.servers.keepPrivate(address, privateSwitch.checked)) {
                 privateSwitch.checked = tab.servers.isKeptPrivate(address)
                 return
             }
-            if (server)
-                tab.servers.edit(server, nameField.text.trim(), addressField.text.trim())
-            else
-                tab.servers.add(nameField.text.trim(), addressField.text.trim())
-            close()
+            // What was typed stays when it could not be saved.
+            if (server ? tab.servers.edit(server, nameField.text.trim(), address) : tab.servers.add(nameField.text.trim(), address))
+                close()
         }
 
         Column {
@@ -588,6 +610,7 @@ FocusScope {
                 iconName: "link"
                 placeholderText: qsTr("play.example.net or 192.168.1.20:25565")
                 invalid: text.length > 0 && !editor.valid
+                onTextChanged: editor.followPrivacy()
                 onAccepted: editor.commit()
             }
         }
@@ -637,6 +660,7 @@ FocusScope {
                 objectName: "serverPrivateSwitch"
                 anchors.right: parent.right
                 quiet: true
+                onToggled: editor.privacyChosen = true
                 Accessible.name: qsTr("Keep private")
                 Accessible.description: privateDetail.text
             }

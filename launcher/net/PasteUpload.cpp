@@ -44,7 +44,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkRequest>
-#include <QUrlQuery>
+#include <QUrl>
 #include "Json.h"
 #include "net/RPCSink.h"
 #include "net/RawHeaderProxy.h"
@@ -73,6 +73,13 @@ QString Type::defaultBase() const
 QString Type::endpointPath() const
 {
     return g_PasteTypes.at(static_cast<std::size_t>(toInt())).endpointPath;
+}
+
+QByteArray formBody(const QString& log)
+{
+    // Not with QUrlQuery: it leaves every plus sign as it is, which a form reads as a space, and takes "%41" in the log for
+    // something already encoded.
+    return QByteArrayLiteral("content=") + QUrl::toPercentEncoding(log);
 }
 
 std::pair<Net::Request::Ptr, QString*> Type::make(QString log, QString baseUrl) const
@@ -109,9 +116,7 @@ std::pair<Net::Request::Ptr, QString*> Type::make(QString log, QString baseUrl) 
             break;
         }
         case PasteUpload::Type::Mclogs: {
-            QUrlQuery postDataQuery;
-            postDataQuery.addQueryItem("content", log);
-            postData = postDataQuery.toString().toUtf8();
+            postData = formBody(log);
             break;
         }
         case PasteUpload::Type::PasteGG: {

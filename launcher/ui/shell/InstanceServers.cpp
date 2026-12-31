@@ -282,27 +282,37 @@ QObject* InstanceServers::add(const QString& name, const QString& address)
     s.address = address.trimmed();
     s.name = name.trimmed().isEmpty() ? s.address : name.trimmed();
     entry->setStored(s);
+    const QVariantList before = m_all;
     m_all.append(QVariant::fromValue(entry));
-    save();
+    if (!save()) {
+        m_all = before;
+        entry->deleteLater();
+        return nullptr;
+    }
     emit allChanged();
     ping(entry);
     return entry;
 }
 
-void InstanceServers::edit(QObject* object, const QString& name, const QString& address)
+bool InstanceServers::edit(QObject* object, const QString& name, const QString& address)
 {
     auto* entry = qobject_cast<ServerEntry*>(object);
     if (!entry || address.trimmed().isEmpty())
-        return;
-    ServerEntry::Stored s = entry->stored();
+        return false;
+    const ServerEntry::Stored before = entry->stored();
+    ServerEntry::Stored s = before;
     const bool moved = s.address != address.trimmed();
     s.address = address.trimmed();
     s.name = name.trimmed().isEmpty() ? s.address : name.trimmed();
     entry->setStored(s);
-    save();
+    if (!save()) {
+        entry->setStored(before);
+        return false;
+    }
     emit namesChanged();
     if (moved)
         ping(entry, true);
+    return true;
 }
 
 int InstanceServers::remove(QObject* object)

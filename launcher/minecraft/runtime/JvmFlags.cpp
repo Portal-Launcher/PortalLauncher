@@ -168,6 +168,34 @@ qint64 heapLimitMiB(const QStringList& args)
     return limit;
 }
 
+QStringList heapFor32Bit(const QStringList& args)
+{
+#ifdef Q_OS_WIN
+    // A program has 2 GB there, cut in pieces by the libraries in it.
+    constexpr qint64 LargestMiB = 1536;
+    constexpr qint64 RoomForMiB = 1024;
+#else
+    constexpr qint64 LargestMiB = 3072;
+    constexpr qint64 RoomForMiB = 2048;
+#endif
+    if (heapLimitMiB(args) <= LargestMiB)
+        return args;
+    QStringList out;
+    for (const QString& text : args) {
+        const JvmArg arg = parseJvmArg(text);
+        const bool shortForm = arg.key == QLatin1String("Xmx") || arg.key == QLatin1String("Xms");
+        const bool longForm = arg.key == QLatin1String("MaxHeapSize") || arg.key == QLatin1String("InitialHeapSize");
+        const auto mib = shortForm || longForm ? parseMemoryMiB(arg.value) : std::nullopt;
+        if (!mib || *mib <= RoomForMiB)
+            out.append(text);
+        else if (shortForm)
+            out.append(QStringLiteral("-%1%2m").arg(arg.key).arg(RoomForMiB));
+        else
+            out.append(QStringLiteral("-XX:%1=%2m").arg(arg.key).arg(RoomForMiB));
+    }
+    return out;
+}
+
 bool selectsGarbageCollector(const QString& arg)
 {
     // the launcher's own test is "-XX:\+Use\w*GC" on the joined string; a minus counts too, since

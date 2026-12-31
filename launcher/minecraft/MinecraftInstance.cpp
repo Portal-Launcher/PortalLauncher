@@ -53,6 +53,7 @@
 #include "JavaCommon.h"
 #include "MMCTime.h"
 #include "Version.h"
+#include "java/JavaCare.h"
 #include "java/JavaVersion.h"
 
 #include "launch/LaunchTask.h"
@@ -81,6 +82,7 @@
 #include "minecraft/sync/SyncLaunchStep.h"
 
 #include "minecraft/RuntimeLaunch.h"
+#include "minecraft/runtime/JvmFlags.h"
 #include "minecraft/update/AssetUpdateTask.h"
 #include "minecraft/update/FoldersTask.h"
 #include "minecraft/update/LegacyFMLLibrariesTask.h"
@@ -652,7 +654,39 @@ QStringList MinecraftInstance::extraArguments()
     return list;
 }
 
-QStringList MinecraftInstance::javaArguments()
+MinecraftInstance::StartJava MinecraftInstance::startJava()
+{
+    SettingsObject* own = settings();
+    SettingsObject* launcher = globalSettings();
+    const QString path = own->get("JavaPath").toString();
+    if (!launcher)
+        return { path, false };
+    const QString picked = launcher->get("JavaPath").toString();
+    // On for a Java and for the Java check alike; without a Java of its own it reads the launcher's.
+    const bool held = own->get("OverrideJavaLocation").toBool();
+    const bool byPortal = own->get("AutomaticJava").toBool();
+    if (launcher->get("AutomaticJavaSwitch").toBool()) {
+        const bool given = held && !(byPortal && path == picked);
+        return { given && QFileInfo::exists(path) ? path : QString(), false };
+    }
+    if (!held || !byPortal || path == picked)
+        return { path, false };
+    // The Java picked in the settings is for every instance nobody gave one. While none is there, the one Portal chose goes
+    // on doing its work.
+    const QString program = FS::ResolveExecutable(picked);
+    if (program.isEmpty())
+        return { path, false };
+    // Neither is a Java that works given up for one the game would refuse. Before the metadata is loaded the profile may not
+    // say which those are; the start asks again after it.
+    if (!own->get("IgnoreJavaCompatibility").toBool() && !FS::ResolveExecutable(path).isEmpty()) {
+        const auto profile = getPackProfile()->getProfile();
+        if (profile && JavaCare::isWrongFor(program, profile->getCompatibleJavaMajors()))
+            return { path, false };
+    }
+    return { picked, true };
+}
+
+QStringList MinecraftInstance::javaArguments(bool* heapLowered)
 {
     QStringList args;
 
@@ -731,6 +765,14 @@ QStringList MinecraftInstance::javaArguments()
     // Portal Runtime: its memory and collector flags, the agent and the loader hook for managed mods
     if (m_runtimeLaunch)
         args = m_runtimeLaunch->adjustJavaArguments(args);
+
+    // Last, so that it holds for the setting, the player's own arguments and Portal's plan alike.
+    if (settings()->get("JavaArchitecture").toString() == QLatin1String("32")) {
+        const qint64 wanted = Runtime::heapLimitMiB(args);
+        args = Runtime::heapFor32Bit(args);
+        if (heapLowered)
+            *heapLowered = Runtime::heapLimitMiB(args) < wanted;
+    }
 
     return args;
 }
@@ -944,7 +986,8 @@ QString MinecraftInstance::createLaunchScript(AuthSessionPtr session, MinecraftT
                 // small hack to get the widow decorations
                 for (auto w : QApplication::topLevelWidgets()) {
                     auto mainWindow = qobject_cast<QMainWindow*>(w);
-                    if (mainWindow) {
+                    // One that was never shown has no frame to measure.
+                    if (mainWindow && mainWindow->windowHandle()) {
                         auto m = mainWindow->windowHandle()->frameMargins();
                         screenGeometry = screenGeometry.shrunkBy(m);
                         break;

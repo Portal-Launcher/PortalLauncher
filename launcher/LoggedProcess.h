@@ -58,7 +58,6 @@ class LoggedProcess : public QProcess {
     void setDetachable(bool detachable);
 
     /// Before the start: kill() then also ends what this program started itself (a wrapper script's game).
-    /// Does nothing on Windows.
     void setKillsChildren();
 
    signals:
@@ -83,6 +82,10 @@ class LoggedProcess : public QProcess {
 
     QStringList reprocess(const QByteArray& data, QStringDecoder& decoder);
 
+#ifdef Q_OS_WIN
+    void letRunInJob();
+#endif
+
    private:
     QStringDecoder m_err_decoder;
     QStringDecoder m_out_decoder;
@@ -92,4 +95,8 @@ class LoggedProcess : public QProcess {
     bool m_is_aborting = false;
     bool m_is_detachable = false;
     bool m_kills_children = false;
+#ifdef Q_OS_WIN
+    // The job (a HANDLE) this program and everything it starts belong to, when kill() ends them all.
+    void* m_job = nullptr;
+#endif
 };

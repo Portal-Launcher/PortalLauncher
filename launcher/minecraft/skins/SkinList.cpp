@@ -530,7 +530,15 @@ void SkinList::save()
     if (!m_adopted)
         return;
     m_dirty = true;
-    writeIndex();
+    if (!m_held)
+        writeIndex();
+}
+
+void SkinList::holdIndex(bool on)
+{
+    m_held = on;
+    if (!on && m_dirty)
+        writeIndex();
 }
 
 // What an index that could not be read before says about the skins, for those nobody has changed meanwhile.

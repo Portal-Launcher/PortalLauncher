@@ -763,7 +763,8 @@ std::expected<void, up::Error> applyStaged(const fs::path& dir, const fs::path& 
         return a;
     forgetStaged(engine, dir);
     clearStaleLocks();
-    registerInstall(Registration{ dir, installedVersion(dir), hasStartMenuShortcut(), hasDesktopShortcut(), installedBytes(engine) });
+    registerInstall(
+        Registration{ dir, installedVersion(dir), hasStartMenuShortcut(), hasDesktopShortcut(), installedBytes(engine), true });
     return {};
 }
 

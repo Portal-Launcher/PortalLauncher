@@ -213,6 +213,8 @@ set(LAUNCH_SOURCES
     launch/LogModel.h
     launch/TaskStepWrapper.cpp
     launch/TaskStepWrapper.h
+    logs/GameLogText.cpp
+    logs/GameLogText.h
     logs/LogParser.cpp
     logs/LogParser.h
     logs/CrashAnalyzer.cpp
@@ -1729,6 +1731,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/SettingsStorage.cpp
     ui/shell/SettingsStorage.h
     # Discover: the queries, parsing and installs under the page, then its backend
+    discover/DiscoverByHand.cpp
+    discover/DiscoverByHand.h
     discover/DiscoverContent.cpp
     discover/DiscoverContent.h
     discover/DiscoverFetch.cpp

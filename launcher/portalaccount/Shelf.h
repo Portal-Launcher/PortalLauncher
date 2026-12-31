@@ -273,6 +273,8 @@ class Shelf : public QObject {
             return nullptr;
         }
         bool bare() const { return packs.isEmpty() && covers.isEmpty() && keyFile.isEmpty(); }
+        // Something here still needs that file.
+        bool uses(const QString& id) const;
         bool empty() const { return packs.isEmpty() && going.isEmpty() && covers.isEmpty() && trash.isEmpty() && keyFile.isEmpty(); }
     };
     struct World {

@@ -22,6 +22,7 @@ struct Wanted {
     QImage skin;
     bool slim = false;
     QString capeId;
+    bool capeOwned = true;  // a cape the account does not have cannot be put on: the one on now stays
 };
 
 struct WearPlan {

@@ -380,8 +380,9 @@ void SyncedFolders::copied(const FolderMove::Outcome& outcome)
 bool SyncedFolders::switchOver()
 {
     SettingsObject* settings = APPLICATION->settings();
-    const QStringList dirs = APPLICATION->instances()->instanceDirs();
-    if (!dirs.isEmpty() && samePath(dirs.first(), m_from)) {
+    // Empty while the main folder is not there: the first of the others is not it then.
+    const QString mainDir = APPLICATION->instances()->primaryDir();
+    if (!mainDir.isEmpty() && samePath(mainDir, m_from)) {
         const QVariant before = settings->get(QStringLiteral("InstanceDir"));
         settings->set(QStringLiteral("InstanceDir"), m_to);
         const QStringList now = APPLICATION->instances()->instanceDirs();

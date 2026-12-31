@@ -117,6 +117,15 @@ QString homeOf(const QString& program)
     return QFileInfo(info.path()).path();
 }
 
+bool isWrongFor(const QString& program, const QList<int>& majors)
+{
+    if (majors.isEmpty())
+        return false;
+    // Through the links Linux puts in /usr/bin.
+    const Release release = releaseIn(homeOf(QFileInfo(program).canonicalFilePath()));
+    return release.valid() && !majors.contains(release.version.major());
+}
+
 QString programIn(const QString& home)
 {
 #ifdef Q_OS_WIN

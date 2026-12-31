@@ -43,6 +43,8 @@ Dialog {
 
     readonly property string name: world.name || ""
     readonly property string who: world.who || ""
+    // Also when Portal can't see it right now: only what is surely nothing goes without a question.
+    readonly property bool hasCopy: (world.here || 0) > 0 || world.unsure === true
     readonly property int behind: Math.max(0, (world.number || 0) - (world.here || 0))
 
     readonly property var words: {
@@ -96,9 +98,9 @@ Dialog {
         case "over":
             return {
                 title: qsTr("%1 is no longer shared with you").arg(name),
-                text: world.here > 0 ? qsTr("You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can't be undone.")
-                                     : qsTr("There is no copy of it on this PC."),
-                stay: world.here > 0 ? qsTr("Delete it") : "", go: world.here > 0 ? qsTr("Keep as my own world") : qsTr("OK"), look: "primary"
+                text: hasCopy ? qsTr("You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can't be undone.")
+                              : qsTr("There is no copy of it on this PC."),
+                stay: hasCopy ? qsTr("Delete it") : "", go: hasCopy ? qsTr("Keep as my own world") : qsTr("OK"), look: "primary"
             }
         case "scripts":
             return {
@@ -124,7 +126,7 @@ Dialog {
         case "end": if (yes) SharedWorlds.end(id); break
         case "leave": if (yes) SharedWorlds.agree(id, false, false); break
         case "over":
-            if (yes && world.here > 0)
+            if (yes && hasCopy)
                 SharedWorlds.keepAsOwn(id)
             else
                 SharedWorlds.forget(id)

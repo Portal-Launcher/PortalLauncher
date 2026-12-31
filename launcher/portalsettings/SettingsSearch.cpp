@@ -121,7 +121,8 @@ bool hasGap(const QString& text)
 // it returns" keeps only the second sentence, rather than "packed into . Restore one".
 QString wholeSentences(const QString& text)
 {
-    static const QRegularExpression ends(QStringLiteral("(?<=[.!?])\\s+"));
+    // Chinese and Japanese end theirs with a mark of their own, and no space after it.
+    static const QRegularExpression ends(QStringLiteral("(?<=[.!?])\\s+|(?<=[\\x{3002}\\x{FF01}\\x{FF1F}])"));
     QStringList kept;
     for (const QString& sentence : text.split(ends, Qt::SkipEmptyParts)) {
         if (!hasGap(sentence))
@@ -227,8 +228,19 @@ QString thisSystem()
 #endif
 }
 
-QList<SearchRow> paneRows(const QString& source, const QString& system)
+QList<SearchRow> paneRows(const QString& source, const QString& system, const std::function<QString(const QString&)>& translate)
 {
+    const auto said = [&translate](const QString& text) { return translate ? translate(text) : text; };
+    // Translated whole, before anything is cut from it: a part of a text is not in any translation.
+    const auto allSaid = [&said](QStringList texts) {
+        for (QString& text : texts)
+            text = said(text);
+        return texts;
+    };
+    const auto nameRow = [&said](SearchRow& row, const QString& text) {
+        row.label = said(text).simplified();
+        row.written = row.label == text.simplified() ? QString() : text.simplified();
+    };
     static const QRegularExpression onlyOn(QStringLiteral("^\\s*present\\s*:\\s*Qt\\.platform\\.os === \"(\\w+)\"\\s*$"));
     // Where the row asks Portal and not the system, it says so beside it: "present: pane.supported // only on linux windows"
     static const QRegularExpression saysOnlyOn(QStringLiteral("^\\s*present\\s*:.*//\\s*only on ([a-z ]+?)\\s*$"));
@@ -272,10 +284,10 @@ QList<SearchRow> paneRows(const QString& source, const QString& system)
 
             if (top->kind == Open::Group) {
                 if (name == QLatin1String("title") && top->title.isEmpty())
-                    top->title = plain(literals(line, true).value(0));
+                    top->title = plain(said(literals(line, true).value(0)));
             } else if (name == QLatin1String("searchName")) {
                 top->named = true;
-                top->row.label = literals(line, true).value(0);
+                nameRow(top->row, literals(line, true).value(0));
             } else if (name == QLatin1String("searchNeeds")) {
                 top->row.needs = literals(line, false).value(0);
             } else if (name == QLatin1String("label") && !top->named) {
@@ -284,15 +296,15 @@ QList<SearchRow> paneRows(const QString& source, const QString& system)
                 // has one says what it goes by in searchName.
                 for (const QString& found : wholeLiterals(line)) {
                     if (!hasGap(found))
-                        top->row.label = found.simplified();
+                        nameRow(top->row, found);
                 }
             } else if (name == QLatin1String("description")) {
                 for (const QString& found : wholeLiterals(line))
-                    top->row.description += QLatin1Char(' ') + wholeSentences(found);
+                    top->row.description += QLatin1Char(' ') + wholeSentences(said(found));
             } else if (name == QLatin1String("answers")) {
-                top->row.answers += QStringLiteral("; ") + literals(line, false).join(QStringLiteral("; "));
+                top->row.answers += QStringLiteral("; ") + allSaid(literals(line, false)).join(QStringLiteral("; "));
             } else if (name == QLatin1String("keywords")) {
-                top->row.keywords += QLatin1Char(' ') + literals(line, false).join(QLatin1Char(' '));
+                top->row.keywords += QLatin1Char(' ') + allSaid(literals(line, false)).join(QLatin1Char(' '));
             } else if (name == QLatin1String("advanced")) {
                 top->row.advanced = trimmed.endsWith(QLatin1String("true"));
             }

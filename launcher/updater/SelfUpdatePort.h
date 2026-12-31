@@ -54,6 +54,7 @@ class EnginePort : public QObject, public Port {
     QString language() const override;
     int applyExit(qint64 launcherPid, const QString& to, qint64 handedAt) const override;
     bool sessionEnding() const override;
+    bool installerOpen() const override;
     // Windows asked to end the session (WM_QUERYENDSESSION): for a minute, nothing is handed over.
     void noteSessionEnding();
 

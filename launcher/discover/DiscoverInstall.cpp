@@ -74,7 +74,7 @@ QString freeOffName(const QDir& folder, const QString& name)
     QString out = name + kOff;
     const QFileInfo parts(name);
     for (int n = 2; folder.exists(out); n++)
-        out = QStringLiteral("%1 (%2).%3").arg(parts.completeBaseName()).arg(n).arg(parts.suffix()) + kOff;
+        out = QStringLiteral("%1 (%2).%3").arg(parts.completeBaseName(), QString::number(n), parts.suffix()) + kOff;
     return out;
 }
 
@@ -163,18 +163,18 @@ QString swapProblem(ContentSwap::Trouble trouble, const QString& file)
 QString downloadProblem(const QString& title, int status, const QString& raw)
 {
     if (status == 403 || status == 404)
-        return say(QT_TRANSLATE_NOOP("Discover", "%1 is not available for download from here (error %2).")).arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 is not available for download from here (error %2).")).arg(title, QString::number(status));
     if (status == 429)
         return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 was refused because of too many requests. Try again in a minute.")).arg(title);
     if (status >= 500)
-        return say(QT_TRANSLATE_NOOP("Discover", "The server holding %1 had an error (%2). It usually clears up within minutes.")).arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "The server holding %1 had an error (%2). It usually clears up within minutes.")).arg(title, QString::number(status));
     if (raw.contains(QLatin1String("checksum"), Qt::CaseInsensitive) || raw.contains(QLatin1String("hash"), Qt::CaseInsensitive))
         return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 did not match its checksum, so it was thrown away.")).arg(title);
     if (status <= 0)
         return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded. Check your connection.")).arg(title);
     if (status < 400)
         return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 broke off before all of it was here. Check your connection, then try again.")).arg(title);
-    return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded (error %2).")).arg(title).arg(status);
+    return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded (error %2).")).arg(title, QString::number(status));
 }
 
 QString freeInstanceName(const QString& wanted, const QStringList& taken)
@@ -183,7 +183,7 @@ QString freeInstanceName(const QString& wanted, const QStringList& taken)
     if (!used(wanted))
         return wanted;
     for (int n = 2;; n++) {
-        const QString next = QStringLiteral("%1 (%2)").arg(wanted).arg(n);
+        const QString next = QStringLiteral("%1 (%2)").arg(wanted, QString::number(n));
         if (!used(next))
             return next;
     }
@@ -191,10 +191,30 @@ QString freeInstanceName(const QString& wanted, const QStringList& taken)
 
 QString updatedInstanceName(const QString& name, const QString& oldVersion, const QString& newVersion)
 {
-    // QString::replace with an empty needle puts the new text between every letter.
-    if (oldVersion.isEmpty() || newVersion.isEmpty() || !name.contains(oldVersion))
+    if (oldVersion.isEmpty() || newVersion.isEmpty())
         return name;
-    return QString(name).replace(oldVersion, newVersion);
+    const auto digitAt = [&name](qsizetype i) { return i >= 0 && i < name.size() && name.at(i).isDigit(); };
+    const auto letterAt = [&name](qsizetype i) { return i >= 0 && i < name.size() && name.at(i).isLetter(); };
+    const auto dotAt = [&name](qsizetype i) { return i >= 0 && i < name.size() && name.at(i) == QLatin1Char('.'); };
+    const auto whole = [&](qsizetype from, qsizetype to) {
+        // Only the v of "v1.2" may touch it: the 9 of "ATM9" is part of the name.
+        const bool v = from > 0 && name.at(from - 1).toLower() == QLatin1Char('v') && !letterAt(from - 2) && !digitAt(from - 2);
+        const bool before = digitAt(from - 1) || (dotAt(from - 1) && digitAt(from - 2)) || (letterAt(from - 1) && !v);
+        const bool after = digitAt(to) || letterAt(to) || (dotAt(to) && digitAt(to + 1));
+        return !before && !after;
+    };
+    QString out;
+    qsizetype done = 0;
+    qsizetype at = name.indexOf(oldVersion);
+    while (at >= 0) {
+        const qsizetype end = at + oldVersion.size();
+        if (whole(at, end)) {
+            out += name.mid(done, at - done) + newVersion;
+            done = end;
+        }
+        at = name.indexOf(oldVersion, end);
+    }
+    return out + name.mid(done);
 }
 
 FilesTask::FilesTask(QList<InstallStep> steps, const QString& gameVersion, const QString& loader)

@@ -122,6 +122,16 @@ class RuntimeLaunchTest : public QObject {
         QVERIFY(withAgent.last().startsWith(QStringLiteral("-javaagent:")));
     }
 
+    void anOldJavaGoesWithoutTheAgent()
+    {
+        QVERIFY(!RuntimeLaunch::javaTakesAgent(6));
+        QVERIFY(!RuntimeLaunch::javaTakesAgent(7));
+        QVERIFY(RuntimeLaunch::javaTakesAgent(8));
+        QVERIFY(RuntimeLaunch::javaTakesAgent(21));
+        // Not known yet: nothing says that it could not.
+        QVERIFY(RuntimeLaunch::javaTakesAgent(0));
+    }
+
     void releaseNeedsAHeldLaunch()
     {
         std::unique_ptr<RuntimeLaunch> launch(launchWith(nullptr));

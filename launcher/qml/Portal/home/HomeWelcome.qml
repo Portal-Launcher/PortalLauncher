@@ -110,8 +110,6 @@ FocusScope {
                     text: qsTr("Create an instance")
                     focus: true
                     onClicked: welcome.requested("create")
-                    Keys.onReturnPressed: clicked()
-                    Keys.onEnterPressed: clicked()
                     Accessible.onPressAction: clicked()
                 }
                 HomeArtButton {

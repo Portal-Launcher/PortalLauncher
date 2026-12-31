@@ -61,6 +61,10 @@ struct Target {
     bool isVanilla() const { return loader.isEmpty(); }
 };
 
+// The loaders whose mods run on this one: Fabric's run on Quilt too, and in Minecraft 1.20.1, before the two went
+// apart, Forge's run on NeoForge (the same as PackProfile::getSupportedModLoaders).
+QStringList usableLoaders(const QString& loader, const QString& mcVersion);
+
 struct Fit {
     bool ok = true;
     QString reason;

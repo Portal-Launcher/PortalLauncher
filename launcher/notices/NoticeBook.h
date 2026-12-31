@@ -36,6 +36,8 @@ struct Notice {
     QString key;
     // What makes it news again: a version, a count that matters, a time. The same key with the same stamp is old news.
     QString stamp;
+    // The stamp is a number that only counts up. A lower one, once the newest of several is answered, is old news.
+    bool counts = false;
     Act act = Act::See;
     Weight weight = Weight::Soon;
 

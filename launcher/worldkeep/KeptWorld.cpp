@@ -12,9 +12,12 @@
 #include <QJsonObject>
 #include <QThread>
 
+#include <algorithm>
+
 #include "KeptFile.h"
 #include "SafeNames.h"
 #include "store/StoreFiles.h"
+#include "worldspace/Nbt.h"
 #include "worldspace/WorldFiles.h"
 
 namespace WorldKeep {
@@ -98,6 +101,9 @@ void KeptWorld::read()
         m_readable = false;
         return;
     }
+    for (const auto& one : json.value(QStringLiteral("folders")).toArray())
+        called(one.toString());
+    called(m_folder);
     m_same = QByteArray::fromHex(json.value(QStringLiteral("same")).toString().toLatin1());
     m_given = QByteArray::fromHex(json.value(QStringLiteral("given")).toString().toLatin1());
     m_waiting = marks(json.value(QStringLiteral("waiting")));
@@ -113,10 +119,17 @@ void KeptWorld::read()
     }
 }
 
+void KeptWorld::called(const QString& folder)
+{
+    if (!folder.isEmpty() && SafeNames::isPlain(folder) && !m_folders.contains(folder))
+        m_folders.append(folder);
+}
+
 bool KeptWorld::write()
 {
     QJsonObject json{ { QStringLiteral("format"), 1 },
                       { QStringLiteral("folder"), m_folder },
+                      { QStringLiteral("folders"), QJsonArray::fromStringList(m_folders) },
                       { QStringLiteral("same"), QString::fromLatin1(m_same.toHex()) },
                       { QStringLiteral("given"), QString::fromLatin1(m_given.toHex()) },
                       { QStringLiteral("waiting"), marks(m_waiting) },
@@ -160,6 +173,15 @@ std::optional<Kept> KeptWorld::save(const QByteArray& mark) const
     return std::nullopt;
 }
 
+bool KeptWorld::unread() const
+{
+    if (!all().isEmpty())
+        return false;
+    const auto names = QDir(saves()).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    // One that was never finished holds nothing.
+    return std::any_of(names.cbegin(), names.cend(), [](const QString& one) { return !one.startsWith(QLatin1String(".new-")); });
+}
+
 QString KeptWorld::freeName(const QString& wanted) const
 {
     QString base = SafeNames::plain(wanted.trimmed().left(80));
@@ -183,18 +205,84 @@ std::expected<Made, QString> KeptWorld::first(const QString& world, SaveList abo
     return makeSave(world, saves(), std::move(about), std::nullopt, true, watch);
 }
 
+KeptWorld::Source KeptWorld::source(const QString& folder) const
+{
+    if (!m_readable)
+        return Source::Unclear;
+    // Only begin() puts it there, and it is through before the note says so.
+    if (m_taken || QFileInfo::exists(home(QStringLiteral("played/level.dat"))))
+        return Source::Begun;
+    // Without the folder of all the worlds nothing is said about one of them.
+    if (!QFileInfo(m_worlds).isDir())
+        return Source::Unclear;
+    const QString at = m_worlds + QLatin1Char('/') + folder;
+    if (!QFileInfo::exists(at + QStringLiteral("/level.dat")) && !QFileInfo::exists(at + QStringLiteral("/level.dat_old")))
+        return Source::Gone;
+    const auto kept = all();
+    if (kept.isEmpty())
+        return unread() ? Source::Unclear : Source::There;
+    if (isExactly(kept.constLast(), at))
+        return Source::There;
+    // It may have been played since. The land tells, and that a world only gets older.
+    const WorldSpace::LevelFacts now = WorldSpace::readLevel(at);
+    const WorldSpace::LevelFacts then = WorldSpace::readLevel(kept.constLast().world());
+    // The seed can be in a file of its own. Read from only one of the two, it says nothing about the other.
+    if (!now.valid || !then.valid || (now.seed == 0) != (then.seed == 0))
+        return Source::Unclear;
+    return now.seed == then.seed && (now.time == 0 || now.time >= then.time) ? Source::There : Source::Other;
+}
+
 KeptWorld::PutAway KeptWorld::begin(const QString& world, const QByteArray& mark)
 {
     const QFileInfo info(world);
-    if (!m_readable || !save(mark))
-        return { tr("The first copy of the world isn't complete."), false };
     if (QDir(info.path()).absolutePath() != QDir(m_worlds).absolutePath())
         return { tr("The world isn't among the worlds of this instance."), false };
+    const Source from = source(info.fileName());
+    if (from == Source::Begun && (m_taken || m_folder.isEmpty()))
+        return {};
+    if (!m_readable || !save(mark))
+        return { tr("The first copy of the world isn't complete."), false };
+    if (from == Source::Begun) {
+        // Cut off between the move and the note. What has its name among the worlds by now is none of this.
+        m_same = mark;
+        m_folder.clear();
+        m_given.clear();
+        return { write() ? QString() : tr("Portal can't write its note about this world."), false };
+    }
+    if (from != Source::There)
+        return { tr("The folder of this world isn't where Portal left it."), false };
     m_folder = info.fileName();
+    called(m_folder);
     m_waiting.clear();
     if (!write())
         return { tr("Portal can't save its data about this world."), false };
     return accepted(mark);
+}
+
+KeptWorld::CalledOff KeptWorld::callOff(const QString& folder, const QString& name, const Watch& watch)
+{
+    const Source from = source(folder);
+    if (from == Source::Unclear)
+        return { tr("The folder of this world isn't where Portal left it.") };
+    if (from == Source::There || (from == Source::Begun && m_taken && QFileInfo::exists(playing() + QStringLiteral("/level.dat"))))
+        return {};
+    // The world itself, which was only moved: it goes back as it is, under the name its folder had.
+    if (const QString played = home(QStringLiteral("played")); QFileInfo::exists(played + QStringLiteral("/level.dat"))) {
+        if (!QDir().mkpath(m_worlds) || !moveFolder(played, m_worlds + QLatin1Char('/') + freeName(folder)))
+            return { tr("The world can't be put away. Something has its folder open.") };
+        return {};
+    }
+    removeUnfinished(saves());
+    const auto kept = all();
+    if (kept.isEmpty()) {
+        if (unread())
+            return { tr("That state of the world isn't on this PC.") };
+        return {};
+    }
+    const auto made = asOwnWorld(kept.constFirst(), name, watch);
+    if (!made)
+        return { made.error().isEmpty() ? tr("The world can't be put into Minecraft's list.") : made.error() };
+    return { {}, true };
 }
 
 KeptWorld::Opened KeptWorld::open(const Taken& taken, const QString& uuid, const QString& name, const Watch& watch)
@@ -232,6 +320,7 @@ KeptWorld::Opened KeptWorld::open(const Taken& taken, const QString& uuid, const
     if (out.host != HostTrouble::None)
         return out;
     m_folder = freeName(name);
+    called(m_folder);
     m_same.clear();
     m_given = looksLike(played);
     if (!QDir().mkpath(m_worlds) || !write()) {
