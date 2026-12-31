@@ -27,6 +27,7 @@
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "OnlyHere.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "SharedWorlds.h"
@@ -38,10 +39,9 @@
 #include "minecraft/WorldBackup.h"
 #include "minecraft/WorldEdit.h"
 #include "net/HttpMetaCache.h"
+#include "worldshrink/BackupVault.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
-#include "OnlyHere.h"
-#include "worldshrink/BackupVault.h"
 #endif
 
 namespace Portal {
