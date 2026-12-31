@@ -415,7 +415,7 @@ SettingsSection {
 
             label: qsTr("Modrinth")
             answers: qsTr("sign out of modrinth; connect modrinth; modrinth friends")
-            description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish the sign-in in your browser.")
+            description: Accounts.modrinthSigningIn ? qsTr("Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.")
                        : linked && here ? qsTr("Connected as %1. Packs you share are stored on Modrinth. Portal checked your Modrinth friends once, when you connected.").arg(who)
                        : linked ? qsTr("Connected as %1, but not signed in on this PC. Sign in here to share packs from it.").arg(who)
                        : here && pane.uses && !connects ? (pane.step === "noAccount" ? qsTr("Signed in on this PC as %1. Add a Minecraft account to connect it to Portal.") : pane.step === "connecting" ? qsTr("Signed in on this PC as %1. Connect it to Portal, and Modrinth friends who connect theirs become your friends here.") : qsTr("Signed in on this PC as %1. You can connect it when Portal is online again.")).arg(who)
@@ -453,6 +453,10 @@ SettingsSection {
                     else
                         Accounts.modrinthSignIn()
                 }
+            }
+            ModrinthLinkButton {
+                visible: Accounts.modrinthSigningIn
+                copyLink: () => Accounts.copyModrinthLink()
             }
             Button {
                 visible: Accounts.modrinthSigningIn

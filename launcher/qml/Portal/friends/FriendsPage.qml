@@ -1839,7 +1839,7 @@ Item {
              : Together.state === "failed" ? qsTr("Portal could not sign you in")
              : !Together.introduced ? qsTr("Play with friends on Portal")
              : qsTr("Your Portal account is switched off")
-        detail: !page.portal ? (Friends.signingIn ? qsTr("Waiting for you to finish signing in. Your browser opened a Modrinth page.")
+        detail: !page.portal ? (Friends.signingIn ? qsTr("Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.")
                                                   : qsTr("Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too."))
               : Together.state === "noAccount" ? qsTr("Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.")
               : Together.state === "connecting" ? qsTr("Confirming that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.")
@@ -1904,6 +1904,11 @@ Item {
             size: "lg"
             text: qsTr("What Portal keeps")
             onClicked: page.navigate("settings", { section: "portal" })
+        }
+        ModrinthLinkButton {
+            visible: !page.portal && Friends.signingIn
+            size: "lg"
+            copyLink: () => Friends.copyModrinthLink()
         }
         Button {
             objectName: "modrinthSignIn"

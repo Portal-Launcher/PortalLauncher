@@ -13137,10 +13137,6 @@ Are you sure you want to do this?</source>
         <translation>Сборка хранится на Modrinth, и лаунчеры друзей получают её и обновления оттуда. Для этого нужен бесплатный аккаунт Modrinth — и вам, и каждому, кто присоединяется к сборке.</translation>
     </message>
     <message>
-        <source>Finish signing in in your browser. Portal continues automatically.</source>
-        <translation>Завершите вход в браузере. Portal продолжит автоматически.</translation>
-    </message>
-    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>Для списка друзей и игры в мирах друг друга он не нужен.</translation>
     </message>
@@ -13187,6 +13183,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
         <translation>Ваш аккаунт Portal — это ваш аккаунт Minecraft. Друзья добавляют вас по имени в Minecraft, а вы — их. Отключить его можно в настройках, в разделе «Аккаунт».</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Закончите вход в браузере. На странице Modrinth написано Modrinth App, но речь о Portal: если она ждёт, нажмите на ней кнопку и разрешите браузеру открыть Portal.</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
@@ -13488,10 +13488,6 @@ Are you sure you want to do this?</source>
         <translation>Ваш аккаунт Portal отключён</translation>
     </message>
     <message>
-        <source>Waiting for you to finish signing in. Your browser opened a Modrinth page.</source>
-        <translation>Ждём, пока вы завершите вход. В браузере открылась страница Modrinth.</translation>
-    </message>
-    <message>
         <source>Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.</source>
         <translation>Для друзей и общих сборок нужен аккаунт Modrinth. Друзья в Modrinth App тоже могут присоединяться к вашим сборкам.</translation>
     </message>
@@ -13644,6 +13640,10 @@ Are you sure you want to do this?</source>
         <translation>Поделитесь экземпляром, и у друзей будут те же моды, что у вас. Когда вы что-то измените, они получат обновление.</translation>
     </message>
     <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Закончите вход в браузере. На странице Modrinth написано Modrinth App, но речь о Portal: если она ждёт, нажмите на ней кнопку и разрешите браузеру открыть Portal.</translation>
+    </message>
+    <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
         <translation>В Portal друзей находят по именам в Minecraft. Войдите через Microsoft, и аккаунт Portal создастся автоматически.</translation>
     </message>
@@ -13725,10 +13725,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add friend</source>
         <translation>Добавить друга</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
@@ -28252,10 +28248,6 @@ Please update %1!</source>
         <translation>Принять выбранное приглашение</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
-    </message>
-    <message>
         <source>Checking for invites…</source>
         <translation>Проверка приглашений…</translation>
     </message>
@@ -28298,6 +28290,21 @@ Please update %1!</source>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
         <translation>«%1» теперь в вашем списке экземпляров. Он проверяет обновления от владельца при каждом нажатии «Играть».</translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthLinkButton</name>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>Скопировать ссылку для входа</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Скопировано</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>Не скопировано. Повторить</translation>
     </message>
 </context>
 <context>
@@ -29234,10 +29241,6 @@ Your own files are never modified.</source>
         <translation> (вы — владелец)</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
-    </message>
-    <message>
         <source>Sharing failed</source>
         <translation>Не удалось поделиться</translation>
     </message>
@@ -29376,14 +29379,16 @@ Your own files are never modified.</source>
         <translation>Вход в Modrinth занял слишком много времени. Попробуйте снова.</translation>
     </message>
     <message>
-        <source>Waiting for you to sign in to Modrinth in your browser…</source>
-        <translation>Ждём, пока вы войдёте в Modrinth в браузере…</translation>
+        <source>Waiting for you to sign in to Modrinth in your browser.</source>
+        <translation>Ждём, пока вы войдёте в Modrinth в браузере.</translation>
     </message>
     <message>
-        <source>Could not open your browser. Visit this URL manually:
-%1</source>
-        <translation>Не удалось открыть браузер. Откройте этот адрес вручную:
-%1</translation>
+        <source>Copy the sign-in link and paste it into your browser.</source>
+        <translation>Скопируйте ссылку для входа и вставьте её в браузер.</translation>
+    </message>
+    <message>
+        <source>Portal could not reach Modrinth to finish the sign-in. Check your connection and sign in again.</source>
+        <translation>Portal не удалось связаться с Modrinth, чтобы закончить вход. Проверьте подключение и войдите ещё раз.</translation>
     </message>
     <message>
         <source>Checking the Modrinth session…</source>
@@ -29392,6 +29397,22 @@ Your own files are never modified.</source>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
         <translation>Modrinth вернул недействительный сеанс. Попробуйте войти снова.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>Скопировать ссылку для входа</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Скопировано</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>Не скопировано. Повторить</translation>
     </message>
 </context>
 <context>
@@ -33937,6 +33958,14 @@ Are you sure?</source>
     <message>
         <source>Switch back to it to change it.</source>
         <translation>Вернитесь в него, чтобы это изменить.</translation>
+    </message>
+    <message>
+        <source>That Modrinth sign-in has ended</source>
+        <translation>Этот вход в Modrinth уже завершён</translation>
+    </message>
+    <message>
+        <source>Start it again from Portal, and finish it within ten minutes.</source>
+        <translation>Начните вход заново из Portal и закончите за десять минут.</translation>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
@@ -51448,10 +51477,6 @@ Are you sure?</source>
         <translation>выйти из modrinth; подключить modrinth; друзья с modrinth; sign out of modrinth; connect modrinth; modrinth friends</translation>
     </message>
     <message>
-        <source>Waiting for you to finish the sign-in in your browser.</source>
-        <translation>Ждём, пока вы войдёте в браузере.</translation>
-    </message>
-    <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
         <translation>Вы вошли как %1. Друзья видят вас под этим именем, а сборки, которыми вы делитесь, хранятся там.</translation>
     </message>
@@ -51790,6 +51815,10 @@ Are you sure?</source>
     <message>
         <source>Modrinth</source>
         <translation>Modrinth</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Закончите вход в браузере. На странице Modrinth написано Modrinth App, но речь о Portal: если она ждёт, нажмите на ней кнопку и разрешите браузеру открыть Portal.</translation>
     </message>
     <message>
         <source>Connect</source>

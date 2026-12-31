@@ -370,6 +370,21 @@ class PlayFlowTest : public QObject {
         // Another scheme is left alone.
         QCOMPARE(ProtocolKey::state(classes, QStringLiteral("modrinth"), other), ProtocolKey::State::Missing);
 
+        // Lent for a while: it opens this one, and then the one it opened before.
+        const QString modrinth = QStringLiteral("modrinth");
+        QVERIFY(ProtocolKey::write(classes, modrinth, QStringLiteral("URL:Modrinth link"), other));
+        {
+            const ProtocolKey::Loan loan(classes, modrinth, QStringLiteral("URL:Modrinth link"), exe);
+            QCOMPARE(ProtocolKey::state(classes, modrinth, exe), ProtocolKey::State::Ours);
+        }
+        QCOMPARE(ProtocolKey::state(classes, modrinth, other), ProtocolKey::State::Ours);
+        // Somebody took it in the meantime: theirs stays.
+        {
+            const ProtocolKey::Loan loan(classes, modrinth, QStringLiteral("URL:Modrinth link"), exe);
+            QVERIFY(ProtocolKey::write(classes, modrinth, QStringLiteral("URL:Modrinth link"), QStringLiteral("E:\\third.exe")));
+        }
+        QCOMPARE(ProtocolKey::state(classes, modrinth, QStringLiteral("E:\\third.exe")), ProtocolKey::State::Ours);
+
         QVERIFY(!ProtocolKey::removeScratch(QStringLiteral("Software\\Classes\\portal")));
         QVERIFY(ProtocolKey::removeScratch(scratch));
         QCOMPARE(ProtocolKey::state(classes, QStringLiteral("portal"), other), ProtocolKey::State::Missing);

@@ -219,7 +219,7 @@ Item {
             elide: Text.ElideNone
             color: Theme.textMuted
             lineHeight: 1.3
-            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Portal continues automatically.")
+            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.")
                                     : qsTr("Your friends list and joining each other's worlds do not need it.")
         }
 
@@ -239,10 +239,15 @@ Item {
                 text: Friends.signingIn ? qsTr("Cancel") : qsTr("Not now")
                 onClicked: shareSignIn.close()
             },
+            ModrinthLinkButton {
+                visible: Friends.signingIn
+                variant: "primary"
+                copyLink: () => Friends.copyModrinthLink()
+            },
             Button {
+                visible: !Friends.signingIn
                 objectName: "shareSignInGo"
                 variant: "primary"
-                visible: !Friends.signingIn
                 iconName: "log-in"
                 text: qsTr("Sign in with Modrinth")
                 onClicked: Friends.signIn()

@@ -13079,10 +13079,6 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
         <translation>Le pack est conservé sur Modrinth, et les launchers de vos amis l’y récupèrent avec ses mises à jour. Il vous faut pour cela un compte Modrinth gratuit, comme à tous ceux qui rejoignent le pack.</translation>
     </message>
     <message>
-        <source>Finish signing in in your browser. Portal continues automatically.</source>
-        <translation>Terminez la connexion dans votre navigateur. Portal continue automatiquement.</translation>
-    </message>
-    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>Votre liste d’amis et les parties dans les mondes des uns et des autres n’en ont pas besoin.</translation>
     </message>
@@ -13129,6 +13125,10 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
         <translation>Votre compte Portal est votre compte Minecraft. Vos amis vous ajoutent par votre pseudo Minecraft, et vous par le leur. Vous pouvez le désactiver dans Paramètres, Compte.</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Terminez la connexion dans votre navigateur. La page de Modrinth écrit Modrinth App là où il s’agit de Portal&#xa0;: si elle attend, appuyez sur son bouton et laissez le navigateur ouvrir Portal.</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
@@ -13430,10 +13430,6 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
         <translation>Votre compte Portal est désactivé</translation>
     </message>
     <message>
-        <source>Waiting for you to finish signing in. Your browser opened a Modrinth page.</source>
-        <translation>En attente de la fin de votre connexion. Votre navigateur a ouvert une page Modrinth.</translation>
-    </message>
-    <message>
         <source>Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.</source>
         <translation>Les amis et les packs partagés utilisent un compte Modrinth. Les amis sur l’application Modrinth peuvent aussi rejoindre vos packs.</translation>
     </message>
@@ -13586,6 +13582,10 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
         <translation>Partagez une instance et vos amis ont les mêmes mods que vous. Quand vous changez quelque chose, ils reçoivent la mise à jour.</translation>
     </message>
     <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Terminez la connexion dans votre navigateur. La page de Modrinth écrit Modrinth App là où il s’agit de Portal&#xa0;: si elle attend, appuyez sur son bouton et laissez le navigateur ouvrir Portal.</translation>
+    </message>
+    <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
         <translation>Sur Portal, les amis utilisent leur pseudo Minecraft. Connectez-vous avec Microsoft et votre compte Portal est configuré automatiquement.</translation>
     </message>
@@ -13667,10 +13667,6 @@ Voulez-vous vraiment continuer&#xa0;?</translation>
     <message>
         <source>Add friend</source>
         <translation>Ajouter un ami</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
@@ -28075,10 +28071,6 @@ Mettez à jour %1.</translation>
         <translation>Accepter l’invitation choisie</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
         <source>Checking for invites…</source>
         <translation>Recherche d’invitations…</translation>
     </message>
@@ -28121,6 +28113,21 @@ Mettez à jour %1.</translation>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
         <translation>«&#xa0;%1&#xa0;» est maintenant dans votre liste d’instances. Elle recherche les mises à jour du propriétaire chaque fois que vous cliquez sur «&#xa0;Jouer&#xa0;».</translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthLinkButton</name>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>Copier le lien de connexion</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>Échec de la copie. Réessayer</translation>
     </message>
 </context>
 <context>
@@ -29039,10 +29046,6 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
         <translation> (vous - propriétaire)</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
         <source>Sharing failed</source>
         <translation>Échec du partage</translation>
     </message>
@@ -29179,14 +29182,16 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
         <translation>La connexion à Modrinth a expiré. Réessayez.</translation>
     </message>
     <message>
-        <source>Waiting for you to sign in to Modrinth in your browser…</source>
-        <translation>En attente de votre connexion à Modrinth dans le navigateur…</translation>
+        <source>Waiting for you to sign in to Modrinth in your browser.</source>
+        <translation>En attente de votre connexion à Modrinth dans le navigateur.</translation>
     </message>
     <message>
-        <source>Could not open your browser. Visit this URL manually:
-%1</source>
-        <translation>Impossible d’ouvrir votre navigateur. Ouvrez cette URL vous-même&#xa0;:
-%1</translation>
+        <source>Copy the sign-in link and paste it into your browser.</source>
+        <translation>Copiez le lien de connexion et collez-le dans votre navigateur.</translation>
+    </message>
+    <message>
+        <source>Portal could not reach Modrinth to finish the sign-in. Check your connection and sign in again.</source>
+        <translation>Portal n’a pas pu joindre Modrinth pour terminer la connexion. Vérifiez votre connexion Internet, puis connectez-vous de nouveau.</translation>
     </message>
     <message>
         <source>Checking the Modrinth session…</source>
@@ -29195,6 +29200,22 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
         <translation>Modrinth a renvoyé une session non valide. Réessayez de vous connecter.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>Copier le lien de connexion</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>Échec de la copie. Réessayer</translation>
     </message>
 </context>
 <context>
@@ -33707,6 +33728,14 @@ Voulez-vous continuer&#xa0;?</translation>
     <message>
         <source>Switch back to it to change it.</source>
         <translation>Revenez sur ce compte pour changer cela.</translation>
+    </message>
+    <message>
+        <source>That Modrinth sign-in has ended</source>
+        <translation>Cette connexion à Modrinth a expiré</translation>
+    </message>
+    <message>
+        <source>Start it again from Portal, and finish it within ten minutes.</source>
+        <translation>Relancez-la depuis Portal et terminez-la dans les dix minutes.</translation>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
@@ -51132,10 +51161,6 @@ Ils disparaîtront définitivement de votre liste.
         <translation>se déconnecter de modrinth; connecter modrinth; amis modrinth</translation>
     </message>
     <message>
-        <source>Waiting for you to finish the sign-in in your browser.</source>
-        <translation>En attente de la fin de votre connexion dans le navigateur.</translation>
-    </message>
-    <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
         <translation>Connecté en tant que %1. Vos amis vous voient sous ce nom, et les packs que vous partagez y sont gardés.</translation>
     </message>
@@ -51474,6 +51499,10 @@ Ils disparaîtront définitivement de votre liste.
     <message>
         <source>Modrinth</source>
         <translation>Modrinth</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Terminez la connexion dans votre navigateur. La page de Modrinth écrit Modrinth App là où il s’agit de Portal&#xa0;: si elle attend, appuyez sur son bouton et laissez le navigateur ouvrir Portal.</translation>
     </message>
     <message>
         <source>Connect</source>

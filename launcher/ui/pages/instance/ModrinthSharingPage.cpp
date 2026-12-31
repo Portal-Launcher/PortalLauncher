@@ -19,7 +19,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
-#include "modplatform/modrinth/shared/ModrinthSignInTask.h"
+#include "ui/dialogs/ModrinthSignInDialog.h"
 #include "tools/PackSquash.h"
 #include "ui/dialogs/ModrinthInviteFriendDialog.h"
 #include "ui/dialogs/ModrinthOptionalModsDialog.h"
@@ -344,10 +344,7 @@ void ModrinthSharingPage::signInOrOut()
         refresh();
         return;
     }
-    ModrinthSignInTask task;
-    ProgressDialog dialog(this);
-    dialog.showSkipButton(tr("Cancel"));
-    dialog.execWithTask(&task);
+    ModrinthSignIn::prompt(this);
     refresh();
 }
 

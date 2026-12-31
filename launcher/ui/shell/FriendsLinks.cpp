@@ -9,6 +9,8 @@
 #include "FriendsBackend.h"
 #include "PlayWayIn.h"
 #include "ShellWindow.h"
+#include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "modplatform/modrinth/shared/ModrinthSignInTask.h"
 #include "playflow/PastedThing.h"
 #include "portalsocial/SocialLink.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -19,6 +21,15 @@ namespace Portal::FriendsLinks {
 
 void deliver(QList<QUrl>& urls)
 {
+    // A sign-in coming back from Modrinth's page, also when there is no window yet to show it in
+    bool signIn = false;
+    bool tooLate = false;
+    urls.removeIf([&](const QUrl& url) {
+        const auto outcome = ModrinthSignInTask::takeLink(url);
+        signIn = signIn || outcome != ModrinthSignInTask::LinkOutcome::NotOne;
+        tooLate = tooLate || outcome == ModrinthSignInTask::LinkOutcome::TooLate;
+        return outcome != ModrinthSignInTask::LinkOutcome::NotOne;
+    });
     Window* window = Window::active();
     Friends* friends = Friends::forWindow(window);
     if (!friends)
@@ -26,7 +37,9 @@ void deliver(QList<QUrl>& urls)
 
     using PortalSocial::Link;
     QList<QUrl> rest;
-    bool took = false;
+    bool took = signIn;
+    if (tooLate && !ModrinthShared::isSignedIn())
+        friends->sayModrinthTooLate();
     WayIn* way = WayIn::current();
     for (const QUrl& url : std::as_const(urls)) {
         const Link link = PortalSocial::parseLink(url);

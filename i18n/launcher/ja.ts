@@ -13015,10 +13015,6 @@ Are you sure you want to do this?</source>
         <translation>パックはModrinthに保管され、フレンドのランチャーにはそこからパックとアップデートが届きます。自分も、パックに参加する人も、無料のModrinthアカウントが必要です。</translation>
     </message>
     <message>
-        <source>Finish signing in in your browser. Portal continues automatically.</source>
-        <translation>ブラウザーでサインインを済ませてください。終わると自動で先に進みます。</translation>
-    </message>
-    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>フレンドリストと、お互いのワールドへの参加には必要ありません。</translation>
     </message>
@@ -13065,6 +13061,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
         <translation>PortalアカウントにはMinecraftアカウントをそのまま使います。フレンドとはMinecraftの名前で追加し合えます。「設定」の「アカウント」でオフにできます。</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>ブラウザーでサインインを完了してください。Modrinthのページにある「Modrinth App」はPortalのことです。そこで止まったら、ページのボタンを押して、ブラウザーでPortalを開くことを許可します。</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
@@ -13366,10 +13366,6 @@ Are you sure you want to do this?</source>
         <translation>Portalアカウントはオフです</translation>
     </message>
     <message>
-        <source>Waiting for you to finish signing in. Your browser opened a Modrinth page.</source>
-        <translation>サインインの完了を待っています。ブラウザーでModrinthのページが開きました。</translation>
-    </message>
-    <message>
         <source>Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.</source>
         <translation>フレンドと共有パックにはModrinthアカウントを使います。Modrinth Appを使っているフレンドもパックに参加できます。</translation>
     </message>
@@ -13522,6 +13518,10 @@ Are you sure you want to do this?</source>
         <translation>起動構成を共有すると、フレンドも同じModで遊べます。何かを変更すると、フレンドにもアップデートが届きます。</translation>
     </message>
     <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>ブラウザーでサインインを完了してください。Modrinthのページにある「Modrinth App」はPortalのことです。そこで止まったら、ページのボタンを押して、ブラウザーでPortalを開くことを許可します。</translation>
+    </message>
+    <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
         <translation>PortalのフレンドはMinecraftの名前で表示されます。Microsoftアカウントでサインインすると、Portalアカウントが自動で設定されます。</translation>
     </message>
@@ -13603,10 +13603,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add friend</source>
         <translation>フレンドを追加</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
@@ -27892,10 +27888,6 @@ Please update %1!</source>
         <translation>選択した招待を受ける</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
-    </message>
-    <message>
         <source>Checking for invites…</source>
         <translation>招待を確認しています…</translation>
     </message>
@@ -27938,6 +27930,21 @@ Please update %1!</source>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
         <translation>「%1」が起動構成の一覧に追加されました。「プレイ」を押すたびに、オーナーのアップデートを確認します。</translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthLinkButton</name>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>サインイン用リンクをコピー</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>コピーしました</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>コピーできませんでした。もう一度試す</translation>
     </message>
 </context>
 <context>
@@ -28838,10 +28845,6 @@ Your own files are never modified.</source>
         <translation> （自分・オーナー）</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
-    </message>
-    <message>
         <source>Sharing failed</source>
         <translation>共有できませんでした</translation>
     </message>
@@ -28976,14 +28979,16 @@ Your own files are never modified.</source>
         <translation>Modrinthのサインインがタイムアウトしました。もう一度お試しください。</translation>
     </message>
     <message>
-        <source>Waiting for you to sign in to Modrinth in your browser…</source>
-        <translation>ブラウザーでModrinthにサインインするのを待っています…</translation>
+        <source>Waiting for you to sign in to Modrinth in your browser.</source>
+        <translation>ブラウザーでModrinthにサインインするのを待っています。</translation>
     </message>
     <message>
-        <source>Could not open your browser. Visit this URL manually:
-%1</source>
-        <translation>ブラウザーを開けませんでした。次のURLに手動でアクセスしてください：
-%1</translation>
+        <source>Copy the sign-in link and paste it into your browser.</source>
+        <translation>サインイン用リンクをコピーして、ブラウザーに貼り付けます。</translation>
+    </message>
+    <message>
+        <source>Portal could not reach Modrinth to finish the sign-in. Check your connection and sign in again.</source>
+        <translation>Modrinthに接続できず、サインインを完了できませんでした。接続を確認して、もう一度サインインします。</translation>
     </message>
     <message>
         <source>Checking the Modrinth session…</source>
@@ -28992,6 +28997,22 @@ Your own files are never modified.</source>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
         <translation>Modrinthから無効なセッションが返されました。もう一度サインインしてください。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>サインイン用リンクをコピー</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>コピーしました</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>コピーできませんでした。もう一度試す</translation>
     </message>
 </context>
 <context>
@@ -33471,6 +33492,14 @@ Are you sure?</source>
     <message>
         <source>Switch back to it to change it.</source>
         <translation>変更するには、そのアカウントに切り替えてください。</translation>
+    </message>
+    <message>
+        <source>That Modrinth sign-in has ended</source>
+        <translation>そのModrinthサインインは終了しています</translation>
+    </message>
+    <message>
+        <source>Start it again from Portal, and finish it within ten minutes.</source>
+        <translation>Portalからもう一度始めて、10分以内に完了してください。</translation>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
@@ -50800,10 +50829,6 @@ Are you sure?</source>
         <translation>Modrinthからサインアウト; Modrinthと連携; Modrinthのフレンド</translation>
     </message>
     <message>
-        <source>Waiting for you to finish the sign-in in your browser.</source>
-        <translation>ブラウザーでサインインが終わるのを待っています。</translation>
-    </message>
-    <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
         <translation>%1としてサインインしています。フレンドにはこの名前で表示され、共有したパックはModrinthに保存されます。</translation>
     </message>
@@ -51142,6 +51167,10 @@ Are you sure?</source>
     <message>
         <source>Modrinth</source>
         <translation>Modrinth</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>ブラウザーでサインインを完了してください。Modrinthのページにある「Modrinth App」はPortalのことです。そこで止まったら、ページのボタンを押して、ブラウザーでPortalを開くことを許可します。</translation>
     </message>
     <message>
         <source>Connect</source>

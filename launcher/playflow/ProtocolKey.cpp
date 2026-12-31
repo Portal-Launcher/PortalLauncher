@@ -24,11 +24,11 @@ std::wstring wide(const QString& text)
     return text.toStdWString();
 }
 
-// The default value of HKCU\<path>, or nothing when the key or the value is not there.
-bool readDefault(const QString& path, QString& out)
+// The default value of <root>\<path>, or nothing when the key or the value is not there.
+bool readDefault(const QString& path, QString& out, HKEY root = HKEY_CURRENT_USER)
 {
     HKEY key = nullptr;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, wide(path).c_str(), 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
+    if (RegOpenKeyExW(root, wide(path).c_str(), 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
         return false;
     DWORD type = 0;
     DWORD bytes = 0;
@@ -102,6 +102,39 @@ bool write(const QString& classes, const QString& scheme, const QString& label, 
            writeValue(root + QStringLiteral("\\shell\\open\\command"), QString(), commandFor(exe), error);
 }
 
+Loan::Loan(const QString& classes, const QString& scheme, const QString& label, const QString& program)
+    : m_root(classes + QLatin1Char('\\') + scheme), m_program(program)
+{
+    const QString open = m_root + QStringLiteral("\\shell\\open\\command");
+    const State now = state(classes, scheme, program);
+    if (now == State::Ours)
+        return;
+    if (now == State::Elsewhere) {
+        QString before;
+        if (readDefault(open, before) && writeValue(open, QString(), commandFor(program), nullptr))
+            m_before = before;
+        return;
+    }
+    QString everybodys;
+    const bool hides = readDefault(open, everybodys, HKEY_LOCAL_MACHINE) && !everybodys.trimmed().isEmpty();
+    m_hides = write(classes, scheme, label, program) && hides;
+}
+
+Loan::~Loan()
+{
+    if (m_before.isNull() && !m_hides)
+        return;
+    // Unless it was given to somebody else in the meantime
+    const QString open = m_root + QStringLiteral("\\shell\\open\\command");
+    QString now;
+    if (!readDefault(open, now) || !samePath(programIn(now), m_program))
+        return;
+    if (m_hides)
+        RegDeleteTreeW(HKEY_CURRENT_USER, wide(m_root).c_str());
+    else
+        writeValue(open, QString(), m_before, nullptr);
+}
+
 bool removeScratch(const QString& key)
 {
     if (key.isEmpty() || key.startsWith(QLatin1String("Software\\Classes"), Qt::CaseInsensitive) ||
@@ -123,6 +156,9 @@ bool write(const QString&, const QString&, const QString&, const QString&, QStri
         *error = QStringLiteral("only Windows keeps link handlers in the registry");
     return false;
 }
+
+Loan::Loan(const QString&, const QString&, const QString&, const QString&) {}
+Loan::~Loan() = default;
 
 bool removeScratch(const QString&)
 {

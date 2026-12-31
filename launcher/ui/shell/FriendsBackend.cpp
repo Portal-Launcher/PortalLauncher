@@ -900,6 +900,16 @@ void Friends::signIn()
     task->start();
 }
 
+bool Friends::copyModrinthLink()
+{
+    return m_signInTask && m_signInTask->copyLink();
+}
+
+void Friends::sayModrinthTooLate()
+{
+    toast(QStringLiteral("warning"), tr("That Modrinth sign-in has ended"), tr("Start it again from Portal, and finish it within ten minutes."));
+}
+
 void Friends::cancelSignIn()
 {
     if (!m_signingIn)

@@ -15,7 +15,7 @@
 #include "modplatform/modrinth/shared/ModrinthJoinFlow.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
-#include "modplatform/modrinth/shared/ModrinthSignInTask.h"
+#include "ui/dialogs/ModrinthSignInDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
 
 namespace {
@@ -105,10 +105,7 @@ bool ModrinthJoinDialog::ensureSignedIn()
 {
     if (ModrinthShared::isSignedIn())
         return true;
-    ModrinthSignInTask task;
-    ProgressDialog dialog(this);
-    dialog.showSkipButton(tr("Cancel"));
-    if (dialog.execWithTask(&task) != QDialog::Accepted)
+    if (!ModrinthSignIn::prompt(this))
         return false;
     if (!m_loadedInvites) {
         m_loadedInvites = true;
