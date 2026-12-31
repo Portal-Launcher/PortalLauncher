@@ -25,6 +25,7 @@
 #include "ClassicWords.h"
 #include "InstanceList.h"
 #include "icons/IconList.h"
+#include "ui/shell/PeopleBackend.h"
 #include "ui/shell/ShellWindow.h"
 #include "ui/shell/StatsBackend.h"
 
@@ -199,6 +200,8 @@ void PlayChart::leaveEvent(QEvent*)
 StatsView::StatsView(const QString& instanceId, QWidget* parent)
     : QWidget(parent), m_stats(Portal::StatsBackend::of(Portal::Window::active())), m_all(instanceId.isEmpty()), m_id(instanceId)
 {
+    if (auto* window = Portal::Window::active())
+        m_people = Portal::PeopleBackend::of(window);
     auto* column = new QVBoxLayout(this);
     column->setContentsMargins(0, 0, 0, 0);
 
@@ -319,6 +322,8 @@ StatsView::StatsView(const QString& instanceId, QWidget* parent)
     if (m_stats) {
         connect(m_stats, &Portal::StatsBackend::revisionChanged, &m_soon, qOverload<>(&QTimer::start));
         connect(m_stats, &Portal::StatsBackend::readingChanged, &m_soon, qOverload<>(&QTimer::start));
+        if (m_people)
+            connect(m_people, &Portal::PeopleBackend::lifeChanged, &m_soon, qOverload<>(&QTimer::start));
     }
 }
 
@@ -359,7 +364,14 @@ void StatsView::fillPlay()
     const QString longestAt = day(number(play, "longestAt"));
     const bool any = number(play, "sessions") > 0;
     const QString none = tr("None yet");
-    const QStringList values{ played(number(play, "total")),
+    // Everything together is the number the profile says: sessions added up count a copied instance twice.
+    double total = number(play, "total");
+    if (m_id.isEmpty() && m_people) {
+        const QVariantMap life = m_people->life();
+        if (number(life, "total") >= 3600 && !life.value(QStringLiteral("shared")).toBool())
+            total = number(life, "total");
+    }
+    const QStringList values{ played(total),
                               lastStart > 0 ? QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(lastStart)), QLocale::ShortFormat) : tr("Never"),
                               played(number(play, "today")),
                               any ? played(number(play, "lastSeconds")) : none,
@@ -373,7 +385,7 @@ void StatsView::fillPlay()
         m_facts.at(i)->setText(values.at(i));
 
     QStringList notes;
-    if (!any && number(play, "total") <= 0)
+    if (!any && total <= 0)
         notes.append(m_id.isEmpty() ? tr("Nothing has been played yet. How long and when you play shows up here.") : tr("This instance has not been played yet."));
     if (play.value(QStringLiteral("recording")).toBool() == false && play.contains(QStringLiteral("recording")))
         notes.append(tr("Play time is not being recorded. You can turn it on in the settings, under Minecraft."));

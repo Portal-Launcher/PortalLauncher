@@ -16,6 +16,7 @@ class QTabWidget;
 class QTreeWidget;
 
 namespace Portal {
+class PeopleBackend;
 class StatsBackend;
 }
 
@@ -64,6 +65,7 @@ class StatsView : public QWidget {
     void fillTop();
 
     QPointer<Portal::StatsBackend> m_stats;
+    QPointer<Portal::PeopleBackend> m_people;
     const bool m_all;
     QString m_id;
     QVariantMap m_play;

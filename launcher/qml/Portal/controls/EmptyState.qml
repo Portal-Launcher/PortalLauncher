@@ -3,9 +3,9 @@ import Portal
 
 // What a page shows when it has nothing to list. Says why, and what to do next.
 // There are two kinds, and they should not look alike. A place nobody has used
-// yet gets a picture: the portal, or else a small island of blocks that goes
-// with it (tools/dev/art/places.py draws them). A filter or a search that found nothing sets `quiet` and gets words
-// only, because nothing is wrong and nothing needs selling.
+// yet gets a picture: the portal, or else its own icon large and in pixels
+// (PixelPictures.js). A filter or a search that found nothing sets `quiet` and
+// gets words only, because nothing is wrong and nothing needs selling.
 Item {
     id: empty
 
@@ -13,19 +13,10 @@ Item {
     property string title
     property string detail
     property bool quiet: false
-    // Show the portal instead of the island. It sits on the page itself in
+    // Show the portal instead of the icon. It sits on the page itself in
     // either look, with room around it for its glow to fade out.
     property bool art: false
     default property alias actions: actionRow.data
-
-    readonly property string place: ({
-        "chart-column": "chart", "message-circle": "messages", "message-square": "messages",
-        "wifi-off": "bridge", "cloud-off": "bridge", "star": "star", "box": "chest",
-        "package-open": "chest", "archive": "chest", "scroll-text": "book", "tag": "book",
-        "map": "land", "users": "camp", "flag": "banner", "user-round": "stand",
-        "history": "stand", "search-x": "dug", "ghost": "dug", "circle-alert": "broken",
-        "server-crash": "broken", "hourglass": "glass", "check": "tidy"
-    })[iconName] ?? "chest"
 
     implicitHeight: column.implicitHeight
     implicitWidth: 420
@@ -46,17 +37,13 @@ Item {
                 fill: 0.62
             }
         }
-        // One of its pixels is two here, or whatever is nearest to that and still whole ones on this screen.
-        Image {
-            readonly property real pixel: Math.max(1, Math.round(2 * Screen.devicePixelRatio)) / Screen.devicePixelRatio
-
-            visible: !empty.quiet && !empty.art
+        Loader {
+            active: !empty.quiet && !empty.art
+            visible: active
             anchors.horizontalCenter: parent.horizontalCenter
-            source: visible ? Qt.resolvedUrl("../images/places/" + empty.place + ".png") : ""
-            width: visible ? implicitWidth * pixel : 0
-            height: visible ? implicitHeight * pixel : 0
-            smooth: false
-            Accessible.ignored: true
+            sourceComponent: PixelPicture {
+                name: empty.iconName
+            }
         }
         Item { width: 1; height: empty.quiet ? 0 : 20 }
         Label {
