@@ -3189,6 +3189,13 @@ Are you sure?</numerusform>
             <numerusform>days</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Instances in your statistics, %Ln left out</source>
+        <translation>
+            <numerusform>Instances in your statistics, %Ln left out</numerusform>
+            <numerusform>Instances in your statistics, %Ln left out</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>StatsTimeline</name>

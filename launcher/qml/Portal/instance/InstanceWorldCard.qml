@@ -245,7 +245,7 @@ Item {
             color: Theme.textMuted
         }
     }
-    // What Minecraft counted in it: time, blocks mined and advancements, each with its own mark, and
+    // What Minecraft counted in it: blocks mined and advancements, each with its own mark, and
     // what is new this week when that fits whole.
     Row {
         id: figures
@@ -257,7 +257,7 @@ Item {
         visible: !card.busy && (ok || card.showCounted)
         spacing: 14
         Accessible.role: Accessible.StaticText
-        Accessible.name: ok ? qsTr("%1 in the game, %2 blocks mined, %3 advancements").arg(Words.span(card.counted.seconds)).arg(Words.whole(card.counted.mined)).arg(Words.whole(card.counted.advancements))
+        Accessible.name: ok ? qsTr("%1 blocks mined, %2 advancements").arg(Words.whole(card.counted.mined)).arg(Words.whole(card.counted.advancements))
                             : card.showCounted ? countedNone.text : ""
 
         Label {
@@ -280,7 +280,6 @@ Item {
         }
         Repeater {
             model: figures.ok ? [
-                { icon: "clock", text: Words.span(card.counted.seconds), tip: qsTr("Time in this world"), on: card.counted.seconds >= 60 },
                 { icon: "pickaxe", text: Words.whole(card.counted.mined), tip: qsTr("Blocks mined"), on: card.counted.mined > 0 },
                 { icon: "trophy", text: Words.whole(card.counted.advancements), tip: qsTr("Advancements"), on: card.counted.advancements > 0 }
             ].filter(f => f.on) : []

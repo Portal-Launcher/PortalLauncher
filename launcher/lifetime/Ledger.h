@@ -179,6 +179,7 @@ struct Share {
     bool closed = false;
     qint64 on = 0;
     qint64 off = 0;
+    Share sessionsOnly() const;
     bool operator==(const Share&) const = default;
 
     QJsonObject toJson() const;
@@ -208,6 +209,9 @@ struct Life {
 };
 // By name: the names of one PC are one PC.
 Life lifeOf(const QHash<QString, Share>& shares);
+// `all` without what `whole` has more than `rest`. The account's copy of a PC only grows, so what is left out is taken
+// off the sum: `whole` and `rest` are this PC's own, with it and without.
+Life lifeWithout(Life all, const Life& whole, const Life& rest);
 
 class Ledger {
    public:
@@ -269,8 +273,8 @@ class Ledger {
     const QHash<QString, Origin>& origins() const { return m_origins; }
     const QList<Session>& sessions() const { return m_sessions; }
     // This PC's share for `player`, and the share of each PC this ledger was on before. `told`: as it goes to the
-    // account, without what was to be forgotten.
-    QHash<QString, Share> shares(const QString& player, bool told) const;
+    // account, without what was to be forgotten. `hidden`: instances that are left out.
+    QHash<QString, Share> shares(const QString& player, bool told, const QSet<QString>& hidden = {}) const;
 
    private:
     static QString keyOf(const QString& instance, qint64 start) { return instance + QLatin1Char('@') + QString::number(start); }

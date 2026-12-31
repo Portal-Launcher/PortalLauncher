@@ -195,10 +195,6 @@ Dialog {
             value: !sheet.world || sheet.world.days < 0 ? "" : InstanceWords.count(sheet.world.days + 1)
         }
         Fact {
-            label: qsTr("Played for")
-            value: sheet.figures && sheet.counted.seconds >= 60 ? Words.span(sheet.counted.seconds) : ""
-        }
-        Fact {
             label: qsTr("Blocks mined")
             value: sheet.figures && sheet.counted.mined > 0 ? Words.whole(sheet.counted.mined) : ""
         }

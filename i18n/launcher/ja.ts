@@ -10083,8 +10083,8 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>プレイ時間</translation>
     </message>
     <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Portalが記録した、この起動構成のプレイ時間です。</translation>
+        <source>Include a record of this instance’s hours. Importing it won’t add hours to a profile.</source>
+        <translation>この起動構成のプレイ時間の記録を含めます。インポートしても、プロフィールのプレイ時間は増えません。</translation>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
@@ -21376,14 +21376,6 @@ Pack update available: %1</source>
         <translation>プレイ履歴を読み込めなかったため、今日より前の日が表示されません。</translation>
     </message>
     <message>
-        <source>%1 played before Portal kept a history</source>
-        <translation>Portalが履歴を残す前に%1プレイ</translation>
-    </message>
-    <message>
-        <source>Sessions, streaks and charts start with your next game.</source>
-        <translation>セッション、連続記録、グラフは次のプレイから始まります。</translation>
-    </message>
-    <message>
         <source>Sessions</source>
         <translation>セッション</translation>
     </message>
@@ -21796,10 +21788,6 @@ Pack update available: %1</source>
 <context>
     <name>InstanceWorldCard</name>
     <message>
-        <source>%1 in the game, %2 blocks mined, %3 advancements</source>
-        <translation>ゲーム内%1、採取したブロック%2個、進捗%3個</translation>
-    </message>
-    <message>
         <source>No statistics yet</source>
         <translation>まだ統計がありません</translation>
     </message>
@@ -21842,16 +21830,16 @@ Pack update available: %1</source>
         <translation>チート有効</translation>
     </message>
     <message>
+        <source>%1 blocks mined, %2 advancements</source>
+        <translation>採取したブロック%1個、進捗%2件</translation>
+    </message>
+    <message>
         <source>Its statistics file is too big to read</source>
         <translation>統計ファイルが大きすぎて読み込めません</translation>
     </message>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraftが保存中だった可能性があります。ゲームの終了時にもう一度読み込みます。</translation>
-    </message>
-    <message>
-        <source>Time in this world</source>
-        <translation>このワールドでのプレイ時間</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -21996,10 +21984,6 @@ Pack update available: %1</source>
     <message>
         <source>World day</source>
         <translation>ワールド内の日数</translation>
-    </message>
-    <message>
-        <source>Played for</source>
-        <translation>プレイ時間</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -24788,40 +24772,8 @@ Reason:
 <context>
     <name>LifeSources</name>
     <message>
-        <source>Timed by Portal</source>
-        <translation>Portalが計測</translation>
-    </message>
-    <message>
         <source>Away %1</source>
         <translation>離席中：%1</translation>
-    </message>
-    <message>
-        <source>They are mine</source>
-        <translation>自分のもの</translation>
-    </message>
-    <message>
-        <source>%1 looks like a copy of %2</source>
-        <translation>%1は%2のコピーのようです</translation>
-    </message>
-    <message>
-        <source>Every session since Portal started recording them.</source>
-        <translation>Portalが記録を始めた日からの、すべてのセッションです。</translation>
-    </message>
-    <message>
-        <source>Older play time</source>
-        <translation>以前のプレイ時間</translation>
-    </message>
-    <message>
-        <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
-        <translation>起動構成のプレイ時間カウンターの記録です。日付がないため、どの年にも含まれません。コピーした起動構成は一度だけ数えます。</translation>
-    </message>
-    <message>
-        <source>From imported worlds</source>
-        <translation>インポートしたワールドの時間</translation>
-    </message>
-    <message>
-        <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>Portalに追加した時点で、すでにプレイ時間があったワールドがあります。各ワールドは一度だけ数えます。</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -24832,52 +24784,12 @@ Reason:
         <translation>最後の操作から5分たつか、別のウィンドウが前面に来ると離席中になります。Portalがコントローラーを読み取れない場合、長く操作がない時間はどちらにも数えません。すべてプレイ時間に含まれ、ほかのプレイヤーには見えません。</translation>
     </message>
     <message>
-        <source>Are %1 of older play time yours?</source>
-        <translation>以前のプレイ時間%1は自分のものですか？</translation>
-    </message>
-    <message>
-        <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
-        <translation>このPCでは複数の人がプレイしていて、誰の時間かを示す記録がありません。誰かが自分のものだと答えるまで集計されません。</translation>
-    </message>
-    <message>
-        <source>%1 already had play time when it was added</source>
-        <translation>%1には、追加した時点ですでにプレイ時間がありました</translation>
-    </message>
-    <message>
-        <source>Its %1 are not counted, so that none count twice.</source>
-        <translation>二重に数えないよう、この%1は含めていません。</translation>
-    </message>
-    <message>
-        <source>Its file does not say who played those %1, so they are not counted.</source>
-        <translation>この%1を誰がプレイしたのかファイルに記録がないため、含めていません。</translation>
-    </message>
-    <message>
-        <source>Count them too</source>
-        <translation>これも数える</translation>
-    </message>
-    <message>
-        <source>Did you play %1 of your worlds somewhere else?</source>
-        <translation>ワールドのうち%1は、別の場所でプレイしたものですか？</translation>
-    </message>
-    <message>
-        <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
-        <translation>今入っている起動構成よりも長くプレイされたワールドがあります。その時間は別の起動構成ですでに数えている可能性があるため、今は含めていません。</translation>
-    </message>
-    <message>
-        <source>Played in Minecraft&apos;s own launcher too?</source>
-        <translation>Minecraftの公式ランチャーでもプレイしていましたか？</translation>
-    </message>
-    <message>
-        <source>Portal can read how long each world there was played. It only reads, and the worlds stay where they are.</source>
-        <translation>そのランチャーでプレイした各ワールドの時間を読み取れます。読み取るだけで、ワールドはそのまま残ります。</translation>
-    </message>
-    <message>
-        <source>Count those worlds</source>
-        <translation>これらのワールドを数える</translation>
-    </message>
-    <message>
         <source>Where these hours come from</source>
         <translation>プレイ時間の内訳</translation>
+    </message>
+    <message>
+        <source>Portal counts the time you play through this launcher. Importing a pack or a world doesn’t add its old hours.</source>
+        <translation>Portalが数えるのは、このランチャーからプレイした時間です。パックやワールドをインポートしても、以前のプレイ時間は加算されません。</translation>
     </message>
     <message>
         <source>Combined from %1 PCs.</source>
@@ -57131,6 +57043,41 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsChooseDialog</name>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>統計に含める起動構成</translation>
+    </message>
+    <message>
+        <source>Switch off the ones that shouldn&apos;t count, like a copy you only test in. You can switch them back on any time.</source>
+        <translation>テスト専用のコピーなど、含めたくないものはオフにします。いつでもオンに戻せます。</translation>
+    </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>起動構成を検索</translation>
+    </message>
+    <message>
+        <source>Nothing matches</source>
+        <translation>一致するものはありません</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1プレイ</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>未プレイ</translation>
+    </message>
+    <message>
+        <source>Count all of them</source>
+        <translation>すべて含める</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完了</translation>
+    </message>
+</context>
+<context>
     <name>StatsGame</name>
     <message>
         <source>In the game</source>
@@ -57155,14 +57102,6 @@ Are you sure?</source>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
         <translation>Minecraftはワールドごとに採掘、建築、戦闘を記録しています。プレイすると、ここに表示されます。</translation>
-    </message>
-    <message>
-        <source>Time in game</source>
-        <translation>ゲーム内の時間</translation>
-    </message>
-    <message>
-        <source>Counts play from before Portal too</source>
-        <translation>Portalを使い始める前のプレイも含みます</translation>
     </message>
     <message>
         <source>Distance</source>
@@ -57211,6 +57150,14 @@ Are you sure?</source>
     <message>
         <source>Mostly %1</source>
         <translation>大半は%1</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>採取したブロック</translation>
+    </message>
+    <message>
+        <source>Mostly %1, %2</source>
+        <translation>最も多いのは%1、%2</translation>
     </message>
     <message>
         <source>Each counted once, from %1 places</source>
@@ -57317,12 +57264,8 @@ Are you sure?</source>
 <context>
     <name>StatsLead</name>
     <message>
-        <source>%1 of it timed by Portal</source>
-        <translation>うち%1はPortalが計測</translation>
-    </message>
-    <message>
-        <source>%1 of it from before %2</source>
-        <translation>うち%1は%2より前</translation>
+        <source>Since %1</source>
+        <translation>%1から</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -57485,6 +57428,45 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsOne</name>
+    <message>
+        <source>%1 played</source>
+        <translation>%1プレイ</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>未プレイ</translation>
+    </message>
+    <message>
+        <source>Last played %1</source>
+        <translation>最後のプレイ：%1</translation>
+    </message>
+    <message>
+        <source>Not in your statistics</source>
+        <translation>統計に含まれていません</translation>
+    </message>
+    <message>
+        <source>Count it again</source>
+        <translation>もう一度含める</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>含めない</translation>
+    </message>
+    <message>
+        <source>Put it back into the statistics of all your instances</source>
+        <translation>すべての起動構成の統計にもう一度含めます</translation>
+    </message>
+    <message>
+        <source>Leave it out of the statistics of all your instances</source>
+        <translation>すべての起動構成の統計に含めないようにします</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+</context>
+<context>
     <name>StatsPage</name>
     <message>
         <source>Reading the worlds of every instance</source>
@@ -57567,6 +57549,34 @@ Are you sure?</source>
     <message>
         <source>Worlds and servers</source>
         <translation>ワールドとサーバー</translation>
+    </message>
+    <message>
+        <source>All instances</source>
+        <translation>すべての起動構成</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>除外</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <source>Left out of your statistics</source>
+        <translation>統計から外しました</translation>
+    </message>
+    <message>
+        <source>Show its statistics</source>
+        <translation>この起動構成の統計を表示</translation>
+    </message>
+    <message>
+        <source>Open the instance</source>
+        <translation>起動構成を開く</translation>
+    </message>
+    <message>
+        <source>Leave out of statistics</source>
+        <translation>統計に含めない</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -57652,6 +57662,24 @@ Are you sure?</source>
         <source>Sessions since %1</source>
         <translation>%1以降のセッション</translation>
     </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>起動構成を検索</translation>
+    </message>
+    <message>
+        <source>Statistics of %1</source>
+        <translation>%1の統計</translation>
+    </message>
+    <message numerus="yes">
+        <source>Instances in your statistics, %Ln left out</source>
+        <translation>
+            <numerusform>統計に含める起動構成（%Ln件を除外中）</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>統計に含める起動構成</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -57667,8 +57695,8 @@ Are you sure?</source>
 <context>
     <name>StatsPlaceRow</name>
     <message>
-        <source>%1 in the game</source>
-        <translation>ゲーム内で%1</translation>
+        <source>%1 advancements</source>
+        <translation>進捗%1件</translation>
     </message>
     <message>
         <source>Statistics too big to read</source>

@@ -106,8 +106,10 @@ class LifeKeeper : public QObject {
     QHash<QString, Share> fromAccount() const;
     void save();
     void dirty();
-    // Sessions the ledger does not have yet.
-    void takeSessions();
+    // Sessions the ledger does not have yet. `missed`: those of earlier runs, that came in while nobody was listening.
+    void takeSessions(bool missed = false);
+    // `life` without the instances the player left out of their statistics.
+    Life shown(const Life& life, const QString& who, bool told) const;
     void settle();
     // Counters, then worlds. An empty id is every instance.
     void lookAt(const QString& instance);

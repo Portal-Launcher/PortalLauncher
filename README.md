@@ -66,7 +66,7 @@ Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endors
 ### And more
 
 - **Wardrobe:** a 3D view of your skin with poses, capes and an elytra, a skin painter and a history of the skins you wore.
-- **Play statistics** of your own: hours played, sessions, worlds and servers, and advancements, kept with your account.
+- **Play statistics** of your own: hours played, sessions, worlds and servers, and advancements, kept with your account. See them for all your instances or for one, and leave out the ones you only test in.
 - **Bring your instances with you.** The first start finds Prism Launcher, MultiMC, PolyMC, the Modrinth App, CurseForge, the Minecraft Launcher, GDLauncher, ATLauncher, XMCL and Technic, and copies your instances over with worlds and settings. The other launcher keeps its own.
 - **Game options that follow you** between instances: controls, video, audio, resource pack order, shader settings and the server list.
 - **Play with a controller.** Started from Steam Big Picture, or on a TV, Portal opens full screen and large, and every page works with a gamepad.

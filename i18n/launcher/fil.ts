@@ -10119,8 +10119,8 @@ I-launch pa rin? Puwede nitong pabagalin ang laro at ang system mo.</translation
         <translation>Oras ng paglalaro</translation>
     </message>
     <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Ang mga oras na nabilang ng Portal para sa instance na ito.</translation>
+        <source>Include a record of this instance’s hours. Importing it won’t add hours to a profile.</source>
+        <translation>Isama ang tala ng oras ng paglalaro sa instance na ito. Walang madadagdag na oras sa profile kapag in-import ito.</translation>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
@@ -21529,14 +21529,6 @@ May update ang pack: %1</translation>
         <translation>Hindi mabasa ang history ng paglalaro, kaya wala rito ang mga nakaraang araw.</translation>
     </message>
     <message>
-        <source>%1 played before Portal kept a history</source>
-        <translation>%1 ang nalaro bago nagtala ng history ang Portal</translation>
-    </message>
-    <message>
-        <source>Sessions, streaks and charts start with your next game.</source>
-        <translation>Magsisimula ang mga session, streak at chart sa susunod mong laro.</translation>
-    </message>
-    <message>
         <source>Sessions</source>
         <translation>Mga session</translation>
     </message>
@@ -21952,10 +21944,6 @@ May update ang pack: %1</translation>
 <context>
     <name>InstanceWorldCard</name>
     <message>
-        <source>%1 in the game, %2 blocks mined, %3 advancements</source>
-        <translation>%1 sa laro, %2 block ang namina, %3 advancement</translation>
-    </message>
-    <message>
         <source>No statistics yet</source>
         <translation>Wala pang stats</translation>
     </message>
@@ -21999,16 +21987,16 @@ May update ang pack: %1</translation>
         <translation>naka-on ang cheats</translation>
     </message>
     <message>
+        <source>%1 blocks mined, %2 advancements</source>
+        <translation>%1 block na namina, %2 advancement</translation>
+    </message>
+    <message>
         <source>Its statistics file is too big to read</source>
         <translation>Masyadong malaki ang statistics file nito para mabasa</translation>
     </message>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Baka sine-save ito ng Minecraft. Babasahin ulit ito kapag nagsara ang laro.</translation>
-    </message>
-    <message>
-        <source>Time in this world</source>
-        <translation>Oras sa world na ito</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -22154,10 +22142,6 @@ May update ang pack: %1</translation>
     <message>
         <source>World day</source>
         <translation>Araw sa world</translation>
-    </message>
-    <message>
-        <source>Played for</source>
-        <translation>Oras na nilaro</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -24962,40 +24946,8 @@ Dahilan:
 <context>
     <name>LifeSources</name>
     <message>
-        <source>Timed by Portal</source>
-        <translation>Inorasan ng Portal</translation>
-    </message>
-    <message>
         <source>Away %1</source>
         <translation>AFK %1</translation>
-    </message>
-    <message>
-        <source>They are mine</source>
-        <translation>Akin ang mga iyon</translation>
-    </message>
-    <message>
-        <source>%1 looks like a copy of %2</source>
-        <translation>Mukhang kopya ng %2 ang %1</translation>
-    </message>
-    <message>
-        <source>Every session since Portal started recording them.</source>
-        <translation>Lahat ng session mula nang magsimulang magtala ang Portal.</translation>
-    </message>
-    <message>
-        <source>Older play time</source>
-        <translation>Mas lumang oras ng paglalaro</translation>
-    </message>
-    <message>
-        <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
-        <translation>Mula sa mga counter ng oras ng paglalaro ng mga instance mo. Walang petsa ang mga ito, kaya hindi kasama sa kahit anong taon. Isang beses lang binibilang ang kinopyang instance.</translation>
-    </message>
-    <message>
-        <source>From imported worlds</source>
-        <translation>Mula sa mga na-import na world</translation>
-    </message>
-    <message>
-        <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>May mga world na may oras ng paglalaro na nang idagdag sa Portal. Isang beses lang binibilang ang bawat world.</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -25006,52 +24958,12 @@ Dahilan:
         <translation>Nagsisimula ang AFK limang minuto pagkatapos ng huli mong galaw, o kapag ibang window ang nasa harap. Kung hindi mabasa ng Portal ang controller mo, hindi ibinibilang sa dalawa ang matagal na walang galaw. Kasama ang lahat ng ito sa oras ng paglalaro, at hindi ito nakikita ng ibang player.</translation>
     </message>
     <message>
-        <source>Are %1 of older play time yours?</source>
-        <translation>Sa iyo ba ang %1 na lumang oras ng paglalaro?</translation>
-    </message>
-    <message>
-        <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
-        <translation>Higit sa isang tao na ang naglaro sa PC na ito, at walang tala kung sino ang naglaro sa mga oras na ito. Hindi ito bibilangin hangga’t walang umaako sa inyo.</translation>
-    </message>
-    <message>
-        <source>%1 already had play time when it was added</source>
-        <translation>May oras ng paglalaro na ang %1 nang idagdag ito</translation>
-    </message>
-    <message>
-        <source>Its %1 are not counted, so that none count twice.</source>
-        <translation>Hindi binibilang ang %1 nito, para walang mabilang nang dalawang beses.</translation>
-    </message>
-    <message>
-        <source>Its file does not say who played those %1, so they are not counted.</source>
-        <translation>Hindi sinasabi ng file nito kung sino ang naglaro sa %1 na iyon, kaya hindi ito binibilang.</translation>
-    </message>
-    <message>
-        <source>Count them too</source>
-        <translation>Bilangin din ang mga iyon</translation>
-    </message>
-    <message>
-        <source>Did you play %1 of your worlds somewhere else?</source>
-        <translation>Nilaro mo ba nang %1 sa ibang lugar ang mga world mo?</translation>
-    </message>
-    <message>
-        <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
-        <translation>May mga world na mas matagal nang nalaro kaysa sa mga instance na kinalalagyan nila ngayon. Baka nabilang na ang mga oras na iyon sa ibang instance, kaya hindi muna isinama.</translation>
-    </message>
-    <message>
-        <source>Played in Minecraft&apos;s own launcher too?</source>
-        <translation>Naglaro ka rin ba sa sariling launcher ng Minecraft?</translation>
-    </message>
-    <message>
-        <source>Portal can read how long each world there was played. It only reads, and the worlds stay where they are.</source>
-        <translation>Kayang basahin ng Portal kung gaano katagal nilaro ang bawat world doon. Magbabasa lang ito, at hindi gagalawin ang mga world.</translation>
-    </message>
-    <message>
-        <source>Count those worlds</source>
-        <translation>Bilangin ang mga world na iyon</translation>
-    </message>
-    <message>
         <source>Where these hours come from</source>
         <translation>Kung saan galing ang mga oras na ito</translation>
+    </message>
+    <message>
+        <source>Portal counts the time you play through this launcher. Importing a pack or a world doesn’t add its old hours.</source>
+        <translation>Binibilang ng Portal ang oras ng paglalaro mo gamit ang launcher na ito. Hindi nadadagdag ang mga lumang oras kapag nag-import ka ng pack o world.</translation>
     </message>
     <message>
         <source>Combined from %1 PCs.</source>
@@ -57532,6 +57444,41 @@ Sigurado ka ba?</translation>
     </message>
 </context>
 <context>
+    <name>StatsChooseDialog</name>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>Mga instance sa stats mo</translation>
+    </message>
+    <message>
+        <source>Switch off the ones that shouldn&apos;t count, like a copy you only test in. You can switch them back on any time.</source>
+        <translation>I-off ang mga hindi dapat bilangin, tulad ng kopyang pang-test lang. Puwede mo itong i-on ulit kahit kailan.</translation>
+    </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>Maghanap ng instance</translation>
+    </message>
+    <message>
+        <source>Nothing matches</source>
+        <translation>Walang tugma</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 nang nalaro</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Hindi pa nalalaro</translation>
+    </message>
+    <message>
+        <source>Count all of them</source>
+        <translation>Bilangin lahat</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Tapos na</translation>
+    </message>
+</context>
+<context>
     <name>StatsGame</name>
     <message>
         <source>In the game</source>
@@ -57556,14 +57503,6 @@ Sigurado ka ba?</translation>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
         <translation>Binibilang ng Minecraft ang mga minina, ginawa at nilabanan mo sa bawat world. Lalabas ito rito kapag naglaro ka na.</translation>
-    </message>
-    <message>
-        <source>Time in game</source>
-        <translation>Oras sa laro</translation>
-    </message>
-    <message>
-        <source>Counts play from before Portal too</source>
-        <translation>Kasama ang mga nilaro bago pa ang Portal</translation>
     </message>
     <message>
         <source>Distance</source>
@@ -57612,6 +57551,14 @@ Sigurado ka ba?</translation>
     <message>
         <source>Mostly %1</source>
         <translation>Kadalasan: %1</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Mga block na namina</translation>
+    </message>
+    <message>
+        <source>Mostly %1, %2</source>
+        <translation>Kadalasan %1, %2</translation>
     </message>
     <message>
         <source>Each counted once, from %1 places</source>
@@ -57719,12 +57666,8 @@ Sigurado ka ba?</translation>
 <context>
     <name>StatsLead</name>
     <message>
-        <source>%1 of it timed by Portal</source>
-        <translation>%1 nito ang nasukat ng Portal</translation>
-    </message>
-    <message>
-        <source>%1 of it from before %2</source>
-        <translation>%1 nito ay bago ang %2</translation>
+        <source>Since %1</source>
+        <translation>Mula noong %1</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -57892,6 +57835,45 @@ Sigurado ka ba?</translation>
     </message>
 </context>
 <context>
+    <name>StatsOne</name>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 nang nalaro</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Hindi pa nalalaro</translation>
+    </message>
+    <message>
+        <source>Last played %1</source>
+        <translation>Huling nilaro %1</translation>
+    </message>
+    <message>
+        <source>Not in your statistics</source>
+        <translation>Wala sa stats mo</translation>
+    </message>
+    <message>
+        <source>Count it again</source>
+        <translation>Bilangin ulit</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>Huwag bilangin</translation>
+    </message>
+    <message>
+        <source>Put it back into the statistics of all your instances</source>
+        <translation>Isama ulit ito sa stats ng lahat ng instance mo</translation>
+    </message>
+    <message>
+        <source>Leave it out of the statistics of all your instances</source>
+        <translation>Huwag itong isama sa stats ng lahat ng instance mo</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buksan</translation>
+    </message>
+</context>
+<context>
     <name>StatsPage</name>
     <message>
         <source>Reading the worlds of every instance</source>
@@ -57977,6 +57959,34 @@ Sigurado ka ba?</translation>
         <translation>Mga world at server</translation>
     </message>
     <message>
+        <source>All instances</source>
+        <translation>Lahat ng instance</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>Hindi isinama</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>I-undo</translation>
+    </message>
+    <message>
+        <source>Left out of your statistics</source>
+        <translation>Hindi na kasama sa stats mo</translation>
+    </message>
+    <message>
+        <source>Show its statistics</source>
+        <translation>Ipakita ang stats nito</translation>
+    </message>
+    <message>
+        <source>Open the instance</source>
+        <translation>Buksan ang instance</translation>
+    </message>
+    <message>
+        <source>Leave out of statistics</source>
+        <translation>Huwag isama sa stats</translation>
+    </message>
+    <message>
         <source>Your Minecraft history</source>
         <translation>Ang history mo sa Minecraft</translation>
     </message>
@@ -58060,6 +58070,25 @@ Sigurado ka ba?</translation>
         <source>Sessions since %1</source>
         <translation>Mga session mula noong %1</translation>
     </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>Maghanap ng instance</translation>
+    </message>
+    <message>
+        <source>Statistics of %1</source>
+        <translation>Stats ng %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Instances in your statistics, %Ln left out</source>
+        <translation>
+            <numerusform>Mga instance sa stats mo, %Ln ang hindi kasama</numerusform>
+            <numerusform>Mga instance sa stats mo, %Ln ang hindi kasama</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>Mga instance sa stats mo</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -58075,8 +58104,8 @@ Sigurado ka ba?</translation>
 <context>
     <name>StatsPlaceRow</name>
     <message>
-        <source>%1 in the game</source>
-        <translation>%1 sa laro</translation>
+        <source>%1 advancements</source>
+        <translation>%1 advancement</translation>
     </message>
     <message>
         <source>Statistics too big to read</source>

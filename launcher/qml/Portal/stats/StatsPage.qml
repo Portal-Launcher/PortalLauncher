@@ -27,6 +27,37 @@ Item {
         return out
     }
     readonly property bool overview: place === "overview"
+
+    // The instance whose statistics are shown; empty for all of them together.
+    property string picked: ""
+    readonly property bool one: picked.length > 0
+    // The header without its tabs. One instance starts right under it, whatever the header was before.
+    readonly property int slimHeader: 78
+    readonly property var choices: {
+        Library.revision
+        Stats.revision
+        const rows = Library.all.map(i => ({ id: i.instanceId, name: i.name, seconds: Stats.play(i.instanceId).seconds || 0, out: Stats.hidden(i.instanceId) }))
+        rows.sort((a, b) => a.out - b.out || b.seconds - a.seconds || a.name.localeCompare(b.name))
+        return [{ id: "", name: qsTr("All instances"), note: "" }].concat(rows.map(r => ({ id: r.id, name: r.name, note: r.out ? qsTr("Left out") : r.seconds >= 60 ? Words.span(r.seconds) : "" })))
+    }
+    // Deleted while it was shown.
+    onChoicesChanged: if (one && !choices.some(c => c.id === picked)) picked = ""
+    function pick(id) {
+        picked = id
+        if (id.length === 0)
+            showTop()
+    }
+    function leaveOut(instance) {
+        Stats.hide(instance.instanceId, true)
+        App.toastAction("success", qsTr("Left out of your statistics"), instance.name, qsTr("Undo"), "stats.count:" + instance.instanceId)
+    }
+    Connections {
+        target: App
+        function onToastActionTriggered(key) {
+            if (key.startsWith("stats.count:"))
+                Stats.hide(key.slice(12), false)
+        }
+    }
     onTabsChanged: if (!tabs.some(t => t.key === place)) place = "overview"
     function openPlace(key) {
         place = key
@@ -69,16 +100,14 @@ Item {
     }
 
     readonly property var ranked: {
-        // The instances that are still in the library, by the time the history has of them, else their own counter.
+        // The instances that are still in the library, by the time the history has of them.
         Library.revision
         const out = []
-        const seen = {}
         for (const i of (play.instances || [])) {
             const inst = Library.byId(i.instanceId)
             if (!inst)
                 continue
-            seen[i.instanceId] = true
-            out.push({ instance: inst, seconds: Math.max(i.seconds, inst.playtime), sessions: i.sessions, last: Math.max(i.last, inst.lastPlayed) })
+            out.push({ instance: inst, seconds: i.seconds, sessions: i.sessions, last: Math.max(i.last, inst.lastPlayed) })
         }
         return out.sort((a, b) => b.seconds - a.seconds)
     }
@@ -146,6 +175,49 @@ Item {
     StatsListDialog {
         id: wholeList
     }
+    LazyDialog {
+        id: chooser
+        dialog: StatsChooseDialog {}
+    }
+    LazyMenu {
+        id: rowMenu
+        property var instance: null
+        menu: Menu {
+            MenuItem {
+                text: qsTr("Show its statistics")
+                iconName: "chart-column"
+                onTriggered: page.pick(rowMenu.instance.instanceId)
+            }
+            MenuItem {
+                text: qsTr("Open the instance")
+                iconName: "arrow-right"
+                onTriggered: page.navigate("instance", { id: rowMenu.instance.instanceId })
+            }
+            MenuSeparator {}
+            MenuItem {
+                objectName: "statsRankHide"
+                text: qsTr("Leave out of statistics")
+                iconName: "eye-off"
+                onTriggered: page.leaveOut(rowMenu.instance)
+            }
+        }
+    }
+
+    Loader {
+        id: single
+        anchors.fill: parent
+        active: page.one
+        visible: active
+        z: 1
+        sourceComponent: StatsOne {
+            instanceId: page.picked
+            gutter: page.gutter
+            usable: page.usable
+            under: page.slimHeader
+            active: page.active
+            onNavigate: (where, args) => page.navigate(where, args)
+        }
+    }
 
     WinterSnow {
         id: snow
@@ -155,6 +227,7 @@ Item {
         id: flick
         objectName: "statsPageScroll"
         anchors.fill: parent
+        visible: !page.one
         // What scrolls up under the header stops at the page's edge.
         clip: true
         topMargin: header.height + (bar.visible ? 22 : 8)
@@ -232,7 +305,7 @@ Item {
                 readonly property var weekly: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
                 thisWeek: weekly !== null
                 instance: weekly !== null ? weekly : page.ranked.length > 0 ? page.ranked[0].instance : null
-                onClicked: if (instance) page.navigate("instance", { id: instance.instanceId, tab: "stats" })
+                onClicked: if (instance) page.pick(instance.instanceId)
             }
 
             // The figures of now. One stop for the keyboard, the controller and a screen reader, which hears each.
@@ -319,7 +392,7 @@ Item {
             // Everything ever played, on every PC and in instances long gone: more than the instances here can tell.
             Loader {
                 width: parent.width
-                active: page.built && People.life !== undefined && ((People.life.total || 0) >= 3600 || (People.life.unnamed || 0) >= 3600 || (People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0)
+                active: page.built && People.life !== undefined && ((People.life.total || 0) >= 3600 || !!(People.life.folder && People.life.folder.on))
                 visible: active && page.overview
                 asynchronous: true
                 sourceComponent: InstancePanel {
@@ -394,7 +467,16 @@ Item {
                             height: 64
                             current: activeFocus
                             activeFocusOnTab: true
-                            onActivated: page.navigate("instance", { id: modelData.instance.instanceId, tab: "stats" })
+                            onActivated: page.pick(modelData.instance.instanceId)
+                            TapHandler {
+                                acceptedButtons: Qt.RightButton
+                                onTapped: point => rankRow.menuAt(point.position.x, point.position.y)
+                            }
+                            function menuAt(x, y) {
+                                rowMenu.instance = modelData.instance
+                                rowMenu.popup(rankRow, x, y)
+                            }
+                            Keys.onMenuPressed: menuAt(32, height)
                             Keys.onReturnPressed: activated()
                             Keys.onEnterPressed: activated()
                             Keys.onSpacePressed: activated()
@@ -665,9 +747,8 @@ Item {
                     part: page.place === "places" ? "places" : "figures"
                     places: page.places
                     readState: Stats.everythingRead ? "ready" : "reading"
-                    keptSeconds: page.play.total || 0
                     listDialog: wholeList
-                    onOpenInstance: id => page.navigate("instance", { id: id, tab: "stats" })
+                    onOpenInstance: id => page.pick(id)
                     onReachRequested: page.navigate("settings", { section: "portal" })
                 }
             }
@@ -792,7 +873,7 @@ Item {
         id: header
         width: parent.width
         // The tabs stand where the Library has them.
-        height: page.tabs.length > 1 ? 114 : 78
+        height: page.tabs.length > 1 && !page.one ? 114 : page.slimHeader
         // Something of the page has gone under it. Not read while the page finds its first place.
         property bool under: false
         Connections {
@@ -811,16 +892,26 @@ Item {
             height: 1
             color: Theme.line
             // The tabs have a line of their own.
-            visible: page.tabs.length < 2
+            visible: page.tabs.length < 2 && !page.one
             opacity: header.under ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation { duration: Theme.fast }
             }
         }
+        IconButton {
+            id: back
+            objectName: "statsBack"
+            visible: page.one
+            x: page.gutter - 8
+            anchors.verticalCenter: title.verticalCenter
+            iconName: "arrow-left"
+            tip: qsTr("All instances")
+            onClicked: page.pick("")
+        }
         Label {
             id: title
-            x: page.gutter
+            x: page.one ? back.x + back.width + 8 : page.gutter
             y: 20
             text: qsTr("Statistics")
             role: "display"
@@ -829,16 +920,48 @@ Item {
             anchors.left: title.right
             anchors.leftMargin: 14
             anchors.baseline: title.baseline
-            visible: (page.play.first || 0) > 0
+            visible: (page.play.first || 0) > 0 && !page.one && x + width < tools.x - 16
             // When the play history begins; the counters of older play are said under Played.
             text: qsTr("Sessions since %1").arg(Dates.say(page.play.first || 0, "monthYear"))
             role: "meta"
             color: Theme.textDim
         }
+        // Whose statistics, and which instances count in those of all of them.
+        Row {
+            id: tools
+            anchors.right: parent.right
+            anchors.rightMargin: page.gutter
+            y: 21
+            spacing: 8
+
+            Select {
+                id: picker
+                objectName: "statsPicker"
+                visible: Library.count > 1
+                width: Math.max(170, Math.min(280, page.usable * 0.34))
+                popupWidth: 360
+                searchable: true
+                searchPlaceholder: qsTr("Find an instance")
+                textRole: "name"
+                noteRole: "note"
+                model: page.choices
+                currentIndex: Math.max(0, page.choices.findIndex(c => c.id === page.picked))
+                Accessible.name: qsTr("Statistics of %1").arg(displayText)
+                onActivated: index => page.pick(page.choices[index].id)
+            }
+            IconButton {
+                objectName: "statsChooseOpen"
+                visible: Library.count > 1
+                iconName: "sliders-horizontal"
+                active: Stats.hiddenCount > 0
+                tip: Stats.hiddenCount > 0 ? qsTr("Instances in your statistics, %Ln left out", "", Stats.hiddenCount) : qsTr("Instances in your statistics")
+                onClicked: chooser.build().choose()
+            }
+        }
         Tabs {
             id: bar
             objectName: "statsTabs"
-            visible: page.tabs.length > 1
+            visible: page.tabs.length > 1 && !page.one
             x: page.gutter
             anchors.bottom: parent.bottom
             width: parent.width - 2 * page.gutter

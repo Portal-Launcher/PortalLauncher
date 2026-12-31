@@ -1313,6 +1313,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("PortalKeepSettings", true);
         // The player asked to follow the worlds in Minecraft's own folder too (lifetime/LifeKeeper).
         m_settings->registerSetting("LifetimeOwnFolder", false);
+        // Instances the player left out of their statistics (stats/HiddenStats).
+        m_settings->registerSetting("StatsHiddenInstances", "");
         // The person was told once that playing in each other's worlds connects the two PCs directly.
         m_settings->registerSetting("PortalDirectTold", false);
         // Who may come into a singleplayer world: off, ask (each time) or friends.

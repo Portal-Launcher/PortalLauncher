@@ -49,7 +49,8 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
 QJsonObject modernStats(const QJsonObject& flat, const QHash<int, QString>& ids = {});
 // The advancements of a player's advancements file that are done, recipes left out: {id: when it was done, in ms},
 // the time of its last criterion. Empty with `ok` false when the file is not one.
-QJsonObject advancementsDone(const QJsonObject& file, bool* ok = nullptr);
+// Filter before the upload limit so a large modpack cannot crowd out the vanilla tabs.
+QJsonObject advancementsDone(const QJsonObject& file, bool* ok = nullptr, bool (*include)(const QString&) = nullptr);
 
 // Play statistics for the person's own look back at their year, and for Portal's admin. A signed-in account starts
 // with them on; nothing is noted and nothing is sent once they are switched off. Sessions, what the game counted in

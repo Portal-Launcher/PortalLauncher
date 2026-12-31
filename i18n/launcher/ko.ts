@@ -10086,8 +10086,8 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>플레이 시간</translation>
     </message>
     <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Portal이 이 인스턴스에서 기록한 플레이 시간이에요.</translation>
+        <source>Include a record of this instance’s hours. Importing it won’t add hours to a profile.</source>
+        <translation>이 인스턴스의 플레이 시간 기록을 함께 넣어요. 가져와도 프로필의 플레이 시간은 늘지 않아요.</translation>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
@@ -21379,14 +21379,6 @@ Pack update available: %1</source>
         <translation>플레이 기록을 읽지 못해서 지난 날짜가 빠져 있어요.</translation>
     </message>
     <message>
-        <source>%1 played before Portal kept a history</source>
-        <translation>Portal이 기록하기 전에 %1 플레이</translation>
-    </message>
-    <message>
-        <source>Sessions, streaks and charts start with your next game.</source>
-        <translation>세션, 연속 플레이, 차트는 다음 플레이부터 기록돼요.</translation>
-    </message>
-    <message>
         <source>Sessions</source>
         <translation>세션</translation>
     </message>
@@ -21799,10 +21791,6 @@ Pack update available: %1</source>
 <context>
     <name>InstanceWorldCard</name>
     <message>
-        <source>%1 in the game, %2 blocks mined, %3 advancements</source>
-        <translation>게임 시간 %1, 채굴한 블록 %2개, 발전 과제 %3개</translation>
-    </message>
-    <message>
         <source>No statistics yet</source>
         <translation>아직 통계가 없어요</translation>
     </message>
@@ -21845,16 +21833,16 @@ Pack update available: %1</source>
         <translation>치트 켜짐</translation>
     </message>
     <message>
+        <source>%1 blocks mined, %2 advancements</source>
+        <translation>채굴한 블록 %1개, 발전 과제 %2개</translation>
+    </message>
+    <message>
         <source>Its statistics file is too big to read</source>
         <translation>통계 파일이 너무 커서 읽을 수 없어요</translation>
     </message>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraft가 저장하던 중이었을 수 있어요. 게임을 종료하면 다시 읽어요.</translation>
-    </message>
-    <message>
-        <source>Time in this world</source>
-        <translation>이 세계 플레이 시간</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -21999,10 +21987,6 @@ Pack update available: %1</source>
     <message>
         <source>World day</source>
         <translation>세계 일수</translation>
-    </message>
-    <message>
-        <source>Played for</source>
-        <translation>플레이 시간</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -24791,40 +24775,8 @@ Reason:
 <context>
     <name>LifeSources</name>
     <message>
-        <source>Timed by Portal</source>
-        <translation>Portal이 잰 시간</translation>
-    </message>
-    <message>
         <source>Away %1</source>
         <translation>자리 비움 %1</translation>
-    </message>
-    <message>
-        <source>They are mine</source>
-        <translation>내 기록이에요</translation>
-    </message>
-    <message>
-        <source>%1 looks like a copy of %2</source>
-        <translation>%1은(는) %2의 사본 같아요</translation>
-    </message>
-    <message>
-        <source>Every session since Portal started recording them.</source>
-        <translation>Portal이 기록을 시작한 뒤의 모든 세션이에요.</translation>
-    </message>
-    <message>
-        <source>Older play time</source>
-        <translation>이전 플레이 시간</translation>
-    </message>
-    <message>
-        <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
-        <translation>인스턴스의 플레이 시간에서 가져왔어요. 날짜가 없어서 어느 해에도 포함되지 않아요. 복사한 인스턴스는 한 번만 집계해요.</translation>
-    </message>
-    <message>
-        <source>From imported worlds</source>
-        <translation>가져온 세계의 시간</translation>
-    </message>
-    <message>
-        <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>일부 세계는 Portal에 추가할 때 이미 플레이 시간이 있었어요. 세계마다 한 번만 집계해요.</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -24835,52 +24787,12 @@ Reason:
         <translation>마지막 입력 후 5분이 지나거나 다른 창이 앞에 있으면 자리 비움으로 기록돼요. Portal이 컨트롤러를 읽을 수 없으면 오랫동안 입력이 없는 시간은 활동에도 자리 비움에도 넣지 않아요. 모두 플레이 시간에는 포함되고, 이 내용은 다른 플레이어에게 보이지 않아요.</translation>
     </message>
     <message>
-        <source>Are %1 of older play time yours?</source>
-        <translation>이전 플레이 시간 %1도 내 기록인가요?</translation>
-    </message>
-    <message>
-        <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
-        <translation>이 PC에서 여러 사람이 플레이했는데, 이 시간을 누가 플레이했는지 기록이 없어요. 누군가 자기 것이라고 하기 전에는 집계하지 않아요.</translation>
-    </message>
-    <message>
-        <source>%1 already had play time when it was added</source>
-        <translation>%1은(는) 추가할 때 이미 플레이 시간이 있었어요</translation>
-    </message>
-    <message>
-        <source>Its %1 are not counted, so that none count twice.</source>
-        <translation>중복으로 집계하지 않도록 사본의 %1은(는) 포함하지 않았어요.</translation>
-    </message>
-    <message>
-        <source>Its file does not say who played those %1, so they are not counted.</source>
-        <translation>그 %1을(를) 누가 플레이했는지 파일에 나와 있지 않아서 포함하지 않았어요.</translation>
-    </message>
-    <message>
-        <source>Count them too</source>
-        <translation>이 시간도 포함</translation>
-    </message>
-    <message>
-        <source>Did you play %1 of your worlds somewhere else?</source>
-        <translation>내 세계 중 %1을(를) 다른 곳에서 플레이했나요?</translation>
-    </message>
-    <message>
-        <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
-        <translation>일부 세계는 지금 들어 있는 인스턴스보다 플레이 시간이 더 길어요. 그 시간은 이미 다른 인스턴스에서 집계됐을 수 있어서 지금은 빼 두었어요.</translation>
-    </message>
-    <message>
-        <source>Played in Minecraft&apos;s own launcher too?</source>
-        <translation>Minecraft 공식 런처에서도 플레이했나요?</translation>
-    </message>
-    <message>
-        <source>Portal can read how long each world there was played. It only reads, and the worlds stay where they are.</source>
-        <translation>거기 있는 세계를 각각 얼마나 플레이했는지 Portal이 읽을 수 있어요. 읽기만 하고 세계는 그 자리에 그대로 있어요.</translation>
-    </message>
-    <message>
-        <source>Count those worlds</source>
-        <translation>이 세계들도 포함</translation>
-    </message>
-    <message>
         <source>Where these hours come from</source>
         <translation>이 시간의 출처</translation>
+    </message>
+    <message>
+        <source>Portal counts the time you play through this launcher. Importing a pack or a world doesn’t add its old hours.</source>
+        <translation>Portal은 이 런처로 플레이한 시간을 세요. 팩이나 세계를 가져와도 예전 플레이 시간은 더해지지 않아요.</translation>
     </message>
     <message>
         <source>Combined from %1 PCs.</source>
@@ -57134,6 +57046,41 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsChooseDialog</name>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>통계에 들어가는 인스턴스</translation>
+    </message>
+    <message>
+        <source>Switch off the ones that shouldn&apos;t count, like a copy you only test in. You can switch them back on any time.</source>
+        <translation>테스트용 복사본처럼 세지 않을 인스턴스를 꺼 두세요. 언제든지 다시 켤 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>인스턴스 찾기</translation>
+    </message>
+    <message>
+        <source>Nothing matches</source>
+        <translation>일치하는 항목 없음</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 플레이</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>아직 플레이 안 함</translation>
+    </message>
+    <message>
+        <source>Count all of them</source>
+        <translation>모두 포함</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>완료</translation>
+    </message>
+</context>
+<context>
     <name>StatsGame</name>
     <message>
         <source>In the game</source>
@@ -57158,14 +57105,6 @@ Are you sure?</source>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
         <translation>Minecraft는 세계마다 채굴, 건축, 전투 기록을 집계해요. 플레이하면 여기에 보여요.</translation>
-    </message>
-    <message>
-        <source>Time in game</source>
-        <translation>게임 내 시간</translation>
-    </message>
-    <message>
-        <source>Counts play from before Portal too</source>
-        <translation>Portal 이전 플레이도 포함</translation>
     </message>
     <message>
         <source>Distance</source>
@@ -57214,6 +57153,14 @@ Are you sure?</source>
     <message>
         <source>Mostly %1</source>
         <translation>대부분 %1</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>채굴한 블록</translation>
+    </message>
+    <message>
+        <source>Mostly %1, %2</source>
+        <translation>대부분 %1, %2</translation>
     </message>
     <message>
         <source>Each counted once, from %1 places</source>
@@ -57320,12 +57267,8 @@ Are you sure?</source>
 <context>
     <name>StatsLead</name>
     <message>
-        <source>%1 of it timed by Portal</source>
-        <translation>그중 %1은(는) Portal이 잰 시간</translation>
-    </message>
-    <message>
-        <source>%1 of it from before %2</source>
-        <translation>그중 %1은(는) %2 이전 기록</translation>
+        <source>Since %1</source>
+        <translation>%1부터</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -57488,6 +57431,45 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsOne</name>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 플레이</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>아직 플레이 안 함</translation>
+    </message>
+    <message>
+        <source>Last played %1</source>
+        <translation>마지막 플레이: %1</translation>
+    </message>
+    <message>
+        <source>Not in your statistics</source>
+        <translation>통계에 들어가지 않음</translation>
+    </message>
+    <message>
+        <source>Count it again</source>
+        <translation>다시 포함</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>제외</translation>
+    </message>
+    <message>
+        <source>Put it back into the statistics of all your instances</source>
+        <translation>모든 인스턴스의 통계에 다시 넣어요</translation>
+    </message>
+    <message>
+        <source>Leave it out of the statistics of all your instances</source>
+        <translation>모든 인스턴스의 통계에서 빼요</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+</context>
+<context>
     <name>StatsPage</name>
     <message>
         <source>Reading the worlds of every instance</source>
@@ -57570,6 +57552,34 @@ Are you sure?</source>
     <message>
         <source>Worlds and servers</source>
         <translation>세계와 서버</translation>
+    </message>
+    <message>
+        <source>All instances</source>
+        <translation>모든 인스턴스</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>제외됨</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>실행 취소</translation>
+    </message>
+    <message>
+        <source>Left out of your statistics</source>
+        <translation>통계에서 뺐어요</translation>
+    </message>
+    <message>
+        <source>Show its statistics</source>
+        <translation>이 인스턴스의 통계 보기</translation>
+    </message>
+    <message>
+        <source>Open the instance</source>
+        <translation>인스턴스 열기</translation>
+    </message>
+    <message>
+        <source>Leave out of statistics</source>
+        <translation>통계에서 제외</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -57655,6 +57665,24 @@ Are you sure?</source>
         <source>Sessions since %1</source>
         <translation>%1 이후 세션</translation>
     </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>인스턴스 찾기</translation>
+    </message>
+    <message>
+        <source>Statistics of %1</source>
+        <translation>%1 통계</translation>
+    </message>
+    <message numerus="yes">
+        <source>Instances in your statistics, %Ln left out</source>
+        <translation>
+            <numerusform>통계에 들어가는 인스턴스, %Ln개 제외</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>통계에 들어가는 인스턴스</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -57670,8 +57698,8 @@ Are you sure?</source>
 <context>
     <name>StatsPlaceRow</name>
     <message>
-        <source>%1 in the game</source>
-        <translation>게임 내 %1</translation>
+        <source>%1 advancements</source>
+        <translation>발전 과제 %1개</translation>
     </message>
     <message>
         <source>Statistics too big to read</source>

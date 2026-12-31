@@ -17,8 +17,6 @@ Column {
     property string readState: "ready"
     property var modNames: ({})
     property real gap: 16
-    // The play time Portal kept for the same scope, to say why the game's own clock can be ahead of it.
-    property real keptSeconds: -1
     // What reads the whole list of a kind.
     property var listDialog: null
     // The instance, for what counts its servers (null for every instance together), and whether it
@@ -154,18 +152,13 @@ Column {
 
                 readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
 
-                // The time by the game's own clock, which counts from the day the world was made, so before
-                // Portal kept play time too.
                 StatsTile {
                     width: parent.cellWidth
                     big: true
-                    // Worlds and servers both: the game's own clock in each.
-                    label: qsTr("Time in game")
-                    value: Words.spanParts(game.all.seconds)[0]
-                    unit: Words.spanParts(game.all.seconds)[1]
-                    // The game counts from the day a world was made; Portal only from when it began keeping time.
-                    detail: game.keptSeconds >= 0 && game.scope.length === 0 && game.all.seconds > game.keptSeconds * 1.1 + 600
-                            ? qsTr("Counts play from before Portal too") : Words.minecraftDays(game.all.seconds)
+                    label: qsTr("Blocks mined")
+                    value: Words.countParts(game.totals.mined || 0)[0]
+                    unit: Words.countParts(game.totals.mined || 0)[1]
+                    detail: game.mostly(game.tops.mined, game.totals.mined || 0, qsTr("Mostly %1, %2"), qsTr("Mostly %1"))
                 }
                 StatsTile {
                     width: parent.cellWidth

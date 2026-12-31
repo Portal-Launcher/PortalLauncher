@@ -79,6 +79,9 @@ class SessionLog {
 
     KeptFile m_file;
     QList<Session> m_sessions;
+    // What the file holds and does not count now: it ends in the future, or lies over another of the same game. A PC's
+    // clock that was wrong for an evening makes both. It stays in the file, and counts once it can.
+    QList<Session> m_aside;
 };
 
 // A stretch of play without a break. A game that is up while the PC sleeps has several.

@@ -10083,8 +10083,8 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>游戏时长</translation>
     </message>
     <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Portal 为此实例记录的游戏时长。</translation>
+        <source>Include a record of this instance’s hours. Importing it won’t add hours to a profile.</source>
+        <translation>包含此实例的游戏时长记录。导入它不会给个人资料增加时长。</translation>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
@@ -21376,14 +21376,6 @@ Pack update available: %1</source>
         <translation>无法读取游玩历史，因此缺少之前的数据。</translation>
     </message>
     <message>
-        <source>%1 played before Portal kept a history</source>
-        <translation>其中 %1 是在 Portal 开始记录历史之前玩的</translation>
-    </message>
-    <message>
-        <source>Sessions, streaks and charts start with your next game.</source>
-        <translation>从你的下一次游戏开始，这里会显示游玩次数、连续天数和图表。</translation>
-    </message>
-    <message>
         <source>Sessions</source>
         <translation>游玩次数</translation>
     </message>
@@ -21796,10 +21788,6 @@ Pack update available: %1</source>
 <context>
     <name>InstanceWorldCard</name>
     <message>
-        <source>%1 in the game, %2 blocks mined, %3 advancements</source>
-        <translation>已玩 %1，挖掘 %2 个方块，获得 %3 个进度</translation>
-    </message>
-    <message>
         <source>No statistics yet</source>
         <translation>还没有统计</translation>
     </message>
@@ -21842,16 +21830,16 @@ Pack update available: %1</source>
         <translation>已开启作弊</translation>
     </message>
     <message>
+        <source>%1 blocks mined, %2 advancements</source>
+        <translation>挖掘 %1 个方块，%2 个进度</translation>
+    </message>
+    <message>
         <source>Its statistics file is too big to read</source>
         <translation>统计文件太大，无法读取</translation>
     </message>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraft 可能正在保存它。游戏关闭后会重新读取。</translation>
-    </message>
-    <message>
-        <source>Time in this world</source>
-        <translation>在这个世界的游戏时长</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -21996,10 +21984,6 @@ Pack update available: %1</source>
     <message>
         <source>World day</source>
         <translation>世界天数</translation>
-    </message>
-    <message>
-        <source>Played for</source>
-        <translation>游戏时长</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -24788,40 +24772,8 @@ Reason:
 <context>
     <name>LifeSources</name>
     <message>
-        <source>Timed by Portal</source>
-        <translation>由 Portal 计时</translation>
-    </message>
-    <message>
         <source>Away %1</source>
         <translation>离开 %1</translation>
-    </message>
-    <message>
-        <source>They are mine</source>
-        <translation>是我玩的</translation>
-    </message>
-    <message>
-        <source>%1 looks like a copy of %2</source>
-        <translation>%1 看起来是 %2 的副本</translation>
-    </message>
-    <message>
-        <source>Every session since Portal started recording them.</source>
-        <translation>Portal 开始记录以来的每一次游玩。</translation>
-    </message>
-    <message>
-        <source>Older play time</source>
-        <translation>更早的游戏时长</translation>
-    </message>
-    <message>
-        <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
-        <translation>来自各实例累计的游戏时长。这些时长没有日期，所以不计入任何年份。复制的实例只计一次。</translation>
-    </message>
-    <message>
-        <source>From imported worlds</source>
-        <translation>来自导入的世界</translation>
-    </message>
-    <message>
-        <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>有些世界在添加到 Portal 时已有游戏时长。每个世界只计一次。</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -24832,52 +24784,12 @@ Reason:
         <translation>最后一次操作五分钟后，或切换到其他窗口时，开始算作离开。如果 Portal 无法读取你的手柄，长时间没有操作时两边都不算。这些时间全部计入游戏时长，其他玩家看不到。</translation>
     </message>
     <message>
-        <source>Are %1 of older play time yours?</source>
-        <translation>之前的 %1 游戏时长是你的吗？</translation>
-    </message>
-    <message>
-        <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
-        <translation>这台电脑上不止一个人玩过，而且没有记录说明这些时长是谁玩的。在你们中有人认领之前，不会计入。</translation>
-    </message>
-    <message>
-        <source>%1 already had play time when it was added</source>
-        <translation>添加 %1 时它已有游戏时长</translation>
-    </message>
-    <message>
-        <source>Its %1 are not counted, so that none count twice.</source>
-        <translation>没有计入它的 %1，以免重复计算。</translation>
-    </message>
-    <message>
-        <source>Its file does not say who played those %1, so they are not counted.</source>
-        <translation>它的文件没有写明这 %1 是谁玩的，所以没有计入。</translation>
-    </message>
-    <message>
-        <source>Count them too</source>
-        <translation>也计入</translation>
-    </message>
-    <message>
-        <source>Did you play %1 of your worlds somewhere else?</source>
-        <translation>你的世界中有 %1 是在别处玩的吗？</translation>
-    </message>
-    <message>
-        <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
-        <translation>有些世界的游玩时间比它们现在所在的实例更长。这些时长可能已经计入另一个实例，所以暂时没有算进来。</translation>
-    </message>
-    <message>
-        <source>Played in Minecraft&apos;s own launcher too?</source>
-        <translation>也用 Minecraft 官方启动器玩过？</translation>
-    </message>
-    <message>
-        <source>Portal can read how long each world there was played. It only reads, and the worlds stay where they are.</source>
-        <translation>Portal 可以读取那里每个世界玩了多久。它只读取，世界会留在原处。</translation>
-    </message>
-    <message>
-        <source>Count those worlds</source>
-        <translation>计入这些世界</translation>
-    </message>
-    <message>
         <source>Where these hours come from</source>
         <translation>这些时长的来源</translation>
+    </message>
+    <message>
+        <source>Portal counts the time you play through this launcher. Importing a pack or a world doesn’t add its old hours.</source>
+        <translation>Portal 统计你通过这个启动器游玩的时间。导入整合包或世界不会加上它们以前的时长。</translation>
     </message>
     <message>
         <source>Combined from %1 PCs.</source>
@@ -57131,6 +57043,41 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsChooseDialog</name>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>计入统计的实例</translation>
+    </message>
+    <message>
+        <source>Switch off the ones that shouldn&apos;t count, like a copy you only test in. You can switch them back on any time.</source>
+        <translation>关掉不想计入的实例，比如只用来测试的副本。随时可以重新打开。</translation>
+    </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>查找实例</translation>
+    </message>
+    <message>
+        <source>Nothing matches</source>
+        <translation>没有匹配项</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>已玩 %1</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>还没玩过</translation>
+    </message>
+    <message>
+        <source>Count all of them</source>
+        <translation>全部计入</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+</context>
+<context>
     <name>StatsGame</name>
     <message>
         <source>In the game</source>
@@ -57155,14 +57102,6 @@ Are you sure?</source>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
         <translation>Minecraft 会统计你在每个世界中挖掘、建造和战斗的情况。开始游玩后就会显示在这里。</translation>
-    </message>
-    <message>
-        <source>Time in game</source>
-        <translation>游戏内时间</translation>
-    </message>
-    <message>
-        <source>Counts play from before Portal too</source>
-        <translation>也计入使用 Portal 之前的游戏</translation>
     </message>
     <message>
         <source>Distance</source>
@@ -57211,6 +57150,14 @@ Are you sure?</source>
     <message>
         <source>Mostly %1</source>
         <translation>大多击杀%1</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>挖掘方块数</translation>
+    </message>
+    <message>
+        <source>Mostly %1, %2</source>
+        <translation>最多的是 %1，%2</translation>
     </message>
     <message>
         <source>Each counted once, from %1 places</source>
@@ -57317,12 +57264,8 @@ Are you sure?</source>
 <context>
     <name>StatsLead</name>
     <message>
-        <source>%1 of it timed by Portal</source>
-        <translation>其中 %1 由 Portal 计时</translation>
-    </message>
-    <message>
-        <source>%1 of it from before %2</source>
-        <translation>其中 %1 来自 %2 之前</translation>
+        <source>Since %1</source>
+        <translation>自 %1起</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -57485,6 +57428,45 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsOne</name>
+    <message>
+        <source>%1 played</source>
+        <translation>已玩 %1</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>还没玩过</translation>
+    </message>
+    <message>
+        <source>Last played %1</source>
+        <translation>上次游玩：%1</translation>
+    </message>
+    <message>
+        <source>Not in your statistics</source>
+        <translation>未计入你的统计</translation>
+    </message>
+    <message>
+        <source>Count it again</source>
+        <translation>重新计入</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>不计入</translation>
+    </message>
+    <message>
+        <source>Put it back into the statistics of all your instances</source>
+        <translation>重新计入所有实例的总统计</translation>
+    </message>
+    <message>
+        <source>Leave it out of the statistics of all your instances</source>
+        <translation>不计入所有实例的总统计</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+</context>
+<context>
     <name>StatsPage</name>
     <message>
         <source>Reading the worlds of every instance</source>
@@ -57567,6 +57549,34 @@ Are you sure?</source>
     <message>
         <source>Worlds and servers</source>
         <translation>世界和服务器</translation>
+    </message>
+    <message>
+        <source>All instances</source>
+        <translation>所有实例</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>未包含</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <source>Left out of your statistics</source>
+        <translation>不再计入你的统计</translation>
+    </message>
+    <message>
+        <source>Show its statistics</source>
+        <translation>查看它的统计</translation>
+    </message>
+    <message>
+        <source>Open the instance</source>
+        <translation>打开实例</translation>
+    </message>
+    <message>
+        <source>Leave out of statistics</source>
+        <translation>不计入统计</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -57652,6 +57662,24 @@ Are you sure?</source>
         <source>Sessions since %1</source>
         <translation>自 %1起的记录</translation>
     </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>查找实例</translation>
+    </message>
+    <message>
+        <source>Statistics of %1</source>
+        <translation>%1 的统计</translation>
+    </message>
+    <message numerus="yes">
+        <source>Instances in your statistics, %Ln left out</source>
+        <translation>
+            <numerusform>计入统计的实例，%Ln 个未计入</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>计入统计的实例</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -57667,8 +57695,8 @@ Are you sure?</source>
 <context>
     <name>StatsPlaceRow</name>
     <message>
-        <source>%1 in the game</source>
-        <translation>游戏内 %1</translation>
+        <source>%1 advancements</source>
+        <translation>%1 个进度</translation>
     </message>
     <message>
         <source>Statistics too big to read</source>

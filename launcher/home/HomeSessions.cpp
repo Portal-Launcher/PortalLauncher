@@ -6,6 +6,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 
 #include <algorithm>
 #include <cstdlib>
@@ -39,7 +40,7 @@ std::optional<Session> sessionOf(const QJsonObject& object)
     const QString id = object.value("id").toString();
     if (id.isEmpty() || !object.value("start").isDouble() || !object.value("seconds").isDouble())
         return std::nullopt;
-    Session session{ id, static_cast<qint64>(object.value("start").toDouble()), static_cast<qint64>(object.value("seconds").toDouble()) };
+    Session session{ id, object.value("start").toInteger(), object.value("seconds").toInteger() };
     session.ended = object.value("ended").toString();
     session.mc = object.value("mc").toString();
     session.loader = object.value("loader").toString();
@@ -60,6 +61,12 @@ std::optional<QJsonArray> listOf(const QByteArray& data, const QString& key)
     return root.value(key).toArray();
 }
 
+// A session cannot end in the future. A minute is left for a clock that is being set right.
+bool overBy(const Session& session, qint64 nowMs)
+{
+    return session.seconds <= (nowMs + 60000 - session.start) / 1000;
+}
+
 bool sameSession(const Session& a, const Session& b)
 {
     return a.start == b.start && a.instanceId == b.instanceId;
@@ -72,6 +79,7 @@ SessionLog::SessionLog(const QString& path) : m_file(path) {}
 bool SessionLog::load()
 {
     m_sessions.clear();
+    m_aside.clear();
     m_file = KeptFile(m_file.path());
     const std::optional<QByteArray> data = m_file.read();
     if (!data)
@@ -105,6 +113,26 @@ bool SessionLog::take(const QByteArray& data)
             m_sessions.append(session);
     }
     std::stable_sort(m_sessions.begin(), m_sessions.end(), [](const Session& a, const Session& b) { return a.start < b.start; });
+    // A repeated or overlapping record for the same running game earns no extra time.
+    const QList<Session> all = std::exchange(m_sessions, {});
+    m_sessions.reserve(all.size());
+    m_aside.clear();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    QHash<QString, qint64> ends;
+    QSet<std::pair<qint64, QString>> seen;
+    for (const Session& session : all) {
+        // The same one twice is once.
+        if (seen.contains({ session.start, session.instanceId }))
+            continue;
+        seen.insert({ session.start, session.instanceId });
+        qint64& end = ends[session.instanceId];
+        if (overBy(session, now) && session.start >= end - 500) {
+            end = session.start + session.seconds * 1000;
+            m_sessions.append(session);
+        } else {
+            m_aside.append(session);
+        }
+    }
     return true;
 }
 
@@ -122,13 +150,14 @@ QList<Session> SessionLog::pruned(const QList<Session>& sessions, qint64 nowMs)
 
 bool SessionLog::contains(const Session& session) const
 {
-    return std::any_of(m_sessions.cbegin(), m_sessions.cend(), [&session](const Session& one) { return sameSession(one, session); });
+    const auto same = [&session](const Session& one) { return sameSession(one, session); };
+    return std::any_of(m_sessions.cbegin(), m_sessions.cend(), same) || std::any_of(m_aside.cbegin(), m_aside.cend(), same);
 }
 
 bool SessionLog::append(const Session& session, qint64 nowMs)
 {
     if (!contains(session))
-        m_sessions.append(session);
+        (overBy(session, nowMs) ? m_sessions : m_aside).append(session);
     return save(nowMs);
 }
 
@@ -144,11 +173,15 @@ bool SessionLog::save(qint64 nowMs)
         for (const Session& session : std::as_const(m_sessions))
             ends.append(session.start + session.seconds * 1000);
         std::nth_element(ends.begin(), ends.begin() + (sureOfTheDate - 1), ends.end(), std::greater<>());
-        m_sessions = pruned(m_sessions, std::min(nowMs, ends.at(sureOfTheDate - 1)));
+        const qint64 today = std::min(nowMs, ends.at(sureOfTheDate - 1));
+        m_sessions = pruned(m_sessions, today);
+        m_aside = pruned(m_aside, today);
     }
 
     QJsonArray list;
     for (const Session& session : std::as_const(m_sessions))
+        list.append(toJson(session));
+    for (const Session& session : std::as_const(m_aside))
         list.append(toJson(session));
     const QJsonObject root{ { "formatVersion", formatVersion }, { "sessions", list } };
     const QString why = m_file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));

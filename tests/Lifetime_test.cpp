@@ -85,6 +85,20 @@ class LifetimeTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void profileExcludesWorldClocksAndImportedCounters()
+    {
+        Share share;
+        share.months.insert(2024 * 12, kHour);
+        share.months.insert(2199 * 12, 500 * kHour);
+        share.origins.insert("instance", { 90 * kHour, 91 * kHour, kHour, kHour, true, "pack" });
+        share.worlds.insert("world", { 900 * kHour, "pack", {} });
+        const Share sent = Share::fromJson(share.sessionsOnly().toJson());
+        const Life life = lifeOf({ { "pc", sent } });
+        QCOMPARE(life.total, kHour);
+        QCOMPARE(life.packs.value("pack"), kHour);
+        QCOMPARE(share.worlds.value("world").brought, 900 * kHour);
+    }
+
     void whatWasThereBeforeTheHistoryCountsOnce()
     {
         Ledger ledger = fresh();
@@ -104,6 +118,63 @@ class LifetimeTest : public QObject {
         QVERIFY(ledger.add(played("a", 0, 2 * kHour)));
         ledger.look({ instance("a", 2 * kHour) }, kThen);
         QCOMPARE(lifeIn(ledger).total, 2 * kHour);
+    }
+
+    void whatIsLeftOutComesOffTheLifeAndBackAgain()
+    {
+        Ledger ledger = fresh();
+        ledger.add(played("main", 0, 5 * kHour, kMe, 4 * kHour, kHour));
+        ledger.add(played("test", 1, 3 * kHour, kMe, 2 * kHour, kHour));
+        ledger.add(played("gone", 40, 2 * kHour));
+        ledger.look({ instance("main", 5 * kHour, {}, "modrinth:main"), instance("test", 3 * kHour, {}, "modrinth:test"), instance("gone", 2 * kHour) }, kThen + 41 * kDay);
+        read(ledger, ledger.originOf("main"), { { "w1", kMe, kHour, kThen, kThen + kDay, { { "mined", 100 } }, {} } }, kThen + 41 * kDay);
+        read(ledger, ledger.originOf("test"), { { "w2", kMe, kHour, kThen, kThen + kDay, { { "mined", 40 } }, {} } }, kThen + 41 * kDay);
+        // As the launcher counts: what was played here, and nothing an instance or a world only says of itself.
+        const auto counted = [&](const QSet<QString>& hidden) {
+            QHash<QString, Share> shares = ledger.shares(kMe, false, hidden);
+            for (Share& share : shares)
+                share = share.sessionsOnly();
+            return lifeOf(shares);
+        };
+        const Life whole = counted({});
+        QCOMPARE(whole.total, 10 * kHour);
+        const auto without = [&](const QSet<QString>& hidden) { return lifeWithout(whole, whole, counted(hidden)); };
+
+        const Life less = without({ "test", "gone" });
+        QCOMPARE(less.total, 5 * kHour);
+        QCOMPARE(less.dated, 5 * kHour);
+        QCOMPARE(less.on, 4 * kHour);
+        QCOMPARE(less.off, kHour);
+        QCOMPARE(less.months.size(), 1);
+        QVERIFY(less.packs.contains("modrinth:main"));
+        QVERIFY(!less.packs.contains("modrinth:test"));
+        QCOMPARE(less.counts.value("mined"), 100.0);
+
+        // Nothing was taken out of the record, so counting it again brings all of it.
+        QCOMPARE(without({}).total, whole.total);
+        QCOMPARE(without({}).counts, whole.counts);
+        // More of this PC in the account than there is here stays.
+        Life more = whole;
+        more.dated += kHour;
+        QCOMPARE(lifeWithout(more, whole, counted({ "test" })).total, 8 * kHour);
+    }
+
+    void aCopyThatIsLeftOutLeavesTheOriginalsWorlds()
+    {
+        Ledger ledger = fresh();
+        Seen a = instance("a", 0);
+        told(a, ledger.look({ a }, kThen));
+        Seen copy = a;
+        copy.instance = QStringLiteral("copy");
+        copy.uuid = QUuid::createUuidV5(QUuid(), QStringLiteral("copy")).toString(QUuid::WithoutBraces);
+        ledger.look({ a, copy }, kThen);
+        ledger.add(played("a", 1, 2 * kHour));
+        ledger.add(played("copy", 2, kHour));
+        read(ledger, ledger.originOf("a"), { { "w", kMe, kHour, kThen, kThen + kDay, { { "mined", 7 } }, {} } }, kThen + 3 * kDay);
+        const Life whole = lifeIn(ledger);
+        const Life less = lifeWithout(whole, whole, lifeOf(ledger.shares(kMe, false, { "copy" })));
+        QCOMPARE(less.dated, 2 * kHour);
+        QCOMPARE(less.counts.value("mined"), 7.0);
     }
 
     void aCopyAddsNothing()

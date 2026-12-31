@@ -232,13 +232,150 @@ void settle(Place& place, const Tally& tally, int kept)
     place.top.insert(QStringLiteral("placed"), biggest(placed, kept));
 }
 
+static bool vanillaAdvancement(const QString& id)
+{
+    // Vanilla client data, 1.20 through 26.3. Data packs can also write under minecraft:story.
+    static const QSet<QString> vanilla{
+        QStringLiteral("minecraft:adventure/adventuring_time"),
+        QStringLiteral("minecraft:adventure/arbalistic"),
+        QStringLiteral("minecraft:adventure/avoid_vibration"),
+        QStringLiteral("minecraft:adventure/blowback"),
+        QStringLiteral("minecraft:adventure/brush_armadillo"),
+        QStringLiteral("minecraft:adventure/bullseye"),
+        QStringLiteral("minecraft:adventure/craft_decorated_pot_using_only_sherds"),
+        QStringLiteral("minecraft:adventure/crafters_crafting_crafters"),
+        QStringLiteral("minecraft:adventure/fall_from_world_height"),
+        QStringLiteral("minecraft:adventure/heart_transplanter"),
+        QStringLiteral("minecraft:adventure/hero_of_the_village"),
+        QStringLiteral("minecraft:adventure/honey_block_slide"),
+        QStringLiteral("minecraft:adventure/kill_a_mob"),
+        QStringLiteral("minecraft:adventure/kill_all_mobs"),
+        QStringLiteral("minecraft:adventure/kill_mob_near_sculk_catalyst"),
+        QStringLiteral("minecraft:adventure/lighten_up"),
+        QStringLiteral("minecraft:adventure/lightning_rod_with_villager_no_fire"),
+        QStringLiteral("minecraft:adventure/minecraft_trials_edition"),
+        QStringLiteral("minecraft:adventure/ol_betsy"),
+        QStringLiteral("minecraft:adventure/overoverkill"),
+        QStringLiteral("minecraft:adventure/play_jukebox_in_meadows"),
+        QStringLiteral("minecraft:adventure/read_power_of_chiseled_bookshelf"),
+        QStringLiteral("minecraft:adventure/revaulting"),
+        QStringLiteral("minecraft:adventure/root"),
+        QStringLiteral("minecraft:adventure/salvage_sherd"),
+        QStringLiteral("minecraft:adventure/shoot_arrow"),
+        QStringLiteral("minecraft:adventure/sleep_in_bed"),
+        QStringLiteral("minecraft:adventure/sniper_duel"),
+        QStringLiteral("minecraft:adventure/spear_many_mobs"),
+        QStringLiteral("minecraft:adventure/spyglass_at_dragon"),
+        QStringLiteral("minecraft:adventure/spyglass_at_ghast"),
+        QStringLiteral("minecraft:adventure/spyglass_at_parrot"),
+        QStringLiteral("minecraft:adventure/summon_iron_golem"),
+        QStringLiteral("minecraft:adventure/throw_trident"),
+        QStringLiteral("minecraft:adventure/totem_of_undying"),
+        QStringLiteral("minecraft:adventure/trade"),
+        QStringLiteral("minecraft:adventure/trade_at_world_height"),
+        QStringLiteral("minecraft:adventure/trim_with_all_exclusive_armor_patterns"),
+        QStringLiteral("minecraft:adventure/trim_with_any_armor_pattern"),
+        QStringLiteral("minecraft:adventure/two_birds_one_arrow"),
+        QStringLiteral("minecraft:adventure/under_lock_and_key"),
+        QStringLiteral("minecraft:adventure/use_lodestone"),
+        QStringLiteral("minecraft:adventure/very_very_frightening"),
+        QStringLiteral("minecraft:adventure/voluntary_exile"),
+        QStringLiteral("minecraft:adventure/walk_on_powder_snow_with_leather_boots"),
+        QStringLiteral("minecraft:adventure/who_needs_rockets"),
+        QStringLiteral("minecraft:adventure/whos_the_pillager_now"),
+        QStringLiteral("minecraft:end/dragon_breath"),
+        QStringLiteral("minecraft:end/dragon_egg"),
+        QStringLiteral("minecraft:end/elytra"),
+        QStringLiteral("minecraft:end/enter_end_gateway"),
+        QStringLiteral("minecraft:end/find_end_city"),
+        QStringLiteral("minecraft:end/kill_dragon"),
+        QStringLiteral("minecraft:end/levitate"),
+        QStringLiteral("minecraft:end/respawn_dragon"),
+        QStringLiteral("minecraft:end/root"),
+        QStringLiteral("minecraft:husbandry/allay_deliver_cake_to_note_block"),
+        QStringLiteral("minecraft:husbandry/allay_deliver_item_to_player"),
+        QStringLiteral("minecraft:husbandry/axolotl_in_a_bucket"),
+        QStringLiteral("minecraft:husbandry/balanced_diet"),
+        QStringLiteral("minecraft:husbandry/bred_all_animals"),
+        // until 1.15, when it became obtain_netherite_hoe
+        QStringLiteral("minecraft:husbandry/break_diamond_hoe"),
+        QStringLiteral("minecraft:husbandry/breed_an_animal"),
+        QStringLiteral("minecraft:husbandry/complete_catalogue"),
+        QStringLiteral("minecraft:husbandry/feed_snifflet"),
+        QStringLiteral("minecraft:husbandry/fishy_business"),
+        QStringLiteral("minecraft:husbandry/froglights"),
+        QStringLiteral("minecraft:husbandry/kill_axolotl_target"),
+        QStringLiteral("minecraft:husbandry/leash_all_frog_variants"),
+        QStringLiteral("minecraft:husbandry/make_a_sign_glow"),
+        QStringLiteral("minecraft:husbandry/obtain_netherite_hoe"),
+        QStringLiteral("minecraft:husbandry/obtain_sniffer_egg"),
+        QStringLiteral("minecraft:husbandry/place_dried_ghast_in_water"),
+        QStringLiteral("minecraft:husbandry/plant_any_sniffer_seed"),
+        QStringLiteral("minecraft:husbandry/plant_seed"),
+        QStringLiteral("minecraft:husbandry/remove_wolf_armor"),
+        QStringLiteral("minecraft:husbandry/repair_wolf_armor"),
+        QStringLiteral("minecraft:husbandry/ride_a_boat_with_a_goat"),
+        QStringLiteral("minecraft:husbandry/root"),
+        QStringLiteral("minecraft:husbandry/safely_harvest_honey"),
+        QStringLiteral("minecraft:husbandry/silk_touch_nest"),
+        QStringLiteral("minecraft:husbandry/tactical_fishing"),
+        QStringLiteral("minecraft:husbandry/tadpole_in_a_bucket"),
+        QStringLiteral("minecraft:husbandry/tame_an_animal"),
+        QStringLiteral("minecraft:husbandry/uh_oh"),
+        QStringLiteral("minecraft:husbandry/wax_off"),
+        QStringLiteral("minecraft:husbandry/wax_on"),
+        QStringLiteral("minecraft:husbandry/whole_pack"),
+        QStringLiteral("minecraft:nether/all_effects"),
+        QStringLiteral("minecraft:nether/all_potions"),
+        QStringLiteral("minecraft:nether/brew_potion"),
+        QStringLiteral("minecraft:nether/charge_respawn_anchor"),
+        QStringLiteral("minecraft:nether/create_beacon"),
+        QStringLiteral("minecraft:nether/create_full_beacon"),
+        QStringLiteral("minecraft:nether/distract_piglin"),
+        QStringLiteral("minecraft:nether/explore_nether"),
+        QStringLiteral("minecraft:nether/fast_travel"),
+        QStringLiteral("minecraft:nether/find_bastion"),
+        QStringLiteral("minecraft:nether/find_fortress"),
+        QStringLiteral("minecraft:nether/get_wither_skull"),
+        QStringLiteral("minecraft:nether/loot_bastion"),
+        QStringLiteral("minecraft:nether/netherite_armor"),
+        QStringLiteral("minecraft:nether/obtain_ancient_debris"),
+        QStringLiteral("minecraft:nether/obtain_blaze_rod"),
+        QStringLiteral("minecraft:nether/obtain_crying_obsidian"),
+        QStringLiteral("minecraft:nether/return_to_sender"),
+        QStringLiteral("minecraft:nether/ride_strider"),
+        QStringLiteral("minecraft:nether/ride_strider_in_overworld_lava"),
+        QStringLiteral("minecraft:nether/root"),
+        QStringLiteral("minecraft:nether/summon_wither"),
+        QStringLiteral("minecraft:nether/uneasy_alliance"),
+        QStringLiteral("minecraft:nether/use_lodestone"),
+        QStringLiteral("minecraft:story/cure_zombie_villager"),
+        QStringLiteral("minecraft:story/deflect_arrow"),
+        QStringLiteral("minecraft:story/enchant_item"),
+        QStringLiteral("minecraft:story/enter_the_end"),
+        QStringLiteral("minecraft:story/enter_the_nether"),
+        QStringLiteral("minecraft:story/follow_ender_eye"),
+        QStringLiteral("minecraft:story/form_obsidian"),
+        QStringLiteral("minecraft:story/iron_tools"),
+        QStringLiteral("minecraft:story/lava_bucket"),
+        QStringLiteral("minecraft:story/mine_diamond"),
+        QStringLiteral("minecraft:story/mine_stone"),
+        QStringLiteral("minecraft:story/obtain_armor"),
+        QStringLiteral("minecraft:story/root"),
+        QStringLiteral("minecraft:story/shiny_gear"),
+        QStringLiteral("minecraft:story/smelt_iron"),
+        QStringLiteral("minecraft:story/upgrade_tools"),
+    };
+    return vanilla.contains(id);
+}
+
 QList<Advancement> mergeAdvancements(const QList<QJsonObject>& lists)
 {
     QHash<QString, qint64> earliest;
     for (const QJsonObject& list : lists) {
         for (auto it = list.constBegin(); it != list.constEnd(); ++it) {
             const qint64 at = static_cast<qint64>(it.value().toDouble());
-            if (at <= 0 || it.key().section(QLatin1Char(':'), -1).startsWith(QLatin1String("recipes/")))
+            if (at <= 0 || !vanillaAdvancement(it.key()))
                 continue;
             const auto there = earliest.constFind(it.key());
             if (there == earliest.constEnd() || at < there.value())
@@ -319,7 +456,7 @@ Place readWorld(const QString& worldDir, const QStringList& uuids, const Place* 
             bool tooBig = false;
             const std::optional<QJsonObject> file = readObject(advancementsPath, &tooBig);
             bool ok = false;
-            const QJsonObject list = file ? PortalAccount::advancementsDone(*file, &ok) : QJsonObject();
+            const QJsonObject list = file ? PortalAccount::advancementsDone(*file, &ok, vanillaAdvancement) : QJsonObject();
             if (!ok) {
                 place.state = tooBig ? QStringLiteral("tooBig") : QStringLiteral("unreadable");
                 return place;

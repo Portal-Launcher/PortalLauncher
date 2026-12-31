@@ -10086,8 +10086,8 @@ Lancarkan juga? Permainan dan sistem anda mungkin menjadi perlahan.</translation
         <translation>Masa bermain</translation>
     </message>
     <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Jam yang dikira Portal untuk instance ini.</translation>
+        <source>Include a record of this instance’s hours. Importing it won’t add hours to a profile.</source>
+        <translation>Sertakan rekod jam bermain instance ini. Mengimportnya tidak menambah jam pada mana-mana profil.</translation>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
@@ -21379,14 +21379,6 @@ Ada kemas kini pack: %1</translation>
         <translation>Sejarah permainan tidak dapat dibaca, jadi hari-hari sebelum ini tiada.</translation>
     </message>
     <message>
-        <source>%1 played before Portal kept a history</source>
-        <translation>%1 dimainkan sebelum Portal menyimpan sejarah</translation>
-    </message>
-    <message>
-        <source>Sessions, streaks and charts start with your next game.</source>
-        <translation>Sesi, streak dan carta bermula dengan permainan anda yang seterusnya.</translation>
-    </message>
-    <message>
         <source>Sessions</source>
         <translation>Sesi</translation>
     </message>
@@ -21799,10 +21791,6 @@ Ada kemas kini pack: %1</translation>
 <context>
     <name>InstanceWorldCard</name>
     <message>
-        <source>%1 in the game, %2 blocks mined, %3 advancements</source>
-        <translation>%1 dalam permainan, %2 blok dilombong, %3 kemajuan</translation>
-    </message>
-    <message>
         <source>No statistics yet</source>
         <translation>Belum ada statistik</translation>
     </message>
@@ -21845,16 +21833,16 @@ Ada kemas kini pack: %1</translation>
         <translation>cheat dihidupkan</translation>
     </message>
     <message>
+        <source>%1 blocks mined, %2 advancements</source>
+        <translation>%1 blok dilombong, %2 kemajuan</translation>
+    </message>
+    <message>
         <source>Its statistics file is too big to read</source>
         <translation>Fail statistiknya terlalu besar untuk dibaca</translation>
     </message>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraft mungkin sedang menyimpannya. Ia akan dibaca semula apabila permainan ditutup.</translation>
-    </message>
-    <message>
-        <source>Time in this world</source>
-        <translation>Masa dalam dunia ini</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -21999,10 +21987,6 @@ Ada kemas kini pack: %1</translation>
     <message>
         <source>World day</source>
         <translation>Hari dalam dunia</translation>
-    </message>
-    <message>
-        <source>Played for</source>
-        <translation>Masa bermain</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -24791,40 +24775,8 @@ Sebab:
 <context>
     <name>LifeSources</name>
     <message>
-        <source>Timed by Portal</source>
-        <translation>Diukur oleh Portal</translation>
-    </message>
-    <message>
         <source>Away %1</source>
         <translation>Tidak aktif %1</translation>
-    </message>
-    <message>
-        <source>They are mine</source>
-        <translation>Ya, milik saya</translation>
-    </message>
-    <message>
-        <source>%1 looks like a copy of %2</source>
-        <translation>%1 nampak seperti salinan %2</translation>
-    </message>
-    <message>
-        <source>Every session since Portal started recording them.</source>
-        <translation>Setiap sesi sejak Portal mula merekodkannya.</translation>
-    </message>
-    <message>
-        <source>Older play time</source>
-        <translation>Masa bermain lama</translation>
-    </message>
-    <message>
-        <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
-        <translation>Daripada pembilang masa bermain instance anda. Masa ini tiada tarikh, jadi ia tidak dikira dalam mana-mana tahun. Instance yang disalin dikira sekali sahaja.</translation>
-    </message>
-    <message>
-        <source>From imported worlds</source>
-        <translation>Daripada dunia yang diimport</translation>
-    </message>
-    <message>
-        <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>Sesetengah dunia sudah ada masa bermain semasa ditambah ke Portal. Setiap dunia dikira sekali sahaja.</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -24835,52 +24787,12 @@ Sebab:
         <translation>Anda dikira tidak aktif lima minit selepas input terakhir, atau apabila tetingkap lain berada di hadapan. Jika Portal tidak dapat membaca alat kawalan anda, tempoh panjang tanpa input tidak dikira sebagai aktif atau tidak aktif. Semuanya tetap dikira sebagai masa bermain, dan pemain lain tidak dapat melihatnya.</translation>
     </message>
     <message>
-        <source>Are %1 of older play time yours?</source>
-        <translation>Adakah %1 masa bermain lama ini milik anda?</translation>
-    </message>
-    <message>
-        <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
-        <translation>Lebih daripada seorang pernah bermain pada PC ini, dan tiada rekod siapa yang bermain selama tempoh ini. Ia tidak dikira sehingga salah seorang daripada anda menuntutnya.</translation>
-    </message>
-    <message>
-        <source>%1 already had play time when it was added</source>
-        <translation>%1 sudah ada masa bermain semasa ditambah</translation>
-    </message>
-    <message>
-        <source>Its %1 are not counted, so that none count twice.</source>
-        <translation>%1 daripadanya tidak dikira supaya tiada yang dikira dua kali.</translation>
-    </message>
-    <message>
-        <source>Its file does not say who played those %1, so they are not counted.</source>
-        <translation>Failnya tidak menyatakan siapa yang bermain selama %1 itu, jadi ia tidak dikira.</translation>
-    </message>
-    <message>
-        <source>Count them too</source>
-        <translation>Kira juga</translation>
-    </message>
-    <message>
-        <source>Did you play %1 of your worlds somewhere else?</source>
-        <translation>Adakah anda bermain selama %1 dalam dunia anda di tempat lain?</translation>
-    </message>
-    <message>
-        <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
-        <translation>Sesetengah dunia dimainkan lebih lama daripada instance tempatnya sekarang. Masa itu mungkin sudah dikira dengan instance lain, jadi ia tidak dimasukkan buat masa ini.</translation>
-    </message>
-    <message>
-        <source>Played in Minecraft&apos;s own launcher too?</source>
-        <translation>Pernah bermain dalam launcher Minecraft sendiri juga?</translation>
-    </message>
-    <message>
-        <source>Portal can read how long each world there was played. It only reads, and the worlds stay where they are.</source>
-        <translation>Portal boleh membaca berapa lama setiap dunia di sana dimainkan. Ia hanya membaca, dan dunia itu kekal di tempatnya.</translation>
-    </message>
-    <message>
-        <source>Count those worlds</source>
-        <translation>Kira dunia itu</translation>
-    </message>
-    <message>
         <source>Where these hours come from</source>
         <translation>Dari mana masa ini datang</translation>
+    </message>
+    <message>
+        <source>Portal counts the time you play through this launcher. Importing a pack or a world doesn’t add its old hours.</source>
+        <translation>Portal mengira masa anda bermain melalui launcher ini. Mengimport pack atau dunia tidak menambah jam lamanya.</translation>
     </message>
     <message>
         <source>Combined from %1 PCs.</source>
@@ -57135,6 +57047,41 @@ Teruskan?</translation>
     </message>
 </context>
 <context>
+    <name>StatsChooseDialog</name>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>Instance dalam statistik anda</translation>
+    </message>
+    <message>
+        <source>Switch off the ones that shouldn&apos;t count, like a copy you only test in. You can switch them back on any time.</source>
+        <translation>Matikan yang tidak patut dikira, seperti salinan untuk menguji sahaja. Anda boleh menghidupkannya semula bila-bila masa.</translation>
+    </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>Cari instance</translation>
+    </message>
+    <message>
+        <source>Nothing matches</source>
+        <translation>Tiada padanan</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 dimainkan</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Belum dimainkan</translation>
+    </message>
+    <message>
+        <source>Count all of them</source>
+        <translation>Kira semuanya</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Selesai</translation>
+    </message>
+</context>
+<context>
     <name>StatsGame</name>
     <message>
         <source>In the game</source>
@@ -57159,14 +57106,6 @@ Teruskan?</translation>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
         <translation>Minecraft mengira apa yang anda lombong, bina dan lawan dalam setiap dunia. Semuanya muncul di sini selepas anda bermain.</translation>
-    </message>
-    <message>
-        <source>Time in game</source>
-        <translation>Masa dalam permainan</translation>
-    </message>
-    <message>
-        <source>Counts play from before Portal too</source>
-        <translation>Termasuk masa bermain sebelum guna Portal</translation>
     </message>
     <message>
         <source>Distance</source>
@@ -57215,6 +57154,14 @@ Teruskan?</translation>
     <message>
         <source>Mostly %1</source>
         <translation>Kebanyakannya %1</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Blok dilombong</translation>
+    </message>
+    <message>
+        <source>Mostly %1, %2</source>
+        <translation>Kebanyakannya %1, %2</translation>
     </message>
     <message>
         <source>Each counted once, from %1 places</source>
@@ -57321,12 +57268,8 @@ Teruskan?</translation>
 <context>
     <name>StatsLead</name>
     <message>
-        <source>%1 of it timed by Portal</source>
-        <translation>%1 daripadanya dicatat oleh Portal</translation>
-    </message>
-    <message>
-        <source>%1 of it from before %2</source>
-        <translation>%1 daripadanya dari sebelum %2</translation>
+        <source>Since %1</source>
+        <translation>Sejak %1</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -57489,6 +57432,45 @@ Teruskan?</translation>
     </message>
 </context>
 <context>
+    <name>StatsOne</name>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 dimainkan</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Belum dimainkan</translation>
+    </message>
+    <message>
+        <source>Last played %1</source>
+        <translation>Terakhir dimainkan %1</translation>
+    </message>
+    <message>
+        <source>Not in your statistics</source>
+        <translation>Tiada dalam statistik anda</translation>
+    </message>
+    <message>
+        <source>Count it again</source>
+        <translation>Kira semula</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>Jangan kira</translation>
+    </message>
+    <message>
+        <source>Put it back into the statistics of all your instances</source>
+        <translation>Masukkan semula ke dalam statistik semua instance anda</translation>
+    </message>
+    <message>
+        <source>Leave it out of the statistics of all your instances</source>
+        <translation>Jangan masukkan ke dalam statistik semua instance anda</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
+</context>
+<context>
     <name>StatsPage</name>
     <message>
         <source>Reading the worlds of every instance</source>
@@ -57571,6 +57553,34 @@ Teruskan?</translation>
     <message>
         <source>Worlds and servers</source>
         <translation>Dunia dan server</translation>
+    </message>
+    <message>
+        <source>All instances</source>
+        <translation>Semua instance</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>Tidak disertakan</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Buat asal</translation>
+    </message>
+    <message>
+        <source>Left out of your statistics</source>
+        <translation>Tidak lagi dikira dalam statistik anda</translation>
+    </message>
+    <message>
+        <source>Show its statistics</source>
+        <translation>Tunjukkan statistiknya</translation>
+    </message>
+    <message>
+        <source>Open the instance</source>
+        <translation>Buka instance</translation>
+    </message>
+    <message>
+        <source>Leave out of statistics</source>
+        <translation>Jangan kira dalam statistik</translation>
     </message>
     <message>
         <source>Your Minecraft history</source>
@@ -57656,6 +57666,24 @@ Teruskan?</translation>
         <source>Sessions since %1</source>
         <translation>Sesi sejak %1</translation>
     </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>Cari instance</translation>
+    </message>
+    <message>
+        <source>Statistics of %1</source>
+        <translation>Statistik %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Instances in your statistics, %Ln left out</source>
+        <translation>
+            <numerusform>Instance dalam statistik anda, %Ln tidak dikira</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>Instance dalam statistik anda</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -57671,8 +57699,8 @@ Teruskan?</translation>
 <context>
     <name>StatsPlaceRow</name>
     <message>
-        <source>%1 in the game</source>
-        <translation>%1 dalam permainan</translation>
+        <source>%1 advancements</source>
+        <translation>%1 kemajuan</translation>
     </message>
     <message>
         <source>Statistics too big to read</source>
