@@ -17,6 +17,7 @@
 #include <QJsonValue>
 #include <QList>
 #include <QMap>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -93,13 +94,18 @@ QJsonObject lenientObject(QByteArray contents);
 /** `length` bytes of a file from `from` on, or nothing when they could not be read. */
 using RangeReader = std::function<std::optional<QByteArray>(qint64 from, qint64 length)>;
 
+/** How many parts of a code folder are kept: "com/simibubi/create/content/kinetics" says whose it is, the rest only costs room. */
+constexpr int CodeFolderDepth = 5;
+
 /**
  * Takes single files out of a zip by reading its index and then only them, so looking into a jar on
  * a server costs some kilobytes instead of the whole jar. Files that are not in it, and
  * those of more than `most` bytes, are left out.
  * Nothing when a read failed; an empty map when the bytes are not a zip this can read. `whole` turns false when that
  * is so, or when one of the files is in it and could not be taken out: what is missing then may well be there.
+ * `codeFolders` gets every folder with a class in it, cut to its first CodeFolderDepth parts: whose code a class is can be told by that.
  */
-std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names, qint64 most = 1024 * 1024, bool* whole = nullptr);
+std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names, qint64 most = 1024 * 1024, bool* whole = nullptr,
+                                                     QSet<QString>* codeFolders = nullptr);
 
 }  // namespace Runtime

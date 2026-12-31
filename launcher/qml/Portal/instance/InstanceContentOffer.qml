@@ -102,7 +102,7 @@ Column {
 
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            name: offerView.offer.held ? "pin" : offerView.offer.skipped ? "skip-forward" : offerView.offer.packSet ? "package" : "arrow-up"
+                            name: offerView.offer.held ? "pin" : offerView.offer.crashSkipped ? "triangle-alert" : offerView.offer.skipped ? "skip-forward" : offerView.offer.packSet ? "package" : "arrow-up"
                             size: 14
                             color: offerView.offer.counted ? offerView.tint : Theme.textMuted
                         }
@@ -111,6 +111,7 @@ Column {
                             width: Math.min(implicitWidth, head.width - 22)
                             role: "strong"
                             text: offerView.offer.held ? qsTr("Pinned at %1").arg(offerView.offer.heldVersion || offerView.offer.from)
+                                : offerView.offer.crashSkipped ? qsTr("%1 is left out").arg(offerView.offer.to)
                                 : offerView.offer.skipped ? qsTr("You skipped %1").arg(offerView.offer.to)
                                 : offerView.offer.packSet ? qsTr("The pack sets this version")
                                 : qsTr("Update available")
@@ -240,9 +241,10 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - offerAgain.width - 10
                     wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                     role: "small"
                     color: Theme.textMuted
-                    text: qsTr("You won't be offered this version. You'll still see versions newer than %1.").arg(offerView.offer.to)
+                    text: (offerView.offer.crashSkipped ? offerView.offer.crashNote + " " : "") + qsTr("You won't be offered this version. You'll still see versions newer than %1.").arg(offerView.offer.to)
                 }
                 Button {
                     id: offerAgain
@@ -253,9 +255,20 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     size: "sm"
                     iconName: "rotate-ccw"
-                    text: qsTr("Stop skipping")
+                    text: offerView.offer.crashSkipped ? qsTr("Try it again") : qsTr("Stop skipping")
                     onClicked: offerView.content.unskipVersion(offerView.item)
                 }
+            }
+            // A newer version than the one that was left out.
+            Label {
+                objectName: "offerCrashNote"
+                visible: !offerView.offer.skipped && (offerView.offer.crashNote || "").length > 0
+                width: parent.width
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                role: "small"
+                color: Theme.textMuted
+                text: qsTr("%1 This one is newer.").arg(offerView.offer.crashNote || "")
             }
             Label {
                 visible: offerView.offer.packSet === true

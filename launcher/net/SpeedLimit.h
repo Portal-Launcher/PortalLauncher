@@ -8,6 +8,8 @@
 
 #include <functional>
 
+#include "MakeWay.h"
+
 namespace Net {
 
 // How much may be read by when: a bucket that fills at the limit's speed. What had to be taken at once (a
@@ -31,8 +33,8 @@ class Bucket {
     qint64 m_at = 0;
 };
 
-// The speed limit for downloads, from Settings. One for the whole launcher: every file being fetched shares
-// it, in turns, whichever job it belongs to. Lives on the interface's thread, where downloads are read.
+// The speed limit for downloads: the one from Settings, or without one the room a game leaves them (MakeWay). One for
+// the whole launcher: every file being fetched shares it, in turns, whichever job it belongs to. Lives on the interface's thread, where downloads are read.
 class SpeedLimit : public QObject {
     Q_OBJECT
 
@@ -41,11 +43,25 @@ class SpeedLimit : public QObject {
 
     static SpeedLimit* get();
 
-    // A limit is chosen in Settings, whether or not it holds right now ("while a game runs"). Files are then
-    // asked for in the way that can be slowed down part way.
-    bool chosen() const { return m_chosen > 0; }
+    // A limit is chosen in Settings, whether or not it holds right now ("while a game runs"), or a game is up. Files
+    // are then asked for in the way that can be slowed down part way.
+    bool chosen() const { return m_chosen > 0 || m_way.play() != MakeWay::Play::None; }
     // Bytes a second that hold right now; 0 for none.
     qint64 inForce() const { return m_bucket.rate(); }
+
+    // What GameWay finds out about the games that are up. A limit set by hand is left as it is.
+    void setPlay(MakeWay::Play play);
+    void felt(bool busy);
+    // Somebody waits for a game to start, or for the mods they need to join: that goes first, and at full speed.
+    void setStarting(bool starting);
+    void setWaited(bool waited);
+    // Downloads make way for a game by themselves right now, or would if they had not been let go.
+    bool makingWay() const { return m_chosen == 0 && m_way.play() != MakeWay::Play::None; }
+    // Not this time: until the last game closes.
+    void setFull(bool full);
+    bool full() const { return m_way.full(); }
+    // Something was read that nothing held back.
+    void passed(qint64 bytes);
 
     // `reader` is called when it is its turn, with how many bytes it may read, and says how many it read.
     void queue(QObject* owner, Reader reader);
@@ -57,10 +73,13 @@ class SpeedLimit : public QObject {
 
    signals:
     void changed();
+    // makingWay or full.
+    void wayChanged();
 
    private:
     explicit SpeedLimit(QObject* parent);
     void read();
+    void apply();
     void turn();
     static qint64 now();
 
@@ -71,6 +90,9 @@ class SpeedLimit : public QObject {
     QList<Waiting> m_waiting;
     QTimer m_turns;
     Bucket m_bucket;
+    MakeWay m_way;
+    bool m_starting = false;
+    bool m_waited = false;
     qint64 m_chosen = 0;
     qint64 m_movedAt = 0;
 };

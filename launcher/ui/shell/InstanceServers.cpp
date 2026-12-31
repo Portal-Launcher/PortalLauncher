@@ -15,6 +15,7 @@
 #include "ServerCopies.h"
 #include "ShellLibrary.h"
 #include "ShellNotice.h"
+#include "minecraft/VisitServers.h"
 #include "minecraft/launch/MinecraftTarget.h"
 
 namespace Portal {
@@ -180,7 +181,8 @@ void InstanceServers::showFile()
     QList<ServerEntry::Stored> stored;
     m_hidden.clear();
     for (const ServerEntry::Stored& s : std::as_const(m_file.servers))
-        (s.hidden ? m_hidden : stored).append(s);
+        // The way into a friend's world is not one of the player's servers, and it is gone after the visit.
+        (s.hidden || VisitServers::get().is(s.address) ? m_hidden : stored).append(s);
     for (ServerEntry::Stored& s : stored) {
         if (s.name.isEmpty())
             s.name = s.address;

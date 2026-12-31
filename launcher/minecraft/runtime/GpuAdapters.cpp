@@ -27,6 +27,14 @@ bool nameHas(const QString& name, const char* text)
 
 }  // namespace
 
+QString driverName(quint32 vendorId, const QString& version)
+{
+    if (gpuVendorFromPci(vendorId) != GpuVendor::Nvidia)
+        return version;
+    const QString digits = version.section(QLatin1Char('.'), -2).remove(QLatin1Char('.'));
+    return digits.size() < 5 ? version : digits.right(5).left(3) + QLatin1Char('.') + digits.right(2);
+}
+
 AdapterKind classifyAdapter(const GpuAdapter& adapter)
 {
     if (adapter.software || adapter.vendorId == MicrosoftVendorId || nameHas(adapter.name, "Basic Render Driver") ||
@@ -107,6 +115,15 @@ QList<GpuAdapter> DxgiAdapters::adapters()
             entry.sharedSystemMemory = desc.SharedSystemMemory;
             entry.software = (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
             entry.luid = (static_cast<quint64>(static_cast<quint32>(desc.AdapterLuid.HighPart)) << 32) | desc.AdapterLuid.LowPart;
+            LARGE_INTEGER driver = {};
+            if (SUCCEEDED(adapter->CheckInterfaceSupport(__uuidof(IDXGIDevice), &driver)) && driver.QuadPart != 0) {
+                const QString version = QStringLiteral("%1.%2.%3.%4")
+                                            .arg(HIWORD(driver.HighPart))
+                                            .arg(LOWORD(driver.HighPart))
+                                            .arg(HIWORD(driver.LowPart))
+                                            .arg(LOWORD(driver.LowPart), 4, 10, QLatin1Char('0'));
+                entry.driver = driverName(entry.vendorId, version);
+            }
             out.append(entry);
         }
         adapter->Release();

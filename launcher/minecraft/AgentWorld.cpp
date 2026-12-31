@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QHostAddress>
+#include <QStringList>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
@@ -39,12 +40,15 @@ AgentWorld::AgentWorld(QObject* parent)
     : QObject(parent)
     , m_server(new QTcpServer(this))
     , m_token(QUuid::createUuid().toString(QUuid::Id128))
+    , m_asking(new QTimer(this))
     , m_opening(new QTimer(this))
     , m_closing(new QTimer(this))
 {
     connect(m_server, &QTcpServer::newConnection, this, &AgentWorld::connection);
+    m_asking->setSingleShot(true);
     m_opening->setSingleShot(true);
     m_closing->setSingleShot(true);
+    connect(m_asking, &QTimer::timeout, this, [this] { setCan(Can::Yes); });
     connect(m_opening, &QTimer::timeout, this, [this] {
         // An opening that comes later is called off, so nothing the launcher does not know of stays open.
         if (m_socket)
@@ -150,6 +154,7 @@ void AgentWorld::connection()
             if (m_socket != socket)
                 return;
             m_socket = nullptr;
+            m_cut = m_playing;
             left();
         });
     }
@@ -179,7 +184,19 @@ void AgentWorld::line(const QString& text)
             left();
         m_port = 0;
         m_playing = true;
+        m_cut = false;
+        m_can = Can::Asking;
+        m_cannot.clear();
+        m_socket->write("could\n");
+        m_asking->start(canMs);
         emit playingChanged();
+    } else if (text == QLatin1String("can") || text.startsWith(QLatin1String("cannot "))) {
+        // an answer that comes when it is known better is not one any more
+        if (!m_playing || !m_asking->isActive())
+            return;
+        m_asking->stop();
+        const QString why = text.mid(7).left(40);
+        setCan(why.isEmpty() ? Can::Yes : Can::No, why);
     } else if (text == QLatin1String("world closed")) {
         left();
     } else if (text.startsWith(QLatin1String("port "))) {
@@ -203,7 +220,13 @@ void AgentWorld::line(const QString& text)
             return;
         m_opening->stop();
         m_port = 0;
-        emit failed(text.mid(7));
+        const QString reason = text.mid(7);
+        // These hold until the world is left, so nobody is offered it again.
+        static const QStringList lasting{ QStringLiteral("not-local"), QStringLiteral("exposed"), QStringLiteral("no-door"), QStringLiteral("announced"), QStringLiteral("lan-open") };
+        const bool lasts = lasting.contains(reason);
+        emit failed(reason);
+        if (lasts && m_playing)
+            setCan(Can::No, reason);
     } else if (text.startsWith(QLatin1String("allowed ")) || text.startsWith(QLatin1String("refused "))) {
         const uint from = text.mid(8).toUInt();
         if (from > 0 && from <= 65535)
@@ -216,8 +239,21 @@ void AgentWorld::line(const QString& text)
     }
 }
 
+void AgentWorld::setCan(Can can, const QString& why)
+{
+    m_asking->stop();
+    if (m_can == can && m_cannot == why)
+        return;
+    m_can = can;
+    m_cannot = why;
+    emit canChanged();
+}
+
 void AgentWorld::left()
 {
+    m_asking->stop();
+    m_can = Can::Asking;
+    m_cannot.clear();
     m_port = 0;
     refuseAll();
     if (m_opening->isActive()) {

@@ -12,6 +12,7 @@
 #include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
+#include "CrashWatch.h"
 #include "FileSystem.h"
 #include "InstanceSettings.h"
 #include "InstanceHealth.h"
@@ -539,9 +540,9 @@ void CrashJava::apply(Fetch& fetch, const QString& program)
         s->set(QStringLiteral("OverrideJavaLocation"), true);
         s->set(QStringLiteral("JavaPath"), path);
         s->set(QStringLiteral("IgnoreJavaCompatibility"), check);
-        // The crash it came from has had its answer; its row goes.
-        if (waiter.item && waiter.item->library() && !waiter.identity.isEmpty())
-            waiter.item->library()->store()->setValue(QStringLiteral("dismissedCrash:") + waiter.instanceId, waiter.identity);
+        // The next game says whether that was what the crash was about.
+        if (!waiter.identity.isEmpty())
+            CrashWatch::get()->tried(waiter.instanceId, { QStringLiteral("getJava"), QStringLiteral("java:%1").arg(fetch.major), tr("Java %1").arg(fetch.major) });
         afterCrash = afterCrash || !waiter.identity.isEmpty();
         names.append(inst->name());
         done.append({ waiter.instanceId, path });
@@ -564,6 +565,7 @@ void CrashJava::apply(Fetch& fetch, const QString& program)
         return;
     const QString key = QStringLiteral("crashjava.undo:%1").arg(++m_serial);
     m_undo.insert(key, undo);
+    m_undoMajor.insert(key, major);
     connect(app, &App::toastActionTriggered, this, &CrashJava::undo, Qt::UniqueConnection);
     // What to do next comes first: a long instance name is what the message may cut.
     const QString who = names.size() == 1 ? tr("%1 uses it now.").arg(names.first())
@@ -643,6 +645,7 @@ void CrashJava::undo(const QString& key)
         return;
     const QStringList entries = it.value();
     m_undo.remove(key);
+    const int major = m_undoMajor.take(key);
     for (const QString& entry : entries) {
         const QString instanceId = entry.section(QLatin1Char('|'), 0, 0);
         const Saved saved = readToken(entry.section(QLatin1Char('|'), 1));
@@ -653,6 +656,7 @@ void CrashJava::undo(const QString& key)
         s->set(QStringLiteral("AutomaticJava"), saved.automatic);
         s->set(QStringLiteral("OverrideJavaLocation"), saved.overridden);
         s->set(QStringLiteral("JavaPath"), saved.path);
+        CrashWatch::get()->untried(instanceId, QStringLiteral("java:%1").arg(major));
         // The Java that came down stays in the Java folder: it is not in anyone's way there.
         emit applied(instanceId, saved.path);
     }

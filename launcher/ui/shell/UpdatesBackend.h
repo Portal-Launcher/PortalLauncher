@@ -101,6 +101,9 @@ class UpdatesBackend : public QObject {
     Q_INVOKABLE void release(const QString& instanceId, const QString& key);
     Q_INVOKABLE void skip(const QString& instanceId, const QString& key);
     Q_INVOKABLE void unskip(const QString& instanceId, const QString& key);
+    // Somebody put older versions back; these are the ones that left. When the last game crashed they are not offered
+    // again, a newer one is. Without a crash nothing is marked: then it was a change of mind.
+    void wentBack(const QString& instanceId, const QList<::Updates::WentOut>& out);
 
     // Runs that can be undone, newest first: [{ runId, when, title, detail, count, names }]
     Q_INVOKABLE QVariantList runs(const QString& instanceId) const;

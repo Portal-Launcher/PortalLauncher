@@ -149,15 +149,22 @@ Item {
             color: Theme.textMuted
             anchors.verticalCenter: parent.verticalCenter
         }
+        // Where somebody has rated it, that takes the place of how many follow it: the row has room for three.
+        RatingMark {
+            id: rated
+            objectName: "tileRating"
+            hit: tile.hit
+            anchors.verticalCenter: parent.verticalCenter
+        }
         Icon {
-            visible: tile.hit !== null && tile.hit.follows >= 0
+            visible: !rated.known && tile.hit !== null && tile.hit.follows >= 0
             name: "heart"
             size: 13
             color: Theme.textDim
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
-            visible: tile.hit !== null && tile.hit.follows >= 0
+            visible: !rated.known && tile.hit !== null && tile.hit.follows >= 0
             text: tile.hit ? Util.shortCount(tile.hit.follows) : ""
             role: "small"
             tabular: true

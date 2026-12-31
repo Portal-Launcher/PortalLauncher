@@ -46,6 +46,18 @@ FocusScope {
         return s < 60 ? qsTr("%1: nothing played").arg(when) : qsTr("%1: %2 in all").arg(when).arg(Words.span(s))
     }
 
+    // An hour of the week that was played in was pressed.
+    signal opened(string title, int slot)
+    function press(slot) {
+        if (slot >= 0 && (hours[slot] || 0) >= 60)
+            opened(qsTr("%1, %2").arg(dayName(Math.floor(slot / 24), Locale.LongFormat)).arg(Words.hourLabel(slot % 24)), slot)
+    }
+    function slotAt(point) {
+        const hour = Math.floor(point.x / (cell + gap))
+        const row = Math.floor(point.y / (cellHeight + gap))
+        return hour >= 0 && hour < 24 && row >= 0 && row < 7 ? dayOfRow(row) * 24 + hour : -1
+    }
+
     implicitHeight: grid.y + grid.height + 30
 
     Item {
@@ -109,6 +121,11 @@ FocusScope {
         Keys.onUpPressed: event => Pad.active ? (event.accepted = false) : move(-1, 0, event)
         Keys.onDownPressed: event => Pad.active ? (event.accepted = false) : move(1, 0, event)
 
+        Keys.onReturnPressed: heat.press(heat.picked)
+        Keys.onEnterPressed: heat.press(heat.picked)
+        Keys.onSpacePressed: heat.press(heat.picked)
+        Accessible.onPressAction: heat.press(heat.shown)
+
         Repeater {
             model: 7
 
@@ -161,15 +178,11 @@ FocusScope {
                 }
             }
 
+            TapHandler { onTapped: eventPoint => heat.press(heat.slotAt(eventPoint.position)) }
             HoverHandler {
                 id: squaresHover
-                onPointChanged: {
-                    if (!hovered)
-                        return
-                    const hour = Math.floor(point.position.x / (heat.cell + heat.gap))
-                    const row = Math.floor(point.position.y / (heat.cellHeight + heat.gap))
-                    heat.hovered = hour >= 0 && hour < 24 && row >= 0 && row < 7 ? heat.dayOfRow(row) * 24 + hour : -1
-                }
+                cursorShape: heat.hovered >= 0 && (heat.hours[heat.hovered] || 0) >= 60 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onPointChanged: if (hovered) heat.hovered = heat.slotAt(point.position)
                 onHoveredChanged: if (!hovered) heat.hovered = -1
             }
         }

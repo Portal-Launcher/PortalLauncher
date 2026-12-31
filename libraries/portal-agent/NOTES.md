@@ -375,6 +375,7 @@ sends `open`, which it does only after a friend was let in.
 
 | From the launcher | Answer | Meaning |
 |---|---|---|
+| `could` | `can` or `cannot REASON` | whether `open` has a chance: a look at the world's types and at what is known already, nothing is opened or called. `no-way` when this Minecraft has no way in the agent knows |
 | `open` | `port N` or `failed REASON` | open the world on 127.0.0.1, behind the door |
 | `allow N` | `allowed N` or `refused N` | the launcher connects from port N of 127.0.0.1 next; let that one in, once |
 | `close` | `closed` | hosting is off: close Portal's listener and everybody who came in through it |

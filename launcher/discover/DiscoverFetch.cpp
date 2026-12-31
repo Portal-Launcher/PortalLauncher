@@ -26,7 +26,7 @@ constexpr int GIVE_UP_MS = 20000;  // silent for this long, it is not coming
 
 QString classify(QNetworkReply* reply, int status, int* retryAfter)
 {
-    if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300)
+    if (reply->error() == QNetworkReply::NoError && ((status >= 200 && status < 300) || status == 304))
         return {};
     if (status == 429) {
         int seconds = reply->rawHeader("Retry-After").toInt();
@@ -127,6 +127,7 @@ QPointer<QNetworkReply> finish(QObject* owner, QNetworkReply* reply, std::functi
         out.problem = *given ? QStringLiteral("offline") : classify(reply, out.status, &out.retryAfter);
         out.ok = out.problem.isEmpty();
         out.text = reply->errorString();
+        out.tag = reply->rawHeader("ETag");
         const bool aborted = reply->error() == QNetworkReply::OperationCanceledError && !*given;
         reply->deleteLater();
         // A request that was cancelled on purpose says nothing to anybody.
@@ -210,6 +211,19 @@ QPointer<QNetworkReply> fetch(QObject* owner, const QUrl& url, std::function<voi
     if (pointless())
         return refuse(owner, std::move(done));
     return finish(owner, APPLICATION->network()->get(requestFor(url)), std::move(done));
+}
+
+QPointer<QNetworkReply> fetchNewer(QObject* owner, const QUrl& url, const QByteArray& tag, std::function<void(const Reply&)> done)
+{
+    if (pointless())
+        return refuse(owner, std::move(done));
+    QNetworkRequest request = requestFor(url);
+    if (!tag.isEmpty())
+        request.setRawHeader("If-None-Match", tag);
+    // What was kept is kept by whoever asks.
+    request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+    request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
+    return finish(owner, APPLICATION->network()->get(request), std::move(done));
 }
 
 QPointer<QNetworkReply> fetchKept(QObject* owner, const QUrl& url, std::function<void(const Reply&)> done)

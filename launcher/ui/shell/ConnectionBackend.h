@@ -23,6 +23,9 @@ class Connection : public QObject {
     Q_PROPERTY(bool signInPage READ signInPage NOTIFY changed)
     // The speed downloads are held to right now, in words; empty when they are not.
     Q_PROPERTY(QString limit READ limit NOTIFY limitChanged)
+    // No speed is set by hand and a game is up: downloads go slower by themselves, or were let go for this time.
+    Q_PROPERTY(bool makingWay READ makingWay NOTIFY limitChanged)
+    Q_PROPERTY(bool fullSpeed READ fullSpeed WRITE setFullSpeed NOTIFY limitChanged)
     // The speeds to choose from: [{ value (KiB a second), label }].
     Q_PROPERTY(QVariantList speeds READ speeds NOTIFY limitChanged)
 
@@ -43,6 +46,9 @@ class Connection : public QObject {
     bool troubled() const;
     bool signInPage() const;
     QString limit() const;
+    bool makingWay() const;
+    bool fullSpeed() const;
+    void setFullSpeed(bool full);
     QVariantList speeds() const;
     QString state() const { return m_state; }
     QVariantList answers() const;

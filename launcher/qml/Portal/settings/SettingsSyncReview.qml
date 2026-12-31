@@ -74,7 +74,8 @@ Dialog {
 
     width: Math.min(760, roomWide - 48)
     title: qsTr("Review what sync will change")
-    subtitle: SettingsSync.source ? qsTr("Settings are copied from %1. Untick anything you want to leave as it is.").arg(SettingsSync.source.name) : ""
+    subtitle: SettingsSync.fromOtherPc ? qsTr("Settings are copied from %1. Untick anything you want to leave as it is.").arg(qsTr("your other PC"))
+            : SettingsSync.source ? qsTr("Settings are copied from %1. Untick anything you want to leave as it is.").arg(SettingsSync.source.name) : ""
     onAboutToShow: {
         filter = ""
         filterField.clear()

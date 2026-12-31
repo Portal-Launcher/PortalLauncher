@@ -51,8 +51,7 @@ Dialog {
     }
 
     function archiveAllStale() {
-        for (const row of Storage.staleInstances)
-            Storage.archive(row.instanceId)
+        LibraryFlow.archiveMany(Storage.staleInstances.map(row => row.instanceId))
     }
 
     // LB and RB on a controller: the list before or after this one. A popup is not on the
@@ -72,12 +71,14 @@ Dialog {
               : qsTr("%1 using %2.").arg(qsTr("%Ln instances", "", Storage.instances.length)).arg(SettingsText.bytes(Storage.instancesBytes))
 
     onAboutToShow: {
+        LibraryFlow.archivesSaid = true
         filter = ""
         filterField.clear()
         note = ""
         noteMove = null
     }
     onClosed: {
+        LibraryFlow.archivesSaid = false
         // Leaving with an Undo still on offer: it moves to a toast.
         const move = noteMove
         note = ""
@@ -85,6 +86,7 @@ Dialog {
         if (move)
             SettingsUi.recycleToast(move.id, move.name, move.bytes)
     }
+    Component.onDestruction: LibraryFlow.archivesSaid = false
     onRowsChanged: {
         const keep = list.contentY
         Qt.callLater(() => list.contentY = Math.max(0, Math.min(keep, list.contentHeight - list.height)))
@@ -102,11 +104,16 @@ Dialog {
     Connections {
         target: Storage
         enabled: dlg.opened
-        function onArchived(instanceId, name, freed) {
-            dlg.say(qsTr("Archived %1. %2 freed.").arg(name).arg(SettingsText.bytes(freed)), () => Storage.restore("ar-" + instanceId))
+        function onArchived(instanceId, name, freed, inBin) {
+            const much = SettingsText.bytes(freed)
+            const frees = !(freed >= 1e6) ? "" : !inBin ? qsTr("That freed %1.").arg(much)
+                        : Qt.platform.os === "windows" ? qsTr("Emptying the recycle bin frees %1.").arg(much) : qsTr("Emptying the trash frees %1.").arg(much)
+            dlg.say((qsTr("Archived %1.").arg(name) + " " + frees).trim(), () => Storage.restore("ar-" + instanceId))
         }
-        function onRestored(name) {
-            dlg.say(qsTr("%1 is back in your library.").arg(name))
+        // What it came back without is said by the window, which has room for the names.
+        function onRestored(name, instanceId, missing) {
+            if (missing === 0)
+                dlg.say(qsTr("%1 is back in your library.").arg(name))
         }
         // An instance goes the library's way, and the window already says so with its own Undo.
         function onMovedToRecycleBin(id, name, freed) {
@@ -208,7 +215,7 @@ Dialog {
                 else if (row.archiveId !== undefined)
                     Storage.restore(id)
                 else
-                    Storage.archive(id)
+                    LibraryFlow.archive(id)
             }
             Keys.onReturnPressed: act(false)
             Keys.onEnterPressed: act(false)
@@ -264,7 +271,7 @@ Dialog {
                 first: index === 0
                 current: ListView.isCurrentItem && list.activeFocus
                 progress: Storage.working[key] ?? -1
-                onArchive: Storage.archive(key)
+                onArchive: LibraryFlow.archive(key)
                 onRestore: Storage.restore(key)
                 onRecycle: Storage.moveToRecycleBin(key)
                 onLeaveActions: list.forceActiveFocus(Qt.TabFocusReason)

@@ -251,7 +251,7 @@ SettingsSection {
 
         SettingsSelectRow {
             label: qsTr("Download speed")
-            description: qsTr("Limits how fast Portal downloads the game, Java, mods and packs. Portal's own updates aren't limited. A change applies from the next file.")
+            description: qsTr("Limits how fast Portal downloads the game, Java, mods and packs. Portal's own updates aren't limited. A change applies from the next file. Without a limit of your own, downloads still slow down by themselves while you play.")
             keywords: "limit bandwidth throttle speed cap slow megabytes"
             answers: qsTr("limit downloads; use less internet; lag while downloading; slow down downloads")
             store: pane.more

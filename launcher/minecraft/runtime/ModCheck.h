@@ -47,6 +47,8 @@ struct JarSays {
     /** What the jars inside it are. They count as there; what they need is theirs to sort out. */
     QMap<QString, QList<ModSays>> inside;
     LoaderNeeds loader;
+    /** The folders its code is in, those of the jars inside it included: whose a line of a crash report is. */
+    QSet<QString> packages;
     /** False when part of it could not be read, so what it brings along is not known in full. */
     bool complete = true;
 };

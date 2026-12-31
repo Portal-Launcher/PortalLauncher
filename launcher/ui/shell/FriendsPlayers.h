@@ -93,6 +93,8 @@ class PlayerWatch : public QObject {
     // A player's name now, from Mojang's own answer when there was one. Empty when unknown.
     QString nameOf(const QString& uuid) const;
     const PortalSocial::PlayerRecord* record(const QString& uuid) const;
+    // Those you were in a game with, by a name they have or had (see PlayerLog::search).
+    QList<PortalSocial::PlayerLog::Known> search(const QString& text, int limit) const { return m_log.search(text, limit); }
     QString texturePath(const QString& key) const;
     // The picture of a cape by the name Mojang's texture host gave it. `done` gets its file, empty when there is none.
     void wantCape(const QString& textureHash, QObject* ctx, std::function<void(const QString& file)> done);

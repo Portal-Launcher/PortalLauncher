@@ -44,6 +44,8 @@ class LifeKeeper : public QObject {
     // Hours on worlds' clocks that may be counted already, in seconds.
     qint64 perhaps() const { return m_ledger.perhaps(player()); }
     QHash<QString, QString> originNames() const;
+    // The pack each origin came from, as Origin::pack says it; without the packs of one's own.
+    QHash<QString, QString> originPacks() const;
     const QList<Session>& sessions() const { return m_ledger.sessions(); }
     // Answers to the questions it may have: the hours nobody noted a player for, an instance that looks like a copy or
     // came with hours on it, and worlds that were played longer than Portal has seen.
@@ -69,6 +71,9 @@ class LifeKeeper : public QObject {
 
    signals:
     void changed();
+    // A first of its kind was read in one of a player's worlds or servers: which it was, when, and where. For the record on
+    // this PC alone (evenings/EveningKeeper): the ledger keeps the time, and the account is told no more than that.
+    void firstRead(const QString& player, const QString& what, qint64 at, const QString& instance, const QString& kind, const QString& key, const QString& name);
 
    private:
     explicit LifeKeeper(QObject* parent);

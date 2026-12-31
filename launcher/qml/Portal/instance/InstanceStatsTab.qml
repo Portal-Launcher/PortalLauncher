@@ -100,6 +100,29 @@ Item {
         easing.type: Easing.OutCubic
     }
 
+    // One world or server of the figures (a key of the places), asked for from elsewhere. It waits for the worlds to be
+    // read and for the figures to be made; one that is gone leaves every place chosen.
+    property string placeAsked: ""
+    function showPlace(key) {
+        placeAsked = key
+        applyPlace()
+    }
+    function applyPlace() {
+        if (placeAsked.length === 0 || !gameSlot.item)
+            return
+        if ((game.places || []).some(p => p.key === placeAsked)) {
+            const key = placeAsked
+            placeAsked = ""
+            Qt.callLater(() => {
+                if (gameSlot.item)
+                    gameSlot.item.pick(key)
+            })
+        } else if (game.state === "ready") {
+            placeAsked = ""
+        }
+    }
+    onGameChanged: Qt.callLater(applyPlace)
+
     function reachTo(what) {
         if (what === "agent") {
             SettingsUi.landInstance = instanceId
@@ -118,6 +141,8 @@ Item {
     onShownChanged: want()
     onInstanceIdChanged: {
         flick.contentY = flick.originY - flick.topMargin
+        placeAsked = ""
+        longestDay.clear()
         madeAt = Date.now()
         readyAt = 0
         want()
@@ -273,14 +298,25 @@ Item {
                         detailTone: streak > 1 && tab.play.bestStreak <= streak ? Theme.positive : Theme.textDim
                     }
                     StatsTile {
+                        id: longest
+                        objectName: "statsLongest"
                         width: parent.cellWidth
                         big: true
+                        pressable: (tab.play.longestAt || 0) > 0
+                        onPressed: longestDay.show(Words.longDate(tab.play.longestAt), tab.play.longestAt, tab.play.longestAt + tab.play.longest * 1000, 0, longest)
                         label: qsTr("Longest session")
                         value: Words.spanParts(tab.play.longest)[0]
                         unit: Words.spanParts(tab.play.longest)[1]
                         detail: (tab.play.longestAt || 0) > 0 ? Words.date(tab.play.longestAt) : ""
                     }
                 }
+            }
+
+            StatsDay {
+                id: longestDay
+                objectName: "statsLongestDay"
+                width: parent.width
+                instanceId: tab.instanceId
             }
 
             // The charts and lists are made a turn after the tab, so it opens at once (see InstancePage).
@@ -294,11 +330,21 @@ Item {
                     gap: tab.gap
                     play: tab.play
                     tone: tab.tone
+                    instanceId: tab.instanceId
                 }
             }
 
+            InstanceRunsLine {
+                objectName: "statsRuns"
+                visible: runs.length > 1
+                width: parent.width
+                runs: tab.host.detail.has("performance") ? tab.host.detail.performance.runs : []
+            }
+
             Loader {
+                id: gameSlot
                 visible: !tab.fresh
+                onLoaded: tab.applyPlace()
                 width: parent.width
                 active: tab.built
                 asynchronous: true
@@ -311,7 +357,10 @@ Item {
                     modNames: tab.facts.modNames || ({})
                     listDialog: wholeList
                     instance: tab.inst
+                    shots: tab.host.detail.screenshots
                     agentOff: tab.host.detail.settings.values.noPortalAgent === true
+                    onPicturesRequested: key => tab.host.openPlace(key)
+                    onWorldRequested: folder => tab.host.openWorld(folder)
                     onReachRequested: what => tab.reachTo(what)
                     onRevealRequested: item => tab.reveal(item)
                 }

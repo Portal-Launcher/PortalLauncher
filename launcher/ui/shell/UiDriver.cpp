@@ -4,10 +4,10 @@
 #include "Application.h"
 #include "InstanceList.h"
 #include "minecraft/MinecraftInstance.h"
+#include "translations/TranslationsModel.h"
 #include "ui/classic/SkinHistoryDialog.h"
 #include "ui/shell/ChatBackend.h"
 #include "ui/shell/ShellWindow.h"
-#include "translations/TranslationsModel.h"
 
 #include <QAbstractNativeEventFilter>
 #include <QAction>

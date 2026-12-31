@@ -16,7 +16,7 @@ FocusScope {
     focus: true
 
     readonly property bool returning: Setup.variant === "returning"
-    readonly property var steps: returning ? ["returning"] : ["welcome", "signin", "import", "appearance", "performance", "help", "first", "done"]
+    readonly property var steps: returning ? ["returning"] : ["welcome", "signin", "import", "appearance", "performance", "help", "account", "first", "done"]
     readonly property var sources: ({
         "welcome": "WelcomeStep.qml",
         "signin": "SignInStep.qml",
@@ -24,6 +24,7 @@ FocusScope {
         "appearance": "AppearanceStep.qml",
         "performance": "PerformanceStep.qml",
         "help": "HelpStep.qml",
+        "account": "AccountStep.qml",
         "first": "FirstInstanceStep.qml",
         "done": "DoneStep.qml",
         "returning": "ReturningStep.qml"
@@ -35,6 +36,7 @@ FocusScope {
         "appearance": qsTr("How Portal looks"),
         "performance": qsTr("Performance"),
         "help": qsTr("Help make Portal better"),
+        "account": qsTr("From your other PC"),
         "first": qsTr("First instance"),
         "done": qsTr("Done"),
         "returning": qsTr("Welcome back")
@@ -95,12 +97,23 @@ FocusScope {
             scene = step
         if (step === "help")
             helpAsked = true
+        if (step === "account")
+            accountShown = true
     }
 
     // Asked once. With no Portal account nothing could be sent, and an account that has answered is not asked again;
     // what was answered on the way through can still be gone back to.
     property bool helpAsked: false
+    // Only for somebody whose account has something from another PC; once seen it can be gone back to.
+    readonly property bool optionsWait: OptionsFollow.state === "elsewhere" && !OptionsFollow.aside
+    property bool accountShown: false
+    // Something was fetched there, so there is a first instance already.
+    property bool broughtSomething: false
     function skips(key) {
+        if (key === "account")
+            return !accountShown && Together.otherPacks.length === 0 && !optionsWait
+        if (key === "first")
+            return broughtSomething
         return key === "help" && !helpAsked && (!Together.available || !Together.enabled || Together.helpAnswer.length > 0)
     }
 

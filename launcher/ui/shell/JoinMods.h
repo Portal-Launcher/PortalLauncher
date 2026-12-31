@@ -33,7 +33,9 @@ class Window;
 // go, or that it will not, and says when the world has closed.
 class JoinMods : public QObject {
     Q_OBJECT
-    // "" (nothing on screen), "asking" (the sites are being asked), "offer", "getting", "byHand", "failed"
+    // "" (nothing on screen), "asking" (the sites are being asked), "offer", "getting", "byHand", "failed", and of the
+    // pack itself: "version" (the friend plays another version of it), "update" (a shared pack's newest version was
+    // left out here), "rules" (the same mods, but scripts or datapacks somebody changed by hand)
     Q_PROPERTY(QString phase READ phase NOTIFY changed)
     Q_PROPERTY(QString friendName READ friendName NOTIFY changed)
     Q_PROPERTY(QString friendUuid READ friendUuid NOTIFY changed)
@@ -60,6 +62,10 @@ class JoinMods : public QObject {
     Q_PROPERTY(bool targetNew READ targetNew NOTIFY changed)
     // The one the player chose, for going in as it is. Empty when there is none that could.
     Q_PROPERTY(QString chosen READ chosen NOTIFY changed)
+    // "version": the friend's published version of the pack, what its author calls it, and the one here.
+    Q_PROPERTY(QString packWanted READ packWanted NOTIFY changed)
+    Q_PROPERTY(QString theirVersion READ theirVersion NOTIFY changed)
+    Q_PROPERTY(QString myVersion READ myVersion NOTIFY changed)
     Q_PROPERTY(double progress READ progress NOTIFY progressed)
     Q_PROPERTY(QString stage READ stage NOTIFY progressed)
     Q_PROPERTY(QString problem READ problem NOTIFY changed)
@@ -114,6 +120,9 @@ class JoinMods : public QObject {
     QString target() const { return m_targetName; }
     bool targetNew() const { return m_targetId.isEmpty(); }
     QString chosen() const;
+    QString packWanted() const { return m_world.pack; }
+    QString theirVersion() const { return m_world.packVersion; }
+    QString myVersion() const { return m_chosen.packVersion; }
     double progress() const { return m_progress; }
     QString stage() const { return m_stage; }
     QString problem() const { return m_problem; }
@@ -146,11 +155,20 @@ class JoinMods : public QObject {
         int leftOver = 0;
         // The same shared pack.
         bool shared = false;
+        // The same shared pack, whose newest version the player left out.
+        bool leftOut = false;
+        // The published pack it is, and its version by name.
+        QString pack = {};
+        QString packVersion = {};
+        QString rules = {};
         PortalAccount::ModsApart apart;
     };
     static WorldModList::Of ofInstance(BaseInstance* instance);
     bool sameGame(const WorldModList::Of& here) const;
     QString placeName() const;
+    bool rulesApart(const Here& here) const;
+    void ask(const QString& phase);
+    void updateShared();
     void compared(QList<Here> all);
     void askSites();
     void offer();
@@ -196,6 +214,8 @@ class JoinMods : public QObject {
     QString m_problem;
     QPointer<Discovery::WorldModsFind> m_find;
     QPointer<DiscoverJob> m_job;
+    // Different scripts the player said to go in with: whose, theirs and the ones here. Not asked again while Portal runs.
+    QStringList m_rulesFine;
     // What the last job fetches and where to. It goes on when the world closes, and is picked up when they come back.
     QPointer<DiscoverJob> m_lastJob;
     QStringList m_lastFiles;

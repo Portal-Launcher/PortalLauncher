@@ -1020,7 +1020,11 @@ public final class UnitMain {
         check("world: says who it is", "hello tok".equals(visit.hello));
         visit.say("open");
         check("world: there is nothing to open in the menus", "failed no-world".equals(visit.in.readLine()));
+        visit.say("could");
+        check("world: with no world there is no way in", "cannot no-world".equals(visit.in.readLine()));
         check("world: is announced to the launcher", "world open".equals(visit.enter()));
+        visit.say("could");
+        check("world: says that it could be opened, and opens nothing for that", "can".equals(visit.in.readLine()) && !FakeWorld.asked);
         visit.frame();
         check("world: stays closed until the launcher asks", !FakeWorld.asked);
         String answer = visit.open();
@@ -1060,6 +1064,8 @@ public final class UnitMain {
         visit.enter();
         check("world: what a player opens themselves is left alone", visit.world.bind(null, 25565) == null);
         visit.world.bound(visit.game.listener);
+        visit.say("could");
+        check("world: one the player opened to the network is no way in, before anybody asks", "cannot lan-open".equals(visit.in.readLine()));
         answer = visit.open();
         check("world: one the player opened to the network is not used", "failed lan-open".equals(answer) && !FakeWorld.asked, String.valueOf(answer));
         visit.leave();

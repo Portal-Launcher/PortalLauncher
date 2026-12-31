@@ -43,10 +43,22 @@ struct WorldMods {
     // so the same pack does not leave the same mark everywhere.
     QString shared;
     QString salt;
+    // The published pack it came from, "modrinth:<project>:<version>", and what its author calls that version. Empty
+    // when it came from nowhere, or from an older Portal.
+    QString pack = {};
+    QString packVersion = {};
+    // rulesOf() the instance: what changes recipes and quests beside the mods. kNoRules when there is nothing of the
+    // kind, empty when the host's Portal does not say.
+    QString rules = {};
     QList<WorldMod> mods;
 
     bool operator==(const WorldMods& other) const = default;
 };
+
+inline constexpr QLatin1String kNoRules{ "none" };
+
+// Whether two of "modrinth:<project>:<version>" are one pack, whichever version of it.
+bool samePack(const QString& one, const QString& other);
 
 // Says that two copies are of one shared pack to whoever has one, and nothing to anybody else.
 QString sharedMark(const QString& sharedPackId, const QString& salt);

@@ -173,6 +173,8 @@ class PeerLink : public QObject {
    public slots:
     // Host: only a game that logs in under this Minecraft name gets to the world. Before start().
     void admit(const QString& minecraftName);
+    // Friend: the port the game knows from the last time in this world, taken again when it is free. Before start().
+    void prefer(quint16 port);
     void start();
     // A note from the other launcher.
     void hear(const QString& note);
@@ -227,6 +229,7 @@ class PeerLink : public QObject {
     std::shared_ptr<rtc::PeerConnection> m_peer;
     std::shared_ptr<rtc::DataChannel> m_control;
     QTcpServer* m_door = nullptr;
+    quint16 m_preferred = 0;
     QList<Pipe*> m_pipes;
     // Host: connections bound and waiting for the world's door, by the port they will come from
     QHash<quint16, Pipe*> m_knocking;

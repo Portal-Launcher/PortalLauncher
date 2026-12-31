@@ -67,8 +67,9 @@ class StoreKeeper : public QObject {
     void checkFiles(const QSet<QString>& only = {});
     // Where a changed file goes when the others get the original back.
     static QString keptFolder();
-    // Works out on the side what deleting this instance would free; answered by deleteMeasured.
-    void measureDelete(const QString& instanceId);
+    // Works out on the side what deleting this instance would free; answered by deleteMeasured. False when it does not
+    // know the instance, and no answer comes.
+    bool measureDelete(const QString& instanceId);
 
    signals:
     void changed();

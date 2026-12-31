@@ -120,6 +120,7 @@ class PlayRun : public QObject {
     void packUpdateWanted();
     // "Bring them" was chosen for the mods an instance waits for after its version changed.
     void worldModsWanted();
+    void missingFilesWanted();
 
    private:
     void next();

@@ -1,7 +1,6 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import "../Format.js" as Format
 import "Units.js" as Units
 
 // What the launcher found in other launchers on this PC, and one button to
@@ -51,6 +50,20 @@ Item {
     readonly property string vain: backend.emptyFolder.length > 0 ? qsTr("Nothing to import was found in %1.").arg(backend.emptyFolder) : ""
     readonly property int chosen: backend.selectedCount
     readonly property bool stacked: compact || width < 640
+    // What the chosen ones bring besides their files.
+    readonly property var brings: {
+        const said = { packs: 0 }
+        if (chosen === 0)
+            return said
+        for (const launcher of backend.launchers) {
+            for (const one of launcher.instances) {
+                if (!one.selected)
+                    continue
+                said.packs += one.pack ? 1 : 0
+            }
+        }
+        return said
+    }
     readonly property var rows: {
         const out = []
         for (const l of backend.launchers) {
@@ -707,6 +720,28 @@ Item {
                     text: (panel.chosen > 0 ? qsTr("Needs about %1 of space.").arg(Units.bytes(panel.backend.copyBytes)) + " " : "")
                         + (panel.backend.linkShared ? qsTr("Worlds and settings are copied. Mods, resource packs and shader packs on the same drive are linked to the files already there, so they are not stored twice.")
                                                     : qsTr("Everything is copied: worlds, settings, mods and packs."))
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+            }
+            Row {
+                visible: panel.phase !== "done" && panel.brings.packs > 0
+                width: parent.width
+                spacing: 10
+
+                Icon {
+                    y: 2
+                    name: "package"
+                    size: 15
+                    color: Theme.textDim
+                }
+                Label {
+                    objectName: "importBrings"
+                    width: parent.width - 25
+                    text: qsTr("%Ln of them are modpacks. Portal offers their updates from now on.", "", panel.brings.packs)
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

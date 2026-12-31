@@ -188,6 +188,13 @@ Item {
                     labelled: true
                     labelColor: Theme.onArtMuted
                 }
+                RatingMark {
+                    anchors.verticalCenter: parent.verticalCenter
+                    hit: stage.hit
+                    glyph: 15
+                    ink: Theme.onArtMuted
+                    inkSoft: Theme.onArtMuted
+                }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     text: {

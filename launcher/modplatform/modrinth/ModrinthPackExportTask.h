@@ -45,6 +45,8 @@ class ModrinthPackExportTask : public Task {
 
     // Only the list is wanted, not the archive: nothing is written, and index() and leftOut() hold the result.
     void setIndexOnly(bool on) { m_indexOnly = on; }
+    // Only these folders of the game folder are looked through; the filter still has its say.
+    void setFolders(const QStringList& folders) { m_folders = folders; }
     QByteArray index() const { return m_index; }
     // The names of the files no site hosts, which an archive would have carried itself.
     QStringList leftOut() const { return m_leftOut; }
@@ -76,6 +78,7 @@ class ModrinthPackExportTask : public Task {
     QFileInfoList files;
     QHash<QString, QByteArray> m_instead;
     bool m_indexOnly = false;
+    QStringList m_folders;
     QByteArray m_index;
     QStringList m_leftOut;
     QMap<QString, QString> pendingHashes;

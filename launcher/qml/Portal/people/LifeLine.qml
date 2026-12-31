@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 import "../Dates.js" as Dates
 
@@ -14,6 +15,41 @@ Item {
     property real since: 0
     property color tone: Theme.accent
     property int barsHeight: 112
+    property real barsWidth: 0         // the most room for the bars, so the firsts can stand beside them; 0 for all
+    property string held: ""          // the first somebody stays on, by its key
+    // Passing over one is not pointing at it.
+    function hold(key) {
+        held = ""
+        linger.key = key
+        if (key.length > 0)
+            linger.restart()
+        else
+            linger.stop()
+    }
+    Timer {
+        id: linger
+        property string key: ""
+        interval: 180
+        onTriggered: line.held = key
+    }
+    property bool byMonth: false       // strangers get the month of a date, not the day
+    // Only where these are the player's own numbers: a bar can be pressed.
+    property bool own: false
+    property string player: ""
+    readonly property alias chart: plot
+    signal opened(string title, real from, real to, real seconds)
+    function press(i) {
+        const bar = all[i]
+        if (!own || !bar || bar.seconds < 60)
+            return
+        const from = byYear ? new Date(bar.at, 0, 1) : new Date(Math.floor(bar.at / 12), bar.at % 12, 1)
+        const to = byYear ? new Date(bar.at + 1, 0, 1) : new Date(Math.floor(bar.at / 12), bar.at % 12 + 1, 1)
+        opened(bar.name, from.getTime(), to.getTime(), bar.seconds)
+    }
+    function barAt(point) {
+        const i = Math.floor(point.x / plot.slot)
+        return i >= 0 && i < n ? i : -1
+    }
 
     readonly property int now: new Date().getFullYear()
     readonly property var played: Object.keys(years).map(Number).filter(y => years[y] > 0)
@@ -113,11 +149,18 @@ Item {
                 line.picked++
         }
 
+        Keys.onReturnPressed: line.press(line.picked)
+        Keys.onEnterPressed: line.press(line.picked)
+        Keys.onSpacePressed: line.press(line.picked)
+        Accessible.onPressAction: line.press(line.shown)
+        TapHandler {
+            enabled: line.own
+            onTapped: eventPoint => line.press(line.barAt(eventPoint.position))
+        }
+
         HoverHandler {
-            onPointChanged: {
-                const i = Math.floor(point.position.x / plot.slot)
-                line.hovered = hovered && i >= 0 && i < line.n ? i : -1
-            }
+            cursorShape: line.own && line.hovered >= 0 && line.all[line.hovered].seconds >= 60 ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onPointChanged: line.hovered = hovered ? line.barAt(point.position) : -1
             onHoveredChanged: if (!hovered) line.hovered = -1
         }
 

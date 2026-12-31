@@ -59,6 +59,7 @@ void Connection::attend()
     connect(Net::Online::get(), &Net::Online::changed, this, &Connection::changed);
     connect(Net::Online::get(), &Net::Online::cameBack, this, &Connection::cameBack);
     connect(Net::SpeedLimit::get(), &Net::SpeedLimit::changed, this, &Connection::limitChanged);
+    connect(Net::SpeedLimit::get(), &Net::SpeedLimit::wayChanged, this, &Connection::limitChanged);
     emit changed();
     emit limitChanged();
 }
@@ -82,6 +83,21 @@ QString Connection::limit() const
 {
     const qint64 rate = m_attending ? Net::SpeedLimit::get()->inForce() : 0;
     return rate > 0 ? speedText(rate / 1024) : QString();
+}
+
+bool Connection::makingWay() const
+{
+    return m_attending && Net::SpeedLimit::get()->makingWay();
+}
+
+bool Connection::fullSpeed() const
+{
+    return m_attending && Net::SpeedLimit::get()->full();
+}
+
+void Connection::setFullSpeed(bool full)
+{
+    Net::SpeedLimit::get()->setFull(full);
 }
 
 QVariantList Connection::speeds() const

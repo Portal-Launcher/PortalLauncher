@@ -110,7 +110,13 @@ struct PlayingMatch {
 };
 // Presence carries only the name of what someone plays. A pack of yours with that name counts when the
 // friend is one of its members; an invite counts when its name is the same (invites do not say who sent them).
-PlayingMatch matchPlaying(const QString& userId, const QString& playing, const QList<PackRef>& packs, const QList<InviteRef>& invites);
+// A Portal friend's comes with a mark as well, and the pack it is of counts whatever either of you calls it.
+PlayingMatch matchPlaying(const QString& userId, const QString& playing, const QList<PackRef>& packs, const QList<InviteRef>& invites,
+                          const QString& mark = {});
+
+// The word a player's presence carries for a shared pack. Only somebody who has the pack knows its ID and can make the
+// same one, and each player has another, so nobody else can tell that two of them play the same.
+QString sharedMark(const QString& packId, const QString& userId);
 
 // Whether an owner's files differ from what was pushed. `stored` is the fingerprint saved at push time;
 // without one nothing can be said, and nothing is claimed.

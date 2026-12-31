@@ -7,6 +7,7 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <utility>
 
 #include "home/HomeScan.h"
 #include "minecraft/World.h"
@@ -54,11 +55,21 @@ QString modFileTitle(const QString& fileName, bool* off)
     const bool disabled = name.endsWith(QLatin1String(".disabled"), Qt::CaseInsensitive);
     if (disabled)
         name.chop(9);
-    if (name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
+    if (name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive) || name.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive))
         name.chop(4);
     if (off)
         *off = disabled;
     return name;
+}
+
+QString withoutVersion(const QString& title)
+{
+    // From the first part that begins like a version: "-0.6.0+mc1.21", " v3", "_1.21.1", "-mc1.20".
+    static const QRegularExpression version(QStringLiteral("[-_+ .\\[(]+(?:v|mc)?\\d.*$"), QRegularExpression::CaseInsensitiveOption);
+    QString name = title.toLower();
+    if (const auto at = version.match(name); at.hasMatch() && at.capturedStart() > 0)
+        name.truncate(at.capturedStart());
+    return name.replace(QLatin1Char('-'), QLatin1Char(' ')).replace(QLatin1Char('_'), QLatin1Char(' ')).simplified();
 }
 
 IndexEntry parseIndexFile(const QString& text)
@@ -90,10 +101,21 @@ InstanceScan scanInstance(const QString& gameRoot, const InstanceScan* cached)
     }
 
     const QFileInfo serversFile(gameRoot + QStringLiteral("/servers.dat"));
-    const QFileInfo modsDir(gameRoot + QStringLiteral("/mods"));
-    const QFileInfo indexDir(gameRoot + QStringLiteral("/mods/.index"));
+    static const struct {
+        Item::Kind kind;
+        const char* folder;
+        const char* ending;
+        int most;
+        bool folders;  // one that was unpacked is a pack as well
+    } files[] = { { Item::Mod, "mods", "*.jar", modsPerInstance, false },
+                  { Item::ResourcePack, "resourcepacks", "*.zip", packsPerInstance, true },
+                  { Item::ShaderPack, "shaderpacks", "*.zip", packsPerInstance, true } };
     // A folder's own time moves when something is added to it, removed from it or renamed in it.
-    stamp += QStringLiteral("servers|%1;mods|%2|%3").arg(changedAt(serversFile)).arg(changedAt(modsDir)).arg(changedAt(indexDir));
+    stamp += QStringLiteral("servers|%1").arg(changedAt(serversFile));
+    for (const auto& kind : files) {
+        const QString folder = gameRoot + QLatin1Char('/') + QLatin1String(kind.folder);
+        stamp += QStringLiteral(";%1|%2|%3").arg(QLatin1String(kind.folder)).arg(changedAt(QFileInfo(folder))).arg(changedAt(QFileInfo(folder + QStringLiteral("/.index"))));
+    }
 
     if (cached && cached->stamp == stamp)
         return *cached;
@@ -129,10 +151,13 @@ InstanceScan scanInstance(const QString& gameRoot, const InstanceScan* cached)
         }
     }
 
-    if (modsDir.isDir()) {
+    for (const auto& kind : files) {
+        const QDir folder(gameRoot + QLatin1Char('/') + QLatin1String(kind.folder));
+        if (!folder.exists())
+            continue;
         // The index says what a file is called as a mod; without one the file name is all there is.
         QHash<QString, QString> names;
-        const QDir index(indexDir.filePath());
+        const QDir index(folder.filePath(QStringLiteral(".index")));
         const QStringList indexFiles = index.entryList({ QStringLiteral("*.pw.toml") }, QDir::Files, QDir::Name);
         for (const QString& name : indexFiles) {
             QFile file(index.filePath(name));
@@ -143,17 +168,21 @@ InstanceScan scanInstance(const QString& gameRoot, const InstanceScan* cached)
                 names.insert(entry.fileName, entry.name);
         }
 
-        const QStringList files = QDir(modsDir.filePath()).entryList({ QStringLiteral("*.jar"), QStringLiteral("*.jar.disabled") }, QDir::Files, QDir::Name | QDir::IgnoreCase);
+        const QString ending = QLatin1String(kind.ending);
+        QStringList there = folder.entryList({ ending, ending + QStringLiteral(".disabled") }, QDir::Files, QDir::Name | QDir::IgnoreCase);
+        if (kind.folders)
+            there += folder.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase).filter(QRegularExpression(QStringLiteral("^[^.]")));
         int taken = 0;
-        for (const QString& fileName : files) {
-            if (taken++ >= modsPerInstance)
+        for (const QString& fileName : std::as_const(there)) {
+            if (taken++ >= kind.most)
                 break;
             Item item;
-            item.kind = Item::Mod;
+            item.kind = kind.kind;
             item.key = fileName;
             const QString title = modFileTitle(fileName, &item.off);
             const QString jar = item.off ? fileName.left(fileName.size() - 9) : fileName;
             item.name = names.value(jar, title);
+            item.same = names.contains(jar) ? item.name.toLower().simplified() : withoutVersion(title);
             addItem(out.items, item, item.name == title ? QString() : title);
         }
     }
@@ -182,6 +211,10 @@ QList<Hit> find(const QStringList& order, const QHash<QString, InstanceScan>& sc
     QList<Hit> best;
     if (limit <= 0 || words.isEmpty())
         return best;
+    // The same mod in many instances is one answer: the instance played last has it, and the rest are counted.
+    QHash<QString, Hit> once;
+    QHash<QString, QString> lastIn;
+    QStringList met;
     for (const QString& id : order) {
         const auto scan = scans.constFind(id);
         if (scan == scans.cend())
@@ -191,7 +224,21 @@ QList<Hit> find(const QStringList& order, const QHash<QString, InstanceScan>& sc
             if (item.kind != kind)
                 continue;
             const int s = score(item.hay, words);
-            if (s < 0 || (best.size() == limit && s <= best.last().score))
+            if (s < 0)
+                continue;
+            if (!item.same.isEmpty()) {
+                const auto known = once.find(item.same);
+                if (known == once.end()) {
+                    once.insert(item.same, Hit{ id, i, s });
+                    met.append(item.same);
+                } else {
+                    known->instances += lastIn.value(item.same) == id ? 0 : 1;
+                    known->score = std::max(known->score, s);
+                }
+                lastIn.insert(item.same, id);
+                continue;
+            }
+            if (best.size() == limit && s <= best.last().score)
                 continue;
             // Behind everything that is at least as good: what was found first stays in front.
             qsizetype place = best.size();
@@ -202,7 +249,10 @@ QList<Hit> find(const QStringList& order, const QHash<QString, InstanceScan>& sc
                 best.removeLast();
         }
     }
-    return best;
+    for (const QString& name : std::as_const(met))
+        best.append(once.value(name));
+    std::stable_sort(best.begin(), best.end(), [](const Hit& a, const Hit& b) { return a.score > b.score; });
+    return best.mid(0, limit);
 }
 
 }  // namespace Portal::Palette

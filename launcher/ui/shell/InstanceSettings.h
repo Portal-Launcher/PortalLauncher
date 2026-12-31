@@ -131,6 +131,8 @@ class InstanceSettings : public QObject {
     bool no() const { return false; }
     bool boost() const;
     void setBoost(bool on);
+    // The same for an instance whose page is not open.
+    static void leaveBoostOff(BaseInstance* instance);
     bool boostDefault() const;
     bool boostOwn() const;
     // Asks for the faster of two graphics chips for this instance. False when that is what it does already.

@@ -376,6 +376,17 @@ bool copyWhole(const QString& source, const QString& dest);
 bool isUnfinished(const QString& name);
 
 /**
+ * Deletes a file or folder for good. It is out of its place in one step or stays there whole; whatever cuts off the rest,
+ * half of it never stands under its name. True once it is out of its place.
+ */
+bool deleteWhole(const QString& path);
+// What was cut off while deleteWhole() or move() were clearing it. For a worker.
+void clearDeleted(const QString& folder);
+
+// On to the disk, past what the system still holds in memory: for a copy whose original is about to go.
+bool flushToDisk(const QString& path);
+
+/**
  * Delete a folder recursively
  *
  * @deprecated Use deleteRecursively instead

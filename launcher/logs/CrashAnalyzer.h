@@ -12,6 +12,8 @@
 #include <QString>
 #include <QStringList>
 
+#include "minecraft/runtime/ModCheck.h"
+
 namespace CrashAnalyzer {
 
 // One mod asking for another that is missing or too old, as the loader said it.
@@ -38,6 +40,7 @@ struct Finding {
      *  "disable this mod" action. Empty when no specific mod is implicated. */
     QStringList culprits;
     // The jar a stack frame named, when the crash happened inside a mod ("inside").
+    // With the mods folder at hand, always the file the first culprit is, or empty when that is not certain.
     QString culpritFile;
     // False when the log only shows where the crash happened, not that the mod caused it.
     bool namedCause = true;
@@ -48,11 +51,20 @@ struct Finding {
     QList<Requirement> requirements;
     // kind driver: "AMD", "NVIDIA" or "Intel" when the log says whose driver, else empty.
     QString driverMaker;
+    // The line it was read from, and where that starts in the text; empty and -1 for what no single line says.
+    QString line;
+    qsizetype at = -1;
 };
 
-/** Scan a full log (or its tail) for known crash families. Findings arrive
- *  most-specific first; an empty list means nothing recognizable was found. */
-QList<Finding> analyze(const QString& logText);
+/** Scan a full log (or its tail) for known crash families. What the loader says
+ *  itself comes first, then a mod the report names, then where it happened, then
+ *  what fits many crashes; an empty list means nothing recognizable was found.
+ *  With the jars of the mods folder a line of the error leads to its mod by the
+ *  code the jars hold, also where the loader prints no names. */
+QList<Finding> analyze(const QString& logText, const QList<::Runtime::ModFile>& mods = {});
+
+/** The loader, Java or the driver says itself why the game stopped, so a log without a crash report is a crash all the same. */
+bool saysWhy(const Finding& finding);
 
 /** What a JVM fatal error file (hs_err_pid*.log) says: the driver, native memory, or Java itself. */
 QList<Finding> analyzeFatalError(const QString& hsErrText);

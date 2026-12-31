@@ -103,18 +103,31 @@ QString sharedMark(const QString& sharedPackId, const QString& salt)
     return QString::fromLatin1(QCryptographicHash::hash("portal shared pack\n" + salt.toUtf8() + '\n' + sharedPackId.toUtf8(), QCryptographicHash::Sha256).toHex());
 }
 
+bool samePack(const QString& one, const QString& other)
+{
+    return !one.isEmpty() && one.section(u':', 0, 1) == other.section(u':', 0, 1);
+}
+
 QList<QByteArray> tellMods(const WorldMods& world)
 {
     if (world.mods.size() > ModsHeard::kMods)
         return {};
     QList<QByteArray> out;
-    out.append(compact({ { str("t"), str("mods") },
-                         { str("count"), int(world.mods.size()) },
-                         { str("minecraft"), world.minecraft },
-                         { str("loader"), world.loader },
-                         { str("loaderVersion"), world.loaderVersion },
-                         { str("shared"), world.shared },
-                         { str("salt"), world.salt } }));
+    QJsonObject first{ { str("t"), str("mods") },
+                       { str("count"), int(world.mods.size()) },
+                       { str("minecraft"), world.minecraft },
+                       { str("loader"), world.loader },
+                       { str("loaderVersion"), world.loaderVersion },
+                       { str("shared"), world.shared },
+                       { str("salt"), world.salt } };
+    // An older Portal reads past these.
+    if (!world.pack.isEmpty()) {
+        first.insert(str("pack"), world.pack);
+        first.insert(str("packVersion"), world.packVersion);
+    }
+    if (!world.rules.isEmpty())
+        first.insert(str("rules"), world.rules);
+    out.append(compact(first));
     QJsonArray part;
     qsizetype size = 0;
     const auto send = [&] {
@@ -235,6 +248,14 @@ ModsHeard::State ModsHeard::hear(const QByteArray& message)
             return bad();
         m_world.shared = shared;
         m_world.salt = shared.isEmpty() ? QString() : salt;
+        // These only decide what is asked, and a pack is looked up on its own site by its id: odd ones count as not said.
+        static const QRegularExpression published(QStringLiteral("^(modrinth|flame):[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_-]{1,64}$"));
+        if (const QString pack = said.value(str("pack")).toString(); published.match(pack).hasMatch()) {
+            m_world.pack = pack;
+            m_world.packVersion = words(said.value(str("packVersion")), 60);
+        }
+        if (const QString rules = said.value(str("rules")).toString(); rules == kNoRules || isHex(rules, 64))
+            m_world.rules = rules;
         m_expected = count;
     } else {
         const QJsonArray mods = said.value(str("mods")).toArray();

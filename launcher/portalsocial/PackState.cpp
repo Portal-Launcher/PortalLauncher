@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PackState.h"
 
+#include <QCryptographicHash>
 #include <QFileInfo>
 
 #include <algorithm>
@@ -177,9 +178,27 @@ Changes diffAgainstRemote(const QList<ModrinthShared::ManagedFile>& installed, c
     return compare(before, after);
 }
 
-PlayingMatch matchPlaying(const QString& userId, const QString& playing, const QList<PackRef>& packs, const QList<InviteRef>& invites)
+QString sharedMark(const QString& packId, const QString& userId)
+{
+    if (packId.isEmpty() || userId.isEmpty())
+        return {};
+    const QByteArray said = "portal-pack\n" + packId.toUtf8() + '\n' + QString(userId).remove(QLatin1Char('-')).toLower().toUtf8();
+    return QString::fromLatin1(QCryptographicHash::hash(said, QCryptographicHash::Sha256).toHex().left(32));
+}
+
+PlayingMatch matchPlaying(const QString& userId, const QString& playing, const QList<PackRef>& packs, const QList<InviteRef>& invites, const QString& mark)
 {
     PlayingMatch match;
+    if (!mark.isEmpty()) {
+        for (const PackRef& pack : packs) {
+            if (sharedMark(pack.packId, userId) == mark) {
+                match.packId = pack.packId;
+                match.instanceId = pack.instanceId;
+                match.server = pack.server;
+                return match;
+            }
+        }
+    }
     const QString wanted = playing.trimmed().toLower();
     if (wanted.isEmpty())
         return match;
