@@ -26,6 +26,8 @@ T.ComboBox {
     readonly property bool filtering: searchable || wasSearchable
     onSearchableChanged: if (searchable) wasSearchable = true
     property string searchPlaceholder: qsTr("Search")
+    // What a row of a list of objects says at its end, small, in a searchable list.
+    property string noteRole: ""
     property real popupWidth: 0
     property string filterText: ""
     property int filterCursor: 0
@@ -60,6 +62,15 @@ T.ComboBox {
         return textAt(i)
     }
 
+    // The keys stay in the search field, so the lit row is moved from there and only brought into view.
+    function moveCursor(by) {
+        filterCursor = Math.max(0, Math.min(filtered.length - 1, filterCursor + by))
+        if (filterCursor === 0)
+            popup.list.positionViewAtBeginning()
+        else
+            popup.list.positionViewAtIndex(filterCursor, ListView.Contain)
+    }
+
     function pickFiltered(row) {
         if (row < 0 || row >= filtered.length)
             return
@@ -88,9 +99,19 @@ T.ComboBox {
             Label {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 40
+                width: parent.width - 40 - (note.text.length > 0 ? note.width + 12 : 0)
                 text: control.textOf(hit.modelData)
                 font.weight: control.currentIndex === hit.modelData ? Font.DemiBold : Font.Normal
+            }
+            Label {
+                id: note
+                anchors.right: parent.right
+                anchors.rightMargin: 34
+                anchors.verticalCenter: parent.verticalCenter
+                text: control.noteRole.length > 0 && control.model && control.model[hit.modelData] ? control.model[hit.modelData][control.noteRole] || "" : ""
+                role: "small"
+                tabular: true
+                color: Theme.textDim
             }
             Icon {
                 visible: control.currentIndex === hit.modelData
@@ -108,13 +129,10 @@ T.ComboBox {
         }
     }
 
-    readonly property Component filterHeader: Rectangle {
+    readonly property Component filterHeader: Item {
         property alias field: filterField
 
-        width: ListView.view ? ListView.view.width : 0
         height: control.filtered.length === 0 ? 74 : 40
-        z: 3
-        color: Theme.raised
 
         SearchField {
             id: filterField
@@ -127,8 +145,8 @@ T.ComboBox {
                 control.filterText = text
                 control.filterCursor = 0
             }
-            Keys.onDownPressed: control.filterCursor = Math.min(control.filtered.length - 1, control.filterCursor + 1)
-            Keys.onUpPressed: control.filterCursor = Math.max(0, control.filterCursor - 1)
+            Keys.onDownPressed: control.moveCursor(1)
+            Keys.onUpPressed: control.moveCursor(-1)
             Keys.onReturnPressed: control.pickFiltered(control.filterCursor)
             Keys.onEnterPressed: control.pickFiltered(control.filterCursor)
         }
@@ -211,6 +229,8 @@ T.ComboBox {
     }
 
     popup: T.Popup {
+        readonly property alias list: rows
+
         y: control.height + 6
         width: Math.max(control.width, 160, control.popupWidth)
         implicitHeight: Math.min(contentItem.implicitHeight + 10, 320)
@@ -218,48 +238,63 @@ T.ComboBox {
         focus: control.filtering
         transformOrigin: T.Popup.Top
         onAboutToShow: {
+            // A list wider than its control goes to the left where the window ends.
+            const room = control.Window.width - control.mapToItem(null, 0, 0).x - width - 12
+            x = width > control.width ? Math.min(0, room) : 0
             if (!control.filtering)
                 return
-            if (contentItem.delegate !== control.filterOption)
-                contentItem.delegate = control.filterOption
+            if (rows.delegate !== control.filterOption)
+                rows.delegate = control.filterOption
             control.listing = true
             control.filterText = ""
             control.filterCursor = Math.max(0, control.filtered.indexOf(control.currentIndex))
         }
         onOpened: {
-            if (!control.filtering || !contentItem.headerItem)
+            if (!control.filtering || !search.item)
                 return
-            contentItem.headerItem.field.clear()
-            contentItem.headerItem.field.forceActiveFocus()
+            search.item.field.clear()
+            search.item.field.forceActiveFocus()
             control.filterCursor = Math.max(0, control.filtered.indexOf(control.currentIndex))
-            contentItem.positionViewAtIndex(control.filterCursor, ListView.Center)
+            rows.positionViewAtIndex(control.filterCursor, ListView.Center)
         }
         onClosed: control.listing = false
 
         enter: PopupEnter {}
         exit: PopupExit {}
 
-        contentItem: ListView {
-            clip: true
-            implicitHeight: contentHeight
-            model: control.filtering ? control.filtered : control.delegateModel
+        contentItem: Item {
+            implicitHeight: rows.y + rows.contentHeight
 
-            // Assigning a delegate here, even null, makes the view drop the control's own
-            // delegate model and the control loses its text. So only the filtered list gets one,
-            // here or when it opens if it became searchable later.
-            Component.onCompleted: {
-                if (control.searchable) {
-                    control.wasSearchable = true
-                    delegate = control.filterOption
-                }
+            // Beside the list and not its header: a list hands the keyboard to its current row whenever its rows
+            // change, and the field would lose it at the first letter.
+            Loader {
+                id: search
+                width: parent.width
+                active: control.filtering
+                sourceComponent: control.filterHeader
             }
-            header: control.filtering ? control.filterHeader : null
-            headerPositioning: control.filtering ? ListView.OverlayHeader : ListView.InlineHeader
-            currentIndex: control.filtering ? control.filterCursor : control.highlightedIndex
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
-        }
+            ListView {
+                id: rows
+                y: search.item ? search.item.height : 0
+                width: parent.width
+                height: parent.height - y
+                clip: true
+                model: control.filtering ? control.filtered : control.delegateModel
 
+                // Assigning a delegate here, even null, makes the view drop the control's own
+                // delegate model and the control loses its text. So only the filtered list gets one,
+                // here or when it opens if it became searchable later.
+                Component.onCompleted: {
+                    if (control.searchable) {
+                        control.wasSearchable = true
+                        delegate = control.filterOption
+                    }
+                }
+                currentIndex: control.filtering ? -1 : control.highlightedIndex
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {}
+            }
+        }
         background: Item {
             SoftShadow {
                 anchors.fill: panel

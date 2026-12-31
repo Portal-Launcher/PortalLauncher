@@ -10119,8 +10119,8 @@ Iniciar mesmo assim? Isso pode deixar o jogo e o sistema lentos.</translation>
         <translation>Tempo de jogo</translation>
     </message>
     <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>As horas que o Portal contou para esta instância.</translation>
+        <source>Include a record of this instance’s hours. Importing it won’t add hours to a profile.</source>
+        <translation>Inclui um registro das horas desta instância. Importar esse registro não soma horas a nenhum perfil.</translation>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
@@ -21529,14 +21529,6 @@ Atualização do pack disponível: %1</translation>
         <translation>Não foi possível ler o histórico de jogo, então os dias anteriores estão faltando.</translation>
     </message>
     <message>
-        <source>%1 played before Portal kept a history</source>
-        <translation>%1 de jogo antes de o Portal guardar um histórico</translation>
-    </message>
-    <message>
-        <source>Sessions, streaks and charts start with your next game.</source>
-        <translation>Sessões, sequências e gráficos começam na sua próxima partida.</translation>
-    </message>
-    <message>
         <source>Sessions</source>
         <translation>Sessões</translation>
     </message>
@@ -21952,10 +21944,6 @@ Atualização do pack disponível: %1</translation>
 <context>
     <name>InstanceWorldCard</name>
     <message>
-        <source>%1 in the game, %2 blocks mined, %3 advancements</source>
-        <translation>%1 de jogo, %2 blocos minerados, %3 progressos</translation>
-    </message>
-    <message>
         <source>No statistics yet</source>
         <translation>Nenhuma estatística ainda</translation>
     </message>
@@ -21999,16 +21987,16 @@ Atualização do pack disponível: %1</translation>
         <translation>comandos permitidos</translation>
     </message>
     <message>
+        <source>%1 blocks mined, %2 advancements</source>
+        <translation>%1 blocos minerados, %2 progressos</translation>
+    </message>
+    <message>
         <source>Its statistics file is too big to read</source>
         <translation>O arquivo de estatísticas é grande demais para ser lido</translation>
     </message>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>O Minecraft pode estar salvando o arquivo. Ele é lido de novo quando o jogo fecha.</translation>
-    </message>
-    <message>
-        <source>Time in this world</source>
-        <translation>Tempo neste mundo</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -22154,10 +22142,6 @@ Atualização do pack disponível: %1</translation>
     <message>
         <source>World day</source>
         <translation>Dia no mundo</translation>
-    </message>
-    <message>
-        <source>Played for</source>
-        <translation>Tempo de jogo</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -24962,40 +24946,8 @@ Motivo:
 <context>
     <name>LifeSources</name>
     <message>
-        <source>Timed by Portal</source>
-        <translation>Contadas pelo Portal</translation>
-    </message>
-    <message>
         <source>Away %1</source>
         <translation>Ausente: %1</translation>
-    </message>
-    <message>
-        <source>They are mine</source>
-        <translation>São minhas</translation>
-    </message>
-    <message>
-        <source>%1 looks like a copy of %2</source>
-        <translation>%1 parece uma cópia de %2</translation>
-    </message>
-    <message>
-        <source>Every session since Portal started recording them.</source>
-        <translation>Todas as sessões desde que o Portal começou a registrá-las.</translation>
-    </message>
-    <message>
-        <source>Older play time</source>
-        <translation>Tempo de jogo antigo</translation>
-    </message>
-    <message>
-        <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
-        <translation>Dos contadores de tempo de jogo das suas instâncias. Eles não têm data, então não entram em nenhum ano. Uma instância copiada conta uma vez.</translation>
-    </message>
-    <message>
-        <source>From imported worlds</source>
-        <translation>De mundos importados</translation>
-    </message>
-    <message>
-        <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>Alguns mundos já tinham tempo de jogo quando foram adicionados ao Portal. Cada mundo conta só uma vez.</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -25006,52 +24958,12 @@ Motivo:
         <translation>Você conta como ausente cinco minutos depois da última ação, ou quando outra janela está na frente. Se o Portal não conseguir ler seu controle, longos períodos sem ação não contam nem como uma coisa nem como outra. Tudo conta como tempo de jogo, e outros jogadores não podem ver isto.</translation>
     </message>
     <message>
-        <source>Are %1 of older play time yours?</source>
-        <translation>Os %1 de tempo de jogo antigo são seus?</translation>
-    </message>
-    <message>
-        <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
-        <translation>Mais de uma pessoa jogou neste PC, e não há registro de quem jogou estas horas. Elas não são contadas até um de vocês dizer que são suas.</translation>
-    </message>
-    <message>
-        <source>%1 already had play time when it was added</source>
-        <translation>%1 já tinha tempo de jogo quando foi adicionada</translation>
-    </message>
-    <message>
-        <source>Its %1 are not counted, so that none count twice.</source>
-        <translation>Esse tempo (%1) não é contado, para nada contar em dobro.</translation>
-    </message>
-    <message>
-        <source>Its file does not say who played those %1, so they are not counted.</source>
-        <translation>O arquivo não diz quem jogou esse tempo (%1), então ele não é contado.</translation>
-    </message>
-    <message>
-        <source>Count them too</source>
-        <translation>Contar também</translation>
-    </message>
-    <message>
-        <source>Did you play %1 of your worlds somewhere else?</source>
-        <translation>Você jogou %1 dos seus mundos em outro lugar?</translation>
-    </message>
-    <message>
-        <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
-        <translation>Alguns mundos foram jogados por mais tempo do que as instâncias em que estão agora. Essas horas talvez já contem em outra instância, então ficam de fora por enquanto.</translation>
-    </message>
-    <message>
-        <source>Played in Minecraft&apos;s own launcher too?</source>
-        <translation>Também jogou no launcher do próprio Minecraft?</translation>
-    </message>
-    <message>
-        <source>Portal can read how long each world there was played. It only reads, and the worlds stay where they are.</source>
-        <translation>O Portal consegue ler quanto tempo cada mundo de lá foi jogado. Ele só lê, e os mundos ficam onde estão.</translation>
-    </message>
-    <message>
-        <source>Count those worlds</source>
-        <translation>Contar esses mundos</translation>
-    </message>
-    <message>
         <source>Where these hours come from</source>
         <translation>De onde vêm estas horas</translation>
+    </message>
+    <message>
+        <source>Portal counts the time you play through this launcher. Importing a pack or a world doesn’t add its old hours.</source>
+        <translation>O Portal conta o tempo que você joga por este launcher. Importar um pack ou um mundo não soma as horas antigas dele.</translation>
     </message>
     <message>
         <source>Combined from %1 PCs.</source>
@@ -57531,6 +57443,41 @@ Tem certeza?</translation>
     </message>
 </context>
 <context>
+    <name>StatsChooseDialog</name>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>Instâncias nas suas estatísticas</translation>
+    </message>
+    <message>
+        <source>Switch off the ones that shouldn&apos;t count, like a copy you only test in. You can switch them back on any time.</source>
+        <translation>Desative as que não devem contar, como uma cópia que você só usa para testar. Dá para ativar de novo quando quiser.</translation>
+    </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>Encontrar uma instância</translation>
+    </message>
+    <message>
+        <source>Nothing matches</source>
+        <translation>Nada encontrado</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 de jogo</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Ainda não jogado</translation>
+    </message>
+    <message>
+        <source>Count all of them</source>
+        <translation>Contar todas</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Concluído</translation>
+    </message>
+</context>
+<context>
     <name>StatsGame</name>
     <message>
         <source>In the game</source>
@@ -57555,14 +57502,6 @@ Tem certeza?</translation>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
         <translation>O Minecraft conta o que você minera, constrói e combate em cada mundo. Isso aparece aqui quando você jogar.</translation>
-    </message>
-    <message>
-        <source>Time in game</source>
-        <translation>Tempo no jogo</translation>
-    </message>
-    <message>
-        <source>Counts play from before Portal too</source>
-        <translation>Conta também o que foi jogado antes do Portal</translation>
     </message>
     <message>
         <source>Distance</source>
@@ -57611,6 +57550,14 @@ Tem certeza?</translation>
     <message>
         <source>Mostly %1</source>
         <translation>Principalmente %1</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Blocos minerados</translation>
+    </message>
+    <message>
+        <source>Mostly %1, %2</source>
+        <translation>Principalmente %1, %2</translation>
     </message>
     <message>
         <source>Each counted once, from %1 places</source>
@@ -57718,12 +57665,8 @@ Tem certeza?</translation>
 <context>
     <name>StatsLead</name>
     <message>
-        <source>%1 of it timed by Portal</source>
-        <translation>%1 disso contado pelo Portal</translation>
-    </message>
-    <message>
-        <source>%1 of it from before %2</source>
-        <translation>%1 disso antes de %2</translation>
+        <source>Since %1</source>
+        <translation>Desde %1</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -57891,6 +57834,45 @@ Tem certeza?</translation>
     </message>
 </context>
 <context>
+    <name>StatsOne</name>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 de jogo</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Ainda não jogado</translation>
+    </message>
+    <message>
+        <source>Last played %1</source>
+        <translation>Última vez jogada: %1</translation>
+    </message>
+    <message>
+        <source>Not in your statistics</source>
+        <translation>Fora das suas estatísticas</translation>
+    </message>
+    <message>
+        <source>Count it again</source>
+        <translation>Voltar a contar</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>Não contar</translation>
+    </message>
+    <message>
+        <source>Put it back into the statistics of all your instances</source>
+        <translation>Voltar a contar nas estatísticas de todas as suas instâncias</translation>
+    </message>
+    <message>
+        <source>Leave it out of the statistics of all your instances</source>
+        <translation>Não contar nas estatísticas de todas as suas instâncias</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+</context>
+<context>
     <name>StatsPage</name>
     <message>
         <source>Reading the worlds of every instance</source>
@@ -57976,6 +57958,34 @@ Tem certeza?</translation>
         <translation>Mundos e servidores</translation>
     </message>
     <message>
+        <source>All instances</source>
+        <translation>Todas as instâncias</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>Deixados de fora</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Desfazer</translation>
+    </message>
+    <message>
+        <source>Left out of your statistics</source>
+        <translation>Não conta mais nas suas estatísticas</translation>
+    </message>
+    <message>
+        <source>Show its statistics</source>
+        <translation>Ver as estatísticas dela</translation>
+    </message>
+    <message>
+        <source>Open the instance</source>
+        <translation>Abrir a instância</translation>
+    </message>
+    <message>
+        <source>Leave out of statistics</source>
+        <translation>Não contar nas estatísticas</translation>
+    </message>
+    <message>
         <source>Your Minecraft history</source>
         <translation>Seu histórico no Minecraft</translation>
     </message>
@@ -58059,6 +58069,25 @@ Tem certeza?</translation>
         <source>Sessions since %1</source>
         <translation>Sessões desde %1</translation>
     </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>Encontrar uma instância</translation>
+    </message>
+    <message>
+        <source>Statistics of %1</source>
+        <translation>Estatísticas de %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Instances in your statistics, %Ln left out</source>
+        <translation>
+            <numerusform>Instâncias nas suas estatísticas, %Ln fora da conta</numerusform>
+            <numerusform>Instâncias nas suas estatísticas, %Ln fora da conta</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>Instâncias nas suas estatísticas</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -58074,8 +58103,8 @@ Tem certeza?</translation>
 <context>
     <name>StatsPlaceRow</name>
     <message>
-        <source>%1 in the game</source>
-        <translation>%1 no jogo</translation>
+        <source>%1 advancements</source>
+        <translation>%1 progressos</translation>
     </message>
     <message>
         <source>Statistics too big to read</source>

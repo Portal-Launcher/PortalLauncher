@@ -218,6 +218,20 @@ class GameStatsTest : public QObject {
         QCOMPARE(all.first().key, QStringLiteral("world/Broken"));
     }
 
+    void aLargePackCannotDisplaceVanillaAdvancements()
+    {
+        QTemporaryDir root;
+        const QString world = root.filePath("saves/Pack");
+        QJsonObject file = advancementsFile({ { "minecraft:story/mine_diamond", "2026-01-01 10:00:00 +0000" } });
+        const auto candle = advancementsFile({ { "decor:candle", "2026-03-01 10:00:00 +0000" } }).value("decor:candle");
+        for (int i = 0; i < 2500; ++i)
+            file.insert(QStringLiteral("decor:candle_holder_%1").arg(i), candle);
+        writeJson(world + "/advancements/" + kMe + ".json", file);
+        const auto place = GameStats::readWorld(world, { kMe });
+        QCOMPARE(place.advancements.size(), 1);
+        QCOMPARE(place.advancements.first().id, QStringLiteral("minecraft:story/mine_diamond"));
+    }
+
     void twoAccountsOfThisPcCountTogether()
     {
         QTemporaryDir root;
@@ -290,6 +304,8 @@ class GameStatsTest : public QObject {
                   QJsonObject{ { "v", 1 }, { "kind", "server" }, { "uuid", QString(kMe).remove(QLatin1Char('-')) }, { "host", "play.example.net:25565" },
                                { "at", static_cast<double>(at(2026, 3, 1)) }, { "stats", stats },
                                { "advancements", QJsonObject{ { "minecraft:story/smelt_iron", static_cast<double>(at(2026, 2, 1)) },
+                                                              { "decor:crafting/candle_holder_cyan", static_cast<double>(at(2026, 2, 1)) },
+                                                              { "minecraft:story/candle_holder_lime_dye", static_cast<double>(at(2026, 2, 1)) },
                                                               { "minecraft:recipes/misc/x", static_cast<double>(at(2026, 2, 1)) } } } });
         // Another player's file is not ours to show.
         writeJson(root.filePath(".portal/stats/server-ffff.json"), QJsonObject{ { "v", 1 }, { "kind", "server" }, { "uuid", kSomebody }, { "stats", stats } });

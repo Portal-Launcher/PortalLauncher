@@ -42,6 +42,8 @@ class StatsBackend : public QObject {
     Q_PROPERTY(bool everythingRead READ everythingRead NOTIFY readingChanged)
     // The play history file could not be read, or not yet: what came before is not in the charts.
     Q_PROPERTY(bool historySetAside READ historySetAside NOTIFY revisionChanged)
+    // How many instances of the library the player left out of the statistics of all of them.
+    Q_PROPERTY(int hiddenCount READ hiddenCount NOTIFY revisionChanged)
     // The full list asked for with wantList(): { instanceId, place, kind, state (loading, ready), items: [{ id, name, space, n }] }.
     Q_PROPERTY(QVariantMap list READ list NOTIFY listChanged)
 
@@ -57,8 +59,13 @@ class StatsBackend : public QObject {
     bool everythingRead() const { return m_everything && m_queue.isEmpty() && !m_busy; }
     bool historySetAside() const;
     QVariantMap list() const { return m_list; }
+    int hiddenCount() const;
 
-    // The play history of one instance, or of every one (empty id): see PlayHistory::Report for the parts, plus
+    // Left out of what every instance adds up to, here and on the player's page. Its own statistics stay.
+    Q_INVOKABLE bool hidden(const QString& instanceId) const;
+    Q_INVOKABLE void hide(const QString& instanceId, bool hidden);
+
+    // The play history of one instance, or of every one that is not hidden (empty id): see PlayHistory::Report for the parts, plus
     // `total` (what the instances' own counters say, from before the history began too), `recording` (false when
     // play time is not recorded for it) and the leaders of each chart.
     Q_INVOKABLE QVariantMap play(const QString& instanceId) const;
@@ -89,6 +96,8 @@ class StatsBackend : public QObject {
     Q_INVOKABLE QString nameOf(const QString& id) const;
     // Whether Portal counts servers in this version of Minecraft with this loader (StatsAgent::played).
     Q_INVOKABLE bool countsServers(const QString& loader, const QString& minecraft) const;
+    // Counting on servers is switched off in this instance's own settings.
+    Q_INVOKABLE bool serversOff(const QString& instanceId) const;
     // For scripted runs: the folder the play history is read from, and a way to read it again after a fixture
     // wrote it. Not used by the views.
     Q_INVOKABLE QVariantMap probe() const;

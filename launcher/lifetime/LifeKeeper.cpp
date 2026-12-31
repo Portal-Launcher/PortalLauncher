@@ -33,6 +33,7 @@
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "settings/SettingsObject.h"
+#include "stats/HiddenStats.h"
 
 namespace Portal::Lifetime {
 
@@ -47,6 +48,9 @@ constexpr qint64 kTellEvery = 3 * kDay;
 constexpr qint64 kTellAgain = 60 * 60 * 1000;
 // How old the account's copy may be when a card is made from it, in ms.
 constexpr qint64 kFreshFor = 60 * 60 * 1000;
+// How far a session of an earlier run may end before the last one that was taken, in ms: games that ended together are
+// not written down in the order they ended in.
+constexpr qint64 kLateBy = 10 * 60 * 1000;
 // What is taken out of a world (Traits.cpp), by number: one more when that changes, and every world is read once more.
 constexpr int kCountsAs = 2;
 
@@ -243,7 +247,12 @@ void LifeKeeper::begin()
     connect(list, &QAbstractItemModel::rowsInserted, this, &LifeKeeper::watch);
     connect(list, &QAbstractItemModel::modelReset, this, &LifeKeeper::watch);
     watch();
-    connect(recorder(), &Home::SessionRecorder::recorded, this, &LifeKeeper::takeSessions);
+    connect(recorder(), &Home::SessionRecorder::recorded, this, [this] { takeSessions(); });
+    connect(HiddenStats::get(), &HiddenStats::changed, this, [this] {
+        m_life.reset();
+        emit changed();
+        PortalAccount::Later::get()->nudge();
+    });
     connect(APPLICATION->accounts(), &AccountList::listChanged, this, [this] {
         const QStringList known = players();
         // Accounts are gone for a moment while their file is read; that is nobody leaving.
@@ -264,7 +273,7 @@ void LifeKeeper::settle()
         connect(APPLICATION->instances(), &InstanceList::loaded, this, &LifeKeeper::settle, Qt::SingleShotConnection);
         return;
     }
-    takeSessions();
+    takeSessions(true);
     lookAt({});
     if (ownFolder() && !m_worldsWaiting.contains(kOwnFolder))
         m_worldsWaiting.append(kOwnFolder);
@@ -379,15 +388,24 @@ void LifeKeeper::lookAtHands()
         m_handsTimer.stop();
 }
 
-void LifeKeeper::takeSessions()
+void LifeKeeper::takeSessions(bool missed)
 {
     // A PC that wakes up and a game that ends in the same moment: the gap is seen before the session is taken.
     if (m_handsTimer.isActive() && now() - m_lookedAt > Hands::kLookEvery)
         lookAtHands();
+    // Each game is taken when it ends, or by the next start when Portal went down with it. So what turns up from long
+    // before the last one was not played here: somebody wrote it into the file.
+    qint64 newest = 0;
+    if (missed) {
+        for (const Session& one : m_ledger.sessions()) {
+            if (const qint64 end = one.start + one.seconds * 1000; end <= now())
+                newest = std::max(newest, end);
+        }
+    }
     bool changed = false;
     const QList<Home::Session> sessions = recorder()->log().sessions();
     for (const Home::Session& one : sessions) {
-        if (m_ledger.has(one.instanceId, one.start))
+        if (m_ledger.has(one.instanceId, one.start) || one.start + one.seconds * 1000 < newest - kLateBy)
             continue;
         BaseInstance* instance = APPLICATION->instances()->getInstanceById(one.instanceId);
         if (instance && !counted(instance))
@@ -742,9 +760,25 @@ const Life& LifeKeeper::life() const
             shares.insert(it.key(), Share::merged(*here, there));
         }
     }
-    m_life = lifeOf(shares);
+    for (Share& share : shares)
+        share = share.sessionsOnly();
+    m_life = shown(lifeOf(shares), who, false);
     m_lifeOf = who;
     return *m_life;
+}
+
+Life LifeKeeper::shown(const Life& life, const QString& who, bool told) const
+{
+    const QSet<QString> hidden = HiddenStats::get()->ids();
+    if (hidden.isEmpty())
+        return life;
+    const auto own = [&](const QSet<QString>& without) {
+        QHash<QString, Share> shares = m_ledger.shares(who, told, without);
+        for (Share& share : shares)
+            share = share.sessionsOnly();
+        return lifeOf(shares);
+    };
+    return lifeWithout(life, own({}), own(hidden));
 }
 
 bool LifeKeeper::sharing(const QString& account) const
@@ -796,7 +830,7 @@ QJsonObject LifeKeeper::toldShares()
             if (known->contains(pc) && known->value(pc) != share)
                 share = joined(share, known->value(pc)).toObject();
         }
-        return share;
+        return Share::fromJson(share).sessionsOnly().toJson();
     };
     // Nothing is told before the first look is over: a first number that is half is one everybody saw.
     // And nothing new while the record can't be read: it would be told, and not written down.
@@ -940,8 +974,8 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
         pcs.insert(it.key(), it.value());
     QHash<QString, Share> shares;
     for (auto it = pcs.constBegin(); it != pcs.constEnd(); ++it)
-        shares.insert(it.key(), Share::fromJson(it.value().toObject()));
-    const QJsonObject card = cardOf(lifeOf(shares));
+        shares.insert(it.key(), Share::fromJson(it.value().toObject()).sessionsOnly());
+    const QJsonObject card = cardOf(shown(lifeOf(shares), player(), true));
     if (card.isEmpty())
         return {};
     if (card == last.value(QStringLiteral("card")).toObject()) {

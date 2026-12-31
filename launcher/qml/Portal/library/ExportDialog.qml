@@ -337,7 +337,7 @@ Dialog {
                 id: playtimeNote
                 x: playtime.indicator.width + playtime.spacing
                 width: parent.width - x
-                text: qsTr("The hours Portal counted for this instance.")
+                text: qsTr("Include a record of this instance’s hours. Importing it won’t add hours to a profile.")
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap

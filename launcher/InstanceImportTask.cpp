@@ -41,7 +41,6 @@
 #include "InstanceCfgRules.h"
 #include "NullInstance.h"
 #include "PlayStats.h"
-#include "lifetime/Ledger.h"
 
 #include "QObjectPtr.h"
 #include "SafeNames.h"
@@ -441,18 +440,8 @@ void InstanceImportTask::processMultiMC()
     // Nor is it anybody's past because a file says so.
     for (const char* key : { "LifetimeOrigin", "LifetimeUndated", "LifetimeOwner" })
         instance.settings()->reset(key);
-    // Unless it was exported with its play time on purpose: that is somebody's own instance on the move.
-    if (const auto stats = PlayStats::take(m_stagingPath, QDateTime::currentMSecsSinceEpoch())) {
-        instance.settings()->set("totalTimePlayed", stats->totalSeconds);
-        instance.settings()->set("lastTimePlayed", stats->lastSeconds);
-        if (stats->lastLaunch > 0)
-            instance.settings()->set("lastLaunchTime", stats->lastLaunch);
-        instance.settings()->set("LifetimeOrigin", stats->origin.isEmpty() ? Portal::Lifetime::kUnknownOrigin : stats->origin);
-        if (!stats->origin.isEmpty()) {
-            instance.settings()->set("LifetimeUndated", stats->undated);
-            instance.settings()->set("LifetimeOwner", stats->owner);
-        }
-    }
+    // Consume the optional export sidecar without crediting an unverified counter.
+    (void)PlayStats::take(m_stagingPath, QDateTime::currentMSecsSinceEpoch());
 
     // UUID is carried over on export, but this is a distinct instance, so give it its own
     instance.regenerateUuid();

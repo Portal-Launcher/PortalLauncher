@@ -31,6 +31,7 @@
 #include "minecraft/runtime/LaunchStore.h"
 #include "portalaccount/StatsAgent.h"
 #include "settings/SettingsObject.h"
+#include "stats/HiddenStats.h"
 #include "stats/PlayHistory.h"
 
 namespace Portal {
@@ -149,6 +150,7 @@ StatsBackend::StatsBackend(Library* library, QObject* parent) : QObject(parent),
         connect(m_library, &Library::changed, this, &StatsBackend::bumpSoon);
         connect(m_library, &Library::loadedChanged, this, &StatsBackend::bumpSoon);
     }
+    connect(HiddenStats::get(), &HiddenStats::changed, this, &StatsBackend::bump);
     m_midnight.setSingleShot(true);
     connect(&m_midnight, &QTimer::timeout, this, [this] {
         bump();
@@ -222,6 +224,30 @@ QStringList StatsBackend::ownPlayers() const
     return out;
 }
 
+// ---- what is left out
+
+bool StatsBackend::hidden(const QString& instanceId) const
+{
+    return HiddenStats::get()->has(instanceId);
+}
+
+void StatsBackend::hide(const QString& instanceId, bool hidden)
+{
+    HiddenStats::get()->set(instanceId, hidden);
+    // Its worlds were not read while it was hidden.
+    if (!hidden && m_everything)
+        want(instanceId);
+}
+
+int StatsBackend::hiddenCount() const
+{
+    int n = 0;
+    const QSet<QString> ids = HiddenStats::get()->ids();
+    for (const QString& id : ids)
+        n += m_library && m_library->itemFor(id) ? 1 : 0;
+    return n;
+}
+
 // ---- the play history
 
 QVariantMap StatsBackend::play(const QString& instanceId) const
@@ -232,22 +258,19 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
 
     const Library* library = m_library;
     const QLocale locale;
-    const PlayHistory::Report r = PlayHistory::report(recorder()->log().sessions(), QDateTime::currentMSecsSinceEpoch(), QTimeZone::systemTimeZone(),
+    QList<Home::Session> sessions = recorder()->log().sessions();
+    if (const QSet<QString> hidden = instanceId.isEmpty() ? HiddenStats::get()->ids() : QSet<QString>(); !hidden.isEmpty())
+        sessions.removeIf([&hidden](const Home::Session& one) { return hidden.contains(one.instanceId); });
+    const PlayHistory::Report r = PlayHistory::report(sessions, QDateTime::currentMSecsSinceEpoch(), QTimeZone::systemTimeZone(),
                                                       instanceId, locale.firstDayOfWeek());
 
-    // What the instances' own counters hold beyond the history: play from before Portal kept it. Worked out
-    // instance by instance, so an instance that is gone (in the history, in no counter) or a counter that was
-    // reset takes nothing from the others; the total is the history and that.
-    qint64 before = 0;
+    // Imported instance counters are not evidence of a Portal session.
     bool recording = true;
     if (library) {
         if (instanceId.isEmpty()) {
-            for (const InstanceItem* item : library->instances())
-                before += std::max<qint64>(0, item->playtime() - r.byInstance.value(item->id()));
             const QVariant setting = APPLICATION->settings()->get("RecordGameTime");
             recording = !setting.isValid() || setting.toBool();
         } else if (const InstanceItem* item = library->itemFor(instanceId)) {
-            before = std::max<qint64>(0, item->playtime() - r.seconds);
             if (item->instance()) {
                 const QVariant setting = item->instance()->settings()->get("RecordGameTime");
                 recording = !setting.isValid() || setting.toBool();
@@ -285,8 +308,8 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
 
     QVariantMap out{
         { "instanceId", instanceId },
-        { "total", num(r.seconds + before) },
-        { "before", num(before) },
+        { "total", num(r.seconds) },
+        { "before", 0 },
         { "seconds", num(r.seconds) },
         { "recording", recording },
         { "sessions", r.sessions },
@@ -370,8 +393,11 @@ void StatsBackend::wantEverything()
         return;
     m_everything = true;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const QSet<QString> hidden = HiddenStats::get()->ids();
     for (const InstanceItem* item : m_library->instances()) {
         const QString id = item->instanceId();
+        if (hidden.contains(id))
+            continue;
         if (m_queue.contains(id) || (m_busy && m_current == id))
             continue;
         const auto there = m_read.constFind(id);
@@ -537,7 +563,6 @@ QVariantMap placeMap(const Portal::GameStats::Place* place, qint64 weekAgo)
         { "hardcore", place->hardcore },
         { "lastPlayed", num(place->lastPlayed) },
         { "state", place->state },
-        { "seconds", GameStats::playedSeconds(place->custom) },
         { "mined", place->totals.value("mined") },
         { "placed", place->totals.value("placed") },
         { "crafted", place->totals.value("crafted") },
@@ -580,10 +605,11 @@ QVariantMap StatsBackend::game(const QString& instanceId) const
 QVariantList StatsBackend::places() const
 {
     const qint64 weekAgo = QDateTime::currentMSecsSinceEpoch() - 7LL * 86400000;
+    const QSet<QString> hidden = HiddenStats::get()->ids();
     QList<QPair<QString, const GameStats::Place*>> order;
     for (auto it = m_read.cbegin(); it != m_read.cend(); ++it) {
         // An instance that is gone from the library is not anybody's numbers any more.
-        if (!m_library || !m_library->itemFor(it.key()))
+        if (!m_library || !m_library->itemFor(it.key()) || hidden.contains(it.key()))
             continue;
         for (const GameStats::Place& place : it->places)
             order.append({ it.key(), &place });
@@ -601,12 +627,13 @@ QVariantList StatsBackend::places() const
 
 QList<const GameStats::Place*> StatsBackend::scope(const QString& instanceId, const QString& placeKey) const
 {
+    const QSet<QString> hidden = instanceId.isEmpty() ? HiddenStats::get()->ids() : QSet<QString>();
     QList<const GameStats::Place*> out;
     for (auto it = m_read.cbegin(); it != m_read.cend(); ++it) {
         if (!instanceId.isEmpty() && it.key() != instanceId)
             continue;
         // An instance that is gone from the library is not anybody's numbers any more.
-        if (instanceId.isEmpty() && (!m_library || !m_library->itemFor(it.key())))
+        if (instanceId.isEmpty() && (!m_library || !m_library->itemFor(it.key()) || hidden.contains(it.key())))
             continue;
         for (const GameStats::Place& place : it->places) {
             if (placeKey.isEmpty() || place.key == placeKey)
@@ -686,7 +713,6 @@ QVariantMap StatsBackend::breakdown(const QString& instanceId, const QString& pl
         { "entries", all.entries },
         { "totals", mapOf(all.totals) },
         { "custom", mapOf(all.custom) },
-        { "seconds", GameStats::playedSeconds(all.custom) },
         { "distance", distance },
         { "ways", ways },
         { "top", top },
@@ -806,6 +832,12 @@ bool StatsBackend::countsServers(const QString& loader, const QString& minecraft
     game.loader = loader;
     game.minecraft = minecraft;
     return PortalAccount::StatsAgent::played(game);
+}
+
+bool StatsBackend::serversOff(const QString& instanceId) const
+{
+    const InstanceItem* item = m_library ? m_library->itemFor(instanceId) : nullptr;
+    return item && item->instance() && item->instance()->settings()->get(PortalAccount::StatsAgent::kOffSetting).toBool();
 }
 
 QVariantMap StatsBackend::probe() const

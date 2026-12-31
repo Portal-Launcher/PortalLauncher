@@ -35,14 +35,12 @@ Item {
         Library.revision
         const ranked = (Stats.play("").instances || []).map(i => {
             const it = Library.byId(i.instanceId)
-            return it ? { id: i.instanceId, seconds: Math.max(i.seconds, it.playtime) } : null
+            return it ? { id: i.instanceId, seconds: i.seconds } : null
         }).filter(r => r !== null).sort((a, b) => b.seconds - a.seconds)
         const at = ranked.slice(0, Theme.series.length).findIndex(r => r.id === instanceId)
         return at >= 0 ? Theme.series[at] : Theme.accent
     }
-    readonly property bool played: (play.total || 0) >= 60 || (play.sessions || 0) > 0
-    // Its time is known, but not when it was played: an instance that came with its hours from another launcher.
-    readonly property bool dated: (play.sessions || 0) > 0
+    readonly property bool played: (play.sessions || 0) > 0
     readonly property bool fresh: !played && game.state === "ready" && (game.counted || 0) === 0 && (game.unreadable || 0) === 0
     readonly property var thisWeek: play.weeks && play.weeks.length > 0 ? play.weeks[play.weeks.length - 1] : null
     // Not played this week nor for a fortnight: the figures say what its play was, not a zero and a date the
@@ -203,20 +201,10 @@ Item {
                 }
             }
 
-            // Hours without a history: a row of zeros and an empty chart would say it was never played.
-            EmptyList {
-                objectName: "statsUndated"
-                visible: tab.played && !tab.dated
-                width: parent.width
-                stacked: false
-                text: qsTr("%1 played before Portal kept a history").arg(Words.span(tab.play.total || 0))
-                detail: qsTr("Sessions, streaks and charts start with your next game.")
-            }
-
             // The figures the view leads with.
             Item {
                 id: summary
-                visible: tab.played && tab.dated
+                visible: tab.played
                 objectName: "statsSummary"
                 width: parent.width
                 height: summaryGrid.height
@@ -297,7 +285,7 @@ Item {
 
             // The charts and lists are made a turn after the tab, so it opens at once (see InstancePage).
             Loader {
-                visible: tab.played && tab.dated
+                visible: tab.played
                 width: parent.width
                 active: tab.built
                 asynchronous: true
@@ -320,7 +308,6 @@ Item {
                     instanceId: tab.instanceId
                     places: tab.game.places || []
                     readState: tab.game.state || "unread"
-                    keptSeconds: tab.play.total || 0
                     modNames: tab.facts.modNames || ({})
                     listDialog: wholeList
                     instance: tab.inst

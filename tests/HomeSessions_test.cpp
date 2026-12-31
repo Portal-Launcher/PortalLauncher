@@ -43,6 +43,51 @@ class HomeSessionsTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void rejectsImpossibleOrReplayedRecords()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("sessions.json");
+        writeFile(path, R"({"sessions":[
+            {"id":"a","start":1700000000000,"seconds":60},
+            {"id":"a","start":1700000000000,"seconds":60},
+            {"id":"a","start":1700000001000,"seconds":600},
+            {"id":"a","start":1700000060000,"seconds":60},
+            {"id":"b","start":9999999999999,"seconds":60},
+            {"id":"b","start":1700000000000,"seconds":1e30}
+        ]})");
+        SessionLog log(path);
+        QVERIFY(log.load());
+        QCOMPARE(log.sessions().size(), 2);
+        QCOMPARE(log.sessions().last().start, 1700000060000LL);
+    }
+
+    void whatDoesNotCountNowStaysInTheFile()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("sessions.json");
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        // Played with the clock a day ahead, and once more after it was set right.
+        const qint64 ahead = now + dayMs;
+        writeFile(path, QStringLiteral(R"({"sessions":[{"id":"a","start":%1,"seconds":600},{"id":"a","start":%2,"seconds":600},{"id":"a","start":%3,"seconds":600}]})")
+                            .arg(now - 3 * hourMs).arg(now - 3 * hourMs + 60000).arg(ahead).toUtf8());
+        SessionLog log(path);
+        QVERIFY(log.load());
+        QCOMPARE(log.sessions().size(), 1);
+        QVERIFY(log.contains({ "a", ahead, 600 }));
+        QVERIFY(log.append({ "a", now - hourMs, 600 }, now));
+        QCOMPARE(log.sessions().size(), 2);
+        // Written over, it is all still there.
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray kept = file.readAll();
+        file.close();
+        QVERIFY(kept.contains(QByteArray::number(ahead)));
+        QVERIFY(kept.contains(QByteArray::number(now - 3 * hourMs + 60000)));
+        SessionLog again(path);
+        QVERIFY(again.load());
+        QCOMPARE(again.sessions().size(), 2);
+    }
+
     void trackerPairsAStartWithItsEnd()
     {
         SessionTracker tracker;
@@ -210,7 +255,7 @@ class HomeSessionsTest : public QObject {
         QCOMPARE(kept[0].instanceId, QString("b"));
     }
 
-    void aClockYearsAheadEmptiesNothing()
+    void aClockYearsAheadKeepsHistoryButEarnsNoFutureTime()
     {
         QTemporaryDir dir;
         const QString path = dir.filePath("portal-sessions.json");
@@ -219,12 +264,13 @@ class HomeSessionsTest : public QObject {
         QVERIFY(log.load());
         for (int i = 60; i > 0; i--)
             QVERIFY(log.append({ "a", now - i * dayMs, 600 }, now));
-        const qint64 wrong = at(QTimeZone::utc(), 2036, 6, 1, 12);
+        const qint64 wrong = QDateTime::currentMSecsSinceEpoch() + 3650 * dayMs;
         QVERIFY(log.append({ "a", wrong - hourMs, 600 }, wrong));
         QCOMPARE(log.sessions().size(), 61);
         SessionLog again(path);
         QVERIFY(again.load());
-        QCOMPARE(again.sessions().size(), 61);
+        QCOMPARE(again.sessions().size(), 60);
+        QCOMPARE(again.sessions().last().start, now - dayMs);
     }
 
     void aSessionIsInTheFileOnce()

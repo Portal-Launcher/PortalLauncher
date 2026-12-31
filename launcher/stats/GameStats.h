@@ -100,7 +100,7 @@ bool placeable(const QString& id, const QHash<QString, double>& mined);
 // Puts what a tally counted into a place: totals, the top lists cut to `kept`, the custom counts and `entries`.
 void settle(Place& place, const Tally& tally, int kept = kTopKept);
 
-// A place's advancements from the {id: doneAt} lists of one or more players: a done one counts once, at the
+// A place's vanilla advancements from the {id: doneAt} lists of one or more players: a done one counts once, at the
 // earliest time it was done. Newest first.
 QList<Advancement> mergeAdvancements(const QList<QJsonObject>& lists);
 

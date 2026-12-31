@@ -22,11 +22,7 @@ T.AbstractButton {
     // them, and so is this.
     readonly property var life: (People.life.total || 0) >= 3600 && !People.life.shared ? People.life : null
     readonly property var parts: Words.spanParts(life ? life.total : play.total)
-    // The instances' own counters reach back before the history did; that part is said.
-    readonly property real before: life ? (life.total || 0) - (life.dated || 0) : play.before !== undefined ? play.before : Math.max(0, (play.total || 0) - (play.seconds || 0))
-    readonly property string about: life && before >= 3600 ? qsTr("%1 of it timed by Portal").arg(Words.span(life.dated))
-        : before >= 3600 && (play.first || 0) > 0
-        ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(Dates.say(play.first, "monthYear"))
+    readonly property string about: life && life.since > 0 ? qsTr("Since %1").arg(Dates.say(life.since, "monthYear"))
         : (play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(play.sessions)) : ""
     readonly property string spoken: [qsTr("Played"), parts[0] + " " + parts[1], about].filter(t => t.length > 0).join(", ")
 

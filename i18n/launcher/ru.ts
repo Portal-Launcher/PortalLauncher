@@ -10149,8 +10149,8 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>Время в игре</translation>
     </message>
     <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Часы, которые Portal насчитал для этого экземпляра.</translation>
+        <source>Include a record of this instance’s hours. Importing it won’t add hours to a profile.</source>
+        <translation>Добавить запись о часах в этом экземпляре. При импорте часы в профиль не добавляются.</translation>
     </message>
     <message>
         <source>List switched-off mods as optional</source>
@@ -21676,14 +21676,6 @@ Pack update available: %1</source>
         <translation>Не удалось прочитать историю игры, поэтому прошлых дней здесь нет.</translation>
     </message>
     <message>
-        <source>%1 played before Portal kept a history</source>
-        <translation>Сыграно до того, как Portal начал вести историю: %1</translation>
-    </message>
-    <message>
-        <source>Sessions, streaks and charts start with your next game.</source>
-        <translation>Сеансы, серии и графики начнутся со следующей игры.</translation>
-    </message>
-    <message>
         <source>Sessions</source>
         <translation>Сеансы</translation>
     </message>
@@ -22102,10 +22094,6 @@ Pack update available: %1</source>
 <context>
     <name>InstanceWorldCard</name>
     <message>
-        <source>%1 in the game, %2 blocks mined, %3 advancements</source>
-        <translation>В игре: %1, добыто блоков: %2, достижений: %3</translation>
-    </message>
-    <message>
         <source>No statistics yet</source>
         <translation>Пока нет статистики</translation>
     </message>
@@ -22150,16 +22138,16 @@ Pack update available: %1</source>
         <translation>читы включены</translation>
     </message>
     <message>
+        <source>%1 blocks mined, %2 advancements</source>
+        <translation>Добыто блоков: %1, достижений: %2</translation>
+    </message>
+    <message>
         <source>Its statistics file is too big to read</source>
         <translation>Файл статистики слишком большой, его не прочитать</translation>
     </message>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Возможно, Minecraft как раз его сохранял. Он будет прочитан снова, когда игра закроется.</translation>
-    </message>
-    <message>
-        <source>Time in this world</source>
-        <translation>Проведено в этом мире</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -22306,10 +22294,6 @@ Pack update available: %1</source>
     <message>
         <source>World day</source>
         <translation>День в мире</translation>
-    </message>
-    <message>
-        <source>Played for</source>
-        <translation>Время в игре</translation>
     </message>
     <message>
         <source>Blocks mined</source>
@@ -25130,40 +25114,8 @@ Reason:
 <context>
     <name>LifeSources</name>
     <message>
-        <source>Timed by Portal</source>
-        <translation>Записано Portal</translation>
-    </message>
-    <message>
         <source>Away %1</source>
         <translation>Не за игрой: %1</translation>
-    </message>
-    <message>
-        <source>They are mine</source>
-        <translation>Они мои</translation>
-    </message>
-    <message>
-        <source>%1 looks like a copy of %2</source>
-        <translation>Похоже, %1 — копия %2</translation>
-    </message>
-    <message>
-        <source>Every session since Portal started recording them.</source>
-        <translation>Все сеансы с тех пор, как Portal начал их записывать.</translation>
-    </message>
-    <message>
-        <source>Older play time</source>
-        <translation>Более раннее время в игре</translation>
-    </message>
-    <message>
-        <source>From your instances&apos; play time counters. They have no dates, so they aren&apos;t part of any year. A copied instance counts once.</source>
-        <translation>По счётчикам времени в игре ваших экземпляров. Дат у них нет, поэтому они не относятся ни к какому году. Скопированный экземпляр считается один раз.</translation>
-    </message>
-    <message>
-        <source>From imported worlds</source>
-        <translation>Из импортированных миров</translation>
-    </message>
-    <message>
-        <source>Some worlds already had play time when they were added to Portal. Each world counts only once.</source>
-        <translation>У некоторых миров уже было время в игре, когда их добавили в Portal. Каждый мир считается только один раз.</translation>
     </message>
     <message>
         <source>Active %1</source>
@@ -25174,52 +25126,12 @@ Reason:
         <translation>«Не за игрой» начинается через пять минут после последнего ввода или когда открыто другое окно. Если Portal не может прочитать контроллер, долгое время без ввода не считается ни тем, ни другим. Всё это входит во время в игре, и другие игроки этого не видят.</translation>
     </message>
     <message>
-        <source>Are %1 of older play time yours?</source>
-        <translation>Раньше сыграно ещё %1. Это ваши часы?</translation>
-    </message>
-    <message>
-        <source>More than one person has played on this PC, and there&apos;s no record of who played these hours. They aren&apos;t counted until one of you claims them.</source>
-        <translation>На этом ПК играл не один человек, и не записано, чьи это часы. Они не учитываются, пока кто-то из вас не признает их своими.</translation>
-    </message>
-    <message>
-        <source>%1 already had play time when it was added</source>
-        <translation>В %1 уже было время в игре до добавления</translation>
-    </message>
-    <message>
-        <source>Its %1 are not counted, so that none count twice.</source>
-        <translation>Его часы (%1) не учтены, чтобы ничего не считалось дважды.</translation>
-    </message>
-    <message>
-        <source>Its file does not say who played those %1, so they are not counted.</source>
-        <translation>В его файле не сказано, кто наиграл эти часы (%1), поэтому они не учтены.</translation>
-    </message>
-    <message>
-        <source>Count them too</source>
-        <translation>Учесть и их</translation>
-    </message>
-    <message>
-        <source>Did you play %1 of your worlds somewhere else?</source>
-        <translation>%1 в ваших мирах сыграны где-то ещё?</translation>
-    </message>
-    <message>
-        <source>Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.</source>
-        <translation>В некоторых мирах играли дольше, чем в экземплярах, где они лежат сейчас. Возможно, эти часы уже учтены в другом экземпляре, поэтому пока они не считаются.</translation>
-    </message>
-    <message>
-        <source>Played in Minecraft&apos;s own launcher too?</source>
-        <translation>Играли и в лаунчере самого Minecraft?</translation>
-    </message>
-    <message>
-        <source>Portal can read how long each world there was played. It only reads, and the worlds stay where they are.</source>
-        <translation>Portal может прочитать, сколько играли в каждом мире оттуда. Он только читает, миры остаются на месте.</translation>
-    </message>
-    <message>
-        <source>Count those worlds</source>
-        <translation>Учесть эти миры</translation>
-    </message>
-    <message>
         <source>Where these hours come from</source>
         <translation>Откуда эти часы</translation>
+    </message>
+    <message>
+        <source>Portal counts the time you play through this launcher. Importing a pack or a world doesn’t add its old hours.</source>
+        <translation>Portal считает время, которое вы играете через этот лаунчер. При импорте сборки или мира их прежние часы не добавляются.</translation>
     </message>
     <message>
         <source>Combined from %1 PCs.</source>
@@ -57917,6 +57829,41 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsChooseDialog</name>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>Экземпляры в вашей статистике</translation>
+    </message>
+    <message>
+        <source>Switch off the ones that shouldn&apos;t count, like a copy you only test in. You can switch them back on any time.</source>
+        <translation>Отключите те, что не должны учитываться, например копию только для проверок. Включить их снова можно в любой момент.</translation>
+    </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>Найти экземпляр</translation>
+    </message>
+    <message>
+        <source>Nothing matches</source>
+        <translation>Ничего не найдено</translation>
+    </message>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 в игре</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Ещё не запускали</translation>
+    </message>
+    <message>
+        <source>Count all of them</source>
+        <translation>Учитывать все</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+</context>
+<context>
     <name>StatsGame</name>
     <message>
         <source>In the game</source>
@@ -57941,14 +57888,6 @@ Are you sure?</source>
     <message>
         <source>Minecraft counts what you mine, build and fight in each world. It shows here once you play.</source>
         <translation>Minecraft считает, что вы добываете, строите и с кем сражаетесь в каждом мире. Всё это появится здесь, когда вы поиграете.</translation>
-    </message>
-    <message>
-        <source>Time in game</source>
-        <translation>Время в игре</translation>
-    </message>
-    <message>
-        <source>Counts play from before Portal too</source>
-        <translation>Учитывает и игру до Portal</translation>
     </message>
     <message>
         <source>Distance</source>
@@ -57997,6 +57936,14 @@ Are you sure?</source>
     <message>
         <source>Mostly %1</source>
         <translation>В основном: %1</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Добыто блоков</translation>
+    </message>
+    <message>
+        <source>Mostly %1, %2</source>
+        <translation>Больше всего: %1, %2</translation>
     </message>
     <message>
         <source>Each counted once, from %1 places</source>
@@ -58105,12 +58052,8 @@ Are you sure?</source>
 <context>
     <name>StatsLead</name>
     <message>
-        <source>%1 of it timed by Portal</source>
-        <translation>Из них %1 засёк Portal</translation>
-    </message>
-    <message>
-        <source>%1 of it from before %2</source>
-        <translation>Из них %1 — до %2</translation>
+        <source>Since %1</source>
+        <translation>С %1</translation>
     </message>
     <message>
         <source>In %1</source>
@@ -58283,6 +58226,45 @@ Are you sure?</source>
     </message>
 </context>
 <context>
+    <name>StatsOne</name>
+    <message>
+        <source>%1 played</source>
+        <translation>%1 в игре</translation>
+    </message>
+    <message>
+        <source>Not played yet</source>
+        <translation>Ещё не запускали</translation>
+    </message>
+    <message>
+        <source>Last played %1</source>
+        <translation>Последняя игра: %1</translation>
+    </message>
+    <message>
+        <source>Not in your statistics</source>
+        <translation>Не входит в вашу статистику</translation>
+    </message>
+    <message>
+        <source>Count it again</source>
+        <translation>Снова учитывать</translation>
+    </message>
+    <message>
+        <source>Leave it out</source>
+        <translation>Не учитывать</translation>
+    </message>
+    <message>
+        <source>Put it back into the statistics of all your instances</source>
+        <translation>Снова учитывать в общей статистике всех экземпляров</translation>
+    </message>
+    <message>
+        <source>Leave it out of the statistics of all your instances</source>
+        <translation>Не учитывать в общей статистике всех экземпляров</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+</context>
+<context>
     <name>StatsPage</name>
     <message>
         <source>Reading the worlds of every instance</source>
@@ -58369,6 +58351,34 @@ Are you sure?</source>
         <translation>Миры и серверы</translation>
     </message>
     <message>
+        <source>All instances</source>
+        <translation>Все экземпляры</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>Не включено</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Отменить</translation>
+    </message>
+    <message>
+        <source>Left out of your statistics</source>
+        <translation>Больше не учитывается в вашей статистике</translation>
+    </message>
+    <message>
+        <source>Show its statistics</source>
+        <translation>Показать его статистику</translation>
+    </message>
+    <message>
+        <source>Open the instance</source>
+        <translation>Открыть экземпляр</translation>
+    </message>
+    <message>
+        <source>Leave out of statistics</source>
+        <translation>Не учитывать в статистике</translation>
+    </message>
+    <message>
         <source>Your Minecraft history</source>
         <translation>Ваша история в Minecraft</translation>
     </message>
@@ -58452,6 +58462,26 @@ Are you sure?</source>
         <source>Sessions since %1</source>
         <translation>Сеансы с %1</translation>
     </message>
+    <message>
+        <source>Find an instance</source>
+        <translation>Найти экземпляр</translation>
+    </message>
+    <message>
+        <source>Statistics of %1</source>
+        <translation>Статистика: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Instances in your statistics, %Ln left out</source>
+        <translation>
+            <numerusform>Экземпляры в вашей статистике, %Ln не учитывается</numerusform>
+            <numerusform>Экземпляры в вашей статистике, %Ln не учитываются</numerusform>
+            <numerusform>Экземпляры в вашей статистике, %Ln не учитываются</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Instances in your statistics</source>
+        <translation>Экземпляры в вашей статистике</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -58467,8 +58497,8 @@ Are you sure?</source>
 <context>
     <name>StatsPlaceRow</name>
     <message>
-        <source>%1 in the game</source>
-        <translation>%1 в игре</translation>
+        <source>%1 advancements</source>
+        <translation>Достижений: %1</translation>
     </message>
     <message>
         <source>Statistics too big to read</source>

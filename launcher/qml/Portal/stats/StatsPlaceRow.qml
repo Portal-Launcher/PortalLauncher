@@ -47,7 +47,7 @@ HomeRow {
     Keys.onSpacePressed: activated()
 
     Accessible.role: Accessible.Button
-    Accessible.name: [Words.placeName(place), Words.modeLabel(place.mode, place.hardcore), readable ? qsTr("%1 in the game").arg(Words.span(place.seconds))
+    Accessible.name: [Words.placeName(place), Words.modeLabel(place.mode, place.hardcore), readable ? qsTr("%1 advancements").arg(Words.whole(place.advancements))
                                                                          : place.state === "tooBig" ? qsTr("Statistics too big to read")
                                                                          : broken ? qsTr("Statistics could not be read") : qsTr("Nothing counted for your players yet")].filter(t => t.length > 0).join(", ")
 
@@ -151,8 +151,8 @@ HomeRow {
         spacing: 0
 
         Repeater {
-            model: row.roomy ? [Words.span(row.place.seconds), Words.count(row.place.mined), Words.whole(row.place.advancements)]
-                             : [Words.span(row.place.seconds)]
+            model: row.roomy ? [Words.count(row.place.mined), Words.whole(row.place.advancements)]
+                             : [Words.whole(row.place.advancements)]
 
             Label {
                 required property var modelData

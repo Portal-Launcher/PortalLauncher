@@ -55,7 +55,7 @@ void PackInstallTask::copySettings()
     {
         const SettingsObject::Lock lock(m_instance->settings());
         m_instance->settings()->set("InstanceType", "OneSix");
-        m_instance->settings()->set("totalTimePlayed", m_pack.totalPlayTime / 1000);
+        m_instance->resetTimePlayed();
 
         if (m_pack.jvmArgs.isValid() && !m_pack.jvmArgs.toString().isEmpty()) {
             m_instance->settings()->set("OverrideJavaArgs", true);

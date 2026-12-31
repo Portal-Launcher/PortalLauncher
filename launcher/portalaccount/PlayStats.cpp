@@ -589,12 +589,12 @@ QJsonObject modernStats(const QJsonObject& flatFile, const QHash<int, QString>& 
     return out;
 }
 
-QJsonObject advancementsDone(const QJsonObject& file, bool* ok)
+QJsonObject advancementsDone(const QJsonObject& file, bool* ok, bool (*include)(const QString&))
 {
     QList<QPair<qint64, QString>> done;
     bool fine = true;
     for (auto it = file.constBegin(); it != file.constEnd(); ++it) {
-        if (it.key() == QLatin1String("DataVersion"))
+        if (it.key() == QLatin1String("DataVersion") || (include && !include(it.key())))
             continue;
         if (!it.value().isObject()) {
             fine = false;
@@ -1925,12 +1925,21 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
         const int earned = before.value(QStringLiteral("n")).toInt(-1);
         if (earned >= 0 && all.size() - earned > advancements.size())
             advancements = all;
+        // Hours come from launcher sessions. World clocks can be imported or edited by mods.
+        QJsonObject stats = world.value(QStringLiteral("stats")).toObject();
+        const QString customKey = QStringLiteral("minecraft:custom");
+        if (stats.contains(customKey)) {
+            QJsonObject custom = stats.value(customKey).toObject();
+            custom.remove(QStringLiteral("minecraft:play_time"));
+            custom.remove(QStringLiteral("minecraft:play_one_minute"));
+            stats.insert(customKey, custom);
+        }
         QJsonObject entry{ { QStringLiteral("key"), key },
                            { QStringLiteral("year"), year },
                            { QStringLiteral("pack"), run.game.name.left(80) },
                            { QStringLiteral("fresh"), world.value(QStringLiteral("fresh")).toBool() || kept.value(key).toObject().value(QStringLiteral("fresh")).toBool() },
                            { QStringLiteral("at"), at },
-                           { QStringLiteral("stats"), world.value(QStringLiteral("stats")) } };
+                           { QStringLiteral("stats"), stats } };
         for (const QString& field : { QStringLiteral("mode"), QStringLiteral("hardcore"), QStringLiteral("kind"), QStringLiteral("host"), QStringLiteral("reader"),
                                       QStringLiteral("achievements") }) {
             if (world.contains(field))

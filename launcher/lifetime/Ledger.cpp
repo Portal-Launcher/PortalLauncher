@@ -127,6 +127,32 @@ bool copyName(const QString& name, const QString& original)
 
 // ---- a PC's share
 
+// Keep import metadata in the private ledger, out of profile totals and account updates.
+Share Share::sessionsOnly() const
+{
+    Share out = *this;
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    qint64 credited = 0;
+    for (auto it = out.months.begin(); it != out.months.end(); ++it) {
+        const QDate first(it.key() / 12, it.key() % 12 + 1, 1);
+        const qint64 elapsed = first.startOfDay(QTimeZone::utc()).secsTo(now);
+        const qint64 limit = std::clamp<qint64>(elapsed, 0, first.daysInMonth() * 86400LL);
+        it.value() = std::clamp<qint64>(it.value(), 0, limit);
+        credited += it.value();
+    }
+    out.on = std::clamp<qint64>(out.on, 0, credited);
+    out.off = std::clamp<qint64>(out.off, 0, credited - out.on);
+    for (Part& part : out.origins) {
+        part.undated = 0;
+        part.counter = part.dated;
+        part.mine = std::clamp<qint64>(part.mine, 0, std::min(credited, part.dated));
+        part.owned = false;
+    }
+    for (World& world : out.worlds)
+        world.brought = 0;
+    return out;
+}
+
 QJsonObject Share::toJson() const
 {
     QJsonObject monthsOut, originsOut, worldsOut, firstsOut;
@@ -332,6 +358,48 @@ Life lifeOf(const QHash<QString, Share>& shares)
     out.pcs = static_cast<int>(pcs.size());
     out.total = out.dated + out.undated + out.worlds;
     return out;
+}
+
+namespace {
+
+// Takes off `from` what `whole` has more than `rest`, and what is nothing then.
+template <typename Map>
+void takeOff(Map& from, const Map& whole, const Map& rest)
+{
+    for (auto it = whole.cbegin(); it != whole.cend(); ++it) {
+        const auto less = it.value() - rest.value(it.key());
+        const auto there = from.find(it.key());
+        if (less <= 0 || there == from.end())
+            continue;
+        if (there.value() > less)
+            there.value() -= less;
+        else
+            from.erase(there);
+    }
+}
+
+qint64 less(qint64 from, qint64 whole, qint64 rest)
+{
+    return std::max<qint64>(0, from - std::max<qint64>(0, whole - rest));
+}
+
+}  // namespace
+
+Life lifeWithout(Life all, const Life& whole, const Life& rest)
+{
+    all.dated = less(all.dated, whole.dated, rest.dated);
+    all.undated = less(all.undated, whole.undated, rest.undated);
+    all.worlds = less(all.worlds, whole.worlds, rest.worlds);
+    all.on = less(all.on, whole.on, rest.on);
+    all.off = less(all.off, whole.off, rest.off);
+    all.total = all.dated + all.undated + all.worlds;
+    takeOff(all.years, whole.years, rest.years);
+    takeOff(all.months, whole.months, rest.months);
+    takeOff(all.packs, whole.packs, rest.packs);
+    takeOff(all.counts, whole.counts, rest.counts);
+    for (auto it = all.packCounts.begin(); it != all.packCounts.end(); ++it)
+        takeOff(it.value(), whole.packCounts.value(it.key()), rest.packCounts.value(it.key()));
+    return all;
 }
 
 // ---- the ledger
@@ -945,9 +1013,16 @@ void Ledger::forget(const QString& player, qint64 at)
     m_revs[player] += 1;
 }
 
-QHash<QString, Share> Ledger::shares(const QString& player, bool told) const
+QHash<QString, Share> Ledger::shares(const QString& player, bool told, const QSet<QString>& hidden) const
 {
     QHash<QString, Share> out;
+    // A copy and what it was made from are one origin. Its worlds go only when nothing that is shown has it.
+    QSet<QString> gone, shown;
+    if (!hidden.isEmpty()) {
+        for (auto it = m_places.cbegin(); it != m_places.cend(); ++it)
+            (hidden.contains(it.key()) ? gone : shown).insert(it->origin);
+        gone.subtract(shown);
+    }
     const qint64 after = told ? m_forgotten.value(player) : 0;
     // The sessions that began after `from`, up to and with `to`.
     const auto make = [&](qint64 from, qint64 to, bool here) {
@@ -965,8 +1040,9 @@ QHash<QString, Share> Ledger::shares(const QString& player, bool told) const
         }
         QList<QPair<qint64, qint64>> spans;
         QHash<QString, QPair<qint64, qint64>> by;  // origin: everybody's, the player's
+        const qint64 latest = QDateTime::currentMSecsSinceEpoch() + 60000;
         for (const Session& session : m_sessions) {
-            if (session.start <= from || session.start > to)
+            if (hidden.contains(session.instance) || session.start <= from || session.start > to || session.seconds > (latest - session.start) / 1000)
                 continue;
             by[session.origin].first += session.seconds;
             if (session.player != player || session.start < after)
@@ -989,7 +1065,7 @@ QHash<QString, Share> Ledger::shares(const QString& player, bool told) const
             QList<QPair<qint64, QString>> order;
             const QHash<QString, World> worlds = m_worlds.value(player);
             for (auto it = worlds.cbegin(); it != worlds.cend(); ++it) {
-                if (it->seen >= after)
+                if (it->seen >= after && !gone.contains(it->origin))
                     order.append({ -it->clock, it.key() });
             }
             std::sort(order.begin(), order.end());

@@ -1610,6 +1610,8 @@ SET(LAUNCHER_SOURCES
     # Statistics: what Minecraft counted in each world and server, the play history over time, and the views' backend
     stats/GameStats.cpp
     stats/GameStats.h
+    stats/HiddenStats.cpp
+    stats/HiddenStats.h
     stats/PlayHistory.cpp
     stats/PlayHistory.h
     # Everything ever played, once: the ledger, what the worlds add to it, hands on and off, and what keeps it
