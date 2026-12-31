@@ -844,8 +844,25 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: page.empty ? 92 : tabs.y + tabs.height + (tools.visible ? tools.height + 12 : 0) + (page.shownView === "list" && lib.rowTotal > 0 ? tools.visible ? 42 : 34 : 0)
+        height: downloads.y + downloads.height + (listHead.visible ? (tools.visible ? 42 : 34) : 0)
+
         z: 2
+
+        LibraryDownloads {
+            id: downloads
+            z: 1
+            x: page.gutter
+            y: page.empty ? 92 : tabs.y + tabs.height + (tools.visible ? tools.height + 12 : 0)
+            width: page.usable
+            availableHeight: page.height
+            onFilesNeeded: job => {
+                if (!manual.item)
+                    manual.source = "../discover/DiscoverBlockedDialog.qml"
+                if (manual.item)
+                    manual.item.openFor(job)
+            }
+        }
+        Loader { id: manual }
 
         Rectangle {
             anchors.fill: parent
@@ -864,6 +881,7 @@ Item {
         }
 
         ListHeader {
+            id: listHead
             visible: !page.empty && page.shownView === "list" && lib.rowTotal > 0
             x: page.gutter - 10
             width: page.usable + 20
@@ -1671,7 +1689,7 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: parent.width
-        visible: page.empty
+        visible: page.empty && downloads.count === 0
         art: true
         title: qsTr("Your library is empty")
         detail: qsTr("An instance is one copy of Minecraft with its own version, mods and worlds.")

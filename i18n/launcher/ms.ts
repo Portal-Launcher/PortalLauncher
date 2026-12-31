@@ -24394,6 +24394,49 @@ Sebab:
     </message>
 </context>
 <context>
+    <name>LibraryDownloads</name>
+    <message>
+        <source>Install failed</source>
+        <translation>Pemasangan gagal</translation>
+    </message>
+    <message>
+        <source>Some files need to be downloaded in your browser</source>
+        <translation>Sesetengah fail perlu dimuat turun dalam pelayar anda</translation>
+    </message>
+    <message>
+        <source>Waiting for an internet connection</source>
+        <translation>Menunggu sambungan internet</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Dalam giliran</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Memuat turun</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>Get files</source>
+        <translation>Dapatkan fail</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>Cancel download</source>
+        <translation>Batalkan muat turun</translation>
+    </message>
+</context>
+<context>
     <name>LibraryFilterPanel</name>
     <message>
         <source>%1, %2</source>

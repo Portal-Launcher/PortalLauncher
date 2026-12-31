@@ -863,13 +863,6 @@ Item {
         anchors.fill: parent
         color: Theme.sunken
     }
-    // Grain on the chrome only: the page has its own panel on top of this.
-    ShaderEffect {
-        anchors.fill: parent
-        property real amount: Theme.dark ? 0.036 : 0.03
-        property vector2d size: Qt.vector2d(width, height)
-        fragmentShader: "../shaders/grain.frag.qsb"
-    }
 
     // Lies over the window only in the moment after an instance was pressed, and lets every press
     // through but the second one of a double click.

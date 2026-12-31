@@ -24394,6 +24394,49 @@ Reason:
     </message>
 </context>
 <context>
+    <name>LibraryDownloads</name>
+    <message>
+        <source>Install failed</source>
+        <translation>설치 실패</translation>
+    </message>
+    <message>
+        <source>Some files need to be downloaded in your browser</source>
+        <translation>일부 파일은 브라우저에서 다운로드해야 해요</translation>
+    </message>
+    <message>
+        <source>Waiting for an internet connection</source>
+        <translation>인터넷 연결을 기다리는 중</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>대기 중</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>다운로드 중</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>Get files</source>
+        <translation>파일 받기</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Cancel download</source>
+        <translation>다운로드 취소</translation>
+    </message>
+</context>
+<context>
     <name>LibraryFilterPanel</name>
     <message>
         <source>%1, %2</source>

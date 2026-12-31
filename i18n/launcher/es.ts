@@ -24562,6 +24562,49 @@ Motivo:
     </message>
 </context>
 <context>
+    <name>LibraryDownloads</name>
+    <message>
+        <source>Install failed</source>
+        <translation>La instalación falló</translation>
+    </message>
+    <message>
+        <source>Some files need to be downloaded in your browser</source>
+        <translation>Hay archivos que tienes que descargar en tu navegador</translation>
+    </message>
+    <message>
+        <source>Waiting for an internet connection</source>
+        <translation>Esperando conexión a internet</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>En cola</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Descargando</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Get files</source>
+        <translation>Conseguir archivos</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Cancel download</source>
+        <translation>Cancelar descarga</translation>
+    </message>
+</context>
+<context>
     <name>LibraryFilterPanel</name>
     <message>
         <source>%1, %2</source>
