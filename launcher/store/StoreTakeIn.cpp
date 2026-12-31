@@ -193,7 +193,45 @@ bool isBackupPath(const QString& path)
            path.contains(QLatin1String("/.portal-updates/"), Qt::CaseInsensitive);
 }
 
+// A copy put aside under backups/, by an undo or by hand. No game runs from there.
+bool isKeptCopy(const QString& instanceRoot, const QString& path)
+{
+    const QString clean = QDir::fromNativeSeparators(path);
+    return isBackupPath(clean) || clean.startsWith(QDir::cleanPath(QDir::fromNativeSeparators(instanceRoot)) + QLatin1String("/backups/"), Qt::CaseInsensitive);
+}
+
 }  // namespace
+
+QStringList besideFolders(const QString& instanceRoot)
+{
+    // server-pack/upload/mods and backups/before-repair/minecraft/mods are as deep as these get.
+    constexpr int kDeepest = 4;
+    // Nothing of the kind is in these, and some hold thousands of folders.
+    static const QSet<QString> passed = { QStringLiteral("libraries"), QStringLiteral("versions"), QStringLiteral("saves"),     QStringLiteral("world"),
+                                          QStringLiteral("config"),    QStringLiteral("kubejs"),   QStringLiteral("scripts"),   QStringLiteral("logs"),
+                                          QStringLiteral("cache"),     QStringLiteral("assets"),   QStringLiteral("good-sets"), QStringLiteral("mod-updates"),
+                                          QStringLiteral("worlds") };
+    QStringList out;
+    struct At {
+        QString path;
+        int depth;
+    };
+    QList<At> pending{ { QDir::cleanPath(QDir::fromNativeSeparators(instanceRoot)), 0 } };
+    while (!pending.isEmpty()) {
+        const At at = pending.takeLast();
+        for (const QFileInfo& info : QDir(at.path).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name)) {
+            const QString name = info.fileName().toLower();
+            const int depth = at.depth + 1;
+            if (name.startsWith(QLatin1Char('.')) || info.isJunction() || passed.contains(name) || (depth == 1 && kGameFolders.contains(name)))
+                continue;
+            if (depth > 1 && kContentFolders.contains(name))
+                out.append(info.absoluteFilePath());
+            else if (depth < kDeepest)
+                pending.append({ info.absoluteFilePath(), depth });
+        }
+    }
+    return out;
+}
 
 QStringList contentFolders(const QString& instanceRoot)
 {
@@ -219,6 +257,7 @@ QStringList contentFolders(const QString& instanceRoot)
                 out.append(files);
         }
     }
+    out += besideFolders(instanceRoot);
     return out;
 }
 
@@ -600,7 +639,7 @@ Usage usage(const QList<Instance>& instances, const std::atomic_bool* stop)
         QSet<QString> users;
         int names = 0;
         int goodSetNames = 0;
-        QStringList paths;  // game folder names only
+        QStringList paths;  // everything but the kept copies
     };
     QHash<FileKey, Names> byKey;
     for (const Instance& instance : instances) {
@@ -612,7 +651,7 @@ Usage usage(const QList<Instance>& instances, const std::atomic_bool* stop)
                 continue;
             Names& names = byKey[id->key];
             names.names++;
-            if (isBackupPath(QDir::fromNativeSeparators(path))) {
+            if (isKeptCopy(instance.root, path)) {
                 names.goodSetNames++;
             } else {
                 names.users.insert(instance.id);

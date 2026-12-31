@@ -9,6 +9,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonObject>
 #include <QSet>
 #include <QThreadPool>
 #include <QUrl>
@@ -33,10 +34,13 @@
 #include "archive/Staging.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/sync/SyncService.h"
+#include "net/ContentCache.h"
 #include "net/Online.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/StorageMath.h"
 #include "care/Housekeeper.h"
+#include "diskpress/Press.h"
+#include "diskpress/Smaller.h"
 #include "store/StoreKeeper.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -55,6 +59,13 @@ const QStringList kGameFolders = { QStringLiteral("minecraft"), QStringLiteral("
 
 constexpr int kLogAgeDays = 30;
 
+// Before the instance id in `working`, so clearing backups does not look like archiving.
+const QString kTrim = QStringLiteral("trim:");
+const QString kShrink = QStringLiteral("shrink:");
+const QString kPress = QStringLiteral("press:");
+// In the order of DiskPress::Kind.
+const QStringList kKinds{ QStringLiteral("worlds"), QStringLiteral("instances"), QStringLiteral("mods"), QStringLiteral("game") };
+
 using InstancePairs = QList<QPair<QString, QString>>;  // id and root
 
 // Where everything is, read on the GUI thread and handed to the workers as plain text.
@@ -67,6 +78,7 @@ struct Places {
     QString logs;  // the launcher's own logs
     QString java;
     InstancePairs instances;
+    QStringList instanceDirs;
 };
 
 Places placesFor(const InstancePairs& instances)
@@ -81,6 +93,7 @@ Places placesFor(const InstancePairs& instances)
     p.logs = data.absoluteFilePath(QStringLiteral("logs"));
     p.java = data.absoluteFilePath(APPLICATION->javaPath());
     p.instances = instances;
+    p.instanceDirs = APPLICATION->instances()->instanceDirs();
     return p;
 }
 
@@ -105,6 +118,33 @@ QStringList oldGameLogs(const QString& instanceRoot, const std::atomic_bool* can
     return files;
 }
 
+// The zips of FTB Backups 3 lie in the game folder; they are backups all the same, and counted there.
+qint64 ftbBytes(const QString& instanceRoot, const std::atomic_bool* cancel)
+{
+    PortalSettings::ScanOptions options;
+    options.cancel = cancel;
+    qint64 bytes = 0;
+    for (const QString& folder : PortalSettings::ftbBackupFolders(instanceRoot))
+        bytes += PortalSettings::sizeOf(folder, options);
+    return bytes;
+}
+
+// What is under backups/ without the mods in it that the store keeps: those are counted with the shared files.
+qint64 asideBytes(const QString& instanceRoot, const std::atomic_bool* cancel)
+{
+    PortalSettings::ScanOptions options;
+    options.cancel = cancel;
+    qint64 bytes = 0;
+    for (const QString& file : PortalSettings::filesOf(FS::PathCombine(instanceRoot, QStringLiteral("backups")), options)) {
+        if (ContentCache::isContentName(file)) {
+            if (const auto id = PortalSettings::identityOf(file); id && id->links > 1)
+                continue;
+        }
+        bytes += PortalSettings::countedSize(QFileInfo(file));
+    }
+    return bytes;
+}
+
 // Everything the "old logs" cache would clear: the launcher's own old logs and those of every instance.
 QStringList oldLogFiles(const Places& places, const std::atomic_bool* cancel)
 {
@@ -118,7 +158,7 @@ qint64 sizeOfFiles(const QStringList& files)
 {
     qint64 total = 0;
     for (const QString& file : files)
-        total += QFileInfo(file).size();
+        total += PortalSettings::countedSize(QFileInfo(file));
     return total;
 }
 
@@ -212,6 +252,14 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     connect(m_library, &Library::worldsAtStake, this, [letGo](const QString& id) { letGo({ id }); });
     reloadArchives();
     rebuildRows();
+    m_canBeSmaller = DiskPress::possible(APPLICATION->dataRoot());
+    // The notes are there once anything was packed.
+    PortalSettings::measureOnDisk(m_canBeSmaller && QFileInfo::exists(Care::Housekeeper::everything(nullptr).notes));
+    // The game goes first. The file it is at is finished, which takes a moment.
+    connect(APPLICATION, &Application::updateAllowedChanged, this, [this](bool idle) {
+        if (!idle)
+            stopPressing();
+    });
     // Not at once: a start has better things to do than to look for mods that were missing yesterday as well.
     m_missingTimer.setSingleShot(true);
     m_missingTimer.setInterval(30 * 1000);
@@ -264,7 +312,14 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     m_keeper->start(given ? delay : 20 * 1000);
     m_housekeeper = new Care::Housekeeper(APPLICATION->instances(), this);
     connect(m_housekeeper, &Care::Housekeeper::changed, this, &Storage::housekeepingChanged);
-    connect(m_housekeeper, &Care::Housekeeper::cleaned, this, &Storage::measureCaches);
+    connect(m_housekeeper, &Care::Housekeeper::cleaned, this, [this] {
+        measureCaches();
+        // It may have shrunk backups.
+        if (keepsSmall())
+            PortalSettings::measureOnDisk(m_canBeSmaller);
+        if (m_everScanned && (shrinksByItself() || keepsSmall()))
+            rescan();
+    });
     m_housekeeper->start(given ? delay : 4 * 60 * 1000);
 }
 
@@ -277,6 +332,7 @@ Storage::~Storage()
     // stop and not waited for: waiting here held the window on screen for seconds after it was closed.
     // An archive being written is a job the window asks about before it closes (Activity).
     m_cancel->store(true);
+    stopPressing();
 }
 
 InstancePairs Storage::instancePairs() const
@@ -438,6 +494,7 @@ void Storage::rebuildRows()
     m_staleBytes = static_cast<double>(PortalSettings::staleBytes(uses, now, staleMonths()));
     m_longestIdle = longest;
     emit instancesChanged();
+    rebuildBackups();
     emit measured();
     waysChanged();
 }
@@ -490,7 +547,7 @@ void Storage::rescan()
             QDirIterator it(in.pool, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
             while (it.hasNext() && !cancel->load()) {
                 it.next();
-                shared += it.fileInfo().size();
+                shared += PortalSettings::countedSize(it.fileInfo());
                 if (const auto id = PortalSettings::identityOf(it.filePath()); id && id->links > 1)
                     pooled.insert(id->key);
             }
@@ -499,7 +556,7 @@ void Storage::rescan()
         plain.cancel = cancel.get();
         shared += PortalSettings::sizeOf(in.libraries, plain);
         shared += PortalSettings::sizeOf(in.assets, plain);
-        post({ QStringLiteral("pool"), QString(), shared, 0 });
+        post({ QStringLiteral("pool"), QString(), shared, 0, {}, {}, {} });
 
         QSet<PortalSettings::FileKey> seen;
         PortalSettings::ScanOptions options;
@@ -513,34 +570,45 @@ void Storage::rescan()
             if (cancel->load())
                 break;
             // Its old logs are counted with the caches, where they can be cleared, so not here as well.
-            const qint64 bytes = PortalSettings::sizeOf(instance.second, options) - sizeOfFiles(oldGameLogs(instance.second, cancel.get()));
-            post({ QStringLiteral("instance"), instance.first, std::max<qint64>(0, bytes), 0 });
+            const qint64 bytes = PortalSettings::sizeOf(instance.second, options) - sizeOfFiles(oldGameLogs(instance.second, cancel.get())) -
+                                 ftbBytes(instance.second, cancel.get());
+            post({ QStringLiteral("instance"), instance.first, std::max<qint64>(0, bytes), 0, {}, {}, {} });
         }
-        post({ QStringLiteral("done"), QString(), 0, 0 });
+        post({ QStringLiteral("done"), QString(), 0, 0, {}, {}, {} });
     });
 
     measureKept();
+    measureSmaller();
     // Second worker: caches, Java, backups.
     (void)QtConcurrent::run([cancel, in, post] {
         PortalSettings::ScanOptions plain;
         plain.cancel = cancel.get();
-        post({ QStringLiteral("downloads"), QString(), PortalSettings::sizeOf(in.cache, downloadOptions(cancel.get())), 0 });
-        post({ QStringLiteral("metadata"), QString(), PortalSettings::sizeOf(in.meta, plain), 0 });
-        post({ QStringLiteral("logs"), QString(), sizeOfFiles(oldLogFiles(in, cancel.get())), 0 });
-        post({ QStringLiteral("java"), QString(), PortalSettings::sizeOf(in.java, plain), 0 });
+        post({ QStringLiteral("downloads"), QString(), PortalSettings::sizeOf(in.cache, downloadOptions(cancel.get())), 0, {}, {}, {} });
+        post({ QStringLiteral("metadata"), QString(), PortalSettings::sizeOf(in.meta, plain), 0, {}, {}, {} });
+        post({ QStringLiteral("logs"), QString(), sizeOfFiles(oldLogFiles(in, cancel.get())), 0, {}, {}, {} });
+        post({ QStringLiteral("java"), QString(), PortalSettings::sizeOf(in.java, plain), 0, {}, {}, {} });
         qint64 backups = 0;
         int count = 0;
         for (const auto& instance : in.instances) {
             if (cancel->load())
                 break;
-            for (const QString& file : PortalSettings::filesOf(FS::PathCombine(instance.second, QStringLiteral("backups")), plain)) {
-                backups += QFileInfo(file).size();
-                if (file.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive))
-                    count++;
-            }
+            backups += asideBytes(instance.second, cancel.get()) + ftbBytes(instance.second, cancel.get());
+            const auto files = PortalSettings::worldBackupsOf(instance.second, QDateTime::currentMSecsSinceEpoch());
+            count += static_cast<int>(files.size());
+            post({ QStringLiteral("worldBackups"), instance.first, 0, 0, files, {}, WorldShrink::tallyOf(instance.second, files) });
         }
-        post({ QStringLiteral("backups"), QString(), backups, count });
-        post({ QStringLiteral("done"), QString(), 0, 0 });
+        if (!cancel->load()) {
+            QVariantList half;
+            for (const auto& one : PortalSettings::halfInstances(in.instanceDirs, QDateTime::currentMSecsSinceEpoch())) {
+                half.append(QVariantMap{ { "path", one.path },
+                                         { "name", QFileInfo(one.path).fileName() },
+                                         { "bytes", static_cast<double>(PortalSettings::sizeOf(one.path, plain)) },
+                                         { "worlds", one.worlds } });
+            }
+            post({ QStringLiteral("half"), QString(), 0, 0, {}, half, {} });
+        }
+        post({ QStringLiteral("backups"), QString(), backups, count, {}, {}, {} });
+        post({ QStringLiteral("done"), QString(), 0, 0, {}, {}, {} });
     });
 }
 
@@ -552,6 +620,17 @@ void Storage::take(int scanId, const Found& found)
     if (found.what == QLatin1String("instance")) {
         m_sizes.insert(found.id, found.bytes);
         scheduleRebuild();
+        return;
+    }
+    if (found.what == QLatin1String("worldBackups")) {
+        m_worldBackups.insert(found.id, found.files);
+        m_shrunk.insert(found.id, found.shrunk);
+        scheduleRebuild();
+        return;
+    }
+    if (found.what == QLatin1String("half")) {
+        m_half = found.rows;
+        emit halfInstancesChanged();
         return;
     }
     if (found.what == QLatin1String("done")) {
@@ -848,6 +927,506 @@ bool Storage::isArchive(const QString& id) const
 {
     return std::any_of(m_archives.begin(), m_archives.end(), [&id](const auto& info) { return info.archiveId == id; }) ||
            std::any_of(m_recycled.begin(), m_recycled.end(), [&id](const Recycled& entry) { return entry.archive && entry.id == id; });
+}
+
+// ---- World backups and half instances
+
+bool Storage::shrinksByItself() const
+{
+    return APPLICATION->settings()->get("ShrinkOldBackups").toBool();
+}
+
+void Storage::setShrinksByItself(bool on)
+{
+    if (on == shrinksByItself())
+        return;
+    APPLICATION->settings()->set("ShrinkOldBackups", on);
+    // Housekeeping does it, so that is on as well then. Off, it stops at the zip it is at.
+    if (m_housekeeper && (on || m_housekeeper->about().value("running").toBool())) {
+        const bool tidies = on || APPLICATION->settings()->get("AutoHousekeeping").toBool();
+        m_housekeeper->setOn(false);
+        m_housekeeper->setOn(tidies);
+    }
+    emit shrinkingChanged();
+}
+
+void Storage::rebuildShrinking()
+{
+    QVariantList rows;
+    for (const InstanceItem* item : m_library->instances()) {
+        const WorldShrink::Tally tally = m_shrunk.value(item->instanceId());
+        if (tally.count == 0 && tally.more == 0)
+            continue;
+        rows.append(QVariantMap{ { "instanceId", item->instanceId() },
+                                 { "name", item->name() },
+                                 { "icon", item->icon() },
+                                 { "count", tally.count },
+                                 { "were", static_cast<double>(tally.were) },
+                                 { "bytes", static_cast<double>(tally.bytes) },
+                                 { "more", tally.more },
+                                 { "moreBytes", static_cast<double>(tally.moreBytes) } });
+    }
+    std::stable_sort(rows.begin(), rows.end(), [](const QVariant& a, const QVariant& b) {
+        const auto size = [](const QVariant& row) { return row.toMap().value("moreBytes").toDouble() + row.toMap().value("were").toDouble(); };
+        return size(a) > size(b);
+    });
+    if (rows == m_shrinkRows)
+        return;
+    m_shrinkRows = rows;
+    emit shrinkingChanged();
+}
+
+void Storage::shrinkBackups(const QString& instanceId)
+{
+    workOnBackups(instanceId, true);
+}
+
+void Storage::unshrinkBackups(const QString& instanceId)
+{
+    workOnBackups(instanceId, false);
+}
+
+void Storage::stopShrinking(const QString& instanceId)
+{
+    if (const auto stop = m_stopShrinking.value(instanceId))
+        stop->store(true);
+}
+
+void Storage::workOnBackups(const QString& instanceId, bool shrink)
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    const QString key = kShrink + instanceId;
+    if (!item || !item->instance() || m_working.contains(key) || m_working.contains(kTrim + instanceId))
+        return;
+    if (item->running() || item->launching()) {
+        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("It may be making a backup right now."));
+        return;
+    }
+    const QString root = item->instance()->instanceRoot();
+    if (FolderSwap::beingRead(root) || !FolderSwap::claim(root, tr("Its backups are being worked on. Stop that in Settings, Experimental to play it now."))) {
+        m_app->toast(QStringLiteral("info"), tr("%1 is busy").arg(item->name()), tr("Try again when that is done."));
+        return;
+    }
+    const auto stop = std::make_shared<std::atomic_bool>(false);
+    m_stopShrinking.insert(instanceId, stop);
+    setWorking(key, 0);
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, instanceId, key, root, stop, shrink, name = item->name()] {
+        WorldShrink::Watch watch;
+        watch.stop = [stop] { return stop->load() || Leaving::begun(); };
+        watch.awaited = true;
+        const auto shown = std::make_shared<std::atomic_int>(0);
+        watch.told = [self, key, shown](double done) {
+            // Several threads tell it, and a percent is as fine as anybody sees.
+            const int percent = static_cast<int>(done * 100);
+            int before = shown->load();
+            while (percent > before && !shown->compare_exchange_weak(before, percent)) {
+            }
+            if (percent <= before)
+                return;
+            QMetaObject::invokeMethod(
+                qApp,
+                [self, key, percent] {
+                    if (self && self->m_working.contains(key))
+                        self->setWorking(key, percent / 100.0);
+                },
+                Qt::QueuedConnection);
+        };
+        const WorldShrink::Run run = shrink ? WorldShrink::shrinkAll(root, watch) : WorldShrink::putAllBack(root, watch);
+        const auto files = PortalSettings::worldBackupsOf(root, QDateTime::currentMSecsSinceEpoch());
+        const auto tally = WorldShrink::tallyOf(root, files);
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, instanceId, key, root, name, run, files, tally, shrink] {
+                FolderSwap::release(root);
+                if (!self)
+                    return;
+                self->m_stopShrinking.remove(instanceId);
+                self->finishWork(key);
+                self->m_worldBackups.insert(instanceId, files);
+                self->m_shrunk.insert(instanceId, tally);
+                self->rebuildBackups();
+                self->rescan();
+                using WorldShrink::End;
+                if (run.end == End::NoRoom)
+                    self->m_app->toast(QStringLiteral("warning"), tr("Not enough room on the drive"),
+                                       shrink ? tr("Shrinking a backup needs as much free space as it takes now. The rest stayed as they were.")
+                                              : tr("As zips they take more room than there is. The rest stay shrunk."));
+                else if (run.end != End::Done && run.end != End::Stopped)
+                    self->m_app->toast(QStringLiteral("warning"), shrink ? tr("Not every backup was shrunk") : tr("Not every backup could be turned back"),
+                                       shrink ? tr("Something had one of them open. Nothing was lost, so you can try again.")
+                                              : tr("One of them is damaged or in use. It was left where it is."));
+                else if (run.count > 0 && shrink)
+                    self->m_app->toast(QStringLiteral("success"), tr("%1 freed").arg(QLocale().formattedDataSize(run.saved)), tr("The backups of %1 were shrunk and checked.").arg(name));
+                else if (run.count > 0)
+                    self->m_app->toast(QStringLiteral("success"), tr("Backups are zips again"), tr("Every backup of %1 is back exactly as it was.").arg(name));
+                else if (run.kept > 0)
+                    self->m_app->toast(QStringLiteral("info"), tr("Nothing to gain"), tr("The backups of %1 don't get smaller, so they stay zips.").arg(name));
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+// ---- Everything smaller
+
+bool Storage::keepsSmall() const
+{
+    return APPLICATION->settings()->get("KeepFilesSmall").toBool();
+}
+
+void Storage::setKeepsSmall(bool on)
+{
+    if (on == keepsSmall())
+        return;
+    APPLICATION->settings()->set("KeepFilesSmall", on);
+    // Like the backups: housekeeping does it.
+    if (m_housekeeper && (on || m_housekeeper->about().value("running").toBool())) {
+        const bool tidies = on || APPLICATION->settings()->get("AutoHousekeeping").toBool();
+        m_housekeeper->setOn(false);
+        m_housekeeper->setOn(tidies);
+    }
+    emit smallerChanged();
+}
+
+void Storage::measureSmaller()
+{
+    if (!m_canBeSmaller)
+        return;
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, cancel = m_cancel, places = Care::Housekeeper::everything(APPLICATION->instances())] {
+        QVariantList rows;
+        for (int kind = 0; kind < DiskPress::KINDS; kind++) {
+            const auto tally = DiskPress::tallyOf(places, static_cast<DiskPress::Kind>(kind), *cancel);
+            if (cancel->load())
+                return;
+            if (tally.files > 0)
+                rows.append(QVariantMap{ { "key", kKinds.at(kind) },
+                                         { "were", static_cast<double>(tally.were) },
+                                         { "bytes", static_cast<double>(tally.are) },
+                                         { "pressed", tally.pressed } });
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, rows] {
+                if (!self || self->m_smaller == rows)
+                    return;
+                self->m_smaller = rows;
+                emit self->smallerChanged();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Storage::makeSmaller(const QString& key)
+{
+    pressSome(key.isEmpty() ? kKinds : QStringList{ key }, true);
+}
+
+void Storage::makePlain(const QString& key)
+{
+    pressSome({ key }, false);
+}
+
+void Storage::stopPressing()
+{
+    if (m_stopPressing)
+        m_stopPressing->store(true);
+}
+
+void Storage::pressSome(const QStringList& keys, bool press)
+{
+    if (m_stopPressing || !m_canBeSmaller)
+        return;
+    if (!m_housekeeper || !m_housekeeper->free()) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is busy"), tr("Close your games and let downloads finish, then try again."));
+        return;
+    }
+    const auto stop = std::make_shared<std::atomic_bool>(false);
+    m_stopPressing = stop;
+    PortalSettings::measureOnDisk(true);
+    for (const QString& key : keys)
+        setWorking(kPress + key, 0);
+    emit smallerChanged();
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, stop, keys, press, places = Care::Housekeeper::everything(APPLICATION->instances())] {
+        DiskPress::Run all;
+        for (const QString& key : keys) {
+            const auto shown = std::make_shared<std::atomic_int>(0);
+            const auto told = [self, stop, key, shown](double done) {
+                if (Leaving::begun())
+                    stop->store(true);
+                const int percent = static_cast<int>(done * 100);
+                int before = shown->load();
+                while (percent > before && !shown->compare_exchange_weak(before, percent)) {
+                }
+                if (percent <= before)
+                    return;
+                QMetaObject::invokeMethod(
+                    qApp,
+                    [self, key, percent] {
+                        if (self && self->m_working.contains(kPress + key))
+                            self->setWorking(kPress + key, percent / 100.0);
+                    },
+                    Qt::QueuedConnection);
+            };
+            const auto kind = static_cast<DiskPress::Kind>(kKinds.indexOf(key));
+            const DiskPress::Watch watch{ *stop, told, true };
+            if (!stop->load() && !all.noRoom) {
+                const auto run = press ? DiskPress::press(places, kind, watch) : DiskPress::unpress(places, kind, watch);
+                all.count += run.count;
+                all.saved += run.saved;
+                all.busy += run.busy;
+                all.noRoom = run.noRoom;
+            }
+            QMetaObject::invokeMethod(
+                qApp,
+                [self, key] {
+                    if (self)
+                        self->finishWork(kPress + key);
+                },
+                Qt::QueuedConnection);
+        }
+        all.stopped = stop->load();
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, all, press] {
+                if (!self)
+                    return;
+                self->m_stopPressing.reset();
+                emit self->smallerChanged();
+                self->rescan();
+                const QString freed = tr("%1 freed").arg(QLocale().formattedDataSize(all.saved));
+                if (all.noRoom)
+                    self->m_app->toast(QStringLiteral("warning"), tr("Not enough room on the drive"),
+                                       press ? tr("Portal needs a little free space to work in. What is done stays done.") : tr("Unpacked, these files take more room than there is. The rest stay packed."));
+                else if (press && all.saved > 0)
+                    self->m_app->toast(QStringLiteral("success"), freed,
+                                       all.busy > 0 ? tr("Some files were in use and stayed as they were.") : all.stopped ? tr("Stopped there. You can go on any time.") : tr("Everything still works exactly as before."));
+                else if (!press && all.count > 0)
+                    self->m_app->toast(QStringLiteral("success"), tr("Back to normal"), all.busy > 0 ? tr("Some files were in use and are still packed.") : tr("These files take their full size again."));
+                else if (all.busy > 0)
+                    self->m_app->toast(QStringLiteral("info"), tr("These files are in use"), tr("Nothing was changed. Try again when no game is open."));
+                else if (!all.stopped)
+                    self->m_app->toast(QStringLiteral("info"), press ? tr("Nothing more to gain") : tr("Nothing to unpack"), QString());
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Storage::rebuildBackups()
+{
+    rebuildShrinking();
+    QVariantList rows;
+    double all = 0;
+    double free = 0;
+    for (const InstanceItem* item : m_library->instances()) {
+        const auto files = m_worldBackups.value(item->instanceId());
+        if (files.isEmpty())
+            continue;
+        qint64 bytes = 0;
+        int broken = 0;
+        for (const auto& file : files)
+            bytes += file.bytes;
+        const auto goes = PortalSettings::trimmable(files, m_keepBackups);
+        qint64 freeBytes = 0;
+        for (const auto& file : goes) {
+            freeBytes += file.bytes;
+            broken += file.whole ? 0 : 1;
+        }
+        all += static_cast<double>(bytes);
+        free += static_cast<double>(freeBytes);
+        rows.append(QVariantMap{ { "instanceId", item->instanceId() },
+                                 { "name", item->name() },
+                                 { "icon", item->icon() },
+                                 { "bytes", static_cast<double>(bytes) },
+                                 { "count", static_cast<int>(files.size()) },
+                                 { "freeCount", static_cast<int>(goes.size()) },
+                                 { "freeBytes", static_cast<double>(freeBytes) },
+                                 { "broken", broken } });
+    }
+    std::stable_sort(rows.begin(), rows.end(), [](const QVariant& a, const QVariant& b) {
+        return a.toMap().value("bytes").toDouble() > b.toMap().value("bytes").toDouble();
+    });
+    if (rows == m_backupRows)
+        return;
+    m_backupRows = rows;
+    m_backupRowsBytes = all;
+    m_trimBytes = free;
+    emit worldBackupsChanged();
+}
+
+void Storage::setKeepBackups(int keep)
+{
+    keep = std::clamp(keep, 1, 100);
+    if (keep == m_keepBackups)
+        return;
+    m_keepBackups = keep;
+    rebuildBackups();
+    // The rows can be the same with another number.
+    emit worldBackupsChanged();
+}
+
+double Storage::halfInstancesBytes() const
+{
+    double total = 0;
+    for (const QVariant& row : m_half)
+        total += row.toMap().value("bytes").toDouble();
+    return total;
+}
+
+int Storage::keepBinned(Binned binned)
+{
+    if (binned.moved.isEmpty())
+        return 0;
+    binned.token = ++m_lastToken;
+    m_binnedLots.append(binned);
+    return binned.token;
+}
+
+void Storage::trimBackups(const QString& instanceId)
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item || !item->instance() || m_working.contains(kTrim + instanceId))
+        return;
+    if (item->running() || item->launching()) {
+        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("It may be making a backup right now."));
+        return;
+    }
+    const QString root = item->instance()->instanceRoot();
+    // A world may be coming back from one of these, or the instance may be on its way into an archive.
+    if (FolderSwap::beingRead(root) || !FolderSwap::claim(root, tr("Its old backups are being moved. That takes a moment."))) {
+        m_app->toast(QStringLiteral("info"), tr("%1 is busy").arg(item->name()), tr("Try again when that is done."));
+        return;
+    }
+    setWorking(kTrim + instanceId, 0);
+    Binned start;
+    start.instanceId = instanceId;
+    start.name = item->name();
+    start.root = root;
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, start, keep = m_keepBackups] {
+        Binned done = start;
+        // Looked at again: what the page shows may be from a while ago.
+        const auto files = PortalSettings::trimmable(PortalSettings::worldBackupsOf(start.root, QDateTime::currentMSecsSinceEpoch()), keep);
+        QHash<QString, QStringList> ftb;
+        for (const auto& file : files) {
+            if (Leaving::begun())
+                break;
+            QString where;
+            if (!Bin::toBin(file.path, &where)) {
+                done.refused = true;
+                break;
+            }
+            done.count++;
+            done.bytes += file.bytes;
+            if (!where.isEmpty())
+                done.moved.append({ file.path, where });
+            if (file.maker == PortalSettings::BackupFile::Maker::Ftb)
+                ftb[QFileInfo(file.path).absolutePath()].append(QFileInfo(file.path).fileName());
+        }
+        for (auto it = ftb.constBegin(); it != ftb.constEnd(); ++it)
+            done.ftbLines.insert(it.key(), PortalSettings::leaveFtbList(it.key(), it.value()));
+        const auto left = PortalSettings::worldBackupsOf(start.root, QDateTime::currentMSecsSinceEpoch());
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, done, left] {
+                FolderSwap::release(done.root);
+                if (!self)
+                    return;
+                self->finishWork(kTrim + done.instanceId);
+                self->m_worldBackups.insert(done.instanceId, left);
+                self->m_backups = std::max<qint64>(0, self->m_backups - done.bytes);
+                self->m_backupCount = std::max(0, self->m_backupCount - done.count);
+                self->rebuildBackups();
+                emit self->measured();
+                if (done.count > 0)
+                    emit self->backupsTrimmed(done.name, done.count, static_cast<double>(done.bytes), self->keepBinned(done));
+                if (done.refused)
+                    self->m_app->toast(QStringLiteral("warning"), tr("Not every backup was moved"),
+                                       (OnWindows ? tr("The recycle bin did not take one of them, so it and the rest stayed where they were.")
+                                                  : tr("The trash did not take one of them, so it and the rest stayed where they were.")));
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Storage::binHalfInstance(const QString& path)
+{
+    const auto at = std::find_if(m_half.begin(), m_half.end(), [&path](const QVariant& row) { return row.toMap().value("path").toString() == path; });
+    if (at == m_half.end() || m_working.contains(path))
+        return;
+    setWorking(path, 0);
+    Binned start;
+    start.name = at->toMap().value("name").toString();
+    start.root = path;
+    start.bytes = static_cast<qint64>(at->toMap().value("bytes").toDouble());
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, start] {
+        Binned done = start;
+        QString where;
+        // It may have become an instance since it was looked at.
+        const bool still = PortalSettings::isHalfInstance(start.root, QDateTime::currentMSecsSinceEpoch());
+        done.refused = still && !Bin::toBin(start.root, &where);
+        if (still && !done.refused && !where.isEmpty())
+            done.moved.append({ start.root, where });
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, done, still] {
+                if (!self)
+                    return;
+                self->finishWork(done.root);
+                if (done.refused) {
+                    self->m_app->toast(QStringLiteral("warning"), tr("%1 was not moved").arg(done.name),
+                                       (OnWindows ? tr("It could not be moved to the recycle bin.") : tr("It could not be moved to the trash.")));
+                    return;
+                }
+                self->m_half.removeIf([&done](const QVariant& row) { return row.toMap().value("path").toString() == done.root; });
+                emit self->halfInstancesChanged();
+                if (still)
+                    emit self->halfInstanceBinned(done.name, static_cast<double>(done.bytes), self->keepBinned(done));
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Storage::undoBinned(int token)
+{
+    const auto at = std::find_if(m_binnedLots.begin(), m_binnedLots.end(), [token](const Binned& one) { return one.token == token; });
+    if (at == m_binnedLots.end())
+        return;
+    const Binned binned = *at;
+    m_binnedLots.erase(at);
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, binned] {
+        bool back = true;
+        QSet<QString> returned;
+        for (const auto& [was, is] : binned.moved) {
+            if (!QFileInfo::exists(was) && FS::move(is, was))
+                returned.insert(QFileInfo(was).fileName());
+            else
+                back = false;
+        }
+        for (auto it = binned.ftbLines.constBegin(); it != binned.ftbLines.constEnd(); ++it) {
+            QJsonArray lines;
+            for (const QJsonValue& line : it.value()) {
+                if (returned.contains(line.toObject().value(QLatin1String("file")).toString()))
+                    lines.append(line);
+            }
+            back = PortalSettings::returnToFtbList(it.key(), lines) && back;
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, binned, back] {
+                if (!self)
+                    return;
+                if (back)
+                    self->m_app->toast(QStringLiteral("success"), tr("%1 is back as it was").arg(binned.name), {});
+                else
+                    self->m_app->toast(QStringLiteral("warning"), tr("Not everything of %1 came back").arg(binned.name), (OnWindows ? tr("Look for it in the recycle bin.") : tr("Look for it in the trash.")));
+                self->rescan();
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 // ---- Recycle bin

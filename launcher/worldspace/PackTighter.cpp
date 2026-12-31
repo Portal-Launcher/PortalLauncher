@@ -14,6 +14,7 @@
 #include <optional>
 
 #include "WorldFiles.h"
+#include "diskpress/Press.h"
 #include "portalsettings/DiskScan.h"
 #include "store/StoreFiles.h"
 
@@ -221,18 +222,25 @@ bool sameChunks(const QByteArray& one, const QByteArray& other)
     return true;
 }
 
-Packing packRegion(const QString& path, qint64* saved)
+Packing packRegion(const QString& path, qint64* saved, DiskPress::Tried* press)
 {
     *saved = 0;
     const QFileInfo before(path);
     if (!before.isFile() || before.size() > MOST)
         return Packing::LeftAlone;
-    if (before.size() < 2 * SECTOR + WORTH_PACKING)
+    if (before.size() < 2 * SECTOR + (press ? SECTOR : WORTH_PACKING))
         return Packing::NothingToGain;
     if (onlyInTheCloud(path))
         return Packing::Guarded;
     const qint64 size = before.size();
     const QDateTime modified = before.lastModified();
+    // Packed already, and untouched since: the game would have unpacked it.
+    const bool pressing = press && !DiskPress::isPressed(path) && !press->has(path, size, modified.toMSecsSinceEpoch());
+    const auto noGain = [&] {
+        if (pressing)
+            press->add(path, size, modified.toMSecsSinceEpoch());
+        return Packing::NothingToGain;
+    };
 
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
@@ -241,7 +249,7 @@ Packing packRegion(const QString& path, qint64* saved)
     const auto head = RegionHead::read(file);
     if (!head)
         return Packing::LeftAlone;
-    if (size - head->used < WORTH_PACKING)
+    if (!pressing && size - head->used < WORTH_PACKING)
         return Packing::NothingToGain;
     // With a second name it is somebody's copy as well, and the space would not come back.
     const auto identity = PortalSettings::identityOf(path);
@@ -256,7 +264,8 @@ Packing packRegion(const QString& path, qint64* saved)
     const QByteArray packed = withoutGaps(old);
     if (packed.isEmpty())
         return Packing::LeftAlone;
-    if (old.size() - packed.size() < WORTH_PACKING)
+    const bool tighter = old.size() - packed.size() >= WORTH_PACKING;
+    if (!pressing && !tighter)
         return Packing::NothingToGain;
     const QStorageInfo drive(before.absolutePath());
     if (drive.isValid() && drive.bytesAvailable() < packed.size() + 64LL * 1024 * 1024)
@@ -271,17 +280,31 @@ Packing packRegion(const QString& path, qint64* saved)
     };
     {
         QFile made(beside);
-        if (!made.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        if (!made.open(QIODevice::ReadWrite | QIODevice::Truncate))
             return Packing::Failed;
-        if (made.write(packed) != packed.size() || !toDisk(made)) {
+        if (made.write(packed) != packed.size() || !made.flush()) {
             const bool full = made.error() == QFileDevice::ResourceError;
             made.close();
             return drop(full ? Packing::NoRoom : Packing::Failed);
+        }
+        if (press && !DiskPress::pressOpen(made.handle()) && !tighter) {
+            made.close();
+            QFile::remove(beside);
+            return noGain();
+        }
+        if (!toDisk(made)) {
+            made.close();
+            return drop(Packing::Failed);
         }
         // The same time as before: the land has not changed.
         static_cast<void>(made.setFileTime(modified, QFileDevice::FileModificationTime));
     }
     static_cast<void>(QFile::setPermissions(beside, before.permissions()));
+    const qint64 freed = press ? DiskPress::takenBy(path) - DiskPress::takenBy(beside) : old.size() - packed.size();
+    if (!tighter && !DiskPress::worthIt(DiskPress::plainSize(size), DiskPress::takenBy(beside))) {
+        QFile::remove(beside);
+        return noGain();
+    }
     {
         QFile made(beside);
         if (!made.open(QIODevice::ReadOnly) || !sameChunks(old, made.readAll()))
@@ -293,11 +316,11 @@ Packing packRegion(const QString& path, qint64* saved)
         return drop(Packing::Busy);
     if (!StoreFiles::replace(beside, path))
         return drop(Packing::Busy);
-    *saved = old.size() - packed.size();
+    *saved = freed;
     return Packing::Done;
 }
 
-Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::function<void(double)>& told)
+Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::function<void(double)>& told, DiskPress::Tried* press)
 {
     Packed out;
     const WorldHold hold(world);
@@ -333,7 +356,7 @@ Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::
             return out;
         }
         qint64 saved = 0;
-        switch (packRegion(files.at(i), &saved)) {
+        switch (packRegion(files.at(i), &saved, press)) {
             case Packing::Done:
                 out.files++;
                 out.saved += saved;

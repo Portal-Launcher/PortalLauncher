@@ -24,9 +24,12 @@ struct Instance {
 };
 
 // The folders of an instance whose files the store takes: mods, resource packs
-// and shader packs of the game folder, and what an undo keeps of them (the last
-// working sets, the snapshots from before mod updates), which share too.
+// and shader packs of the game folder, what an undo keeps of them (the last
+// working sets, the snapshots from before mod updates), and besideFolders.
 QStringList contentFolders(const QString& instanceRoot);
+// The same folders of anything else kept beside the game in the instance: a server made from it, a copy put aside before a
+// repair. They hold the very jars the game folder has. In contentFolders too.
+QStringList besideFolders(const QString& instanceRoot);
 // Every file in them the store would take, with sub folders, without hidden ones.
 QStringList contentFiles(const QString& instanceRoot);
 

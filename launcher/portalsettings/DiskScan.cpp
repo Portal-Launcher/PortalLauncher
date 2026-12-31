@@ -6,6 +6,10 @@
 #include <QFileInfo>
 #include <QStorageInfo>
 
+#include <algorithm>
+
+#include "diskpress/Press.h"
+
 #ifdef Q_OS_WIN
 #include <windows.h>
 #else
@@ -111,10 +115,30 @@ void walk(const QString& root, const ScanOptions& options, Visit visit)
 
 }  // namespace
 
+namespace {
+std::atomic_bool s_onDisk{ false };
+}
+
+void measureOnDisk(bool on)
+{
+    s_onDisk = on;
+}
+
+bool measuresOnDisk()
+{
+    return s_onDisk;
+}
+
+qint64 countedSize(const QFileInfo& info)
+{
+    // Never more than its length: the few bytes to the end of a block are not what anybody means by a file's size.
+    return s_onDisk ? std::min(info.size(), DiskPress::takenBy(info.filePath())) : info.size();
+}
+
 qint64 sizeOf(const QString& root, const ScanOptions& options)
 {
     qint64 total = 0;
-    walk(root, options, [&total](const QFileInfo& info) { total += info.size(); });
+    walk(root, options, [&total](const QFileInfo& info) { total += countedSize(info); });
     return total;
 }
 

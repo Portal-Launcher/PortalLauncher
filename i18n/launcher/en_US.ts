@@ -2653,6 +2653,23 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>SettingsPaneExperimental</name>
+    <message numerus="yes">
+        <source>%Ln shrunk</source>
+        <translation>
+            <numerusform>%Ln shrunk</numerusform>
+            <numerusform>%Ln shrunk</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln can be shrunk</source>
+        <translation>
+            <numerusform>%Ln can be shrunk</numerusform>
+            <numerusform>%Ln can be shrunk</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>SettingsPaneMinecraft</name>
     <message numerus="yes">
         <source>instances set some of their own</source>
@@ -2756,6 +2773,34 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln backup</numerusform>
             <numerusform>%Ln backups</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln old backups</source>
+        <translation>
+            <numerusform>%Ln old backup</numerusform>
+            <numerusform>%Ln old backups</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln folders</source>
+        <translation>
+            <numerusform>%Ln folder</numerusform>
+            <numerusform>%Ln folders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln worlds inside</source>
+        <translation>
+            <numerusform>%Ln world inside</numerusform>
+            <numerusform>%Ln worlds inside</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln cut off and unusable</source>
+        <translation>
+            <numerusform>%Ln cut off and unusable</numerusform>
+            <numerusform>%Ln cut off and unusable</numerusform>
         </translation>
     </message>
 </context>

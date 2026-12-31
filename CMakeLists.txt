@@ -443,6 +443,19 @@ endif()
 
 find_package(ZLIB REQUIRED)
 
+# Shrunk world backups. Distributions name its target in different ways, or have no CMake package of it.
+find_package(zstd CONFIG)
+foreach(name zstd::libzstd zstd::libzstd_shared zstd::libzstd_static)
+    if(TARGET ${name} AND NOT ZSTD_TARGET)
+        set(ZSTD_TARGET ${name})
+    endif()
+endforeach()
+if(NOT ZSTD_TARGET)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(libzstd REQUIRED IMPORTED_TARGET libzstd)
+    set(ZSTD_TARGET PkgConfig::libzstd)
+endif()
+
 # Friends in your world: sign-ins to the account service are signed with OpenSSL, and two launchers reach
 # each other through libdatachannel. Without them the launcher builds, and simply has no Portal accounts.
 find_package(OpenSSL)
@@ -624,6 +637,7 @@ add_subdirectory(libraries/rainbow) # Qt extension for colors
 add_subdirectory(libraries/LocalPeer) # fork of a library from Qt solutions
 add_subdirectory(libraries/murmur2) # Hash for usage with the CurseForge API
 add_subdirectory(libraries/qdcss) # css parser
+add_subdirectory(libraries/exact-deflate) # packs exactly like zlib 1.3.1, for shrunk world backups
 
 ############################### Built Artifacts ###############################
 

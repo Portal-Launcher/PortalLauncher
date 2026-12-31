@@ -14,6 +14,7 @@ function settingsEntries() {
         storage: qsTr("Storage"),
         privacy: qsTr("Sharing and privacy"),
         shortcuts: qsTr("Shortcuts"),
+        experimental: qsTr("Experimental"),
         about: qsTr("About")
     }
     const rows = [
@@ -44,6 +45,8 @@ function settingsEntries() {
         ["storage", qsTr("Reclaim space from duplicate files")],
         ["storage", qsTr("Clear caches")],
         ["storage", qsTr("Backups to keep")],
+        ["experimental", qsTr("Make everything smaller")],
+        ["experimental", qsTr("Shrink old backups")],
         ["privacy", qsTr("Discord status")],
         ["privacy", qsTr("What friends can see")],
         ["privacy", qsTr("Sharing packs")]

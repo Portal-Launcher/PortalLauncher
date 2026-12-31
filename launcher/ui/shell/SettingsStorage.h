@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonArray>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -18,6 +19,8 @@
 
 #include "QObjectPtr.h"
 #include "portalsettings/InstanceArchive.h"
+#include "portalsettings/WorldBackups.h"
+#include "worldshrink/BackupVault.h"
 
 class NetJob;
 class StoreKeeper;
@@ -51,6 +54,26 @@ class Storage : public QObject {
     Q_PROPERTY(double backupsBytes READ backupsBytes NOTIFY measured)
     Q_PROPERTY(double archivesBytes READ archivesBytes NOTIFY archivesChanged)
     Q_PROPERTY(int backupCount READ backupCount NOTIFY measured)
+    // World backups by instance, the most room first: Portal's own and those of the FTB Backups 3 mod.
+    // [{ instanceId, name, icon, bytes, count, freeCount, freeBytes, broken }]. free* is what keeping the newest keepBackups
+    // of each world would clear; broken ones (cut off while they were written) are in it and never count as kept.
+    Q_PROPERTY(QVariantList worldBackups READ worldBackups NOTIFY worldBackupsChanged)
+    Q_PROPERTY(double worldBackupsBytes READ worldBackupsBytes NOTIFY worldBackupsChanged)
+    Q_PROPERTY(double trimBytes READ trimBytes NOTIFY worldBackupsChanged)
+    Q_PROPERTY(int keepBackups READ keepBackups WRITE setKeepBackups NOTIFY worldBackupsChanged)
+    // Backups that were shrunk or can be, see worldshrink/BackupVault.h, the most to gain first.
+    // [{ instanceId, name, icon, count, were, bytes, more, moreBytes }]
+    Q_PROPERTY(QVariantList shrinking READ shrinking NOTIFY shrinkingChanged)
+    Q_PROPERTY(bool shrinksByItself READ shrinksByItself WRITE setShrinksByItself NOTIFY shrinkingChanged)
+    // Everything Portal keeps, packed by the drive, see diskpress/Smaller.h. Empty where the drive cannot do it.
+    // [{ key, were, bytes, pressed }], key: worlds, instances, mods, game. "press:" and the key is in `working` meanwhile.
+    Q_PROPERTY(QVariantList smaller READ smaller NOTIFY smallerChanged)
+    Q_PROPERTY(bool canBeSmaller READ canBeSmaller CONSTANT)
+    Q_PROPERTY(bool keepsSmall READ keepsSmall WRITE setKeepsSmall NOTIFY smallerChanged)
+    Q_PROPERTY(bool pressing READ pressing NOTIFY smallerChanged)
+    // Folders an import left half done, which the library cannot show. [{ path, name, bytes, worlds }]
+    Q_PROPERTY(QVariantList halfInstances READ halfInstances NOTIFY halfInstancesChanged)
+    Q_PROPERTY(double halfInstancesBytes READ halfInstancesBytes NOTIFY halfInstancesChanged)
     // Files of the player's that Portal put aside when it repaired a shared one. Nothing but the player removes them.
     Q_PROPERTY(int keptCount READ keptCount NOTIFY measured)
     Q_PROPERTY(double keptBytes READ keptBytes NOTIFY measured)
@@ -70,7 +93,8 @@ class Storage : public QObject {
     //   elsewhere (how many files the site still has instead), away (on a drive that is not connected), drive }]
     Q_PROPERTY(QVariantList archives READ archives NOTIFY archivesChanged)
     Q_PROPERTY(QString archiveFolder READ archiveFolder CONSTANT)
-    // Work in progress by instance id or archive id: 0..1.
+    // Work in progress by instance id or archive id: 0..1. "trim:" and an instance id while its old backups go, a path while
+    // a half instance goes.
     Q_PROPERTY(QVariantMap working READ working NOTIFY workingChanged)
     // Files instances came back from their archives without, because nobody had them: { instance id: [names] }.
     Q_PROPERTY(QVariantMap missingFiles READ missingFiles NOTIFY missingFilesChanged)
@@ -128,6 +152,21 @@ class Storage : public QObject {
     double backupsBytes() const { return static_cast<double>(m_backups); }
     double archivesBytes() const;
     int backupCount() const { return m_backupCount; }
+    QVariantList worldBackups() const { return m_backupRows; }
+    double worldBackupsBytes() const { return m_backupRowsBytes; }
+    double trimBytes() const { return m_trimBytes; }
+    int keepBackups() const { return m_keepBackups; }
+    void setKeepBackups(int keep);
+    QVariantList shrinking() const { return m_shrinkRows; }
+    bool shrinksByItself() const;
+    void setShrinksByItself(bool on);
+    QVariantList smaller() const { return m_smaller; }
+    bool canBeSmaller() const { return m_canBeSmaller; }
+    bool keepsSmall() const;
+    void setKeepsSmall(bool on);
+    bool pressing() const { return m_stopPressing != nullptr; }
+    QVariantList halfInstances() const { return m_half; }
+    double halfInstancesBytes() const;
     int keptCount() const { return m_keptCount; }
     double keptBytes() const { return static_cast<double>(m_kept); }
 
@@ -188,6 +227,21 @@ class Storage : public QObject {
     Q_INVOKABLE void moveToRecycleBin(const QString& id);
     // Takes one back out of the recycle bin: the one with this id, or the latest when none is given.
     Q_INVOKABLE void undoMove(const QString& id = QString());
+    // Moves the world backups past the newest keepBackups of each world to the recycle bin.
+    Q_INVOKABLE void trimBackups(const QString& instanceId);
+    // Shrinks what can be, or makes all of them zips again. "shrink:" and the id is in `working` meanwhile.
+    Q_INVOKABLE void shrinkBackups(const QString& instanceId);
+    Q_INVOKABLE void unshrinkBackups(const QString& instanceId);
+    // Stops either. What is done stays done.
+    Q_INVOKABLE void stopShrinking(const QString& instanceId);
+    // Packs one kind of file, or with an empty key all of them, or undoes it. One at a time.
+    Q_INVOKABLE void makeSmaller(const QString& key = QString());
+    Q_INVOKABLE void makePlain(const QString& key);
+    Q_INVOKABLE void stopPressing();
+    // Moves one of halfInstances to the recycle bin.
+    Q_INVOKABLE void binHalfInstance(const QString& path);
+    // Puts back what one of those two moved; `token` came with the signal.
+    Q_INVOKABLE void undoBinned(int token);
     Q_INVOKABLE bool isArchive(const QString& id) const;
 
     // Works out roomWays, measuring first when nothing has been measured yet. Cheap to call again.
@@ -224,6 +278,13 @@ class Storage : public QObject {
     // frees: bytes that leave the disk with it (once out of the recycle bin); sharedBytes: its stored files
     // other instances use too, which stay; otherInstances: how many instances those are shared with.
     void deleteMeasured(const QString& instanceId, double frees, double sharedBytes, int sharedFiles, int otherInstances);
+    void worldBackupsChanged();
+    void shrinkingChanged();
+    void smallerChanged();
+    void halfInstancesChanged();
+    // token is for undoBinned, 0 when the bin did not say where the files went.
+    void backupsTrimmed(const QString& name, int count, double bytes, int token);
+    void halfInstanceBinned(const QString& name, double bytes, int token);
     // freedBytes: what it really gives back. inBin: only once the recycle bin has been emptied.
     void archived(const QString& instanceId, const QString& name, double freedBytes, bool inBin);
     // None is waiting to be archived any more.
@@ -259,8 +320,29 @@ class Storage : public QObject {
         QString id;
         qint64 bytes = 0;
         int count = 0;
+        QList<PortalSettings::BackupFile> files;
+        QVariantList rows;
+        WorldShrink::Tally shrunk;
+    };
+    // What went to the recycle bin in one go, and where from.
+    struct Binned {
+        int token = 0;
+        QString name;
+        QString instanceId;  // empty for a half instance
+        QString root;
+        QList<std::pair<QString, QString>> moved;  // where it was, where it is
+        QHash<QString, QJsonArray> ftbLines;  // by the mod's folder
+        int count = 0;
+        qint64 bytes = 0;
+        bool refused = false;
     };
 
+    void rebuildBackups();
+    void rebuildShrinking();
+    void workOnBackups(const QString& instanceId, bool shrink);
+    void pressSome(const QStringList& keys, bool press);
+    void measureSmaller();
+    int keepBinned(Binned binned);
     void scheduleRebuild();
     void rebuildRows();
     void take(int scanId, const Found& found);
@@ -331,6 +413,20 @@ class Storage : public QObject {
     qint64 m_java = 0;
     qint64 m_backups = 0;
     int m_backupCount = 0;
+    QHash<QString, QList<PortalSettings::BackupFile>> m_worldBackups;
+    QVariantList m_backupRows;
+    double m_backupRowsBytes = 0;
+    double m_trimBytes = 0;
+    int m_keepBackups = 3;
+    QVariantList m_half;
+    QVariantList m_smaller;
+    bool m_canBeSmaller = false;
+    std::shared_ptr<std::atomic_bool> m_stopPressing;
+    QHash<QString, WorldShrink::Tally> m_shrunk;
+    QVariantList m_shrinkRows;
+    QHash<QString, std::shared_ptr<std::atomic_bool>> m_stopShrinking;
+    QList<Binned> m_binnedLots;
+    int m_lastToken = 0;
     qint64 m_kept = 0;
     int m_keptCount = 0;
     qint64 m_downloads = 0;

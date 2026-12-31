@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QDateTime>
+#include <QFileInfo>
 #include <QHash>
 #include <QSet>
 #include <QString>
@@ -62,6 +63,13 @@ struct ScanOptions {
     // Look up the identity of files directly inside folders with these names, to catch linked copies.
     QStringList linkedFolders;
 };
+
+// From now on sizes are what a file takes on the drive, not how long it is. Set once files are kept packed; asking costs a
+// little for each file, so not before.
+void measureOnDisk(bool on);
+bool measuresOnDisk();
+// What this file counts for.
+qint64 countedSize(const QFileInfo& info);
 
 qint64 sizeOf(const QString& root, const ScanOptions& options = {});
 

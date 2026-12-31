@@ -1771,6 +1771,14 @@ SET(LAUNCHER_SOURCES
     portalsettings/MemoryAdvice.h
     portalsettings/StorageMath.cpp
     portalsettings/StorageMath.h
+    portalsettings/WorldBackups.cpp
+    portalsettings/WorldBackups.h
+    diskpress/Press.cpp
+    diskpress/Press.h
+    diskpress/Smaller.cpp
+    diskpress/Smaller.h
+    worldshrink/BackupVault.cpp
+    worldshrink/BackupVault.h
     portalsettings/UpdateProbe.cpp
     portalsettings/UpdateProbe.h
     ui/shell/SettingsBackend.cpp
@@ -2456,6 +2464,8 @@ endif()
 
 target_link_libraries(Launcher_logic
     Launcher_murmur2
+    exact-deflate
+    ${ZSTD_TARGET}
     nbt++
     ${ZLIB_LIBRARIES}
     qdcss

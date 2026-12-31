@@ -9,6 +9,10 @@
 
 class QFile;
 
+namespace DiskPress {
+class Tried;
+}
+
 // Closes the gaps in region files. Minecraft puts a chunk that has grown at the end and leaves a hole where it was, and
 // never makes a file smaller. The chunks themselves stay byte for byte what they were: they only move together.
 namespace WorldSpace {
@@ -62,7 +66,11 @@ bool changesNamesInOneStep(const QString& path);
 // One file: the new one is written beside it, read back and compared, and takes its place in one step. At any moment,
 // also when the power goes, the old one or the new one is there whole, on a drive where the above is so.
 // `saved` is how much smaller it is.
-Packing packRegion(const QString& path, qint64* saved);
+//
+// With `press` the new file is packed by the drive as well, see diskpress/Press.h, and `saved` is what that frees. A region
+// without gaps is written anew for that too: what lies behind the end of each chunk is old bytes nobody reads, and they
+// are zeros afterwards.
+Packing packRegion(const QString& path, qint64* saved, DiskPress::Tried* press = nullptr);
 
 struct Packed {
     enum class End { Whole, Stopped, WorldOpen, NoRoom } end = End::Whole;
@@ -73,6 +81,6 @@ struct Packed {
     int notNow = 0;     // in use by another program, or not to be written just then
 };
 // All of a world's region files but those of a dimension that was left behind. `told` hears how far it is, 0 to 1.
-Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::function<void(double)>& told = {});
+Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::function<void(double)>& told = {}, DiskPress::Tried* press = nullptr);
 
 }  // namespace WorldSpace
