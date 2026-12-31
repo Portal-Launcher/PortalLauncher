@@ -995,8 +995,17 @@ void SharedWorlds::start(const QString& world, const QString& instanceId, const 
     const QString name = nameOf(world);
     if (running) {
         // The player is in the game, or on their way back to it.
-        m_app->toast(str("success"), tr("%1 is ready").arg(name), tr("It's in Singleplayer now. Leave the list of worlds and open it again if you don't see it."));
-        Together::of(m_window)->tray(tr("%1 is ready").arg(name), tr("It's in Singleplayer now."), true);
+        Notices::Notice ready;
+        ready.key = noticeKey(world, "here");
+        ready.stamp = QString::number(QDateTime::currentMSecsSinceEpoch());
+        ready.act = Notices::Act::See;
+        ready.weight = Notices::Weight::Now;
+        ready.icon = str("globe");
+        ready.title = tr("%1 is ready").arg(name);
+        ready.detail = tr("It's in Singleplayer now. Leave the list of worlds and open it again if you don't see it.");
+        ready.evenPlaying = ready.passing = true;
+        ready.until = QDateTime::currentMSecsSinceEpoch() + 3600'000;
+        NoticeCentre::tell(ready);
         return;
     }
     InstanceItem* item = m_library->itemFor(instanceId);
@@ -1039,6 +1048,8 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
         notice.icon = str("globe");
         notice.button = button;
         notice.action = button.isEmpty() ? QString() : action + world;
+        // The others wait in front of a closed world, and this player as well: their game is most likely still up.
+        notice.evenPlaying = act == Notices::Act::Answer;
         NoticeCentre::tell(notice);
     };
     const QString now = QString::number(QDateTime::currentMSecsSinceEpoch());
@@ -1067,8 +1078,6 @@ void SharedWorlds::news(const QString& kind, const QString& world, const QString
         const QString title = tr("%1 left").arg(detail);
         const QString text = tr("Open %1 so everyone can keep playing?").arg(name);
         say("handOn", now, Act::Answer, Weight::Now, title, text, tr("Open it"), str("keep.play:"));
-        // The others wait in front of a closed world, and this player as well: their game is most likely still up.
-        Together::of(m_window)->tray(title, text, true);
     } else if (kind == QLatin1String("question")) {
         say("question", now, Act::Fix, Weight::Now, tr("Minecraft closed unexpectedly in %1").arg(name), tr("Use this save, or go back to the one before it?"), tr("Choose"), str("keep.show:"));
     } else if (kind == QLatin1String("ended") || kind == QLatin1String("gone")) {

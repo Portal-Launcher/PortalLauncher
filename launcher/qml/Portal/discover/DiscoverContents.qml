@@ -31,6 +31,19 @@ Item {
         }
         return parts.join("  /  ")
     }
+    // How the player stands to what is inside, where they have an opinion on some of it.
+    readonly property string known: {
+        if (Reviews.revision < 0 || !Reviews.thumbs || contents.state !== "ready")
+            return ""
+        let yes = 0, no = 0
+        for (const item of items) {
+            const answer = Reviews.mine({ id: item.id, type: item.type }).answer || 0
+            yes += answer > 1 ? 1 : 0
+            no += answer === 1 ? 1 : 0
+        }
+        return yes > 0 && no > 0 ? qsTr("You recommend %1 of these and don't recommend %2").arg(yes).arg(no)
+            : yes > 0 ? qsTr("You recommend %1 of these").arg(yes) : no > 0 ? qsTr("You don't recommend %1 of these").arg(no) : ""
+    }
     readonly property real usable: width - gutter * 2
     readonly property int columns: Math.max(1, Math.floor((usable + 12) / (300 + 12)))
     readonly property real cellWidth: Math.floor((usable + 12) / columns)
@@ -44,7 +57,7 @@ Item {
         Label {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
-            text: tab.contents.state === "ready" ? (tab.summary !== "" ? tab.summary : "") : tab.contents.state === "error" ? "" : qsTr("Reading what is inside")
+            text: tab.contents.state === "ready" ? [tab.summary, tab.known].filter(t => t !== "").join(", ") : tab.contents.state === "error" ? "" : qsTr("Reading what is inside")
             role: "meta"
             color: Theme.textDim
         }
@@ -216,10 +229,21 @@ Item {
                 role: "meta"
                 color: Theme.textDim
             }
+            // Your own answer, or everybody's: what is inside, with an opinion.
+            RatingMark {
+                id: rated
+                objectName: "contentsRating"
+                anchors.right: star.left
+                anchors.rightMargin: 4
+                y: 32
+                hit: ({ id: cell.modelData.id, type: cell.modelData.type })
+                ink: Reviews.revision >= 0 && Reviews.mine(hit).answer > 0 ? Theme.accentText : Theme.textMuted
+                inkSoft: ink === Theme.accentText ? ink : Theme.textDim
+            }
             Label {
                 x: 60
                 y: 31
-                width: plate.width - x - 12 - star.width
+                width: plate.width - x - 12 - star.width - (rated.visible ? rated.width + 8 : 0)
                 text: cell.modelData.summary
                 role: "small"
                 color: Theme.textMuted

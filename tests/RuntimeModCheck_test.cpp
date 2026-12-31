@@ -92,6 +92,19 @@ class RuntimeModCheckTest : public QObject {
         QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString());
     }
 
+    // A line of a crash is a class; whose it is, is asked of the folders in the jars, the ones inside them included.
+    void whichCodeIsInAJar()
+    {
+        const QByteArray deep = packed({ { "fabric.mod.json", fabric("flywheel", "1.0.0") }, { "dev/engine_room/flywheel/lib/Mesh.class", "x" } });
+        const JarSays says = readJarOf({ { "fabric.mod.json", fabric("create", "6.0.4", "{}", R"(,"jars":[{"file":"META-INF/jars/flywheel.jar"}])") },
+                                         { "META-INF/jars/flywheel.jar", deep },
+                                         { "com/simibubi/create/Create.class", "x" },
+                                         { "assets/create/lang/en_us.json", "{}" } });
+        QVERIFY(says.packages.contains("com/simibubi/create"));
+        QVERIFY(says.packages.contains("dev/engine_room/flywheel/lib"));
+        QVERIFY(!says.packages.contains("assets/create/lang"));
+    }
+
     void oneThatIsTooOld()
     {
         const QString mods = folder();

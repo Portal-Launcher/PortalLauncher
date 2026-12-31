@@ -223,8 +223,8 @@ class ShotsTest : public QObject {
     void aBrokenNameIsReadAgain()
     {
         QTemporaryDir dir;
-        const QByteArray broken = R"({"formatVersion":1,"favorites":[],"places":{")" + kOne.toUtf8() + R"(":{"kind":"world","name":"M)" + "\xEF\xBF\xBD" +
-                                  R"(hle"}},"logs":{"latest.log":{"size":5,"modified":6}}})";
+        const QByteArray broken = "{\"formatVersion\":1,\"favorites\":[],\"places\":{\"" + kOne.toUtf8() + "\":{\"kind\":\"world\",\"name\":\"M\xEF\xBF\xBD" +
+                                  "hle\"}},\"logs\":{\"latest.log\":{\"size\":5,\"modified\":6}}}";
         QVERIFY(put(dir.filePath(Book::kFile), broken));
         {
             Book book(dir.path());

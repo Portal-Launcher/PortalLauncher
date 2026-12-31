@@ -36,7 +36,8 @@ class WorldSpaceView : public QObject {
 
     Q_PROPERTY(double bytes READ bytes NOTIFY changed)
     Q_PROPERTY(QString minecraft READ minecraft NOTIFY changed)
-    // [{ index, id, name, bytes, land, regions, left, minX, minZ, maxX, maxZ, spawnX, spawnZ }], in regions and blocks
+    // [{ index, id, name, bytes, land, regions, left, minX, minZ, maxX, maxZ, spawnX, spawnZ,
+    //   player, playerX, playerZ }], in regions and blocks. `player`: this is where the owner stood when it was saved.
     Q_PROPERTY(QVariantList dimensions READ dimensions NOTIFY changed)
     // [{ kind, name, bytes }], the biggest first
     Q_PROPERTY(QVariantList kinds READ kinds NOTIFY changed)

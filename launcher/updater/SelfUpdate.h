@@ -8,10 +8,12 @@
 #include <QTimer>
 
 #include <functional>
+#include <memory>
 
 namespace SelfUpdate {
 
 class UpdateSettings;
+class WhatsNew;
 
 // A release as the launcher keeps it: what the engine says, and the page with its full notes.
 struct Release {
@@ -162,6 +164,8 @@ class Flow : public QObject {
     bool restartArmed() const { return m_restartArmed; }
     qint64 lastCheck() const;
     const Places& places() const { return m_places; }
+    // The notes of the last versions, kept beside the cache.
+    WhatsNew& whatsNew() const { return *m_whatsNew; }
     // The folder handed to PortalUpdate.exe for the release that is staged.
     QString stagingFor(const QString& version) const;
     // After a hand-over: the version that ran before it.
@@ -269,6 +273,7 @@ class Flow : public QObject {
     // A staged update may go in, whatever a check by hand is saying meanwhile.
     bool goesIn() const { return m_stagedReady && !m_unopened && wanted(m_release); }
 
+    std::unique_ptr<WhatsNew> m_whatsNew;
     UpdateSettings* m_settings;
     Port* m_port;
     Places m_places;

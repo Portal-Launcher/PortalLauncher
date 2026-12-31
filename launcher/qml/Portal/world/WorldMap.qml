@@ -106,6 +106,12 @@ Item {
             }
         }
     }
+    // Where the player stood when the world was saved.
+    readonly property bool stoodHere: place !== null && place.player === true
+    function goToPlayer() {
+        if (stoodHere)
+            goTo(place.playerX, place.playerZ, Math.max(1, toZoom))
+    }
     function home() {
         if (place)
             goTo(place.spawnX, place.spawnZ, Math.max(1, toZoom))
@@ -370,6 +376,31 @@ Item {
                 anchors.centerIn: parent
                 name: "house"
                 size: 12
+                color: Theme.onArt
+            }
+        }
+    }
+
+    Item {
+        objectName: "worldMapPlayer"
+        visible: map.stoodHere
+        x: visible ? Math.round(map.screenX(map.place.playerX)) : 0
+        y: visible ? Math.round(map.screenY(map.place.playerZ)) : 0
+        z: 2
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 26
+            height: 26
+            radius: 13
+            color: Theme.artTag
+            border.width: 2
+            border.color: Theme.onArt
+
+            Icon {
+                anchors.centerIn: parent
+                name: "user"
+                size: 14
                 color: Theme.onArt
             }
         }

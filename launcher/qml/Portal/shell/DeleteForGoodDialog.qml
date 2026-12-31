@@ -14,6 +14,8 @@ Dialog {
     property var names: []
     // What the delete gives back, once worked out for each: mods other instances share stay on disk.
     property var measured: ({})
+    // What would be missed of each, in a sentence.
+    property var inside: ({})
 
     readonly property string instanceId: ids.length > 0 ? ids[0] : ""
     readonly property string instanceName: names.length > 0 ? names[0] : ""
@@ -45,9 +47,11 @@ Dialog {
             ids = [id]
             names = [name]
             measured = {}
+            inside = {}
             open()
         }
         Storage.measureDelete(id)
+        Library.lookInside(id)
     }
 
     function bytes(n) {
@@ -78,9 +82,21 @@ Dialog {
         }
     }
 
+    Connections {
+        target: Library
+        function onLookedInside(instanceId, said) {
+            if (dialog.ids.indexOf(instanceId) < 0 || said.length === 0)
+                return
+            const next = Object.assign({}, dialog.inside)
+            next[instanceId] = said
+            dialog.inside = next
+        }
+    }
+
     title: ids.length > 1 ? qsTr("Permanently delete %Ln instances?", "", ids.length) : qsTr("Permanently delete %1?").arg(instanceName)
     subtitle: (ids.length > 1 ? listed() + " " + (Qt.platform.os === "windows" ? qsTr("They couldn't be moved to the recycle bin, so this can't be undone. Their worlds, mods and settings are deleted too.") : qsTr("They couldn't be moved to the trash, so this can't be undone. Their worlds, mods and settings are deleted too."))
                               : (Qt.platform.os === "windows" ? qsTr("It couldn't be moved to the recycle bin, so this can't be undone. Its worlds, mods and settings are deleted too.") : qsTr("It couldn't be moved to the trash, so this can't be undone. Its worlds, mods and settings are deleted too.")))
+              + (ids.length === 1 && inside[instanceId] ? " " + inside[instanceId] : "")
               + (freed.length > 0 ? " " + freed : "")
     width: Math.min(480, roomWide - 48)
 

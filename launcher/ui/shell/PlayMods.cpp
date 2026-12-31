@@ -614,16 +614,30 @@ ModTroubles modTroubles(const QString& instanceId, const QString& modsFolder, co
     return out;
 }
 
-Task* mendMod(Library* library, InstanceItem* item, const QString& key)
+namespace {
+
+Task* mendAs(Library* library, InstanceItem* item, const QString& only)
 {
-    if (!library || !item || !item->instance() || key.isEmpty())
+    if (!library || !item || !item->instance())
         return nullptr;
-    const PlayFlow::PlayRun::Mods hooks = hooksFor(library, item, key);
+    const PlayFlow::PlayRun::Mods hooks = hooksFor(library, item, only);
     if (!hooks.look || !hooks.fix)
         return nullptr;
     auto* task = new FixTask({ hooks.look, hooks.fix });
     QObject::connect(task, &Task::finished, task, &QObject::deleteLater);
     return task;
+}
+
+}  // namespace
+
+Task* mendMod(Library* library, InstanceItem* item, const QString& key)
+{
+    return key.isEmpty() ? nullptr : mendAs(library, item, key);
+}
+
+Task* mendAll(Library* library, InstanceItem* item)
+{
+    return mendAs(library, item, {});
 }
 
 }  // namespace Portal

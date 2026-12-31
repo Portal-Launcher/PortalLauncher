@@ -384,10 +384,13 @@ class WholeOrNotTest : public QObject {
     {
         QString error;
         QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", 1, &error));
-        const QString later = onlyBackup();
+        // A clock that is wrong is wrong in the name as well as in the date.
+        const QDateTime wrong = QDateTime::currentDateTime().addYears(5);
+        const QString later = QFileInfo(onlyBackup()).dir().filePath(wrong.toString("yyyy-MM-dd-HHmmss") + ".zip");
+        QVERIFY(QFile::rename(onlyBackup(), later));
         {
             QFile file(later);
-            QVERIFY(file.open(QIODevice::ReadWrite) && file.setFileTime(QDateTime::currentDateTime().addYears(5), QFileDevice::FileModificationTime));
+            QVERIFY(file.open(QIODevice::ReadWrite) && file.setFileTime(wrong, QFileDevice::FileModificationTime));
         }
         QTest::qSleep(20);
         put(m_saves + "/Home!/level.dat", noise(700, 60));
@@ -456,11 +459,12 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(days.size(), 3);
         QVERIFY2(WorldBackup::restoreBackup(m_root, m_saves, "Home!", days.first(), &error), qPrintable(error));
         QCOMPARE(restoreCopies(), 1);
-        const auto result = WorldBackup::backupChangedWorlds(m_root, m_saves, 3);
-        QCOMPARE(result.skipped, 1);
-        QCOMPARE(result.backedUp, 0);
-        for (const QString& zip : std::as_const(days))
-            QVERIFY(QFileInfo::exists(zip));
+        // The newest one is what was there before the restore, so the first day is packed again. That takes the place of
+        // its own older copy and of no other day.
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 3).backedUp, 1);
+        QVERIFY(QFileInfo::exists(days.at(1)));
+        QVERIFY(QFileInfo::exists(days.at(2)));
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 3).skipped, 1);
     }
 
     // Another world came in under the name of a deleted one, and its files are older than that backup.

@@ -38,6 +38,8 @@ struct ModTroubles {
 ModTroubles modTroubles(const QString& instanceId, const QString& modsFolder, const QString& gameFolder, const ::Runtime::LoaderFacts& facts, const ModTroubles& known);
 // Puts one of them right. Not started yet; deletes itself when it is over. Null when there is no such instance.
 Task* mendMod(Library* library, InstanceItem* item, const QString& key);
+// The same for all of them, one after the other and with one progress.
+Task* mendAll(Library* library, InstanceItem* item);
 
 // The game and loader of an instance, also of one whose parts have not been loaded since Portal started.
 ::Runtime::LoaderFacts gameFactsOf(const InstanceItem* item);

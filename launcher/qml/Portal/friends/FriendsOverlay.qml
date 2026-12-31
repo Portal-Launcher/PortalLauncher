@@ -417,7 +417,7 @@ Item {
             const wait = overlay.pendingJoin
             const here = wait ? Together.choices(wait.game) : []
             // One of the same Minecraft version may have been there all along; it is the pack that is waited for.
-            if (here.length === 0 || (wait.pack && !here.some(o => o.fit === "pack")))
+            if (here.length === 0 || (wait.pack && !here.some(o => wait.exact ? o.exact : o.fit === "pack")))
                 return
             overlay.pendingJoin = null
             if (wait.account !== Together.uuid || !Friends.byId(wait.userId))

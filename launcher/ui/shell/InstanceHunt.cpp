@@ -14,6 +14,7 @@
 #include <algorithm>
 
 #include "BaseInstance.h"
+#include "HuntWorlds.h"
 #include "InstanceContent.h"
 #include "InstanceItem.h"
 #include "ShellLibrary.h"
@@ -110,8 +111,9 @@ QString flat(const QString& text)
 
 }  // namespace
 
-InstanceHunt::InstanceHunt(QObject* parent) : QObject(parent)
+InstanceHunt::InstanceHunt(QObject* parent) : QObject(parent), m_worlds(new HuntWorlds(this))
 {
+    connect(m_worlds, &HuntWorlds::changed, this, &InstanceHunt::changed);
     // While a test runs its log is looked at now and then, to see it get past where the crash was.
     m_peek.setInterval(1500);
     connect(&m_peek, &QTimer::timeout, this, &InstanceHunt::peek);
@@ -420,6 +422,7 @@ bool InstanceHunt::start(QString* why)
         leave(false);
         return false;
     }
+    copyWorlds();
     emit changed();
     return true;
 }
@@ -465,13 +468,14 @@ bool InstanceHunt::resume(QString* why)
         leave(true);
         return false;
     }
+    copyWorlds();
     emit changed();
     return true;
 }
 
 void InstanceHunt::play()
 {
-    if (!m_live || m_reading || CrashHunt::over(m_state) || !m_item || m_item->running() || m_item->launching())
+    if (!m_live || m_reading || CrashHunt::over(m_state) || !m_item || m_item->running() || m_item->launching() || !m_worlds->settled())
         return;
     QString what;
     if (!unchanged(&what)) {
@@ -674,6 +678,23 @@ void InstanceHunt::takeBack()
     emit changed();
 }
 
+// A test is played until the game crashes, in whichever world it crashed: each is copied before anybody is asked to play.
+void InstanceHunt::copyWorlds()
+{
+    if (auto* minecraft = dynamic_cast<MinecraftInstance*>(m_item->instance()); minecraft && !CrashHunt::over(m_state))
+        m_worlds->copy(m_root, minecraft->worldDir());
+}
+
+void InstanceHunt::copyWorldsAgain()
+{
+    m_worlds->again();
+}
+
+void InstanceHunt::goWithoutCopy()
+{
+    m_worlds->goWithout();
+}
+
 void InstanceHunt::endChanged(const QString& what)
 {
     // What was learnt was about files that are not all there any more. Everything that can be put back is.
@@ -778,6 +799,7 @@ void InstanceHunt::leave(bool keepJournal)
     else if (!m_root.isEmpty())
         QFile::remove(ModHold::journalOf(m_root));
     ModHold::setLive(m_root, false);
+    m_worlds->drop();
     m_live = false;
     m_root.clear();
     m_off.clear();
@@ -883,6 +905,7 @@ QVariant InstanceHunt::view() const
         { "detects", m_crashStage < RunStage::World },
         { "canTakeBack", !m_state.before.isEmpty() && !m_testing && !m_reading && !over },
         { "note", m_note },
+        { "worlds", m_worlds->view() },
         { "culprits", culprits },
         { "culprit", first.value(QStringLiteral("name")).toString() },
         { "culpritVersion", first.value(QStringLiteral("version")).toString() },

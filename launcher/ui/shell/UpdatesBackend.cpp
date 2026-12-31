@@ -17,6 +17,7 @@
 #include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
+#include "CrashWatch.h"
 #include "DiscoverBackend.h"
 #include "DiscoverJob.h"
 #include "FileSystem.h"
@@ -168,18 +169,31 @@ UpdatesBackend::UpdatesBackend(Library* library, App* app, QObject* parent) : QO
             finishUnfinished(key.mid(UNFINISHED.size()));
     });
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
-        if (key.startsWith(QLatin1String("updates.undo:"))) {
-            const QStringList parts = key.mid(13).split(QLatin1Char('|'));
-            if (parts.size() == 2)
-                undoRun(parts.at(0), parts.at(1));
-        } else if (key.startsWith(QLatin1String("updates.open:"))) {
+        if (key.startsWith(QLatin1String("updates.open:"))) {
             emit m_app->navigateRequested(QStringLiteral("instance"), QVariantMap{ { "id", key.mid(13) }, { "tab", QStringLiteral("content") } });
-        } else if (key.startsWith(QLatin1String("updates.retry:"))) {
-            for (const QPointer<UpdateRun>& run : std::as_const(m_runs)) {
-                if (run && run->runId() == key.mid(14) && run->job())
-                    retryFailed(run->job());
+        }
+    });
+    // How a run of updates ended is said in a message or in the bell; its key names the instance and the run.
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString& key) {
+        if (action != QLatin1String("updates.undo") && action != QLatin1String("updates.retry"))
+            return;
+        const QStringList parts = key.mid(int(qstrlen("updated."))).split(QLatin1Char('|'));
+        if (parts.size() != 2)
+            return;
+        if (action == QLatin1String("updates.undo")) {
+            undoRun(parts.at(0), parts.at(1));
+            return;
+        }
+        for (const QPointer<UpdateRun>& run : std::as_const(m_runs)) {
+            if (run && run->runId() == parts.at(1) && run->job()) {
+                NoticeCentre::settle(key);
+                retryFailed(run->job());
+                return;
             }
         }
+        // Portal was closed in between, so the run is gone. What was not updated is still on offer.
+        NoticeCentre::settle(key);
+        emit m_app->navigateRequested(QStringLiteral("instance"), QVariantMap{ { "id", parts.at(0) }, { "tab", QStringLiteral("content") } });
     });
 
     // The library may still be coming in; the first look waits for it and for the window to settle.
@@ -511,6 +525,14 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
     // What a row says, and the whole names for a hover and for a screen reader.
     const ::Updates::Told said = ::Updates::told(o);
     const QString heldAt = held ? watch->pins.versionOf(pin) : QString();
+    QString crashNote;
+    const auto crash = watch->choices.crashes.constFind(pin);
+    if (crash != watch->choices.crashes.constEnd() && crash->versionId != o.have.versionId) {
+        const QString version = ::Updates::shownVersion(crash->version, o.have.title);
+        const QString day = CrashBook::dayOf(static_cast<double>(crash->when), static_cast<double>(now()));
+        crashNote = crash->of == 1 ? tr("%1 crashed here %2.").arg(version, day)
+                                   : tr("The game crashed %1 after %Ln updates. %2 is one of them, so it may not be the cause.", nullptr, crash->of).arg(day, version);
+    }
     return { { "key", key },
              { "pinKey", pin },
              { "title", o.have.title },
@@ -532,6 +554,8 @@ QVariantMap UpdatesBackend::offer(const QString& instanceId, const QString& key)
              { "heldReason", reason != watch->choices.reasons.constEnd() ? reason->text : QString() },
              { "heldSince", reason != watch->choices.reasons.constEnd() ? static_cast<double>(reason->when) : 0.0 },
              { "skipped", skipped },
+             { "crashNote", crashNote },
+             { "crashSkipped", skipped && !crashNote.isEmpty() && crash->versionId == o.to.id },
              { "packSet", pack },
              { "browserOnly", o.to.browserOnly() },
              { "risks", row.value(QStringLiteral("risks")) },
@@ -1174,6 +1198,15 @@ void UpdatesBackend::checkPack(const QString& instanceId)
                 versions.append(parsed.indexed);
         }
         BaseInstance* instance = guard->instance();
+        // One that came from another launcher may only know its version's id. The site has just said what it is called.
+        if (instance->getManagedPackVersionName().isEmpty()) {
+            for (const ModPlatform::IndexedVersion& version : std::as_const(versions)) {
+                if (version.fileId.toString() == instance->getManagedPackVersionID() && !version.version.isEmpty()) {
+                    instance->setManagedPack(type, instance->getManagedPackID(), instance->getManagedPackName(), instance->getManagedPackVersionID(), version.version);
+                    guard->notifyChanged();
+                }
+            }
+        }
         const auto newer = PackUpdateChecker::findNewerVersion(instance, type, versions);
         const bool was = instance->hasUpdateAvailable();
         const QString before = instance->updateAvailableVersion();
@@ -1323,11 +1356,26 @@ void UpdatesBackend::skip(const QString& instanceId, const QString& key)
     emit choicesChanged(instanceId);
 }
 
+void UpdatesBackend::wentBack(const QString& instanceId, const QList<::Updates::WentOut>& out)
+{
+    const CrashBook::Entry* crash = CrashBook::newest(CrashWatch::get()->book(instanceId));
+    if (out.isEmpty() || !crash || crash->solved || crash->dismissed)
+        return;
+    Watch& watch = watchFor(instanceId);
+    if (::Updates::leaveOutAfterCrash(watch.choices, out, crash->modFile, static_cast<qint64>(crash->when)) == 0)
+        return;
+    saveChoices(instanceId);
+    publish(instanceId);
+    emit choicesChanged(instanceId);
+}
+
 void UpdatesBackend::unskip(const QString& instanceId, const QString& key)
 {
     Watch& watch = watchFor(instanceId);
     if (watch.choices.skips.remove(::Updates::pinKey(key)) == 0)
         return;
+    // Trying it again is a clean start for it.
+    watch.choices.crashes.remove(::Updates::pinKey(key));
     saveChoices(instanceId);
     publish(instanceId);
     emit choicesChanged(instanceId);
@@ -2025,6 +2073,10 @@ void UpdatesBackend::runFinished(UpdateRun* run)
         else
             discover->externalFinished(job, failed == 0, failed == 0 ? tr("Updated") : job->error());
     }
+    const qint64 asked = job ? job->askedAt() : 0;
+    // One line per instance: this run is what there is to know about it now.
+    const QString told = QStringLiteral("updated.") + instanceId + QLatin1Char('|');
+    NoticeCentre::settleAll(told);
     if (done > 0 || !woken.isEmpty()) {
         QString heading = done > 0 ? single : tr("Nothing was updated in %1").arg(where);
         if (done > 1)
@@ -2044,14 +2096,42 @@ void UpdatesBackend::runFinished(UpdateRun* run)
                       : done == 1 ? tr("Switched on %1, which it needs.").arg(woken.join(comma))
                                   : tr("Switched on %1, which they need.").arg(woken.join(comma)))
                      + QLatin1Char(' ') + detail;
-        m_app->toastAction(failed > 0 || !missing.isEmpty() ? QStringLiteral("warning") : QStringLiteral("success"), heading, detail, tr("Undo"),
-                           QStringLiteral("updates.undo:") + instanceId + QLatin1Char('|') + journal.id);
+        const bool amiss = failed > 0 || !missing.isEmpty();
+        Notices::Notice n;
+        n.key = told + journal.id;
+        n.act = Notices::Act::See;
+        n.weight = Notices::Weight::Now;
+        n.title = heading;
+        n.detail = detail;
+        n.icon = amiss ? QStringLiteral("triangle-alert") : QStringLiteral("circle-check");
+        n.image = item ? item->icon().toString() : QString();
+        if (NoticeCentre::quick(asked)) {
+            n.button = tr("Undo");
+            n.action = QStringLiteral("updates.undo");
+        } else {
+            n.button = tr("Open");
+            n.page = QStringLiteral("instance");
+            n.args = { { "id", instanceId }, { "tab", QStringLiteral("content") } };
+            n.other = tr("Undo");
+            n.otherAction = QStringLiteral("updates.undo");
+        }
+        n.until = QDateTime::currentMSecsSinceEpoch() + 7 * 24 * 3600 * 1000LL;
+        NoticeCentre::outcome(asked, amiss ? QStringLiteral("warning") : QStringLiteral("success"), n);
     } else if (journal.state == QLatin1String("cancelled")) {
         // Stopped on purpose before anything went in: nothing to retry, nothing to undo.
         m_app->toast(QStringLiteral("info"), tr("Update of %1 cancelled").arg(where), tr("Its mods were not changed."));
     } else if (failed > 0 && job) {
-        m_app->toastAction(QStringLiteral("error"), tr("Nothing was updated in %1").arg(where), job->error() + QLatin1Char('.'), tr("Try again"),
-                           QStringLiteral("updates.retry:") + journal.id);
+        Notices::Notice n;
+        n.key = told + journal.id;
+        n.act = Notices::Act::Fix;
+        n.weight = Notices::Weight::Now;
+        n.title = tr("Nothing was updated in %1").arg(where);
+        n.detail = job->error() + QLatin1Char('.');
+        n.icon = QStringLiteral("triangle-alert");
+        n.image = item ? item->icon().toString() : QString();
+        n.button = tr("Try again");
+        n.action = QStringLiteral("updates.retry");
+        NoticeCentre::outcome(asked, QStringLiteral("error"), n);
     }
     loadRuns(instanceId);
     refreshLocal(instanceId);
@@ -2293,14 +2373,26 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, runId, copy] {
         const auto result = watcher->result();
         watcher->deleteLater();
-        if (result.first)
+        if (result.first) {
+            NoticeCentre::settle(QStringLiteral("updated.") + instanceId + QLatin1Char('|') + runId);
             releasePicks(instanceId, copy);
+        }
         // What the queue still says about that run is over: it was taken back.
         for (const QPointer<UpdateRun>& run : std::as_const(m_runs)) {
             if (run && run->runId() == runId && run->ended() && run->job() && Discover::active())
                 Discover::active()->dismiss(run->job());
         }
         const InstanceItem* item = m_library->itemFor(instanceId);
+        if (result.first) {
+            QList<::Updates::WentOut> out;
+            for (const ::Updates::SwapStep& step : copy.steps) {
+                // Something that was new has nothing older to go back to, but it left all the same.
+                if (step.finished())
+                    out.append({ step.key, step.install.value(QStringLiteral("raw")).toObject().value(QStringLiteral("id")).toVariant().toString(), step.toVersion,
+                                 step.newName.endsWith(QLatin1String(".disabled")) ? step.newName.chopped(9) : step.newName, copy.started });
+            }
+            wentBack(instanceId, out);
+        }
         if (result.first)
             m_app->toast(QStringLiteral("success"), tr("Update undone"), item ? tr("%1 has its old versions again.").arg(item->name()) : QString());
         else {

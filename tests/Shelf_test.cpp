@@ -450,7 +450,8 @@ class ShelfTest : public QObject {
         const Shelf::Job job{ kWorld, "Skyhold", save, kBoth };
         connect(ann.shelf.get(), &Shelf::changed, this, [&ann, job] { ann.shelf->put(job); });
         ann.shelf->put(job);
-        QTRY_COMPARE_WITH_TIMEOUT(ann.shelf->status(kWorld).is, Shelf::Is::Waiting, kWait);
+        // It waits from the start, so what counts is that it was tried.
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->status(kWorld).failing && ann.shelf->status(kWorld).is == Shelf::Is::Waiting, kWait);
         const qsizetype asked = google.asked.size();
         QTest::qWait(2000);
         QCOMPARE(google.asked.size(), asked);
@@ -467,7 +468,8 @@ class ShelfTest : public QObject {
         // It is there, and then something goes wrong.
         google.linksDown = true;
         ann.shelf->put({ kWorld, "Skyhold", save, kBoth });
-        QTRY_COMPARE_WITH_TIMEOUT(ann.shelf->status(kWorld).is, Shelf::Is::Waiting, kWait);
+        // It waits from the start, so what counts is that it was tried.
+        QTRY_VERIFY_WITH_TIMEOUT(ann.shelf->status(kWorld).failing && ann.shelf->status(kWorld).is == Shelf::Is::Waiting, kWait);
         QCOMPARE(google.of("ann", "pack").size(), 1);
         const QString id = google.of("ann", "pack").first().id;
         google.linksDown = false;

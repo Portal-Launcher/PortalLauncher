@@ -235,6 +235,24 @@ HelpReport HelpReport::without(const QStringList& chosen) const
     return out;
 }
 
+HelpReport HelpReport::crashOnly() const
+{
+    QStringList rest = groups().keys();
+    rest.removeAll(str("ended"));
+    rest.sort();
+    HelpReport out = without(rest);
+    out.version = version;
+    out.newest = newest;
+    out.leftOut.removeAll(str("version"));
+    out.leftOut.removeAll(str("newest"));
+    return out;
+}
+
+bool HelpReport::isCrashOnly() const
+{
+    return version >= 0 && !ended.isEmpty() && ended != QLatin1String("fine") && leftOut.contains(str("compared")) && !leftOut.contains(str("version"));
+}
+
 QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
 {
     QList<HelpLine> out;
@@ -259,7 +277,7 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
     say("ended", { ended, one.suspects.isEmpty() ? QString() : Words::tr("The report points at %1").arg(all(one.suspects)),
                    one.otherSuspects == 0 ? QString() : Words::tr("It points at %Ln mods no site lists", "", one.otherSuspects) });
     say("pack", { one.version < 0 ? QString() : one.newest < 0 ? Words::tr("Version %1 of the pack").arg(one.version) : one.newest > one.version ? Words::tr("Version %1 of the pack, the newest is %2").arg(one.version).arg(one.newest) : Words::tr("Version %1 of the pack, the newest").arg(one.version),
-                  one.version < 0 ? QString() : !one.compared ? Words::tr("What is different from it could not be found out") : one.less.isEmpty() && one.off.isEmpty() && one.apart.isEmpty() && one.more.isEmpty() && one.others == 0 ? Words::tr("Nothing is added, missing or on another version") : QString(),
+                  one.version < 0 || one.leftOut.contains(str("compared")) ? QString() : !one.compared ? Words::tr("What is different from it could not be found out") : one.less.isEmpty() && one.off.isEmpty() && one.apart.isEmpty() && one.more.isEmpty() && one.others == 0 ? Words::tr("Nothing is added, missing or on another version") : QString(),
                   one.less.isEmpty() ? QString() : Words::tr("Missing: %1").arg(all(one.less)), one.off.isEmpty() ? QString() : Words::tr("Switched off: %1").arg(all(one.off)),
                   one.apart.isEmpty() ? QString() : Words::tr("On another version: %1").arg(all(one.apart)), one.more.isEmpty() ? QString() : Words::tr("Added: %1").arg(all(one.more)),
                   one.others == 0 ? QString() : Words::tr("%Ln more files that no site lists", "", one.others),

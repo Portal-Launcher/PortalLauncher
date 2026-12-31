@@ -33,6 +33,16 @@ class AgentWorld : public QObject {
     QString agentOptions() const { return m_options; }
 
     bool playing() const { return m_playing; }
+    // The last world was not left: the game went away with it still open, as it does when it crashes or is stopped.
+    bool cut() const { return m_cut; }
+    // Whether friends could come into this world at all. The game is asked as soon as a world is entered, and nothing is
+    // opened for that. Asking: it did not say yet. An agent that does not know the question leaves it at Yes, and what
+    // cannot be told without trying is a Yes as well.
+    enum class Can { Asking, Yes, No };
+    Can can() const { return m_can; }
+    // Why not, in the words of failed(), and "no-way" when this Minecraft has none. Also what an opening found out that
+    // holds for the rest of the world.
+    QString cannot() const { return m_cannot; }
     // Where the world listens on this PC, 0 while it is not open.
     quint16 port() const { return m_port; }
     // Answers with opened() or failed(): at once when it is open already, "no-answer" when the game says
@@ -50,10 +60,12 @@ class AgentWorld : public QObject {
     // How long each answer may take. For the tests.
     static constexpr int openMs = 10000;
     static constexpr int answerMs = 5000;
+    static constexpr int canMs = 3000;
 
    signals:
     // A world was entered or left.
     void playingChanged();
+    void canChanged();
     // The world listens at this port, on 127.0.0.1 and nowhere else, behind a door that lets in only what
     // allow() announced: the game looked before it said so.
     void opened(quint16 port);
@@ -76,6 +88,7 @@ class AgentWorld : public QObject {
     bool heard(QTcpSocket* socket, const QString& text);
     void line(const QString& text);
     void left();
+    void setCan(Can can, const QString& why = {});
     void allowed(quint16 from, bool yes);
     void refuseAll();
     void removeKey();
@@ -89,7 +102,11 @@ class AgentWorld : public QObject {
     QString m_keyFile;
     QString m_options;
     bool m_playing = false;
+    bool m_cut = false;
     quint16 m_port = 0;
+    Can m_can = Can::Asking;
+    QString m_cannot;
+    QTimer* m_asking;
     QTimer* m_opening;
     QTimer* m_closing;
     QHash<quint16, Allowing> m_allowing;

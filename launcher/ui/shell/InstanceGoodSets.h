@@ -11,6 +11,8 @@
 
 #include <optional>
 
+#include "crashfix/PlaySetup.h"
+
 class BaseInstance;
 class LaunchTask;
 
@@ -18,11 +20,12 @@ namespace Portal {
 
 class Library;
 
-// The mods of an instance as they were each time the game closed without
-// crashing: the "last known good" sets. Every set is a small list plus hard
+// The mods of an instance as they were each time it was played well, some minutes in a
+// world without a crash: the "last known good" sets. Every set is a small list plus hard
 // links to the jars it names (they cost no room on the same drive, and they
 // stay when a mod is updated or removed), so going back to a set can put the
-// very files back. Kept in `backups/good-sets` inside the instance folder.
+// very files back. What else the game was played with (Java, memory, settings files)
+// is noted with it. Kept in `backups/good-sets` inside the instance folder.
 namespace GoodSets {
 
 struct Mod {
@@ -43,8 +46,15 @@ struct Set {
     double when = 0;
     QString reason;
     QList<Mod> mods;
+    // Seconds in a world the last time it was played, and the longest time. 0 for a set from an older Portal.
+    int seconds = 0;
+    int longest = 0;
+    PlaySetup::Setup setup;
     int enabledCount() const;
 };
+
+// A set played this long in one go is not pushed out by one that was played shorter.
+constexpr int kProvenSeconds = 10 * 60;
 
 // One thing going back to a set would do. kind: "version" (swap the file), "on", "off".
 struct Step {
@@ -86,14 +96,20 @@ QSet<QString> keptFiles(const QString& instanceRoot, const QString& setId);
 // Every set of an instance, newest first. Reads the disk.
 QList<Set> list(const QString& instanceRoot);
 // Saves a set: the list, a hard link to every jar (a copy where links do not work) and the metadata
-// files. When the newest set already says the same, only its time moves. Keeps the `keep` newest. Slow; call it off the GUI thread.
-bool capture(const QString& instanceRoot, const QString& modsDir, const QString& indexDir, Set set, int keep = 3);
+// files. When the newest set already has the same mods, it is brought up to date instead. Keeps the `keep` newest, see
+// tooMany. With `gameRoot`, the settings files of the game that began at `launched` are read and the small ones kept.
+// Slow; call it off the GUI thread.
+bool capture(const QString& instanceRoot, const QString& modsDir, const QString& indexDir, Set set, int keep = 3, const QString& gameRoot = {}, double launched = 0);
+// The ids of the sets that make room for the newest: short ones first, the oldest first. A newest one that was itself
+// only played shortly gets a place of its own rather than taking a proven one's.
+QStringList tooMany(const QList<Set>& newestFirst, int keep);
+QString storedConfig(const QString& instanceRoot, const QString& setId);
 // Puts one kept file back into a folder under `name`: a hard link, or a copy when that fails.
 bool deploy(const QString& stored, const QString& target);
 
 }  // namespace GoodSets
 
-// Watches every instance of the library and saves a set whenever its game closes cleanly.
+// Watches every instance of the library and saves a set whenever its game went well (see RunStage::kGoodWorldSeconds).
 class GoodSetRecorder : public QObject {
     Q_OBJECT
 
@@ -106,6 +122,8 @@ class GoodSetRecorder : public QObject {
 
     // What the folder model says is in the instance's mods folder now.
     static QList<GoodSets::Mod> modsOf(BaseInstance* instance);
+    // What its settings say. The files are not read here, see PlaySetup::readFiles.
+    static PlaySetup::Setup setupOf(BaseInstance* instance);
 
    signals:
     // A set was saved (or its time moved) for this instance.

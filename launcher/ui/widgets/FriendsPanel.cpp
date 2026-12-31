@@ -412,10 +412,10 @@ QList<FriendsPanel::Card> FriendsPanel::waiting() const
             continue;
         const QString id = invite->inviteId;
         auto* friends = m_friends;
-        const auto withInvite = [friends, id](void (Portal::Friends::*act)(QObject*)) {
+        const auto withInvite = [friends, id](const std::function<void(Portal::Friends*, QObject*)>& act) {
             return [friends, id, act] {
                 if (QObject* there = friends->inviteById(id))
-                    (friends->*act)(there);
+                    act(friends, there);
             };
         };
         Card card;
@@ -433,7 +433,7 @@ QList<FriendsPanel::Card> FriendsPanel::waiting() const
         } else {
             card.detail = (invite->from.isEmpty() ? tr("You're invited to this pack.") : tr("%1 invited you to this pack.").arg(invite->from)) + QLatin1Char(' ') +
                           tr("Modrinth does not review shared packs, so only join people you trust.");
-            card.buttons = { { tr("Join"), withInvite(&Portal::Friends::acceptInvite) }, { tr("Decline"), withInvite(&Portal::Friends::declineInvite) } };
+            card.buttons = { { tr("Join"), withInvite(&Portal::Friends::acceptInvite) }, { tr("Decline"), withInvite([](Portal::Friends* friends, QObject* invite) { friends->declineInvite(invite); }) } };
         }
         cards.append(card);
     }

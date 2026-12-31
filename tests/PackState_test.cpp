@@ -270,6 +270,13 @@ class PackStateTest : public QObject {
 
         // Somebody who is not in the pack is not offered it, even with the same name.
         QVERIFY(!matchPlaying("stranger", "Tinsley VS SERVER", packs, invites).joinable());
+        // A Portal friend is in no list of Modrinth's: the mark of the pack says it, by any name, and only for that player.
+        const QString mark = PortalSocial::sharedMark(packs.first().packId, "aa-11");
+        QCOMPARE(matchPlaying("aa11", "Another name", packs, invites, mark).instanceId, packs.first().instanceId);
+        QCOMPARE(matchPlaying("aa11", "Another name", packs, invites, mark).server, packs.first().server);
+        QVERIFY(!matchPlaying("bb22", "Another name", packs, invites, mark).joinable());
+        QVERIFY(!matchPlaying("aa11", "Another name", {}, invites, mark).joinable());
+        QCOMPARE(PortalSocial::sharedMark({}, "aa11"), QString());
 
         // A pack whose members are unknown is never guessed at.
         QVERIFY(!matchPlaying("novaa", "Not read yet", packs, invites).joinable());

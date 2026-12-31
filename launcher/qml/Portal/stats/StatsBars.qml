@@ -21,9 +21,30 @@ FocusScope {
     // The color of the bars of one instance.
     property color tone: Theme.series[0]
     // With nothing played in the span that is now, no bar stands for now: all are drawn full.
-    readonly property bool nowEmpty: buckets.length > 0 && (buckets[buckets.length - 1].seconds || 0) < 60
+    readonly property bool nowEmpty: !endsNow || buckets.length > 0 && (buckets[buckets.length - 1].seconds || 0) < 60
     property real barsHeight: 132
+    // Off for a time that is over: its last bar is not the current one.
+    property bool endsNow: true
     property string emptyText: qsTr("Nothing played in this time")
+    // A bar with something in it was pressed: it is told what it is called, from when to when it goes, and what it holds.
+    signal opened(string title, real from, real to, real seconds)
+    function press(index) {
+        const b = buckets[index]
+        if (!b || b.seconds < 60)
+            return
+        const end = new Date(b.start)
+        if (kind === "days")
+            end.setDate(end.getDate() + 1)
+        else if (kind === "weeks")
+            end.setDate(end.getDate() + 7)
+        else
+            end.setMonth(end.getMonth() + 1)
+        opened(Words.bucketTitle(kind, b.start, endsNow && index === n - 1), b.start, end.getTime(), b.seconds)
+    }
+    function indexAt(point) {
+        const i = slot > 0 ? Math.floor(point.x / slot) : -1
+        return i >= 0 && i < n && point.y <= barsHeight + 22 ? i : -1
+    }
 
     readonly property bool stacked: leaders.length > 0
     readonly property int n: buckets.length
@@ -78,7 +99,7 @@ FocusScope {
         if (index < 0 || index >= n)
             return ""
         const b = buckets[index]
-        const title = Words.bucketTitle(kind, b.start, index === n - 1)
+        const title = Words.bucketTitle(kind, b.start, endsNow && index === n - 1)
         if (b.seconds < 60)
             return qsTr("%1: nothing played").arg(title)
         const names = (b.played || []).map(p => nameOf(p.instanceId))
@@ -158,14 +179,17 @@ FocusScope {
             event.accepted = true
         }
 
+        // Enter, Space and a controller's A open what the bar stands for, as a press does.
+        Keys.onReturnPressed: chart.press(chart.picked)
+        Keys.onEnterPressed: chart.press(chart.picked)
+        Keys.onSpacePressed: chart.press(chart.picked)
+        Accessible.onPressAction: chart.press(chart.shown)
+        TapHandler { onTapped: eventPoint => chart.press(chart.indexAt(eventPoint.position)) }
+
         HoverHandler {
             id: hover
-            onPointChanged: {
-                if (!hovered || chart.slot <= 0)
-                    return
-                const i = Math.floor(point.position.x / chart.slot)
-                chart.hovered = i >= 0 && i < chart.n && point.position.y <= plot.floorY + 22 ? i : -1
-            }
+            cursorShape: chart.hovered >= 0 && chart.buckets[chart.hovered] && chart.buckets[chart.hovered].seconds >= 60 ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onPointChanged: if (hovered) chart.hovered = chart.indexAt(point.position)
             onHoveredChanged: if (!hovered) chart.hovered = -1
         }
 
@@ -401,7 +425,7 @@ FocusScope {
                 x: 12
                 y: 12
                 width: parent.width - 24 - cardTime.implicitWidth - 8
-                text: card.bucket ? Words.bucketTitle(chart.kind, card.bucket.start, chart.shown === chart.n - 1) : ""
+                text: card.bucket ? Words.bucketTitle(chart.kind, card.bucket.start, chart.endsNow && chart.shown === chart.n - 1) : ""
                 role: "strong"
                 elide: Text.ElideRight
             }

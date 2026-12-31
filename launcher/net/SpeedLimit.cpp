@@ -82,15 +82,64 @@ SpeedLimit::SpeedLimit(QObject* parent) : QObject(parent)
 
 void SpeedLimit::read()
 {
-    auto* settings = APPLICATION->settings();
-    m_chosen = std::max<qint64>(0, settings->get("DownloadLimit").toLongLong()) * 1024;
+    const bool was = makingWay();
+    m_chosen = std::max<qint64>(0, APPLICATION->settings()->get("DownloadLimit").toLongLong()) * 1024;
+    apply();
+    if (makingWay() != was)
+        emit wayChanged();
+}
+
+void SpeedLimit::apply()
+{
     // Games running is the one thing that stops an update, and what this waits for too.
-    const bool holds = settings->get("DownloadLimitWhen").toString() != QLatin1String("playing") || !APPLICATION->updatesAreAllowed();
-    const qint64 rate = holds ? m_chosen : 0;
+    const bool holds = APPLICATION->settings()->get("DownloadLimitWhen").toString() != QLatin1String("playing") || !APPLICATION->updatesAreAllowed();
+    const qint64 rate = m_chosen > 0 ? (holds ? m_chosen : 0) : m_starting || m_waited ? 0 : m_way.rate();
     if (rate == m_bucket.rate())
         return;
     m_bucket.setRate(rate, now());
     emit changed();
+}
+
+void SpeedLimit::setPlay(MakeWay::Play play)
+{
+    if (play == m_way.play())
+        return;
+    const bool was = makingWay();
+    const bool full = m_way.full();
+    m_way.setPlay(play, now());
+    apply();
+    if (makingWay() != was || m_way.full() != full)
+        emit wayChanged();
+}
+
+void SpeedLimit::felt(bool busy)
+{
+    m_way.felt(busy, now());
+    apply();
+}
+
+void SpeedLimit::setStarting(bool starting)
+{
+    m_starting = starting;
+    apply();
+}
+
+void SpeedLimit::setWaited(bool waited)
+{
+    m_waited = waited;
+    apply();
+}
+
+void SpeedLimit::setFull(bool full)
+{
+    m_way.setFull(full);
+    apply();
+    emit wayChanged();
+}
+
+void SpeedLimit::passed(qint64 bytes)
+{
+    m_way.passed(bytes, now());
 }
 
 qint64 SpeedLimit::now()

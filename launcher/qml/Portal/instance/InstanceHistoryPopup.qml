@@ -11,7 +11,7 @@ T.Popup {
     id: popup
 
     property var content: null
-    // How many mods each saved working set would change, worked out when the list opens and again when the mods or the sets
+    // How much each saved working set would change, worked out when the list opens and again when the mods or the sets
     // change under it.
     property var setChanges: []
     signal undoRequested(string changeId)
@@ -23,7 +23,7 @@ T.Popup {
     }
 
     function countChanges() {
-        setChanges = content ? content.snapshots.slice(0, 3).map(s => content.snapshotDiff(s).length) : []
+        setChanges = content ? content.snapshots.slice(0, 3).map(s => content.snapshotDiff(s).filter(d => d.back).length) : []
     }
 
     Connections {
@@ -239,7 +239,7 @@ T.Popup {
                     size: "sm"
                     iconName: "history"
                     text: saved.changes > 0 ? qsTr("Go back") : qsTr("Same as now")
-                    tip: saved.changes > 0 ? qsTr("Changes %1").arg(qsTr("%Ln mods", "", saved.changes)) : ""
+                    tip: saved.changes > 0 ? qsTr("Changes %Ln things", "", saved.changes) : ""
                     enabled: saved.changes > 0
                     onClicked: {
                         popup.close()

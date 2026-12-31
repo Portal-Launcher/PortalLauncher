@@ -34,18 +34,23 @@
 #include "FriendsProfile.h"
 #include "FriendsSharing.h"
 #include "FriendsView.h"
+#include "NoticesBackend.h"
 #include "ShellNull.h"
 #include "ShellAccounts.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
 #include "discover/DiscoverMatch.h"
+#include "evenings/EveningKeeper.h"
 #include "modplatform/modrinth/shared/ModrinthFriends.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSignInTask.h"
+#include "notices/OnceAWhile.h"
 #include "portalaccount/PeopleApi.h"
+#include "portalaccount/PlaySession.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
+#include "PrivateServers.h"
 #include "TogetherBackend.h"
 #include "portalsocial/SocialLink.h"
 #include "portalaccount/PlayLedger.h"
@@ -74,6 +79,9 @@ bool scripted()
 
 // The Undo of a player who was taken out of the ones met.
 const QString kShowPlayer = QStringLiteral("friends.showPlayer:");
+const QString kWorldNotice = QStringLiteral("world.");
+const QString kModrinthNotice = QStringLiteral("modrinth.session");
+constexpr qint64 kWorldRingsMs = 30 * 60 * 1000;
 
 QVariant none()
 {
@@ -150,6 +158,13 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
         // Only while somebody is looking: a launcher left open behind a game asks nobody anything.
         if (packsSignedIn() && QGuiApplication::applicationState() == Qt::ApplicationActive)
             refreshInvites();
+    });
+
+    // Answers given in the bell, on Home or in a message.
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, &Friends::answered);
+    connect(this, &Friends::packSessionChanged, this, [this] {
+        if (packsSignedIn())
+            NoticeCentre::settle(kModrinthNotice);
     });
 
     m_tellAgain.setSingleShot(true);
@@ -233,6 +248,12 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
     if (m_library) {
         connect(m_library, &Library::changed, this, &Friends::watchGames);
         watchGames();
+        // Without the helper in the game too: who came into this world, or whose world it was, is known from its log and
+        // from the visit itself.
+        connect(Evenings::EveningKeeper::get(), &Evenings::EveningKeeper::met, this, [this](const QString& id, const QString& name, const QString& instanceId) {
+            if (const InstanceItem* item = m_library ? m_library->itemFor(instanceId) : nullptr)
+                recordPlayer(PortalSocial::dashedUuid(id), name, item->name(), instanceId);
+        });
         // The first look at what is on disk waits for every instance, for their usercache files.
         if (m_library->loaded())
             seedPlayers();
@@ -681,6 +702,11 @@ QVariantList Friends::recentPlayers() const
     return result;
 }
 
+bool Friends::hidesPlayer(const QString& uuid) const
+{
+    return m_notes && m_notes->isNotOffered(uuid);
+}
+
 void Friends::hidePlayer(const QString& uuid, const QString& name)
 {
     if (!m_notes || uuid.isEmpty())
@@ -970,7 +996,18 @@ void Friends::handleUnauthorized()
         return;
     }
     // A token somebody typed in is theirs to fix.
-    toast(QStringLiteral("error"), tr("Modrinth rejected your token"), tr("Check it under Settings, APIs."));
+    Notices::Notice n;
+    n.key = kModrinthNotice;
+    n.stamp = QStringLiteral("token");
+    n.act = Notices::Act::Fix;
+    n.weight = Notices::Weight::Now;
+    n.icon = QStringLiteral("log-in");
+    n.title = tr("Modrinth rejected your token");
+    n.detail = tr("Shared packs get no updates until it is right again.");
+    n.button = tr("Settings");
+    n.page = QStringLiteral("settings");
+    n.args = { { "section", "portal" } };
+    NoticeCentre::tell(n);
     emit changed();
 }
 
@@ -978,8 +1015,20 @@ void Friends::sessionOver()
 {
     // Everybody who was refused hears it; only the first finds a session to end.
     if (ModrinthShared::tokenIsSession()) {
-        toast(QStringLiteral("warning"), tr("Your Modrinth session ended"), m_portal ? tr("Sign in again to keep shared packs up to date.") : tr("Sign in again to see your friends."));
+        const QString detail = m_portal ? tr("Sign in again to keep shared packs up to date.") : tr("Sign in again to see your friends.");
         ModrinthShared::clearSession();
+        // After that, because losing the session settles what was said about the one before.
+        Notices::Notice n;
+        n.key = kModrinthNotice;
+        n.stamp = QString::number(QDateTime::currentMSecsSinceEpoch());
+        n.act = Notices::Act::Fix;
+        n.weight = Notices::Weight::Now;
+        n.icon = QStringLiteral("log-in");
+        n.title = tr("Your Modrinth session ended");
+        n.detail = detail;
+        n.button = tr("Sign in");
+        n.action = QStringLiteral("friends.signIn");
+        NoticeCentre::tell(n);
     }
 }
 
@@ -1124,6 +1173,31 @@ bool Friends::social() const
     return m_portal && PortalAccount::Service::available() && PortalAccount::Service::get()->social();
 }
 
+namespace {
+
+QString worldLine(const QString& name, int inside)
+{
+    if (name.isEmpty())
+        return inside > 0 ? Friends::tr("%n friend(s) in their world", nullptr, inside) : QString();
+    return inside > 0 ? Friends::tr("In %1 with %n friend(s)", nullptr, inside).arg(name) : Friends::tr("In %1").arg(name);
+}
+
+// "play.example.net" or "play.example.net:25570", or nothing when it is not the name of a public server.
+QString followable(const QString& said)
+{
+    const QString name = PortalAccount::publicName(said);
+    if (name.isEmpty())
+        return {};
+    const QString port = said.section(QLatin1Char(':'), 1);
+    if (port.isEmpty())
+        return name;
+    bool ok = false;
+    const int number = port.toInt(&ok);
+    return ok && number > 0 && number <= 65535 ? name + QLatin1Char(':') + QString::number(number) : QString();
+}
+
+}  // namespace
+
 void Friends::rebuildPeople(bool quiet)
 {
     // Whatever was waiting to ask for this is answered by it.
@@ -1146,8 +1220,8 @@ void Friends::rebuildPeople(bool quiet)
     QSet<QString> openWorlds;
     QHash<QString, QString> presenceNow;
     QList<PortalAccount::Candidate> here;
-    // The instance on this PC that is the same thing, for its picture.
-    const auto lookAlike = [&](const PortalAccount::Game& game) {
+    // The instance on this PC that is the same thing, beyond doubt.
+    const auto sameGame = [&](const PortalAccount::Game& game) {
         if (here.isEmpty() && m_library) {
             for (const InstanceItem* item : m_library->instances()) {
                 PortalAccount::Game has;
@@ -1162,8 +1236,10 @@ void Friends::rebuildPeople(bool quiet)
             }
         }
         const PortalAccount::Match match = PortalAccount::matchInstance(game, here);
-        return match.sure && !game.loader.isEmpty() ? match.id : QString();
+        return match.sure ? match.id : QString();
     };
+    // for its picture: plain Minecraft has none of its own
+    const auto lookAlike = [&](const PortalAccount::Game& game) { return game.loader.isEmpty() ? QString() : sameGame(game); };
     int playing = 0;
     const bool news = m_listLoaded && m_presenceSeen;
     const QJsonObject links = minecraftLinks();
@@ -1183,7 +1259,16 @@ void Friends::rebuildPeople(bool quiet)
         const bool isOnline = statuses.contains(entry.userId);
         const QString doing = statuses.value(entry.userId);
         const QString presence = !isOnline ? QStringLiteral("offline") : doing.isEmpty() ? QStringLiteral("online") : QStringLiteral("playing");
-        const auto match = PortalSocial::matchPlaying(entry.userId, doing, packs, invites);
+        const QVariantMap more = m_presence ? m_presence->details(entry.userId) : QVariantMap();
+        const auto game = PortalAccount::Game::read(QJsonObject::fromVariantMap(more.value(QStringLiteral("game")).toMap()));
+        auto match = PortalSocial::matchPlaying(entry.userId, doing, packs, invites, m_portal ? game.mark : QString());
+        // The server they let their friends see. It is read as what it is, a word from somebody else's PC: only a public
+        // name counts, and Join says where it leads before it is pressed.
+        if (const QString server = m_portal ? followable(game.server) : QString(); !server.isEmpty()) {
+            if (match.instanceId.isEmpty() && match.inviteId.isEmpty())
+                match.instanceId = sameGame(game);
+            match.server = server;
+        }
         QVariantMap person{ { QStringLiteral("userId"), entry.userId },
                             { QStringLiteral("name"), name },
                             { QStringLiteral("avatar"), info.avatar },
@@ -1197,9 +1282,7 @@ void Friends::rebuildPeople(bool quiet)
                             // Modrinth's socket does not say how long, or when they were last seen.
                             { QStringLiteral("since"), 0 },
                             { QStringLiteral("lastSeen"), 0 } };
-        const QVariantMap more = m_presence ? m_presence->details(entry.userId) : QVariantMap();
         if (!more.isEmpty()) {
-            const auto game = PortalAccount::Game::read(QJsonObject::fromVariantMap(more.value(QStringLiteral("game")).toMap()));
             // Minutes. The two clocks can differ a little, and nobody has played for less than none.
             const double began = more.value(QStringLiteral("since")).toDouble();
             if (presence == QLatin1String("playing") && began > 0)
@@ -1210,6 +1293,9 @@ void Friends::rebuildPeople(bool quiet)
                 person.insert(QStringLiteral("artId"), lookAlike(game));
                 person.insert(QStringLiteral("publicPack"), Discovery::packKey(game.pack).isEmpty() ? QString() : game.pack);
             }
+            // What the world is called and how many are in it, as far as this friend lets it be known. Never who.
+            if (const QString room = worldLine(more.value(QStringLiteral("worldName")).toString(), more.value(QStringLiteral("worldInside")).toInt()); !room.isEmpty())
+                person.insert(QStringLiteral("detail"), room);
             person.insert(QStringLiteral("idle"), more.value(QStringLiteral("idle")));
             person.insert(QStringLiteral("world"), more.value(QStringLiteral("world")));
             person.insert(QStringLiteral("game"), more.value(QStringLiteral("game")));
@@ -1232,7 +1318,9 @@ void Friends::rebuildPeople(bool quiet)
             person.insert(QString::fromLatin1(field), notes.value(QString::fromLatin1(field)));
         if (!person.value(QStringLiteral("world")).toString().isEmpty()) {
             openWorlds.insert(entry.userId);
-            if (news && !m_openWorlds.contains(entry.userId) && notes.value(QStringLiteral("bell")).toBool())
+            // A world the player is in already, or on the way to, is no news.
+            if (news && !m_openWorlds.contains(entry.userId) && notes.value(QStringLiteral("bell")).toBool() &&
+                !(m_portal && PortalAccount::Worlds::get()->onTheWayTo(entry.userId)))
                 opened.append(person);
         }
         if (presence == QLatin1String("playing"))
@@ -1284,8 +1372,14 @@ void Friends::rebuildPeople(bool quiet)
     if (presenceKnown()) {
         m_presenceSeen = true;
         m_lastPresence = presenceNow;
+        for (const QString& userId : std::as_const(m_openWorlds)) {
+            if (!openWorlds.contains(userId))
+                NoticeCentre::settle(kWorldNotice + userId);
+        }
         m_openWorlds = openWorlds;
     }
+    // One that keeps opening and closing is said once in a while. In between it is only in the list.
+    opened.removeIf([](const QVariantMap& person) { return !tellWorldOpen(person); });
     if (same)
         return;
     m_all = allNow;
@@ -1293,11 +1387,88 @@ void Friends::rebuildPeople(bool quiet)
     m_requests = requestsNow;
     m_outgoing = outgoingNow;
     m_playingCount = playing;
+    QHash<QString, QVariantList> packPlayers;
+    for (const QVariantMap& person : std::as_const(online)) {
+        const QString pack = person.value(QStringLiteral("publicPack")).toString();
+        const QString key = person.value(QStringLiteral("presence")).toString() == QLatin1String("playing") ? Discovery::packKey(pack) : QString();
+        if (key.isEmpty())
+            continue;
+        const QString nick = person.value(QStringLiteral("nick")).toString();
+        packPlayers[key].append(QVariantMap{ { QStringLiteral("userId"), person.value(QStringLiteral("userId")) },
+                                             { QStringLiteral("name"), nick.isEmpty() ? person.value(QStringLiteral("name")) : QVariant(nick) },
+                                             { QStringLiteral("version"), pack.section(QLatin1Char(':'), 2) },
+                                             { QStringLiteral("world"), person.value(QStringLiteral("world")) },
+                                             { QStringLiteral("canJoin"), canJoin(person) } });
+    }
+    if (packPlayers != m_packPlayers) {
+        m_packPlayers = packPlayers;
+        m_packsRevision++;
+        emit packPlayersChanged();
+    }
     emit changed();
     for (const QVariantMap& person : std::as_const(started))
         emit startedPlaying(person);
     for (const QVariantMap& person : std::as_const(opened))
         emit worldOpened(person);
+}
+
+bool Friends::tellWorldOpen(const QVariantMap& person)
+{
+    const QString userId = person.value(QStringLiteral("userId")).toString();
+    const QString nick = person.value(QStringLiteral("nick")).toString();
+    const QString called = nick.isEmpty() ? person.value(QStringLiteral("name")).toString() : nick;
+    const bool ask = person.value(QStringLiteral("world")).toString() == QLatin1String("ask");
+    static Notices::OnceAWhile rings(kWorldRingsMs);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 since = rings.since(userId, now);
+    Notices::Notice n = worldNotice(userId, called, ask);
+    n.stamp = QString::number(since);
+    n.detail = person.value(QStringLiteral("playing")).toString();
+    n.image = person.value(QStringLiteral("avatar")).toString();
+    // The card beside the page says it while Portal is in front (SocialToasts).
+    n.ownCard = true;
+    NoticeCentre::tell(n);
+    return since == now;
+}
+
+Notices::Notice Friends::worldNotice(const QString& userId, const QString& called, bool ask)
+{
+    Notices::Notice n;
+    n.key = kWorldNotice + userId;
+    n.act = Notices::Act::Answer;
+    n.weight = Notices::Weight::Now;
+    n.title = ask ? tr("You can ask to join %1").arg(called) : tr("%1's world is open to you").arg(called);
+    n.person = called;
+    n.icon = QStringLiteral("door-open");
+    n.button = ask ? tr("Ask to join") : tr("Join");
+    n.action = QStringLiteral("friends.join");
+    n.other = tr("Not now");
+    n.otherAction = QStringLiteral("notices.away");
+    n.passing = true;
+    return n;
+}
+
+void Friends::answered(const QString& action, const QString& key)
+{
+    // With two windows open only one of them answers.
+    if (!action.startsWith(QLatin1String("friends.")) || (Window::active() && Window::active() != parent()))
+        return;
+    const QString about = key.section(QLatin1Char('.'), 1);
+    if (action == QLatin1String("friends.accept")) {
+        accept(about);
+    } else if (action == QLatin1String("friends.decline")) {
+        decline(about, true);
+    } else if (action == QLatin1String("friends.acceptInvite")) {
+        acceptInvite(inviteObject(about));
+    } else if (action == QLatin1String("friends.signIn")) {
+        signIn();
+    } else if (action == QLatin1String("friends.declineInvite")) {
+        declineInvite(inviteObject(about), true);
+    } else if (action == QLatin1String("friends.join")) {
+        NoticeCentre::settle(key);
+        if (Together* together = Together::of(qobject_cast<Window*>(parent())))
+            together->join(about);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1406,7 +1577,7 @@ void Friends::accept(const QString& userId)
     });
 }
 
-void Friends::decline(const QString& userId)
+void Friends::decline(const QString& userId, bool quietly)
 {
     const QString name = m_users.value(userId).username;
     const auto before = m_entries.size();
@@ -1415,11 +1586,11 @@ void Friends::decline(const QString& userId)
         return;
     ++m_generation;
     rebuildPeople();
-    m_api->removeFriend(this, userId, [this, name](const Response& res) {
+    m_api->removeFriend(this, userId, [this, name, quietly](const Response& res) {
         if (!res.ok)
             toast(QStringLiteral("error"), tr("Could not decline the request"),
                   m_portal && res.status != 0 ? res.error : tr("It is back in your list. Try again."));
-        else
+        else if (!quietly)
             toast(QStringLiteral("info"), name.isEmpty() ? tr("Declined the request") : tr("Declined %1").arg(name), tr("You can still add them later."));
         refresh();
     });
@@ -1698,7 +1869,8 @@ void Friends::acceptInvite(QObject* object)
     });
     // A sign-out lets go of every invite, this one too, while the install carries on.
     const QPointer<PackInvite> guard(invite);
-    connect(join, &PackJoin::finished, this, [this, guard, join](bool ok, const QString& error, const QString& instanceId) {
+    const qint64 asked = QDateTime::currentMSecsSinceEpoch();
+    connect(join, &PackJoin::finished, this, [this, guard, join, asked](bool ok, const QString& error, const QString& instanceId) {
         join->deleteLater();
         if (!guard) {
             if (!instanceId.isEmpty())
@@ -1727,14 +1899,17 @@ void Friends::acceptInvite(QObject* object)
             guard->joinAfter = false;
             const QString server = !guard->joinServer.isEmpty() ? guard->joinServer : (m_serverOf ? m_serverOf(instanceId) : QString());
             launchInstance(instanceId, server);
-        } else if (!ok) {
-            toast(QStringLiteral("error"), tr("Could not install %1").arg(guard->pack), error);
+        } else if (ok && QDateTime::currentMSecsSinceEpoch() - asked >= NoticeCentre::LONG_WORK_MS) {
+            // The card it was accepted on has Play. Somebody who went on to something else hears it from the bell. One that
+            // did not arrive is a notice either way, for as long as the invite says so (NoticeSources).
+            const InstanceItem* made = m_library ? m_library->itemFor(instanceId) : nullptr;
+            NoticeCentre::tell(NoticeCentre::ready(instanceId, guard->pack, made ? made->icon().toString() : QString()));
         }
     });
     join->start();
 }
 
-void Friends::declineInvite(QObject* object)
+void Friends::declineInvite(QObject* object, bool quietly)
 {
     auto* invite = qobject_cast<PackInvite*>(object);
     if (!invite || !m_invites.contains(invite) || invite->busy())
@@ -1745,13 +1920,15 @@ void Friends::declineInvite(QObject* object)
     rebuildPeople();
     // A link that was only looked at leaves nothing on Modrinth to decline.
     if (!invite->linkId.isEmpty()) {
-        toast(QStringLiteral("info"), tr("Dismissed the invite to %1").arg(invite->pack), tr("The link still works if you open it again."));
+        if (!quietly)
+            toast(QStringLiteral("info"), tr("Dismissed the invite to %1").arg(invite->pack), tr("The link still works if you open it again."));
         invite->deleteLater();
         return;
     }
-    m_packApi->declinePendingInvite(this, invite->packId, [this, invite](const Response& res) {
+    m_packApi->declinePendingInvite(this, invite->packId, [this, invite, quietly](const Response& res) {
         if (res.ok) {
-            toast(QStringLiteral("info"), tr("Declined the invite to %1").arg(invite->pack), QString());
+            if (!quietly)
+                toast(QStringLiteral("info"), tr("Declined the invite to %1").arg(invite->pack), QString());
             invite->deleteLater();
             return;
         }

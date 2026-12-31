@@ -379,6 +379,31 @@ class PlayerLogTest : public QObject {
         QCOMPARE(third.load(), PlayerLog::Loaded::SetAside);
     }
 
+    void somebodyIsFoundByANameTheyHad()
+    {
+        QTemporaryDir dir;
+        PlayerLog log(dir.path());
+        const QString moss = QStringLiteral("5c0e1a9c4f3d4e8aa1c0b5d6e7f80934");
+        const QString only = QStringLiteral("7d0e1a9c4f3d4e8aa1c0b5d6e7f80956");
+        log.sawName(Kelp, "Juniper", T0, "game");
+        log.sawName(Kelp, "Alba", T0 + 40 * Day, "game");
+        log.sawTogether(Kelp, "atm", T0 + 40 * Day);
+        log.sawName(moss, "Balthasar", T0, "game");
+        log.sawTogether(moss, "atm", T0 + 50 * Day);
+        log.sawName(only, "Alone", T0, "mojang");  // a profile that was looked at, never played with
+        const auto names = [&log](const QString& text) {
+            QStringList out;
+            for (const PlayerLog::Known& one : log.search(text, 6))
+                out.append(one.was.isEmpty() ? one.name : one.name + QStringLiteral(" was ") + one.was);
+            return out;
+        };
+        QCOMPARE(names("al"), (QStringList{ "Alba", "Balthasar" }));
+        QCOMPARE(names("JUNI"), QStringList{ "Alba was Juniper" });
+        QCOMPARE(names(""), (QStringList{ "Balthasar", "Alba" }));
+        QVERIFY(names("zz").isEmpty());
+        QCOMPARE(log.search("al", 1).size(), 1);
+    }
+
     void aNewerPortalsFileIsOnlyRead()
     {
         QTemporaryDir dir;

@@ -46,8 +46,17 @@ SettingsSection {
         source: active ? "SettingsSyncReview.qml" : ""
     }
 
+    // Looks through what the other PC has, or takes it at once when nothing here would look different.
+    function startFromOtherPc() {
+        const asks = OptionsFollow.changes > 0
+        if (SettingsSync.enableFromAccount() && asks)
+            review.open()
+    }
+
     // First time, or switched off: what sync is and one button to start it.
     SettingsGroup {
+        title: qsTr("Between your instances")
+
         SettingRow {
             present: !pane.on
             label: qsTr("Set up your game once")
@@ -148,6 +157,97 @@ SettingsSection {
     SettingsSyncStatus {
         visible: pane.on && !SettingsUi.filtering
         onReviewRequested: review.open()
+    }
+
+    SettingsGroup {
+        id: otherPcs
+
+        readonly property string stand: OptionsFollow.state
+        readonly property string changesText: qsTr("%1 in %2").arg(qsTr("%Ln settings", "", OptionsFollow.changes)).arg(qsTr("%Ln instances", "", OptionsFollow.instances))
+        readonly property bool shows: stand !== "none" && (pane.on || stand === "elsewhere" || stand === "looking")
+
+        title: qsTr("On your other PCs")
+        caption: qsTr("Keys, sound, language and chat go with your Portal account. Video settings stay with each PC.")
+
+        SettingRow {
+            objectName: "syncOtherPcs"
+            present: otherPcs.shows
+            iconName: "monitor"
+            searchName: qsTr("Game settings on your other PCs")
+            answers: qsTr("same keybinds on my laptop; copy minecraft settings to another pc; controls on both computers")
+            keywords: "sync other pc computer laptop account keys keybinds sound language chat options"
+            label: {
+                switch (otherPcs.stand) {
+                case "elsewhere": return qsTr("Use the settings from your other PC")
+                case "offer": return qsTr("Your other PC has different settings")
+                case "looking": return qsTr("Comparing with your other PC")
+                case "chosen": return qsTr("Look through the settings from your other PC")
+                case "source": return qsTr("Nothing comes in from your other PCs")
+                case "other": return qsTr("These settings go with another Minecraft account")
+                case "same": return qsTr("The same on your other PCs")
+                }
+                return qsTr("Ready for your other PCs")
+            }
+            description: {
+                switch (otherPcs.stand) {
+                case "elsewhere": return OptionsFollow.changes > 0 ? qsTr("Sync is on there. Here it would change %1. You see each one first and can skip any of them.").arg(otherPcs.changesText)
+                                                                   : qsTr("Sync is on there, and nothing on this PC would change now. From then on both stay the same.")
+                case "offer": return qsTr("They would change %1 here. Look through them first, or keep what this PC has. Whatever you change after that goes to both.").arg(otherPcs.changesText)
+                case "looking": return qsTr("Reading the settings of your instances.")
+                case "chosen": return qsTr("Nothing is copied until you have.")
+                case "source": return qsTr("Settings always come from one instance here. What you change in it still goes to your other PCs. To take changes from them too, choose The instance played last.")
+                case "other": return qsTr("Another account on this PC keeps them. With this one they would go to its other PCs instead.")
+                case "same": return OptionsFollow.offline ? qsTr("You are not connected. What you change goes to your other PCs later.")
+                                                          : qsTr("What you change in the game on one PC is there on the next, when you start the game.")
+                }
+                return qsTr("Sign in on another PC, turn on sync there, and it can start with these settings.")
+            }
+
+            Spinner {
+                visible: otherPcs.stand === "looking"
+                running: visible
+                anchors.verticalCenter: parent.verticalCenter
+                size: 16
+                color: Theme.accentText
+            }
+            Button {
+                objectName: "syncKeepMine"
+                visible: otherPcs.stand === "offer" || otherPcs.stand === "chosen"
+                enabled: SettingsSync.state !== "syncing"
+                text: qsTr("Keep this PC's")
+                onClicked: OptionsFollow.keepMine()
+            }
+            Button {
+                objectName: "syncFromOtherPc"
+                visible: otherPcs.stand === "offer" || otherPcs.stand === "elsewhere" || otherPcs.stand === "chosen"
+                enabled: SettingsSync.state !== "syncing"
+                variant: "primary"
+                text: otherPcs.stand === "elsewhere" && OptionsFollow.changes === 0 ? qsTr("Use them here") : qsTr("Review changes")
+                onClicked: {
+                    if (otherPcs.stand === "chosen")
+                        review.open()
+                    else
+                        pane.startFromOtherPc()
+                }
+            }
+            Button {
+                objectName: "syncThisAccount"
+                visible: otherPcs.stand === "other"
+                text: qsTr("Use this account")
+                onClicked: OptionsFollow.useThisAccount()
+            }
+        }
+
+        SettingsToggleRow {
+            present: pane.on && otherPcs.stand !== "none"
+            label: qsTr("Your server list too")
+            description: qsTr("Servers you add on one PC are added on the other. None is taken off there, and servers you keep private stay on this PC. Turn it off and the list is removed from your account.")
+            keywords: "sync servers multiplayer list other pc account address"
+            iconName: "server"
+            switchName: "syncServersWithAccount"
+            checked: OptionsFollow.servers
+            onFlipped: on => OptionsFollow.servers = on
+        }
     }
 
     SettingsGroup {

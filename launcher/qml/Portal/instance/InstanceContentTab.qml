@@ -12,6 +12,8 @@ FocusScope {
     property var host: null
     readonly property var inst: host.instance
     readonly property var content: host.detail.content
+    // What a crash on this PC says about a mod, by its file. Read once for the whole list.
+    readonly property var stopped: host.detail.health.modCrashes
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     // The toolbar grows by a strip while updates are waiting, and the list starts below it.
@@ -255,12 +257,24 @@ FocusScope {
         if (items.length === 0)
             return
         const asked = items.map(it => ({ id: it.fileId, name: it.name }))
+        const about = items.length === 1 ? worthAsking(items[0]) : null
         // Nothing went (the game is open, or no file could be moved): the selection stays and nothing is offered.
         withUndo(() => keepScroll(() => content.remove(items)), () => {
             const gone = asked.filter(f => content.byId(f.id) === null)
             clearSelection()
+            if (about && gone.length === 1)
+                host.askAfterUndo(about)
             return gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %Ln files", "", gone.length)
         })
+    }
+
+    // Somebody who takes out one mod they played with has an opinion about it, and knows it best right now. Not about a
+    // helper, not about one they rated, and once a day at most.
+    function worthAsking(it) {
+        if (!Reviews.thumbs || !it.favoriteKey || !it.enabled || it.neededByCount > 0 || !Library.mayAsk("removed"))
+            return null
+        const hit = { id: it.favoriteKey, type: it.kind === "shaderpack" ? "shader" : it.kind }
+        return hit.type !== "datapack" && !(Reviews.mine(hit).answer > 0) && Reviews.played(hit).left === 0 ? { hit: hit, name: it.name } : null
     }
 
     // The keyboard inside the open row's details (its links, chips and buttons): Up and Down walk
@@ -503,6 +517,13 @@ FocusScope {
             property var run: null
             onTriggered: if (run) run()
         }
+    }
+
+    // { kind, text }: only what goes by this name, whatever was filtered before.
+    function find(what) {
+        view.kind = what.kind || "mod"
+        view.filter = "all"
+        search.text = what.text || ""
     }
 
     InstanceContentView {
@@ -792,6 +813,7 @@ FocusScope {
                 height: parent.height
                 item: slot.modelData
                 content: tab.content
+                stopped: tab.stopped[slot.modelData.fileId] || ""
                 tint: tab.host.tint
                 compact: tab.compact
                 metric: tab.metric

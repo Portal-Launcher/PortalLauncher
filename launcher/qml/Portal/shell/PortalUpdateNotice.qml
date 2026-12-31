@@ -263,9 +263,10 @@ Item {
                 variant: "ghost"
                 size: "sm"
                 text: qsTr("What's new")
-                trailingIconName: "arrow-up-right"
-                Accessible.name: qsTr("What's new in Portal %1, opens in your browser").arg(PortalUpdate.version)
-                onClicked: App.openExternal(PortalUpdate.notesUrl)
+                readonly property bool here: PortalUpdate.nextNews.length > 0
+                trailingIconName: here ? "" : "arrow-up-right"
+                Accessible.name: here ? qsTr("What's new in Portal %1").arg(PortalUpdate.version) : qsTr("What's new in Portal %1, opens in your browser").arg(PortalUpdate.version)
+                onClicked: here ? PortalUpdate.showNews("next") : App.openExternal(PortalUpdate.notesUrl)
             }
         }
 

@@ -341,6 +341,30 @@ class HelpReportTest : public QObject {
         QCOMPARE(HelpFix::read(fixes), QList<HelpFix>{ HelpFix({ QStringLiteral("pack"), {} }) });
     }
 
+    void theOwnerIsOnlyToldOfTheCrash()
+    {
+        HelpReport one = laptop();
+        one.version = 14;
+        one.newest = 14;
+        one.ended = QStringLiteral("mods");
+        one.suspects = { QStringLiteral("m:LNytGWDc") };
+        const HelpReport told = one.crashOnly();
+        QVERIFY(told.isCrashOnly());
+        QVERIFY(!one.isCrashOnly());
+        // Nothing of the PC is in it.
+        QStringList fields = told.json().keys();
+        fields.sort();
+        QCOMPARE(fields, QStringList({ QStringLiteral("ended"), QStringLiteral("left"), QStringLiteral("newest"), QStringLiteral("suspects"), QStringLiteral("version") }));
+        // It arrives as it was sent, and says nothing about what it leaves out.
+        QCOMPARE(HelpReport::read(told.json()), told);
+        const QList<HelpLine> lines = helpLines(told, [](const QString&) { return QStringLiteral("Create"); });
+        QCOMPARE(lines.size(), 2);
+        QCOMPARE(lines.at(0).text, QStringLiteral("The last game crashed over a mod. The report points at Create."));
+        QCOMPARE(lines.at(1).text, QStringLiteral("Version 14 of the pack, the newest."));
+        one.ended = QStringLiteral("fine");
+        QVERIFY(!one.crashOnly().isCrashOnly());
+    }
+
     void theGameSaysWhichChip()
     {
         QCOMPARE(chipNamedIn(QStringLiteral("[12:00:01] [main/INFO]: OpenGL Renderer: NVIDIA GeForce RTX 3080/PCIe/SSE2\n")), QStringLiteral("NVIDIA GeForce RTX 3080"));

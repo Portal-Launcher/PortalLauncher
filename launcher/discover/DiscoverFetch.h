@@ -25,12 +25,17 @@ struct Reply {
     QString text;
     // Not from now: the server's last good answer, kept on this PC. In milliseconds, 0 for an answer from now.
     qint64 savedAt = 0;
+    // What fetchNewer() sends the next time, to be told whether there is anything newer.
+    QByteArray tag;
 };
 
 // One read-only request to Modrinth or CurseForge through the launcher's own
 // network access, so proxies, the user agent and the CurseForge key apply.
 // `done` runs on the owner's thread and never after the owner is gone.
 QPointer<QNetworkReply> fetch(QObject* owner, const QUrl& url, std::function<void(const Reply&)> done);
+// The same for a list that is asked for again and again: with the `tag` of the last answer, one that has not changed
+// comes back as `status` 304 with nothing in it, and counts as ok.
+QPointer<QNetworkReply> fetchNewer(QObject* owner, const QUrl& url, const QByteArray& tag, std::function<void(const Reply&)> done);
 // For what is only read: a search, somebody's page, what is new in a version. A good answer is kept, and when the
 // server cannot be reached the last one takes its place, with `savedAt` set. Never for a question whose answer is
 // acted on: "is there an update" has no answer without a connection.

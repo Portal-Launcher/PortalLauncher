@@ -6,6 +6,7 @@
 #include <QVariantList>
 
 #include "java/JavaMetadata.h"
+#include "notices/NoticeBook.h"
 #include "tasks/Task.h"
 
 namespace Portal {
@@ -37,7 +38,7 @@ class JavaGet : public QObject {
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
 
    public:
-    explicit JavaGet(App* app, QObject* parent = nullptr);
+    explicit JavaGet(QObject* parent = nullptr);
     ~JavaGet() override;
 
     // The one that belongs to a window, made the first time it is asked for.
@@ -81,14 +82,16 @@ class JavaGet : public QObject {
     void loadBuild();
     void buildArrived(int run);
     void finish(bool ok, const QString& reason);
+    // How it ended, for the bell, without its words.
+    Notices::Notice notice() const;
 
-    App* m_app;
     QString m_vendor;
     QString m_major;
     QVariantList m_majors;
     QString m_state = QStringLiteral("idle");
     QString m_error;
     QString m_step;
+    qint64 m_since = 0;
     double m_progress = -1;
     // Counts requests, so an answer for a choice that has since changed is dropped.
     int m_run = 0;

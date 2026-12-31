@@ -300,6 +300,7 @@ PeerLink* PeerLink::make(Side side, const QList<MeetingPoint>& points)
 PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points) : m_side(side), m_points(points) {}
 PeerLink::~PeerLink() = default;
 void PeerLink::admit(const QString&) {}
+void PeerLink::prefer(quint16) {}
 void PeerLink::start()
 {
     end(QStringLiteral("unreachable"));
@@ -728,6 +729,11 @@ void PeerLink::admit(const QString& minecraftName)
     m_admitted = minecraftName;
 }
 
+void PeerLink::prefer(quint16 port)
+{
+    m_preferred = port;
+}
+
 void PeerLink::start()
 {
     if (m_peer || m_ended)
@@ -935,7 +941,8 @@ void PeerLink::up()
             }
         }
     });
-    if (!m_door->listen(QHostAddress::LocalHost, 0)) {
+    const bool again = m_preferred != 0 && m_door->listen(QHostAddress::LocalHost, m_preferred);
+    if (!again && !m_door->listen(QHostAddress::LocalHost, 0)) {
         qCWarning(linkLog) << "port:" << m_door->errorString();
         end(QStringLiteral("unreachable"));
         return;

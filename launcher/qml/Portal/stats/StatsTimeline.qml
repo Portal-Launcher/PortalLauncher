@@ -72,6 +72,33 @@ FocusScope {
         return qsTr("%1: %2").arg(when).arg(parts.join(", "))
     }
 
+    // A mark was pressed: the day, or the days it stands for.
+    signal opened(string title, real from, real to)
+    function press(index) {
+        const mark = marks[index]
+        if (!mark)
+            return
+        const first = new Date(mark.at)
+        first.setHours(0, 0, 0, 0)
+        const last = new Date(mark.until || mark.at)
+        last.setHours(0, 0, 0, 0)
+        const one = last.getTime() === first.getTime()
+        last.setDate(last.getDate() + 1)
+        opened(one ? Words.longDate(first.getTime()) : qsTr("%1 to %2").arg(Words.date(mark.at)).arg(Words.date(mark.until)), first.getTime(), last.getTime())
+    }
+    function markAt(point) {
+        let best = -1
+        let bestDistance = 8
+        for (let i = 0; i < marks.length; i++) {
+            const d = Math.abs(xOf(marks[i].at) - point.x)
+            if (d <= bestDistance) {
+                best = i
+                bestDistance = d
+            }
+        }
+        return best
+    }
+
     implicitHeight: plotHeight + 46
 
     Item {
@@ -103,6 +130,11 @@ FocusScope {
             if (event.accepted)
                 line.picked++
         }
+
+        Keys.onReturnPressed: line.press(line.picked)
+        Keys.onEnterPressed: line.press(line.picked)
+        Keys.onSpacePressed: line.press(line.picked)
+        Accessible.onPressAction: line.press(line.shown)
 
         Canvas {
             id: canvas
@@ -166,21 +198,10 @@ FocusScope {
             opacity: 0.6
         }
 
+        TapHandler { onTapped: eventPoint => line.press(line.markAt(eventPoint.position)) }
         HoverHandler {
-            onPointChanged: {
-                if (!hovered)
-                    return
-                let best = -1
-                let bestDistance = 8
-                for (let i = 0; i < line.marks.length; i++) {
-                    const d = Math.abs(line.xOf(line.marks[i].at) - point.position.x)
-                    if (d <= bestDistance) {
-                        best = i
-                        bestDistance = d
-                    }
-                }
-                line.hovered = best
-            }
+            cursorShape: line.hovered >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onPointChanged: if (hovered) line.hovered = line.markAt(point.position)
             onHoveredChanged: if (!hovered) line.hovered = -1
         }
 

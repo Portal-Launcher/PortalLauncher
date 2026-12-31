@@ -5,6 +5,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -36,6 +37,8 @@ class WorldDoor {
     void newWorld();
     // A yes to them in particular: an invite, or an answer to their question.
     void welcome(const QString& id);
+    // That yes taken back before they came. Nothing is held against them: they come in or ask as anybody else would.
+    void unwelcome(const QString& id) { m_welcome.remove(id); }
     // Sent away: they ask from now on, whatever was said before.
     void sendAway(const QString& id);
     // The list as the service has it now. Whoever has gone from it is not known any more, also when that happened on
@@ -48,17 +51,21 @@ class WorldDoor {
     // Whether they may be in this world at all. Asked before every yes, the player's own included.
     bool allows(const QString& id) const { return !m_only || m_only->contains(id); }
 
-    // What the person chose: "friends", "ask" or "off". Until it is said nobody comes in. "off" takes back every yes
-    // that was given: opened again, everybody asks again, and who was sent away still does as well.
-    void setAudience(const QString& audience);
+    // What the person chose: "friends", "ask", "list" or "off". Until it is said nobody comes in. "off" takes back every
+    // yes that was given: opened again, everybody asks again, and who was sent away still does as well. With "list" the
+    // `people` on it come straight in, picked by hand for this very world, and nobody else can even ask.
+    void setAudience(const QString& audience, const QSet<QString>& people = {});
     // Whether they come in without a question.
     bool straightIn(const QString& id) const;
     // Who the service is told may come. With "friends" chosen and somebody on the list who has to ask, it is "ask", so
     // that they can: the launcher answers yes for everybody else by itself.
     QString told(const People& people) const;
+    // With "list": whom the service is told, the ones who come straight in.
+    QStringList toldList(const People& people) const;
 
    private:
     QString m_audience = QStringLiteral("off");
+    QSet<QString> m_list;
     QSet<QString> m_known;
     // Of those, who has not been seen on the list yet: added here, and the other side did not answer so far.
     QSet<QString> m_coming;

@@ -6,6 +6,7 @@
 #include <QStringList>
 
 #include "crashfix/LogScrub.h"
+#include "minecraft/runtime/ModCheck.h"
 
 // What happens to lines between the game (or a log file) and the console: what must not be seen is
 // hidden, very long lines are cut, and each line gets its level. Runs on a worker thread.
@@ -49,6 +50,15 @@ Chunk prepare(const QStringList& lines, const QList<int>& floors, int previous, 
 
 // The end of a log on disk, as it is or gzipped.
 Chunk readTail(const QString& path, const LogScrub::Known& known);
+
+// Why the game in this log stopped, as far as the log says it: the line to look at, and what it means. The likeliest
+// first. Empty for a log of a game that was closed, and for one that says nothing.
+struct Cause {
+    int line = -1;
+    QString title;
+    bool operator==(const Cause&) const = default;
+};
+QList<Cause> causesIn(const QStringList& lines, const QList<::Runtime::ModFile>& mods);
 
 // How many lines to take off the front so that count and size are within the limits, with some room
 // to spare so this is not needed for every line. 0 when they are.

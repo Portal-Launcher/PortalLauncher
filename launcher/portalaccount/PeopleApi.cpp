@@ -235,6 +235,8 @@ class PeoplePresence : public PortalSocial::PresenceFeed {
         return { { QStringLiteral("idle"), person->state == Person::State::Idle },
                  { QStringLiteral("since"), static_cast<double>(person->since) },
                  { QStringLiteral("world"), QString::fromLatin1(world) },
+                 { QStringLiteral("worldName"), person->world },
+                 { QStringLiteral("worldInside"), person->inside },
                  { QStringLiteral("game"), person->game.json().toVariantMap() } };
     }
 };

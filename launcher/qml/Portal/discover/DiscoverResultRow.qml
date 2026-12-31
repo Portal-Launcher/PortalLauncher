@@ -154,6 +154,11 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
+        RatingMark {
+            objectName: "resultRating"
+            hit: row.hit
+            anchors.verticalCenter: parent.verticalCenter
+        }
         Row {
             visible: row.hit !== null && row.hit.follows >= 0
             spacing: 5
@@ -203,7 +208,9 @@ Item {
         verticalAlignment: Text.AlignVCenter
         role: "meta"
         color: Theme.accentText
-        text: row.hit && Reviews.revision >= 0 ? ReviewWords.friends(Reviews.friendsSay(row.hit)) : ""
+        // Somebody who is in it now is worth more than what somebody said once.
+        readonly property string now: row.hit && row.hit.type === "modpack" && Friends.packsRevision >= 0 ? ReviewWords.playing(Friends.inPack(row.hit.id)) : ""
+        text: now.length > 0 ? now : row.hit && Reviews.revision >= 0 ? ReviewWords.friends(Reviews.friendsSay(row.hit)) : ""
     }
     Label {
         visible: !friendsLine.visible

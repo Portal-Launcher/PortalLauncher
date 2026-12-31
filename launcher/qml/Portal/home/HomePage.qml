@@ -25,8 +25,6 @@ FocusScope {
     // here may name `Friends` unless it is there; the settings and instance
     // pages decide where a click on a row goes.
     readonly property bool friendsOn: App.pages.indexOf("friends") >= 0
-    readonly property bool instancePageOn: App.pages.indexOf("instance") >= 0
-    readonly property bool settingsOn: App.pages.indexOf("settings") >= 0
 
     // What the page shows. These follow the backend; a scripted run can set
     // them to try states the mock does not reach on its own.
@@ -105,27 +103,11 @@ FocusScope {
         else
             ShareFlow.showWorld(entry.shared.id)
     }
-    // Pack invites come from Friends. They sit after the crashes and before the
-    // rest, unless the feed already lists them.
-    property var attention: {
-        // Nothing starts until somebody signs in, so that comes first of all.
-        const block = Library.playBlock
-        const signIn = block && block.word !== undefined && block.word.length > 0 ? [{ itemId: "account", kind: "account", block: block }] : []
-        // Portal itself went down last time: said once, before the games' own crashes, until it is looked at.
-        const lastCrash = Diagnostics.lastCrash
-        const portalCrash = lastCrash && lastCrash.id ? [{ itemId: "portalCrash", kind: "portalCrash", crash: lastCrash, when: lastCrash.when }] : []
-        // The bell has the updates, and the drive while there is still some room on it.
-        const own = signIn.concat(portalCrash, Feed.attention.filter(i => i.kind === "crash" || i.kind === "disk" && i.freeBytes < 2e9))
-        if (!friendsOn)
-            return own
-        const listed = own.map(i => i.itemId)
-        const invites = Friends.invites.map(invite => ({ itemId: "invite-" + invite.inviteId, kind: "invite", invite: invite }))
-                                        .filter(i => listed.indexOf(i.itemId) < 0)
-        if (invites.length === 0)
-            return own
-        const at = own.findIndex(i => i.kind !== "crash" && i.kind !== "account" && i.kind !== "portalCrash")
-        return at < 0 ? own.concat(invites) : own.slice(0, at).concat(invites, own.slice(at))
-    }
+    // What waits for the player is the bell's list, with what cannot wait first: what is put away in one place is away in
+    // the other. Updates stay in the bell, and so does the drive while there is still some room on it. Compared as text,
+    // so the rows are only made again when one of them says something else.
+    readonly property string waitingText: JSON.stringify(Notices.asking.filter(n => n.act !== "update" && (n.key !== "disk" || n.weight === "now")))
+    property var attention: JSON.parse(waitingText)
     property var friends: friendsOn && Friends.signedIn ? Friends.online : []
 
     // Empty only once the instances have been read: they come in after the window opens.
@@ -302,80 +284,10 @@ FocusScope {
         return list.map(e => e.friend)
     }
 
-    // The folded rows somebody opened ("crashes"): each thing then has its own row, and its own way out.
-    property var unfolded: ({})
-
-    function unfold(kind) {
-        const next = Object.assign({}, unfolded)
-        next[kind] = true
-        unfolded = next
-    }
-
     // Until the instances have been read there is nothing to lead with, and nothing to say about them.
     readonly property bool waiting: heroInstance === null && (!Library.loaded || (!empty && Feed.scanned === false))
 
-    // One row per thing. Three or more invites or crashes fold into one row.
-    readonly property var attentionRows: {
-        const invites = attention.filter(i => i.kind === "invite")
-        const crashes = attention.filter(i => i.kind === "crash")
-        const out = []
-        for (let n = 0; n < attention.length; n++) {
-            const item = attention[n]
-            if (item.kind === "invite" && invites.length > 2) {
-                if (item === invites[0])
-                    out.push({ itemId: "invites", kind: "invites", count: invites.length, names: qsTr("From %1").arg(listNames(invites.map(i => i.invite.from))) })
-            } else if (item.kind === "crash" && crashes.length > 2 && !unfolded.crashes) {
-                if (item === crashes[0])
-                    out.push({ itemId: "crashes", kind: "crashes", count: crashes.length, names: listNames(crashes.map(c => nameOf(c.instanceId))) })
-            } else {
-                out.push(item)
-            }
-        }
-        return out
-    }
-
-    // One reader per crashed instance with a row of its own, kept while its row is: the attention list is made
-    // again whenever anything in it changes, and the files would be read again with every row.
-    readonly property string crashKey: attentionRows.filter(i => i.kind === "crash").map(i => i.instanceId).join("|")
-
-    // Portal's own crash, opened from its row. Once it has been looked at, the row goes; the report stays in Settings, About.
-    PortalReportDialog {
-        id: portalReport
-        onClosed: {
-            if (isCrash)
-                Diagnostics.dismissCrash()
-        }
-    }
-    Instantiator {
-        id: crashReaders
-        model: page.crashKey.length > 0 ? page.crashKey.split("|") : []
-        delegate: QtObject {
-            required property string modelData
-            readonly property string instanceId: modelData
-            readonly property InstanceDetail detail: InstanceDetail {
-                view: "crashRow"
-                instance: Library.byId(modelData)
-            }
-            readonly property var crash: detail.health.crash
-            // Read once and then answered (a Java fetched from the row, a fix on the instance page): the row goes.
-            property bool seen: false
-            onCrashChanged: {
-                if (crash !== null)
-                    seen = true
-                else if (seen)
-                    Feed.dismiss("crash-" + instanceId)
-            }
-        }
-    }
-
-    function crashHealthOf(instanceId, count) {
-        for (let i = 0; i < count; i++) {
-            const reader = crashReaders.objectAt(i)
-            if (reader && reader.instanceId === instanceId)
-                return reader.detail.health
-        }
-        return null
-    }
+    readonly property var attentionRows: attention
 
     // The keyboard moved to a row: it is brought into view and said, since the focus itself stays on the list.
     function arrive(row) {
@@ -384,79 +296,21 @@ FocusScope {
         row.Accessible.announce(row.Accessible.name + (more.length > 0 ? ". " + more : ""))
     }
 
-    function nameOf(instanceId) {
-        const inst = Library.byId(instanceId)
-        return inst ? inst.name : ""
-    }
-
-    function listNames(names) {
-        if (names.length <= 1)
-            return names.length === 1 ? names[0] : ""
-        if (names.length === 2)
-            return qsTr("%1 and %2").arg(names[0]).arg(names[1])
-        return qsTr("%1, %2 and %3 more").arg(names[0]).arg(names[1]).arg(names.length - 2)
-    }
-
     function friendsIn(instance) {
         return instance ? friends.filter(f => f.presence === "playing" && f.instanceId === instance.instanceId) : []
     }
 
-    function act(item, health) {
-        switch (item.kind) {
-        case "portalCrash":
-            portalReport.openFor(item.crash.id, item.crash)
-            break
-        case "crash": {
-            const way = health && health.crash !== null && health.crashActions.length > 0 ? health.crashActions[0] : null
-            if (way !== null && way.key === "getJava" && way.value > 0) {
-                // Fetched from here, with its progress on the row; the row goes when the instance uses it.
-                if (InstanceWords.javaFetching(health.javaFetch))
-                    health.cancelJava()
-                else
-                    health.getJava()
-                break
-            }
-            if (way !== null && way.key === "note") {
-                health.copyNote()
-                break
-            }
-            Feed.dismiss(item.itemId)
-            if (!instancePageOn)
-                App.openLegacy("edit", item.instanceId + "|log")
-            else if (way !== null)
-                // The instance page takes the same step its own Overview row would, with its Undo and its dialogs.
-                page.navigate("instance", { id: item.instanceId, tab: "overview", crashAction: way.key })
-            else
-                page.navigate("instance", { id: item.instanceId, tab: "logs" })
-            break
-        }
-        case "crashes":
-            page.unfold(item.kind)
-            break
-        case "invite":
-            if (item.invite.state === "installed") {
-                const made = Library.byId(item.invite.instanceId)
-                Friends.dismissInvite(item.invite)
-                if (made)
-                    page.openInstance(made)
-            } else {
-                Friends.acceptInvite(item.invite)
-            }
-            break
-        case "invites":
-            page.navigate("friends", {})
-            break
-        case "account":
-            // Straight into the sign-in the Accounts section already has.
-            page.navigate("settings", { section: "accounts" })
-            Accounts.beginSignIn(item.block.accountId || "")
-            break
-        case "disk":
-            if (settingsOn)
-                page.navigate("settings", { section: "storage" })
-            else
-                App.openLegacy("reclaim")
-            break
+    function act(item) {
+        if (item.act === "update" && item.weight === "quiet" && item.fold === "updates") {
+            // One run per instance, each in the queue and each one step in its History.
+            for (const key of item.keys)
+                Updates.start(key.slice("updates.".length), [])
+        } else if (item.type !== "group") {
+            Notices.open(item.key)
+        } else if (item.foldedPage.length > 0) {
+            page.navigate(item.foldedPage, item.foldedArgs)
+        } else {
+            Notices.showList()
         }
     }
 
@@ -613,12 +467,6 @@ FocusScope {
         Feed.refresh()
         if (picksRow)
             picksRow.load()
-        // A crash may have had its answer on the instance's own page meanwhile.
-        for (let i = 0; i < crashReaders.count; i++) {
-            const reader = crashReaders.objectAt(i)
-            if (reader)
-                reader.detail.health.check()
-        }
     }
     Component.onCompleted: if (visible) Feed.refresh()
 
@@ -1327,7 +1175,7 @@ FocusScope {
                             Accessible.role: Accessible.List
                             Accessible.name: qsTr("Needs attention")
 
-                            // The row's own button, with what the row knows (a crash's first way out).
+                            // The row's own button, or its "Not now" when the arrows went there.
                             function enter(event) {
                                 if (!event.isAutoRepeat && currentItem)
                                     currentItem.press()
@@ -1336,6 +1184,10 @@ FocusScope {
                             Keys.onReturnPressed: event => enter(event)
                             Keys.onEnterPressed: event => enter(event)
                             Keys.onSpacePressed: event => enter(event)
+                            Keys.onDeletePressed: event => {
+                                if (!event.isAutoRepeat && currentItem)
+                                    currentItem.putAway()
+                            }
 
                             delegate: HomeAttentionRow {
                                 required property var modelData
@@ -1344,9 +1196,8 @@ FocusScope {
                                 onTallChanged: attentionList.tallRows += tall ? 1 : -1
                                 Component.onDestruction: if (tall && attentionList) attentionList.tallRows -= 1
                                 item: modelData
-                                health: modelData.kind === "crash" ? page.crashHealthOf(modelData.instanceId, crashReaders.count) : null
                                 current: attentionList.activeFocus && GridView.isCurrentItem
-                                onActed: page.act(modelData, health)
+                                onActed: page.act(modelData)
                             }
                         }
                         Button {

@@ -68,6 +68,10 @@ struct HelpReport {
     static HelpReport read(const QJsonObject& from);
     // Without a field; it is named in leftOut, so that nobody reads something into its not being there.
     HelpReport without(const QStringList& groups) const;
+    // Only that it crashed: how, on which version of the pack, and the mods the report points at. For the one who made
+    // the pack, who is told and not asked. Every launcher reads it as any other report with lines taken out.
+    HelpReport crashOnly() const;
+    bool isCrashOnly() const;
     bool operator==(const HelpReport&) const = default;
 };
 

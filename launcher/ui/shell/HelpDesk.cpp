@@ -14,6 +14,7 @@
 #include <memory>
 #include <utility>
 
+#include "CrashWatch.h"
 #include "FriendsManifest.h"
 #include "FriendsSharing.h"
 #include "HardwareInfo.h"
@@ -36,6 +37,7 @@
 #include "portalaccount/Account.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
+#include "portalsocial/PackState.h"
 #include "portalsocial/PlayerLog.h"
 #include "portalsocial/RunNotes.h"
 #include "settings/SettingsObject.h"
@@ -227,9 +229,12 @@ HelpDesk::HelpDesk(Window* window, Library* library, PackCrew* crew) : QObject(w
             m_letters.clear();
             m_ready.clear();
             m_here.clear();
+            m_seen.clear();
             ++m_revision;
             emit changed();
         });
+        connect(Service::get(), &Service::peopleChanged, this, &HelpDesk::notePlaying);
+        notePlaying();
     }
 }
 
@@ -338,6 +343,14 @@ void HelpDesk::announce(const Letter& one) const
         notice.stamp = str("asked");
         notice.title = tr("%1 would like to help with %2").arg(one.otherName, pack);
         notice.detail = tr("You choose what they see about how it runs on your PC.");
+    } else if (!one.ask && !one.mine && one.answered <= 0 && one.report.isCrashOnly()) {
+        // Told, not asked: worth knowing for whoever made the pack, and several of them are one row.
+        notice.stamp = str("crashed");
+        notice.act = Notices::Act::See;
+        notice.title = tr("%1 crashed for %2 on version %3").arg(pack, one.otherName).arg(one.report.version);
+        notice.detail = one.report.suspects.size() == 1 ? tr("The report points at %1.").arg(nameOf(one.report.suspects.first())) : tr("The report names no single mod.");
+        notice.fold = str("packcrash.") + one.share;
+        notice.folded = tr("%1 friends told you that %2 crashes").arg(QStringLiteral("%1"), pack);
     } else if (!one.ask && !one.mine && one.answered <= 0) {
         notice.stamp = str("help");
         notice.title = tr("%1 asks you for help with %2").arg(one.otherName, pack);
@@ -493,7 +506,7 @@ QVariantList HelpDesk::friendsFor(const QString& instanceId) const
 {
     if (!Service::available())
         return {};
-    // Whoever made the pack knows it best, then those who look after it.
+    // Whoever made the pack knows it best, then a friend it runs for, then those who look after it.
     QString owner;
     QStringList crew;
     Sharing* packs = Sharing::forWindow(m_window);
@@ -506,14 +519,140 @@ QVariantList HelpDesk::friendsFor(const QString& instanceId) const
         }
     }
     QVariantList out;
+    const QString playing = playsToo(instanceId).value(str("id")).toString();
     for (const PortalAccount::Person& person : Service::get()->people().friends())
-        out.append(QVariantMap{ { str("id"), person.id }, { str("name"), person.name }, { str("uuid"), dashedUuid(person.id) }, { str("owner"), !owner.isEmpty() && person.id == owner }, { str("crew"), crew.contains(person.id) } });
+        out.append(QVariantMap{ { str("plays"), !playing.isEmpty() && person.id == playing }, { str("id"), person.id }, { str("name"), person.name }, { str("uuid"), dashedUuid(person.id) }, { str("owner"), !owner.isEmpty() && person.id == owner }, { str("crew"), crew.contains(person.id) } });
     std::sort(out.begin(), out.end(), [](const QVariant& a, const QVariant& b) {
         const QVariantMap one = a.toMap();
         const QVariantMap two = b.toMap();
-        const auto rank = [](const QVariantMap& person) { return person.value(str("owner")).toBool() ? 0 : person.value(str("crew")).toBool() ? 1 : 2; };
+        const auto rank = [](const QVariantMap& person) { return person.value(str("owner")).toBool() ? 0 : person.value(str("plays")).toBool() ? 1 : person.value(str("crew")).toBool() ? 2 : 3; };
         return rank(one) != rank(two) ? rank(one) < rank(two) : QString::localeAwareCompare(one.value(str("name")).toString(), two.value(str("name")).toString()) < 0;
     });
+    return out;
+}
+
+void HelpDesk::notePlaying()
+{
+    bool news = false;
+    for (const PortalAccount::Person& person : Service::get()->people().friends()) {
+        if (person.state != PortalAccount::Person::State::Playing || (person.game.pack.isEmpty() && person.game.mark.isEmpty()) || m_seen.value(person.id) == person.game)
+            continue;
+        m_seen.insert(person.id, person.game);
+        news = true;
+    }
+    if (news) {
+        ++m_revision;
+        emit changed();
+    }
+}
+
+QVariantMap HelpDesk::playsToo(const QString& instanceId) const
+{
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (!available() || !Service::available() || !item || !item->instance())
+        return {};
+    const QString here = PortalAccount::gameOf(item->instance()).pack;
+    QString share;
+    if (Sharing* packs = Sharing::forWindow(m_window)) {
+        if (const auto* pack = qobject_cast<SharedPack*>(packs->packFor(item)))
+            share = pack->packId();
+    }
+    QVariantMap out;
+    for (const PortalAccount::Person& person : Service::get()->people().friends()) {
+        const PortalAccount::Game there = m_seen.value(person.id);
+        // "modrinth:<project>:<version>": the same project will do, the same version says more.
+        const bool same = !here.isEmpty() && there.pack == here;
+        const bool pack = same || (!here.isEmpty() && !there.pack.isEmpty() && there.pack.section(QLatin1Char(':'), 0, 1) == here.section(QLatin1Char(':'), 0, 1));
+        const bool shared = !share.isEmpty() && !there.mark.isEmpty() && there.mark == PortalSocial::sharedMark(share, person.id);
+        if (!pack && !shared)
+            continue;
+        if (out.isEmpty() || same)
+            out = { { str("id"), person.id }, { str("name"), person.name }, { str("same"), same } };
+        if (same)
+            break;
+    }
+    return out;
+}
+
+QString HelpDesk::crashNow(const QString& instanceId) const
+{
+    const CrashBook::Entry* crash = CrashBook::newest(CrashWatch::get()->book(instanceId));
+    Sharing* packs = Sharing::forWindow(m_window);
+    InstanceItem* item = m_library->itemFor(instanceId);
+    const auto* pack = packs && item ? qobject_cast<SharedPack*>(packs->packFor(item)) : nullptr;
+    return crash && !crash->solved && pack && pack->version() >= 0 ? QString::number(pack->version()) + QLatin1Char('|') + crash->signature : QString();
+}
+
+QVariantMap HelpDesk::owner(const QString& instanceId) const
+{
+    const QString crash = available() ? crashNow(instanceId) : QString();
+    if (crash.isEmpty())
+        return {};
+    for (const QVariant& one : friendsFor(instanceId)) {
+        const QVariantMap person = one.toMap();
+        if (person.value(str("owner")).toBool())
+            return { { str("id"), person.value(str("id")) }, { str("name"), person.value(str("name")) }, { str("told"), m_library->store()->value(str("crashTold.") + instanceId).toString() == crash } };
+    }
+    return {};
+}
+
+void HelpDesk::prepareCrash(const QString& instanceId)
+{
+    gather(instanceId, [this, instanceId](const QString& problem, const HelpReport& report) {
+        const HelpReport crash = report.crashOnly();
+        if (problem.isEmpty() && crash.isCrashOnly())
+            show(instanceId, crash);
+        else
+            emit prepared(instanceId, { { str("failed"), problem.isEmpty() ? tr("The files of that crash are gone, so there is nothing to tell.") : problem }, { str("lines"), QVariantList() } });
+    });
+}
+
+void HelpDesk::tellOwner(const QString& instanceId)
+{
+    const QVariantMap person = owner(instanceId);
+    const auto ready = m_ready.constFind(instanceId);
+    if (person.isEmpty() || ready == m_ready.cend() || !ready->report.isCrashOnly() || ready->share.isEmpty())
+        return;
+    const QString id = QUuid::createUuid().toString(QUuid::Id128);
+    const QString crash = crashNow(instanceId);
+    m_library->store()->setValue(str("help.") + id, instanceId);
+    call("POST", str("/help"),
+         { { str("id"), id }, { str("to"), person.value(str("id")).toString() }, { str("kind"), str("help") }, { str("compare"), false }, { str("share"), ready->share }, { str("name"), ready->name }, { str("report"), ready->report.json() } },
+         str("tell"), [this, instanceId, crash] {
+             m_library->store()->setValue(str("crashTold.") + instanceId, crash);
+             ++m_revision;
+             emit changed();
+         });
+}
+
+QVariantList HelpDesk::crashesOf(const QString& instanceId) const
+{
+    struct Told {
+        int version = -1;
+        QString mod;
+        QStringList who;
+        QStringList names;
+        QString letter;
+    };
+    QList<Told> all;
+    for (const Letter& one : m_letters) {
+        if (one.mine || one.ask || one.compare || one.answered > 0 || !one.report.isCrashOnly() || instanceFor(one) != instanceId)
+            continue;
+        const QString mod = one.report.suspects.size() == 1 && one.report.otherSuspects == 0 ? nameOf(one.report.suspects.first()) : QString();
+        auto same = std::find_if(all.begin(), all.end(), [&](const Told& told) { return told.version == one.report.version && told.mod == mod; });
+        if (same == all.end()) {
+            all.append(Told{ one.report.version, mod, {}, {}, one.id });
+            same = std::prev(all.end());
+        }
+        if (!same->who.contains(one.other)) {
+            same->who.append(one.other);
+            same->names.append(one.otherName);
+        }
+    }
+    std::stable_sort(all.begin(), all.end(), [](const Told& a, const Told& b) { return a.version > b.version; });
+    QVariantList out;
+    for (const Told& told : std::as_const(all))
+        out.append(QVariantMap{ { str("version"), told.version }, { str("mod"), told.mod }, { str("names"), told.names }, { str("letter"), told.letter } });
     return out;
 }
 

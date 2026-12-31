@@ -344,6 +344,8 @@ class SettingsFindTest : public QObject {
                     bound.insert(key);
             }
         }
+        // Only the classic log window can close by itself, and the classic settings have it.
+        bound.insert(QStringLiteral("consoleAutoClose"));
         for (const CatalogEntry& entry : launcherCatalog())
             QVERIFY2(bound.contains(QString::fromLatin1(entry.key)), entry.key);
     }

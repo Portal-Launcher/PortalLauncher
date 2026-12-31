@@ -19,12 +19,18 @@ QStringList order(const Facts& f)
         out.append(QStringLiteral("memory"));
     if (f.kind == QLatin1String("java"))
         out.append(f.javaHere ? QStringLiteral("java") : QStringLiteral("getJava"));
-    if (f.kind == QLatin1String("dependency")) {
+    if (f.canMendAll)
+        out.append(QStringLiteral("getAll"));
+    if (f.kind == QLatin1String("dependency") && !f.canMendAll) {
         if (f.dependencyMissing)
             out.append(QStringLiteral("getDependency"));
         else if (f.dependencyUpdateFits)
             out.append(QStringLiteral("updateDependency"));
     }
+
+    // Rules Portal itself out with one start, before anybody touches their mods.
+    if (f.boostOn && f.boostIsNew)
+        out.append(QStringLiteral("noBoost"));
 
     // Taking back the one update the crash began after changes the least.
     if (f.canUndoUpdate)
@@ -47,10 +53,24 @@ QStringList order(const Facts& f)
     // Finding the mod by switching halves off, when nothing better is known or as the last resort.
     if (aboutMods && f.kind != QLatin1String("duplicate") && f.modsOn >= 2 && !f.searchPaused)
         out.append(QStringLiteral("hunt"));
+    if (f.boostOn && !f.boostIsNew)
+        out.append(QStringLiteral("noBoost"));
     // A member can fix it for now; the owner fixes it for everybody, so the note sits right after the first way.
     if (f.member)
         out.insert(std::min<qsizetype>(1, out.size()), QStringLiteral("note"));
     return out;
+}
+
+QStringList arrange(const QStringList& order, const QStringList& inVain, const QString& cure)
+{
+    QStringList out;
+    QStringList last;
+    for (const QString& key : order)
+        (inVain.contains(key) ? last : out).append(key);
+    // What the player began themselves stays in front of what helped another time.
+    if (!cure.isEmpty() && out.removeOne(cure))
+        out.insert(out.startsWith(QStringLiteral("resume")) ? 1 : 0, cure);
+    return out + last;
 }
 
 namespace {

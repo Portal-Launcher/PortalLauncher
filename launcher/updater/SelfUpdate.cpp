@@ -16,6 +16,7 @@
 #include <utility>
 
 #include "UpdateSettings.h"
+#include "WhatsNew.h"
 
 namespace SelfUpdate {
 
@@ -132,6 +133,7 @@ QString summaryOf(const QString& notes)
 Flow::Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent)
     : QObject(parent), m_settings(settings), m_port(port), m_places(std::move(places)), m_tester(m_places.tester), m_picked(m_places.picked)
 {
+    m_whatsNew = std::make_unique<WhatsNew>(m_places.cacheFile.isEmpty() ? QString() : QFileInfo(m_places.cacheFile).absoluteDir().filePath(QStringLiteral("whatsnew.json")));
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, [this] { check(false); });
     m_openTimer.setInterval(1000);
@@ -278,6 +280,9 @@ void Flow::wasOpened()
         // The new version is open: only now is it true that it updated.
         m_sayUpdated = false;
         writeApplied({}, {}, 0);
+        if (!m_wentBack)
+            m_whatsNew->went(m_backTo, m_places.running);
+        emit changed();
         emit announce(QStringLiteral("updated"));
     }
     if (m_sayNotIn) {
@@ -417,6 +422,9 @@ void Flow::begin()
         return;
 
     readApplied();
+    // An update that came some other way, from the installer or by hand, is news as well.
+    if (!m_unopened)
+        m_whatsNew->ran(m_places.running, !m_sayUpdated && !m_wentBack);
     if (m_unopened) {
         // Nothing else is fetched or said until you choose: go back, or keep it. Nothing goes from a start that
         // is not open either.
@@ -530,6 +538,7 @@ void Flow::found(const QList<Release>& releases, const QString& error)
     Release best;
     findTests(releases);
     m_lookedFor = m_settings->pinned();
+    m_whatsNew->learn(releases, early() || m_places.running.contains(QLatin1Char('-')));
     for (const Release& r : releases) {
         if (bare(r.version) == bare(m_places.running))
             m_runningPublished = r.published;
