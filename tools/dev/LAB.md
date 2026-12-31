@@ -152,6 +152,14 @@ Things that go wrong:
 - **Exit code 2**: the run did not end in time, most often a native dialog nobody
   can answer.
 
+## One window for many runs
+
+Starting the launcher is the slow part of a run. With `PORTAL_UI_FOLLOW` naming a folder, a lab build does not end after
+its script: it writes `results.json` and waits for a file `next.json` in that folder, `{"out": "<folder>", "steps": [...]}`.
+Write it under another name and rename it, so it is never read half done; the launcher removes it when it takes it.
+Two steps are for this: `reload` reads the interface again from its files (`dir` for another tree's `launcher/qml`, with
+its `qmldir` written; `lang` for another language), and `quit` ends the run. Give such a run a long `PORTAL_UI_TIMEOUT`.
+
 ## Lab commands (`call`)
 
 The whole list is `function lab(c)` in `Main.qml`. The ones used most:

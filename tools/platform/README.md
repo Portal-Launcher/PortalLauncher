@@ -17,6 +17,8 @@ while without having started it.
 | `portal_check.py first` | the very first start on a computer set to each language |
 | `portal_check.py links` | asks the system to open the links a website has for Portal |
 | `portal_check.py update` | an AppImage changes itself into a published version with its own updater, and opens again |
+| `classic_check.py` | switches to the classic window in Settings and back again, on Linux and Windows |
+| `check-open.ps1` | installs a Setup build on a clean Windows and tries every way Portal could fail to open (`open-check.yml`, started by hand) |
 | `linux-systems.sh` | the AppImage on Ubuntu, Debian, Fedora, Arch and openSUSE, in containers |
 | `fetch-package.sh` | gets the package of a release or of a Build run |
 
