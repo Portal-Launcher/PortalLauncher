@@ -761,8 +761,7 @@ FocusScope {
         }
     }
 
-    // The description is kept between projects: its browser is made once, when Discover is
-    // first opened, and handed each project's text.
+    // The first project creates the description view. Later projects reuse it.
     DiscoverDescription {
         id: description
         x: 0

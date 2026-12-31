@@ -24559,6 +24559,49 @@ Grund:
     </message>
 </context>
 <context>
+    <name>LibraryDownloads</name>
+    <message>
+        <source>Install failed</source>
+        <translation>Installation fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>Some files need to be downloaded in your browser</source>
+        <translation>Einige Dateien musst du in deinem Browser herunterladen</translation>
+    </message>
+    <message>
+        <source>Waiting for an internet connection</source>
+        <translation>Wartet auf eine Internetverbindung</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>In der Warteschlange</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Wird heruntergeladen</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <source>Get files</source>
+        <translation>Dateien holen</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <source>Cancel download</source>
+        <translation>Download abbrechen</translation>
+    </message>
+</context>
+<context>
     <name>LibraryFilterPanel</name>
     <message>
         <source>%1, %2</source>

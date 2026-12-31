@@ -24562,6 +24562,49 @@ Dahilan:
     </message>
 </context>
 <context>
+    <name>LibraryDownloads</name>
+    <message>
+        <source>Install failed</source>
+        <translation>Hindi na-install</translation>
+    </message>
+    <message>
+        <source>Some files need to be downloaded in your browser</source>
+        <translation>May mga file na kailangang i-download sa browser mo</translation>
+    </message>
+    <message>
+        <source>Waiting for an internet connection</source>
+        <translation>Naghihintay ng koneksyon sa internet</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Nasa queue</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Dina-download</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
+    </message>
+    <message>
+        <source>Get files</source>
+        <translation>Kunin ang mga file</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>I-dismiss</translation>
+    </message>
+    <message>
+        <source>Cancel download</source>
+        <translation>Kanselahin ang download</translation>
+    </message>
+</context>
+<context>
     <name>LibraryFilterPanel</name>
     <message>
         <source>%1, %2</source>

@@ -19,7 +19,12 @@ Loader {
     // The text of a project is on screen.
     signal shown()
 
+    // Browsing the catalog doesn't need a browser process. Keep it once a project opens.
+    active: false
+    onHitChanged: if (hit) active = true
     Component.onCompleted: {
+        if (hit)
+            active = true
         if (Settings.has.webPages === false) {
             source = "DiscoverPlainDescription.qml"
             return

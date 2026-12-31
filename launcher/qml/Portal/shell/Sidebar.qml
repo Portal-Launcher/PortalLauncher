@@ -46,8 +46,7 @@ Item {
         return index * 40 + (groupAt >= 0 && index >= groupAt ? groupGap : 0)
     }
 
-    // The instances played last that are not pinned already. Home and the Library show them larger on the page itself.
-    readonly property bool recentHere: current !== "home" && (current !== "library" || openInstanceId.length > 0)
+    // The instances played last that are not pinned already. On every page, so the menu never changes on the way.
     readonly property int recentTop: pinnedList.count > 0 ? pinnedList.y + pinnedList.height : nav.y + nav.height
     readonly property int recentRoom: Math.max(0, Math.floor((footer.y - 16 - recentTop - (compact ? 26 : 48)) / 42))
     readonly property var recents: Feed.recent.filter(i => i && !i.pinned).slice(0, Math.min(5, recentRoom))
@@ -226,8 +225,7 @@ Item {
     // What was played last, as many as there is room for: from every page one press opens it, one more plays it.
     Label {
         id: recentTitle
-        visible: !sidebar.compact && sidebar.recents.length > 0 && opacity > 0
-        opacity: recentList.opacity
+        visible: !sidebar.compact && sidebar.recents.length > 0
         x: 22
         y: sidebar.recentTop + 26
         text: qsTranslate("CommandPalette", "Recent")
@@ -235,8 +233,7 @@ Item {
         color: Theme.textMuted
     }
     Rectangle {
-        visible: sidebar.compact && sidebar.recents.length > 0 && opacity > 0
-        opacity: recentList.opacity
+        visible: sidebar.compact && sidebar.recents.length > 0
         x: 20
         y: sidebar.recentTop + 14
         width: parent.width - 40
@@ -250,14 +247,6 @@ Item {
         y: sidebar.recentTop + (sidebar.compact ? 26 : 48)
         width: parent.width - 20
         spacing: 2
-        opacity: sidebar.recentHere ? 1 : 0
-        visible: opacity > 0
-        enabled: sidebar.recentHere
-
-        Behavior on opacity {
-            enabled: sidebar.placed
-            NumberAnimation { duration: Theme.normal }
-        }
 
         Repeater {
             model: sidebar.recents

@@ -1,0 +1,13 @@
+[
+  { "do": "resize", "w": 1280, "h": 800 },
+  { "do": "wait", "ms": 2000 },
+  { "do": "call", "cmd": "go", "page": "discover", "settle": 1600 },
+  { "do": "call", "cmd": "invoke", "name": "lab", "args": [{ "op": "progress", "project": "demo", "progress": 0.42, "stage": "Downloading pack" }] },
+  { "do": "call", "cmd": "go", "page": "library", "settle": 900 },
+  { "do": "shot", "name": "library" },
+  { "do": "resize", "w": 940, "h": 650 },
+  { "do": "wait", "ms": 700 },
+  { "do": "shot", "name": "compact" },
+  { "do": "click", "object": "libraryDownloadStop0", "settle": 500 },
+  { "do": "shot", "name": "cancelled" }
+]
