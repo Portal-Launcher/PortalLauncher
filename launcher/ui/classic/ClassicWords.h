@@ -35,13 +35,13 @@ inline QString size(double bytes)
 // "12 h 5 min", "34 min", "under a minute"
 inline QString played(double seconds)
 {
-    const auto minutes = static_cast<qlonglong>(seconds / 60);
-    if (minutes < 1)
+    const auto minutes = qRound64(seconds / 60);
+    if (seconds < 60)
         return seconds > 0 ? QCoreApplication::translate("Classic", "under a minute") : QCoreApplication::translate("Classic", "0 min");
     if (minutes < 60)
         return QCoreApplication::translate("Classic", "%1 min").arg(minutes);
     if (minutes % 60 == 0 || minutes >= 6000)
-        return QCoreApplication::translate("Classic", "%1 h").arg(QLocale().toString(minutes / 60));
+        return QCoreApplication::translate("Classic", "%1 h").arg(QLocale().toString(qRound64(minutes / 60.0)));
     return QCoreApplication::translate("Classic", "%1 h %2 min").arg(QLocale().toString(minutes / 60)).arg(minutes % 60);
 }
 
