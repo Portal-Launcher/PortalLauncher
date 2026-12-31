@@ -12,7 +12,7 @@
 #include "ModrinthSharedAttachment.h"
 #include "ModrinthSharedJoinTask.h"
 #include "ModrinthSharedSyncTask.h"
-#include "ModrinthSignInTask.h"
+#include "ui/dialogs/ModrinthSignInDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
 
 namespace ModrinthShared {
@@ -93,10 +93,7 @@ void joinFromInviteRef(QWidget* parent, const QString& inviteRef, std::function<
     }
 
     if (!isSignedIn()) {
-        ModrinthSignInTask task;
-        ProgressDialog signInDialog(parent);
-        signInDialog.showSkipButton(QObject::tr("Cancel"));
-        if (signInDialog.execWithTask(&task) != QDialog::Accepted) {
+        if (!ModrinthSignIn::prompt(parent)) {
             done(false);
             return;
         }

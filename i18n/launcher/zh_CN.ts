@@ -13015,10 +13015,6 @@ Are you sure you want to do this?</source>
         <translation>整合包保存在 Modrinth 上，好友的启动器会从那里获取它和后续更新。你需要一个免费的 Modrinth 账户，加入整合包的每个人也都需要。</translation>
     </message>
     <message>
-        <source>Finish signing in in your browser. Portal continues automatically.</source>
-        <translation>在浏览器中完成登录。Portal 会自动继续。</translation>
-    </message>
-    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>好友列表和加入彼此的世界都不需要它。</translation>
     </message>
@@ -13065,6 +13061,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
         <translation>你的 Portal 账户就是你的 Minecraft 账户。好友之间通过 Minecraft 用户名互相添加。你可以在“设置”的“账户”中关闭它。</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>在浏览器中完成登录。Modrinth 页面上写的 Modrinth App 指的就是 Portal，如果页面停在那里，按一下上面的按钮，让浏览器打开 Portal。</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
@@ -13366,10 +13366,6 @@ Are you sure you want to do this?</source>
         <translation>你的 Portal 账户已关闭</translation>
     </message>
     <message>
-        <source>Waiting for you to finish signing in. Your browser opened a Modrinth page.</source>
-        <translation>正在等待你完成登录。你的浏览器已打开一个 Modrinth 页面。</translation>
-    </message>
-    <message>
         <source>Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.</source>
         <translation>好友和共享整合包使用 Modrinth 账户。使用 Modrinth App 的好友也能加入你的整合包。</translation>
     </message>
@@ -13522,6 +13518,10 @@ Are you sure you want to do this?</source>
         <translation>分享一个实例，好友就能获得和你一样的 Mod。你做出更改时，对方会收到更新。</translation>
     </message>
     <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>在浏览器中完成登录。Modrinth 页面上写的 Modrinth App 指的就是 Portal，如果页面停在那里，按一下上面的按钮，让浏览器打开 Portal。</translation>
+    </message>
+    <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
         <translation>Portal 上的好友使用 Minecraft 用户名。用 Microsoft 登录后，你的 Portal 账户会自动设置好。</translation>
     </message>
@@ -13603,10 +13603,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add friend</source>
         <translation>添加好友</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
@@ -27892,10 +27888,6 @@ Please update %1!</source>
         <translation>接受所选邀请</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
         <source>Checking for invites…</source>
         <translation>正在检查邀请…</translation>
     </message>
@@ -27938,6 +27930,21 @@ Please update %1!</source>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
         <translation>“%1”已在你的实例列表中。每次点击“开始游戏”时，都会检查所有者是否有更新。</translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthLinkButton</name>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>复制登录链接</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>已复制</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>复制失败，再试一次</translation>
     </message>
 </context>
 <context>
@@ -28838,10 +28845,6 @@ Your own files are never modified.</source>
         <translation> （你，所有者）</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
         <source>Sharing failed</source>
         <translation>共享失败</translation>
     </message>
@@ -28976,14 +28979,16 @@ Your own files are never modified.</source>
         <translation>Modrinth 登录超时。再试一次。</translation>
     </message>
     <message>
-        <source>Waiting for you to sign in to Modrinth in your browser…</source>
-        <translation>正在等待你在浏览器中登录 Modrinth…</translation>
+        <source>Waiting for you to sign in to Modrinth in your browser.</source>
+        <translation>正在等你在浏览器中登录 Modrinth。</translation>
     </message>
     <message>
-        <source>Could not open your browser. Visit this URL manually:
-%1</source>
-        <translation>无法打开浏览器。手动访问此网址：
-%1</translation>
+        <source>Copy the sign-in link and paste it into your browser.</source>
+        <translation>复制登录链接，粘贴到浏览器中打开。</translation>
+    </message>
+    <message>
+        <source>Portal could not reach Modrinth to finish the sign-in. Check your connection and sign in again.</source>
+        <translation>Portal 无法连接到 Modrinth，登录没有完成。检查网络连接，然后重新登录。</translation>
     </message>
     <message>
         <source>Checking the Modrinth session…</source>
@@ -28992,6 +28997,22 @@ Your own files are never modified.</source>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
         <translation>Modrinth 返回了无效的会话。重新登录一次。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>复制登录链接</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>已复制</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>复制失败，再试一次</translation>
     </message>
 </context>
 <context>
@@ -33471,6 +33492,14 @@ Are you sure?</source>
     <message>
         <source>Switch back to it to change it.</source>
         <translation>切换回那个账户即可更改。</translation>
+    </message>
+    <message>
+        <source>That Modrinth sign-in has ended</source>
+        <translation>那次 Modrinth 登录已经结束</translation>
+    </message>
+    <message>
+        <source>Start it again from Portal, and finish it within ten minutes.</source>
+        <translation>从 Portal 重新开始，并在十分钟内完成。</translation>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
@@ -50800,10 +50829,6 @@ Are you sure?</source>
         <translation>退出 modrinth 登录; 连接 modrinth; modrinth 好友</translation>
     </message>
     <message>
-        <source>Waiting for you to finish the sign-in in your browser.</source>
-        <translation>正在等待你在浏览器中完成登录。</translation>
-    </message>
-    <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
         <translation>已登录 %1。好友看到的是这个名称，你分享的整合包也保存在那里。</translation>
     </message>
@@ -51142,6 +51167,10 @@ Are you sure?</source>
     <message>
         <source>Modrinth</source>
         <translation>Modrinth</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>在浏览器中完成登录。Modrinth 页面上写的 Modrinth App 指的就是 Portal，如果页面停在那里，按一下上面的按钮，让浏览器打开 Portal。</translation>
     </message>
     <message>
         <source>Connect</source>

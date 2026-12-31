@@ -125,6 +125,9 @@ class Friends : public QObject {
 
     // Session
     Q_INVOKABLE void signIn();
+    Q_INVOKABLE bool copyModrinthLink();
+    // The browser came back with a sign-in Portal no longer waits for.
+    void sayModrinthTooLate();
     Q_INVOKABLE void cancelSignIn();
     Q_INVOKABLE void signOut();
     // Asks Modrinth again for the list and the invites.

@@ -13018,10 +13018,6 @@ Are you sure you want to do this?</source>
         <translation>팩은 Modrinth에 보관되고, 친구들의 런처는 거기서 팩과 업데이트를 받아요. 그래서 무료 Modrinth 계정이 필요하고, 팩에 참가하는 사람도 모두 있어야 해요.</translation>
     </message>
     <message>
-        <source>Finish signing in in your browser. Portal continues automatically.</source>
-        <translation>브라우저에서 로그인을 마치세요. Portal은 자동으로 넘어가요.</translation>
-    </message>
-    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>친구 목록과 서로의 세계에 참가하는 기능에는 필요 없어요.</translation>
     </message>
@@ -13068,6 +13064,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
         <translation>Portal 계정은 내 Minecraft 계정 그대로예요. 친구끼리 서로 Minecraft 이름으로 추가해요. 설정의 계정에서 끌 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>브라우저에서 로그인을 마무리하세요. Modrinth 페이지에 나오는 Modrinth App은 Portal을 뜻해요. 거기서 멈춰 있으면 페이지의 버튼을 누르고 브라우저가 Portal을 열게 해 주세요.</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
@@ -13369,10 +13369,6 @@ Are you sure you want to do this?</source>
         <translation>Portal 계정이 꺼져 있어요</translation>
     </message>
     <message>
-        <source>Waiting for you to finish signing in. Your browser opened a Modrinth page.</source>
-        <translation>로그인을 마칠 때까지 기다리는 중이에요. 브라우저에 Modrinth 페이지가 열렸어요.</translation>
-    </message>
-    <message>
         <source>Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.</source>
         <translation>친구와 공유 팩은 Modrinth 계정을 써요. Modrinth App을 쓰는 친구도 내 팩에 참가할 수 있어요.</translation>
     </message>
@@ -13525,6 +13521,10 @@ Are you sure you want to do this?</source>
         <translation>인스턴스를 공유하면 친구도 같은 모드를 받아요. 내가 무언가를 바꾸면 친구도 업데이트를 받아요.</translation>
     </message>
     <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>브라우저에서 로그인을 마무리하세요. Modrinth 페이지에 나오는 Modrinth App은 Portal을 뜻해요. 거기서 멈춰 있으면 페이지의 버튼을 누르고 브라우저가 Portal을 열게 해 주세요.</translation>
+    </message>
+    <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
         <translation>Portal의 친구는 Minecraft 이름을 사용해요. Microsoft로 로그인하면 Portal 계정이 자동으로 만들어져요.</translation>
     </message>
@@ -13606,10 +13606,6 @@ Are you sure you want to do this?</source>
     <message>
         <source>Add friend</source>
         <translation>친구 추가</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
@@ -27895,10 +27891,6 @@ Please update %1!</source>
         <translation>선택한 초대 수락</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
         <source>Checking for invites…</source>
         <translation>초대를 확인하는 중…</translation>
     </message>
@@ -27941,6 +27933,21 @@ Please update %1!</source>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
         <translation>&quot;%1&quot;이(가) 이제 인스턴스 목록에 있어요. 플레이를 누를 때마다 소유자의 업데이트를 확인해요.</translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthLinkButton</name>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>로그인 링크 복사</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>복사됨</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>복사하지 못했어요. 다시 시도</translation>
     </message>
 </context>
 <context>
@@ -28841,10 +28848,6 @@ Your own files are never modified.</source>
         <translation> (나 - 소유자)</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>취소</translation>
-    </message>
-    <message>
         <source>Sharing failed</source>
         <translation>공유 실패</translation>
     </message>
@@ -28979,14 +28982,16 @@ Your own files are never modified.</source>
         <translation>Modrinth 로그인 시간이 초과됐어요. 다시 시도하세요.</translation>
     </message>
     <message>
-        <source>Waiting for you to sign in to Modrinth in your browser…</source>
-        <translation>브라우저에서 Modrinth에 로그인하기를 기다리는 중…</translation>
+        <source>Waiting for you to sign in to Modrinth in your browser.</source>
+        <translation>브라우저에서 Modrinth에 로그인하기를 기다리고 있어요.</translation>
     </message>
     <message>
-        <source>Could not open your browser. Visit this URL manually:
-%1</source>
-        <translation>브라우저를 열지 못했어요. 이 URL에 직접 접속하세요:
-%1</translation>
+        <source>Copy the sign-in link and paste it into your browser.</source>
+        <translation>로그인 링크를 복사해서 브라우저에 붙여 넣으세요.</translation>
+    </message>
+    <message>
+        <source>Portal could not reach Modrinth to finish the sign-in. Check your connection and sign in again.</source>
+        <translation>Modrinth에 연결하지 못해 로그인을 마치지 못했어요. 연결을 확인하고 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>Checking the Modrinth session…</source>
@@ -28995,6 +29000,22 @@ Your own files are never modified.</source>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
         <translation>Modrinth가 잘못된 세션을 돌려줬어요. 다시 로그인하세요.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>로그인 링크 복사</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>복사됨</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>복사하지 못했어요. 다시 시도</translation>
     </message>
 </context>
 <context>
@@ -33474,6 +33495,14 @@ Are you sure?</source>
     <message>
         <source>Switch back to it to change it.</source>
         <translation>바꾸려면 그 계정으로 다시 전환하세요.</translation>
+    </message>
+    <message>
+        <source>That Modrinth sign-in has ended</source>
+        <translation>그 Modrinth 로그인은 이미 끝났어요</translation>
+    </message>
+    <message>
+        <source>Start it again from Portal, and finish it within ten minutes.</source>
+        <translation>Portal에서 다시 시작하고 10분 안에 마치세요.</translation>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
@@ -50803,10 +50832,6 @@ Are you sure?</source>
         <translation>modrinth에서 로그아웃; modrinth 연결; modrinth 친구</translation>
     </message>
     <message>
-        <source>Waiting for you to finish the sign-in in your browser.</source>
-        <translation>브라우저에서 로그인을 마칠 때까지 기다리는 중이에요.</translation>
-    </message>
-    <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
         <translation>%1(으)로 로그인됨. 친구에게 이 이름으로 보이고, 공유하는 팩도 거기에 보관돼요.</translation>
     </message>
@@ -51145,6 +51170,10 @@ Are you sure?</source>
     <message>
         <source>Modrinth</source>
         <translation>Modrinth</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>브라우저에서 로그인을 마무리하세요. Modrinth 페이지에 나오는 Modrinth App은 Portal을 뜻해요. 거기서 멈춰 있으면 페이지의 버튼을 누르고 브라우저가 Portal을 열게 해 주세요.</translation>
     </message>
     <message>
         <source>Connect</source>

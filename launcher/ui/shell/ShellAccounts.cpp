@@ -11,6 +11,7 @@
 
 #include "Application.h"
 #include "ShellApp.h"
+#include "ShellWindow.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
@@ -464,9 +465,18 @@ void Accounts::modrinthSignIn()
 void Accounts::sayModrinthName(App* app)
 {
     // The session came from the browser, so whose it is gets said, with a way out when it is somebody else's.
-    if (app && ModrinthShared::isSignedIn())
-        app->toastAction(QStringLiteral("success"), tr("Signed in to Modrinth as %1").arg(ModrinthShared::username()), QString(), tr("Sign out"),
+    if (!app || !ModrinthShared::isSignedIn())
+        return;
+    // The browser is in front, on a page that names the Modrinth App: this is where it went on.
+    if (Window* window = Window::active())
+        window->raise();
+    app->toastAction(QStringLiteral("success"), tr("Signed in to Modrinth as %1").arg(ModrinthShared::username()), QString(), tr("Sign out"),
                          QStringLiteral("accounts.modrinthSignOut"));
+}
+
+bool Accounts::copyModrinthLink()
+{
+    return m_modrinthTask && m_modrinthTask->copyLink();
 }
 
 void Accounts::modrinthCancelSignIn()

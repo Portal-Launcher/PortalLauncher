@@ -13018,10 +13018,6 @@ Teruskan juga?</translation>
         <translation>Pack disimpan di Modrinth, dan launcher rakan anda mendapatkan pack serta kemas kininya dari situ. Anda perlukan akaun Modrinth percuma, begitu juga setiap orang yang menyertai pack ini.</translation>
     </message>
     <message>
-        <source>Finish signing in in your browser. Portal continues automatically.</source>
-        <translation>Selesaikan log masuk dalam pelayar anda. Portal akan diteruskan secara automatik.</translation>
-    </message>
-    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>Senarai rakan dan menyertai dunia masing-masing tidak memerlukannya.</translation>
     </message>
@@ -13068,6 +13064,10 @@ Teruskan juga?</translation>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
         <translation>Akaun Portal anda ialah akaun Minecraft anda. Rakan menambah anda dengan nama Minecraft anda, dan anda menambah mereka dengan nama mereka. Anda boleh mematikannya dalam Tetapan, di bawah Akaun.</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Selesaikan log masuk dalam pelayar anda. Halaman Modrinth menulis Modrinth App untuk Portal, jadi jika ia menunggu di situ, tekan butangnya dan benarkan pelayar membuka Portal.</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
@@ -13369,10 +13369,6 @@ Teruskan juga?</translation>
         <translation>Akaun Portal anda dimatikan</translation>
     </message>
     <message>
-        <source>Waiting for you to finish signing in. Your browser opened a Modrinth page.</source>
-        <translation>Menunggu anda selesai log masuk. Pelayar anda membuka halaman Modrinth.</translation>
-    </message>
-    <message>
         <source>Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.</source>
         <translation>Rakan dan pack dikongsi menggunakan akaun Modrinth. Rakan yang menggunakan Modrinth App juga boleh menyertai pack anda.</translation>
     </message>
@@ -13525,6 +13521,10 @@ Teruskan juga?</translation>
         <translation>Kongsi instance dan rakan mendapat mod yang sama seperti anda. Apabila anda mengubah sesuatu, mereka mendapat kemas kininya.</translation>
     </message>
     <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Selesaikan log masuk dalam pelayar anda. Halaman Modrinth menulis Modrinth App untuk Portal, jadi jika ia menunggu di situ, tekan butangnya dan benarkan pelayar membuka Portal.</translation>
+    </message>
+    <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
         <translation>Rakan di Portal menggunakan nama Minecraft mereka. Log masuk dengan Microsoft dan akaun Portal anda disediakan secara automatik.</translation>
     </message>
@@ -13606,10 +13606,6 @@ Teruskan juga?</translation>
     <message>
         <source>Add friend</source>
         <translation>Tambah rakan</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Batal</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
@@ -27895,10 +27891,6 @@ Kemas kini %1.</translation>
         <translation>Terima jemputan yang dipilih</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Batal</translation>
-    </message>
-    <message>
         <source>Checking for invites…</source>
         <translation>Menyemak jemputan…</translation>
     </message>
@@ -27941,6 +27933,21 @@ Kemas kini %1.</translation>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
         <translation>“%1” kini ada dalam senarai instance anda. Kemas kini daripada pemiliknya disemak setiap kali anda menekan “Main”.</translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthLinkButton</name>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>Salin pautan log masuk</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Disalin</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>Gagal disalin. Cuba lagi</translation>
     </message>
 </context>
 <context>
@@ -28841,10 +28848,6 @@ Fail anda sendiri tidak akan diubah.</translation>
         <translation> (anda, pemilik)</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Batal</translation>
-    </message>
-    <message>
         <source>Sharing failed</source>
         <translation>Tidak dapat berkongsi</translation>
     </message>
@@ -28979,14 +28982,16 @@ Fail anda sendiri tidak akan diubah.</translation>
         <translation>Log masuk Modrinth tamat masa. Cuba lagi.</translation>
     </message>
     <message>
-        <source>Waiting for you to sign in to Modrinth in your browser…</source>
-        <translation>Menunggu anda log masuk ke Modrinth dalam pelayar…</translation>
+        <source>Waiting for you to sign in to Modrinth in your browser.</source>
+        <translation>Menunggu anda log masuk ke Modrinth dalam pelayar anda.</translation>
     </message>
     <message>
-        <source>Could not open your browser. Visit this URL manually:
-%1</source>
-        <translation>Pelayar anda tidak dapat dibuka. Buka URL ini sendiri:
-%1</translation>
+        <source>Copy the sign-in link and paste it into your browser.</source>
+        <translation>Salin pautan log masuk dan tampalkannya dalam pelayar anda.</translation>
+    </message>
+    <message>
+        <source>Portal could not reach Modrinth to finish the sign-in. Check your connection and sign in again.</source>
+        <translation>Portal tidak dapat menghubungi Modrinth untuk menyelesaikan log masuk. Semak sambungan anda dan log masuk semula.</translation>
     </message>
     <message>
         <source>Checking the Modrinth session…</source>
@@ -28995,6 +29000,22 @@ Fail anda sendiri tidak akan diubah.</translation>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
         <translation>Modrinth memberikan sesi yang tidak sah. Cuba log masuk lagi.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>Salin pautan log masuk</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Disalin</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>Gagal disalin. Cuba lagi</translation>
     </message>
 </context>
 <context>
@@ -33474,6 +33495,14 @@ Teruskan?</translation>
     <message>
         <source>Switch back to it to change it.</source>
         <translation>Tukar kembali ke akaun itu untuk mengubahnya.</translation>
+    </message>
+    <message>
+        <source>That Modrinth sign-in has ended</source>
+        <translation>Log masuk Modrinth itu sudah tamat</translation>
+    </message>
+    <message>
+        <source>Start it again from Portal, and finish it within ten minutes.</source>
+        <translation>Mulakannya semula dari Portal dan selesaikan dalam masa sepuluh minit.</translation>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
@@ -50804,10 +50833,6 @@ Teruskan?</numerusform>
         <translation>log keluar modrinth; sambung modrinth; rakan modrinth; connect modrinth</translation>
     </message>
     <message>
-        <source>Waiting for you to finish the sign-in in your browser.</source>
-        <translation>Menunggu anda selesai log masuk di pelayar.</translation>
-    </message>
-    <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
         <translation>Sudah log masuk sebagai %1. Rakan melihat anda dengan nama ini, dan pack yang anda kongsi disimpan di sana.</translation>
     </message>
@@ -51146,6 +51171,10 @@ Teruskan?</numerusform>
     <message>
         <source>Modrinth</source>
         <translation>Modrinth</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Selesaikan log masuk dalam pelayar anda. Halaman Modrinth menulis Modrinth App untuk Portal, jadi jika ia menunggu di situ, tekan butangnya dan benarkan pelayar membuka Portal.</translation>
     </message>
     <message>
         <source>Connect</source>

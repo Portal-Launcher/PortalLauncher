@@ -98,6 +98,7 @@ class Accounts : public QObject {
     Q_INVOKABLE void restore(const QVariantMap& account, int index);
 
     Q_INVOKABLE void modrinthSignIn();
+    Q_INVOKABLE bool copyModrinthLink();
     Q_INVOKABLE void modrinthCancelSignIn();
     Q_INVOKABLE void modrinthSignOut();
     // Says which Modrinth account a sign-in in the browser brought, with a button to leave it again.

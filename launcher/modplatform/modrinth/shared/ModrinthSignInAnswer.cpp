@@ -3,7 +3,6 @@
 
 #include <QCoreApplication>
 #include <QHash>
-#include <QUrl>
 #include <QUrlQuery>
 
 #include "BuildConfig.h"
@@ -14,7 +13,7 @@ namespace {
 constexpr qsizetype kMost = 32 * 1024;
 }
 
-Asked read(const QByteArray& arrived)
+Asked read(const QByteArray& arrived, const QString& nonce)
 {
     // Its headers say who asks, so nothing is decided before they are all here
     const qsizetype end = arrived.indexOf("\r\n\r\n");
@@ -33,19 +32,29 @@ Asked read(const QByteArray& arrived)
     const QList<QByteArray> parts = lines.first().trimmed().split(' ');
     if (parts.size() < 2 || parts.at(0) != "GET" || !parts.at(1).startsWith('/'))
         return other;
-    // The browser says when it goes to a page itself, in the tab, and when a page asked for something. Not every
-    // browser says it.
+    const QUrlQuery query(QUrl(QStringLiteral("http://localhost") + QString::fromUtf8(parts.at(1))));
+    const QString code = query.queryItemValue(QStringLiteral("code"), QUrl::FullyDecoded);
+    if (code.isEmpty())
+        return other;
+    if (!nonce.isEmpty())
+        return query.queryItemValue(QStringLiteral("nonce"), QUrl::FullyDecoded) == nonce ? Asked{ Asked::Kind::Session, code } : other;
+    // The browser says when it goes to a page, and when a page asked for something. Not every browser says it.
     if (headers.contains("sec-fetch-mode") && headers.value("sec-fetch-mode") != "navigate")
         return other;
-    if (headers.contains("sec-fetch-dest") && headers.value("sec-fetch-dest") != "document")
+    if (headers.contains("sec-fetch-dest") && headers.value("sec-fetch-dest") != "document" && headers.value("sec-fetch-dest") != "iframe")
         return other;
     // A script asking another address names the page it is on
     if (headers.contains("origin") && !headers.contains("sec-fetch-mode"))
         return other;
-    const QString code = QUrlQuery(QUrl(QStringLiteral("http://localhost") + QString::fromUtf8(parts.at(1)))).queryItemValue(QStringLiteral("code"), QUrl::FullyDecoded);
-    if (code.isEmpty())
-        return other;
     return { Asked::Kind::Session, code };
+}
+
+LinkAnswer readLink(const QUrl& url)
+{
+    if (url.scheme().toLower() != QLatin1String("modrinth") || url.host().toLower() != QLatin1String("auth"))
+        return {};
+    const QUrlQuery query(url);
+    return { true, query.queryItemValue(QStringLiteral("code"), QUrl::FullyDecoded), query.queryItemValue(QStringLiteral("nonce"), QUrl::FullyDecoded) };
 }
 
 QByteArray answer(Page page, const QString& name)

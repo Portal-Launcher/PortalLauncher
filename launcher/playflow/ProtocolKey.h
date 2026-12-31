@@ -29,6 +29,24 @@ bool write(const QString& classes, const QString& scheme, const QString& label, 
 // Writes it only when it is missing or opens something else. True when it wrote.
 bool ensure(const QString& classes, const QString& scheme, const QString& label, const QString& program, QString* error = nullptr);
 
+// Has a scheme open this program for as long as it lives, and then gives it back to the program it opened before. A
+// scheme that opened nothing stays with this one.
+class Loan {
+   public:
+    Loan(const QString& classes, const QString& scheme, const QString& label, const QString& program);
+    ~Loan();
+    Loan(const Loan&) = delete;
+    Loan& operator=(const Loan&) = delete;
+
+   private:
+    QString m_root;
+    QString m_program;
+    // The command to put back. Null when there is nothing to put back.
+    QString m_before;
+    // The one in front of it is for everybody on this PC: taking this user's away shows it again.
+    bool m_hides = false;
+};
+
 // Takes a scratch key away again. For tests: it refuses anything under Software\Classes.
 bool removeScratch(const QString& key);
 

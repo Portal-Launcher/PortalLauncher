@@ -13079,10 +13079,6 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Nasa Modrinth ang pack, at doon ito kinukuha ng launcher ng mga kaibigan mo pati ang mga update. Kailangan mo ng libreng Modrinth account para dito, at ganoon din ang lahat ng sasali sa pack.</translation>
     </message>
     <message>
-        <source>Finish signing in in your browser. Portal continues automatically.</source>
-        <translation>Tapusin ang pag-sign in sa browser mo. Awtomatikong magpapatuloy ang Portal.</translation>
-    </message>
-    <message>
         <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
         <translation>Hindi ito kailangan para sa listahan mo ng mga kaibigan at pagsali sa world ng isa’t isa.</translation>
     </message>
@@ -13129,6 +13125,10 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <message>
         <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account.</source>
         <translation>Ang Minecraft account mo ang Portal account mo. Idinadagdag ka ng mga kaibigan gamit ang Minecraft username mo, at ganoon din ang gagawin mo sa kanila. Puwede mo itong i-off sa Mga Setting, sa ilalim ng Account.</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Tapusin ang pag-sign in sa browser mo. Modrinth App ang nakasulat sa page ng Modrinth pero Portal ang tinutukoy nito, kaya kung naghihintay ito roon, pindutin ang button nito at hayaang buksan ng browser ang Portal.</translation>
     </message>
     <message>
         <source>Friends add you by your Minecraft name. Your play statistics are kept too, and Portal&apos;s admin can see them. What friends see, and whether statistics are kept, is yours to choose in Settings, under Account.</source>
@@ -13430,10 +13430,6 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Naka-off ang Portal account mo</translation>
     </message>
     <message>
-        <source>Waiting for you to finish signing in. Your browser opened a Modrinth page.</source>
-        <translation>Hinihintay kang matapos mag-sign in. May binuksang Modrinth page sa browser mo.</translation>
-    </message>
-    <message>
         <source>Friends and shared packs use a Modrinth account. Friends on the Modrinth App can join your packs too.</source>
         <translation>Gumagamit ng Modrinth account ang mga kaibigan at shared na pack. Puwede ring sumali sa mga pack mo ang mga kaibigang gumagamit ng Modrinth App.</translation>
     </message>
@@ -13586,6 +13582,10 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Mag-share ng instance para magkapareho kayo ng mga mod ng mga kaibigan mo. Kapag may binago ka, makukuha nila ang update.</translation>
     </message>
     <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Tapusin ang pag-sign in sa browser mo. Modrinth App ang nakasulat sa page ng Modrinth pero Portal ang tinutukoy nito, kaya kung naghihintay ito roon, pindutin ang button nito at hayaang buksan ng browser ang Portal.</translation>
+    </message>
+    <message>
         <source>Friends on Portal use their Minecraft names. Sign in with Microsoft and your Portal account is set up automatically.</source>
         <translation>Minecraft username ang gamit ng mga kaibigan sa Portal. Mag-sign in gamit ang Microsoft at awtomatikong mase-set up ang Portal account mo.</translation>
     </message>
@@ -13667,10 +13667,6 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <message>
         <source>Add friend</source>
         <translation>Magdagdag ng kaibigan</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Kanselahin</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
@@ -28075,10 +28071,6 @@ I-update ang %1.</translation>
         <translation>Tanggapin ang napiling imbitasyon</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Kanselahin</translation>
-    </message>
-    <message>
         <source>Checking for invites…</source>
         <translation>Tumitingin ng mga imbitasyon…</translation>
     </message>
@@ -28121,6 +28113,21 @@ I-update ang %1.</translation>
     <message>
         <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
         <translation>Nasa listahan mo na ng mga instance ang “%1”. Tinitingnan nito kung may update ang may-ari tuwing pipindutin mo ang “Maglaro”.</translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthLinkButton</name>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>Kopyahin ang link sa pag-sign in</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Nakopya na</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>Hindi nakopya. Subukan ulit</translation>
     </message>
 </context>
 <context>
@@ -29039,10 +29046,6 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
         <translation> (ikaw, may-ari)</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Kanselahin</translation>
-    </message>
-    <message>
         <source>Sharing failed</source>
         <translation>Hindi na-share</translation>
     </message>
@@ -29179,14 +29182,16 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
         <translation>Masyadong natagalan ang pag-sign in sa Modrinth. Subukan ulit.</translation>
     </message>
     <message>
-        <source>Waiting for you to sign in to Modrinth in your browser…</source>
-        <translation>Hinihintay kang mag-sign in sa Modrinth sa browser mo…</translation>
+        <source>Waiting for you to sign in to Modrinth in your browser.</source>
+        <translation>Hinihintay kang mag-sign in sa Modrinth sa browser mo.</translation>
     </message>
     <message>
-        <source>Could not open your browser. Visit this URL manually:
-%1</source>
-        <translation>Hindi mabuksan ang browser mo. Ikaw na ang magbukas ng URL na ito:
-%1</translation>
+        <source>Copy the sign-in link and paste it into your browser.</source>
+        <translation>Kopyahin ang link sa pag-sign in at i-paste ito sa browser mo.</translation>
+    </message>
+    <message>
+        <source>Portal could not reach Modrinth to finish the sign-in. Check your connection and sign in again.</source>
+        <translation>Hindi maabot ng Portal ang Modrinth para tapusin ang pag-sign in. Tingnan ang koneksyon mo at mag-sign in ulit.</translation>
     </message>
     <message>
         <source>Checking the Modrinth session…</source>
@@ -29195,6 +29200,22 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     <message>
         <source>Modrinth returned an invalid session. Please try signing in again.</source>
         <translation>Hindi valid ang session na ibinalik ng Modrinth. Subukang mag-sign in ulit.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Kanselahin</translation>
+    </message>
+    <message>
+        <source>Copy sign-in link</source>
+        <translation>Kopyahin ang link sa pag-sign in</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Nakopya na</translation>
+    </message>
+    <message>
+        <source>Copy failed. Try again</source>
+        <translation>Hindi nakopya. Subukan ulit</translation>
     </message>
 </context>
 <context>
@@ -33707,6 +33728,14 @@ Ituloy?</translation>
     <message>
         <source>Switch back to it to change it.</source>
         <translation>Lumipat ulit doon para baguhin ito.</translation>
+    </message>
+    <message>
+        <source>That Modrinth sign-in has ended</source>
+        <translation>Tapos na ang pag-sign in na iyon sa Modrinth</translation>
+    </message>
+    <message>
+        <source>Start it again from Portal, and finish it within ten minutes.</source>
+        <translation>Simulan ulit ito mula sa Portal, at tapusin sa loob ng sampung minuto.</translation>
     </message>
     <message>
         <source>Could not reach Modrinth</source>
@@ -51132,10 +51161,6 @@ Sigurado ka ba?</numerusform>
         <translation>mag-sign out sa modrinth; i-connect ang modrinth; mga kaibigan sa modrinth; connect modrinth; modrinth friends</translation>
     </message>
     <message>
-        <source>Waiting for you to finish the sign-in in your browser.</source>
-        <translation>Hinihintay kang matapos mag-sign in sa browser mo.</translation>
-    </message>
-    <message>
         <source>Signed in as %1. Friends see you under this name, and packs you share are kept there.</source>
         <translation>Naka-sign in bilang %1. Ito ang pangalang nakikita ng mga kaibigan mo, at doon naka-store ang mga pack na sine-share mo.</translation>
     </message>
@@ -51474,6 +51499,10 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>Modrinth</source>
         <translation>Modrinth</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Modrinth’s page says Modrinth App where it means Portal, so if it waits there, press its button and let the browser open Portal.</source>
+        <translation>Tapusin ang pag-sign in sa browser mo. Modrinth App ang nakasulat sa page ng Modrinth pero Portal ang tinutukoy nito, kaya kung naghihintay ito roon, pindutin ang button nito at hayaang buksan ng browser ang Portal.</translation>
     </message>
     <message>
         <source>Connect</source>

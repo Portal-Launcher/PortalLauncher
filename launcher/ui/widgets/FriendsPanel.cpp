@@ -23,7 +23,7 @@
 #include "modplatform/modrinth/shared/ModrinthJoinFlow.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
-#include "modplatform/modrinth/shared/ModrinthSignInTask.h"
+#include "ui/dialogs/ModrinthSignInDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
 
 namespace {
@@ -156,10 +156,7 @@ FriendsPanel::FriendsPanel(QWidget* parent) : QDockWidget(tr("Friends"), parent)
     connect(m_signInButton, &QPushButton::clicked, this, [this]() {
         if (ModrinthShared::isSignedIn())
             return;
-        ModrinthSignInTask task;
-        ProgressDialog dialog(this);
-        dialog.showSkipButton(tr("Cancel"));
-        dialog.execWithTask(&task);
+        ModrinthSignIn::prompt(this);
         // storeSession() notifies ModrinthFriends, which refreshes and
         // reconnects on its own; just repaint.
         rebuild();
