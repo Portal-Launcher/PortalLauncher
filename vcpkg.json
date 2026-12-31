@@ -30,6 +30,7 @@
     },
     "openssl",
     "tomlplusplus",
-    "zlib"
+    "zlib",
+    "zstd"
   ]
 }

@@ -1380,6 +1380,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("RecordGameTime", true);
         // Portal removes what it fetched and nothing needs any more, see care/Housekeeper.h
         m_settings->registerSetting("AutoHousekeeping", true);
+        // Experimental: older world backups lose what they have in common, see worldshrink/BackupVault.h
+        m_settings->registerSetting("ShrinkOldBackups", false);
+        // Experimental: everything else is kept packed by the drive, see diskpress/Smaller.h
+        m_settings->registerSetting("KeepFilesSmall", false);
         m_settings->registerSetting("ShowGameTimeWithoutDays", false);
 
         // Minecraft mods

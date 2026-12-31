@@ -26,10 +26,13 @@
 #include "minecraft/update/LibrariesTask.h"
 #include "settings/InstanceDirList.h"
 #include "settings/SettingsObject.h"
+#include "net/ContentCache.h"
 #include "net/Online.h"
+#include "portalsettings/WorldBackups.h"
 #include "store/FolderMove.h"
 #include "ui/shell/ActivityLedger.h"
 #include "ui/shell/NoticesBackend.h"
+#include "worldshrink/BackupVault.h"
 #include "worldspace/WorldFiles.h"
 
 namespace Care {
@@ -77,6 +80,9 @@ Housekeeper::Housekeeper(InstanceList* instances, QObject* parent)
     connect(APPLICATION, &Application::updateAllowedChanged, this, [this](bool idle) {
         if (!idle)
             pause();
+        // What the game opened to write into is unpacked. It is packed again soon, not only in some hours.
+        else if (!m_running && APPLICATION->settings()->get("KeepFilesSmall").toBool() && m_timer.remainingTime() > LATER_MS)
+            m_timer.start(LATER_MS);
     });
     if (Portal::Activity* activity = Portal::Activity::current()) {
         connect(activity, &Portal::Activity::countsChanged, this, [this, activity] {
@@ -366,14 +372,50 @@ void Housekeeper::judge()
     tidy();
 }
 
+DiskPress::Places Housekeeper::everything(InstanceList* instances)
+{
+    DiskPress::Places places;
+    const QDir data(APPLICATION->dataRoot());
+    QSet<QString> stores{ QDir::cleanPath(data.absoluteFilePath(QStringLiteral("cache/content"))) };
+    for (int i = 0; instances && i < instances->count(); i++) {
+        auto* instance = dynamic_cast<MinecraftInstance*>(instances->at(i));
+        if (!instance)
+            continue;
+        places.homes.append({ QDir::cleanPath(instance->instanceRoot()), QDir::cleanPath(instance->worldDir()) });
+        // Instances on another drive share the mods there.
+        if (const QString store = ContentCache::folderFor(instance->instanceRoot()); !store.isEmpty())
+            stores.insert(QDir::cleanPath(store));
+    }
+    places.stores = stores.values();
+    for (const QString& folder : { QStringLiteral("libraries"), QStringLiteral("assets"), QStringLiteral("meta"), APPLICATION->javaPath() })
+        places.game.append(QDir::cleanPath(data.absoluteFilePath(folder)));
+    places.notes = data.absoluteFilePath(QStringLiteral("portal/packed-files"));
+    return places;
+}
+
 // ---- What goes
 
 void Housekeeper::tidy()
 {
     const QList<GameLedger::Thing> due = m_why.isEmpty() ? m_ledger.due() : QList<GameLedger::Thing>();
+    QStringList instances;
+    for (const Place& place : std::as_const(m_look.places))
+        instances.append(place.root);
     const QPointer<Housekeeper> self(this);
-    (void)QtConcurrent::run(&m_pool, [self, due, root = dataRoot(), gate = m_gate] {
+    (void)QtConcurrent::run(&m_pool, [self, due, instances, root = dataRoot(), gate = m_gate, shrinks = APPLICATION->settings()->get("ShrinkOldBackups").toBool(),
+                                        packs = APPLICATION->settings()->get("KeepFilesSmall").toBool(), places = everything(m_instances)] {
         Result result;
+        for (const QString& instance : instances) {
+            if (gate->closed())
+                break;
+            const auto settled = PortalSettings::settleBackups(instance, QDateTime::currentMSecsSinceEpoch());
+            if (settled.named > 0)
+                qInfo() << "Housekeeping named" << settled.named << "complete world backups in" << instance;
+            result.backups.files += settled.removed;
+            result.backups.bytes += settled.bytes;
+        }
+        if (result.backups.files > 0)
+            result.names.append(Housekeeper::tr("world backups that were cut off"));
         const QDir cache(root + QLatin1String("/cache"));
         for (const QFileInfo& part : cache.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
             const QString name = part.fileName();
@@ -402,6 +444,27 @@ void Housekeeper::tidy()
             if (outcome != Outcome::Stuck)
                 result.gone.append(thing.path);
         }
+        // Last, because it takes the longest. The gate closes for a game, and then the zip it is at stays as it is.
+        WorldShrink::Watch watch;
+        watch.stop = [&gate] { return gate->closed(); };
+        int shrunk = 0;
+        for (const QString& instance : instances) {
+            if (!shrinks || gate->closed())
+                break;
+            const auto run = WorldShrink::shrinkAll(instance, watch);
+            shrunk += run.count;
+            result.backups.files += run.count;
+            result.backups.bytes += run.saved;
+        }
+        if (shrunk > 0)
+            result.names.append(Housekeeper::tr("older world backups, which were shrunk"));
+        for (int kind = 0; packs && kind < DiskPress::KINDS && !gate->closed(); kind++) {
+            const auto run = DiskPress::press(places, static_cast<DiskPress::Kind>(kind), { gate->flag(), {}, false });
+            result.smaller.files += run.count;
+            result.smaller.bytes += run.saved;
+        }
+        if (result.smaller.files > 0)
+            result.names.append(Housekeeper::tr("room your files no longer take"));
         QMetaObject::invokeMethod(
             qApp,
             [self, result] {
@@ -417,7 +480,7 @@ void Housekeeper::done(const Result& result)
     m_running = false;
     for (const QString& path : result.gone)
         m_ledger.gone(path);
-    const qint64 bytes = result.downloads.bytes + result.games.bytes;
+    const qint64 bytes = result.downloads.bytes + result.games.bytes + result.backups.bytes + result.smaller.bytes;
     if (bytes > 0) {
         const qint64 at = QDateTime::currentMSecsSinceEpoch();
         QVariantMap entry{ { "at", static_cast<double>(at) },

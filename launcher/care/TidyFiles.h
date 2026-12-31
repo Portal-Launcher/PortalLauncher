@@ -5,6 +5,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <atomic>
 #include <functional>
 
 #include "care/GameLedger.h"
@@ -18,12 +19,15 @@ class Gate {
    public:
     void close();
     bool closed() const;
+    // The same, for work that asks between two files and wants no lock for it.
+    const std::atomic_bool& flag() const { return m_flag; }
     // Runs it unless the gate is closed. False when it is.
     bool through(const std::function<void()>& what);
 
    private:
     mutable QMutex m_lock;
     bool m_closed = false;
+    std::atomic_bool m_flag{ false };
 };
 
 struct Freed {

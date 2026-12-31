@@ -41,6 +41,7 @@
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #include "OnlyHere.h"
+#include "worldshrink/BackupVault.h"
 #endif
 
 namespace Portal {
@@ -96,6 +97,19 @@ QVariantList backupsOf(const QString& root, const QString& folder)
                                 { "size", static_cast<double>(zip.size()) },
                                 { "reason", InstanceWorlds::reasonOf(zip.fileName()) } });
     }
+    // The ones that were shrunk are restored like any other.
+    const QDir zips(QDir(WorldBackup::backupsRoot(root)).filePath(folder));
+    for (const auto& one : WorldShrink::shrunkOf(root)) {
+        const QFileInfo was(one.origin);
+        if (one.both || QDir(was.path()) != zips)
+            continue;
+        out.append(QVariantMap{ { "backupId", was.fileName() },
+                                { "when", static_cast<double>(one.madeMs) },
+                                { "size", static_cast<double>(one.zipBytes) },
+                                { "reason", InstanceWorlds::reasonOf(was.fileName()) },
+                                { "shrunk", true } });
+    }
+    std::stable_sort(out.begin(), out.end(), [](const QVariant& a, const QVariant& b) { return a.toMap().value("when").toDouble() > b.toMap().value("when").toDouble(); });
     return out;
 }
 
@@ -533,7 +547,25 @@ void InstanceWorlds::restore(QObject* world, const QString& backupId)
         entry, QStringLiteral("restore"), tr("%1 was not restored").arg(name),
         [root, saves, folder, zip] {
             QString error;
-            if (!WorldBackup::restoreBackup(root, saves, folder, zip, &error))
+            QString from = zip;
+            if (!QFileInfo::exists(zip)) {
+                // A shrunk one is made a zip again for this, beside the others under a name no list shows.
+                const auto all = WorldShrink::shrunkOf(root);
+                const auto one = std::find_if(all.begin(), all.end(), [&zip](const auto& each) { return QFileInfo(each.origin) == QFileInfo(zip) || each.origin == QDir::cleanPath(zip); });
+                from = WorldShrink::folderOf(root) + QStringLiteral("/restoring.zip");
+                QFile::remove(from);
+                if (one == all.end())
+                    return InstanceWorlds::tr("This backup isn't there any more.");
+                const auto end = WorldShrink::writeZip(root, *one, from, { {}, {}, true });
+                if (end == WorldShrink::End::NoRoom)
+                    return InstanceWorlds::tr("There isn't enough room on the drive to unpack this backup.");
+                if (end != WorldShrink::End::Done)
+                    return InstanceWorlds::tr("This backup is damaged, so nothing was changed. Try another one.");
+            }
+            const bool restored = WorldBackup::restoreBackup(root, saves, folder, from, &error);
+            if (from != zip)
+                QFile::remove(from);
+            if (!restored)
                 return error.isEmpty() ? InstanceWorlds::tr("The backup could not be restored.") : error;
             return QString();
         },

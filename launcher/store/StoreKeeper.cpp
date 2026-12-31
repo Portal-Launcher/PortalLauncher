@@ -45,17 +45,20 @@ constexpr int kSettlesMs = 45 * 1000;
 quint64 fingerprint(const QString& root)
 {
     quint64 print = 0;
+    QStringList folders = StoreTakeIn::besideFolders(root);
     for (const QString& game : { QStringLiteral("minecraft"), QStringLiteral(".minecraft") }) {
-        for (const QString& sub : { QStringLiteral("mods"), QStringLiteral("resourcepacks"), QStringLiteral("texturepacks"), QStringLiteral("shaderpacks") }) {
-            QDirIterator it(QDir(root).filePath(game + QLatin1Char('/') + sub), QDir::Files, QDirIterator::Subdirectories);
-            while (it.hasNext()) {
-                it.next();
-                if (!ContentCache::isContentName(it.fileName()))
-                    continue;
-                const QFileInfo info = it.fileInfo();
-                // Added up, so the order the folder lists them in does not matter.
-                print += qHashMulti(0, info.filePath(), info.size(), info.lastModified().toMSecsSinceEpoch());
-            }
+        for (const QString& sub : { QStringLiteral("mods"), QStringLiteral("resourcepacks"), QStringLiteral("texturepacks"), QStringLiteral("shaderpacks") })
+            folders.append(QDir(root).filePath(game + QLatin1Char('/') + sub));
+    }
+    for (const QString& folder : std::as_const(folders)) {
+        QDirIterator it(folder, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            it.next();
+            if (!ContentCache::isContentName(it.fileName()))
+                continue;
+            const QFileInfo info = it.fileInfo();
+            // Added up, so the order the folder lists them in does not matter.
+            print += qHashMulti(0, info.filePath(), info.size(), info.lastModified().toMSecsSinceEpoch());
         }
     }
     return print;

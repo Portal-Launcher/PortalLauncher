@@ -15,6 +15,7 @@
 #include "KeptFile.h"
 #include "care/GameLedger.h"
 #include "care/TidyFiles.h"
+#include "diskpress/Smaller.h"
 
 class InstanceList;
 class MinecraftInstance;
@@ -22,8 +23,8 @@ class MinecraftInstance;
 namespace Care {
 
 // Tidies up behind the games by itself: old downloads and pictures, and Minecraft versions, libraries, sounds and Java
-// that no instance has needed for two weeks. Everything it removes is something Portal fetched and can fetch again, still
-// exactly as it was fetched. It never runs beside a game, a download or a second Portal, and stops at once when one
+// that no instance has needed for two weeks. What it removes is something Portal fetched and can fetch again, still
+// exactly as it was fetched, or a world backup that was cut off while it was written and that nothing can open. It never runs beside a game, a download or a second Portal, and stops at once when one
 // starts. What it did is kept and shown in Settings, Storage.
 class Housekeeper : public QObject {
     Q_OBJECT
@@ -43,6 +44,11 @@ class Housekeeper : public QObject {
     // from judging the game files), away (instances it remembers that are not here).
     QVariantMap about() const;
     void setOn(bool on);
+    // Whether nothing else is going on that uses these files.
+    bool free() const { return !m_running && quiet() && alone(); }
+
+    // Everything there is to keep small, for another thread.
+    static DiskPress::Places everything(InstanceList* instances);
 
    signals:
     void changed();
@@ -67,6 +73,8 @@ class Housekeeper : public QObject {
     struct Result {
         Freed downloads;
         Freed games;
+        Freed backups;
+        Freed smaller;
         QStringList names;
         QStringList gone;
         QStringList notOurs;

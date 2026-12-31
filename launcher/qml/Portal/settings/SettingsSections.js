@@ -24,6 +24,7 @@ function all() {
         { key: "portal", title: qsTr("Account"), icon: "user-round", group: 3, source: "SettingsPanePortal.qml", estimate: 1900 },
         { key: "sync", title: qsTr("Sync"), icon: "refresh-cw", group: 3, source: "SettingsPaneSync.qml", estimate: 600 },
         { key: "privacy", title: qsTr("Sharing and privacy"), icon: "shield", group: 3, source: "SettingsPanePrivacy.qml", estimate: 700 },
+        { key: "experimental", title: qsTr("Experimental"), icon: "flask-conical", group: 4, source: "SettingsPaneExperimental.qml", estimate: 620 },
         { key: "about", title: qsTr("About"), icon: "info", group: 4, source: "SettingsPaneAbout.qml", estimate: 1301 }
     ]
 }

@@ -17,7 +17,7 @@ SettingsSection {
         pool: { name: qsTr("Shared files"), detail: qsTr("Mods and packs that several instances use, and the game's own files, stored once") },
         caches: { name: qsTr("Caches"), detail: qsTr("Things Portal can download or rebuild again") },
         java: { name: qsTr("Java"), detail: qsTr("The Java versions Portal manages for you") },
-        backups: { name: qsTr("Backups"), detail: qsTr("Copies of your worlds, kept inside each instance") },
+        backups: { name: qsTr("Backups"), detail: qsTr("Copies of your worlds, and what was put aside before a repair or an update") },
         archives: { name: qsTr("Archived instances"), detail: qsTr("Instances packed into one file each, out of your library") }
     })
     // Nothing has been measured yet. Measuring reads the whole library, so it waits until
@@ -29,6 +29,14 @@ SettingsSection {
             Storage.findRoom()
             OnlyHere.look()
         }
+    }
+
+    // Only what the bin can give back is offered back.
+    function sayBinned(text, token) {
+        if (token > 0)
+            SettingsUi.offerUndo(text, () => Storage.undoBinned(token))
+        else
+            App.toast("success", text, "")
     }
 
     onVisibleChanged: measureIfSeen()
@@ -162,6 +170,13 @@ SettingsSection {
 
     Connections {
         target: Storage
+        // Without the name: the row that was pressed has just changed, and a long one would leave no room for the rest.
+        function onBackupsTrimmed(name, count, bytes, token) {
+            pane.sayBinned((Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin (%2)") : qsTr("%1 moved to the trash (%2)")).arg(qsTr("%Ln old backups", "", count)).arg(SettingsText.bytes(bytes)), token)
+        }
+        function onHalfInstanceBinned(name, bytes, token) {
+            pane.sayBinned(Qt.platform.os === "windows" ? qsTr("Folder moved to the recycle bin (%1)").arg(SettingsText.bytes(bytes)) : qsTr("Folder moved to the trash (%1)").arg(SettingsText.bytes(bytes)), token)
+        }
         // An archive that went to the recycle bin gets the same toast and Undo as the library gives;
         // for an instance the window itself already says so. The dialog says it in its own footer.
         function onMovedToRecycleBin(id, name, freed) {
@@ -244,6 +259,44 @@ SettingsSection {
         }
 
         SettingRow {
+            id: halfRow
+            objectName: "halfInstancesRow"
+            present: Storage.halfInstances.length > 0
+            label: qsTr("Imports that never finished")
+            description: qsTr("%1 using %2. Portal can't open them, so they aren't in your library.").arg(qsTr("%Ln folders", "", Storage.halfInstances.length)).arg(SettingsText.bytes(Storage.halfInstancesBytes))
+            keywords: "broken failed import unfinished leftover folder instance missing hidden remove delete free space"
+            iconName: "package-open"
+
+            below: Column {
+                x: -(halfRow.textInset + 16)
+                width: halfRow.width
+
+                Repeater {
+                    model: Storage.halfInstances
+
+                    SettingsSpaceRow {
+                        required property var modelData
+                        required property int index
+
+                        width: parent ? parent.width : 0
+                        first: index === 0
+                        name: modelData.name
+                        // Worlds are the one thing in there nobody can download again.
+                        meta: modelData.worlds > 0 ? qsTr("%Ln worlds inside", "", modelData.worlds) : qsTr("No worlds inside")
+                        warn: modelData.worlds > 0
+                        bytes: modelData.bytes
+                        busy: Storage.working[modelData.path] !== undefined
+                        actionName: "halfInstanceBin"
+                        actionIcon: "trash-2"
+                        actionText: qsTr("Remove")
+                        actionTip: Qt.platform.os === "windows" ? qsTr("Move this folder to the recycle bin") : qsTr("Move this folder to the trash")
+                        onActed: Storage.binHalfInstance(modelData.path)
+                    }
+                }
+            }
+        }
+
+        SettingRow {
             present: Storage.archives.length > 0
             label: qsTr("Archived instances")
             description: qsTr("%1 packed into %2. Restore one to put it back in your library.").arg(qsTr("%Ln instances", "", Storage.archives.length)).arg(SettingsText.bytes(Storage.archivesBytes))
@@ -279,7 +332,7 @@ SettingsSection {
         }
 
         title: qsTr("One copy of each mod")
-        caption: qsTr("Every mod, resource pack and shader pack is stored once on disk, however many instances use it. A change in one instance never affects another.")
+        caption: qsTr("Every mod, resource pack and shader pack is stored once on disk, however many instances, or server folders inside them, use it. A change in one instance never affects another.")
 
         SettingRow {
             id: sharedRow
@@ -525,7 +578,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Clean up automatically")
-            description: qsTr("Deletes old downloads, and Minecraft versions, their sounds and Java versions that none of your instances has needed for two weeks. They're downloaded again if needed. Worlds, screenshots, settings, backups and files you added are never touched.")
+            description: qsTr("Deletes old downloads, and Minecraft versions, their sounds and Java versions that none of your instances has needed for two weeks. They're downloaded again if needed. World backups that were cut off and can't be opened go too. Worlds, screenshots, settings, working backups and files you added are never touched.")
             keywords: "automatic housekeeping clean cleanup tidy unused old versions java libraries assets cache free space"
             checked: tidyGroup.tidy.on === true
             switchName: "housekeepingSwitch"
@@ -636,7 +689,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("World backups")
-            description: qsTr("Portal can back up your worlds before each launch and keep the newest few. You can turn this on for each instance in its Settings.")
+            description: qsTr("Portal can back up your worlds before each launch and keep the newest few. You can turn this on for each instance in its Settings. Backups made by the FTB Backups 3 mod are counted here too.")
             keywords: "backup retention keep delete old history worlds"
             iconName: "archive"
 
@@ -659,6 +712,56 @@ SettingsSection {
                 text: Storage.scanning || pane.unmeasured ? qsTr("Counting the backups.")
                     : Storage.backupCount > 0 ? qsTr("%1 on disk right now, using %2.").arg(qsTr("%Ln backups", "", Storage.backupCount)).arg(SettingsText.bytes(Storage.backupsBytes))
                     : qsTr("No backups on disk right now.")
+            }
+        }
+
+        SettingRow {
+            id: trimRow
+            objectName: "trimBackupsRow"
+            present: Storage.worldBackups.length > 0
+            label: qsTr("Clear old backups")
+            description: Storage.trimBytes > 0
+                         ? qsTr("Keeps the newest of each world and can free %1. Backups you asked Portal for by hand always stay.").arg(SettingsText.bytes(Storage.trimBytes))
+                         : qsTr("Nothing to clear: no world has more than the newest ones you keep.")
+            keywords: "trim prune clear old backups ftb worlds zip keep newest free space gigabytes"
+            iconName: "brush-cleaning"
+
+            Segmented {
+                objectName: "keepBackups"
+                options: [
+                    { value: 1, label: qsTr("Keep %1").arg(1) },
+                    { value: 3, label: qsTr("Keep %1").arg(3) },
+                    { value: 5, label: qsTr("Keep %1").arg(5) }
+                ]
+                value: Storage.keepBackups
+                onPicked: v => Storage.keepBackups = v
+            }
+
+            below: Column {
+                x: -(trimRow.textInset + 16)
+                width: trimRow.width
+
+                Repeater {
+                    model: Storage.worldBackups
+
+                    SettingsSpaceRow {
+                        required property var modelData
+                        required property int index
+                        readonly property string total: qsTr("%Ln backups", "", modelData.count)
+
+                        width: parent ? parent.width : 0
+                        first: index === 0
+                        icon: modelData.icon
+                        name: modelData.name
+                        meta: modelData.broken > 0 ? qsTr("%1, %2").arg(total).arg(qsTr("%Ln cut off and unusable", "", modelData.broken)) : total
+                        bytes: modelData.bytes
+                        busy: Storage.working["trim:" + modelData.instanceId] !== undefined
+                        actionName: "trimBackups"
+                        actionText: modelData.freeCount > 0 ? qsTr("Free %1").arg(SettingsText.bytes(modelData.freeBytes)) : ""
+                        actionTip: (Qt.platform.os === "windows" ? qsTr("Move %1 to the recycle bin") : qsTr("Move %1 to the trash")).arg(qsTr("%Ln old backups", "", modelData.freeCount))
+                        onActed: Storage.trimBackups(modelData.instanceId)
+                    }
+                }
             }
         }
 

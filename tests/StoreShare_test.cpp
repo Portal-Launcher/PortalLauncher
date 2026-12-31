@@ -158,6 +158,33 @@ class StoreShareTest : public QObject {
         QCOMPARE(again.shared, 5);
     }
 
+    // A server made from an instance and a copy put aside before a repair hold the same jars again.
+    void whatLiesBesideTheGameSharesToo()
+    {
+        const QByteArray jei = QByteArrayLiteral("jei, in the game, on the server and in a copy");
+        const QString game = write(mods("A") + "/jei.jar", jei);
+        const QStringList copies = { write(at("instances/A/server-pack/mods/jei.jar"), jei), write(at("instances/A/server-pack/upload/mods/jei.jar"), jei),
+                                     write(at("instances/A/backups/before-repair/minecraft/mods/jei.jar"), jei) };
+        // None of these is a mods folder of the player's.
+        const QStringList others = { write(at("instances/A/server-pack/libraries/cpw/mods/jei.jar"), jei), write(at("instances/A/server-pack/kubejs/mods/jei.jar"), jei),
+                                     write(at("instances/A/.hidden/x/mods/jei.jar"), jei), write(at("instances/A/server-pack/jei.jar"), jei) };
+        const auto before = snapshot();
+        const auto report = StoreTakeIn::takeIn({ instance("A") }, {});
+        QCOMPARE(report.added, 1);
+        QCOMPARE(report.linked, 3);
+        for (const QString& copy : copies)
+            QVERIFY2(key(copy) == key(game), qPrintable(copy));
+        for (const QString& other : others)
+            QVERIFY2(!(key(other) == key(game)), qPrintable(other));
+        QCOMPARE(snapshot(), before);
+
+        // The copy put aside holds the file, and is not somebody using it.
+        QVERIFY(QFile::remove(game) && QFile::remove(copies.at(0)) && QFile::remove(copies.at(1)));
+        const auto usage = StoreTakeIn::usage({ instance("A") });
+        QCOMPARE(usage.heldByBackups, qint64(jei.size()));
+        QVERIFY(!usage.instances.contains("A"));
+    }
+
     // A pack update applies the new files over the instance: the stored copy behind the old one
     // is never written into, and the new file arrives as a name, never as an in-place write.
     void packUpdateReplacesNeverWritesThrough()

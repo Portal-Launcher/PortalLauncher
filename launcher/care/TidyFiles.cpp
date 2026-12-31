@@ -130,6 +130,7 @@ void Gate::close()
 {
     const QMutexLocker locked(&m_lock);
     m_closed = true;
+    m_flag = true;
 }
 
 bool Gate::closed() const
