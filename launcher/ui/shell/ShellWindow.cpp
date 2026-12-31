@@ -316,6 +316,8 @@ void Window::makeEngine()
     if (fromDisk && !qEnvironmentVariableIsSet("QML_DISK_CACHE"))
         qputenv("QML_DISK_CACHE", "aot");
     m_devDir = fromDisk ? devDir : QString();
+    if (fromDisk)
+        m_sceneDir = QDir(devDir).absolutePath();
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
@@ -356,8 +358,10 @@ bool Window::loadScene()
 
     m_app->setWindow(m_window);
 #ifdef LAUNCHER_UI_DRIVER
-    if (m_driver)
+    if (m_driver) {
         m_driver->attach(m_window);
+        m_driver->setReloader([this](const QString& dir) { return reloadScene(dir.isEmpty() ? m_devDir : dir); });
+    }
 #endif
 #ifdef Q_OS_WIN
     // Scripted runs get the frame too: closing with it in place is what once looped for a minute.
@@ -467,6 +471,35 @@ void Window::waitForUploads(QWindow* window)
     // Windows waits for Portal alone by then. exit() and not quit(), which would ask about other work once more.
     connect(m_shutdown, &ShutdownWait::done, qApp, [] { QCoreApplication::exit(0); }, Qt::QueuedConnection);
 }
+
+#ifdef LAUNCHER_UI_DRIVER
+QQuickWindow* Window::reloadScene(const QString& dir)
+{
+    // The scene goes, the backend stays: what it has read and drawn is still there for the new one.
+    delete m_frame;
+    m_frame = nullptr;
+    if (m_window) {
+        m_app->setWindow(nullptr);
+        disconnect(m_window, nullptr, this, nullptr);
+        delete m_window;
+        m_window = nullptr;
+    }
+    m_engine->clearSingletons();
+    m_engine->collectGarbage();
+    m_engine->clearComponentCache();
+    QStringList paths = m_engine->importPathList();
+    paths.removeAll(m_sceneDir);
+    m_sceneDir = QDir(dir).absolutePath();
+    paths.prepend(m_sceneDir);
+    m_engine->setImportPathList(paths);
+    m_engine->load(QUrl::fromLocalFile(QDir(dir).filePath(QStringLiteral("Portal/shell/AppWindow.qml"))));
+    const QList<QObject*> roots = m_engine->rootObjects();
+    m_window = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(roots.constLast());
+    if (m_window)
+        m_app->setWindow(m_window);
+    return m_window;
+}
+#endif
 
 WardrobeBackend* Window::wardrobe()
 {

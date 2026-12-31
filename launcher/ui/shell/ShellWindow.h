@@ -107,6 +107,8 @@ class Window : public QObject {
     void saveGeometry();
     void handleSceneError(const QString& reason);
     void deliverNotices();
+    // A scripted run that stays open (UiDriver): the interface again, from the files in `dir`.
+    QQuickWindow* reloadScene(const QString& dir);
 
     static Window* s_active;
 
@@ -130,6 +132,8 @@ class Window : public QObject {
     WayIn* m_wayIn = nullptr;
     WindowFrame* m_frame = nullptr;
     ShutdownWait* m_shutdown = nullptr;
+    // The folder the interface was loaded from, when that was a disk.
+    QString m_sceneDir;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };
     // The engine owns it.

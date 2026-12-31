@@ -300,3 +300,67 @@ jobs:
         with:
           name: windows-pages
           path: out/
+
+  linux-classic:
+    name: Classic window on Linux
+    needs: what
+    if: ${{ needs.what.outputs.linux == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      DISPLAY: ':91'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: A screen, and nothing of Portal's service
+        run: |
+          echo '127.0.0.1 api.portallauncher.com portallauncher.com www.portallauncher.com' | sudo tee -a /etc/hosts
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb xauth openbox imagemagick libgl1 libegl1 libgl1-mesa-dri \
+            mesa-utils xdotool xdg-utils x11-xserver-utils tesseract-ocr tesseract-ocr-eng > /tmp/apt.log || { tail -30 /tmp/apt.log; exit 1; }
+          Xvfb :91 -screen 0 1600x1000x24 > /tmp/xvfb.log 2>&1 &
+          sleep 1
+          openbox > /tmp/openbox.log 2>&1 &
+          sleep 2
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      - name: Switch and back
+        run: python3 tools/platform/classic_check.py --portal "$PORTAL" --qml "$PORTAL_QML" --out out --work "$RUNNER_TEMP/classic"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: linux-classic
+          path: out/
+
+  windows-classic:
+    name: Classic window on Windows
+    needs: what
+    if: ${{ needs.what.outputs.windows == 'true' }}
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QSG_RHI_PREFER_SOFTWARE_RENDERER: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Nothing of Portal's service
+        run: echo '127.0.0.1 api.portallauncher.com portallauncher.com www.portallauncher.com' >> /c/Windows/System32/drivers/etc/hosts
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      - name: Switch and back
+        run: python tools/platform/classic_check.py --portal "$PORTAL" --qml "$PORTAL_QML" --out out --work "$RUNNER_TEMP/classic"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-classic
+          path: out/

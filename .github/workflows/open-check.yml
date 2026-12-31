@@ -1,0 +1,42 @@
+name: Open check
+
+# Installs a Setup build on a clean Windows and tries every way Portal could fail to open (tools/platform/README.md).
+# Started by hand only, with the id of a finished Build run.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The id of a finished Build run
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  check:
+    name: Opening on Windows
+    runs-on: windows-2022
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Get the Setup build
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          $name = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:RUN/artifacts" --jq '.artifacts[] | select(.name | test("Setup")) | .name' | Select-Object -First 1
+          if (-not $name) { "::error::Build run $env:RUN has no Setup build"; exit 1 }
+          gh run download $env:RUN -n $name -D setup -R $env:GITHUB_REPOSITORY
+      - name: Check
+        shell: pwsh
+        run: ./tools/platform/check-open.ps1
+      - name: Logs
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Content "$env:LOCALAPPDATA\PortalLauncher\startup.txt" -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:APPDATA\PortalLauncher\logs" -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 40 }
